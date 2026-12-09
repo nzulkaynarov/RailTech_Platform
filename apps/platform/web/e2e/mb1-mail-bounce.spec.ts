@@ -23,7 +23,7 @@ for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await loginAndWait(page, "manager@demo.example");
       await spaGoto(page, "/crm/leads?view=all");
-      await page.getByRole("link", { name: "Открыть карточку Шахноза Демо" }).click();
+      await page.getByRole("link", { name: "Открыть карточку Письмо с темой Демо" }).click();
       await page.getByRole("tab", { name: "О лиде" }).click();
       await expect(
         page.getByText(

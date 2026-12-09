@@ -7135,6 +7135,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/crm/messages/{lead}/request-phone": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Попросить у клиента номер телефона тем каналом, который он выбрал (КАН-4)
+     * @description CRM `POST /leads/{id}/actions/request_phone`. Раздел `crm.leads` полный. Просьба уходит в бота с кнопкой «Поделиться номером» или письмом; никого не блокирует и не меняет состояние лида. Номер уже есть или клиента просили в последний час — 200 с `sent = false` и причиной; просить некуда — 409 `CONFLICT` (`no_reply_channel`).
+     */
+    post: operations["requestCrmLeadPhone"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/crm/messages/{lead}/bot-link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Выдать подписанную ссылку на бота для этого лида (КАН-5)
+     * @description CRM `POST /leads/{id}/bot_link`. Раздел `crm.leads` полный. Ссылка `lead_…` действует 14 дней и привязывает Telegram клиента к этой карточке; выдача пишется в журнал CRM без самой ссылки. Бот не настроен — 409 `CONFLICT` (`no_bot_channel`).
+     */
+    post: operations["issueCrmLeadBotLink"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/crm/messages/{lead}/reply": {
     parameters: {
       query?: never;
@@ -11906,6 +11946,18 @@ export interface components {
       error: "rate_limited" | "telegram_error" | "bot_not_running" | null;
       ok: boolean;
       retry_after: number | null;
+    };
+    /** @description Итог «Запросить номер» (КАН-4): `sent` — просьба ушла каналом `channel`; иначе `reason` — номер уже есть (`phone_known`) или клиента просили недавно (`recent`). */
+    PhoneRequestResult: {
+      sent: boolean;
+      /** @enum {string|null} */
+      channel: "telegram" | "email" | null;
+      /** @enum {string|null} */
+      reason: "phone_known" | "recent" | null;
+    };
+    /** @description Подписанная ссылка на бота для лида (КАН-5), действует 14 дней. */
+    LeadBotLink: {
+      url: string;
     };
     /** @description Действие выполнено. */
     ActionOk: {
@@ -20676,6 +20728,16 @@ export interface components {
       /** @description CH-1, канал ответа лиду (как в `ConversationCard.reply_via`); `null` — отвечать некуда, причина в `reply_blocked` */
       reply_via?: components["schemas"]["MessageChannel"] | null;
       /**
+       * @description КАН-1: что клиент выбрал в форме для ответа («Куда ответить»); `null` — не выбирал (бот, звонок, письмо, ручной лид)
+       * @enum {string|null}
+       */
+      reply_to?: "email" | "telegram" | null;
+      /**
+       * Format: date-time
+       * @description КАН-4: когда клиента в последний раз просили о номере; `null` — не просили
+       */
+      phone_requested_at?: string | null;
+      /**
        * @description CH-1, почему `reply_via = null`; при `phone_only` карточка предлагает «Позвонить»
        * @enum {string|null}
        */
@@ -23110,7 +23172,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — состояние лида не позволяет действие; код CRM — в `details.reason` (`lead_taken` с `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_in_progress` — ответ с этим `client_message_id` ещё отправляется, повтор безопасен, `assist_disabled`, `assist_budget`, `assist_empty`, `assist_no_history`) */
+    /** @description 409 `CONFLICT` — состояние лида не позволяет действие; код CRM — в `details.reason` (`lead_taken` с `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно; КАН-5: бот не настроен, ссылки нет), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_in_progress` — ответ с этим `client_message_id` ещё отправляется, повтор безопасен, `assist_disabled`, `assist_budget`, `assist_empty`, `assist_no_history`) */
     MessagesConflict: {
       headers: {
         [name: string]: unknown;
@@ -36077,6 +36139,68 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ActionOk"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["MessagesConflict"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  requestCrmLeadPhone: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер лида `L-NNNN` */
+        lead: components["parameters"]["LeadNumber"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Итог просьбы */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PhoneRequestResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["MessagesConflict"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  issueCrmLeadBotLink: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер лида `L-NNNN` */
+        lead: components["parameters"]["LeadNumber"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Ссылка */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LeadBotLink"];
         };
       };
       401: components["responses"]["SessionExpired"];

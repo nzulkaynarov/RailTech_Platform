@@ -69,7 +69,9 @@
     "openRequest": "Arizani oçiş",
     "openClient": "Mijozni oçiş",
     "another": "Yana bir ariza",
-    "logCall": "Qönğiroqni yozib qöyiş"
+    "logCall": "Qönğiroqni yozib qöyiş",
+    "requestPhone": "Raqamni söraş",
+    "copyBotLink": "Bot havolasini nusxalaş"
   },
   "paging": {
     "label": "Lidlar sahifalari",
@@ -146,7 +148,13 @@
     "handedTo": "Hamkorga topşirildi",
     "handedToValue": "{{name}}",
     "handedComment": "Izoh",
-    "openLetter": "Xatni oçiş"
+    "openLetter": "Xatni oçiş",
+    "replyTo": "Javob: {{channel}}",
+    "replyToChannels": {
+      "email": "poçta",
+      "telegram": "bot"
+    },
+    "phoneAsked": "raqam söraldi {{date}}"
   },
   "newLead": {
     "title": "Yangi lid",
@@ -236,5 +244,20 @@
     "title": "Öxşaşlar",
     "none": "Öxşaş lidlar yoq",
     "original": "Asl lid: bu lid dublikat sifatida yopilgan"
+  },
+  "phone": {
+    "sent": {
+      "telegram": "Raqam sörovi botga yuborildi",
+      "email": "Raqam sörovi xat bilan yuborildi"
+    },
+    "skipped": {
+      "phone_known": "Raqam allaqaçon bor",
+      "recent": "Raqam yaqinda söralgan"
+    }
+  },
+  "botLink": {
+    "copied": "Bot havolasi nusxalandi",
+    "failed": "Havolani nusxalab bölmadi",
+    "unavailable": "Bot ulanmagan — havola yöq"
   }
 }

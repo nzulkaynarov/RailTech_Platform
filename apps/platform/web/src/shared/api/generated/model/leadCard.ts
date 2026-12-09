@@ -15,6 +15,7 @@ import type { LeadCardConsent } from "./leadCardConsent";
 import type { LeadCardDiscarded } from "./leadCardDiscarded";
 import type { LeadCardFirstResponse } from "./leadCardFirstResponse";
 import type { LeadCardReplyBlocked } from "./leadCardReplyBlocked";
+import type { LeadCardReplyTo } from "./leadCardReplyTo";
 import type { LeadLetter } from "./leadLetter";
 import type { LeadMessagePreview } from "./leadMessagePreview";
 import type { LeadNotice } from "./leadNotice";
@@ -38,6 +39,16 @@ export interface LeadCard {
   contacts: ConversationContacts;
   /** CH-1, канал ответа лиду (как в `ConversationCard.reply_via`); `null` — отвечать некуда, причина в `reply_blocked` */
   reply_via?: MessageChannel | null;
+  /**
+   * КАН-1: что клиент выбрал в форме для ответа («Куда ответить»); `null` — не выбирал (бот, звонок, письмо, ручной лид)
+   * @nullable
+   */
+  reply_to?: LeadCardReplyTo;
+  /**
+   * КАН-4: когда клиента в последний раз просили о номере; `null` — не просили
+   * @nullable
+   */
+  phone_requested_at?: string | null;
   /**
    * CH-1, почему `reply_via = null`; при `phone_only` карточка предлагает «Позвонить»
    * @nullable

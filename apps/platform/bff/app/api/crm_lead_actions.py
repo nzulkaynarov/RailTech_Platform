@@ -35,6 +35,7 @@ from app.schemas_crm_lead_actions import (
     SnoozeLeadIn,
     SnoozePeriod,
 )
+from app.schemas_crm_leads import LeadBotLink, PhoneRequestResult
 from app.schemas_crm_messages import LeadManagerList
 from app.schemas_erp_catalog import rows_of
 from app.schemas_integrations import ActionOk
@@ -85,6 +86,31 @@ async def lead_colleagues(
         if params is not None or row.id != me
     ]
     return LeadManagerList(items=[item for item in items if item is not None])
+
+
+@router.post(
+    "/crm/messages/{lead}/request-phone",
+    response_model=PhoneRequestResult,
+    operation_id="requestCrmLeadPhone",
+)
+async def request_phone(lead: LeadParam, authed: Editor) -> PhoneRequestResult:
+    """«Запросить номер» (КАН-4): канал выбирает CRM по выбору клиента, её отказ — как есть."""
+    out = await _Crm(authed).json("POST", f"{API}/leads/{_lead_id(lead)}/actions/request_phone")
+    result = crm.PhoneRequestOut.model_validate(out)
+    return PhoneRequestResult(
+        sent=result.sent,
+        channel=result.channel.value if result.channel is not None else None,
+        reason=result.reason.value if result.reason is not None else None,
+    )
+
+
+@router.post(
+    "/crm/messages/{lead}/bot-link", response_model=LeadBotLink, operation_id="issueCrmLeadBotLink"
+)
+async def bot_link(lead: LeadParam, authed: Editor) -> LeadBotLink:
+    """«Скопировать ссылку на бота» (КАН-5): подписанную ссылку на этого лида выдаёт CRM."""
+    out = await _Crm(authed).json("POST", f"{API}/leads/{_lead_id(lead)}/bot_link")
+    return LeadBotLink(url=crm.BotLinkOut.model_validate(out).url)
 
 
 @router.post("/crm/messages/{lead}/close", response_model=ActionOk, operation_id="closeCrmLead")

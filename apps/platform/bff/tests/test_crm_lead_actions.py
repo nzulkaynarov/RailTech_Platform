@@ -499,3 +499,48 @@ async def test_card_shows_the_lost_reason(
     await web.login(["MANAGER"])
     card = check(await web.client.get(f"{LEAD}/L-2041"), "/crm/leads/{lead}", "get")
     assert (card.json()["lost_reason"], card.json()["discarded"]) == ("Нет бюджета", None)
+
+
+async def test_request_phone_passes_the_crm_answer_and_the_card_shows_the_choice(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    crm.answer(
+        "POST",
+        "leads/2041/actions/request_phone",
+        body={"sent": True, "channel": "email", "reason": None},
+    )
+    await web.login(["MANAGER"])
+
+    sent = await web.send("POST", f"{BASE}/L-2041/request-phone")
+
+    check(sent, "/crm/messages/{lead}/request-phone", "post")
+    assert sent.json() == {"sent": True, "channel": "email", "reason": None}
+    assert calls_to(crm, "leads/2041/actions/request_phone") == 1
+
+    crm.answer(
+        "POST",
+        "leads/2041/actions/request_phone",
+        body={"sent": False, "channel": None, "reason": "recent"},
+    )
+    recent = await web.send("POST", f"{BASE}/L-2041/request-phone")
+    assert recent.json()["reason"] == "recent"
+
+    crm.error(
+        "POST", "leads/2041/actions/request_phone", 409, "conflict", reason="no_reply_channel"
+    )
+    refused = await web.send("POST", f"{BASE}/L-2041/request-phone")
+    assert (refused.status_code, refused.json()["details"]["reason"]) == (409, "no_reply_channel")
+
+
+async def test_bot_link_comes_from_crm_and_needs_the_leads_section(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    crm.answer("POST", "leads/2041/bot_link", body={"url": "https://t.me/rt_bot?start=lead_x"})
+    await web.login(["MANAGER"])
+
+    link = await web.send("POST", f"{BASE}/L-2041/bot-link")
+
+    check(link, "/crm/messages/{lead}/bot-link", "post")
+    assert link.json() == {"url": "https://t.me/rt_bot?start=lead_x"}
+    await web.login(["DIRECTOR"])
+    assert (await web.send("POST", f"{BASE}/L-2041/bot-link")).status_code == 403
