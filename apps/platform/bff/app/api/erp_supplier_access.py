@@ -2,8 +2,10 @@
 `erp-catalog`; PART-1).
 
 BFF проксирует к ERP `catalog/supplier-access/{id}/` с токеном сотрудника и проверяет раздел
-каталога `erp.stock` (чтение — `read`, изменения — `full`). Право на изменения решает ERP
-(`supply.manage`); письмо с кодом входа партнёру отправляет ERP тем же механизмом, что клиенту,
+каталога `erp.stock` (чтение — `read`, изменения — `full`); приглашение контакта допускает и
+`crm.clients: full`, как приглашение контакта клиента. Право на изменения решает ERP
+(`supply.manage`, для приглашения ещё и `quote.send`); письмо с кодом входа партнёру отправляет ERP
+тем же механизмом, что клиенту,
 ссылки и кода в ответах нет.
 """
 
@@ -12,7 +14,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Path, status
 
 from app.clients.erp_company import ErpCompany
-from app.deps import Authed, require
+from app.deps import Authed, require, require_any
 from app.schemas_supplier_access import (
     SupplierCabinetAccess,
     SupplierCabinetContact,
@@ -29,6 +31,8 @@ router = APIRouter(tags=["erp-catalog"])
 
 Reader = Annotated[Authed, Depends(require("erp.stock", "read"))]
 Writer = Annotated[Authed, Depends(require("erp.stock", "full"))]
+# Приглашение контакта партнёра, как клиента: достаточно записи по клиентам CRM (INVITE-PATH).
+Inviter = Annotated[Authed, Depends(require_any(("erp.stock", "full"), ("crm.clients", "full")))]
 SupplierId = Annotated[str, Path(pattern=r"^[0-9]+$")]
 ContactId = Annotated[str, Path(pattern=r"^[0-9]+$")]
 
@@ -93,7 +97,7 @@ async def update_rights(
     operation_id="inviteSupplierToCabinet",
 )
 async def invite(
-    id: SupplierId, body: SupplierCabinetInvite, authed: Writer
+    id: SupplierId, body: SupplierCabinetInvite, authed: Inviter
 ) -> SupplierCabinetAccess:
     raw = await _erp(authed).data("POST", _path(id, "invite/"), json=invite_to_erp(body.sent()))
     return to_access(raw)
