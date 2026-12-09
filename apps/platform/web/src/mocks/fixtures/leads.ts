@@ -148,10 +148,9 @@ export function lead(base: number, spec: Spec): LeadMockRow {
   const mailDead = Boolean(spec.emailProblem);
   // КАН-1: «почта» у живого адреса веб-лида стоит выше умолчательного порядка — как `reply_via` в CRM
   const chosenMail = spec.replyTo === "email" && viaEmail && !mailDead;
-  const via =
-    chosenMail
-      ? "email"
-      : spec.telegram && spec.consent
+  const via = chosenMail
+    ? "email"
+    : spec.telegram && spec.consent
       ? "telegram"
       : spec.consent && spec.email && !mailDead
         ? "email"

@@ -153,7 +153,7 @@
     "replyToChannels": {
       "email": "e-mail",
       "telegram": "bot",
-      "cabinet": "cabinet"
+      "cabinet": "client portal"
     },
     "phoneAsked": "phone asked {{date}}",
     "replyToNone": "nowhere yet",
@@ -164,7 +164,7 @@
     "replyGoes": {
       "email": "by e-mail",
       "telegram": "via the bot",
-      "cabinet": "via the cabinet"
+      "cabinet": "via the client portal"
     },
     "replyNote": {
       "telegramNotOpened": "The client chose the bot but has not opened it yet — we reply {{via}}",

@@ -156,7 +156,7 @@
       "cabinet": "kabinet"
     },
     "phoneAsked": "raqam söraldi {{date}}",
-    "replyToNone": "hozircha yöq",
+    "replyToNone": "hozir yöq",
     "replyChosen": {
       "email": "poçtani",
       "telegram": "botni"
@@ -169,7 +169,7 @@
     "replyNote": {
       "telegramNotOpened": "Mijoz botni tanladi, lekin hali oçmadi — javob {{via}} ketadi",
       "other": "Mijoz {{chosen}} tanladi, lekin javob {{via}} ketadi",
-      "none": "Mijoz {{chosen}} tanladi, lekin hozircha javob berişga joy yöq"
+      "none": "Mijoz {{chosen}} tanladi, lekin hozir javob berişga joy yöq"
     }
   },
   "newLead": {
