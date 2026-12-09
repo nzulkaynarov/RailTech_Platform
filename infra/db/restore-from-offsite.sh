@@ -114,8 +114,11 @@ elif [[ "$provider" == yandex ]]; then
     || die "rclone obscure не прочитал пароль из $passfile"
   printf 'RCLONE_CONFIG_YADISK_TYPE=webdav\nRCLONE_CONFIG_YADISK_VENDOR=other\nRCLONE_CONFIG_YADISK_URL=%s\nRCLONE_CONFIG_YADISK_USER=%s\nRCLONE_CONFIG_YADISK_PASS=%s\n' \
     "$yandex_url" "$login" "$obscured" > "$rclone_env"
+  # Объекты на Диске лежат кусками (<имя>.rclone_chunk.NNN, offsite-sync.sh): читаем через накладку chunker — она склеивает куски и
+  # отдаёт прежние обычные файлы как есть. Размер куска при чтении не важен.
+  printf 'RCLONE_CONFIG_YADISKC_TYPE=chunker\nRCLONE_CONFIG_YADISKC_REMOTE=yadisk:\nRCLONE_CONFIG_YADISKC_HASH_TYPE=none\nRCLONE_CONFIG_YADISKC_META_FORMAT=none\n' >> "$rclone_env"
   obscured=""
-  src="yadisk:$folder_path/$prefix"
+  src="yadiskc:$folder_path/$prefix"
 else
   printf 'RCLONE_CONFIG_GDRIVE_TYPE=drive\nRCLONE_CONFIG_GDRIVE_SCOPE=drive.readonly\nRCLONE_CONFIG_GDRIVE_SERVICE_ACCOUNT_FILE=/sa.json\nRCLONE_CONFIG_GDRIVE_ROOT_FOLDER_ID=%s\n' \
     "$folder" > "$rclone_env"

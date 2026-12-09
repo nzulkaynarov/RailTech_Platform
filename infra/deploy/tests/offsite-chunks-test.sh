@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Тест OFFSITE-CHUNKS: крупный объект на Яндекс Диск уходит кусками и докачивается по кускам (infra/offsite/offsite-sync.sh, copy_big;
+# читает куски накладка rclone chunker). «Яндекс» — настоящий WebDAV-сервер `rclone serve webdav` в контейнере закреплённого образа
+# rclone, полоса сервера ограничена (10 МиБ/с); часть базовой копии — 96 МиБ, кусок — 16 МиБ (6 кусков).
+#  1. Докачка между запусками: срок копии (OFFSITE_RUN_TIMEOUT_S) кончается посреди объекта → итог fail/timeout, на «Диске» лежат только
+#     последние куски, объект целым не виден (куски пишутся с последнего к первому).
+#  2. Обрывы связи: сервер обрывается `kill -9` на 2 с каждые 6 с (раньше, чем уходит целый объект). Копия доходит до конца, каждый
+#     кусок выгружен ровно один раз за всё время (уже лежащие не перезаливаются), на «Диске» 6 кусков по 16 МиБ.
+#  3. Прежние обычные файлы на «Диске» (без суффикса куска) не перезаливаются и не удаляются; повтор копии ничего не выгружает.
+#  4. Круг: копия с «Диска» через накладку (как restore-from-offsite.sh) совпадает с источником по sha256; удаление объекта через накладку
+#     убирает все куски (срок хранения).
+#  5. Мутационная проверка: с отключённой выгрузкой кусками (BIG_PARTS=0 — один PUT на объект) тот же прогон падает с fail/network.
+# Запуск: bash этот-файл (≈ 4 минуты)
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "$here/../../.." && pwd)"
+script="$root/infra/offsite/offsite-sync.sh"
+restore="$root/infra/db/restore-from-offsite.sh"
+image="$(sed -n 's|^[[:space:]]*image:[[:space:]]*\(rclone/rclone:[^[:space:]]*\)[[:space:]]*$|\1|p' "$root/infra/compose/prod.yml" | head -n 1)"
+[[ -n "$image" ]] || { echo "FAIL: нет образа rclone в prod.yml"; exit 1; }
+tmp="$(mktemp -d)"; w="$tmp/w"; mkdir -p "$w"
+trap 'docker run --rm -v "$tmp:/t" --entrypoint sh "$image" -c "rm -rf /t/w" >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+fail() { echo "FAIL: $*"; exit 1; }
+LOGIN="backup@example.org"; APP_PASSWORD="fake""pass""word""test"; FOLDER="Бэкапы/прод"
+in_box() { docker run --rm -v "$w:/t" --entrypoint sh "$image" -c "$1"; }
+field() { jq -r ".$1" "$w/status/status.json"; }
+count() { grep -c "\"event\":\"$1\"" "$tmp/out" || true; }
+
+# Источник: базовая копия с частью 96 МиБ, её sentinel и WAL; прежний «обычный» файл на Диске (как до накладки).
+in_box '
+set -e
+hex=000000010000000000000006; s=/t/src/pg17; d=$(date -u -d "@$(( $(date -u +%s) - 86400 ))" "+%Y-%m-%d %H:%M:%S")
+mkdir -p $s/basebackups_005/base_$hex/tar_partitions $s/wal_005 /t/cfg /t/status /t/dav /t/out
+dd if=/dev/urandom bs=1M count=96 of=$s/basebackups_005/base_$hex/tar_partitions/part_001.tar.zst 2>/dev/null
+echo "{}" > $s/basebackups_005/base_$hex/metadata.json; echo "{\"x\":1}" > $s/basebackups_005/base_${hex}_backup_stop_sentinel.json
+echo "wal-6" > $s/wal_005/$hex.zst; echo "wal-7" > $s/wal_005/000000010000000000000007.zst
+find $s -type f -exec touch -d "$d" {} +
+printf "{\"provider\": \"yandex\", \"login\": \"%s\", \"folder_path\": \"%s\"}" "'"$LOGIN"'" "'"$FOLDER"'" > /t/cfg/settings.json
+printf "%s" "'"$APP_PASSWORD"'" > /t/cfg/yandex-password
+# прежний обычный объект на Диске: WAL 6 уже лежит целым, без суффикса куска
+mkdir -p "/t/dav/'"$FOLDER"'/pg17/wal_005"; cp $s/wal_005/$hex.zst "/t/dav/'"$FOLDER"'/pg17/wal_005/$hex.zst"; touch -d "2020-01-01 00:00:00" "/t/dav/'"$FOLDER"'/pg17/wal_005/$hex.zst"
+'
+
+# run <файл скрипта> <обрывать 1|0> [аргументы docker] — «Яндекс» на 127.0.0.1:8080; при обрывах — kill -9 на 2 с каждые 6 с.
+run() {
+  local sc="$1" flaky="$2"; shift 2
+  docker run --rm -v "$w:/t" -v "$sc:/offsite/offsite-sync.sh:ro" -e TZ=UTC -e OFFSITE_YADISK_CHUNK_SIZE=16M -e OFFSITE_RETRIES=3 -e OFFSITE_RETRIES_SLEEP=2s -e OFFSITE_BWLIMIT=off \
+    -e OFFSITE_CONFIG_SRC=/t/cfg -e OFFSITE_STATE_DIR=/t/state -e OFFSITE_SRC=/t/src/pg17 -e OFFSITE_STATUS_DST=/t/status/status.json \
+    -e OFFSITE_FILE_BUCKETS= -e OFFSITE_GDRIVE_SA_FILE=/t/nokey.json -e OFFSITE_YANDEX_URL=http://127.0.0.1:8080 -e DAV_USER="$LOGIN" \
+    -e DAV_PASS="$APP_PASSWORD" -e FLAKY="$flaky" "$@" --entrypoint sh "$image" -c '
+      echo 0 > /t/restarts
+      ( while :; do
+          rclone serve webdav /t/dav --addr 127.0.0.1:8080 --user "$DAV_USER" --pass "$DAV_PASS" --bwlimit 10M > /tmp/serve.log 2>&1 &
+          p=$!
+          if [ "$FLAKY" = 1 ]; then sleep 6; kill -9 $p 2>/dev/null; wait $p 2>/dev/null; echo $(( $(cat /t/restarts) + 1 )) > /t/restarts; sleep 2
+          else wait $p; fi
+        done ) &
+      sleep 1
+      rc=0; sh /offsite/offsite-sync.sh --now || rc=$?; kill %1 2>/dev/null; pkill rclone 2>/dev/null; exit $rc'
+}
+
+hex=000000010000000000000006
+part="$FOLDER/pg17/basebackups_005/base_$hex/tar_partitions"
+chunks() { in_box "ls '/t/dav/$part' 2>/dev/null | grep -c '^part_001.tar.zst.rclone_chunk\.[0-9]*\$' || true"; }
+
+echo "→ 1. срок копии кончается посреди объекта: докачка по кускам между запусками"
+rc=0; run "$script" 0 -e OFFSITE_RUN_TIMEOUT_S=6 > "$tmp/out" 2>&1 || rc=$?
+[[ "$rc" != 0 && "$(field result)" == fail && "$(field reason)" == timeout ]] || { tail -n 25 "$tmp/out"; cat "$w/status/status.json"; fail "срок копии: ждали fail/timeout"; }
+done1="$(count offsite_part_done)"; n1="$(chunks)"
+(( done1 >= 1 && done1 < 6 && n1 == done1 )) || fail "после срока должно лежать 1–4 куска, лежит $n1 (событий $done1)"
+in_box "ls '/t/dav/$part' | grep -q '^part_001.tar.zst.rclone_chunk.001\$'" && fail "первый кусок лёг раньше последних (порядок записи)" || true
+echo "   за первый запуск куски: $done1"
+
+echo "→ 2. обрывы связи: докачка доходит до конца, лежащие куски не перезаливаются"
+run "$script" 1 > "$tmp/out" 2>&1 || { tail -n 30 "$tmp/out"; fail "копия с обрывами связи не дошла до конца"; }
+[[ "$(field result)" == ok ]] || { cat "$w/status/status.json"; fail "итог не ok"; }
+(( $(cat "$w/restarts") >= 1 )) || fail "сервер не обрывался во время копии — тест ничего не доказывает"
+done2="$(count offsite_part_done)"; retries="$(count offsite_part_retry)"
+(( done1 + done2 == 6 )) || fail "куски выгружены не по разу: $done1 + $done2, ждали 6 в сумме"
+[[ "$(chunks)" == 6 ]] || { in_box "ls -la '/t/dav/$part'"; fail "ждали 6 кусков по 16 МиБ"; }
+in_box "ls '/t/dav/$part' | grep -E '_[a-z0-9]{6}\$'" && fail "на «Диске» остались временные куски" || true
+echo "   куски второго запуска: $done2, повторов куска на уровне скрипта: $retries, обрывов сервера: $(cat "$w/restarts")"
+
+echo "→ 3. прежний обычный файл цел, повтор ничего не выгружает"
+old="$FOLDER/pg17/wal_005/$hex.zst"
+in_box "[ -s '/t/dav/$old' ] && [ \"\$(stat -c %Y '/t/dav/$old')\" = \"\$(date -u -d '2020-01-01 00:00:00' +%s)\" ]" || fail "прежний обычный файл перезалит или удалён"
+! in_box "ls '/t/dav/$FOLDER/pg17/wal_005' | grep -q '^$hex.zst.rclone_chunk'" || fail "прежний файл продублирован кусками"
+run "$script" 0 > "$tmp/out" 2>&1 || { tail -n 30 "$tmp/out"; fail "повтор копии"; }
+grep '"offsite_sync_finished"' "$tmp/out" | jq -e '.copied_files == 0' >/dev/null || fail "повтор выгрузил объекты заново"
+(( $(count offsite_part_done) == 0 )) || fail "повтор выгрузил куски заново"
+
+echo "→ 4. круг: копия с Диска через накладку совпадает с источником; удаление убирает все куски"
+grep -q 'RCLONE_CONFIG_YADISKC_TYPE=chunker' "$restore" && grep -q 'src="yadiskc:' "$restore" || fail "restore-from-offsite.sh читает Диск не через накладку"
+docker run --rm -v "$w:/t" -e DAV_PASS="$APP_PASSWORD" --entrypoint sh "$image" -c '
+  rclone serve webdav /t/dav --addr 127.0.0.1:8080 --user "'"$LOGIN"'" --pass "$DAV_PASS" > /tmp/serve.log 2>&1 &
+  sleep 1
+  export RCLONE_CONFIG_YADISK_TYPE=webdav RCLONE_CONFIG_YADISK_VENDOR=other RCLONE_CONFIG_YADISK_URL=http://127.0.0.1:8080 RCLONE_CONFIG_YADISK_USER="'"$LOGIN"'" RCLONE_CONFIG_YADISK_PASS="$(rclone obscure "$DAV_PASS")"
+  export RCLONE_CONFIG_YADISKC_TYPE=chunker RCLONE_CONFIG_YADISKC_REMOTE=yadisk: RCLONE_CONFIG_YADISKC_HASH_TYPE=none RCLONE_CONFIG_YADISKC_META_FORMAT=none
+  rclone copy "yadiskc:'"$FOLDER"'/pg17" /t/out/pg17 --transfers 4 --log-level NOTICE 2>&1 | grep -v "Config file"
+  cd /t/src/pg17 && find . -type f | sort | xargs sha256sum > /t/sum.src
+  cd /t/out/pg17 && find . -type f | sort | xargs sha256sum > /t/sum.out
+  cmp /t/sum.src /t/sum.out && echo "   $(wc -l < /t/sum.out) файлов совпали по sha256"
+  rclone delete "yadiskc:'"$FOLDER"'/pg17" --files-from-raw /dev/stdin <<EOT 2>&1 | grep -v "Config file"
+basebackups_005/base_'"$hex"'/tar_partitions/part_001.tar.zst
+EOT
+  ! ls "/t/dav/'"$part"'" | grep -q rclone_chunk' || fail "восстановленное с Диска не совпало с источником или удаление оставило куски"
+
+echo "→ 5. мутация: без выгрузки кусками (один PUT на объект) копия не проходит"
+in_box 'rm -rf /t/dav/* /t/state /t/status/*'
+sed 's/PUT_DST="yadisk:${DST#yadiskc:}"; BIG_PARTS=1/PUT_DST="yadisk:${DST#yadiskc:}"; BIG_PARTS=0/' "$script" > "$tmp/mutant.sh"
+cmp -s "$script" "$tmp/mutant.sh" && fail "мутация не применилась"
+rc=0; run "$tmp/mutant.sh" 1 > "$tmp/out" 2>&1 || rc=$?
+[[ "$rc" != 0 && "$(field result)" == fail ]] || { tail -n 20 "$tmp/out"; fail "без кусков копия прошла — тест не ловит отсутствие выгрузки кусками"; }
+echo "   без кусков: $(field result)/$(field reason)"
+echo "offsite-chunks-test: ok"

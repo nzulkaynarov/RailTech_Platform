@@ -144,6 +144,8 @@ services:
       OFFSITE_KEEP_DAYS: ${OFFSITE_KEEP_DAYS:-14}
       OFFSITE_MAX_GB: ${OFFSITE_MAX_GB:-100}
       OFFSITE_BWLIMIT: ${OFFSITE_BWLIMIT:-2M}
+      # Размер куска объекта на Яндекс Диске (1M–64M; offsite-sync.sh, copy_big): обрыв связи стоит одного куска, а не всего объекта.
+      OFFSITE_YADISK_CHUNK_SIZE: ${OFFSITE_YADISK_CHUNK_SIZE:-32M}
       OFFSITE_AT_UTC: ${OFFSITE_AT_UTC:-23:00}
     volumes:
       # Путь зависит от содержимого скрипта, а не от каталога релиза (deploy.sh, stable_ops_file; BEK-1): иначе каждая выкладка
