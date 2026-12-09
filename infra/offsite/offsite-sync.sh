@@ -504,7 +504,9 @@ files_estimate() { # <каталог для журналов>; итог — в e
   log "offsite_files_estimate_total" ",\"files\":$est_f,\"bytes\":$est_b,\"bwlimit\":\"$FILES_BWLIMIT\""
 }
 
-# Хватит ли места на Диске: остаток к выгрузке + запас под архив базы (2 × его объём) не больше свободного. Свободное — `rclone about`
+# Хватит ли места на Диске: остаток к выгрузке + запас под архив базы (один его объём: следующая базовая копия ложится, пока прежняя
+# ещё на месте, потом хранение удаляет старую) не больше свободного. Нечего довыгружать (need = 0; ночью уходят только недавние
+# небольшие объекты) — проверка проходит, запас тут не нужен. Нехватка при need > 0 пропускает файлы, архив базы в приоритете. Свободное — `rclone about`
 # (есть не у всех Дисков), иначе предел OFFSITE_FILES_MAX_GB за вычетом уже лежащего; нет ни того, ни другого — не проверяем.
 files_space_ok() { # <каталог с src-*>
   need=0; used=0
@@ -515,7 +517,7 @@ files_space_ok() { # <каталог с src-*>
     s="$(cat "$1/src-$b")"; s="${s#*;}"
     if [ "$s" -gt "${B_by:-0}" ]; then need=$((need + s - ${B_by:-0})); fi
   done
-  wal_b="$(cut -d';' -f2 "$STATE/stats" 2>/dev/null || true)"; reserve=$((2 * ${wal_b:-0}))
+  wal_b="$(cut -d';' -f2 "$STATE/stats" 2>/dev/null || true)"; reserve=${wal_b:-0}
   free="$(rcl about --json "$FILES_DST" 2>/dev/null | sed -n 's/.*"free":[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -n 1 || true)"
   if [ "$FILES_MAX_GB" -gt 0 ]; then
     cap=$((FILES_MAX_GB * 1073741824 - used))
@@ -523,7 +525,7 @@ files_space_ok() { # <каталог с src-*>
   fi
   [ -n "$free" ] || return 0
   log "offsite_files_space" ",\"need_bytes\":$need,\"reserve_bytes\":$reserve,\"free_bytes\":$free"
-  [ $((need + reserve)) -le "$free" ]
+  [ "$need" -eq 0 ] || [ $((need + reserve)) -le "$free" ]
 }
 
 # Один бакет → FCRYPT:<бакет> (files/<бакет> на Диске, зашифровано). Только copy. Ночью — только недавние объекты (--max-age,
