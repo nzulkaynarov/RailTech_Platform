@@ -181,7 +181,7 @@
         "item": "{{title}} · {{qty}} {{unit}}",
         "order": "Hamkordan buyurtma beriş",
         "by": "buni bajaradi: {{names}}",
-        "byNobody": "buni ta’minot bajaradi",
+        "byNobody": "buni buyurtma bölimi bajaradi",
         "hint": "Pozitsiyani omborda zaxiraga oling yoki KP’dan olib taşlang, aks holda loyiha «Jönatildi» holatiga yetmaydi."
       },
       "marksBy": "Belgilarni qöyadi: {{names}}",
