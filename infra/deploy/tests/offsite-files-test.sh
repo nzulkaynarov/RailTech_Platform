@@ -187,6 +187,23 @@ extra=()
 run --now > "$tmp/out" 2>&1 || fail "копия после освобождения места"
 [[ "$(jqs .files.result)" == ok ]] || { status; fail "после освобождения места файлы копируются"; }
 
+# 8a. Запас под архив — один объём, а при need = 0 проверка места проходит (прод 09.12: все бакеты были пропущены зря).
+docker run --rm -v "$w:/t" -v "$script:/offsite/offsite-sync.sh:ro" -e TZ=UTC -e OFFSITE_LIB=1 -e OFFSITE_STATE_DIR=/t/sp -e OFFSITE_STATUS_DST=/t/status/sp.json \
+  -e OFFSITE_CONFIG_SRC=/t/nocfg -e OFFSITE_GDRIVE_SA_FILE=/t/nokey.json --entrypoint sh "$image" -c '
+set -e
+. /offsite/offsite-sync.sh
+FILE_BUCKETS="bk"; FILES_MAX_GB=0
+mkdir -p "$STATE" /t/spw; rm -f "$STATE"/*
+load_bucket() { B_by=0; }
+log() { :; }
+FREE=0; rcl() { echo "{\"free\": $FREE}"; }
+echo "1;1000;1;0;0" > "$STATE/stats"; echo "5;100" > /t/spw/src-bk
+FREE=10;   files_space_ok /t/spw && { echo "нужно 100 + запас 1000 > 10: файлы должны пропускаться"; exit 1; }
+FREE=1099; files_space_ok /t/spw && { echo "1100 > 1099: файлы должны пропускаться"; exit 1; }
+FREE=1100; files_space_ok /t/spw || { echo "запас под архив — один объём (100 + 1000 <= 1100), не два"; exit 1; }
+load_bucket() { B_by=100; }
+FREE=10;   files_space_ok /t/spw || { echo "need = 0: проверка места должна проходить"; exit 1; }' > "$tmp/out" 2>&1 || { cat "$tmp/out"; fail "проверка места: запас в один объём и need = 0"; }
+
 # 9. Отметки восстанавливаются из настоящего status.json: WAL — верхний last_success_at, файлы — последний полный проход (не бакетный).
 jq -c '.last_success_at = "2026-01-01T01:01:01Z" | .files.last_success_at = "2026-02-02T02:02:02Z" | .files.buckets[].last_success_at = "2026-03-03T03:03:03Z"' \
   "$w/status/status.json" > "$w/status/real.json"
