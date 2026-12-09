@@ -788,6 +788,7 @@ class Container:
             ImaplibClient(),
             self.storage,
             self.settings.s3_bucket_attachments,
+            retry_pause_s=self.settings.imap_retry_pause_s,
         )
 
     @cached_property

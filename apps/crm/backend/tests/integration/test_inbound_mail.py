@@ -5,6 +5,7 @@ IMAP — фейковый сервер (`tests/fake_imap.py`) и настоящ�
 """
 
 import asyncio
+import imaplib
 from collections.abc import Iterator
 from email.message import EmailMessage
 from typing import Any, cast
@@ -20,6 +21,7 @@ from app.agents.llm import ChatResult, LlmUnavailableError
 from app.bus import runtime
 from app.bus.runtime import build_bus
 from app.config import Settings
+from app.integrations.imap import ImapClient, ImapConnection
 from app.main import create_app
 from app.models.auth import AuditLog
 from app.models.clients import Client, ClientContact
@@ -259,6 +261,63 @@ async def test_auth_failure_is_recorded_for_the_health_row(stand: Stand) -> None
     assert state is not None
     assert state.last_error_kind == "auth_failed"
     assert state.last_ok_at is None
+
+
+class _DropsConnection(PlainClient):
+    """Настоящий клиент: первые `drops` соединений обрываются, как у почтового провайдера."""
+
+    def __init__(self, drops: int, kind: type[Exception] = imaplib.IMAP4.abort) -> None:
+        super().__init__()
+        self.drops, self.kind, self.opened = drops, kind, 0
+
+    def _open(self, connection: ImapConnection) -> imaplib.IMAP4:
+        self.opened += 1
+        if self.opened <= self.drops:
+            raise self.kind("socket error: EOF")
+        return super()._open(connection)
+
+
+def _flaky(stand: Stand, client: ImapClient, pause: float = 0.0) -> InboundMailIngest:
+    return InboundMailIngest(
+        stand.sessions, stand.store, stand.settings, client, stand.storage, BUCKET,
+        retry_pause_s=pause,
+    )  # fmt: skip
+
+
+async def test_dropped_connection_is_retried_once_in_the_same_poll(stand: Stand) -> None:
+    await stand.configure()
+    stand.server.box.add(5, _raw(1))
+    client = _DropsConnection(drops=1)
+    result = await _flaky(stand, client).poll()
+    assert (result.status, result.created) == ("ok", 1)
+    assert client.opened == 2
+    async with stand.sessions() as session:
+        state = await session.get(InboundMailbox, "INBOX")
+    assert state is not None
+    assert state.last_error_kind is None
+    assert state.last_ok_at is not None
+
+
+async def test_second_drop_in_a_row_is_an_error_after_two_attempts(stand: Stand) -> None:
+    await stand.configure()
+    client = _DropsConnection(drops=5)
+    result = await _flaky(stand, client).poll()
+    assert (result.status, result.error_kind) == ("error", "unavailable")
+    assert client.opened == 2
+    async with stand.sessions() as session:
+        state = await session.get(InboundMailbox, "INBOX")
+    assert state is not None
+    assert state.last_error_kind == "unavailable"
+
+
+async def test_other_error_kinds_are_not_retried(stand: Stand) -> None:
+    await stand.configure()
+    async with stand.sessions() as session, session.begin():
+        await stand.store.put(session, IMAP_PASSWORD, "wrong", None)
+    client = _DropsConnection(drops=0)
+    result = await _flaky(stand, client).poll()
+    assert result.error_kind == "auth_failed"
+    assert client.opened == 1
 
 
 async def _one_mail(stand: Stand, n: int = 1, **kw: Any) -> int:
