@@ -5,6 +5,7 @@
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 from functools import cached_property, lru_cache
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -774,6 +775,7 @@ class Container:
             lockout=LockoutPolicy(
                 self.settings.login_max_failures, self.settings.login_lockout_minutes
             ),
+            warn_after=timedelta(minutes=self.settings.imap_warn_after_minutes),
         )
 
     @cached_property

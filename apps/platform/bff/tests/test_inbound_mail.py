@@ -527,8 +527,24 @@ IMAP = {
     "last_poll_at": "2026-11-02T05:00:00Z",
     "last_ok_at": "2026-11-02T05:00:00Z",
     "last_error_kind": None,
+    "health": "ok",
     "last_error": None,
 }
+
+
+async def test_imap_health_is_passed_through_from_crm(web: Web, be: Backends) -> None:
+    """Состояние приёма считает CRM (то же правило, что у карточки службы); BFF не пересчитывает."""
+    be.router.get(f"{CRM_URL}/api/v1/integrations/imap").mock(
+        return_value=httpx.Response(
+            200, json={**IMAP, "health": "warn", "last_ok_at": "2026-11-02T05:00:00Z"}
+        )
+    )
+    await web.login(["ADMIN"])
+
+    got = await web.client.get("/api/v1/admin/integrations/imap")
+
+    assert got.status_code == 200
+    assert got.json()["health"] == "warn"
 
 
 async def test_admin_reads_saves_and_checks_imap(

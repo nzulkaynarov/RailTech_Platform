@@ -792,6 +792,17 @@ class HandoffNote(BaseModel):
 
 
 class Health(StrEnum):
+    """
+    Состояние приёма — то же правило и порог `imap_warn_after_minutes`, что у карточки службы «Почта: приём» в состоянии системы: `off` не подключён, `ok` работает (в том числе сбой сети в пределах порога), `warn` опрос давно не шёл, `fail` ящик не открывается
+    """
+
+    off = "off"
+    ok = "ok"
+    warn = "warn"
+    fail = "fail"
+
+
+class Health1(StrEnum):
     ok = "ok"
     problem = "problem"
     unknown = "unknown"
@@ -874,6 +885,10 @@ class ImapStatusOut(BaseModel):
     folders: Annotated[list[ImapFolderOut] | None, Field(title="Folders")] = None
     """
     Папки опроса; по умолчанию одна — `mailbox`
+    """
+    health: Annotated[Health, Field(title="Health")]
+    """
+    Состояние приёма — то же правило и порог `imap_warn_after_minutes`, что у карточки службы «Почта: приём» в состоянии системы: `off` не подключён, `ok` работает (в том числе сбой сети в пределах порога), `warn` опрос давно не шёл, `fail` ящик не открывается
     """
     history: ImapHistoryOut | None = None
     """
@@ -1735,7 +1750,7 @@ class ModelChangeResult(BaseModel):
 class ModelStatus(BaseModel):
     alias: Annotated[str, Field(title="Alias")]
     checked_at: Annotated[AwareDatetime | None, Field(title="Checked At")]
-    health: Annotated[Health, Field(title="Health")]
+    health: Annotated[Health1, Field(title="Health")]
     health_detail: Annotated[str | None, Field(title="Health Detail")]
     key_last4: Annotated[str | None, Field(title="Key Last4")] = None
     key_source: Annotated[KeySource | None, Field(title="Key Source")] = None

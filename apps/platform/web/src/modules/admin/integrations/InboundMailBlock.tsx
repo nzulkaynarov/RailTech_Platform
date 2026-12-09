@@ -14,7 +14,6 @@ import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { choiceOf, foldersOf } from "./folderChoice";
 import { InboundFolders } from "./InboundFolders";
 import { InboundHistory } from "./InboundHistory";
-import { imapHealth } from "./imapHealth";
 import { ActionForm, ActionToggle, ErrorNote, Field, Masked, PanelState } from "./parts";
 import { useRefreshIntegrations } from "./refresh";
 import { useQueryClient } from "@tanstack/react-query";
@@ -214,9 +213,10 @@ function InboundBody({ imap, editable }: { imap: ImapConnector; editable: boolea
   const reason = useImapReason();
   const [open, setOpen] = useState(false);
   const check = useCheckImap();
-  const health = imapHealth(imap);
+  // Состояние приходит с сервера — то же правило и порог, что у карточки службы «Почта: приём».
+  const health = imap.health;
   const last =
-    health === "failing" && imap.last_error_kind
+    health === "fail" && imap.last_error_kind
       ? t("mail.inbound.lastError", { reason: reason(imap.last_error_kind) })
       : imap.last_ok_at
         ? t("mail.inbound.lastOk", { at: date(imap.last_ok_at, "datetime") })
@@ -270,7 +270,7 @@ function InboundBody({ imap, editable }: { imap: ImapConnector; editable: boolea
           { label: t("mail.inbound.lastPoll"), value: last },
         ]}
       />
-      {health === "failing" && imap.last_error_kind ? (
+      {health === "fail" && imap.last_error_kind ? (
         <Alert type="error" showIcon message={reason(imap.last_error_kind)} />
       ) : null}
       {editable ? (

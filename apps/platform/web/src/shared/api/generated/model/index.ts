@@ -604,6 +604,7 @@ export * from "./hsCodePage";
 export * from "./hsCodeUpdate";
 export * from "./imapCheck";
 export * from "./imapConnector";
+export * from "./imapConnectorHealth";
 export * from "./imapConnectorSecurity";
 export * from "./imapFolder";
 export * from "./imapFolderIn";

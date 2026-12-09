@@ -328,6 +328,44 @@ async def test_find_folders_and_status(stand: FolderStand) -> None:
     assert status.history is None
 
 
+async def _age_mailbox(
+    sessions: async_sessionmaker[AsyncSession], minutes: int, error_kind: str | None
+) -> None:
+    from sqlalchemy import text
+
+    async with sessions() as session, session.begin():
+        await session.execute(
+            text(
+                "UPDATE inbound_mailbox SET last_poll_at = now() - make_interval(mins => :m), "
+                "last_ok_at = now() - make_interval(mins => :m), last_error_kind = :k"
+            ),
+            {"m": minutes, "k": error_kind},
+        )
+
+
+async def test_status_health_follows_the_services_card_rule(stand: FolderStand) -> None:
+    """Состояние приёма приходит с сервера по правилу карточки службы: порог настраивается."""
+    await stand.configure()
+    await stand.ingest.poll()
+    default = ImapConnectorService(stand.sessions, stand.settings, stand.store, PlainClient())
+    wide = ImapConnectorService(
+        stand.sessions, stand.settings, stand.store, PlainClient(), warn_after=timedelta(minutes=30)
+    )
+    assert (await default.status()).health == "ok"
+
+    # Опрос не шёл дольше 10 минут (воркер стоит), сбоя нет — «warn», хотя последний опрос удачный.
+    await _age_mailbox(stand.sessions, 12, None)
+    assert (await default.status()).health == "warn"
+
+    # Сбой сети, удачный опрос 20 минут назад: порог 15 — «fail», порог 30 — ещё «ok».
+    await _age_mailbox(stand.sessions, 20, "unavailable")
+    assert (await default.status()).health == "fail"
+    assert (await wide.status()).health == "ok"
+
+    await _age_mailbox(stand.sessions, 1, "auth_failed")
+    assert (await default.status()).health == "fail"
+
+
 # --- API и права -------------------------------------------------------------------------------
 
 

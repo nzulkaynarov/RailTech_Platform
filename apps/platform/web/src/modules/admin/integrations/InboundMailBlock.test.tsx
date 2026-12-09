@@ -120,27 +120,42 @@ describe("карточка «Почта» · приём (W18A-P2)", () => {
   }, 20000);
 });
 
-describe("STAND28 F5: «Состояние» не говорит «Подключён» при сбое", () => {
-  it("сбой сети, удачный опрос минуту назад — «Подключён» и время удачного опроса, без «Сбой»", async () => {
-    failImapMock("unavailable", 4);
+describe("STAND28 F5: «Состояние» приходит с сервера и не говорит «Подключён» при сбое", () => {
+  it("сервер: сбой сети в пределах порога — «Подключён» и время удачного опроса, без «Сбой»", async () => {
+    failImapMock("ok", "unavailable", 4);
     const side = await mailPanel();
     expect(await within(side).findByText("Подключён")).toBeVisible();
     expect(within(side).getByText(/^Удачно, /)).toBeVisible();
     expect(within(side).queryByText(/Сбой/)).toBeNull();
   });
 
-  it("сбой дольше 15 минут — «Не отвечает» и «Сбой», «Подключён» нет", async () => {
-    failImapMock("unavailable", 20);
+  it("сервер: порог CRM шире 15 минут — 20 минут сбоя ещё «Подключён» (клиент порог не считает)", async () => {
+    failImapMock("ok", "unavailable", 20);
+    const side = await mailPanel();
+    expect(await within(side).findByText("Подключён")).toBeVisible();
+    expect(within(side).queryByText("Не отвечает")).toBeNull();
+  });
+
+  it("сервер: сбой за порогом — «Не отвечает» и «Сбой», «Подключён» нет", async () => {
+    failImapMock("fail", "unavailable", 20);
     const side = await mailPanel();
     expect(await within(side).findByText("Не отвечает")).toBeVisible();
     expect(within(side).getByText(/^Сбой: /)).toBeVisible();
     expect(within(side).queryByText("Подключён")).toBeNull();
   });
 
-  it("неверный пароль — «Не отвечает» сразу", async () => {
-    failImapMock("auth_failed", 1);
+  it("сервер: неверный пароль — «Не отвечает» сразу", async () => {
+    failImapMock("fail", "auth_failed", 1);
     const side = await mailPanel();
     expect(await within(side).findByText("Не отвечает")).toBeVisible();
     expect(within(side).queryByText("Подключён")).toBeNull();
+  });
+
+  it("сервер: опрос давно не шёл, сбоя нет (воркер стоит) — «Давно не опрашивался», не «Подключён»", async () => {
+    failImapMock("warn", null, 12, 12);
+    const side = await mailPanel();
+    expect(await within(side).findByText("Давно не опрашивался")).toBeVisible();
+    expect(within(side).queryByText("Подключён")).toBeNull();
+    expect(within(side).queryByText(/Сбой/)).toBeNull();
   });
 });

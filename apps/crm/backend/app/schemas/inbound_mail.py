@@ -422,6 +422,12 @@ class ImapStatusOut(BaseModel):
     last_ok_at: datetime | None
     last_error_kind: str | None
     last_error: str | None
+    health: Literal["off", "ok", "warn", "fail"] = Field(
+        description="Состояние приёма — то же правило и порог `imap_warn_after_minutes`, что у "
+        "карточки службы «Почта: приём» в состоянии системы: `off` не подключён, `ok` работает "
+        "(в том числе сбой сети в пределах порога), `warn` опрос давно не шёл, `fail` ящик "
+        "не открывается"
+    )
     folders: list[ImapFolderOut] = Field(
         default_factory=list, description="Папки опроса; по умолчанию одна — `mailbox`"
     )

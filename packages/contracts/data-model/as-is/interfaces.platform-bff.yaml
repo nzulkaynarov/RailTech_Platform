@@ -5618,6 +5618,7 @@ schemas:
       "last_ok_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "last_error_kind": {"description": "Причина последнего сбоя опроса словом-кодом (как `ImapCheck.error_kind`)", "nullable": true, "required": true, "type": "string"}
       "last_error": {"nullable": true, "required": true, "type": "string"}
+      "health": {"description": "Состояние приёма с сервера — то же правило и порог CRM (`imap_warn_after_minutes`), что у карточки службы «Почта: приём» в состоянии системы: `off` не подключён, `ok` работает (сбой сети в пределах порога — тоже), `warn` опрос давно не шёл, `fail` ящик не открывается. Клиент состояние не вычисляет", "enum": [false, "ok", "warn", "fail"], "required": true, "type": "string"}
       "folders": {"description": "Папки опроса (W18A-P2-2); по умолчанию одна — `mailbox`. Итог опроса выше — сводка по папкам", "items": {"ref": "ImapFolder"}, "required": true, "type": "array"}
       "history": {"description": "Последняя загрузка писем за период", "nullable": true, "ref": "ImapHistory", "required": true}
   "ImapFolderIn":

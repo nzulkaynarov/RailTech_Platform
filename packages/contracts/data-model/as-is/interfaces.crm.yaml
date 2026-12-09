@@ -1253,6 +1253,7 @@ schemas:
       "assist_enabled": {"required": true, "type": "boolean"}
       "configured": {"required": true, "type": "boolean"}
       "folders": {"description": "Папки опроса; по умолчанию одна — `mailbox`", "items": {"ref": "ImapFolderOut"}, "required": false, "type": "array"}
+      "health": {"description": "Состояние приёма — то же правило и порог `imap_warn_after_minutes`, что у карточки службы «Почта: приём» в состоянии системы: `off` не подключён, `ok` работает (в том числе сбой сети в пределах порога), `warn` опрос давно не шёл, `fail` ящик не открывается", "enum": ["off", "ok", "warn", "fail"], "required": true, "type": "string"}
       "history": {"description": "Последняя загрузка писем за период", "nullable": true, "ref": "ImapHistoryOut", "required": false}
       "host": {"required": true, "type": "string"}
       "last_error": {"nullable": true, "required": true, "type": "string"}
