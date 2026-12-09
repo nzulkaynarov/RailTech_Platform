@@ -92,6 +92,26 @@ export RCLONE_CONFIG_GDRIVE_TYPE=drive RCLONE_CONFIG_GDRIVE_SCOPE=drive \
 if [ -n "${OFFSITE_GDRIVE_SHARED_DRIVE_ID:-}" ]; then export RCLONE_CONFIG_GDRIVE_TEAM_DRIVE="$OFFSITE_GDRIVE_SHARED_DRIVE_ID"; fi
 # Яндекс Диск — WebDAV (vendor other); пароль — только в виде `rclone obscure` из тома состояния (load_config).
 export RCLONE_CONFIG_YADISK_TYPE=webdav RCLONE_CONFIG_YADISK_VENDOR=other RCLONE_CONFIG_YADISK_URL="$YA_URL"
+# YADISKC — накладка chunker поверх YADISK, только для ЧТЕНИЯ, листингов и удаления: она склеивает куски <имя>.rclone_chunk.NNN в один объект
+# и отдаёт прежние обычные файлы Диска (без суффикса) целыми. Записывает объекты не она, а copy_big (см. ниже): chunker при обрыве
+# откатывает весь объект и начинает с первого куска, а нам нужно докачивать по кускам. hash_type=none: WebDAV хэшей не отдаёт;
+# meta_format=none: файлов-метаданных нет, размер объекта — сумма кусков (--size-only и листинги работают как раньше).
+export RCLONE_CONFIG_YADISKC_TYPE=chunker RCLONE_CONFIG_YADISKC_REMOTE=yadisk: RCLONE_CONFIG_YADISKC_HASH_TYPE=none RCLONE_CONFIG_YADISKC_META_FORMAT=none
+# Размер куска для записи (OFFSITE_YADISK_CHUNK_SIZE: 16M, 8M, 16384K или байты). Кусок целиком лежит в памяти при выгрузке (rclone rcat), поэтому
+# от 1M до 32M (контейнер 128 МБ, GOMEMLIMIT 96 МиБ; замер пика контейнера: кусок 32M — около 90 МиБ, 64M — убит по памяти; куску 16M хватает с запасом);
+# вне диапазона и мусор — 16M.
+chunk_bytes() { # <значение>
+  case "$1" in
+    *[!0-9KkMm]*|"") echo 16777216; return ;;
+  esac
+  num="${1%[KkMm]}"; unit="${1#"$num"}"
+  case "$num" in ""|*[!0-9]*) echo 16777216; return ;; esac
+  case "$unit" in [Kk]) b=$((num * 1024)) ;; [Mm]) b=$((num * 1048576)) ;; *) b="$num" ;; esac
+  if [ "$b" -lt 1048576 ] || [ "$b" -gt 33554432 ]; then echo 16777216; else echo "$b"; fi
+}
+YA_CHUNK_BYTES="$(chunk_bytes "${OFFSITE_YADISK_CHUNK_SIZE:-16M}")"
+# Куда пишем: PUT_DST — тот же каталог без накладки; BIG_PARTS=1 — объекты крупнее куска идут через copy_big (задаёт load_config).
+PUT_DST="$DST"; BIG_PARTS=0
 
 # rclone с сетевыми флагами. Сеть VPS 1 наружу нестабильна: повторы операции и запросов, тайм-ауты, не больше 5 запросов в секунду
 # (лимиты Drive API и WebDAV Яндекса). --use-server-modtime: время объекта S3 — из листинга (LastModified), без HEAD на каждый объект; оно же уходит на Drive.
@@ -176,8 +196,94 @@ copy_list() { # <файл путей> <журнал>
   return "$crc"
 }
 
+# Яндекс WebDAV (vendor other) не режет загрузку: объект — один PUT на всё время передачи. Базовая копия ≈ 1 ГиБ на медленном канале —
+# часы одного PUT, обрыв связи в конце теряет всё и повтор идёт с нуля («unchunked simple update failed … i/o timeout», итог network).
+# Поэтому объекты крупнее куска (YA_CHUNK_BYTES) пишет copy_big: кусками <имя>.rclone_chunk.NNN, каждый — отдельный PUT с повтором, а
+# уже лежащие куски нужного размера пропускаются, в том числе в следующем запуске (докачка по кускам). Куски идут с последнего к первому:
+# chunker показывает объект целым, только когда лёг первый кусок, — недокачанная базовая копия не выглядит готовой. Читает куски chunker
+# (YADISKC); мелочь (WAL, метаданные) пишется как раньше обычными файлами, без переименований и лишних запросов.
+sel_size() { # <путь в архиве> — размер по выборке попытки
+  awk -F';' -v p="$1" '{ q = substr($0, length($1) + length($2) + 3); if (q == p) { print $2; exit } }' "$work/sel.lst"
+}
+
+# Размер объекта в каталоге на Диске (через накладку: целый обычный файл или склеенные куски) — «имя;размер» → размер или пусто.
+dst_size() { # <каталог> <имя> <журнал>
+  rcl lsf --files-only --format sp --separator ';' "$DST/$1" 2>> "$3" < /dev/null \
+    | awk -F';' -v n="$2" '{ nm = substr($0, length($1) + 2); if (nm == n) { print $1; exit } }' || true
+}
+
+copy_big_one() { # <путь> <журнал> <срок, unix>
+  b_p="$1"; b_size="$(sel_size "$b_p")"; b_dir="$(dirname "$b_p")"; b_name="$(basename "$b_p")"
+  [ -n "$b_size" ] || return 0
+  if [ "$(dst_size "$b_dir" "$b_name" "$2")" = "$b_size" ]; then return 0; fi
+  b_parts=$(( (b_size + YA_CHUNK_BYTES - 1) / YA_CHUNK_BYTES ))
+  b_have="$(rcl lsf --files-only --format sp --separator ';' "$PUT_DST/$b_dir" 2>> "$2" < /dev/null || true)"
+  # Обычный файл с именем объекта (обрывок прежней попытки, другой размер) прячет куски от накладки: объект «не виден», а восстановление ломается.
+  # Целым нужного размера он не был (выше вернули бы 0) — убираем, куски его заменят. То же с лишними кусками сверх нужного числа
+  # (остались от другого OFFSITE_YADISK_CHUNK_SIZE): иначе размер объекта через накладку вырастет.
+  b_extra="$(printf '%s\n' "$b_have" | awk -F';' -v n="$b_name" -v max="$b_parts" '
+    { q = substr($0, length($1) + 2) }
+    q == n { print q }
+    index(q, n ".rclone_chunk.") == 1 { k = substr(q, length(n) + 15); if (k ~ /^[0-9]+$/ && (k + 0) > max) print q }')"
+  printf '%s\n' "$b_extra" | while IFS= read -r b_x; do
+    [ -n "$b_x" ] || continue
+    printf 'NOTICE: %s: лишний объект на Диске (%s) убран перед выгрузкой кусками\n' "$b_p" "$b_x" >> "$2"
+    rcl deletefile "$PUT_DST/$b_dir/$b_x" 2>> "$2" < /dev/null || true
+  done
+  b_k="$b_parts"
+  while [ "$b_k" -ge 1 ]; do
+    b_off=$(( (b_k - 1) * YA_CHUNK_BYTES )); b_cnt=$(( b_size - b_off )); [ "$b_cnt" -le "$YA_CHUNK_BYTES" ] || b_cnt="$YA_CHUNK_BYTES"
+    b_pn="$(printf '%s.rclone_chunk.%03d' "$b_name" "$b_k")"
+    if printf '%s\n' "$b_have" | grep -qxF "$b_cnt;$b_pn"; then b_k=$((b_k - 1)); continue; fi
+    if [ "$(now)" -ge "$3" ]; then printf 'ERROR : max-duration: срок копии вышел, остаток — следующей попыткой (кусков осталось %s из %s)\n' "$b_k" "$b_parts" >> "$2"; return 1; fi
+    b_attempt=1
+    while :; do
+      if rclone cat "$SRC/$b_p" --offset "$b_off" --count "$b_cnt" --low-level-retries 10 --timeout 5m --contimeout 30s 2>> "$2" \
+        | rclone rcat "$PUT_DST/$b_dir/$b_pn" --streaming-upload-cutoff "$((YA_CHUNK_BYTES + 1))B" --retries 1 --low-level-retries 10 --timeout 5m --contimeout 30s \
+            --bwlimit "$BWLIMIT" --tpslimit 5 2>> "$2" \
+        && [ "$(rcl lsf --format s "$PUT_DST/$b_dir/$b_pn" 2>> "$2" < /dev/null || true)" = "$b_cnt" ]; then break; fi
+      # короткий кусок (источник оборвался посреди чтения) не оставляем: следующая попытка и следующий запуск его перезапишут
+      rcl deletefile "$PUT_DST/$b_dir/$b_pn" 2> /dev/null < /dev/null || true
+      log "offsite_part_retry" ",\"part\":$b_k,\"of\":$b_parts,\"attempt\":$b_attempt"
+      b_attempt=$((b_attempt + 1))
+      if [ "$b_attempt" -gt "$RETRIES" ]; then printf 'ERROR : кусок %s из %s не выгружен за %s попыток\n' "$b_k" "$b_parts" "$RETRIES" >> "$2"; return 1; fi
+      sleep "${RETRIES_SLEEP%s}"
+    done
+    log "offsite_part_done" ",\"part\":$b_k,\"of\":$b_parts,\"bytes\":$b_cnt"
+    b_k=$((b_k - 1))
+  done
+  # итог — только если объект целиком виден через накладку (как его прочтёт restore-from-offsite.sh) и размер сошёлся с источником
+  b_got="$(dst_size "$b_dir" "$b_name" "$2")"
+  if [ "$b_got" != "$b_size" ]; then
+    printf 'ERROR : %s: после выгрузки кусков размер на Диске через накладку %s, ждали %s — объект не принят\n' "$b_p" "${b_got:-«не виден»}" "$b_size" >> "$2"
+    return 1
+  fi
+  # строка в формате журнала rclone: по ней copied_stats и ход прохода считают выгруженное
+  printf '%s INFO  : %s: Copied (new)\n' "$(date -u '+%Y/%m/%d %H:%M:%S')" "$b_p" >> "$2"
+}
+
+copy_big() { # <файл путей> <журнал>
+  cb_rc=0
+  while IFS= read -r bp; do
+    copy_big_one "$bp" "$2" "$((started + RUN_TIMEOUT_S))" || { cb_rc=$?; break; }
+  done < "$1"
+  return "$cb_rc"
+}
+
 copy_rclone() { # <файл путей> <журнал>
-  timeout "$((RUN_TIMEOUT_S + 600))" rclone copy "$SRC" "$DST" --files-from-raw "$1" \
+  cl="$1"
+  if [ "$BIG_PARTS" = 1 ]; then
+    awk -F';' -v lim="$YA_CHUNK_BYTES" 'NR == FNR { want[$0] = 1; next }
+      { q = substr($0, length($1) + length($2) + 3); if (($2 + 0) > lim && (q in want)) print q }' "$1" "$work/sel.lst" > "$1.big"
+    if [ -s "$1.big" ]; then grep -vxFf "$1.big" "$1" > "$1.small" || true; cl="$1.small"; fi
+  fi
+  if [ -s "$cl" ]; then copy_small "$cl" "$2" || return $?; fi
+  if [ "$BIG_PARTS" = 1 ] && [ -s "$1.big" ]; then copy_big "$1.big" "$2" || return $?; fi
+  return 0
+}
+
+copy_small() { # <файл путей> <журнал>
+  timeout "$((RUN_TIMEOUT_S + 600))" rclone copy "$SRC" "$PUT_DST" --files-from-raw "$1" \
     --retries "$RETRIES" --retries-sleep "$RETRIES_SLEEP" --low-level-retries 10 --timeout 5m --contimeout 30s --tpslimit "$WAL_TPS" \
     --use-server-modtime --size-only --bwlimit "$BWLIMIT" --transfers "$WAL_TRANSFERS" --checkers "$WAL_CHECKERS" --buffer-size 2M --drive-chunk-size 4M \
     --drive-stop-on-upload-limit --max-duration "${RUN_TIMEOUT_S}s" --log-level INFO --stats 30m --stats-one-line 2>> "$2"
@@ -608,13 +714,15 @@ load_config() {
     YA_LOGIN="$(cfg_field login)"; YA_FOLDER="$(cfg_field folder_path)"
     RCLONE_CONFIG_YADISK_PASS="$(cat "$CFG_DIR/yandex-pass.obscured" 2>/dev/null || true)"
     export RCLONE_CONFIG_YADISK_USER="$YA_LOGIN" RCLONE_CONFIG_YADISK_PASS
-    DST="${DST_OVERRIDE:-yadisk:$YA_FOLDER/$PREFIX}"
+    DST="${DST_OVERRIDE:-yadiskc:$YA_FOLDER/$PREFIX}"
     FILES_DST="${FILES_DST_OVERRIDE:-yadisk:$YA_FOLDER/files}"
   else
     YA_LOGIN=""; YA_FOLDER=""
     DST="${DST_OVERRIDE:-gdrive:$PREFIX}"
     FILES_DST="${FILES_DST_OVERRIDE:-gdrive:files}"
   fi
+  PUT_DST="$DST"; BIG_PARTS=0
+  case "$DST" in yadiskc:*) PUT_DST="yadisk:${DST#yadiskc:}"; BIG_PARTS=1 ;; esac
 }
 
 config_problem() { # пусто — настроено, иначе причина

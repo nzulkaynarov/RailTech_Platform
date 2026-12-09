@@ -692,7 +692,10 @@
         "deliveryMail": "By email",
         "deliveryPassword": "With a temporary password, no email",
         "submitPassword": "Create and show the password",
-        "created": "Employee created: {{email}}"
+        "created": "Employee created: {{email}}",
+        "zone": "Responsibility zone (optional)",
+        "zonePlaceholder": "Do not assign",
+        "zoneFailed": "Employee added, but the zone was not assigned. Assign it in the zone card."
       },
       "password": {
         "title": "Temporary password",

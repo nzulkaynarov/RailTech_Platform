@@ -623,7 +623,7 @@ TEMPLATES: Final[dict[str, CatalogRole]] = {
             "dashboard.queue": "full",
             "crm.clients": "read",
             "eds.inbox": "read",
-            "eds.projects": "read",
+            "eds.projects": "full",
             "eds.memo.create": "full",
             "eds.visa.legal": "full",
             "chats.internal": "full",

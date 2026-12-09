@@ -153,6 +153,9 @@ class DeskSupplierAccess(serializers.Serializer):
     can_manage = serializers.BooleanField(
         help_text="У сотрудника есть `supply.manage`: контакты, приглашение, приостановка."
     )
+    can_invite = serializers.BooleanField(
+        help_text="Можно пригласить контакт: `supply.manage` или запись по клиентам (`crm.clients: full`)."
+    )
 
 
 class DeskSupplierAccessContactIn(serializers.Serializer):

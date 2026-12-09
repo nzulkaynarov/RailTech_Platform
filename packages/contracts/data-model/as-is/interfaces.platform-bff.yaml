@@ -8665,6 +8665,7 @@ schemas:
       "cabinet_modules": {"description": "Разделы, которые откроются сессии компании", "items": {"type": "string"}, "required": true, "type": "array"}
       "cabinet": {"ref": "CabinetTruth", "required": true}
       "can_manage": {"description": "У сотрудника есть `supply.manage` в ERP: контакты, приглашение, права, приостановка", "required": true, "type": "boolean"}
+      "can_invite": {"description": "Можно пригласить контакт: `supply.manage` или запись по клиентам (`crm.clients: full`); кнопка «Пригласить» показывается по этому полю", "required": true, "type": "boolean"}
   "SupplierCabinetCrmClient":
     used_by: {"request": [], "response": ["confirmSupplierCrmClient", "getSupplierCabinetAccess", "inviteSupplierToCabinet", "rejectSupplierCrmClient", "suspendSupplierCabinetAccess", "updateSupplierCabinetRights"]}
     meta: {"additionalProperties": false, "description": "Клиент партнёра в CRM (PART-CRM): при приглашении партнёр становится клиентом CRM (CRM — источник правды по клиентам), заявки партнёра идут менеджеру как заявки клиента. Платформа показывает состояние и ссылку на клиента CRM.", "type": "object"}

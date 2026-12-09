@@ -164,11 +164,13 @@ templates:
   # роль получает другой (администратор в «Ролях и правах»).
   LAWYER:
     name: { ru: Юрист, uz: Yurist, en: Lawyer }
+    # LAWYER-PROJECTS (DECISIONS 2026-12-08): юрист ведёт договор проекта — `eds.projects: full` («Работать»): на подпись,
+    # замечания клиента, «согласован»/«подписан». Существующим ролям `tpl:LAWYER` на умолчании — миграция CRM.
     access:
       dashboard.queue: full
       crm.clients: read
       eds.inbox: read
-      eds.projects: read
+      eds.projects: full
       eds.visa.legal: full
       eds.memo.create: full
       chats.internal: full

@@ -143,6 +143,7 @@ class SupplierCabinetAccess(Out):
     cabinet_modules: list[str]
     cabinet: CabinetTruth
     can_manage: bool
+    can_invite: bool
 
 
 class SupplierCabinetContactCreate(Body):
@@ -261,6 +262,7 @@ def to_access(raw: Mapping[str, Any]) -> SupplierCabinetAccess:
             "crm_client": _crm_client(raw.get("crm_client")),
             "cabinet": cabinet_truth_of(raw.get("cabinet")),
             "can_manage": bool(raw.get("can_manage")),
+            "can_invite": bool(raw.get("can_invite", raw.get("can_manage"))),
         }
     )
 

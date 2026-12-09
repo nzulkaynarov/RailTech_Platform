@@ -163,11 +163,10 @@ ROUND_TRIP_DIFFS: dict[str, dict[str, dict[str, tuple[str | None, str | None]]]]
             **dict.fromkeys(_SETTINGS_ROWS, ("none", "view")),
         },
     },
-    # У юриста `eds.projects:read` повышается до `full` («оформлять акт» и реестр), склад и каталог
-    # пишутся одним разделом `erp.stock:full`, настройки компании — `company.settings:full`.
+    # У юриста склад и каталог пишутся одним разделом `erp.stock:full`,
+    # настройки компании — `company.settings:full`.
     "LAWYER": {
         "sections": {
-            "eds.projects": ("read", "full"),
             "eds.visa.finance": (None, "full"),
             "erp.stock": (None, "full"),
             "company.settings": (None, "full"),
@@ -176,11 +175,10 @@ ROUND_TRIP_DIFFS: dict[str, dict[str, dict[str, tuple[str | None, str | None]]]]
             "contract": ("decide*", "decide"),
             "contract_templates": ("decide*", "decide"),
             "invoices": ("none", "decide*"),
-            "acts": ("view", "decide"),
+            "acts": ("work", "decide"),
             "catalog": ("none", "work"),
             "purchases": ("decide*", "decide"),
             "warehouse": ("none", "work"),
-            "registry": ("view", "work"),
             "company": ("none", "work"),
         },
     },

@@ -86,7 +86,13 @@ ROLE_EDS: dict[str, set[str]] = {
     },
     "MANAGER_ALL": ACCOUNTANT | {UPLOAD},
     # ADR-0025: юрист визирует договор
-    "LAWYER": {"letters.read", "registry.read", "memos.create", "approvals.visa_legal"},
+    "LAWYER": {
+        "letters.read",
+        "registry.read",
+        "registry.export",
+        "memos.create",
+        "approvals.visa_legal",
+    },
 }
 
 

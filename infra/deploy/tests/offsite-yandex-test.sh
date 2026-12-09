@@ -76,7 +76,7 @@ load_config
 [ "$RCLONE_CONFIG_YADISK_USER" = backup@example.org ] || { echo "логин: $RCLONE_CONFIG_YADISK_USER"; exit 1; }
 [ "$RCLONE_CONFIG_YADISK_PASS" != "$WANT" ] || { echo "пароль в окружении открытым текстом"; exit 1; }
 [ "$(rclone reveal -- "$RCLONE_CONFIG_YADISK_PASS")" = "$WANT" ] || { echo "obscure не раскрывается в пароль"; exit 1; }
-[ "$DST" = "yadisk:Бэкапы/прод/pg17" ] || { echo "назначение: $DST"; exit 1; }
+[ "$DST" = "yadiskc:Бэкапы/прод/pg17" ] || { echo "назначение: $DST"; exit 1; }
 [ "$(stat -c %a /t/libstate/config/yandex-pass.obscured)" = 600 ] || { echo "файл пароля не chmod 600"; exit 1; }
 [ -z "$(config_problem)" ] || { echo "настроено, а config_problem: $(config_problem)"; exit 1; }
 ' > "$tmp/out" 2>&1 || { cat "$tmp/out"; fail "конфигурация rclone для Яндекс Диска"; }

@@ -172,6 +172,7 @@ export function OrgPage() {
           }}
           onOpenCard={openCard}
           onCancel={closeCard}
+          canAssignZone={canEdit(me, "company.settings")}
         />
       </div>
     );

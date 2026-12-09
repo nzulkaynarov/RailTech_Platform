@@ -71,6 +71,8 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
   const queryClient = useQueryClient();
   const relationship = data.relationship;
   const editable = data.can_manage;
+  // «Пригласить» — по ответу сервера: право приглашать шире права менять доступ (запись по клиентам, INVITE-PATH).
+  const canInvite = data.can_invite;
   // До приглашения переключатели и вид — черновик, он уходит вместе с «Пригласить»; после — правятся сразу.
   const [draftModules, setDraftModules] = useState<Module[]>(data.partner_modules.default);
   const [draftKind, setDraftKind] = useState<SupplierCabinetRelationshipKind>("");
@@ -101,11 +103,14 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
     setInviting(contact.id);
     invite.mutate({
       id: supplierId,
-      data: {
-        contact_id: contact.id,
-        can_act: canAct,
-        ...(relationship ? {} : { modules: draftModules, kind: draftKind }),
-      },
+      // Модули, вид и право подтверждать меняет только `supply.manage`: приглашающий без него шлёт один контакт
+      data: editable
+        ? {
+            contact_id: contact.id,
+            can_act: canAct,
+            ...(relationship ? {} : { modules: draftModules, kind: draftKind }),
+          }
+        : { contact_id: contact.id },
     });
   };
   const modules: Module[] = relationship ? relationship.modules : draftModules;
@@ -293,32 +298,36 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
                 ) : null}
               </div>
               <ContactRight supplierId={supplierId} contact={contact} editable={editable} />
-              {editable ? (
+              {editable || canInvite ? (
                 <div className="pf-cat-actions">
-                  <Button
-                    size="small"
-                    aria-label={t("cabinetAccess.contact.editNamed", { name: contact.name })}
-                    onClick={() => {
-                      setContactForm(contact);
-                    }}
-                  >
-                    {t("cabinetAccess.contact.edit")}
-                  </Button>
-                  <Button
-                    size="small"
-                    type="primary"
-                    loading={inviting === contact.id}
-                    aria-label={t("cabinetAccess.inviteNamed", {
-                      action: inviteLabel(contact),
-                      name: contact.name,
-                    })}
-                    onClick={() => {
-                      if (contact.can_act) sendInvite(contact, true);
-                      else setAskRight(contact);
-                    }}
-                  >
-                    {inviteLabel(contact)}
-                  </Button>
+                  {editable ? (
+                    <Button
+                      size="small"
+                      aria-label={t("cabinetAccess.contact.editNamed", { name: contact.name })}
+                      onClick={() => {
+                        setContactForm(contact);
+                      }}
+                    >
+                      {t("cabinetAccess.contact.edit")}
+                    </Button>
+                  ) : null}
+                  {canInvite && (editable || !suspended) ? (
+                    <Button
+                      size="small"
+                      type="primary"
+                      loading={inviting === contact.id}
+                      aria-label={t("cabinetAccess.inviteNamed", {
+                        action: inviteLabel(contact),
+                        name: contact.name,
+                      })}
+                      onClick={() => {
+                        if (!editable || contact.can_act) sendInvite(contact, true);
+                        else setAskRight(contact);
+                      }}
+                    >
+                      {inviteLabel(contact)}
+                    </Button>
+                  ) : null}
                 </div>
               ) : null}
             </li>
@@ -362,7 +371,9 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
           ) : null}
         </div>
       ) : (
-        <p className="pf-cat-note">{t("cabinetAccess.readOnly")}</p>
+        <p className="pf-cat-note">
+          {t(canInvite ? "cabinetAccess.readOnlyInvite" : "cabinetAccess.readOnly")}
+        </p>
       )}
       {contactForm ? (
         <ContactForm
@@ -373,7 +384,7 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
           }}
         />
       ) : null}
-      {askRight ? (
+      {askRight && editable ? (
         <InviteRightPanel
           contact={askRight}
           loading={invite.isPending}

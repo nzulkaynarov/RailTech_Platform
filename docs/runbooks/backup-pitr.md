@@ -87,7 +87,7 @@ docker exec -u postgres rt-db-walg-1 walg-daemon --check-now   # проверк�
 |---|---|
 | Основное хранилище | RustFS VPS 1, бакет `wal`, каталог `WAL_S3_PREFIX` (`pg17`): `basebackups_005/` — базовые копии, `wal_005/` — сегменты WAL. Данные RustFS — том `s3_data` на VPS 1 |
 | Внешнее | `<BACKUP_EXT_BUCKET>/wal/<WAL_S3_PREFIX>/`, если задано |
-| Яндекс Диск или Google Drive | Яндекс — папка на Диске (по умолчанию `RailTech-backups/prod`, видна в Платформе), Google — папка общего диска; каталог `<WAL_S3_PREFIX>/`; восстановление — `infra/db/restore-from-offsite.sh` ([`offsite-gdrive.md`](offsite-gdrive.md) раздел 4) |
+| Яндекс Диск или Google Drive | Яндекс — папка на Диске (по умолчанию `RailTech-backups/prod`, видна в Платформе; крупные объекты лежат кусками `….rclone_chunk.NNN` по `OFFSITE_YADISK_CHUNK_SIZE` — читать только через накладку chunker, которую настраивают `offsite-sync.sh` и `restore-from-offsite.sh`, [`offsite-gdrive.md`](offsite-gdrive.md) «крупные объекты уходят кусками»), Google — папка общего диска; каталог `<WAL_S3_PREFIX>/`; восстановление — `infra/db/restore-from-offsite.sh` ([`offsite-gdrive.md`](offsite-gdrive.md) раздел 4) |
 | Дампы `pg_dump` (второй рубеж) | `/var/backups/rt/<штамп>/` на VPS 2 и бакет `backups` RustFS |
 | Отметки состояния | том `walg_state` (внутри `walg`: `/walg-state/*`, секунды Unix) |
 | Журнал | `docker logs rt-db-walg-1` — JSON-строки `walg_*`, `pitr_*`; сообщения PostgreSQL об архиве — `docker logs rt-db-postgres-1` |

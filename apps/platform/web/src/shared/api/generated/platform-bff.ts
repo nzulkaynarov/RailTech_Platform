@@ -71690,7 +71690,7 @@ export const getInviteSupplierToCabinetUrl = (id: CompanyItemRef) => {
 };
 
 /**
- * ERP `POST catalog/supplier-access/{id}/invite/` — право `supply.manage`. Создаёт отношение «партнёр» (или возвращает приостановленное) и отправляет контакту письмо с кодом входа на его языке; ссылки и кода в ответе нет. Письмо не ушло — 422 (`details.reason = email_delivery_failed`), отношение не меняется; адрес общий с контактом другой компании кабинета — 409. Раздел `erp.stock` — полный.
+ * ERP `POST catalog/supplier-access/{id}/invite/` — право `supply.manage` или запись по клиентам (`quote.send`, раздел `crm.clients` полный): контакт партнёра приглашают так же, как контакт клиента. Создаёт отношение «партнёр» (или возвращает приостановленное) и отправляет контакту письмо с кодом входа на его языке; ссылки и кода в ответе нет. Письмо не ушло — 422 (`details.reason = email_delivery_failed`), отношение не меняется; адрес общий с контактом другой компании кабинета — 409. Раздел `erp.stock` или `crm.clients` — полный.
  * @summary Расчёт · Поставщик: пригласить в кабинет
  */
 export const inviteSupplierToCabinet = async (

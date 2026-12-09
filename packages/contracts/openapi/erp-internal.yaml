@@ -9080,9 +9080,9 @@ paths:
   /api/v1/catalog/supplier-access/{id}/invite/:
     post:
       operationId: catalog_supplier_access_invite
-      description: Needs `supply.manage`. Создаёт отношение «партнёр» (или возвращает приостановленное) и отправляет контакту
-        письмо с кодом входа на его языке. Письмо не ушло — 400 `EMAIL_DELIVERY_FAILED`, отношение не меняется; адрес общий
-        с контактом другой компании кабинета — 409 `CONTACT_EMAIL_AMBIGUOUS`.
+      description: 'Needs `supply.manage` или запись по клиентам (`crm.clients: full`). Создаёт отношение «партнёр» (или возвращает
+        приостановленное) и отправляет контакту письмо с кодом входа на его языке. Письмо не ушло — 400 `EMAIL_DELIVERY_FAILED`,
+        отношение не меняется; адрес общий с контактом другой компании кабинета — 409 `CONTACT_EMAIL_AMBIGUOUS`.'
       summary: Invite a supplier contact to the cabinet
       parameters:
       - in: path
@@ -34704,10 +34704,14 @@ components:
         can_manage:
           type: boolean
           description: 'У сотрудника есть `supply.manage`: контакты, приглашение, приостановка.'
+        can_invite:
+          type: boolean
+          description: 'Можно пригласить контакт: `supply.manage` или запись по клиентам (`crm.clients: full`).'
       required:
       - cabinet
       - cabinet_modules
       - cabinet_roles
+      - can_invite
       - can_manage
       - company_id
       - company_name
