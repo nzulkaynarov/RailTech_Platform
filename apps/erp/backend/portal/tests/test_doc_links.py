@@ -771,6 +771,21 @@ class TestGuestTruth:
 
         assert in_cabinet([client_contact.email]) is False
 
+    def test_a_guest_session_opens_no_part_of_the_cabinet(self, minted):
+        """Код на странице документа — это доступ к документу: профиль, заявки и акты кабинета гостю закрыты."""
+        link, raw = minted
+        client, _ = verified_client(raw, link)
+        for path in ("me", "requests", "acts", "quotes", "documents", "team"):
+            response = client.get(f"/api/portal/v1/{path}")
+            assert response.status_code == status.HTTP_401_UNAUTHORIZED, path
+
+    def test_an_invited_contact_session_by_the_same_code_opens_the_cabinet(self, minted, client_contact):
+        link, raw = minted
+        client_contact.invited_at = timezone.now()
+        client_contact.save()
+        client, _ = verified_client(raw, link)
+        assert client.get("/api/portal/v1/me").status_code == status.HTTP_200_OK
+
     def test_a_guest_session_still_acts_on_the_document(self, quote, minted):
         link, raw = minted
         client, _ = verified_client(raw, link)

@@ -35,3 +35,20 @@ async def company_role_states(
             if str(key).isdigit():
                 out[int(key)] = role_states_of(rows)
     return out
+
+
+async def company_in_cabinet(authed: Authed, company_id: int | None) -> bool:
+    """Контакт компании в кабинете по правилу ERP (приглашён или входил; гость документа не в счёт).
+
+    Карточка клиента говорит «В кабинете клиента» или «По ссылке клиент видит» по этому признаку, а не по записи
+    приглашения в CRM. Нет компании в ERP или ERP не ответил — `False`: кабинет не обещаем."""
+    if not company_id:
+        return False
+    try:
+        data = await ErpCompany(authed.call).data(
+            "GET", "parties/organizations/role-states/", params={"ids": str(company_id)}
+        )
+    except PlatformError:
+        return False
+    flags = data.get("in_cabinet") if isinstance(data, dict) else None
+    return isinstance(flags, dict) and flags.get(str(company_id)) is True

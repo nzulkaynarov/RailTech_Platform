@@ -868,6 +868,14 @@ class DeskPersonRight(serializers.Serializer):
 
 class DeskCounterpartyRoleStates(serializers.Serializer):
     results = serializers.DictField(child=DeskRoleState(many=True), help_text="id компании → её роли с состояниями")
+    in_cabinet = serializers.DictField(
+        child=serializers.BooleanField(),
+        required=False,
+        help_text=(
+            "id компании → в кабинете ли хоть один её контакт: приглашён или входил (гость документа не в счёт). "
+            "Единственное правило «в кабинете»; Платформа по нему выбирает «В кабинете клиента» или «По ссылке клиент видит»"
+        ),
+    )
 
 
 class DeskNotClientPlan(serializers.Serializer):

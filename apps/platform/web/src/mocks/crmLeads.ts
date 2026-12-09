@@ -548,6 +548,7 @@ export const crmLeadsHandlers = [
         inn: body.company?.inn ?? null,
         segment: null,
         in_erp: false,
+        in_cabinet: false,
         handoff: { status: "pending", error: null },
         contacts: [],
         leads: [],

@@ -126,13 +126,33 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
   it("GUEST-TRUTH: клиента в кабинет не звали — заявки пишут «по ссылке», а не «в кабинете клиента»", async () => {
     const state = readLeads();
     const card = state.clients.find((item) => item.id === 3);
-    if (card) card.invitation = null;
+    if (card) {
+      card.invitation = null;
+      card.in_cabinet = false;
+    }
     writeLeads(state);
     await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
     const panel = await panelEl();
     const requests = await within(panel).findByRole("region", { name: "Заявки и проекты" });
     expect(within(requests).getByText(/По ссылке клиент видит: «Есть предложение»/)).toBeVisible();
     expect(within(requests).queryByText(/В кабинете клиента/)).toBeNull();
+  });
+
+  it("GUEST-TRUTH: клиент в кабинете по ERP, а записи приглашения в CRM нет (принял КП по коду) — «В кабинете клиента»", async () => {
+    const state = readLeads();
+    const card = state.clients.find((item) => item.id === 3);
+    if (card) {
+      card.invitation = null;
+      card.in_cabinet = true;
+    }
+    writeLeads(state);
+    await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
+    const panel = await panelEl();
+    const requests = await within(panel).findByRole("region", { name: "Заявки и проекты" });
+    expect(within(requests).getByText(/В кабинете клиента: «Есть предложение»/)).toBeVisible();
+    expect(within(requests).queryByText(/По ссылке клиент видит/)).toBeNull();
+    const invitation = await within(panel).findByRole("region", { name: "Приглашение в кабинет" });
+    expect(within(invitation).queryByRole("button", { name: "Пригласить" })).toBeNull();
   });
 
   it("B-MAIL-1: письмо приглашения не ушло — причина словами, «Отправить ещё раз» → в очереди", async () => {

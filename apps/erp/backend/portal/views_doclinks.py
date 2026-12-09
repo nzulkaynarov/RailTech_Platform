@@ -174,6 +174,7 @@ class _PublicDocLinkView(APIView):
     authentication_classes = []
     permission_classes = []
     throttle_classes = [PortalDocLinkRateThrottle]
+    guest_session_allowed = True  # страница документа узнаёт и гостя документа: `_optional_session`
 
     def get_exception_handler(self):
         return portal_exception_handler
@@ -262,6 +263,7 @@ class DocLinkActView(BasePortalView):
     """
 
     required_module = ANY_MODULE
+    guest_session_allowed = True  # решение по документу — единственное, что доступно гостю документа
 
     def post(self, request):
         serializer = ActSerializer(data=request.data)

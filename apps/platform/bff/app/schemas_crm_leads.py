@@ -366,6 +366,8 @@ class ClientCard(BaseModel):
     invitation: ClientInvitation | None
     partner_requests: list[ClientPartnerRequest]
     sources: ClientSources
+    # Контакт клиента в кабинете по правилу ERP (приглашён или входил): «В кабинете клиента» или «По ссылке клиент видит»
+    in_cabinet: bool = False
     # Х-8: отметка «Не работать» из ERP — полоса «С компанией не работаем» в карточке
     do_not_work: DoNotWork | None = None
     # ТЕСТ-1: тестовая компания (отметка ERP) — нейтральная метка «Тестовая» в карточке

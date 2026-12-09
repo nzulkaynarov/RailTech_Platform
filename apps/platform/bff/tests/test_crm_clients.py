@@ -43,7 +43,11 @@ def erp_logos(be: Backends) -> None:
     # КОНТР-1б: роли строк списка — ERP; у компании 501 она клиент, у остальных ответа нет
     be.router.get(ROLES).mock(
         return_value=httpx.Response(
-            200, json={"results": {"501": [{"role": "client", "state": "active", "kind": None}]}}
+            200,
+            json={
+                "results": {"501": [{"role": "client", "state": "active", "kind": None}]},
+                "in_cabinet": {"501": True},
+            },
         )
     )
 
@@ -638,3 +642,25 @@ async def test_card_keeps_the_mirror_word_when_erp_does_not_answer(
 
     project = next(r for r in card["requests"] if r["number"] == "ПР-2026-007")
     assert project["client_sees"] == "fulfilling"
+
+
+async def test_card_says_in_cabinet_by_the_erp_flag_not_by_the_crm_invitation(
+    web: Web, crm: CrmLeadsFake, be: Backends
+) -> None:
+    """GUEST-TRUTH: «в кабинете» — признак ERP; записи приглашения в CRM для него не нужно."""
+    await web.login(["DIRECTOR"])
+    assert (await web.client.get(f"{BASE}/12")).json()["in_cabinet"] is True
+
+    be.router.get(ROLES).mock(
+        return_value=httpx.Response(200, json={"results": {}, "in_cabinet": {"501": False}})
+    )
+    assert (await web.client.get(f"{BASE}/12")).json()["in_cabinet"] is False
+
+
+async def test_card_does_not_promise_the_cabinet_when_erp_does_not_answer(
+    web: Web, crm: CrmLeadsFake, be: Backends
+) -> None:
+    be.router.get(ROLES).mock(return_value=httpx.Response(502, json={"detail": "x"}))
+    await web.login(["DIRECTOR"])
+
+    assert (await web.client.get(f"{BASE}/12")).json()["in_cabinet"] is False

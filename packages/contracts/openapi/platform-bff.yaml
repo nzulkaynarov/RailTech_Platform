@@ -35003,13 +35003,19 @@ components:
     ClientCard:
       type: object
       additionalProperties: false
-      required: [id, name, inn, segment, in_erp, handoff, contacts, leads, requests, documents, invitation, partner_requests, sources]
+      required: [id, name, inn, segment, in_erp, in_cabinet, handoff, contacts, leads, requests, documents, invitation, partner_requests, sources]
       properties:
         id: {type: integer}
         name: {type: string}
         inn: {type: [string, 'null']}
         segment: {type: [string, 'null']}
         in_erp: {type: boolean}
+        in_cabinet:
+          type: boolean
+          description: >-
+            Контакт клиента в кабинете по правилу ERP — приглашён сотрудником или входил сам (код на странице документа
+            гостя в кабинет не вводит). Экран по нему пишет «В кабинете клиента» или «По ссылке клиент видит»; признак не
+            выводится из записи приглашения CRM. `false` — компании нет в ERP или ERP не ответила.
         handoff:
           type: object
           additionalProperties: false

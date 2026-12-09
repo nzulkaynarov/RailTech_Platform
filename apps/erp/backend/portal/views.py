@@ -369,6 +369,7 @@ class LogoutView(APIView):
     authentication_classes = [PortalAuthentication]
     permission_classes = []
     throttle_classes = [PortalSessionRateThrottle]
+    guest_session_allowed = True  # гость документа тоже может выйти
 
     def get_exception_handler(self):
         return portal_exception_handler

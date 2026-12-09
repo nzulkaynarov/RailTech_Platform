@@ -31865,6 +31865,12 @@ components:
             items:
               $ref: '#/components/schemas/DeskRoleState'
           description: id компании → её роли с состояниями
+        in_cabinet:
+          type: object
+          additionalProperties:
+            type: boolean
+          description: 'id компании → в кабинете ли хоть один её контакт: приглашён или входил (гость документа не в счёт).
+            Единственное правило «в кабинете»; Платформа по нему выбирает «В кабинете клиента» или «По ссылке клиент видит»'
       required:
       - results
     DeskCounterpartyRoles:

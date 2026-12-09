@@ -134,6 +134,24 @@ def contact_in_cabinet(contact) -> bool:
     return contact is not None and (contact.invited_at is not None or contact.last_login_at is not None)
 
 
+def in_cabinet_q(prefix: str = "") -> models.Q:
+    """Тот же признак `contact_in_cabinet` для выборок: приглашён или входил."""
+    return models.Q(**{f"{prefix}invited_at__isnull": False}) | models.Q(**{f"{prefix}last_login_at__isnull": False})
+
+
+def companies_in_cabinet(company_ids) -> set[int]:
+    """Компании, у которых хотя бы один действующий контакт в кабинете (`contact_in_cabinet`) — для карточки клиента
+    в Платформе: «В кабинете клиента» или «По ссылке клиент видит» говорит ERP, а не догадка CRM."""
+    from parties.models import Contact
+    from parties.models.contacts import active_contact_q
+
+    return set(
+        Contact.objects.filter(active_contact_q(), in_cabinet_q(), company_id__in=list(company_ids)).values_list(
+            "company_id", flat=True
+        )
+    )
+
+
 def company_access(company_id: int | None) -> tuple[list[str], list[str]]:
     """Роли и модули компании в кабинете; пусто — кабинет закрыт."""
     if company_id is None:

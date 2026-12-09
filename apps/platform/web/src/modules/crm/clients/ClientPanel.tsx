@@ -194,8 +194,9 @@ function invitationText(
 }
 
 /**
- * Клиента приглашали в кабинет. CRM для клиента без приглашений отдаёт заготовку «не отправлялось» без канала и времени:
- * это ещё не повтор, и «в кабинете клиента» про такого клиента писать нельзя — он видит документы по ссылке (GUEST-TRUTH).
+ * Клиента приглашали из CRM. CRM для клиента без приглашений отдаёт заготовку «не отправлялось» без канала и времени:
+ * это ещё не повтор. Только про кнопку «Пригласить» или «Отправить ещё раз»: «в кабинете» ли клиент, говорит ERP
+ * (`card.in_cabinet`), а не запись приглашения (GUEST-TRUTH).
  */
 function hasCabinetInvitation(inv: ClientCard["invitation"] | undefined): boolean {
   return !!inv && !(inv.status === "skipped" && inv.channel === null && inv.sent_at === null);
@@ -215,7 +216,7 @@ function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean })
   );
   const [failure, setFailure] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const neverInvited = !hasCabinetInvitation(inv);
+  const neverInvited = !card.in_cabinet && !hasCabinetInvitation(inv);
   return (
     <div className="pf-fp-stack" style={{ gap: 8 }}>
       <p className="pf-fp-sub">
@@ -515,7 +516,7 @@ function Body({
                 key={row.deal}
                 row={row}
                 canWrite={canWrite}
-                inCabinet={hasCabinetInvitation(card.invitation)}
+                inCabinet={card.in_cabinet}
               />
             ))}
           </ul>

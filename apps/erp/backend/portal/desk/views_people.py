@@ -21,6 +21,7 @@ from parties.people import contact_names
 from portal.desk import company_roles, contact_edit
 from portal.desk import service_counterparty as counterparty
 from portal.desk.company_roles import PENDING_APPLICATION
+from portal.services.access import companies_in_cabinet
 from portal.desk.serializers import (
     DeskBankChange,
     DeskCounterparty,
@@ -713,12 +714,14 @@ class OrganizationsDeskViewSet(DeskViewSet):
         )
         allowed = sorted(set(wanted) & (client_ids | partner_ids | linked))
         states = company_roles.role_states_for(allowed)
+        in_cabinet = companies_in_cabinet(allowed)
         return Response(
             {
                 "results": {
                     str(pk): [s for s in rows if not (s["role"] == "client" and pk not in client_ids)]
                     for pk, rows in states.items()
-                }
+                },
+                "in_cabinet": {str(pk): pk in in_cabinet for pk in allowed},
             }
         )
 

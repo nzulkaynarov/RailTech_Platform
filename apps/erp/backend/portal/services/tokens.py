@@ -30,7 +30,8 @@ def issue_portal_session(
     """Создаёт сессию портала и возвращает (сессия, сырой токен для cookie). Токен в базе не хранится.
 
     `guest` — код на странице документа у контакта, которого в кабинет не звали (GUEST-TRUTH): сессия открыта, но это не
-    вход в кабинет — последний вход не отмечается, колокольчик и отношение партнёра не трогаются."""
+    вход в кабинет: она помечена `guest` и действует только на ссылках документов (`PortalAuthentication` закрывает остальное),
+    последний вход не отмечается, колокольчик и отношение партнёра не трогаются."""
     raw_token = secrets.token_hex(32)
     max_age_days = getattr(settings, "PORTAL_SESSION_MAX_AGE_DAYS", 14)
     session = PortalSession.objects.create(
@@ -41,6 +42,7 @@ def issue_portal_session(
         ip_address=ip_address,
         user_agent=user_agent,
         expires_at=timezone.now() + timezone.timedelta(days=max_age_days),
+        guest=guest,
     )
     if guest:
         return session, raw_token

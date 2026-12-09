@@ -242,6 +242,7 @@ function clientCards(base: number): ClientCard[] {
       inn: "300000003",
       segment: "Промышленность",
       in_erp: true,
+      in_cabinet: true,
       handoff: { status: "done", error: null },
       contacts: [
         {
@@ -368,6 +369,7 @@ function clientCards(base: number): ClientCard[] {
       inn: "300000004",
       segment: null,
       in_erp: true,
+      in_cabinet: false,
       handoff: { status: "done", error: null },
       contacts: [
         {
@@ -402,6 +404,7 @@ function clientCards(base: number): ClientCard[] {
       inn: null,
       segment: null,
       in_erp: false,
+      in_cabinet: false,
       handoff: { status: "failed", error: "erp_inn_conflict" },
       contacts: [],
       leads: [],
@@ -419,6 +422,7 @@ function clientCards(base: number): ClientCard[] {
       inn: "300000004",
       segment: null,
       in_erp: true,
+      in_cabinet: false,
       handoff: { status: "done", error: null },
       contacts: [
         {
@@ -457,6 +461,7 @@ function clientCards(base: number): ClientCard[] {
       inn: "300000006",
       segment: "Порты",
       in_erp: true,
+      in_cabinet: false,
       handoff: { status: "done", error: null },
       contacts: [
         {
