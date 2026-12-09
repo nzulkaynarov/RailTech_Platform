@@ -808,6 +808,7 @@
     },
     "suspend": "Kirişni töxtatiş",
     "readOnly": "Taklif qiliş va huquqlarni özgartirişni hamkorlarni yuritiş huquqi bor xodimlar qiladi.",
+    "readOnlyInvite": "Huquqlarni, kontaktlarni özgartiriş va kirişni yopiş — hamkorlarni yuritiş huquqi bor xodimlarning vazifasi.",
     "contactForm": {
       "addTitle": "Hamkorning yangi kontakti",
       "editTitle": "Hamkor kontakti",

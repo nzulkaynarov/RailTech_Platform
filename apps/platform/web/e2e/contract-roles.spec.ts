@@ -105,4 +105,16 @@ test.describe("Договор: кто что делает", () => {
     await expect(panel.getByText("Недостаточно прав.")).toHaveCount(0);
     await evidence(page, "ctroles-manager-readonly");
   });
+
+  test("юрист с правом «Проекты · Работать» ведёт договор: «Только чтения» нет, шапка говорит, чего ждём", async ({
+    page,
+  }) => {
+    await loginAndWait(page, "lawyer@demo.example");
+    await page.setViewportSize(WIDTHS[0] ?? { width: 1512, height: 982 });
+    await openProject(page, 105);
+    // LAWYER-PROJECTS: у шаблона «Юрист» раздел «Проекты» — «Работать»
+    await expect(page.getByText("Только чтение", { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId("project-awaiting")).toContainText("Ждём:");
+    await evidence(page, "ctroles-lawyer-works");
+  });
 });

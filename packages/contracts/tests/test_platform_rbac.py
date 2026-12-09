@@ -133,7 +133,8 @@ def test_catalog_codes_are_exactly_the_eds_v1_codes() -> None:
             {"letters.read", "registry.read", "registry.export", "payments.confirm", "memos.create", VISA_FINANCE},
         ),
         # ADR-0025: юрист визирует договор.
-        ("LAWYER", {"letters.read", "registry.read", "memos.create", VISA_LEGAL}),
+        # LAWYER-PROJECTS: «Проекты · Работать» даёт юристу и выгрузку реестра.
+        ("LAWYER", {"letters.read", "registry.read", "registry.export", "memos.create", VISA_LEGAL}),
         # P8: делопроизводитель регистрирует входящие, резолюции не накладывает.
         ("REGISTRAR", {"letters.read", "letters.register", "registry.read", "memos.create", IMPORT}),
         # P8: менеджер-универсал — договор, счёт, акт, сканы, оплаты; письма только читает.

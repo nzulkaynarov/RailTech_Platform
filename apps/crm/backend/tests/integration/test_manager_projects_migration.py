@@ -41,7 +41,7 @@ def _level(conn: psycopg.Connection, code: str) -> str | None:
 def test_default_manager_template_works_on_projects() -> None:
     roles = {str(r["code"]): cast(dict[str, str], r["access"]) for r in default_roles()}
     assert roles["tpl:MANAGER"]["eds.projects"] == "full"
-    assert roles["tpl:LAWYER"]["eds.projects"] == "read"  # owner has not decided yet
+    assert roles["tpl:LAWYER"]["eds.projects"] == "full"  # LAWYER-PROJECTS
 
 
 def test_only_the_old_default_is_upgraded_and_downgrade_is_symmetric(

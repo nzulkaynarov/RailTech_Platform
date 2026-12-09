@@ -59,7 +59,7 @@ const ORACLE: Record<string, string> = {
   // P8: регистрация входящих отдельно от резолюции
   "eds.inbox.register": "HFHHHHFHH",
   "eds.drafts": "HFRHHHHRH",
-  "eds.projects": "HFFRRFRFR",
+  "eds.projects": "HFFRRFRFF",
   "eds.payments": "HRRHHFHFH",
   "eds.memo.create": "FFFFFFFFF",
   "eds.memo.approve": "HFHHHHHHH",

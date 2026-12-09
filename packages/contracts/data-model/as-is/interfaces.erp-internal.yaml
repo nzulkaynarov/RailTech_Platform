@@ -2921,6 +2921,7 @@ schemas:
       "crm_client": {"allOf": [{"ref": "DeskSupplierAccessCrmClient"}], "description": "Клиент партнёра в CRM (PART-CRM): партнёр становится клиентом CRM при приглашении.", "required": true}
       "cabinet": {"allOf": [{"ref": "DeskCabinetTruth"}], "description": "Правда о кабинете: открыт ли, когда входили, что видят (КОНТР-1б)", "required": true}
       "can_manage": {"description": "У сотрудника есть `supply.manage`: контакты, приглашение, приостановка.", "required": true, "type": "boolean"}
+      "can_invite": {"description": "Можно пригласить контакт: `supply.manage` или запись по клиентам (`crm.clients: full`).", "required": true, "type": "boolean"}
   "DeskSupplierAccessContact":
     used_by: {"request": [], "response": ["catalog_supplier_access_contact_create", "catalog_supplier_access_contact_update", "catalog_supplier_access_crm_client_confirm", "catalog_supplier_access_crm_client_reject", "catalog_supplier_access_invite", "catalog_supplier_access_relationship_update", "catalog_supplier_access_retrieve", "catalog_supplier_access_suspend"]}
     meta: {"type": "object"}

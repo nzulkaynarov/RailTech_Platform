@@ -1,10 +1,17 @@
-import { Alert, App, Button, Form, Input, Radio, Space } from "antd";
+import { useQueryClient } from "@tanstack/react-query";
+import { Alert, App, Button, Form, Input, Radio, Select, Space } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { employeeErrorText } from "../../entities/employee/errors";
 import { ApiError } from "../../shared/api/errors";
 import type { Employee, EmployeeCredentials } from "../../shared/api/generated/model";
+import {
+  getListResponsibilityZonesQueryKey,
+  useListResponsibilityZones,
+  useUpdateResponsibilityZone,
+} from "../../shared/api/generated/platform-bff";
+import { zoneText } from "../../modules/admin/zones/model";
 import { TemporaryPasswordCard } from "../temporary-password/TemporaryPasswordCard";
 import { useCreateEmployeeWithPassword } from "../temporary-password/useTemporaryPassword";
 import { RoleCheckboxes } from "../assign-role/RoleCheckboxes";
@@ -33,6 +40,8 @@ export interface InviteEmployeeFormProps {
    * не передан: иначе он пропал бы вместе с формой (W15-H4).
    */
   onPasswordShown?: (shown: boolean) => void;
+  /** Можно назначить зону ответственности (право на настройки компании): без него поля зоны в форме нет */
+  canAssignZone?: boolean;
 }
 
 /**
@@ -49,9 +58,25 @@ export function InviteEmployeeForm({
   onOpenCard,
   onCancel,
   onPasswordShown,
+  canAssignZone = false,
 }: InviteEmployeeFormProps) {
-  const { t } = useTranslation("modules");
+  const { t, i18n } = useTranslation("modules");
   const { message } = App.useApp();
+  // Зону назначает тот же запрос и то же право, что на странице «Зоны ответственности»
+  const canZone = canAssignZone;
+  const zones = useListResponsibilityZones({ query: { enabled: canZone } });
+  const updateZone = useUpdateResponsibilityZone();
+  const queryClient = useQueryClient();
+  const [zoneId, setZoneId] = useState<string | undefined>();
+  const zoneOptions = (zones.data?.items ?? [])
+    .filter((zone) => zone.active)
+    .map((zone) => ({
+      value: zone.id,
+      label: zone.responsible
+        ? `${zoneText(zone.name, i18n.language)} · ${zone.responsible.name}`
+        : zoneText(zone.name, i18n.language),
+    }));
+  const zoneFieldId = useId();
   const [form] = Form.useForm<Values>();
   const noteId = useId();
   const { query: rolesQuery, roles: companyRoles } = useRoles();
@@ -63,8 +88,19 @@ export function InviteEmployeeForm({
   const [credentials, setCredentials] = useState<EmployeeCredentials | null>(null);
   const stepUp = useStepUp();
   const create = useCreateEmployeeWithPassword();
+  /** Зона — отдельный запрос после создания: сбой не отменяет приглашение, сотрудник уже в списке. */
+  const assignZone = async (employeeId: string) => {
+    if (!zoneId) return;
+    try {
+      await updateZone.mutateAsync({ id: zoneId, data: { responsible_id: employeeId } });
+      void queryClient.invalidateQueries({ queryKey: getListResponsibilityZonesQueryKey() });
+    } catch {
+      void message.warning(t("admin.org.invite.zoneFailed"));
+    }
+  };
   const invite = useEmployeeInvite((employee) => {
     void message.success(t("admin.org.invite.sent", { email: employee.email }));
+    void assignZone(employee.id);
     reset();
     onInvited(employee);
   });
@@ -74,6 +110,7 @@ export function InviteEmployeeForm({
     form.resetFields();
     setRoles([]);
     setRolesTouched(false);
+    setZoneId(undefined);
     setNotSent(null);
     setDelivery("mail");
     setCredentials(null);
@@ -97,6 +134,7 @@ export function InviteEmployeeForm({
           onSuccess: (created) => {
             // Пароль есть только здесь: в состоянии формы, пока администратор его не передал.
             setCredentials(created);
+            void assignZone(created.employee.id);
             onPasswordShown?.(true);
             create.reset();
           },
@@ -132,6 +170,8 @@ export function InviteEmployeeForm({
           } else if (error instanceof ApiError && error.details["invite"] === "not_sent") {
             const id = error.details["employee_id"];
             // Сотрудник уже создан: повторная отправка с теми же данными даст «такая почта уже есть».
+            // Зона записывается до сброса формы: письмо не ушло, а выбранная зона не должна потеряться молча.
+            if (typeof id === "string" && id !== "") void assignZone(id);
             reset();
             setNotSent({
               id: typeof id === "string" ? id : "",
@@ -242,6 +282,21 @@ export function InviteEmployeeForm({
           }}
           note={showRoleNote ? { id: noteId, text: t("admin.org.invite.needRole") } : null}
         />
+        {canZone && zoneOptions.length > 0 ? (
+          <div className="pf-fp-field">
+            <label htmlFor={zoneFieldId}>{t("admin.org.invite.zone")}</label>
+            <Select
+              id={zoneFieldId}
+              allowClear
+              value={zoneId}
+              options={zoneOptions}
+              placeholder={t("admin.org.invite.zonePlaceholder")}
+              onChange={(value: string | undefined) => {
+                setZoneId(value);
+              }}
+            />
+          </div>
+        ) : null}
         {notSent !== null ? (
           <Alert
             type="error"

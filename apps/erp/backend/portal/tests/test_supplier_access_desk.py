@@ -67,6 +67,7 @@ class TestRead:
             body = response.json()
             assert body["relationship"] is None and body["contacts"] == []
             assert body["can_manage"] is (who in ("supply", "engineer", "director")), who
+            assert body["can_invite"] is body["can_manage"], who
 
     def test_unknown_or_own_company_is_404(self, world):
         client = world["clients"]["supply"]
@@ -92,6 +93,86 @@ class TestWriteIsGatedBySupplyManage:
         ):
             response = call(world, who, method, suffix, body)
             assert response.status_code == 403, (who, suffix)
+        assert not CompanyRelationship.objects.exists() and mail.outbox == []
+
+
+class TestInviteByClientsWriter:
+    """INVITE-PATH: контакт партнёра приглашает тот, кто пишет по клиентам (`crm.clients: full` → `quote.send`)."""
+
+    @staticmethod
+    def _writer(world, permissions, label):
+        from catalog.tests.desk_world import client_for, make_staff
+
+        return client_for(make_staff(world["own"], "manager", permissions=permissions, label=label))
+
+    def test_clients_writer_invites_and_sees_only_what_he_may_do(self, world):
+        contact_id = add_contact(world)["id"]
+        writer = self._writer(world, ["deal.read", "catalog.read", "quote.send"], "clients-writer")
+
+        state = writer.get(url(world), format="json").json()
+        assert state["can_invite"] is True and state["can_manage"] is False
+
+        response = writer.post(url(world, "invite/"), {"contact_id": contact_id}, format="json")
+        assert response.status_code == 200, response.content
+        body = response.json()
+        assert body["relationship"]["status"] == "invited" and len(mail.outbox) == 1
+        assert body["can_invite"] is True and body["can_manage"] is False
+
+    def test_clients_writer_still_cannot_change_rights_or_suspend(self, world):
+        contact_id = add_contact(world)["id"]
+        writer = self._writer(world, ["deal.read", "catalog.read", "quote.send"], "clients-writer")
+        writer.post(url(world, "invite/"), {"contact_id": contact_id}, format="json")
+        for method, suffix, body in (
+            ("patch", "relationship/", {"modules": []}),
+            ("post", "suspend/", None),
+            ("post", "contacts/", CONTACT),
+        ):
+            assert getattr(writer, method)(url(world, suffix), body, format="json").status_code == 403, suffix
+
+    @pytest.mark.parametrize(
+        "hostile",
+        [
+            {"modules": []},
+            {"kind": "carrier"},
+            {"contract_number": "X-1"},
+            {"contract_date": "2026-01-01"},
+            {"can_act": True},
+            {"can_act": False},
+        ],
+    )
+    def test_clients_writer_cannot_smuggle_rights_through_invite_body(self, world, hostile):
+        contact_id = add_contact(world)["id"]
+        writer = self._writer(world, ["deal.read", "catalog.read", "quote.send"], "clients-writer")
+        mail.outbox.clear()
+        response = writer.post(url(world, "invite/"), {"contact_id": contact_id, **hostile}, format="json")
+        assert response.status_code == 403, response.content
+        assert response.json() == {"detail": "FORBIDDEN"}
+        assert not CompanyRelationship.objects.exists() and mail.outbox == []
+
+    def test_clients_writer_cannot_return_a_suspended_partner(self, world):
+        contact_id = add_contact(world)["id"]
+        assert call(world, "supply", "post", "invite/", {"contact_id": contact_id}).status_code == 200
+        assert call(world, "supply", "post", "suspend/").status_code == 200
+        mail.outbox.clear()
+        writer = self._writer(world, ["deal.read", "catalog.read", "quote.send"], "clients-writer")
+
+        response = writer.post(url(world, "invite/"), {"contact_id": contact_id}, format="json")
+        assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+        relationship = CompanyRelationship.objects.get()
+        assert relationship.status == RelationshipStatus.SUSPENDED and relationship.suspended_at is not None
+        assert mail.outbox == []
+
+        # Снабжение (supply.manage) по-прежнему возвращает приостановленного партнёра.
+        assert call(world, "supply", "post", "invite/", {"contact_id": contact_id}).status_code == 200
+        relationship.refresh_from_db()
+        assert relationship.status != RelationshipStatus.SUSPENDED and relationship.suspended_at is None
+
+    def test_manager_without_clients_write_gets_403_and_no_invite_flag(self, world):
+        contact_id = add_contact(world)["id"]
+        mail.outbox.clear()
+        response = call(world, "manager", "post", "invite/", {"contact_id": contact_id})
+        assert response.status_code == 403
+        assert call(world, "manager", "get").json()["can_invite"] is False
         assert not CompanyRelationship.objects.exists() and mail.outbox == []
 
 
