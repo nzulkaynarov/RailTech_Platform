@@ -238,7 +238,7 @@
     "unknown": "unknown employee"
   },
   "clientLink": {
-    "title": "Client link in the Account",
+    "title": "Client link to the document",
     "state": {
       "active": "The link works until {{date}}.",
       "activeNoDate": "The link works.",

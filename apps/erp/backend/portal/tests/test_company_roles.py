@@ -467,3 +467,16 @@ def test_client_only_company_card_and_plan_stay_open_after_not_client(world):
     assert api.get(f"{ORG}{company.pk}/").status_code == 200
     # повтор безопасен и тоже не даёт 404
     assert api.post(f"{ORG}{company.pk}/not-client/").status_code == 200
+
+
+def test_role_states_tell_who_is_in_the_cabinet_by_the_one_rule(world):
+    """GUEST-TRUTH: «в кабинете» — приглашён или входил; гость документа (ни того, ни другого) не в счёт."""
+    company, contact = world["company"], world["contact"]
+    url = f"{ORG}role-states/?ids={company.pk}"
+    assert world["clients"]["supply"].get(url).json()["in_cabinet"] == {str(company.pk): True}  # входил
+
+    Contact.objects.filter(pk=contact.pk).update(last_login_at=None)
+    assert world["clients"]["supply"].get(url).json()["in_cabinet"] == {str(company.pk): False}  # гость документа
+
+    Contact.objects.filter(pk=contact.pk).update(invited_at=timezone.now())
+    assert world["clients"]["supply"].get(url).json()["in_cabinet"] == {str(company.pk): True}  # приглашён

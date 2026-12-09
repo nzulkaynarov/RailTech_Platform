@@ -83,6 +83,7 @@
     "noNumber": "номер ещё не присвоен",
     "urgent": "Срочная",
     "clientSees": "В кабинете клиента: «{{text}}»",
+    "clientSeesLink": "По ссылке клиент видит: «{{text}}»",
     "transfer": {
       "pending": "Передаётся в учёт",
       "failed": "Не передана в учёт: {{reason}}"

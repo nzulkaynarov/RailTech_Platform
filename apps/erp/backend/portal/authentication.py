@@ -52,6 +52,13 @@ class PortalAuthentication(authentication.BaseAuthentication):
         if not session or not session.is_valid():
             raise exceptions.AuthenticationFailed("UNAUTHORIZED")
 
+        if session.guest:
+            # Гость документа (GUEST-TRUTH): кода на странице документа хватает на сам документ, не на кабинет. Закрыто по
+            # умолчанию: пускают только вьюхи с `guest_session_allowed = True`; без вьюхи в запросе (проба сессии) — пускаем.
+            view = (getattr(request, "parser_context", None) or {}).get("view")
+            if view is not None and not getattr(view, "guest_session_allowed", False):
+                raise exceptions.AuthenticationFailed("UNAUTHORIZED")
+
         request.portal_session = session
         request.portal_contact = session.contact
         request.portal_company = session.company

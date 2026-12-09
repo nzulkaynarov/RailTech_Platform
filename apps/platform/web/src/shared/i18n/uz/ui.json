@@ -238,7 +238,7 @@
     "unknown": "xodim körsatilmagan"
   },
   "clientLink": {
-    "title": "Mijozning Kabinetdagi havolasi",
+    "title": "Mijozning hujjatga havolasi",
     "state": {
       "active": "Havola {{date}} gaça amal qiladi.",
       "activeNoDate": "Havola amal qiladi.",

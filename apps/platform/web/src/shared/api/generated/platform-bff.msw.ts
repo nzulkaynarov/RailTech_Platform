@@ -49925,6 +49925,7 @@ export const getGetCrmClientResponseMock = (
   inn: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   segment: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   in_erp: faker.datatype.boolean(),
+  in_cabinet: faker.datatype.boolean(),
   handoff: {
     status: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["pending", "done", "failed"] as const),

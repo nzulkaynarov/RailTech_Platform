@@ -20,6 +20,8 @@ export interface ClientCard {
   /** @nullable */
   segment: string | null;
   in_erp: boolean;
+  /** Контакт клиента в кабинете по правилу ERP — приглашён сотрудником или входил сам (код на странице документа гостя в кабинет не вводит). Экран по нему пишет «В кабинете клиента» или «По ссылке клиент видит»; признак не выводится из записи приглашения CRM. `false` — компании нет в ERP или ERP не ответила. */
+  in_cabinet: boolean;
   handoff: ClientCardHandoff;
   contacts: ClientContactView[];
   /** Переписка — лиды клиента (ссылка в «Ждут ответа») */

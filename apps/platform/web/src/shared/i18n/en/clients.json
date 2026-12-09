@@ -83,6 +83,7 @@
     "noNumber": "no number yet",
     "urgent": "Urgent",
     "clientSees": "In the client account: “{{text}}”",
+    "clientSeesLink": "By the link the client sees: “{{text}}”",
     "transfer": {
       "pending": "Being sent to records",
       "failed": "Not sent to records: {{reason}}"

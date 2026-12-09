@@ -7,7 +7,7 @@ import { confirmDialog } from "../../../test/confirmDialog";
 import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
 import { server } from "../../../test/server";
 
-// ДК-3б: «Ссылка клиента в Кабинете» в карточке проекта — у договора, счёта и акта; отзыв — у того, кто их отправляет.
+// ДК-3б: «Ссылка клиента на документ» в карточке проекта — у договора, счёта и акта; отзыв — у того, кто их отправляет.
 setupProjectTests();
 
 const PR97 = `/eds/projects/${encodeURIComponent("ПР-2026-097")}`;
@@ -18,15 +18,15 @@ async function open(user: string) {
   await screen.findByRole("region", { name: "Документы проекта" });
 }
 
-/** Блоки «Ссылка клиента в Кабинете» — по одному на договор, счёт и акт (порядок строк документов). */
+/** Блоки «Ссылка клиента на документ» — по одному на договор, счёт и акт (порядок строк документов). */
 async function blocks(count = 3): Promise<[HTMLElement, HTMLElement, HTMLElement]> {
   await waitFor(() => {
-    expect(screen.getAllByRole("heading", { name: "Ссылка клиента в Кабинете" })).toHaveLength(
+    expect(screen.getAllByRole("heading", { name: "Ссылка клиента на документ" })).toHaveLength(
       count,
     );
   });
   const cards = screen
-    .getAllByRole("heading", { name: "Ссылка клиента в Кабинете" })
+    .getAllByRole("heading", { name: "Ссылка клиента на документ" })
     .map((h) => h.closest<HTMLElement>(".ant-card"));
   const [contract, invoice, act] = cards;
   if (!contract || !invoice || !act) throw new Error("нет блока ссылки у договора, счёта или акта");
@@ -118,7 +118,7 @@ describe("Ссылка клиента на договор, счёт и акт", 
       expect(screen.getByText("ДОГ-2026/097")).toBeVisible();
     });
     await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(screen.queryByRole("heading", { name: "Ссылка клиента в Кабинете" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Ссылка клиента на документ" })).toBeNull();
   });
 
   it("истёкшая и отозванная ссылки — короткая строка состояния без кнопки", async () => {
