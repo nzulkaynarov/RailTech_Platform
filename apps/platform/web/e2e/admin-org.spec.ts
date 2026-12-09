@@ -204,8 +204,8 @@ test.describe("Оргструктура: приглашение", () => {
     await expect(row).toContainText("Приглашён");
     await expect(row).toContainText("Бухгалтер-кассир");
     await expect(row).toContainText("Бухгалтер");
-    // Статус «ERP» — из ответа ERP, а не из «очередь пуста»: «выдаётся» само сменяется на «ок», без перезагрузки
-    await expect(row).toContainText("Доступ выдаётся");
+    // The transient «Доступ выдаётся» label is covered by OrgPage.test.tsx; under CI load it can already be gone here,
+    // so the e2e checks only the settled state (no reload needed).
     await expect(row).not.toContainText("Доступ выдаётся", { timeout: 10_000 });
     await expect(row).not.toContainText("Доступ не выдан");
   });
