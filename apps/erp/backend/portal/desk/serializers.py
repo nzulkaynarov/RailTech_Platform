@@ -876,6 +876,14 @@ class DeskCounterpartyRoleStates(serializers.Serializer):
             "Единственное правило «в кабинете»; Платформа по нему выбирает «В кабинете клиента» или «По ссылке клиент видит»"
         ),
     )
+    last_login_at = serializers.DictField(
+        child=serializers.DateTimeField(),
+        required=False,
+        help_text=(
+            "id компании → последний вход её контакта в кабинет (LOGIN-TRUTH); "
+            "компании, где никто не входил сам, нет в ответе"
+        ),
+    )
 
 
 class DeskNotClientPlan(serializers.Serializer):

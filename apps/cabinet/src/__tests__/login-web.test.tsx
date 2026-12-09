@@ -406,6 +406,18 @@ describe('вход с веба', () => {
       expect(await screen.findByRole('heading', { level: 1, name: 'Я новый клиент' })).toBeInTheDocument();
     });
 
+    it.each([
+      ['ru', 'Контакты компаний, с которыми мы работаем, входят по коду, который приходит на их e-mail. Введите e-mail — мы отправим код.'],
+      ['en', 'Contacts of companies we work with sign in by a code sent to their e-mail. Enter your e-mail and we will send the code.'],
+      ['uz', 'Biz bilan işlaydigan kompaniyalarning kontaktlari e-mailga yuborilgan kod orqali kiradi. E-mailni kiriting — kodni yuboramiz.'],
+    ])('LOGIN-TRUTH: подзаголовок входа не говорит «только по приглашению» (%s)', async (lang, text) => {
+      window.localStorage.setItem('cabinet.language', lang);
+      await i18n.changeLanguage(lang);
+      renderApp('/login');
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(screen.queryByText(/приглашени|invitation|taklifnoma/i, { selector: 'p' })).toBeNull();
+    });
+
     it('«Войти через Telegram» объясняет, что будет: откроется бот, вход по приглашению', async () => {
       renderApp('/login');
       const link = await screen.findByRole('link', { name: 'Войти через Telegram' });

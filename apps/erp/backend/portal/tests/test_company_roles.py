@@ -480,3 +480,17 @@ def test_role_states_tell_who_is_in_the_cabinet_by_the_one_rule(world):
 
     Contact.objects.filter(pk=contact.pk).update(invited_at=timezone.now())
     assert world["clients"]["supply"].get(url).json()["in_cabinet"] == {str(company.pk): True}  # приглашён
+
+
+def test_role_states_give_the_last_cabinet_sign_in(world):
+    """LOGIN-TRUTH: дата последнего входа контакта — только если входил сам; приглашение входом не считается."""
+    company, contact = world["company"], world["contact"]
+    url = f"{ORG}role-states/?ids={company.pk}"
+    signed = timezone.now() - timedelta(days=2)
+    Contact.objects.filter(pk=contact.pk).update(last_login_at=signed, invited_at=None)
+    got = world["clients"]["supply"].get(url).json()["last_login_at"]
+    assert list(got) == [str(company.pk)]
+    assert abs(timezone.datetime.fromisoformat(got[str(company.pk)]) - signed) < timedelta(seconds=1)
+
+    Contact.objects.filter(pk=contact.pk).update(last_login_at=None, invited_at=timezone.now())
+    assert world["clients"]["supply"].get(url).json()["last_login_at"] == {}

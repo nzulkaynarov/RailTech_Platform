@@ -104,6 +104,7 @@
     "hiddenFromClient": "mijoz körmaydi",
     "invitation": "Kabinetga taklif",
     "noInvitation": "Hali taklif yuborilmagan",
+    "signedIn": "Kabinetga özi kirgan: {{date}}",
     "resend": "Qayta yuboriş",
     "invite": "Taklif qiliş",
     "resendChannel": "Kanal",

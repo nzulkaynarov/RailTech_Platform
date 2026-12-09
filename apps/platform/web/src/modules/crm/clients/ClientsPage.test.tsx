@@ -155,6 +155,30 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     expect(within(invitation).queryByRole("button", { name: "Пригласить" })).toBeNull();
   });
 
+  it("LOGIN-TRUTH: записи приглашения нет, а контакт входил в кабинет сам — дата входа вместо «не отправлялось» и «Отправить ещё раз»", async () => {
+    const state = readLeads();
+    const card = state.clients.find((item) => item.id === 7);
+    if (card) {
+      card.in_cabinet = true;
+      card.cabinet_last_login_at = "2026-12-07T09:30:00+00:00";
+    }
+    writeLeads(state);
+    await open("manager@demo.example", "/crm/clients/7?panel=open&tab=card");
+    const panel = await panelEl();
+    const invitation = await within(panel).findByRole("region", { name: "Приглашение в кабинет" });
+    expect(await within(invitation).findByText(/Входил в кабинет сам: /)).toBeVisible();
+    expect(within(invitation).queryByText("не отправлялось")).toBeNull();
+    expect(within(invitation).queryByRole("button")).toBeNull();
+  });
+
+  it("LOGIN-TRUTH: входа не было — прежний текст и кнопка «Пригласить»", async () => {
+    await open("manager@demo.example", "/crm/clients/7?panel=open&tab=card");
+    const panel = await panelEl();
+    const invitation = await within(panel).findByRole("region", { name: "Приглашение в кабинет" });
+    expect(within(invitation).queryByText(/Входил в кабинет сам/)).toBeNull();
+    expect(within(invitation).getByRole("button", { name: "Пригласить" })).toBeVisible();
+  });
+
   it("B-MAIL-1: письмо приглашения не ушло — причина словами, «Отправить ещё раз» → в очереди", async () => {
     await open("manager@demo.example", "/crm/clients/6?panel=open&tab=card");
     const panel = await panelEl();

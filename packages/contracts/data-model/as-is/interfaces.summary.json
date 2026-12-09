@@ -769,8 +769,8 @@
       "openapi": "3.0.3",
       "operations": 598,
       "operations_with_operation_id": 598,
-      "properties_all_nested": 4295,
-      "properties_top_level": 4295,
+      "properties_all_nested": 4296,
+      "properties_top_level": 4296,
       "schemas": 783
     },
     "erp-portal": {

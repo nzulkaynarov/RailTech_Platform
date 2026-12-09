@@ -211,7 +211,7 @@
     "antiPhishing": "Biz parol va kodni xatda yoki telefonda söramaymiz.",
     "login": {
       "title": "Kabinetga kiriş",
-      "subtitle": "Kabinet taklifnoma orqali oçiladi. Taklifnoma kelgan e-mailni kiriting — kiriş havolasini yuboramiz.",
+      "subtitle": "Biz bilan işlaydigan kompaniyalarning kontaktlari e-mailga yuborilgan kod orqali kiradi. E-mailni kiriting — kodni yuboramiz.",
       "email": "E-mail",
       "emailPlaceholder": "name@company.uz",
       "submit": "Kiriş",

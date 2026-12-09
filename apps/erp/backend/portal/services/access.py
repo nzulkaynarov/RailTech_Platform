@@ -16,6 +16,8 @@
 роли и модули, по которым сессия получает меню кабинета и доступ к эндпоинтам. Роли складываются (клиент и партнёр).
 """
 
+from typing import Any
+
 from django.core.exceptions import ImproperlyConfigured
 from django.db import models
 from django.db.models import Exists, ExpressionWrapper, OuterRef, Subquery
@@ -137,6 +139,22 @@ def contact_in_cabinet(contact) -> bool:
 def in_cabinet_q(prefix: str = "") -> models.Q:
     """Тот же признак `contact_in_cabinet` для выборок: приглашён или входил."""
     return models.Q(**{f"{prefix}invited_at__isnull": False}) | models.Q(**{f"{prefix}last_login_at__isnull": False})
+
+
+def companies_last_login(company_ids) -> dict[int, Any]:
+    """Последний вход контакта компании в кабинет (LOGIN-TRUTH): компания без входов в ответ не входит.
+
+    Только факт «входил сам» — приглашение сотрудником (`invited_at`) входом не считается."""
+    from django.db.models import Max
+    from parties.models import Contact
+    from parties.models.contacts import active_contact_q
+
+    rows = (
+        Contact.objects.filter(active_contact_q(), last_login_at__isnull=False, company_id__in=list(company_ids))
+        .values("company_id")
+        .annotate(last=Max("last_login_at"))
+    )
+    return {r["company_id"]: r["last"] for r in rows}
 
 
 def companies_in_cabinet(company_ids) -> set[int]:
