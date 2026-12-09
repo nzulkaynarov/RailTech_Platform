@@ -217,12 +217,18 @@ function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean })
   const [failure, setFailure] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const neverInvited = !card.in_cabinet && !hasCabinetInvitation(inv);
+  // LOGIN-TRUTH: записи приглашения нет, а контакт уже входил в кабинет сам — пишем этот факт, а не «не отправлялось»
+  const signedIn = !hasCabinetInvitation(inv) && card.cabinet_last_login_at;
   return (
     <div className="pf-fp-stack" style={{ gap: 8 }}>
       <p className="pf-fp-sub">
-        {inv ? invitationText(t, fmt, inv) : t("clients:card.noInvitation")}
+        {signedIn
+          ? t("clients:card.signedIn", { date: fmt.date(signedIn, "datetime") })
+          : inv
+            ? invitationText(t, fmt, inv)
+            : t("clients:card.noInvitation")}
       </p>
-      {canWrite && inv?.can_resend ? (
+      {canWrite && inv?.can_resend && !signedIn ? (
         <div className="pf-fp-row" style={{ alignItems: "flex-end" }}>
           <div className="pf-fp-field">
             <label htmlFor={`pf-client-${String(card.id)}-invite`}>
