@@ -97,18 +97,19 @@ export RCLONE_CONFIG_YADISK_TYPE=webdav RCLONE_CONFIG_YADISK_VENDOR=other RCLONE
 # откатывает весь объект и начинает с первого куска, а нам нужно докачивать по кускам. hash_type=none: WebDAV хэшей не отдаёт;
 # meta_format=none: файлов-метаданных нет, размер объекта — сумма кусков (--size-only и листинги работают как раньше).
 export RCLONE_CONFIG_YADISKC_TYPE=chunker RCLONE_CONFIG_YADISKC_REMOTE=yadisk: RCLONE_CONFIG_YADISKC_HASH_TYPE=none RCLONE_CONFIG_YADISKC_META_FORMAT=none
-# Размер куска для записи (OFFSITE_YADISK_CHUNK_SIZE: 32M, 16M, 65536K или байты). Кусок целиком лежит в памяти при выгрузке (rclone rcat), поэтому
-# от 1M до 64M (контейнер 128 МБ, GOMEMLIMIT 96 МиБ); вне диапазона и мусор — 32M.
+# Размер куска для записи (OFFSITE_YADISK_CHUNK_SIZE: 16M, 8M, 16384K или байты). Кусок целиком лежит в памяти при выгрузке (rclone rcat), поэтому
+# от 1M до 32M (контейнер 128 МБ, GOMEMLIMIT 96 МиБ; замер пика контейнера: кусок 32M — около 90 МиБ, 64M — убит по памяти; куску 16M хватает с запасом);
+# вне диапазона и мусор — 16M.
 chunk_bytes() { # <значение>
   case "$1" in
-    *[!0-9KkMm]*|"") echo 33554432; return ;;
+    *[!0-9KkMm]*|"") echo 16777216; return ;;
   esac
   num="${1%[KkMm]}"; unit="${1#"$num"}"
-  case "$num" in ""|*[!0-9]*) echo 33554432; return ;; esac
+  case "$num" in ""|*[!0-9]*) echo 16777216; return ;; esac
   case "$unit" in [Kk]) b=$((num * 1024)) ;; [Mm]) b=$((num * 1048576)) ;; *) b="$num" ;; esac
-  if [ "$b" -lt 1048576 ] || [ "$b" -gt 67108864 ]; then echo 33554432; else echo "$b"; fi
+  if [ "$b" -lt 1048576 ] || [ "$b" -gt 33554432 ]; then echo 16777216; else echo "$b"; fi
 }
-YA_CHUNK_BYTES="$(chunk_bytes "${OFFSITE_YADISK_CHUNK_SIZE:-32M}")"
+YA_CHUNK_BYTES="$(chunk_bytes "${OFFSITE_YADISK_CHUNK_SIZE:-16M}")"
 # Куда пишем: PUT_DST — тот же каталог без накладки; BIG_PARTS=1 — объекты крупнее куска идут через copy_big (задаёт load_config).
 PUT_DST="$DST"; BIG_PARTS=0
 
@@ -217,6 +218,18 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
   if [ "$(dst_size "$b_dir" "$b_name" "$2")" = "$b_size" ]; then return 0; fi
   b_parts=$(( (b_size + YA_CHUNK_BYTES - 1) / YA_CHUNK_BYTES ))
   b_have="$(rcl lsf --files-only --format sp --separator ';' "$PUT_DST/$b_dir" 2>> "$2" < /dev/null || true)"
+  # Обычный файл с именем объекта (обрывок прежней попытки, другой размер) прячет куски от накладки: объект «не виден», а восстановление ломается.
+  # Целым нужного размера он не был (выше вернули бы 0) — убираем, куски его заменят. То же с лишними кусками сверх нужного числа
+  # (остались от другого OFFSITE_YADISK_CHUNK_SIZE): иначе размер объекта через накладку вырастет.
+  b_extra="$(printf '%s\n' "$b_have" | awk -F';' -v n="$b_name" -v max="$b_parts" '
+    { q = substr($0, length($1) + 2) }
+    q == n { print q }
+    index(q, n ".rclone_chunk.") == 1 { k = substr(q, length(n) + 15); if (k ~ /^[0-9]+$/ && (k + 0) > max) print q }')"
+  printf '%s\n' "$b_extra" | while IFS= read -r b_x; do
+    [ -n "$b_x" ] || continue
+    printf 'NOTICE: %s: лишний объект на Диске (%s) убран перед выгрузкой кусками\n' "$b_p" "$b_x" >> "$2"
+    rcl deletefile "$PUT_DST/$b_dir/$b_x" 2>> "$2" < /dev/null || true
+  done
   b_k="$b_parts"
   while [ "$b_k" -ge 1 ]; do
     b_off=$(( (b_k - 1) * YA_CHUNK_BYTES )); b_cnt=$(( b_size - b_off )); [ "$b_cnt" -le "$YA_CHUNK_BYTES" ] || b_cnt="$YA_CHUNK_BYTES"
@@ -226,7 +239,7 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
     b_attempt=1
     while :; do
       if rclone cat "$SRC/$b_p" --offset "$b_off" --count "$b_cnt" --low-level-retries 10 --timeout 5m --contimeout 30s 2>> "$2" \
-        | rclone rcat "$PUT_DST/$b_dir/$b_pn" --streaming-upload-cutoff "$((YA_CHUNK_BYTES + 1))" --retries 1 --low-level-retries 10 --timeout 5m --contimeout 30s \
+        | rclone rcat "$PUT_DST/$b_dir/$b_pn" --streaming-upload-cutoff "$((YA_CHUNK_BYTES + 1))B" --retries 1 --low-level-retries 10 --timeout 5m --contimeout 30s \
             --bwlimit "$BWLIMIT" --tpslimit 5 2>> "$2" \
         && [ "$(rcl lsf --format s "$PUT_DST/$b_dir/$b_pn" 2>> "$2" < /dev/null || true)" = "$b_cnt" ]; then break; fi
       # короткий кусок (источник оборвался посреди чтения) не оставляем: следующая попытка и следующий запуск его перезапишут
@@ -239,6 +252,12 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
     log "offsite_part_done" ",\"part\":$b_k,\"of\":$b_parts,\"bytes\":$b_cnt"
     b_k=$((b_k - 1))
   done
+  # итог — только если объект целиком виден через накладку (как его прочтёт restore-from-offsite.sh) и размер сошёлся с источником
+  b_got="$(dst_size "$b_dir" "$b_name" "$2")"
+  if [ "$b_got" != "$b_size" ]; then
+    printf 'ERROR : %s: после выгрузки кусков размер на Диске через накладку %s, ждали %s — объект не принят\n' "$b_p" "${b_got:-«не виден»}" "$b_size" >> "$2"
+    return 1
+  fi
   # строка в формате журнала rclone: по ней copied_stats и ход прохода считают выгруженное
   printf '%s INFO  : %s: Copied (new)\n' "$(date -u '+%Y/%m/%d %H:%M:%S')" "$b_p" >> "$2"
 }

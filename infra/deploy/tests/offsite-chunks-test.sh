@@ -9,7 +9,10 @@
 #  3. Прежние обычные файлы на «Диске» (без суффикса куска) не перезаливаются и не удаляются; повтор копии ничего не выгружает.
 #  4. Круг: копия с «Диска» через накладку (как restore-from-offsite.sh) совпадает с источником по sha256; удаление объекта через накладку
 #     убирает все куски (срок хранения).
-#  5. Мутационная проверка: с отключённой выгрузкой кусками (BIG_PARTS=0 — один PUT на объект) тот же прогон падает с fail/network.
+#  5. Прогон при потолке виртуальной памяти 8 ГиБ (небольшой VPS): кусок 16M и 32M (верхняя граница) выгружаются, а без суффикса «B»
+#     у --streaming-upload-cutoff (мутация) падают. Объект без куска-обрывка: обычный файл с именем объекта и лишние куски убираются, итог
+#     ok только при совпадении размера через накладку.
+#  6. Мутационная проверка: с отключённой выгрузкой кусками (BIG_PARTS=0 — один PUT на объект) тот же прогон падает с fail/network.
 # Запуск: bash этот-файл (≈ 4 минуты)
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -41,14 +44,17 @@ printf "%s" "'"$APP_PASSWORD"'" > /t/cfg/yandex-password
 mkdir -p "/t/dav/'"$FOLDER"'/pg17/wal_005"; cp $s/wal_005/$hex.zst "/t/dav/'"$FOLDER"'/pg17/wal_005/$hex.zst"; touch -d "2020-01-01 00:00:00" "/t/dav/'"$FOLDER"'/pg17/wal_005/$hex.zst"
 '
 
+# VLIM_KB — потолок виртуальной памяти (ловит заказ буфера не того размера:
+# число без суффикса у rclone — КиБ, и «--streaming-upload-cutoff 33554433» просило 32 ГиБ, не трогая их).
 # run <файл скрипта> <обрывать 1|0> [аргументы docker] — «Яндекс» на 127.0.0.1:8080; при обрывах — kill -9 на 2 с каждые 6 с.
 run() {
   local sc="$1" flaky="$2"; shift 2
   docker run --rm -v "$w:/t" -v "$sc:/offsite/offsite-sync.sh:ro" -e TZ=UTC -e OFFSITE_YADISK_CHUNK_SIZE=16M -e OFFSITE_RETRIES=3 -e OFFSITE_RETRIES_SLEEP=2s -e OFFSITE_BWLIMIT=off \
     -e OFFSITE_CONFIG_SRC=/t/cfg -e OFFSITE_STATE_DIR=/t/state -e OFFSITE_SRC=/t/src/pg17 -e OFFSITE_STATUS_DST=/t/status/status.json \
     -e OFFSITE_FILE_BUCKETS= -e OFFSITE_GDRIVE_SA_FILE=/t/nokey.json -e OFFSITE_YANDEX_URL=http://127.0.0.1:8080 -e DAV_USER="$LOGIN" \
-    -e DAV_PASS="$APP_PASSWORD" -e FLAKY="$flaky" "$@" --entrypoint sh "$image" -c '
+    -e DAV_PASS="$APP_PASSWORD" -e FLAKY="$flaky" -e VLIM_KB="${VLIM_KB:-}" "$@" --entrypoint sh "$image" -c '
       echo 0 > /t/restarts
+      [ -z "$VLIM_KB" ] || ulimit -v "$VLIM_KB"
       ( while :; do
           rclone serve webdav /t/dav --addr 127.0.0.1:8080 --user "$DAV_USER" --pass "$DAV_PASS" --bwlimit 10M > /tmp/serve.log 2>&1 &
           p=$!
@@ -105,7 +111,27 @@ basebackups_005/base_'"$hex"'/tar_partitions/part_001.tar.zst
 EOT
   ! ls "/t/dav/'"$part"'" | grep -q rclone_chunk' || fail "восстановленное с Диска не совпало с источником или удаление оставило куски"
 
-echo "→ 5. мутация: без выгрузки кусками (один PUT на объект) копия не проходит"
+echo "→ 5. память как у небольшого VPS (ulimit -v 8 ГиБ): куски 16M и 32M; мусор рядом с объектом"
+mkdir_dst() { in_box "rm -rf /t/dav/* /t/state /t/status/*; mkdir -p '/t/dav/$part'"; }
+for cs in 16M 32M; do
+  mkdir_dst
+  # обрывок: обычный файл с именем объекта другого размера + лишний кусок сверх нужного числа
+  in_box "head -c 5000000 /dev/zero > '/t/dav/$part/part_001.tar.zst'; head -c 1000 /dev/zero > '/t/dav/$part/part_001.tar.zst.rclone_chunk.009'"
+  rc=0; VLIM_KB=8388608 run "$script" 0 -e OFFSITE_YADISK_CHUNK_SIZE="$cs" > "$tmp/out" 2>&1 || rc=$?
+  [[ "$rc" == 0 && "$(field result)" == ok ]] || { tail -n 30 "$tmp/out"; fail "кусок $cs не выгружен при 8 ГиБ виртуальной памяти"; }
+  in_box "[ ! -e '/t/dav/$part/part_001.tar.zst' ] && [ ! -e '/t/dav/$part/part_001.tar.zst.rclone_chunk.009' ]" || fail "мусор рядом с объектом не убран ($cs)"
+  in_box "[ \"\$(cat '/t/dav/$part'/part_001.tar.zst.rclone_chunk.* | wc -c)\" = $((96 * 1048576)) ]" || fail "размер кусков не сошёлся ($cs)"
+  echo "   $cs: ok"
+done
+echo "→ 5б. мутация: без суффикса B (число = КиБ) куски не уходят при том же потолке"
+mkdir_dst
+sed 's/YA_CHUNK_BYTES + 1))B"/YA_CHUNK_BYTES + 1))"/' "$script" > "$tmp/mutant-cutoff.sh"
+cmp -s "$script" "$tmp/mutant-cutoff.sh" && fail "мутация суффикса не применилась"
+rc=0; VLIM_KB=8388608 run "$tmp/mutant-cutoff.sh" 0 -e OFFSITE_YADISK_CHUNK_SIZE=32M > "$tmp/out" 2>&1 || rc=$?
+[[ "$rc" != 0 && "$(field result)" == fail ]] || { tail -n 20 "$tmp/out"; fail "без суффикса B копия прошла — тест не ловит неверную единицу"; }
+echo "   без суффикса: $(field result)"
+
+echo "→ 6. мутация: без выгрузки кусками (один PUT на объект) копия не проходит"
 in_box 'rm -rf /t/dav/* /t/state /t/status/*'
 sed 's/PUT_DST="yadisk:${DST#yadiskc:}"; BIG_PARTS=1/PUT_DST="yadisk:${DST#yadiskc:}"; BIG_PARTS=0/' "$script" > "$tmp/mutant.sh"
 cmp -s "$script" "$tmp/mutant.sh" && fail "мутация не применилась"
