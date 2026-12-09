@@ -652,7 +652,7 @@ ROLE_ACCESS: Final[dict[str, dict[str, str]]] = {
         "dashboard.queue": "full",
         "crm.clients": "read",
         "eds.inbox": "read",
-        "eds.projects": "read",
+        "eds.projects": "full",
         "eds.visa.legal": "full",
         "eds.memo.create": "full",
         "chats.internal": "full",
