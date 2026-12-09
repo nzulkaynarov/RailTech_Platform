@@ -19,6 +19,7 @@ import {
   leadActionRules,
 } from "../common/leadActions";
 import { CallLogDialog } from "./CallLogDialog";
+import { canCopyBotLink, canRequestPhone, useReplyChannel } from "./replyChannel";
 import type { LeadTabKey } from "./leadTabs";
 
 /**
@@ -44,6 +45,7 @@ export function LeadActionBar({
   const { t } = useTranslation(["leads", "messages"]);
   const { me } = useAuth();
   const actions = useLeadActions(card.lead);
+  const replyChannel = useReplyChannel(card.lead);
   const phoneLink = useMediaQuery("(max-width: 600px)");
   const [logging, setLogging] = useState(false);
   const closed = isClosedLead(card.status);
@@ -108,6 +110,16 @@ export function LeadActionBar({
               {t("leads:actions.logCall")}
             </Button>
           )
+        ) : null}
+        {rules.edit && canRequestPhone(card, closed) ? (
+          <Button loading={replyChannel.requesting} onClick={replyChannel.requestPhone}>
+            {t("leads:actions.requestPhone")}
+          </Button>
+        ) : null}
+        {rules.edit && canCopyBotLink(card, closed) ? (
+          <Button loading={replyChannel.copying} onClick={replyChannel.copyBotLink}>
+            {t("leads:actions.copyBotLink")}
+          </Button>
         ) : null}
         {closed || tab === "dialog" ? null : (
           <Button

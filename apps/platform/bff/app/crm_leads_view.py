@@ -214,6 +214,8 @@ def lead_card(
         ),
         reply_via=channel(lead.reply_via) if lead.reply_via else None,
         reply_blocked=lead.reply_blocked,
+        reply_to=lead.reply_to.value if lead.reply_to is not None else None,
+        phone_requested_at=lead.phone_requested_at,
         consent=LeadConsent(given_at=lead.consent_given_at, method=method),
         facts=facts(lead.qualification, interest),
         need=lead.need_summary,

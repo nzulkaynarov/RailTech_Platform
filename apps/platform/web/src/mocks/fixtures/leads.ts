@@ -120,6 +120,8 @@ export interface Spec {
   partnerHint?: LeadCard["partner_hint"];
   /** Лид из письма: тема и номер письма вместо копии текста (`need` — только тема) */
   letter?: { id: number; subject: string };
+  /** КАН-1: что клиент выбрал в форме для ответа */
+  replyTo?: "email" | "telegram";
 }
 
 export function lead(base: number, spec: Spec): LeadMockRow {
@@ -142,12 +144,14 @@ export function lead(base: number, spec: Spec): LeadMockRow {
   };
   // CH-1: канал ответа, как считает CRM (`domain/reply_channel.py`): Telegram при согласии, письмо веб- и почтовому лиду.
   const viaEmail = Boolean(spec.email) && (spec.channel === "web" || spec.channel === "email");
+  // Адрес не доставляет (отчёт о недоставке): письмом отвечать нельзя, как у CRM (`email_undeliverable`)
+  const mailDead = Boolean(spec.emailProblem);
   const via =
     spec.telegram && spec.consent
       ? "telegram"
-      : spec.consent && spec.email
+      : spec.consent && spec.email && !mailDead
         ? "email"
-        : viaEmail
+        : viaEmail && !mailDead
           ? "email"
           : null;
   const blocked = via
@@ -155,7 +159,9 @@ export function lead(base: number, spec: Spec): LeadMockRow {
     : spec.telegram
       ? "no_consent"
       : spec.email
-        ? "no_email_consent"
+        ? mailDead
+          ? "email_undeliverable"
+          : "no_email_consent"
         : spec.phone
           ? "phone_only"
           : "no_contact";
@@ -174,6 +180,8 @@ export function lead(base: number, spec: Spec): LeadMockRow {
     },
     reply_via: via,
     reply_blocked: blocked,
+    reply_to: spec.replyTo ?? null,
+    phone_requested_at: null,
     consent: {
       given_at: spec.consent ? ago(base, 60 * 24) : null,
       method:
@@ -531,7 +539,7 @@ function initial(): LeadsMock {
       minutes: 40,
       consent: true,
       email: "shakhnoza@demo.example",
-      emailProblem: { reason: "domain_not_found", at: "2026-10-27T10:15:00Z" },
+      replyTo: "email",
       company: "ООО Демо-Строй",
       assigned: MANAGER,
       handoff: { state: "taken", taken_by: MANAGER },
@@ -554,6 +562,7 @@ function initial(): LeadsMock {
       minutes: 3,
       consent: true,
       telegram: "visitor_demo",
+      replyTo: "telegram",
     }),
     lead(base, {
       id: 2050,
@@ -707,6 +716,7 @@ function initial(): LeadsMock {
       minutes: 30,
       consent: true,
       email: "buyer@demo.example",
+      emailProblem: { reason: "domain_not_found", at: "2026-10-27T10:15:00Z" },
     }),
     // PARTNER-GUARD: писал по почте, чтобы стать партнёром; у его компании уже заявка на подключение (supplier)
     lead(base, {
