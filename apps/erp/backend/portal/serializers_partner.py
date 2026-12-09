@@ -204,6 +204,9 @@ class PartnerOrderListItemSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     number = serializers.CharField()
     status = serializers.ChoiceField(choices=["draft", "sent", "confirmed", "received", "cancelled"])
+    shipped = serializers.BooleanField(
+        help_text="Партнёр сообщил об отгрузке, товар ещё не принят: «Отгружен партнёром», кнопка «Отгрузить» не нужна"
+    )
     expected_date = serializers.DateField(allow_null=True)
     created_at = serializers.DateTimeField()
     sent_at = serializers.DateTimeField(allow_null=True)
@@ -288,6 +291,9 @@ class PartnerOrderDetailSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     number = serializers.CharField()
     status = serializers.ChoiceField(choices=["draft", "sent", "confirmed", "received", "cancelled"])
+    shipped = serializers.BooleanField(
+        help_text="Партнёр сообщил об отгрузке, товар ещё не принят: «Отгружен партнёром», кнопка «Отгрузить» не нужна"
+    )
     expected_date = serializers.DateField(allow_null=True)
     created_at = serializers.DateTimeField()
     sent_at = serializers.DateTimeField(allow_null=True)

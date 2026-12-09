@@ -358,10 +358,11 @@
       "pattern": "(.*_)?(phone|tel|telephone|mobile|msisdn)(_.*)?"
     },
     "product_ref": {
-      "distinct_names": 10,
+      "distinct_names": 11,
       "names": {
         "goods": 2,
         "item": 29,
+        "item_id": 2,
         "line": 5,
         "line_id": 8,
         "line_ids": 4,
@@ -371,7 +372,7 @@
         "product_name": 6,
         "sku": 14
       },
-      "occurrences": 192,
+      "occurrences": 194,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -402,7 +403,7 @@
         "products_count": 2,
         "proposal_count": 2,
         "proposals_count": 5,
-        "quantity": 69,
+        "quantity": 71,
         "quantity_left": 2,
         "quota_qty": 6,
         "receipts_count": 1,
@@ -420,7 +421,7 @@
         "warning_count": 2,
         "won_count": 1
       },
-      "occurrences": 246,
+      "occurrences": 248,
       "pattern": "(.*_)?(quantity|qty|count|volume|weight|tonnage|mass)(_.*)?"
     },
     "status": {
@@ -470,7 +471,7 @@
         "mxik_unit": 3,
         "product_uom": 1,
         "rate_unit": 4,
-        "unit": 57,
+        "unit": 59,
         "unit_code": 11,
         "unit_id": 6,
         "unit_name": 6,
@@ -481,7 +482,7 @@
         "uom": 5,
         "uom_data": 2
       },
-      "occurrences": 132,
+      "occurrences": 134,
       "pattern": "(.*_)?(unit|uom|units)(_.*)?"
     },
     "updated": {
@@ -507,12 +508,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 132,
     "openapi_files": 6,
-    "openapi_schemas": 2616,
+    "openapi_schemas": 2619,
     "operations": 1731,
     "operations_with_operation_id": 1731,
-    "properties_all_nested": 14519,
+    "properties_all_nested": 14539,
     "properties_all_nested_events": 751,
-    "properties_with_description": 4779,
+    "properties_with_description": 4794,
     "properties_with_extension": 19,
     "properties_with_max_length": 1431,
     "properties_with_pattern": 414
@@ -520,7 +521,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 910,
+      "lower": 911,
       "mixed": 10,
       "other": 5
     },
@@ -539,7 +540,7 @@
       },
       "erp-internal": {
         "UPPER": 12,
-        "lower": 132,
+        "lower": 133,
         "other": 1
       },
       "erp-portal": {
@@ -560,7 +561,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3509,
+      "lower": 3510,
       "other": 59
     }
   },
@@ -714,7 +715,7 @@
         "array<integer>": 2,
         "array<string>": 2,
         "boolean": 2,
-        "integer": 55,
+        "integer": 57,
         "object{article,id,item,name}": 1,
         "ref:CatalogProductRef": 2,
         "ref:CompanyItemRef": 3,
@@ -768,17 +769,17 @@
       "openapi": "3.0.3",
       "operations": 598,
       "operations_with_operation_id": 598,
-      "properties_all_nested": 4286,
-      "properties_top_level": 4286,
-      "schemas": 781
+      "properties_all_nested": 4295,
+      "properties_top_level": 4295,
+      "schemas": 783
     },
     "erp-portal": {
       "extensions": 5,
       "openapi": "3.1.0",
       "operations": 106,
       "operations_with_operation_id": 106,
-      "properties_all_nested": 805,
-      "properties_top_level": 786,
+      "properties_all_nested": 807,
+      "properties_top_level": 788,
       "schemas": 171
     },
     "platform-bff": {
@@ -786,9 +787,9 @@
       "openapi": "3.1.0",
       "operations": 626,
       "operations_with_operation_id": 626,
-      "properties_all_nested": 5389,
-      "properties_top_level": 5247,
-      "schemas": 1057
+      "properties_all_nested": 5398,
+      "properties_top_level": 5256,
+      "schemas": 1058
     }
   }
 }

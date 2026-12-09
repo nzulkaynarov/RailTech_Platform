@@ -280,3 +280,49 @@ def test_shortage_notice_links_the_project_and_names_the_purchase_screen(world):
     assert note.deal_id == deal.pk
     assert "черновик" in note.message and "выберите поставщика" in note.message
     assert "Склад · Создать заказ" not in note.message
+
+
+# ── SUPPLY-STUCK (F4, F5): карточка проекта называет, что не закрыто и кто отмечает доставку ─────────────────────────
+
+
+def _project_card(account, deal):
+    response = api(account).get(f"/api/v1/crm/projects/{deal.pk}/")
+    assert response.status_code == 200, response.content
+    return response.json()
+
+
+def test_project_card_names_the_uncovered_goods_and_who_can_act(world):
+    deal, _quote, (rail, bolt) = _approved(world, [(world["rail"], 5), (world["bolt"], 8)])
+    _adjust(world, world["rail"], 2)
+    assert _reserve(world, deal, rail, 2).status_code == 201
+
+    card = _project_card(world["supply"], deal)
+    assert [(row["title"], row["quantity"], row["unit"]) for row in card["missing_items"]] == [
+        ("Перевод стрелочный Р65 1/11", 3, "шт."),
+        ("Болт путевой М22", 8, "шт."),
+    ]
+    assert all(row["actions"] == ["order"] for row in card["missing_items"]), "снабжение может заказать"
+    assert {person["name"] for person in card["who_can"]["supply"]} >= {
+        world["supply"].get_full_name() or world["supply"].get_username()
+    }
+
+    # отгрузчик без права снабжения видит те же позиции, но действия «заказать» у него нет
+    seen_by_shipper = _project_card(world["shipper"], deal)["missing_items"]
+    assert len(seen_by_shipper) == 2 and all(row["actions"] == [] for row in seen_by_shipper)
+
+    # заказали — позиция закрыта и из списка уходит
+    order = api(world["supply"]).post(
+        f"{STOCK}orders/from-deal/", {"deal_id": deal.pk, "supplier_id": world["vendor"].pk}, format="json"
+    )
+    assert order.status_code == 201, order.json()
+    assert _project_card(world["supply"], deal)["missing_items"] == []
+
+
+def test_project_card_says_who_marks_the_delivery(world):
+    deal, _quote, _items = _approved(world, [(world["bolt"], 1)])
+    by_shipper = _project_card(world["shipper"], deal)
+    assert by_shipper["can_mark_delivery"] is True
+    by_reader = _project_card(world["reader"], deal)
+    assert by_reader["can_mark_delivery"] is False
+    names = [person["name"] for person in by_reader["who_can"]["mark_delivery"]]
+    assert world["shipper"].get_full_name() or world["shipper"].get_username() in names

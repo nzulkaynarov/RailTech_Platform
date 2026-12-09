@@ -2462,6 +2462,8 @@ export interface components {
             id: number;
             number: string;
             status: components["schemas"]["PartnerOrderStatus"];
+            /** @description Партнёр сообщил об отгрузке, товар ещё не принят: «Отгружен партнёром», кнопка «Отгрузить» не нужна. Приёмка (хоть частичная) снимает признак, новая партия вернёт его. Это состояние подтверждённого заказа, а не новый статус. */
+            shipped?: boolean;
             /** Format: date */
             expected_date?: string | null;
             /** Format: date-time */
@@ -2536,6 +2538,8 @@ export interface components {
             id: number;
             number: string;
             status: components["schemas"]["PartnerOrderStatus"];
+            /** @description Партнёр сообщил об отгрузке, товар ещё не принят: «Отгружен партнёром», кнопка «Отгрузить» не нужна. Приёмка (хоть частичная) снимает признак, новая партия вернёт его. Это состояние подтверждённого заказа, а не новый статус. */
+            shipped?: boolean;
             /** Format: date */
             expected_date?: string | null;
             /** Format: date-time */

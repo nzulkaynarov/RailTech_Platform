@@ -631,6 +631,8 @@ export const crmLeadsHandlers = [
     client.requests.unshift(row);
     if (!erpDown) {
       client.in_erp = true;
+      // как и передача в ERP — упрощение: партнёр ERP заведён, а клиент в кабинете (факт ERP, GUEST-TRUTH)
+      client.in_cabinet = true;
       client.handoff = { status: "done", error: null };
     }
     if (lead) {

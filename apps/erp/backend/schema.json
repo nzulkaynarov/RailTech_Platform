@@ -59677,6 +59677,47 @@
                     "label"
                 ]
             },
+            "MissingItem": {
+                "type": "object",
+                "description": "SUPPLY-STUCK: позиция, которую не закрывают ни склад, ни резерв, ни заказ партнёру.",
+                "properties": {
+                    "item_id": {
+                        "type": "integer",
+                        "description": "Строка КП"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "number",
+                        "description": "Сколько не закрыто"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MissingItemActionsEnum"
+                        },
+                        "description": "Что может сделать этот сотрудник: `order` — заказать у партнёра (право `supply.manage`)"
+                    }
+                },
+                "required": [
+                    "actions",
+                    "item_id",
+                    "quantity",
+                    "title",
+                    "unit"
+                ]
+            },
+            "MissingItemActionsEnum": {
+                "enum": [
+                    "order"
+                ],
+                "type": "string",
+                "description": "* `order` - order"
+            },
             "Money": {
                 "type": "object",
                 "properties": {
@@ -67264,6 +67305,17 @@
                         ],
                         "nullable": true
                     },
+                    "can_mark_delivery": {
+                        "type": "boolean",
+                        "description": "SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage`: он ставит отметки доставки"
+                    },
+                    "missing_items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MissingItem"
+                        },
+                        "description": "SUPPLY-STUCK: позиции без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»"
+                    },
                     "delivery_lines": {
                         "type": "array",
                         "items": {
@@ -67291,6 +67343,7 @@
                     "act_blocker",
                     "awaiting",
                     "can_create_contract",
+                    "can_mark_delivery",
                     "client_status",
                     "company_id",
                     "company_name",
@@ -67305,6 +67358,7 @@
                     "invoices",
                     "journal",
                     "manager",
+                    "missing_items",
                     "number",
                     "problems",
                     "quote",
@@ -67618,12 +67672,28 @@
                             "$ref": "#/components/schemas/Person"
                         },
                         "description": "Кто выпускает акт (право `fulfillment.act`)"
+                    },
+                    "mark_delivery": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Person"
+                        },
+                        "description": "SUPPLY-STUCK: кто ставит отметки «В пути» и «Доставлено» (право `fulfillment.manage`)"
+                    },
+                    "supply": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Person"
+                        },
+                        "description": "SUPPLY-STUCK: кто заказывает недостающее партнёру (право `supply.manage`)"
                     }
                 },
                 "required": [
                     "issue_act",
+                    "mark_delivery",
                     "mark_signed",
-                    "request_signing"
+                    "request_signing",
+                    "supply"
                 ]
             },
             "PublicCodeSent": {

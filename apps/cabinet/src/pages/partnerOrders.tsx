@@ -288,7 +288,7 @@ export function PartnerOrdersPage() {
     {
       id: 'status',
       header: t('pages.partnerOrders.columns.status'),
-      cell: (row) => <OrderStatusBadge status={row.status} />,
+      cell: (row) => <OrderStatusBadge status={row.status} shipped={row.shipped} />,
     },
     {
       id: 'expectedDate',
@@ -645,7 +645,7 @@ export function PartnerOrdersPage() {
                           {t('pages.partnerOrders.actions.confirm')}
                         </Button>
                       ) : null}
-                      {row.status === 'confirmed' ? (
+                      {row.status === 'confirmed' && !row.shipped ? (
                         <Button
                           size="sm"
                           variant="outline"
@@ -1069,9 +1069,11 @@ function ScoreCard({
   );
 }
 
-function OrderStatusBadge({ status }: { status: PartnerOrderStatus }) {
+function OrderStatusBadge({ status, shipped = false }: { status: PartnerOrderStatus; shipped?: boolean }) {
   const { t } = useTranslation();
-  return <ToneBadge tone={displayTone('partnerOrder', status)}>{t(`pages.partnerOrders.status.${status}`)}</ToneBadge>;
+  // SUPPLY-STUCK: партнёр уже сообщил об отгрузке, товар ещё не принят — это состояние подтверждённого заказа, не статус.
+  const word = status === 'confirmed' && shipped ? 'shipped' : status;
+  return <ToneBadge tone={displayTone('partnerOrder', status)}>{t(`pages.partnerOrders.status.${word}`)}</ToneBadge>;
 }
 
 function RfqStatusBadge({ status }: { status: PartnerPriceRequestStatus }) {
@@ -1142,7 +1144,7 @@ function OrderDetailDialog({
                   ? t('pages.partnerOrders.loadErrorTitle')
                   : t('app.loading')}
             </SheetTitle>
-            {order ? <OrderStatusBadge status={order.status} /> : null}
+            {order ? <OrderStatusBadge status={order.status} shipped={order.shipped} /> : null}
           </div>
           <SheetDescription>
             {order ? `${t('pages.partnerOrders.createdAt')}: ${formatDateTime(order.created_at)}` : ''}
@@ -1376,7 +1378,7 @@ function OrderDetailDialog({
                   {t('pages.partnerOrders.actions.confirm')}
                 </Button>
               ) : null}
-              {order && order.status === 'confirmed' ? (
+              {order && order.status === 'confirmed' && !order.shipped ? (
                 <>
                   <Button
                     size="sm"

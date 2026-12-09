@@ -55,6 +55,7 @@ from supply.models import (
     SupplierOrderLog,
 )
 from supply.services import shortage
+from supply.services.shipment_state import shipped_awaiting_receipt
 
 from catalog.candidates import clean_partner_name, is_unconfirmed_card
 from catalog.item_ref import item_ref, main_photos
@@ -1145,6 +1146,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
         if line.deal_id and line.deal_id not in deals:
             deals[line.deal_id] = line.deal
     status = order.status
+    shipped = shipped_awaiting_receipt(order)
     missing_prices, missing_date = send_gaps(order, lines)
     complete = not missing_prices and not missing_date
     # СНАБ-1: «Отправлен» говорит о письме правду — итог письма нужен и строке списка (только у отправленного заказа)
@@ -1179,7 +1181,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
                 detail and manage and status == OrderStatus.SENT and mail is not None and mail["state"] == "failed"
             ),
             "confirm": manage and status == OrderStatus.SENT,
-            "ship": manage and status == OrderStatus.CONFIRMED,
+            "ship": manage and status == OrderStatus.CONFIRMED and not shipped,
             "receive": manage and status == OrderStatus.CONFIRMED,
             "cancel": manage
             and status in (OrderStatus.DRAFT, OrderStatus.SENT, OrderStatus.CONFIRMED)
@@ -1300,6 +1302,8 @@ def _list_queryset(*, working: bool = False):
         "lines__product__category",
         "lines__product__domain_type",
         "lines__supplier_offer__delivery_basis",
+        "shipment_notices",
+        "receipts",
     )
 
 

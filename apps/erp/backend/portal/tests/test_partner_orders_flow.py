@@ -294,6 +294,26 @@ def test_partial_shipment_with_another_document_is_allowed(partner_world):
     assert body["shipment_notices"][1]["carrier"] == "Перевозчик"
 
 
+def test_shipped_state_follows_the_notice_and_the_receipt(partner_world):
+    """SUPPLY-STUCK (F6): после уведомления заказ «Отгружен партнёром»; приёмка снимает состояние, новая партия — возвращает."""
+    w = partner_world
+    order = make_order(w["a"], OrderStatus.CONFIRMED, created_by=w["staff"])
+    url = f"{PREFIX}/orders/{order.pk}"
+
+    def shipped_flags():
+        listed = next(row for row in w["client_a"].get(f"{PREFIX}/orders").json()["items"] if row["id"] == order.pk)
+        return w["client_a"].get(url).json()["shipped"], listed["shipped"]
+
+    assert shipped_flags() == (False, False)
+    post(w["client_a"], f"orders/{order.pk}/ship", {"supplier_doc": "ТТН-1"})
+    assert shipped_flags() == (True, True)
+    receipt = supply_models.GoodsReceipt.objects.create(order=order)
+    assert shipped_flags() == (False, False), "приёмка после отгрузки снимает состояние"
+    supply_models.SupplierOrderShipmentNotice.objects.create(order=order, supplier_doc="ТТН-2")
+    assert shipped_flags() == (True, True), "следующая партия — снова «Отгружен партнёром»"
+    receipt.delete()
+
+
 # ── Ответ на запрос цен ───────────────────────────────────────────────────────────────────────────────
 
 

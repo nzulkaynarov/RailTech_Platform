@@ -2131,6 +2131,17 @@ schemas:
       "request_signing": {"description": "Кто отправляет договор на визы", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
       "mark_signed": {"description": "Кто отмечает договор подписанным", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
       "issue_act": {"description": "Кто выпускает акт", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
+      "mark_delivery": {"description": "SUPPLY-STUCK: кто ставит отметки «Отправлено, в пути» и «Доставлено» (право `fulfillment.manage`); сервисные учётные записи и администраторы не названы", "items": {"ref": "ProjectPerson"}, "required": false, "type": "array"}
+      "supply": {"description": "SUPPLY-STUCK: кто заказывает недостающее партнёру (право `supply.manage`)", "items": {"ref": "ProjectPerson"}, "required": false, "type": "array"}
+  "ProjectMissingItem":
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "item_id": {"required": true, "type": "integer"}
+      "title": {"required": true, "type": "string"}
+      "quantity": {"description": "Сколько не закрыто", "required": true, "type": "number"}
+      "unit": {"required": true, "type": "string"}
+      "actions": {"description": "Что может сделать этот сотрудник: order — заказать у партнёра (право `supply.manage`; «Заказать недостающее» по проекту); пусто — действие у снабжения, имена в `who_can.supply`", "items": {"enum": ["order"], "type": "string"}, "required": true, "type": "array"}
   "ProjectContractRef":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "listEdsProjects", "markEdsProjectDelivery", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -2500,6 +2511,8 @@ schemas:
       "act": {"nullable": true, "ref": "ProjectAct", "required": true}
       "act_blocker": {"description": "Почему акт сейчас выпустить нельзя: no_invoice — нет выставленного счёта, act_exists — акт уже есть, forbidden — нет права, not_delivered — товар ещё не доставлен (акт — после доставки или приёмки клиентом); null — можно", "enum": ["no_invoice", "act_exists", "forbidden", "not_delivered", null], "nullable": true, "required": true, "type": "string"}
       "fulfillment": {"description": "Исполнение из ERP — только чтение", "nullable": true, "ref": "ProjectFulfillment", "required": true}
+      "can_mark_delivery": {"description": "SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage` — он ставит отметки доставки; иначе карточка называет, кто их ставит (`who_can.mark_delivery`)", "required": false, "type": "boolean"}
+      "missing_items": {"description": "SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто", "items": {"ref": "ProjectMissingItem"}, "required": false, "type": "array"}
       "delivery_lines": {"description": "Строки поставки из ERP — только чтение", "items": {"ref": "ProjectDeliveryLine"}, "required": true, "type": "array"}
       "journal": {"description": "История документов проекта (договор, счета, акт), новые первыми: кто, когда, что и по какой причине", "items": {"ref": "ProjectJournalEntry"}, "required": true, "type": "array"}
       "do_not_work": {"description": "Х-8: у компании проекта отметка «Не работать» (причина, кто, когда) — полоса «С компанией не работаем» в карточке; документы в работе не отменяются. null — работаем", "nullable": true, "ref": "DoNotWork", "required": false}

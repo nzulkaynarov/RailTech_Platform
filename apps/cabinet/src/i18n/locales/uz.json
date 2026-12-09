@@ -1343,6 +1343,7 @@
         "draft": "Qoralama",
         "sent": "Tasdiqlaş kutilmoqda",
         "confirmed": "Tasdiqlangan",
+        "shipped": "Jönatildi, qabul qilinişi kütilmoqda",
         "received": "Omborga qabul qilingan",
         "cancelled": "Bekor qilingan"
       },

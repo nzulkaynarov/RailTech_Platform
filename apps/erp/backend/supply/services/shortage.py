@@ -76,3 +76,28 @@ def shortage_by_item(items: list) -> dict[int, Decimal]:
         for item in items
     }
     return {pk: qty for pk, qty in missing.items() if qty > 0}
+
+
+def project_shortage(deal) -> list[dict]:
+    """SUPPLY-STUCK: goods of the project's last approved quote that nothing covers (not shipped, not reserved, not
+    ordered) — the same formula as the supply task. Such a line keeps the project at «Комплектуется» until somebody
+    orders it, reserves it or removes it, so the project card names it."""
+    from sales.models import Quote
+
+    from crm.constants import QuoteStatusCode
+
+    quote = Quote.objects.filter(deal=deal, status__code=QuoteStatusCode.APPROVED).order_by("-version").first()
+    if quote is None:
+        return []
+    items = goods_items([quote.pk]).get(quote.pk, [])
+    missing = shortage_by_item(items)
+    return [
+        {
+            "item_id": item.pk,
+            "title": item.imported_raw_name or item.product.name,
+            "quantity": missing[item.pk],
+            "unit": item.unit or "",
+        }
+        for item in items
+        if item.pk in missing
+    ]

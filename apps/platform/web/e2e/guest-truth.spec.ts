@@ -17,14 +17,17 @@ for (const width of [1440, 390] as const) {
     await expect(page.getByRole("region", { name: "Заявки и проекты" })).toContainText(
       "В кабинете клиента",
     );
-    // клиента в кабинет не звали: приглашения нет
+    // клиента в кабинет не звали: приглашения нет, ERP его в кабинете не видит
     await page.evaluate(`(() => {
       for (const key of Object.keys(window.localStorage)) {
         const raw = window.localStorage.getItem(key);
         if (!raw || !raw.includes('"clients"') || !raw.includes('"invitation"')) continue;
         const state = JSON.parse(raw);
         const card = state.clients.find((item) => item.id === 3);
-        if (card) card.invitation = null;
+        if (card) {
+          card.invitation = null;
+          card.in_cabinet = false;
+        }
         window.localStorage.setItem(key, JSON.stringify(state));
       }
     })()`);

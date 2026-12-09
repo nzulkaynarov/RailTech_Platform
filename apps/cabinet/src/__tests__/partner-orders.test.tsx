@@ -66,6 +66,10 @@ describe('Заказы на поставку (PO, ASN) и запросы цен 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+
+    // SUPPLY-STUCK (F6): после уведомления заказ «Отгружено, ждём приёмку», кнопки «Отгрузить» нет — второе уведомление не уйдёт
+    expect(await screen.findByText('Отгружено, ждём приёмку')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Отгрузить' })).not.toBeInTheDocument();
   });
 
   it('переключается на запросы цен (RFQ) и отправляет коммерческий ответ', async () => {

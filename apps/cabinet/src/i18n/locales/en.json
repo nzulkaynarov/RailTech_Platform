@@ -1348,6 +1348,7 @@
         "draft": "Draft",
         "sent": "Awaiting confirmation",
         "confirmed": "Confirmed",
+        "shipped": "Shipped, awaiting receipt",
         "received": "Received",
         "cancelled": "Cancelled"
       },
