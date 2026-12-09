@@ -27,11 +27,10 @@ from app.crm_clients_view import (
     recent_first,
 )
 from app.crm_leads_view import invitation_of
-from app.row_roles import company_in_cabinet
 from app.deps import Authed, require
 from app.eds_projects import ErpProjects
 from app.errors import PlatformError
-from app.row_roles import company_role_states
+from app.row_roles import company_in_cabinet, company_role_states
 from app.schemas_crm_leads import (
     ClientCard,
     ClientInvitation,
