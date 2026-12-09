@@ -51,6 +51,16 @@ describe("«Куда ответить» и «Запросить номер» (К
     expect(within(element).getByRole("button", { name: /^Закрыть: / })).toBeEnabled();
   });
 
+  it("адрес не доставляет (канал ответа не определён): кнопки нет, а прямой вызов — 409", async () => {
+    const element = await open("L-2091");
+    await within(element).findByText(/Письма на этот адрес не доходят/);
+    expect(within(element).queryByRole("button", { name: "Запросить номер" })).toBeNull();
+
+    const response = await fetch("/api/v1/crm/messages/L-2091/request-phone", { method: "POST" });
+
+    expect(response.status).toBe(409);
+  });
+
   it("известный телефон: кнопки «Запросить номер» нет", async () => {
     const element = await open("L-2081");
     expect(within(element).queryByRole("button", { name: "Запросить номер" })).toBeNull();

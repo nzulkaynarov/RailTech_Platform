@@ -144,12 +144,14 @@ export function lead(base: number, spec: Spec): LeadMockRow {
   };
   // CH-1: канал ответа, как считает CRM (`domain/reply_channel.py`): Telegram при согласии, письмо веб- и почтовому лиду.
   const viaEmail = Boolean(spec.email) && (spec.channel === "web" || spec.channel === "email");
+  // Адрес не доставляет (отчёт о недоставке): письмом отвечать нельзя, как у CRM (`email_undeliverable`)
+  const mailDead = Boolean(spec.emailProblem);
   const via =
     spec.telegram && spec.consent
       ? "telegram"
-      : spec.consent && spec.email
+      : spec.consent && spec.email && !mailDead
         ? "email"
-        : viaEmail
+        : viaEmail && !mailDead
           ? "email"
           : null;
   const blocked = via
@@ -157,7 +159,9 @@ export function lead(base: number, spec: Spec): LeadMockRow {
     : spec.telegram
       ? "no_consent"
       : spec.email
-        ? "no_email_consent"
+        ? mailDead
+          ? "email_undeliverable"
+          : "no_email_consent"
         : spec.phone
           ? "phone_only"
           : "no_contact";
@@ -536,7 +540,6 @@ function initial(): LeadsMock {
       consent: true,
       email: "shakhnoza@demo.example",
       replyTo: "email",
-      emailProblem: { reason: "domain_not_found", at: "2026-10-27T10:15:00Z" },
       company: "ООО Демо-Строй",
       assigned: MANAGER,
       handoff: { state: "taken", taken_by: MANAGER },
@@ -713,6 +716,7 @@ function initial(): LeadsMock {
       minutes: 30,
       consent: true,
       email: "buyer@demo.example",
+      emailProblem: { reason: "domain_not_found", at: "2026-10-27T10:15:00Z" },
     }),
     // PARTNER-GUARD: писал по почте, чтобы стать партнёром; у его компании уже заявка на подключение (supplier)
     lead(base, {

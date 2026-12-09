@@ -239,3 +239,67 @@ async def test_bot_link_needs_a_signed_in_employee_and_an_existing_lead(
 
     assert client.post(f"/api/v1/leads/{lead_id}/bot_link").status_code == 401
     assert client.post("/api/v1/leads/999999/bot_link", headers=me).status_code == 404
+
+
+async def no_consent_lead(
+    sessions: async_sessionmaker[AsyncSession], lead_id: int, *, telegram: bool
+) -> None:
+    """Лид без согласия: источник не «web», `consent_given_at` пуст, адрес почты есть."""
+    async with sessions.begin() as session:
+        lead = await session.get(Lead, lead_id)
+        assert lead is not None
+        lead.source = "referral"
+        lead.consent_given_at = None
+        if telegram:
+            session.add(TelegramIdentity(tg_user_id=556, lead_id=lead_id, tg_first_name="A"))
+            session.add(Conversation(lead_id=lead_id, tg_chat_id=556))
+
+
+async def test_lead_without_email_consent_gets_no_letter_and_409(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    await connect_smtp(sessions, client)
+    lead_id, me = await web_lead(sessions, client, live_settings, "kan4-noconsent")
+    await no_consent_lead(sessions, lead_id, telegram=False)
+    card = client.get(f"/api/v1/leads/{lead_id}", headers=me).json()
+    assert (card["reply_via"], card["reply_blocked"]) == (None, "no_email_consent")
+
+    result = client.post(f"/api/v1/leads/{lead_id}/actions/request_phone", headers=me)
+
+    assert result.status_code == 409, result.text
+    assert result.json()["details"]["reason"] == "no_reply_channel"
+    assert await mails(sessions) == []
+    assert await audit(sessions, "lead.phone_request") == []
+
+
+async def test_telegram_lead_without_consent_gets_neither_bot_message_nor_letter(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    bot: FakeBot,
+) -> None:
+    await connect_smtp(sessions, client)
+    lead_id, me = await web_lead(sessions, client, live_settings, "kan4-tgnoc")
+    await no_consent_lead(sessions, lead_id, telegram=True)
+    card = client.get(f"/api/v1/leads/{lead_id}", headers=me).json()
+    assert (card["reply_via"], card["reply_blocked"]) == (None, "no_consent")
+
+    result = client.post(f"/api/v1/leads/{lead_id}/actions/request_phone", headers=me)
+
+    assert result.status_code == 409, result.text
+    assert result.json()["details"]["reason"] == "no_reply_channel"
+    assert await mails(sessions) == []
+    assert bot.sent == []
+
+
+async def test_take_of_a_lead_without_consent_sends_nothing(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    await connect_smtp(sessions, client)
+    lead_id, me = await web_lead(sessions, client, live_settings, "kan4-takenoc")
+    await no_consent_lead(sessions, lead_id, telegram=False)
+
+    assert client.post(f"/api/v1/leads/{lead_id}/actions/take", headers=me).status_code == 200
+    await asyncio.sleep(2)  # the request runs in the background: give it time to (wrongly) send
+
+    assert await mails(sessions) == []

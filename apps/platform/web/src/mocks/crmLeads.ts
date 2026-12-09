@@ -360,6 +360,12 @@ export const crmLeadsHandlers = [
     if (lead.card.phone_requested_at) {
       return HttpResponse.json({ sent: false, channel: null, reason: "recent" });
     }
+    // как CRM: канал ответа не определён (нет согласия, адрес не доставляет) — просить некуда
+    if (!lead.card.reply_via) {
+      return rejected(409, "no_reply_channel", "Отвечать некуда.", undefined, {
+        blocked: lead.card.reply_blocked,
+      });
+    }
     const channel = lead.card.reply_to === "telegram" ? "telegram" : "email";
     lead.card.phone_requested_at = new Date().toISOString();
     writeLeads(state);

@@ -118,16 +118,12 @@ class PhoneRequestService:
                 .order_by(TelegramIdentity.id)
                 .limit(1)
             )
-            email = (lead.email or "").strip()
-            deliverable = bool(email) and not await self._mail.is_undeliverable(email)
+        # Пишем только в канал решения CRM (`via`): выбор клиента, согласие и недоставка уже учтены.
         channel: Literal["telegram", "email"] | None = None
-        if (
-            via.channel == "telegram"
-            and identity is not None
-            and await self._via_telegram(lead, identity)
-        ):
-            channel = "telegram"
-        elif deliverable:  # Telegram не годится или не выбран: запасной путь — письмо
+        if via.channel == "telegram" and identity is not None:
+            if await self._via_telegram(lead, identity):
+                channel = "telegram"
+        elif via.channel == "email":
             await self._via_email(lead)
             channel = "email"
         if channel is None:
