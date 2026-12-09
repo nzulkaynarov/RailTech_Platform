@@ -97,6 +97,9 @@ export function LeadHead({ card }: { card: LeadCard }) {
   const { t } = useTranslation(["leads", "messages"]);
   const { me } = useAuth();
   const closed = isClosedLead(card.status);
+  const fmt = useFormat();
+  const replyTo = card.reply_to ? t(`leads:card.replyToChannels.${card.reply_to}`) : null;
+  const asked = !card.contacts.phone && card.phone_requested_at;
   return (
     <>
       <div className="pf-fp-stack" style={{ gap: 4 }}>
@@ -140,6 +143,14 @@ export function LeadHead({ card }: { card: LeadCard }) {
             </span>
           ) : null}
         </div>
+        {replyTo ? (
+          <span className="pf-hint" data-testid="lead-reply-to">
+            {t("leads:card.replyTo", { channel: replyTo })}
+            {asked
+              ? ` · ${t("leads:card.phoneAsked", { date: fmt.date(card.phone_requested_at ?? "", "datetime") })}`
+              : ""}
+          </span>
+        ) : null}
       </div>
 
       <DoNotWorkStrip mark={card.client?.do_not_work} />

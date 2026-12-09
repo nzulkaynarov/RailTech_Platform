@@ -87,6 +87,7 @@ if TYPE_CHECKING:
     from app.services.partner_clients import PartnerClientService
     from app.services.partner_handoff import PartnerHandoffService
     from app.services.password_reset import PasswordResetService
+    from app.services.phone_request import PhoneRequestService
     from app.services.platform_roles import PlatformRoleService
     from app.services.portal_invites import PortalInviteService
     from app.services.request_retry import RequestRetryService
@@ -417,6 +418,20 @@ class Container:
             self._bot_username,
             link_key(self.settings.jwt_secret.get_secret_value().encode("utf-8")),
             self.settings,
+        )
+
+    @cached_property
+    def phone_request_service(self) -> "PhoneRequestService":
+        """Просьба о номере и ссылка на бота для существующего лида (КАН-4, КАН-5)."""
+        from app.services.phone_request import PhoneRequestService
+
+        return PhoneRequestService(
+            self.session_factory,
+            self.settings_service,
+            self.mail_service,
+            self.client_notice_service,
+            self.telegram_bot,
+            self.settings.telegram_dry_run,
         )
 
     async def _bot_username(self) -> str | None:

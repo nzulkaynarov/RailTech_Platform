@@ -219,6 +219,14 @@ class BaseUrlSource(StrEnum):
     none = "none"
 
 
+class BotLinkOut(BaseModel):
+    """
+    Подписанная ссылка на бота для этого лида (КАН-5, 14 дней).
+    """
+
+    url: Annotated[str, Field(title="Url")]
+
+
 class BotProfileOut(BaseModel):
     profile: BotProfileSettings
     published: ProfilePublishOut | None
@@ -291,6 +299,11 @@ class Channel(StrEnum):
     email = "email"
     both = "both"
     none = "none"
+
+
+class Channel2(StrEnum):
+    email = "email"
+    telegram = "telegram"
 
 
 class ChatCandidateOut(BaseModel):
@@ -1528,6 +1541,9 @@ class LeadDetail(BaseModel):
         int | None, Field(title="Partner Application Id")
     ] = None
     phone_e164: Annotated[str | None, Field(title="Phone E164")] = None
+    phone_requested_at: Annotated[
+        AwareDatetime | None, Field(title="Phone Requested At")
+    ] = None
     platform_status: Annotated[
         PlatformStatus | None, Field(title="Platform Status")
     ] = None
@@ -1535,6 +1551,7 @@ class LeadDetail(BaseModel):
     qualification: Annotated[dict[str, Any], Field(title="Qualification")]
     reply_blocked: Annotated[ReplyBlocked | None, Field(title="Reply Blocked")] = None
     reply_channel: Annotated[str | None, Field(title="Reply Channel")] = None
+    reply_to: Annotated[ReplyTo | None, Field(title="Reply To")] = None
     reply_via: Annotated[ReplyVia | None, Field(title="Reply Via")] = None
     score: Annotated[int, Field(title="Score")]
     snoozed_until: Annotated[AwareDatetime | None, Field(title="Snoozed Until")]
@@ -1889,6 +1906,17 @@ class PasswordSource(StrEnum):
     none = "none"
 
 
+class PhoneRequestOut(BaseModel):
+    """
+    «Запросить номер» (КАН-4): `sent` — просьба ушла каналом `channel`; иначе `reason` — номер
+    уже есть (`phone_known`) или клиента просили недавно (`recent`).
+    """
+
+    channel: Annotated[Channel2 | None, Field(title="Channel")] = None
+    reason: Annotated[Reason3 | None, Field(title="Reason")] = None
+    sent: Annotated[bool, Field(title="Sent")]
+
+
 class PlatformStatus(StrEnum):
     new = "new"
     dialog = "dialog"
@@ -1953,6 +1981,11 @@ class Reason2(StrEnum):
     missing = "missing"
 
 
+class Reason3(StrEnum):
+    phone_known = "phone_known"
+    recent = "recent"
+
+
 class ReplyBlocked(StrEnum):
     no_consent = "no_consent"
     no_email_consent = "no_email_consent"
@@ -1969,6 +2002,11 @@ class ReplyTemplateOut(BaseModel):
     text: LocalizedText
     title: Annotated[str, Field(max_length=120, min_length=1, title="Title")]
     updated_at: Annotated[AwareDatetime, Field(title="Updated At")]
+
+
+class ReplyTo(StrEnum):
+    email = "email"
+    telegram = "telegram"
 
 
 class ReplyVia(StrEnum):

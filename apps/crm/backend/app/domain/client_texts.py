@@ -300,3 +300,27 @@ def document_link_message(
 
 def document_link_button(language: str | None) -> str:
     return _pick(_DOCUMENT_LINK_BUTTON, language)
+
+
+# ── «Пришлите номер телефона» (КАН-4: менеджер просит номер, лид без телефона) ─────────────────
+
+_PHONE_SUBJECT: Final = {
+    "ru": "Как с вами связаться",
+    "uz": "Siz bilan qanday bağlanamiz",
+    "en": "How to reach you",
+}
+_PHONE_MAIL: Final = {
+    "ru": "Чтобы менеджер мог при необходимости позвонить, ответьте на это письмо, указав номер телефона. Это необязательно.",
+    "uz": "Menejer kerak bölsa qönğiroq qila olişi uçun bu xatga javoban telefon raqamingizni yozing. Bu majburiy emas.",
+    "en": "So a manager can call you if needed, reply to this letter with your phone number. This is optional.",
+}
+
+
+def phone_request_mail(language: str | None, name: str, company: str, bot_link: str | None) -> Mail:
+    """Письмо с просьбой о номере: без цитаты запроса; ссылка на бота — только если клиент выбрал Telegram."""
+    code = lang(language)
+    parts = [_greet(code, name), _pick(_PHONE_MAIL, code)]
+    if bot_link:
+        parts.append(f"{_pick(_CONFIRM_BOT, code)}\n{bot_link}")
+    parts.append(f"— {company}" if company else "")
+    return Mail(_pick(_PHONE_SUBJECT, code), "\n\n".join(p for p in parts if p) + "\n")
