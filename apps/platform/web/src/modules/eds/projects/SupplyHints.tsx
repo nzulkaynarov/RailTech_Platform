@@ -2,7 +2,9 @@ import { useTranslation } from "react-i18next";
 
 import { canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
+import { pickText } from "../../../features/capabilities/model";
 import type { ProjectCard } from "../../../shared/api/generated/model";
+import { useGetMyCapabilities } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { settingByKey } from "../../admin/settingsRegistry";
@@ -24,14 +26,20 @@ function names(people: readonly { name: string }[], more: (n: number) => string)
  * задачи «Заказать недостающее»).
  */
 export function MissingItems({ card }: { card: ProjectCard }) {
-  const { t } = useTranslation("projects");
+  const { t, i18n } = useTranslation("projects");
+  const { t: tCap } = useTranslation("capabilities");
   const { qty } = useFormat();
   const { me } = useAuth();
   const org = settingByKey("org");
   const canOpenOrg = org !== undefined && canSee(me, org.access);
   const items = card.missing_items ?? [];
-  if (items.length === 0) return null;
   const supply = card.who_can.supply ?? [];
+  // Право называется так, как в матрице «Кто что может»: имя строки каталога, не слово из кода; каталог не пришёл — общие слова.
+  const nobody = items.length > 0 && supply.length === 0;
+  const catalog = useGetMyCapabilities({ query: { enabled: nobody, retry: false } });
+  const row = catalog.data?.groups.flatMap((g) => g.rows).find((r) => r.key === "purchases");
+  const right = row ? `«${pickText(row.name, i18n.language)}» · «${tCap("level.work")}»` : null;
+  if (items.length === 0) return null;
   const more = (n: number) => t("card.execution.marksByMore", { n });
   return (
     <div className="pf-proj-missing" data-testid="project-missing-items">
@@ -59,7 +67,9 @@ export function MissingItems({ card }: { card: ProjectCard }) {
                   t("card.execution.missing.by", { names: names(supply, more) })
                 ) : (
                   <>
-                    {t("card.execution.missing.byNobody")}
+                    {right === null
+                      ? t("card.execution.missing.byNobodyPlain")
+                      : t("card.execution.missing.byNobody", { right })}
                     {canOpenOrg ? (
                       <LinkButton size="small" to="/admin/org">
                         {t("card.execution.missing.byNobodyLink")}

@@ -1,5 +1,7 @@
-import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { MOCK_WHO_CAN } from "../../../mocks/fixtures/projects";
 
 import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
 
@@ -53,5 +55,24 @@ describe("Проект: исполнение не молчит о тупике",
     renderAt(PR97);
     const card = await execution();
     expect(within(card).queryByTestId("project-missing-items")).toBeNull();
+  });
+
+  describe("право на заказ не выдано никому", () => {
+    const supply = MOCK_WHO_CAN.supply;
+    afterEach(() => {
+      MOCK_WHO_CAN.supply = supply;
+    });
+
+    it("подсказка называет право как в матрице «Кто что может», а не словом из кода", async () => {
+      MOCK_WHO_CAN.supply = [];
+      signIn("manager@demo.example");
+      renderAt(PR98);
+      const card = await execution();
+      const block = await within(card).findByTestId("project-missing-items");
+      await waitFor(() => {
+        expect(block).toHaveTextContent("«Закупки и поставщики» · «Работать»");
+      });
+      expect(block).not.toHaveTextContent("снабжения");
+    });
   });
 });
