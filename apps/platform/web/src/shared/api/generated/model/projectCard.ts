@@ -16,6 +16,7 @@ import type { ProjectDocuments } from "./projectDocuments";
 import type { ProjectFulfillment } from "./projectFulfillment";
 import type { ProjectInvoice } from "./projectInvoice";
 import type { ProjectJournalEntry } from "./projectJournalEntry";
+import type { ProjectMissingItem } from "./projectMissingItem";
 import type { ProjectMoney } from "./projectMoney";
 import type { ProjectPerson } from "./projectPerson";
 import type { ProjectQuote } from "./projectQuote";
@@ -62,6 +63,10 @@ export interface ProjectCard {
   act_blocker: ProjectCardActBlocker;
   /** Исполнение из ERP — только чтение */
   fulfillment: ProjectFulfillment | null;
+  /** SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage` — он ставит отметки доставки; иначе карточка называет, кто их ставит (`who_can.mark_delivery`) */
+  can_mark_delivery?: boolean;
+  /** SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто */
+  missing_items?: ProjectMissingItem[];
   /** Строки поставки из ERP — только чтение */
   delivery_lines: ProjectDeliveryLine[];
   /** История документов проекта (договор, счета, акт), новые первыми: кто, когда, что и по какой причине */

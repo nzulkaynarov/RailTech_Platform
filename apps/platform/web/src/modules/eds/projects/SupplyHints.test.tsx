@@ -1,0 +1,53 @@
+import { screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
+
+setupProjectTests();
+
+const PR97 = `/eds/projects/${encodeURIComponent("ПР-2026-097")}`;
+const PR98 = `/eds/projects/${encodeURIComponent("ПР-2026-098")}`;
+
+async function execution() {
+  const heading = await screen.findByRole("heading", { name: "Исполнение" });
+  return heading.closest(".ant-card") as HTMLElement;
+}
+
+/** SUPPLY-STUCK: F4 — что не закрыто по позициям и что делать; F5 — кто ставит отметки доставки. */
+describe("Проект: исполнение не молчит о тупике", () => {
+  it("снабженец видит каждую позицию без склада и заказа и кнопку «Заказать у партнёра»", async () => {
+    signIn("supply@demo.example");
+    renderAt(PR98);
+    const card = await execution();
+    const block = await within(card).findByTestId("project-missing-items");
+    expect(block).toHaveTextContent("Не хватает");
+    expect(block).toHaveTextContent("Подшипник 6205 · 20 шт.");
+    expect(block).toHaveTextContent("Кабель ВВГ 3x2.5 · 150 м");
+    const orders = within(block).getAllByRole("link", { name: "Заказать у партнёра" });
+    expect(orders).toHaveLength(2);
+    expect(orders[0]).toHaveAttribute(
+      "href",
+      `/erp/stock/new?mode=shortage&request=${encodeURIComponent("ПР-2026-098")}`,
+    );
+    expect(within(card).queryByTestId("project-marks-by")).toBeNull(); // отметки ставит он сам
+  });
+
+  it("менеджер видит позиции и «это делает: …» вместо кнопки, а также кто ставит отметки доставки", async () => {
+    signIn("manager@demo.example");
+    renderAt(PR98);
+    const card = await execution();
+    const block = await within(card).findByTestId("project-missing-items");
+    expect(within(block).queryByRole("link", { name: "Заказать у партнёра" })).toBeNull();
+    expect(block).toHaveTextContent("это делает: Демо Складов");
+    expect(within(card).getByTestId("project-marks-by")).toHaveTextContent(
+      "Отметки ставит: Демо Складов",
+    );
+  });
+
+  it("всё закрыто — блока «Не хватает» нет", async () => {
+    signIn("supply@demo.example");
+    renderAt(PR97);
+    const card = await execution();
+    expect(within(card).queryByTestId("project-missing-items")).toBeNull();
+  });
+});

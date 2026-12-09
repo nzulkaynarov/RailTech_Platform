@@ -88,3 +88,21 @@ def test_only_supply_or_shipping_sees_the_list(world):
     _application()
     response = api(world["shipper"]).get(TASKS)
     assert response.status_code == 200 and response.json() == {"results": []}
+
+
+def test_staff_ship_action_goes_away_after_the_partner_shipped_until_the_receipt(world):
+    """SUPPLY-STUCK (F6): «Партнёр отгрузил» не предлагается, пока партнёр уже сообщил об отгрузке и товар не принят."""
+    order_id = _create(world, [_line(world["rail"], 2)]).json()["id"]
+    assert _act(world, order_id, "send").status_code == 200
+    assert _act(world, order_id, "confirm", {"expected_date": _tomorrow()}).status_code == 200
+    url = f"/api/v1/stock/orders/{order_id}/"
+
+    def ship_offered() -> bool:
+        return api(world["supply"]).get(url).json()["actions"]["ship"]
+
+    assert ship_offered() is True
+    SupplierOrderShipmentNotice.objects.create(order=SupplierOrder.objects.get(pk=order_id), supplier_doc="ТТН-9")
+    assert ship_offered() is False
+    line = api(world["supply"]).get(url).json()["lines"][0]["id"]
+    _act(world, order_id, "receipts", {"lines": [{"order_line_id": line, "quantity": 1}]})
+    assert ship_offered() is True, "приняли часть — следующая партия снова отгружается"

@@ -175,7 +175,17 @@
         "disputed": "Client has remarks"
       },
       "proof": "Proof of delivery",
-      "proofFile": "File"
+      "proofFile": "File",
+      "missing": {
+        "title": "Missing",
+        "item": "{{title}} · {{qty}} {{unit}}",
+        "order": "Order from partner",
+        "by": "done by: {{names}}",
+        "byNobody": "done by supply",
+        "hint": "Reserve the item from stock or remove it from the quote, otherwise the project cannot reach “Shipped”."
+      },
+      "marksBy": "Marks are set by: {{names}}",
+      "marksByMore": "and {{n}} more"
     },
     "journal": {
       "title": "Project history"

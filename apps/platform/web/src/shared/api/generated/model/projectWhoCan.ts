@@ -11,4 +11,8 @@ export interface ProjectWhoCan {
   mark_signed: ProjectPerson[];
   /** Кто выпускает акт */
   issue_act: ProjectPerson[];
+  /** SUPPLY-STUCK: кто ставит отметки «Отправлено, в пути» и «Доставлено» (право `fulfillment.manage`); сервисные учётные записи и администраторы не названы */
+  mark_delivery?: ProjectPerson[];
+  /** SUPPLY-STUCK: кто заказывает недостающее партнёру (право `supply.manage`) */
+  supply?: ProjectPerson[];
 }

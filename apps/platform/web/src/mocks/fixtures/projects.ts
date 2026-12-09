@@ -37,6 +37,7 @@ export const MANAGER = person(2, "Демо Менеджеров");
 export const OTHER_MANAGER = person(7, "Демо Помощников");
 export const ACCOUNTANT = person(51, "Демо Бухгалтеров");
 export const DIRECTOR = person(1, "Демо Директоров");
+export const STOREKEEPER = person(60, "Демо Складов");
 /** Сотрудник сессии мока -> id сотрудника ERP (фильтр «мои») */
 export const MOCK_STAFF_ID: Record<string, number> = {
   "u-demo-manager": 2,
@@ -116,6 +117,8 @@ export interface ProjectState {
   journal: ProjectJournalEntry[];
   fulfillment?: MockFulfillment | null;
   lines?: MockLine[];
+  /** SUPPLY-STUCK: позиции без склада, резерва и заказа партнёру */
+  missing?: { item_id: number; title: string; quantity: number; unit: string }[];
 }
 
 export interface MockCancelled {
@@ -738,6 +741,11 @@ function seed(): ProjectState[] {
         proof_name: null,
       },
       lines: [],
+      // SUPPLY-STUCK: у партнёра нет цены, заказ не создан, резерва нет — позиция держит проект
+      missing: [
+        { item_id: 9801, title: "Подшипник 6205", quantity: 20, unit: "шт." },
+        { item_id: 9802, title: "Кабель ВВГ 3x2.5", quantity: 150, unit: "м" },
+      ],
     },
     {
       id: 81,
@@ -1121,6 +1129,8 @@ export const MOCK_WHO_CAN: ProjectWhoCan = {
   request_signing: [ACCOUNTANT, DIRECTOR],
   mark_signed: [ACCOUNTANT, DIRECTOR],
   issue_act: [ACCOUNTANT],
+  mark_delivery: [STOREKEEPER],
+  supply: [STOREKEEPER],
 };
 
 /** Действия по договору, доступные сейчас: допустимо из статуса (таблица ERP) и разрешено правами (`full` — директор, бухгалтер). */
@@ -1396,6 +1406,11 @@ export function toCard(
             ? null
             : "not_delivered",
     fulfillment: fulfillmentOf(p, marker),
+    can_mark_delivery: marker,
+    missing_items: (p.missing ?? []).map((item) => ({
+      ...item,
+      actions: marker ? ["order"] : [],
+    })),
     delivery_lines: (p.lines ?? []).map(({ record, ...line }) => ({
       ...line,
       actions: !marker

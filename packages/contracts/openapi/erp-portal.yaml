@@ -5159,6 +5159,9 @@ components:
           type: string
         status:
           $ref: '#/components/schemas/PartnerOrderStatus'
+        shipped:
+          type: boolean
+          description: 'Партнёр сообщил об отгрузке, товар ещё не принят: «Отгружен партнёром», кнопка «Отгрузить» не нужна. Приёмка (хоть частичная) снимает признак, новая партия вернёт его. Это состояние подтверждённого заказа, а не новый статус.'
         expected_date:
           type: [string, 'null']
           format: date
@@ -5325,6 +5328,9 @@ components:
           type: string
         status:
           $ref: '#/components/schemas/PartnerOrderStatus'
+        shipped:
+          type: boolean
+          description: 'Партнёр сообщил об отгрузке, товар ещё не принят: «Отгружен партнёром», кнопка «Отгрузить» не нужна. Приёмка (хоть частичная) снимает признак, новая партия вернёт его. Это состояние подтверждённого заказа, а не новый статус.'
         expected_date:
           type: [string, 'null']
           format: date

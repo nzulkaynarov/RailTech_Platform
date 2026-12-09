@@ -13418,6 +13418,19 @@ export interface components {
       mark_signed: components["schemas"]["ProjectPerson"][];
       /** @description Кто выпускает акт */
       issue_act: components["schemas"]["ProjectPerson"][];
+      /** @description SUPPLY-STUCK: кто ставит отметки «Отправлено, в пути» и «Доставлено» (право `fulfillment.manage`); сервисные учётные записи и администраторы не названы */
+      mark_delivery?: components["schemas"]["ProjectPerson"][];
+      /** @description SUPPLY-STUCK: кто заказывает недостающее партнёру (право `supply.manage`) */
+      supply?: components["schemas"]["ProjectPerson"][];
+    };
+    ProjectMissingItem: {
+      item_id: number;
+      title: string;
+      /** @description Сколько не закрыто */
+      quantity: number;
+      unit: string;
+      /** @description Что может сделать этот сотрудник: order — заказать у партнёра (право `supply.manage`; «Заказать недостающее» по проекту); пусто — действие у снабжения, имена в `who_can.supply` */
+      actions: "order"[];
     };
     ProjectContractRef: {
       id: number;
@@ -13998,6 +14011,10 @@ export interface components {
       act_blocker: "no_invoice" | "act_exists" | "forbidden" | "not_delivered" | null;
       /** @description Исполнение из ERP — только чтение */
       fulfillment: components["schemas"]["ProjectFulfillment"] | null;
+      /** @description SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage` — он ставит отметки доставки; иначе карточка называет, кто их ставит (`who_can.mark_delivery`) */
+      can_mark_delivery?: boolean;
+      /** @description SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто */
+      missing_items?: components["schemas"]["ProjectMissingItem"][];
       /** @description Строки поставки из ERP — только чтение */
       delivery_lines: components["schemas"]["ProjectDeliveryLine"][];
       /** @description История документов проекта (договор, счета, акт), новые первыми: кто, когда, что и по какой причине */

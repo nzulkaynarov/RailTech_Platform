@@ -175,7 +175,17 @@
         "disputed": "Mijozning eʼtirozlari bor"
       },
       "proof": "Yetkazib beriş tasdiği",
-      "proofFile": "Fayl"
+      "proofFile": "Fayl",
+      "missing": {
+        "title": "Yetişmaydi",
+        "item": "{{title}} · {{qty}} {{unit}}",
+        "order": "Hamkordan buyurtma beriş",
+        "by": "buni bajaradi: {{names}}",
+        "byNobody": "buni ta’minot bajaradi",
+        "hint": "Pozitsiyani omborda zaxiraga oling yoki KP’dan olib taşlang, aks holda loyiha «Jönatildi» holatiga yetmaydi."
+      },
+      "marksBy": "Belgilarni qöyadi: {{names}}",
+      "marksByMore": "yana {{n}} nafar"
     },
     "journal": {
       "title": "Loyiha tarixi"

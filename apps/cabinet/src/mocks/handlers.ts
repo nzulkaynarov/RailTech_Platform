@@ -2081,6 +2081,7 @@ export const handlers = [
           id: row.id,
           number: row.number,
           status: row.status,
+          shipped: row.status === 'confirmed' && row.shipment_notices.length > 0,
           expected_date: row.expected_date,
           created_at: row.created_at,
           sent_at: row.sent_at,
@@ -2174,6 +2175,7 @@ export const handlers = [
           note: body.note?.trim() ?? '',
           created_at: new Date().toISOString(),
         });
+        item.shipped = true;
         return json(item);
       },
       { action: true },
