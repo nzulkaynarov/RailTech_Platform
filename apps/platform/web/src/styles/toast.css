@@ -1,0 +1,23 @@
+/* TOAST-CALM: всплывающие уведомления о событиях внизу справа, левее открытой правой панели (--pf-toast-inset ставит оболочка). */
+.ant-notification.ant-notification-bottomRight {
+  inset-inline-end: calc(24px + var(--pf-toast-inset, 0px)) !important;
+  bottom: 24px !important;
+}
+
+/* Телефон: окна внизу над панелью модулей, на всю ширину без полей карточки; кнопки карточки остаются над ними. */
+@media (max-width: 767px) {
+  .ant-notification.ant-notification-bottomRight {
+    inset-inline: 8px !important;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto;
+    max-width: none;
+  }
+  /* Открыта карточка на весь экран: внизу её кнопки действий (две строки), окно встаёт над ними. */
+  body:has([role="dialog"]) .ant-notification.ant-notification-bottomRight {
+    bottom: calc(132px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .ant-notification.ant-notification-bottomRight .ant-notification-notice {
+    width: 100%;
+    padding: 12px 16px;
+  }
+}

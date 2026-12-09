@@ -47,7 +47,7 @@ export function WhatsNewNotice({ panelInset = 0 }: { panelInset?: number }) {
       style={
         mobile
           ? { left: 8, right: 8, top: "calc(56px + env(safe-area-inset-top, 0px) + 8px)" }
-          : { right: 24 + panelInset, bottom: 24, width: 360 }
+          : { right: 24 + panelInset, top: "calc(56px + 16px)", width: 360 }
       }
     >
       <h2 id={titleId} style={{ margin: 0, fontSize: 16, lineHeight: "24px", fontWeight: 600 }}>

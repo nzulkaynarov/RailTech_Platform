@@ -1,5 +1,13 @@
 import { App, Button } from "antd";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  type HTMLAttributes,
+  type ReactNode,
+} from "react";
 
 /** Всплывающее уведомление слоя: ключ дедуплицирует, `duration: 0` — остаётся, пока его не закроют. */
 export interface PushOptions {
@@ -24,13 +32,79 @@ export interface Notify {
 
 const NotifyContext = createContext<Notify | null>(null);
 
+const TOAST_SELECTOR = ".ant-notification-notice[data-toast-key]";
+
+/** Таймер автозакрытия окна: стоит, пока на окне мышь или фокус клавиатуры (rc-notification паузит только по мыши). */
+interface ToastTimer {
+  remaining: number;
+  startedAt: number | null;
+  handle: number | null;
+  close: () => void;
+}
+
+const toastKeyOf = (target: EventTarget | null): string | null =>
+  target instanceof Element
+    ? (target.closest<HTMLElement>(TOAST_SELECTOR)?.dataset["toastKey"] ?? null)
+    : null;
+
 /**
  * Единый слой уведомлений Платформы (УВЕД-1): короткие подтверждения («Сохранено») и всплывающие уведомления о событиях идут
  * только отсюда. `antd` `message` и `notification` вне `src/shared/notify` не используются (ui-guards/notify-layer.test.ts).
- * Стек — не больше трёх, сверху справа (настройка `App` в providers.tsx).
+ * Внизу справа, левее открытой правой панели (`--pf-toast-inset`, стили — styles/toast.css); на телефоне — внизу над панелью модулей.
  */
 export function NotifyProvider({ children }: { children: ReactNode }) {
   const { message, notification } = App.useApp();
+  const timers = useRef(new Map<string, ToastTimer>());
+  const hover = useRef<string | null>(null);
+  const focus = useRef<string | null>(null);
+
+  useEffect(() => {
+    const run = (key: string, timer: ToastTimer) => {
+      if (timer.handle !== null || timer.remaining <= 0) return;
+      timer.startedAt = Date.now();
+      timer.handle = window.setTimeout(timer.close, timer.remaining);
+      timers.current.set(key, timer);
+    };
+    const hold = (timer: ToastTimer) => {
+      if (timer.handle === null) return;
+      window.clearTimeout(timer.handle);
+      timer.handle = null;
+      timer.remaining -= Date.now() - (timer.startedAt ?? Date.now());
+    };
+    const sync = () => {
+      for (const [key, timer] of timers.current) {
+        if (hover.current === key || focus.current === key) hold(timer);
+        else run(key, timer);
+      }
+    };
+    const onOver = (e: Event) => {
+      hover.current = toastKeyOf(e.target);
+      sync();
+    };
+    const onIn = (e: Event) => {
+      focus.current = toastKeyOf(e.target);
+      sync();
+    };
+    const onOut = (e: Event) => {
+      if (e.type === "focusout") focus.current = toastKeyOf((e as FocusEvent).relatedTarget);
+      else hover.current = toastKeyOf((e as MouseEvent).relatedTarget);
+      sync();
+    };
+    document.addEventListener("mouseover", onOver);
+    document.addEventListener("mouseout", onOut);
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    const all = timers.current;
+    return () => {
+      document.removeEventListener("mouseover", onOver);
+      document.removeEventListener("mouseout", onOut);
+      document.removeEventListener("focusin", onIn);
+      document.removeEventListener("focusout", onOut);
+      for (const timer of all.values()) hold(timer);
+      all.clear();
+    };
+  }, []);
+
   const value = useMemo<Notify>(
     () => ({
       success: (text) => void message.success(text),
@@ -38,14 +112,35 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
       warning: (text) => void message.warning(text),
       error: (text) => void message.error(text),
       push: ({ key, title, text, duration, action, onClose }) => {
+        const old = timers.current.get(key);
+        if (old?.handle != null) window.clearTimeout(old.handle);
+        timers.current.delete(key);
+        if (duration > 0) {
+          const timer: ToastTimer = {
+            remaining: duration * 1000,
+            startedAt: null,
+            handle: null,
+            close: () => {
+              timers.current.delete(key);
+              notification.destroy(key);
+              onClose?.();
+            },
+          };
+          timers.current.set(key, timer);
+          // окно, под которым уже мышь или фокус, сразу ставится на паузу
+          if (hover.current !== key && focus.current !== key) {
+            timer.startedAt = Date.now();
+            timer.handle = window.setTimeout(timer.close, timer.remaining);
+          }
+        }
         notification.open({
           key,
           message: title,
           description: text,
-          duration,
-          placement: "topRight",
-          showProgress: duration > 0,
-          pauseOnHover: true,
+          // автозакрытие — собственным таймером выше (пауза по мыши и по фокусу)
+          duration: 0,
+          placement: "bottomRight",
+          props: { "data-toast-key": key } as HTMLAttributes<HTMLDivElement>,
           ...(action
             ? {
                 actions: (
@@ -62,10 +157,18 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
                 ),
               }
             : {}),
-          ...(onClose ? { onClose } : {}),
+          onClose: () => {
+            const timer = timers.current.get(key);
+            if (timer?.handle != null) window.clearTimeout(timer.handle);
+            timers.current.delete(key);
+            onClose?.();
+          },
         });
       },
       close: (key) => {
+        const timer = timers.current.get(key);
+        if (timer?.handle != null) window.clearTimeout(timer.handle);
+        timers.current.delete(key);
         notification.destroy(key);
       },
     }),
