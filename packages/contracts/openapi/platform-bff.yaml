@@ -31120,7 +31120,7 @@ components:
         last_error: {type: [string, 'null']}
         health:
           type: string
-          enum: [off, ok, warn, fail]
+          enum: ['off', ok, warn, fail]
           description: >-
             Состояние приёма с сервера — то же правило и порог CRM (`imap_warn_after_minutes`), что у карточки службы
             «Почта: приём» в состоянии системы: `off` не подключён, `ok` работает (сбой сети в пределах порога — тоже),
