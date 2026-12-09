@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { MOCK_WHO_CAN } from "../../../mocks/fixtures/projects";
+import { MOCK_WHO_CAN, readProjects, writeProject } from "../../../mocks/fixtures/projects";
 
 import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
 
@@ -48,6 +48,25 @@ describe("Проект: исполнение не молчит о тупике",
     expect(within(card).getByTestId("project-marks-by")).toHaveTextContent(
       "Отметки ставит: Демо Складов",
     );
+  });
+
+  it("STAND28 F4: товар доставлен — «Отметки ставит» не показывается", async () => {
+    const found = readProjects().find((p) => p.id === 98);
+    if (!found?.fulfillment) throw new Error("нет исполнения проекта 98");
+    writeProject({
+      ...found,
+      fulfillment: {
+        ...found.fulfillment,
+        status: "DELIVERED",
+        status_name: "Доставлено",
+        delivered_at: "2026-11-25T10:00:00+05:00",
+      },
+    });
+    signIn("manager@demo.example");
+    renderAt(PR98);
+    const card = await execution();
+    expect((await within(card).findAllByText("Доставлено")).length).toBeGreaterThan(0);
+    expect(within(card).queryByTestId("project-marks-by")).toBeNull();
   });
 
   it("всё закрыто — блока «Не хватает» нет", async () => {

@@ -14,6 +14,7 @@ import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { choiceOf, foldersOf } from "./folderChoice";
 import { InboundFolders } from "./InboundFolders";
 import { InboundHistory } from "./InboundHistory";
+import { imapHealth } from "./imapHealth";
 import { ActionForm, ActionToggle, ErrorNote, Field, Masked, PanelState } from "./parts";
 import { useRefreshIntegrations } from "./refresh";
 import { useQueryClient } from "@tanstack/react-query";
@@ -213,18 +214,20 @@ function InboundBody({ imap, editable }: { imap: ImapConnector; editable: boolea
   const reason = useImapReason();
   const [open, setOpen] = useState(false);
   const check = useCheckImap();
-  const last = imap.last_error_kind
-    ? t("mail.inbound.lastError", { reason: reason(imap.last_error_kind) })
-    : imap.last_ok_at
-      ? t("mail.inbound.lastOk", { at: date(imap.last_ok_at, "datetime") })
-      : null;
+  const health = imapHealth(imap);
+  const last =
+    health === "failing" && imap.last_error_kind
+      ? t("mail.inbound.lastError", { reason: reason(imap.last_error_kind) })
+      : imap.last_ok_at
+        ? t("mail.inbound.lastOk", { at: date(imap.last_ok_at, "datetime") })
+        : null;
   return (
     <div className="pf-panel-stack">
       <DefinitionList
         items={[
           {
             label: t("mail.state"),
-            value: imap.configured ? t("mail.inbound.on") : t("mail.inbound.off"),
+            value: t(`mail.inbound.${health === "ok" ? "on" : health}`),
           },
           {
             label: t("mail.server"),
@@ -267,7 +270,7 @@ function InboundBody({ imap, editable }: { imap: ImapConnector; editable: boolea
           { label: t("mail.inbound.lastPoll"), value: last },
         ]}
       />
-      {imap.last_error_kind ? (
+      {health === "failing" && imap.last_error_kind ? (
         <Alert type="error" showIcon message={reason(imap.last_error_kind)} />
       ) : null}
       {editable ? (

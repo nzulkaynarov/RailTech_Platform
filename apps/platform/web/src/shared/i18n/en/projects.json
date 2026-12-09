@@ -340,7 +340,6 @@
       "total": "Amount",
       "created": "Created",
       "agreed": "Agreed by client",
-      "agreedCabinet": "by the link or in the client's account",
       "signedBoth": "Signed by both sides",
       "signedOurs": "Signed by us",
       "toClient": "At the client",

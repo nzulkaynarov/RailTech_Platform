@@ -289,6 +289,15 @@ describe('документ по ссылке: клиент, которого в 
     expect(screen.queryByRole('button', { name: 'Открыть кабинет' })).not.toBeInTheDocument();
   });
 
+  it('после перезагрузки гость без имени: «Вы вошли — код не нужен», без пустого имени и тире', async () => {
+    signedIn();
+    open('guestonly-token-0123456789');
+    await quoteHeading();
+
+    expect(await screen.findByText('Вы вошли — код не нужен.')).toBeInTheDocument();
+    expect(screen.queryByText(/Вы вошли как\s*—/)).not.toBeInTheDocument();
+  });
+
   it('вошедшему без кабинета диалог принятия не обещает кабинет', async () => {
     signedIn();
     const user = userEvent.setup();
@@ -310,7 +319,7 @@ describe('документ по ссылке: вошедший контакт', 
     portalServer.events.on('request:start', ({ request }) => void calls.push(new URL(request.url).pathname.split('/doc-links/')[1] ?? ''));
     open();
     await quoteHeading();
-    expect(screen.getByText(/код не нужен/)).toBeInTheDocument();
+    expect(await screen.findByText(/Вы вошли как .+ — код не нужен/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Задать вопрос' }));
     let dialog = await screen.findByRole('dialog', { name: 'Задать вопрос' });

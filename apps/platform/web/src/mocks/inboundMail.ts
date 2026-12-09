@@ -944,7 +944,26 @@ export const inboundMailHandlers = [
 
 /** Тесты: настройки приёма заново. */
 export function resetImapMock(): void {
-  imap = { ...imap, folders: [{ name: "INBOX", label: "INBOX", spam: false }], history: null };
+  imap = {
+    ...imap,
+    folders: [{ name: "INBOX", label: "INBOX", spam: false }],
+    history: null,
+    last_poll_at: minutesAgo(1),
+    last_ok_at: minutesAgo(1),
+    last_error_kind: null,
+    last_error: null,
+  };
+}
+
+/** Тесты: итог последнего опроса приёма — сбой с давностью удачного опроса (минуты назад). */
+export function failImapMock(kind: string, okMinutesAgo: number | null): void {
+  imap = {
+    ...imap,
+    last_poll_at: minutesAgo(1),
+    last_ok_at: okMinutesAgo === null ? null : minutesAgo(okMinutesAgo),
+    last_error_kind: kind,
+    last_error: kind,
+  };
 }
 
 // Правило отправителя, созданное из карточки, сразу ставит тип открытым «Новым» письмам (кроме выбранных человеком).

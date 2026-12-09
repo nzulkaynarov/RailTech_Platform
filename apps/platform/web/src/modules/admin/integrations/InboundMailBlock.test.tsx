@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { resetImapMock } from "../../../mocks/inboundMail";
+import { failImapMock, resetImapMock } from "../../../mocks/inboundMail";
 import { openCard, signIn, setupIntegrationsTests } from "./testkit";
 
 setupIntegrationsTests();
@@ -118,4 +118,29 @@ describe("карточка «Почта» · приём (W18A-P2)", () => {
     ).toBeVisible();
     expect(within(side).getByText(/Повторная загрузка безопасна/)).toBeVisible();
   }, 20000);
+});
+
+describe("STAND28 F5: «Состояние» не говорит «Подключён» при сбое", () => {
+  it("сбой сети, удачный опрос минуту назад — «Подключён» и время удачного опроса, без «Сбой»", async () => {
+    failImapMock("unavailable", 4);
+    const side = await mailPanel();
+    expect(await within(side).findByText("Подключён")).toBeVisible();
+    expect(within(side).getByText(/^Удачно, /)).toBeVisible();
+    expect(within(side).queryByText(/Сбой/)).toBeNull();
+  });
+
+  it("сбой дольше 15 минут — «Не отвечает» и «Сбой», «Подключён» нет", async () => {
+    failImapMock("unavailable", 20);
+    const side = await mailPanel();
+    expect(await within(side).findByText("Не отвечает")).toBeVisible();
+    expect(within(side).getByText(/^Сбой: /)).toBeVisible();
+    expect(within(side).queryByText("Подключён")).toBeNull();
+  });
+
+  it("неверный пароль — «Не отвечает» сразу", async () => {
+    failImapMock("auth_failed", 1);
+    const side = await mailPanel();
+    expect(await within(side).findByText("Не отвечает")).toBeVisible();
+    expect(within(side).queryByText("Подключён")).toBeNull();
+  });
 });
