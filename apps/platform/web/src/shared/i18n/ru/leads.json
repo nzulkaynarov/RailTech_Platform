@@ -152,9 +152,25 @@
     "replyTo": "Куда ответить: {{channel}}",
     "replyToChannels": {
       "email": "почта",
-      "telegram": "бот"
+      "telegram": "бот",
+      "cabinet": "кабинет"
     },
-    "phoneAsked": "номер запрошен {{date}}"
+    "phoneAsked": "номер запрошен {{date}}",
+    "replyToNone": "некуда",
+    "replyChosen": {
+      "email": "почту",
+      "telegram": "бота"
+    },
+    "replyGoes": {
+      "email": "на почту",
+      "telegram": "в бот",
+      "cabinet": "в кабинет"
+    },
+    "replyNote": {
+      "telegramNotOpened": "Клиент выбрал бота, но ещё не открыл его — отвечаем {{via}}",
+      "other": "Клиент выбрал {{chosen}}, но ответ уйдёт {{via}}",
+      "none": "Клиент выбрал {{chosen}}, но ответить пока некуда"
+    }
   },
   "newLead": {
     "title": "Новый лид",

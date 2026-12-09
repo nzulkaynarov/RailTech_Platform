@@ -14,6 +14,25 @@ export function phoneKnown(card: LeadCard): boolean {
   return Boolean(card.contacts.phone);
 }
 
+export type ReplyDivergence =
+  | { key: "none"; chosen: "email" | "telegram" }
+  | { key: "telegramNotOpened"; via: string }
+  | { key: "other"; chosen: "email" | "telegram"; via: string };
+
+/**
+ * Выбор клиента (`reply_to`) и решение CRM (`reply_via`) разошлись — что сказать сотруднику. `null`, если выбора нет или
+ * ответ уйдёт туда, куда клиент просил.
+ */
+export function replyDivergence(card: LeadCard): ReplyDivergence | null {
+  const chosen = card.reply_to;
+  if (!chosen || chosen === card.reply_via) return null;
+  if (!card.reply_via) return { key: "none", chosen };
+  if (chosen === "telegram" && !card.contacts.telegram && card.reply_via !== "telegram") {
+    return { key: "telegramNotOpened", via: card.reply_via };
+  }
+  return { key: "other", chosen, via: card.reply_via };
+}
+
 /** «Запросить номер» нужен, пока номера нет и есть куда написать; закрытому лиду просьба не нужна. */
 export function canRequestPhone(card: LeadCard, closed: boolean): boolean {
   return !closed && !phoneKnown(card) && card.reply_via !== null;

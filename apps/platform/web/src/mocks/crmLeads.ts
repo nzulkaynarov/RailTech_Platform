@@ -366,7 +366,14 @@ export const crmLeadsHandlers = [
         blocked: lead.card.reply_blocked,
       });
     }
-    const channel = lead.card.reply_to === "telegram" ? "telegram" : "email";
+    // как CRM (`phone_request.py`): пишем только в канал решения (`reply_via`), а не в выбор клиента; кабинет просьбы не несёт
+    const via = lead.card.reply_via;
+    if (via !== "telegram" && via !== "email") {
+      return rejected(409, "no_reply_channel", "Отвечать некуда.", undefined, {
+        blocked: lead.card.reply_blocked,
+      });
+    }
+    const channel = via;
     lead.card.phone_requested_at = new Date().toISOString();
     writeLeads(state);
     return HttpResponse.json({ sent: true, channel, reason: null });

@@ -152,9 +152,25 @@
     "replyTo": "Reply via: {{channel}}",
     "replyToChannels": {
       "email": "e-mail",
-      "telegram": "bot"
+      "telegram": "bot",
+      "cabinet": "client portal"
     },
-    "phoneAsked": "phone asked {{date}}"
+    "phoneAsked": "phone asked {{date}}",
+    "replyToNone": "nowhere yet",
+    "replyChosen": {
+      "email": "e-mail",
+      "telegram": "the bot"
+    },
+    "replyGoes": {
+      "email": "by e-mail",
+      "telegram": "via the bot",
+      "cabinet": "via the client portal"
+    },
+    "replyNote": {
+      "telegramNotOpened": "The client chose the bot but has not opened it yet — we reply {{via}}",
+      "other": "The client chose {{chosen}}, but the reply will go {{via}}",
+      "none": "The client chose {{chosen}}, but there is nowhere to reply yet"
+    }
   },
   "newLead": {
     "title": "New lead",
