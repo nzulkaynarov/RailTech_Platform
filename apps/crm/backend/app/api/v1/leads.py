@@ -624,6 +624,17 @@ async def _ask_phone(container: Container, who: Principal, lead_id: int) -> None
         logger.info("take_phone_request_skipped", lead_id=lead_id, error=type(exc).__name__)
 
 
+async def drain_background() -> None:
+    """Дождаться фоновых просьб о номере своего цикла: останов идёт до `engine.dispose()`.
+
+    Иначе задача берёт сессию из уже убранного пула, и соединение остаётся открытым до сборщика
+    мусора (ResourceWarning в случайном соседнем тесте)."""
+    loop = asyncio.get_running_loop()
+    own = [task for task in _BACKGROUND if task.get_loop() is loop]
+    if own:
+        await asyncio.gather(*own, return_exceptions=True)
+
+
 def _ask_phone_in_background(container: Container, who: Principal, lead_id: int) -> None:
     """«Взять» без номера просит его само (КАН-4), но ответ «Взять» не ждёт ни бота, ни почты."""
     task = asyncio.create_task(_ask_phone(container, who, lead_id))
