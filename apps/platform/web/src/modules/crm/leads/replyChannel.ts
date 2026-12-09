@@ -16,8 +16,8 @@ export function phoneKnown(card: LeadCard): boolean {
 
 export type ReplyDivergence =
   | { key: "none"; chosen: "email" | "telegram" }
-  | { key: "telegramNotOpened"; via: "email" | "cabinet" }
-  | { key: "other"; chosen: "email" | "telegram"; via: "email" | "telegram" | "cabinet" };
+  | { key: "telegramNotOpened"; via: string }
+  | { key: "other"; chosen: "email" | "telegram"; via: string };
 
 /**
  * Выбор клиента (`reply_to`) и решение CRM (`reply_via`) разошлись — что сказать сотруднику. `null`, если выбора нет или
