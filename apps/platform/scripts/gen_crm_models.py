@@ -49,6 +49,8 @@ ROOTS = (
     "TelegramGroupOut",
     "BotProfileOut",
     "ActionResult",
+    "BotLinkOut",
+    "PhoneRequestOut",
     "SmtpStatusOut",
     # W18A-P2: приём почты общего ящика и очередь «Входящая почта»
     "ImapStatusOut",

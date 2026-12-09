@@ -714,6 +714,16 @@ components:
       - language
       title: Body_upload_kb_document
       type: object
+    BotLinkOut:
+      description: Подписанная ссылка на бота для этого лида (КАН-5, 14 дней).
+      properties:
+        url:
+          title: Url
+          type: string
+      required:
+      - url
+      title: BotLinkOut
+      type: object
     BotProfileOut:
       properties:
         profile:
@@ -6453,6 +6463,12 @@ components:
           - type: string
           - type: 'null'
           title: Phone E164
+        phone_requested_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Phone Requested At
         platform_status:
           anyOf:
           - enum:
@@ -6491,6 +6507,14 @@ components:
           - type: string
           - type: 'null'
           title: Reply Channel
+        reply_to:
+          anyOf:
+          - enum:
+            - email
+            - telegram
+            type: string
+          - type: 'null'
+          title: Reply To
         reply_via:
           anyOf:
           - enum:
@@ -8241,6 +8265,34 @@ components:
       - roles
       - permissions
       title: PermissionsResponse
+      type: object
+    PhoneRequestOut:
+      description: '«Запросить номер» (КАН-4): `sent` — просьба ушла каналом `channel`; иначе `reason` — номер
+
+        уже есть (`phone_known`) или клиента просили недавно (`recent`).'
+      properties:
+        channel:
+          anyOf:
+          - enum:
+            - email
+            - telegram
+            type: string
+          - type: 'null'
+          title: Channel
+        reason:
+          anyOf:
+          - enum:
+            - phone_known
+            - recent
+            type: string
+          - type: 'null'
+          title: Reason
+        sent:
+          title: Sent
+          type: boolean
+      required:
+      - sent
+      title: PhoneRequestOut
       type: object
     PlatformRoleCreate:
       properties:
@@ -17881,6 +17933,37 @@ paths:
       summary: Record Consent
       tags:
       - clients
+  /api/v1/leads/{lead_id}/actions/request_phone:
+    post:
+      description: '«Запросить номер» (КАН-4): просьба тем каналом, что выбрал клиент (бот или письмо). Номер уже
+
+        есть или просили недавно — `sent=false` с причиной; просить некуда — 409 `no_reply_channel`.'
+      operationId: request_phone
+      parameters:
+      - in: path
+        name: lead_id
+        required: true
+        schema:
+          title: Lead Id
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhoneRequestOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Request Phone
+      tags:
+      - leads
   /api/v1/leads/{lead_id}/actions/return_to_bot:
     post:
       operationId: return_to_bot
@@ -18039,6 +18122,37 @@ paths:
       security:
       - HTTPBearer: []
       summary: Assist
+      tags:
+      - leads
+  /api/v1/leads/{lead_id}/bot_link:
+    post:
+      description: '«Скопировать ссылку на бота» (КАН-5): подписанная ссылка `lead_…` на 14 дней для лида без
+
+        Telegram; 409 `no_bot_channel` — бот не настроен. Выдача пишется в журнал без самой ссылки.'
+      operationId: bot_link
+      parameters:
+      - in: path
+        name: lead_id
+        required: true
+        schema:
+          title: Lead Id
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotLinkOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Bot Link
       tags:
       - leads
   /api/v1/leads/{lead_id}/decisions:

@@ -318,6 +318,7 @@ import type {
   KbProductList,
   KbSearchIn,
   KbSearchResult,
+  LeadBotLink,
   LeadCard,
   LeadContactsIn,
   LeadContactsSaved,
@@ -464,6 +465,7 @@ import type {
   PaymentProofUpload,
   PeopleLeadContacts,
   PeopleLeadPage,
+  PhoneRequestResult,
   PictureUpload,
   PlatformSettings,
   PlatformSettingsUpdate,
@@ -50891,6 +50893,220 @@ export const useTakeCrmLead = <
   TContext
 > => {
   return useMutation(getTakeCrmLeadMutationOptions(options), queryClient);
+};
+
+export const getRequestCrmLeadPhoneUrl = (lead: string) => {
+  return `/api/v1/crm/messages/${lead}/request-phone`;
+};
+
+/**
+ * CRM `POST /leads/{id}/actions/request_phone`. Раздел `crm.leads` полный. Просьба уходит в бота с кнопкой «Поделиться номером» или письмом; никого не блокирует и не меняет состояние лида. Номер уже есть или клиента просили в последний час — 200 с `sent = false` и причиной; просить некуда — 409 `CONFLICT` (`no_reply_channel`).
+ * @summary Попросить у клиента номер телефона тем каналом, который он выбрал (КАН-4)
+ */
+export const requestCrmLeadPhone = async (
+  lead: string,
+  options?: Parameters<typeof http>[1],
+): Promise<PhoneRequestResult> => {
+  return http<PhoneRequestResult>(getRequestCrmLeadPhoneUrl(lead), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRequestCrmLeadPhoneMutationKey = () => ["requestCrmLeadPhone"] as const;
+
+export const getRequestCrmLeadPhoneMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | MessagesConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestCrmLeadPhone>>,
+    TError,
+    RequestCrmLeadPhoneMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof requestCrmLeadPhone>>,
+  TError,
+  RequestCrmLeadPhoneMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRequestCrmLeadPhoneMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof requestCrmLeadPhone>>,
+    RequestCrmLeadPhoneMutationVariables
+  > = (props) => {
+    const { lead } = props ?? {};
+
+    return requestCrmLeadPhone(lead, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RequestCrmLeadPhoneMutationResult = NonNullable<
+  Awaited<ReturnType<typeof requestCrmLeadPhone>>
+>;
+
+export type RequestCrmLeadPhoneMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | MessagesConflictResponse
+  | BackendUnavailableResponse
+>;
+export type RequestCrmLeadPhoneMutationVariables = { lead: string };
+
+/**
+ * @summary Попросить у клиента номер телефона тем каналом, который он выбрал (КАН-4)
+ */
+export const useRequestCrmLeadPhone = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | MessagesConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof requestCrmLeadPhone>>,
+      TError,
+      RequestCrmLeadPhoneMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof requestCrmLeadPhone>>,
+  TError,
+  RequestCrmLeadPhoneMutationVariables,
+  TContext
+> => {
+  return useMutation(getRequestCrmLeadPhoneMutationOptions(options), queryClient);
+};
+
+export const getIssueCrmLeadBotLinkUrl = (lead: string) => {
+  return `/api/v1/crm/messages/${lead}/bot-link`;
+};
+
+/**
+ * CRM `POST /leads/{id}/bot_link`. Раздел `crm.leads` полный. Ссылка `lead_…` действует 14 дней и привязывает Telegram клиента к этой карточке; выдача пишется в журнал CRM без самой ссылки. Бот не настроен — 409 `CONFLICT` (`no_bot_channel`).
+ * @summary Выдать подписанную ссылку на бота для этого лида (КАН-5)
+ */
+export const issueCrmLeadBotLink = async (
+  lead: string,
+  options?: Parameters<typeof http>[1],
+): Promise<LeadBotLink> => {
+  return http<LeadBotLink>(getIssueCrmLeadBotLinkUrl(lead), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getIssueCrmLeadBotLinkMutationKey = () => ["issueCrmLeadBotLink"] as const;
+
+export const getIssueCrmLeadBotLinkMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | MessagesConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof issueCrmLeadBotLink>>,
+    TError,
+    IssueCrmLeadBotLinkMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof issueCrmLeadBotLink>>,
+  TError,
+  IssueCrmLeadBotLinkMutationVariables,
+  TContext
+> => {
+  const mutationKey = getIssueCrmLeadBotLinkMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof issueCrmLeadBotLink>>,
+    IssueCrmLeadBotLinkMutationVariables
+  > = (props) => {
+    const { lead } = props ?? {};
+
+    return issueCrmLeadBotLink(lead, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type IssueCrmLeadBotLinkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof issueCrmLeadBotLink>>
+>;
+
+export type IssueCrmLeadBotLinkMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | MessagesConflictResponse
+  | BackendUnavailableResponse
+>;
+export type IssueCrmLeadBotLinkMutationVariables = { lead: string };
+
+/**
+ * @summary Выдать подписанную ссылку на бота для этого лида (КАН-5)
+ */
+export const useIssueCrmLeadBotLink = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | MessagesConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof issueCrmLeadBotLink>>,
+      TError,
+      IssueCrmLeadBotLinkMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof issueCrmLeadBotLink>>,
+  TError,
+  IssueCrmLeadBotLinkMutationVariables,
+  TContext
+> => {
+  return useMutation(getIssueCrmLeadBotLinkMutationOptions(options), queryClient);
 };
 
 export const getReplyCrmLeadUrl = (lead: string) => {
