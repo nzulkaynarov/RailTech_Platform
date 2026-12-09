@@ -25,4 +25,6 @@ export interface SupplierCabinetAccess {
   cabinet: CabinetTruth;
   /** У сотрудника есть `supply.manage` в ERP: контакты, приглашение, права, приостановка */
   can_manage: boolean;
+  /** Можно пригласить контакт: `supply.manage` или запись по клиентам (`crm.clients: full`); кнопка «Пригласить» показывается по этому полю */
+  can_invite: boolean;
 }

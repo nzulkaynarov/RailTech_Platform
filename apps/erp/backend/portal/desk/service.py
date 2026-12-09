@@ -119,7 +119,7 @@ def clean_kind(kind) -> str:
     return kind
 
 
-def access_state(company: Company, *, can_manage: bool) -> dict:
+def access_state(company: Company, *, can_manage: bool, can_invite: bool | None = None) -> dict:
     relationship = get_relationship(company)
     roles, modules = company_access(company.pk)
     contacts = Contact.objects.filter(active_contact_q(), company=company).order_by("name", "id")
@@ -151,6 +151,7 @@ def access_state(company: Company, *, can_manage: bool) -> dict:
         "crm_client": crm_client_state(company),
         "cabinet": cabinet_truth(company),
         "can_manage": can_manage,
+        "can_invite": can_manage if can_invite is None else can_invite,
     }
 
 
@@ -259,6 +260,7 @@ def invite(
     contract_number=None,
     contract_date=None,
     can_act=None,
+    can_resume=True,
 ) -> dict:
     """Создать/вернуть отношение `partner` и отправить контакту письмо с кодом входа.
 
@@ -266,7 +268,8 @@ def invite(
 
     `modules` — включённые партнёру модули (нет — у нового отношения значения шаблона по умолчанию, у существующего
     прежние), `kind` — метка вида партнёра. Не ушло письмо — отношение остаётся как было (приглашения не случилось). Повторное приглашение того же отношения
-    безопасно: выпускается новый код, прежний гаснет.
+    безопасно: выпускается новый код, прежний гаснет. `can_resume=False` (приглашает не `supply.manage`) — приостановленное
+    отношение не возвращается: 403 `FORBIDDEN`.
     """
     contact = Contact.objects.filter(active_contact_q(), company=company, pk=contact_id).first()
     if contact is None:
@@ -298,6 +301,10 @@ def invite(
                     modules=list(PARTNER_DEFAULT_TOGGLEABLE),
                 )
             else:
+                if not can_resume and (
+                    relationship.suspended_at is not None or relationship.status == RelationshipStatus.SUSPENDED
+                ):
+                    raise AccessError("FORBIDDEN", 403)
                 if relationship.responsible_id is None:
                     relationship.responsible = user
                 relationship.invited_by = user
