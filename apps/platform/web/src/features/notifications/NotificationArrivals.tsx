@@ -113,7 +113,7 @@ export function NotificationArrivals({
       notify.push({
         key: MORE_KEY,
         title: t("notifications.toast.more", { count: rest }),
-        duration: all.some((n) => n.needs_action === true) ? ACTION_SECONDS : INFO_SECONDS,
+        duration: INFO_SECONDS,
         action: { label: t("notifications.toast.moreAction"), onClick: onOpenCenter },
       });
     }

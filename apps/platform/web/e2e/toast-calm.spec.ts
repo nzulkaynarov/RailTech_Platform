@@ -88,5 +88,53 @@ for (const { width, height } of SIZES) {
           : page.getByRole("dialog", { name: "Карточка лида" });
       await card.getByRole("button", { name: "Запросить номер" }).click({ trial: true });
     });
+
+    test("окно события и «Платформа обновлена» видны вместе и не перекрываются", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/login");
+      await page.evaluate('window.localStorage.setItem("rt-pf-mock-whats-new", "pending")');
+      await loginAndWait(page, "manager@demo.example");
+      const notice = page.getByRole("region", { name: "Платформа обновлена" });
+      await expect(notice).toBeVisible();
+      await ready(page);
+      await push(page, { tab: "decisions", needs_action: true, title: "Нужно ваше решение" });
+      const toast = page.locator(".ant-notification-notice", { hasText: "Нужно ваше решение" });
+      await expect(toast).toBeVisible();
+      await page.waitForTimeout(500);
+      const [n, t] = [await notice.boundingBox(), await toast.boundingBox()];
+      expect(n && t).toBeTruthy();
+      if (n && t) {
+        const apart =
+          n.x + n.width <= t.x ||
+          t.x + t.width <= n.x ||
+          n.y + n.height <= t.y ||
+          t.y + t.height <= n.y;
+        expect(apart).toBe(true);
+      }
+      await toast.getByRole("button").first().click({ trial: true, timeout: 2_000 });
+      await notice.getByRole("button", { name: "Закрыть" }).click({ trial: true, timeout: 2_000 });
+      await settledScreenshot(page, `toast-and-update-${String(width)}`);
+    });
+
+    test("окно к сведению не гаснет, пока на нём фокус, и гаснет после ухода фокуса", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await loginAndWait(page, "manager@demo.example");
+      await ready(page);
+      await push(page, { tab: "clients", needs_action: false, title: "Пришло письмо" });
+      const toast = page.locator(".ant-notification-notice", { hasText: "Пришло письмо" });
+      await expect(toast).toBeVisible();
+      const button = toast.getByRole("button").first();
+      await button.focus();
+      await page.mouse.move(2, 2);
+      await page.waitForTimeout(8_000);
+      await expect(toast).toBeVisible();
+      await expect(button).toBeFocused();
+      await button.blur();
+      await expect(toast).toHaveCount(0, { timeout: 15_000 });
+    });
   });
 }
