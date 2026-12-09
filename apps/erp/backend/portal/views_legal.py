@@ -28,7 +28,9 @@ class _PortalLegalView(APIView):
     throttle_classes = [PortalSessionRateThrottle]
     #: Принять документы можно и без акцепта: на этих вьюхах `IsPortalAuthenticated` кабинет не закрывает.
     legal_exempt = True
-    guest_session_allowed = True  # гость документа без акцепта должен суметь принять оферту, иначе КП/договор не принять
+    guest_session_allowed = (
+        True  # гость документа без акцепта должен суметь принять оферту, иначе КП/договор не принять
+    )
 
     def get_exception_handler(self):
         return portal_exception_handler
