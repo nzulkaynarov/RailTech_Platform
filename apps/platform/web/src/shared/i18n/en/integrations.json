@@ -373,6 +373,8 @@
       "intro": "Every 2 minutes mailbox letters reach Incoming mail; the server copy is untouched.",
       "on": "Connected",
       "off": "Not connected",
+      "fail": "Not responding",
+      "warn": "Not polled for a while",
       "mailbox": "Folder",
       "username": "Login (mailbox address)",
       "appPassword": "App password",

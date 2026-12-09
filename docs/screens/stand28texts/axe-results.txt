@@ -1,0 +1,1 @@
+axe: Platform stand28texts.spec.ts (project, mail) 0 violations at 1440 and 390; Cabinet doc link 0 violations at 1440 and 390 (axe-core wcag2a/2aa/21a/21aa)

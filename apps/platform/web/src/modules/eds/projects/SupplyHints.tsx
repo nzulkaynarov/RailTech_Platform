@@ -100,6 +100,7 @@ export function MarksHint({ card }: { card: ProjectCard }) {
     card.can_mark_delivery ||
     holders.length === 0 ||
     card.step === "DONE" ||
+    card.fulfillment?.delivered_at ||
     card.invoices.length === 0
   )
     return null;

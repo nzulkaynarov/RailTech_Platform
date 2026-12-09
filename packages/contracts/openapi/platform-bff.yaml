@@ -31086,7 +31086,7 @@ components:
       additionalProperties: false
       required: [configured, host, port, security, mailbox, assist_enabled, personal_rule, personal_label, trusted_auth_servers, trusted_auth_effective, username,
         password_configured, password_last4,
-        password_updated_at, secrets_enabled, last_poll_at, last_ok_at, last_error_kind, last_error, folders, history]
+        password_updated_at, secrets_enabled, last_poll_at, last_ok_at, last_error_kind, last_error, health, folders, history]
       properties:
         configured: {type: boolean, description: 'Есть хост, логин и пароль — ящик опрашивается раз в 2 минуты'}
         host: {type: string}
@@ -31118,6 +31118,13 @@ components:
         last_ok_at: {type: [string, 'null'], format: date-time}
         last_error_kind: {type: [string, 'null'], description: 'Причина последнего сбоя опроса словом-кодом (как `ImapCheck.error_kind`)'}
         last_error: {type: [string, 'null']}
+        health:
+          type: string
+          enum: ['off', ok, warn, fail]
+          description: >-
+            Состояние приёма с сервера — то же правило и порог CRM (`imap_warn_after_minutes`), что у карточки службы
+            «Почта: приём» в состоянии системы: `off` не подключён, `ok` работает (сбой сети в пределах порога — тоже),
+            `warn` опрос давно не шёл, `fail` ящик не открывается. Клиент состояние не вычисляет
         folders:
           type: array
           description: 'Папки опроса (W18A-P2-2); по умолчанию одна — `mailbox`. Итог опроса выше — сводка по папкам'

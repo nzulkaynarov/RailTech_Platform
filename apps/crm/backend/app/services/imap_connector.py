@@ -10,12 +10,13 @@
 (последняя ошибка любой папки видна админу).
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.errors import ConflictError, Reason, ValidationFailedError
+from app.domain.external_mail_inbound import WARN_AFTER, InboundFacts, mail_inbound
 from app.domain.inbound_folders import (
     FolderSetting,
     decode_folder,
@@ -57,7 +58,9 @@ class ImapConnectorService:
         client: ImapClient,
         *,
         lockout: reauth.LockoutPolicy | None = None,
+        warn_after: timedelta = WARN_AFTER,
     ) -> None:
+        self._warn_after = warn_after
         self._sessions = sessions
         self._settings = settings
         self._store = store
@@ -109,6 +112,16 @@ class ImapConnectorService:
             last_ok_at=state.last_ok_at if state else None,
             last_error_kind=state.last_error_kind if state else None,
             last_error=state.last_error if state else None,
+            health=mail_inbound(
+                InboundFacts(
+                    configured=resolved.connection is not None,
+                    last_poll_at=state.last_poll_at if state else None,
+                    last_ok_at=state.last_ok_at if state else None,
+                    error_kind=state.last_error_kind if state else None,
+                    warn_after=self._warn_after,
+                ),
+                datetime.now(UTC),
+            ).status,
             folders=[
                 ImapFolderOut(name=f.name, label=decode_folder(f.name), spam=f.spam)
                 for f in resolved.folders

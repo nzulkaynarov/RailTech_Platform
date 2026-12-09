@@ -373,6 +373,8 @@
       "intro": "Har 2 daqiqada quti xatlari «Kiruvçi poçta»ga tuşadi; serverda ular özgarmaydi.",
       "on": "Ulangan",
       "off": "Ulanmagan",
+      "fail": "Javob bermayapti",
+      "warn": "Uzoq vaqt yangilanmadi",
       "mailbox": "Papka",
       "username": "Login (quti manzili)",
       "appPassword": "Ilova paroli",

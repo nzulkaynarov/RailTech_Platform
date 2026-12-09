@@ -18137,6 +18137,11 @@ export interface components {
       /** @description Причина последнего сбоя опроса словом-кодом (как `ImapCheck.error_kind`) */
       last_error_kind: string | null;
       last_error: string | null;
+      /**
+       * @description Состояние приёма с сервера — то же правило и порог CRM (`imap_warn_after_minutes`), что у карточки службы «Почта: приём» в состоянии системы: `off` не подключён, `ok` работает (сбой сети в пределах порога — тоже), `warn` опрос давно не шёл, `fail` ящик не открывается. Клиент состояние не вычисляет
+       * @enum {string}
+       */
+      health: "off" | "ok" | "warn" | "fail";
       /** @description Папки опроса (W18A-P2-2); по умолчанию одна — `mailbox`. Итог опроса выше — сводка по папкам */
       folders: components["schemas"]["ImapFolder"][];
       /** @description Последняя загрузка писем за период */

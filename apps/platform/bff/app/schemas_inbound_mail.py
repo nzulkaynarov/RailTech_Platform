@@ -87,6 +87,7 @@ class ImapConnector(_Out):
     last_ok_at: datetime | None
     last_error_kind: str | None
     last_error: str | None
+    health: Literal["off", "ok", "warn", "fail"]
     folders: list[ImapFolder]
     history: ImapHistory | None
 

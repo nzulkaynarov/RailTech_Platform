@@ -602,7 +602,7 @@ describe("Проект: договор (строка документа)", () =>
         agreed: null,
       },
       {
-        name: "клиент согласовал в Кабинете, нашей подписи нет — ждёт нашей подписи",
+        name: "клиент согласовал сам, нашей подписи нет — ждёт нашей подписи",
         contract: {
           visas: "collected" as const,
           status: "client_agreed" as const,
@@ -612,7 +612,7 @@ describe("Проект: договор (строка документа)", () =>
         journal: [cabinetEntry],
         line: /Ждёт нашей подписи\./,
         ours: null,
-        agreed: /20\.11\.2026.*в Кабинете/,
+        agreed: /20\.11\.2026/,
       },
       {
         name: "клиент согласовал и мы подписали (клиент первым)",
@@ -625,7 +625,7 @@ describe("Проект: договор (строка документа)", () =>
         journal: [cabinetEntry],
         line: /наша подпись уже есть\. Ждём подписи клиента/,
         ours: "Рахимов А., директор",
-        agreed: /в Кабинете/,
+        agreed: /\d{2}\.\d{2}\.\d{4}/,
       },
       {
         name: "согласование записал сотрудник, нашей подписи нет",
@@ -669,6 +669,8 @@ describe("Проект: договор (строка документа)", () =>
       // строка «Согласован клиентом»: дата и как пришло, либо «—»
       if (o.agreed) expect(agreed.nextElementSibling).toHaveTextContent(o.agreed);
       else expect(agreed.nextElementSibling).toHaveTextContent("—");
+      // F3: канала («по ссылке» / «в Кабинете») сервер по решению не отдаёт — слов канала нет
+      expect(agreed.nextElementSibling).not.toHaveTextContent(/по ссылке|в Кабинете/);
       // строка «Подписан нами»: подписант и дата, либо её нет (до подписи)
       const ours = within(panel).queryByText("Подписан нами", { selector: "dt" });
       if (o.ours) {

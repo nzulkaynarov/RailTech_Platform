@@ -497,6 +497,7 @@ let imap: ImapConnector = {
   last_ok_at: minutesAgo(1),
   last_error_kind: null,
   last_error: null,
+  health: "ok",
   folders: [{ name: "INBOX", label: "INBOX", spam: false }],
   history: null,
   trusted_auth_servers: [],
@@ -899,6 +900,7 @@ export const inboundMailHandlers = [
       username: body.username ?? imap.username,
       password_last4: body.imap_password ? body.imap_password.slice(-4) : imap.password_last4,
       configured: Boolean(body.host),
+      health: body.host ? (imap.health === "off" ? "ok" : imap.health) : "off",
       trusted_auth_servers: body.trusted_auth_servers ?? imap.trusted_auth_servers,
       trusted_auth_effective: effectiveTrusted(
         body.host,
@@ -944,7 +946,36 @@ export const inboundMailHandlers = [
 
 /** Тесты: настройки приёма заново. */
 export function resetImapMock(): void {
-  imap = { ...imap, folders: [{ name: "INBOX", label: "INBOX", spam: false }], history: null };
+  imap = {
+    ...imap,
+    folders: [{ name: "INBOX", label: "INBOX", spam: false }],
+    history: null,
+    last_poll_at: minutesAgo(1),
+    last_ok_at: minutesAgo(1),
+    last_error_kind: null,
+    last_error: null,
+    health: "ok",
+  };
+}
+
+/**
+ * Тесты: итог последнего опроса приёма. `health` — вердикт сервера (правило и порог CRM): мок его не вычисляет,
+ * как и клиент.
+ */
+export function failImapMock(
+  health: ImapConnector["health"],
+  kind: string | null,
+  okMinutesAgo: number | null,
+  pollMinutesAgo = 1,
+): void {
+  imap = {
+    ...imap,
+    health,
+    last_poll_at: minutesAgo(pollMinutesAgo),
+    last_ok_at: okMinutesAgo === null ? null : minutesAgo(okMinutesAgo),
+    last_error_kind: kind,
+    last_error: kind,
+  };
 }
 
 // Правило отправителя, созданное из карточки, сразу ставит тип открытым «Новым» письмам (кроме выбранных человеком).

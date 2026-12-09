@@ -4640,6 +4640,17 @@ components:
             $ref: '#/components/schemas/ImapFolderOut'
           title: Folders
           type: array
+        health:
+          description: 'Состояние приёма — то же правило и порог `imap_warn_after_minutes`, что у карточки службы «Почта:
+            приём» в состоянии системы: `off` не подключён, `ok` работает (в том числе сбой сети в пределах порога), `warn`
+            опрос давно не шёл, `fail` ящик не открывается'
+          enum:
+          - 'off'
+          - ok
+          - warn
+          - fail
+          title: Health
+          type: string
         history:
           anyOf:
           - $ref: '#/components/schemas/ImapHistoryOut'
@@ -4742,6 +4753,7 @@ components:
       - last_ok_at
       - last_error_kind
       - last_error
+      - health
       title: ImapStatusOut
       type: object
     InboundMailAddress:

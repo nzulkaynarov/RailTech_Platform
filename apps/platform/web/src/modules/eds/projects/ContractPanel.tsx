@@ -122,14 +122,12 @@ function SendBlocker({ blocker }: { blocker: ProjectContractSendBlocker }) {
   );
 }
 
-/** Дата согласования редакции и как оно пришло: в Кабинете или его записал сотрудник (с каналом и лицом клиента). */
+/** Дата согласования редакции; если его записал сотрудник — с каналом и лицом клиента. Способ «по ссылке» / «в Кабинете» сервер не отдаёт — слов канала нет. */
 function ContractAgreedValue({ at, history }: { at: string; history: ProjectContract["history"] }) {
-  const { t } = useTranslation("projects");
   const via = contractAgreedVia(history);
   return (
     <>
       {at}
-      {via?.kind === "cabinet" ? <> · {t("contract.fields.agreedCabinet")}</> : null}
       {via?.kind === "onBehalf" ? (
         <>
           {" "}

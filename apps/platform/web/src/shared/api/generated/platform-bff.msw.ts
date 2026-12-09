@@ -23282,6 +23282,7 @@ export const getGetImapConnectorResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  health: faker.helpers.arrayElement(["off", "ok", "warn", "fail"] as const),
   folders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -23363,6 +23364,7 @@ export const getSaveImapConnectorResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  health: faker.helpers.arrayElement(["off", "ok", "warn", "fail"] as const),
   folders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),

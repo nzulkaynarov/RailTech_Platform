@@ -349,7 +349,7 @@ function DocLinkBody({ token, doc }: { token: string; doc: DocLinkView }) {
                 </Button>
               ) : null}
               <p className="text-sm text-muted-foreground">
-                {member ? t('docLink.memberNote', { name }) : t('docLink.codeNote', { email: doc.recipient_hint })}
+                {member ? (name ? t('docLink.memberNote', { name }) : t('docLink.memberNoteAnon')) : t('docLink.codeNote', { email: doc.recipient_hint })}
               </p>
             </>
           )}
