@@ -181,7 +181,7 @@
         "item": "{{title}} · {{qty}} {{unit}}",
         "order": "Hamkordan buyurtma beriş",
         "by": "buni bajaradi: {{names}}",
-        "byNobody": "Taʼminot huquqi heç kimga berilmagan: uni xodim kartoçkasida («Xodimlar») bering.",
+        "byNobody": "«Xaridlar va yetkazib beruvçilar» · «Işlaş» huquqi heç kimga berilmagan: uni xodim kartoçkasida («Xodimlar») bering.",
         "byNobodyLink": "Xodimlar",
         "hint": "Pozitsiyani omborda zaxiraga oling yoki hamkordan buyurtma bering, aks holda loyiha «Jönatildi» holatiga yetmaydi."
       },

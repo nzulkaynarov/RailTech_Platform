@@ -181,7 +181,7 @@
         "item": "{{title}} · {{qty}} {{unit}}",
         "order": "Order from partner",
         "by": "done by: {{names}}",
-        "byNobody": "Nobody holds the supply right: grant it to an employee in the employee card (“Employees”).",
+        "byNobody": "Nobody holds the “Purchases and suppliers” · “Work” right: grant it to an employee in the employee card (“Employees”).",
         "byNobodyLink": "Employees",
         "hint": "Reserve the item from stock or order it from the partner, otherwise the project cannot reach “Shipped”."
       },
