@@ -522,6 +522,8 @@ function docLinkView(token: string): Schemas['DocLinkView'] {
     decide: availability,
     ask: availability,
     can_open_cabinet: !token.includes('nocontact') && !token.includes('nocabinet'),
+    // GUEST-TRUTH: клиент, которого в кабинет не звали (токен с `guestonly`), может ответить по коду, но кабинета у него нет
+    has_cabinet: !token.includes('nocontact') && !token.includes('nocabinet') && !token.includes('guestonly'),
     actions: DOC_ACTIONS[kind],
     lines: [],
   };

@@ -289,7 +289,7 @@ def _exchange_magic_token(request, token: str) -> Response:
     return _session_response(request, session, session_token)
 
 
-def _session_response(request, session, session_token: str) -> Response:
+def _session_response(request, session, session_token: str, *, track_device: bool = True) -> Response:
     """Ответ входа по письму (ссылка или код): `Me`, cookie сессии и метка устройства (ДВ-6: вход с нового устройства —
     событие и уведомление администраторам компании)."""
     record_portal_security_event(
@@ -301,7 +301,8 @@ def _session_response(request, session, session_token: str) -> Response:
         details="Вход по электронной почте",
     )
     mark, fresh = new_device.device_mark(request)
-    new_device.check(session, mark)
+    if track_device:
+        new_device.check(session, mark)
     res = Response(MeSerializer(_me_data(session, "magic_link")).data, status=status.HTTP_200_OK)
     if fresh:
         res.set_cookie(

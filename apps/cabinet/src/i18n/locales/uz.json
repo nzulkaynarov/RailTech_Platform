@@ -2042,7 +2042,7 @@
     "linkUntil": "Havola {{date}} gaça amal qiladi — yuboruvçi uni bekor qilişi mumkin.",
     "state": {
       "accepted": "Taklif qabul qilindi. Şartnoma kabinetingizda paydo böladi.",
-      "accepted_guest": "Taklif qabul qilindi. Şartnomani menejeringiz sizga yuboradi.",
+      "accepted_guest": "Taklif qabul qilindi. Şartnomani elektron poçtangizga havola orqali yuboramiz.",
       "rejected": "Taklif izoh bilan rad etildi.",
       "expired": "Taklifning amal qiliş muddati tugadi. Menejerdan uni yangilaşni sörang.",
       "accepted_contract": "Şartnoma kelişildi. U imzolaşga qöyiladi.",
@@ -2083,6 +2083,7 @@
       "legal": "Birinçi kirişda foydalaniş şartlari va şaxsga doir maʼlumotlarga işlov beriş siyosatini qabul qilasiz — rozilik bölmasa, amal bajarilmaydi.",
       "memberTitle": "Taklifni qabul qilasizmi?",
       "memberText": "Summa {{total}}. Şartnoma kabinetingizda paydo böladi.",
+      "memberTextGuest": "Summa {{total}}. Şartnomani elektron poçtangizga havola orqali yuboramiz.",
       "working": "Bajarilmoqda…",
       "openTitle": "Kabinetni oçiş",
       "memberTitle_contract": "Şartnoma tahririni qabul qilasizmi?",

@@ -79,7 +79,15 @@ function stageOf(row: ClientRequestRow): StageOrLost {
   return row.step;
 }
 
-function RequestItem({ row, canWrite }: { row: ClientRequestRow; canWrite: boolean }) {
+function RequestItem({
+  row,
+  canWrite,
+  inCabinet,
+}: {
+  row: ClientRequestRow;
+  canWrite: boolean;
+  inCabinet: boolean;
+}) {
   const { t } = useTranslation(["clients", "request"]);
   const fmt = useFormat();
   const refresh = useRefreshCrm();
@@ -104,7 +112,7 @@ function RequestItem({ row, canWrite }: { row: ClientRequestRow; canWrite: boole
       {row.summary ? <p className="pf-crm-wrap pf-fp-sub">{row.summary}</p> : null}
       <RequestSteps stage={stageOf(row)} {...(row.number ? { number: row.number } : {})} />
       <span className="pf-hint">
-        {t("card.clientSees", {
+        {t(inCabinet ? "card.clientSees" : "card.clientSeesLink", {
           text: row.cabinet_status
             ? t(`requestStatus.${row.cabinet_status}`)
             : t(`clientSees.${row.client_sees}`),
@@ -185,6 +193,14 @@ function invitationText(
   return t(`leads:card.notice.${inv.status}`);
 }
 
+/**
+ * Клиента приглашали в кабинет. CRM для клиента без приглашений отдаёт заготовку «не отправлялось» без канала и времени:
+ * это ещё не повтор, и «в кабинете клиента» про такого клиента писать нельзя — он видит документы по ссылке (GUEST-TRUTH).
+ */
+function hasCabinetInvitation(inv: ClientCard["invitation"] | undefined): boolean {
+  return !!inv && !(inv.status === "skipped" && inv.channel === null && inv.sent_at === null);
+}
+
 /** Приглашение в кабинет: итог последнего письма или сообщения (в очереди · отправлено · не отправлено с причиной — B-MAIL-1)
  * и «Пригласить» (первое) или «Отправить ещё раз» выбранным каналом (D1-9). */
 function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean }) {
@@ -199,9 +215,7 @@ function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean })
   );
   const [failure, setFailure] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  // CRM для клиента без приглашений отдаёт заготовку «не отправлялось» без канала и времени: это ещё не повтор
-  const neverInvited =
-    !inv || (inv.status === "skipped" && inv.channel === null && inv.sent_at === null);
+  const neverInvited = !hasCabinetInvitation(inv);
   return (
     <div className="pf-fp-stack" style={{ gap: 8 }}>
       <p className="pf-fp-sub">
@@ -497,7 +511,12 @@ function Body({
         {card.requests.length ? (
           <ul className="pf-crm-entries">
             {card.requests.map((row) => (
-              <RequestItem key={row.deal} row={row} canWrite={canWrite} />
+              <RequestItem
+                key={row.deal}
+                row={row}
+                canWrite={canWrite}
+                inCabinet={hasCabinetInvitation(card.invitation)}
+              />
             ))}
           </ul>
         ) : (

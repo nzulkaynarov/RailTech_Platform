@@ -509,9 +509,9 @@
     "openapi_schemas": 2612,
     "operations": 1727,
     "operations_with_operation_id": 1727,
-    "properties_all_nested": 14504,
+    "properties_all_nested": 14505,
     "properties_all_nested_events": 751,
-    "properties_with_description": 4774,
+    "properties_with_description": 4775,
     "properties_with_extension": 19,
     "properties_with_max_length": 1431,
     "properties_with_pattern": 414
@@ -776,8 +776,8 @@
       "openapi": "3.1.0",
       "operations": 106,
       "operations_with_operation_id": 106,
-      "properties_all_nested": 804,
-      "properties_top_level": 785,
+      "properties_all_nested": 805,
+      "properties_top_level": 786,
       "schemas": 171
     },
     "platform-bff": {

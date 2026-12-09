@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resetMarks, setMark } from "../../../mocks/doNotWorkMarks";
 import { markNotClient, resetNotClient } from "../../../mocks/notClient";
 import { setTest } from "../../../mocks/testMarks";
-import { resetLeads } from "../../../mocks/fixtures/leads";
+import { readLeads, resetLeads, writeLeads } from "../../../mocks/fixtures/leads";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
 import { server } from "../../../test/server";
 
@@ -121,6 +121,18 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     expect(
       await within(invitation).findByRole("button", { name: "Отправить ещё раз" }),
     ).toBeVisible();
+  });
+
+  it("GUEST-TRUTH: клиента в кабинет не звали — заявки пишут «по ссылке», а не «в кабинете клиента»", async () => {
+    const state = readLeads();
+    const card = state.clients.find((item) => item.id === 3);
+    if (card) card.invitation = null;
+    writeLeads(state);
+    await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
+    const panel = await panelEl();
+    const requests = await within(panel).findByRole("region", { name: "Заявки и проекты" });
+    expect(within(requests).getByText(/По ссылке клиент видит: «Есть предложение»/)).toBeVisible();
+    expect(within(requests).queryByText(/В кабинете клиента/)).toBeNull();
   });
 
   it("B-MAIL-1: письмо приглашения не ушло — причина словами, «Отправить ещё раз» → в очереди", async () => {

@@ -11,7 +11,7 @@ setupApprovalTests(1440);
 const APPROVED = `/eds/drafts/${encodeURIComponent("КП-2026/113")}`;
 
 async function linkCard() {
-  const heading = await screen.findByRole("heading", { name: "Ссылка клиента в Кабинете" });
+  const heading = await screen.findByRole("heading", { name: "Ссылка клиента на документ" });
   const card = heading.closest(".ant-card");
   if (!(card instanceof HTMLElement)) throw new Error("нет карточки ссылки клиента");
   return card;
@@ -108,6 +108,6 @@ describe("Ссылка клиента на КП", () => {
     renderAt(`/eds/drafts/${encodeURIComponent("КП-2026/117")}`);
 
     await screen.findByRole("heading", { name: /КП-2026\/117/ });
-    expect(screen.queryByRole("heading", { name: "Ссылка клиента в Кабинете" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Ссылка клиента на документ" })).toBeNull();
   });
 });

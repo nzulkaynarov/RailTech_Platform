@@ -236,12 +236,11 @@ describe('документ по ссылке: КП закрыто вместе �
 });
 
 describe('документ по ссылке: принятое КП (CLIENT-TRUTH F4)', () => {
-  it('гость без входа: кабинета не обещаем — договор пришлёт менеджер', async () => {
+  it('без входа, но контакт приглашён: договор появится в его кабинете', async () => {
     open('done-token-0123456789');
     await quoteHeading();
 
-    expect(await screen.findByText('Предложение принято. Менеджер пришлёт вам договор.')).toBeInTheDocument();
-    expect(screen.queryByText(/появится в вашем кабинете/)).not.toBeInTheDocument();
+    expect(await screen.findByText('Предложение принято. Договор появится в вашем кабинете.')).toBeInTheDocument();
   });
 
   it('вошедший контакт: договор появится в его кабинете', async () => {
@@ -250,6 +249,40 @@ describe('документ по ссылке: принятое КП (CLIENT-TRUT
     await quoteHeading();
 
     expect(await screen.findByText('Предложение принято. Договор появится в вашем кабинете.')).toBeInTheDocument();
+  });
+});
+
+describe('документ по ссылке: клиент, которого в кабинет не звали (GUEST-TRUTH)', () => {
+  it('ответить по коду можно, «Открыть кабинет» не предлагается', async () => {
+    open('guestonly-token-0123456789');
+    await quoteHeading();
+
+    expect(await screen.findByRole('button', { name: 'Принять предложение' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Открыть кабинет' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Любое действие — после кода/)).toBeInTheDocument();
+    await expectNoAxeViolations();
+  });
+
+  it('после кода сессия есть, но договор «в кабинете» не обещаем — придёт ссылкой на почту', async () => {
+    signedIn();
+    open('guestonly-done-token-0123456789');
+    await quoteHeading();
+
+    expect(await screen.findByText('Предложение принято. Договор придёт ссылкой на вашу почту.')).toBeInTheDocument();
+    expect(screen.queryByText(/появится в вашем кабинете/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Открыть кабинет' })).not.toBeInTheDocument();
+  });
+
+  it('вошедшему без кабинета диалог принятия не обещает кабинет', async () => {
+    signedIn();
+    const user = userEvent.setup();
+    open('guestonly-token-0123456789');
+    await quoteHeading();
+
+    await user.click(await screen.findByRole('button', { name: 'Принять предложение' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Договор придёт ссылкой на вашу почту/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/появится в вашем кабинете/)).not.toBeInTheDocument();
   });
 });
 

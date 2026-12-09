@@ -2,7 +2,7 @@
 
 {% blocktranslate %}Вы приняли коммерческое предложение {{ quote_number }} от {{ seller_name }}.{% endblocktranslate %} {% translate "Спасибо!" %}
 
-{% if in_cabinet %}{% blocktranslate %}Готовим договор {{ contract_number }} — он появится в кабинете для согласования.{% endblocktranslate %}{% else %}{% blocktranslate %}Готовим договор {{ contract_number }} — менеджер пришлёт его вам на согласование.{% endblocktranslate %}{% endif %}
+{% if in_cabinet %}{% blocktranslate %}Готовим договор {{ contract_number }} — он появится в кабинете для согласования.{% endblocktranslate %}{% else %}{% blocktranslate %}Готовим договор {{ contract_number }} — пришлём договор ссылкой на вашу почту.{% endblocktranslate %}{% endif %}
 {% if manager_name %}
 {% blocktranslate %}Ваш менеджер — {{ manager_name }}{% endblocktranslate %}{% if manager_email %}: {{ manager_email }}{% endif %}
 {% endif %}{% if public_link %}

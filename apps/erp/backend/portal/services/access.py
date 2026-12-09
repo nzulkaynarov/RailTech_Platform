@@ -125,6 +125,15 @@ def company_has_cabinet_access(company_id: int | None) -> bool:
     return Company.objects.filter(cabinet_company_q(), pk=company_id).exists()
 
 
+def contact_in_cabinet(contact) -> bool:
+    """Контакт в кабинете по-настоящему: приглашён сотрудником или входил сам (не гость одного документа).
+
+    Код на странице документа открывает гостю сессию, но кабинетом это не считается (GUEST-TRUTH): письма и страницы
+    обещают кабинет только тому, кого в него позвали. Тот же признак — у `notifications.emails.in_cabinet`.
+    """
+    return contact is not None and (contact.invited_at is not None or contact.last_login_at is not None)
+
+
 def company_access(company_id: int | None) -> tuple[list[str], list[str]]:
     """Роли и модули компании в кабинете; пусто — кабинет закрыт."""
     if company_id is None:

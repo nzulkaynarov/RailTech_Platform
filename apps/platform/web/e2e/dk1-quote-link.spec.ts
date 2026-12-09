@@ -3,7 +3,7 @@ import { type Locator, type Page, expect, test } from "@playwright/test";
 
 import { confirmDialog, loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 
-// ДК-1 на MSW, 1440 и 390 px, axe WCAG 2.1 AA: в карточке отправленного КП — «Ссылка клиента в Кабинете»: срок, получатель
+// ДК-1 на MSW, 1440 и 390 px, axe WCAG 2.1 AA: в карточке отправленного КП — «Ссылка клиента на документ»: срок, получатель
 // (адрес замаскирован), открывал ли клиент; тот, кто отправляет КП, отзывает ссылку (одно подтверждение), после отзыва кнопки нет.
 // Снимки — в E2E_SCREENSHOT_DIR (docs/screens/dk12-doc-link), если он задан.
 const WIDTHS = [1440, 390] as const;
@@ -48,7 +48,7 @@ test.describe("ДК-1: ссылка клиента на КП и отзыв", () 
 
       const card = page
         .locator(".ant-card")
-        .filter({ has: page.getByRole("heading", { name: "Ссылка клиента в Кабинете" }) });
+        .filter({ has: page.getByRole("heading", { name: "Ссылка клиента на документ" }) });
       await expect(card.getByText("Ссылка действует до 27.12.2026.")).toBeVisible();
       await expect(card.getByText("Получатель — a***@demo-put.example.")).toBeVisible();
       await expect(card.getByText(/Клиент открывал: /)).toBeVisible();

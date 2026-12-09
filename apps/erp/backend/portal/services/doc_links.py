@@ -30,7 +30,7 @@ from parties.models import Contact, active_contact_q
 from portal.exceptions import PortalDeliveryFailed, PortalGone, PortalTooManyRequests, PortalValidationError
 from portal.models import DocumentLink, DocumentLinkEvent, DocumentLinkKind, MagicLinkToken
 from portal.services import projections_link
-from portal.services.access import company_has_cabinet_access
+from portal.services.access import company_has_cabinet_access, contact_in_cabinet
 from portal.services.doc_link_kinds import GRACE_DAYS, select_related_all, spec_for, spec_of
 from portal.services.login_code import generate_login_code, hash_login_code
 from portal.services.tokens import generate_token, hash_token, issue_portal_session
@@ -379,6 +379,25 @@ def _can_receive_code(link: DocumentLink) -> bool:
     )
 
 
+def is_guest_login(link: DocumentLink) -> bool:
+    """Код на этой ссылке откроет сессию гостя документа, а не вход в кабинет: клиента в кабинет не звали (GUEST-TRUTH).
+
+    Партнёр (запрос цены, заказ) — иначе: ссылка и есть его первый вход, отношение `invited → active` переводит он."""
+    return not spec_for(link).partner and not contact_in_cabinet(link.contact)
+
+
+def has_cabinet(link: DocumentLink, ctx: ClientContext) -> bool:
+    """Страница может говорить «кабинет»: получатель в нём (приглашён или входил) и войти ему можно (GUEST-TRUTH).
+
+    Не то же, что `can_open_cabinet`: гостю, которого в кабинет не звали, код всё равно уходит (принять, вернуть,
+    спросить), но обещать ему «Открыть кабинет» и «договор появится в вашем кабинете» нельзя. Партнёру ссылка и есть вход.
+    """
+    if spec_for(link).partner:
+        return can_open_cabinet(link, ctx)
+    contact = ctx.session.contact if ctx.relation == "member" else link.contact
+    return contact_in_cabinet(contact) and can_open_cabinet(link, ctx)
+
+
 def can_open_cabinet(link: DocumentLink, ctx: ClientContext) -> bool:
     """Кабинет у получателя есть: вошедший контакт или контакт ссылки, которому можно выслать код (CLIENT-TRUTH-2).
 
@@ -614,8 +633,11 @@ def verify_code(link: DocumentLink, code: str, *, ip: str = "", user_agent: str 
                 raise PermissionDenied("FORBIDDEN")
             match.used_at = now
             match.save(update_fields=["used_at"])
-            result = issue_portal_session(contact, "magic_link", ip_address=ip or None, user_agent=user_agent)
-            if contact.invited_at is None:
+            guest = is_guest_login(link)  # до входа: он сам отметил бы контакт «в кабинете»
+            result = issue_portal_session(
+                contact, "magic_link", ip_address=ip or None, user_agent=user_agent, guest=guest
+            )
+            if contact.invited_at is None and not guest:
                 Contact.objects.filter(pk=contact.pk, invited_at__isnull=True).update(invited_at=now)
             record_event(link, DocumentLinkEvent.Event.CODE_USED, ip=ip, user_agent=user_agent)
             _timeline(

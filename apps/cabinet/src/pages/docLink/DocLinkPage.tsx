@@ -99,8 +99,9 @@ function DocLinkBody({ token, doc }: { token: string; doc: DocLinkView }) {
   const member = doc.session === 'member';
   const decideOpen = doc.state === 'open';
   const kind = doc.kind;
-  // CLIENT-TRUTH F4: «договор появится в вашем кабинете» — только вошедшему; у гостя Кабинета может не быть.
-  const acceptedWithoutSession = doc.state === 'accepted' && kind === 'quote' && !member;
+  // CLIENT-TRUTH F4, GUEST-TRUTH: «договор появится в вашем кабинете» — только тому, кого в кабинет звали; код на этой
+  // странице даёт сессию, но кабинета не открывает, поэтому «вошёл» (member) и «есть кабинет» (has_cabinet) — разное.
+  const acceptedWithoutCabinet = doc.state === 'accepted' && kind === 'quote' && !doc.has_cabinet;
   // ДК-5: запрос цены и заказ поставщику — партнёрская проекция (его позиции и цены), действия — ответить и подтвердить
   const partner = kind === 'price_request' || kind === 'supplier_order';
 
@@ -296,7 +297,7 @@ function DocLinkBody({ token, doc }: { token: string; doc: DocLinkView }) {
 
           {!decideOpen ? (
             <p className="rounded-md bg-muted px-3 py-2 text-sm" role="status">
-              {t(`docLink.state.${acceptedWithoutSession ? 'accepted_guest' : doc.state}`, { context: kind })}
+              {t(`docLink.state.${acceptedWithoutCabinet ? 'accepted_guest' : doc.state}`, { context: kind })}
             </p>
           ) : guestOnly ? (
             // В-1: адрес получателя не контакт компании — гость одного документа: ни действий, ни входа
@@ -338,9 +339,11 @@ function DocLinkBody({ token, doc }: { token: string; doc: DocLinkView }) {
 
           {guestOnly ? null : (
             <>
-              <Button type="button" variant="ghost" disabled={other} onClick={() => start({ action: 'open' })}>
-                {t('docLink.actions.open')}
-              </Button>
+              {doc.has_cabinet ? (
+                <Button type="button" variant="ghost" disabled={other} onClick={() => start({ action: 'open' })}>
+                  {t('docLink.actions.open')}
+                </Button>
+              ) : null}
               <p className="text-sm text-muted-foreground">
                 {member ? t('docLink.memberNote', { name }) : t('docLink.codeNote', { email: doc.recipient_hint })}
               </p>

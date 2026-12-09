@@ -248,6 +248,27 @@ class TestGuestView:
         client_company.types.clear()
         assert open_(raw).json()["can_open_cabinet"] is False
 
+    def test_has_cabinet_only_for_a_contact_who_was_invited_or_logged_in(self, quote, minted, client_contact):
+        """GUEST-TRUTH: «Открыть кабинет» и «договор появится в кабинете» — только тому, кого в кабинет звали."""
+        _, raw = minted
+        body = open_(raw).json()
+        assert body["can_open_cabinet"] is True and body["has_cabinet"] is False
+        client_contact.invited_at = timezone.now()
+        client_contact.save()
+        assert open_(raw).json()["has_cabinet"] is True
+        client_contact.invited_at = None
+        client_contact.last_login_at = timezone.now()
+        client_contact.save()
+        assert open_(raw).json()["has_cabinet"] is True
+
+    def test_has_cabinet_is_false_when_the_contact_cannot_sign_in(self, quote, minted, client_contact):
+        _, raw = minted
+        client_contact.invited_at = timezone.now()
+        client_contact.email = ""
+        client_contact.save()
+        body = open_(raw).json()
+        assert body["can_open_cabinet"] is False and body["has_cabinet"] is False
+
     def test_guest_gets_pdf(self, quote, minted):
         _, raw = minted
         response = post("pdf", {"token": raw})
@@ -445,7 +466,8 @@ class TestCodeIsLogin:
         assert dj_settings.PORTAL_SESSION_COOKIE_NAME in response.cookies
         assert PortalSession.objects.get().contact_id == client_contact.pk
         client_contact.refresh_from_db()
-        assert client_contact.invited_at is not None
+        # GUEST-TRUTH: код на странице документа — сессия гостя, а не приглашение и не вход в кабинет
+        assert client_contact.invited_at is None and client_contact.last_login_at is None
 
     def test_rights_are_not_wider_than_the_contacts(self, quote, readonly_contact):
         quote.deal.contact = readonly_contact
@@ -726,3 +748,54 @@ class TestValidUntilUsesCompanyDay:
 
         with mock.patch("django.utils.timezone.now", return_value=tashkent_00_30):
             assert public_quote_gate(quote) is not None
+
+
+class TestGuestTruth:
+    """GUEST-TRUTH: гость документа не становится «клиентом в кабинете» от одного кода."""
+
+    def test_the_code_letter_really_goes_to_the_contact_who_was_not_invited(self, minted, client_contact):
+        link, raw = minted
+        assert client_contact.invited_at is None
+        assert post("code", {"token": raw}).status_code == status.HTTP_202_ACCEPTED
+        assert _logs().count() == 1 and mail.outbox[-1].to == [client_contact.email]
+        assert re.search(r"\d{6}", mail.outbox[-1].body)
+
+    def test_a_guest_session_does_not_mark_the_contact_as_being_in_the_cabinet(self, minted, client_contact):
+        link, raw = minted
+        client, _ = verified_client(raw, link)
+        client_contact.refresh_from_db()
+        assert client_contact.invited_at is None and client_contact.last_login_at is None
+        body = open_(raw, client).json()
+        assert body["session"] == "member" and body["has_cabinet"] is False
+        from notifications.emails import in_cabinet
+
+        assert in_cabinet([client_contact.email]) is False
+
+    def test_a_guest_session_still_acts_on_the_document(self, quote, minted):
+        link, raw = minted
+        client, _ = verified_client(raw, link)
+        response = post("act", {"token": raw, "action": "question", "text": "Срок?"}, client)
+        assert response.status_code == status.HTTP_200_OK, response.content
+
+    def test_no_new_device_notice_for_a_guest_confirming_the_code_twice(self, minted, client_contact):
+        from portal.models import PortalNotice, PortalSecurityEvent
+
+        link, raw = minted
+        verified_client(raw, link)
+        MagicLinkToken.objects.all().delete()  # мимо паузы до повторного кода
+        verified_client(raw, link)  # другой «браузер»: у гостя это не вход в кабинет
+        assert not PortalSecurityEvent.objects.filter(event_type="login_new_device").exists()
+        assert not PortalNotice.objects.filter(kind="new_device_login").exists()
+
+    def test_the_invited_contact_keeps_the_new_device_signal(self, minted, client_contact):
+        from portal.models import PortalSecurityEvent
+
+        link, raw = minted
+        client_contact.invited_at = timezone.now()
+        client_contact.save()
+        verified_client(raw, link)
+        MagicLinkToken.objects.all().delete()
+        verified_client(raw, link)
+        assert PortalSecurityEvent.objects.filter(event_type="login_new_device").count() == 1
+        client_contact.refresh_from_db()
+        assert client_contact.last_login_at is not None
