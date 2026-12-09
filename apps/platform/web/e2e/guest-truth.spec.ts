@@ -18,16 +18,16 @@ for (const width of [1440, 390] as const) {
       "В кабинете клиента",
     );
     // клиента в кабинет не звали: приглашения нет
-    await page.evaluate(() => {
+    await page.evaluate(`(() => {
       for (const key of Object.keys(window.localStorage)) {
         const raw = window.localStorage.getItem(key);
-        if (!raw?.includes('"clients"') || !raw.includes('"invitation"')) continue;
-        const state = JSON.parse(raw) as { clients: { id: number; invitation: unknown }[] };
+        if (!raw || !raw.includes('"clients"') || !raw.includes('"invitation"')) continue;
+        const state = JSON.parse(raw);
         const card = state.clients.find((item) => item.id === 3);
         if (card) card.invitation = null;
         window.localStorage.setItem(key, JSON.stringify(state));
       }
-    });
+    })()`);
     await page.reload();
     const requests = page.getByRole("region", { name: "Заявки и проекты" });
     await expect(requests).toContainText("По ссылке клиент видит");
