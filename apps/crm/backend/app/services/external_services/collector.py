@@ -537,6 +537,7 @@ class _Run:
             error=state.last_error if state else None,
             waiting=waiting,
             worker_alive=alive,
+            warn_after=timedelta(minutes=self.d.config.imap_warn_after_minutes),
         )
         return mail_inbound(facts, self.now)
 

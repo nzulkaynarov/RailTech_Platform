@@ -81,6 +81,12 @@ class Settings(BaseSettings):
     # trouble); off only in tests that must not touch the network.
     mail_domain_check: bool = True
 
+    # Inbound mailbox polling: one retry after a short pause when the IMAP server is unreachable
+    # (`unavailable`), and how long the mailbox may go without a successful poll before the
+    # services page raises attention.
+    imap_retry_pause_s: float = Field(default=1.5, ge=0, le=10)
+    imap_warn_after_minutes: int = Field(default=15, ge=1, le=1440)
+
     telegram_bot_token: SecretStr = SecretStr("")
     telegram_mode: Literal["polling", "webhook", "disabled"] = "polling"
     telegram_webhook_url: str = ""

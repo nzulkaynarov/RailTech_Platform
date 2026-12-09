@@ -43,6 +43,7 @@ from app.domain.inbound_mail_flow import (
 from app.domain.sender_auth import effective_trusted
 from app.domain.sender_auth import verdict as sender_verdict
 from app.integrations.imap import (
+    FetchBatch,
     FetchedMessage,
     ImapClient,
     ImapConnection,
@@ -65,6 +66,9 @@ logger = structlog.get_logger(__name__)
 STORAGE_PREFIX = "mail/"
 #: Общая блокировка опроса: плановая задача и «Проверить почту» не читают ящик одновременно.
 POLL_LOCK = "inbound_mail_poll"
+#: Чтений папки за один опрос: сбой `unavailable` повторяем один раз, остальные виды — нет.
+ATTEMPTS = 2
+RETRY_PAUSE_S = 1.5
 
 
 class Storage(Protocol):
@@ -104,6 +108,7 @@ class InboundMailIngest:
         storage: Storage,
         bucket: str,
         on_new: NewMailHook | None = None,
+        retry_pause_s: float = RETRY_PAUSE_S,
     ) -> None:
         self._sessions = sessions
         self._store = store
@@ -112,6 +117,7 @@ class InboundMailIngest:
         self._storage = storage
         self._bucket = bucket
         self._on_new = on_new
+        self._retry_pause_s = retry_pause_s
 
     async def poll_exclusive(
         self, min_interval: timedelta | None = None
@@ -175,9 +181,8 @@ class InboundMailIngest:
         last_uid = state.last_uid if state is not None and same_host else None
         now = datetime.now(UTC)
         try:
-            batch = await self._client.fetch(in_folder(connection, name), uidvalidity, last_uid)
+            batch = await self._fetch(connection, name, uidvalidity, last_uid)
         except ImapProbeError as exc:
-            logger.warning("inbound_mail_poll_failed", kind=exc.kind, detail=exc.detail)
             await self._save_state(name, connection.host, now, error=exc)
             raise
         created: list[int] = []
@@ -209,6 +214,31 @@ class InboundMailIngest:
             fetched=len(batch.messages),
         )
         return len(batch.messages), created
+
+    async def _fetch(
+        self,
+        connection: ImapConnection,
+        name: str,
+        uidvalidity: int | None,
+        last_uid: int | None,
+    ) -> FetchBatch:
+        """Чтение папки; обрыв при соединении (`unavailable`) повторяем после короткой паузы."""
+        for attempt in range(1, ATTEMPTS + 1):
+            try:
+                return await self._client.fetch(in_folder(connection, name), uidvalidity, last_uid)
+            except ImapProbeError as exc:
+                retry = exc.kind == "unavailable" and attempt < ATTEMPTS
+                logger.warning(
+                    "inbound_mail_poll_failed",
+                    kind=exc.kind,
+                    detail=exc.detail,
+                    attempt=attempt,
+                    will_retry=retry,
+                )
+                if not retry:
+                    raise
+                await asyncio.sleep(self._retry_pause_s)
+        raise AssertionError("unreachable")  # pragma: no cover
 
     async def store(
         self,
