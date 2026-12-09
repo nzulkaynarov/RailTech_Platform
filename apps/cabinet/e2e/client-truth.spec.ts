@@ -21,8 +21,8 @@ async function prepare(page: Page, signedIn: boolean) {
 
 test('F4: принятое КП — гость, кабинета не обещаем', async ({ page }) => {
   await prepare(page, false);
-  await page.goto('/d/done-token-0123456789');
-  await expect(page.getByText('Предложение принято. Менеджер пришлёт вам договор.')).toBeVisible();
+  await page.goto('/d/guestonly-done-token-0123456789');
+  await expect(page.getByText('Предложение принято. Договор придёт ссылкой на вашу почту.')).toBeVisible();
   await expect(page.getByText(/появится в вашем кабинете/)).toHaveCount(0);
   await snap(page, 'doc-accepted-guest');
 });

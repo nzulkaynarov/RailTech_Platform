@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 174, "views": 1, "columns": 2294, "foreign_keys": 428, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 42}
+counts: {"tables": 174, "views": 1, "columns": 2295, "foreign_keys": 428, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -2636,6 +2636,7 @@ tables:
       - {"name": "auth_method", "type": "enum", "native": "varchar(20)", "null": false, "choices": ["telegram", "magic_link"]}
       - {"name": "ip_address", "type": "ip", "native": "inet", "null": true}
       - {"name": "user_agent", "type": "text", "native": "text", "null": false}
+      - {"name": "guest", "type": "bool", "native": "boolean", "null": false, "default": false}
       - {"name": "created_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
       - {"name": "expires_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
       - {"name": "last_used_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}

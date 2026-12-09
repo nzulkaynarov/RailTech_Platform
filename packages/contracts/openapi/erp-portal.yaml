@@ -6449,7 +6449,7 @@ components:
       description: |
         Документ по ссылке — клиентская проекция без себестоимости, наценки и внутренних полей. Вид — `kind` (КП, договор,
         счёт, акт); у договора, счёта и акта `version` равен 1, `lines` пуст, а факты вида — в необязательных полях ниже.
-      required: [kind, number, version, from_name, to_name, total, valid_until, state, link_expires_at, recipient_hint, session, decide, ask, can_open_cabinet, lines]
+      required: [kind, number, version, from_name, to_name, total, valid_until, state, link_expires_at, recipient_hint, session, decide, ask, can_open_cabinet, has_cabinet, lines]
       properties:
         kind:
           type: string
@@ -6500,6 +6500,13 @@ components:
           description: |
             Получатель может войти в кабинет: вошёл контакт той же компании, либо у контакта ссылки есть почта и его
             компании открыт кабинет. `false` — страница не показывает «Открыть кабинет» (гость, контакт без доступа).
+        has_cabinet:
+          type: boolean
+          description: |
+            Получатель в кабинете по-настоящему: приглашён сотрудником или входил сам, и войти ему можно
+            (`can_open_cabinet`). Код на странице документа клиента, которого в кабинет не звали, даёт ему сессию гостя, но
+            этого признака не меняет. `false` — страница не обещает «Открыть кабинет» и «договор появится в вашем кабинете»
+            (договор придёт ссылкой на почту); действия по документу при `can_open_cabinet` остаются. У партнёра равен `can_open_cabinet`.
         payment_terms:
           type: [string, 'null']
         delivery_days:

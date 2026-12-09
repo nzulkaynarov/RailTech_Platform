@@ -57,6 +57,8 @@ interface MockSession {
   dataset?: Dataset;
   /** Роли и модули сессии (`/me`); нет — клиент со всеми разделами. Партнёр — `{roles: ['partner'], modules: [...]}`. */
   access?: MockAccess;
+  /** Гость документа (GUEST-TRUTH): как в ERP, `/me` ему закрыт (401), документ и оферта — открыты. */
+  guest?: boolean;
 }
 
 let memorySession: MockSession | null = null;
@@ -334,6 +336,7 @@ function sessionFromToken(token: string, authMethod: MockSession['auth_method'])
   return {
     role: token.includes('viewer') ? 'viewer' : 'actor',
     auth_method: authMethod,
+    guest: token.includes('guestonly') || undefined,
     dataset: token.includes('empty') ? 'empty' : 'demo',
     // Токен с `dual` — клиент и партнёр сразу (меню «Покупаю / Поставляю»), `partner` — партнёр (каталог и заявки +
     // «Мои товары»), `partner-min` — только «Мои товары» (ADR-0022)
@@ -522,6 +525,8 @@ function docLinkView(token: string): Schemas['DocLinkView'] {
     decide: availability,
     ask: availability,
     can_open_cabinet: !token.includes('nocontact') && !token.includes('nocabinet'),
+    // GUEST-TRUTH: клиент, которого в кабинет не звали (токен с `guestonly`), может ответить по коду, но кабинета у него нет
+    has_cabinet: !token.includes('nocontact') && !token.includes('nocabinet') && !token.includes('guestonly'),
     actions: DOC_ACTIONS[kind],
     lines: [],
   };
@@ -794,7 +799,10 @@ export const handlers = [
       return json({ revoked_count: revokedCount });
     }),
   ),
-  http.get(`${API}/me`, withSession(({ session }) => json(me(session)), { legalExempt: true })),
+  http.get(
+    `${API}/me`,
+    withSession(({ session }) => (session.guest ? error(401, 'UNAUTHORIZED') : json(me(session))), { legalExempt: true }),
+  ),
   http.get(
     `${API}/me/telegram`,
     withSession(({ db }) => {

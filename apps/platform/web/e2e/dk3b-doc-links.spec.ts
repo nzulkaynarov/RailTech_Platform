@@ -8,7 +8,7 @@ import { confirmDialog, loginAndWait, spaGoto, waitForMotionEnd } from "./suppor
 // одного подтверждения, ссылки других документов остаются; менеджер блока не видит. Снимки — в E2E_SCREENSHOT_DIR
 // (docs/screens/dk3b-revoke), если он задан.
 const WIDTHS = [1440, 390] as const;
-const TITLE = "Ссылка клиента в Кабинете";
+const TITLE = "Ссылка клиента на документ";
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
   await waitForMotionEnd(page);

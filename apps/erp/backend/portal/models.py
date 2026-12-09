@@ -59,6 +59,13 @@ class PortalSession(models.Model):
         blank=True,
         verbose_name=_("User Agent"),
     )
+    guest = models.BooleanField(
+        default=False,
+        verbose_name=_("Гость документа"),
+        help_text=_(
+            "Сессия открыта кодом на странице документа у контакта, которого в кабинет не звали: действует только на ссылках документов"
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(db_index=True)
     last_used_at = models.DateTimeField(auto_now=True)

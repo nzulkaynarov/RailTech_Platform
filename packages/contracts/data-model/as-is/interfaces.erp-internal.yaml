@@ -1983,6 +1983,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "results": {"additionalProperties": {"items": {"ref": "DeskRoleState"}, "type": "array"}, "description": "id компании → её роли с состояниями", "required": true, "type": "object"}
+      "in_cabinet": {"additionalProperties": {"type": "boolean"}, "description": "id компании → в кабинете ли хоть один её контакт: приглашён или входил (гость документа не в счёт). Единственное правило «в кабинете»; Платформа по нему выбирает «В кабинете клиента» или «По ссылке клиент видит»", "required": false, "type": "object"}
   "DeskCounterpartyRoles":
     used_by: {"request": [], "response": ["parties_organizations_by_crm_client", "parties_organizations_create", "parties_organizations_do_not_work_clear", "parties_organizations_do_not_work_set", "parties_organizations_list", "parties_organizations_logo_delete", "parties_organizations_logo_put", "parties_organizations_not_client", "parties_organizations_partial_update", "parties_organizations_retrieve", "parties_organizations_roles", "parties_organizations_test_clear", "parties_organizations_test_set"]}
     meta: {"type": "object"}

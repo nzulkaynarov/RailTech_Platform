@@ -83,6 +83,7 @@
     "noNumber": "raqam hali berilmagan",
     "urgent": "Şoşilinç",
     "clientSees": "Mijoz kabinetida: «{{text}}»",
+    "clientSeesLink": "Havola orqali mijoz köradi: «{{text}}»",
     "transfer": {
       "pending": "Hisobga olinmoqda",
       "failed": "Hisobga olinmadi: {{reason}}"

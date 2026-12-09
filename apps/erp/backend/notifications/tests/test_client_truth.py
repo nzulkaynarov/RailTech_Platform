@@ -12,7 +12,7 @@ from notifications.emails import send_templated_email
 pytestmark = pytest.mark.django_db
 
 PROMISE = "появится в кабинете"
-NEUTRAL = "менеджер пришлёт его вам"
+NEUTRAL = "пришлём договор ссылкой на вашу почту"
 CONTEXT = {"quote_number": "Q-1", "contract_number": "ДГ-1", "seller_name": "ООО «Продавец»"}
 
 
@@ -30,6 +30,7 @@ def _letter(**extra):
 def test_letter_without_a_cabinet_says_the_manager_will_send_the_contract():
     for text in _letter(in_cabinet=False):
         assert NEUTRAL in text and PROMISE not in text
+        assert "подключите бот" not in text and "Уведомления в Telegram" not in text
 
 
 def test_letter_with_a_cabinet_keeps_the_promise():

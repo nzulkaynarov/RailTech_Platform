@@ -2048,7 +2048,7 @@
     "linkUntil": "The link works until {{date}} — the sender can revoke it.",
     "state": {
       "accepted": "The quote is accepted. The contract will appear in your account.",
-      "accepted_guest": "The quote is accepted. Your manager will send you the contract.",
+      "accepted_guest": "The quote is accepted. We will send you the contract by a link to your e-mail.",
       "rejected": "The quote was declined with remarks.",
       "expired": "The quote has expired. Ask your manager to update it.",
       "accepted_contract": "The contract is agreed. It will be sent for signing.",
@@ -2089,6 +2089,7 @@
       "legal": "On your first sign-in you accept the terms of use and the personal data policy — without consent the action is not performed.",
       "memberTitle": "Accept the quote?",
       "memberText": "Total {{total}}. The contract will appear in your account.",
+      "memberTextGuest": "Total {{total}}. We will send you the contract by a link to your e-mail.",
       "working": "Working…",
       "openTitle": "Open your account",
       "memberTitle_contract": "Accept the edition of the contract?",

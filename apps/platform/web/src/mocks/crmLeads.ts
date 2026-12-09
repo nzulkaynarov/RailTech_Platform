@@ -485,6 +485,7 @@ export const crmLeadsHandlers = [
       inn: null,
       segment: null,
       in_erp: true,
+      in_cabinet: false,
       handoff: { status: "done", error: null },
       contacts: [],
       leads: [],
@@ -548,6 +549,7 @@ export const crmLeadsHandlers = [
         inn: body.company?.inn ?? null,
         segment: null,
         in_erp: false,
+        in_cabinet: false,
         handoff: { status: "pending", error: null },
         contacts: [],
         leads: [],
@@ -629,6 +631,8 @@ export const crmLeadsHandlers = [
     client.requests.unshift(row);
     if (!erpDown) {
       client.in_erp = true;
+      // как и передача в ERP — упрощение: партнёр ERP заведён, а клиент в кабинете (факт ERP, GUEST-TRUTH)
+      client.in_cabinet = true;
       client.handoff = { status: "done", error: null };
     }
     if (lead) {

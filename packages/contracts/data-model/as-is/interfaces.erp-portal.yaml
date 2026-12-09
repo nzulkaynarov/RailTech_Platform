@@ -911,6 +911,7 @@ schemas:
       "decide": {"ref": "DocLinkAvailability", "required": true}
       "ask": {"ref": "DocLinkAvailability", "required": true}
       "can_open_cabinet": {"description": "Получатель может войти в кабинет: вошёл контакт той же компании, либо у контакта ссылки есть почта и его", "required": true, "type": "boolean"}
+      "has_cabinet": {"description": "Получатель в кабинете по-настоящему: приглашён сотрудником или входил сам, и войти ему можно", "required": true, "type": "boolean"}
       "payment_terms": {"nullable": true, "required": false, "type": "string"}
       "delivery_days": {"nullable": true, "required": false, "type": "integer"}
       "delivery_note": {"nullable": true, "required": false, "type": "string"}

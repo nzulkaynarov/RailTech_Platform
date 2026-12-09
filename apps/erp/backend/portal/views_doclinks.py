@@ -114,6 +114,7 @@ def _document(link, ctx: doc_links.ClientContext, modules=()) -> dict:
         "decide": decide,
         "ask": decide,
         "can_open_cabinet": doc_links.can_open_cabinet(link, ctx),
+        "has_cabinet": doc_links.has_cabinet(link, ctx),
         "actions": list(spec.actions),
         "lines": [],
         **spec.extra(doc),
@@ -173,6 +174,7 @@ class _PublicDocLinkView(APIView):
     authentication_classes = []
     permission_classes = []
     throttle_classes = [PortalDocLinkRateThrottle]
+    guest_session_allowed = True  # страница документа узнаёт и гостя документа: `_optional_session`
 
     def get_exception_handler(self):
         return portal_exception_handler
@@ -243,10 +245,12 @@ class DocLinkVerifyView(_PublicDocLinkView):
         if not serializer.is_valid():
             raise PortalValidationError("VALIDATION_ERROR")
         link = _live_link(serializer.validated_data["token"])
+        guest = doc_links.is_guest_login(link)
         session, session_token = doc_links.verify_code(
             link, serializer.validated_data["code"], ip=client_ip(request), user_agent=_ua(request)
         )
-        return _session_response(request, session, session_token)
+        # Гость документа не в кабинете: «вход с нового устройства» администраторам компании о нём не пишем
+        return _session_response(request, session, session_token, track_device=not guest)
 
 
 class DocLinkActView(BasePortalView):
@@ -259,6 +263,7 @@ class DocLinkActView(BasePortalView):
     """
 
     required_module = ANY_MODULE
+    guest_session_allowed = True  # решение по документу — единственное, что доступно гостю документа
 
     def post(self, request):
         serializer = ActSerializer(data=request.data)

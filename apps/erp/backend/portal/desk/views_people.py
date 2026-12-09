@@ -45,6 +45,7 @@ from portal.desk.serializers import (
     DeskPersonRightIn,
     DeskPictureIn,
 )
+from portal.services.access import companies_in_cabinet
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
@@ -713,12 +714,14 @@ class OrganizationsDeskViewSet(DeskViewSet):
         )
         allowed = sorted(set(wanted) & (client_ids | partner_ids | linked))
         states = company_roles.role_states_for(allowed)
+        in_cabinet = companies_in_cabinet(allowed)
         return Response(
             {
                 "results": {
                     str(pk): [s for s in rows if not (s["role"] == "client" and pk not in client_ids)]
                     for pk, rows in states.items()
-                }
+                },
+                "in_cabinet": {str(pk): pk in in_cabinet for pk in allowed},
             }
         )
 

@@ -180,7 +180,10 @@ export function DocLinkDialog({
       ? t('docLink.dialog.sending')
       : t(viaTelegram ? 'docLink.dialog.sentTelegram' : 'docLink.dialog.sent', { email: request.data?.sent_to ?? email, minutes: 10 })
     : intent.action === 'accept' || intent.action === 'confirm'
-      ? t('docLink.dialog.memberText', { total: formatMoney(doc.total), context: doc.kind })
+      ? t(doc.kind === 'quote' && !doc.has_cabinet ? 'docLink.dialog.memberTextGuest' : 'docLink.dialog.memberText', {
+          total: formatMoney(doc.total),
+          context: doc.kind,
+        })
       : t('docLink.docTitle', { number: doc.number, context: doc.kind });
 
   return (
