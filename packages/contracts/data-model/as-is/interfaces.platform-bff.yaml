@@ -7802,6 +7802,7 @@ schemas:
       "inn": {"nullable": true, "required": true, "type": "string"}
       "segment": {"nullable": true, "required": true, "type": "string"}
       "in_erp": {"required": true, "type": "boolean"}
+      "in_cabinet": {"description": "Контакт клиента в кабинете по правилу ERP — приглашён сотрудником или входил сам (код на странице документа гостя в кабинет не вводит). Экран по нему пишет «В кабинете клиента» или «По ссылке клиент видит»; признак не выводится из записи приглашения CRM. `false` — компании нет в ERP или ERP не ответила.", "required": true, "type": "boolean"}
       "handoff": {"additionalProperties": false, "properties": {"error": {"nullable": true, "required": true, "type": "string"}, "status": {"enum": ["pending", "done", "failed", null], "nullable": true, "required": true, "type": "string"}}, "required": true, "type": "object"}
       "contacts": {"items": {"ref": "ClientContactView"}, "required": true, "type": "array"}
       "leads": {"description": "Переписка — лиды клиента (ссылка в «Ждут ответа»)", "items": {"ref": "ClientLeadLink"}, "required": true, "type": "array"}

@@ -21037,6 +21037,8 @@ export interface components {
       inn: string | null;
       segment: string | null;
       in_erp: boolean;
+      /** @description Контакт клиента в кабинете по правилу ERP — приглашён сотрудником или входил сам (код на странице документа гостя в кабинет не вводит). Экран по нему пишет «В кабинете клиента» или «По ссылке клиент видит»; признак не выводится из записи приглашения CRM. `false` — компании нет в ERP или ERP не ответила. */
+      in_cabinet: boolean;
       handoff: {
         /** @enum {string|null} */
         status: "pending" | "done" | "failed" | null;
