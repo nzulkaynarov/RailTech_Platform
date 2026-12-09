@@ -36,7 +36,7 @@ function ThemedApp({ children }: { children: ReactNode }) {
   const locale = ANTD_LOCALES[instance.language] ?? ruRU;
   return (
     <ConfigProvider theme={appTheme} locale={locale}>
-      <AntApp notification={{ maxCount: 3, placement: "topRight", top: 64 }}>
+      <AntApp notification={{ maxCount: 3, placement: "bottomRight", bottom: 24 }}>
         <NotifyProvider>{children}</NotifyProvider>
       </AntApp>
     </ConfigProvider>

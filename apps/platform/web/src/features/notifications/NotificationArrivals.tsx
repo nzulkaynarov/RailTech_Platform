@@ -11,11 +11,11 @@ import { objectKey } from "./groupNotifications";
 import { useNotifications, useReadNotifications } from "./useNotifications";
 
 /** Сколько всплывающих окон сразу; остальные сворачиваются в «Ещё N новых». */
-export const MAX_TOASTS = 3;
+export const MAX_TOASTS = 2;
 /** Информационное закрывается само через столько секунд; «требует действия» — только по закрытию. */
-export const INFO_SECONDS = 8;
-/** «Требует действия» держится долго, но не вечно: окно в углу закрывает кнопки бокового окна (e2e CI), и забытое не копится. */
-export const ACTION_SECONDS = 45;
+export const INFO_SECONDS = 6;
+/** «Требует действия» остаётся, пока его не закроют: окно встаёт левее правой панели и кнопок не закрывает, всё лишнее свёрнуто в «Ещё N». */
+export const ACTION_SECONDS = 0;
 const MORE_KEY = "notify-more";
 
 const at = (item: Notification) => Date.parse(item.created_at);

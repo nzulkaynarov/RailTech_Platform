@@ -71,6 +71,17 @@ import { useDockFits, useViewport } from "./useViewport";
 import { useOperatorLogo, useProductName } from "../../shared/lib/useProductName";
 
 const PANEL_ID = "pf-context-panel";
+
+/** Отступ справа для всплывающих уведомлений (`styles/toast.css`): ширина открытой правой панели. */
+function ToastInset({ px }: { px: number }) {
+  useEffect(() => {
+    document.documentElement.style.setProperty("--pf-toast-inset", `${String(px)}px`);
+    return () => {
+      document.documentElement.style.removeProperty("--pf-toast-inset");
+    };
+  }, [px]);
+  return null;
+}
 /** Module code of Настройки: not in the phone bottom bar */
 const SETTINGS_MODULE = "admin";
 const MOBILE_BAR_HEIGHT = 60;
@@ -518,6 +529,8 @@ export function AppShell() {
   const overlayInset =
     !viewport.mobile && hasPanel && panels.panelOpen && !panelDocked ? panelWidthPx : 0;
 
+  // Всплывающие уведомления о событиях встают левее открытой правой панели (TOAST-CALM), а не поверх её кнопок.
+  const toastInset = !viewport.mobile && hasPanel && panels.panelOpen ? panelWidthPx : 0;
   return (
     <Layout style={{ height: "100dvh", overflow: "hidden" }} hasSider>
       {hasQueue ? (
@@ -719,6 +732,7 @@ export function AppShell() {
         {...(helpSection ? { sectionKey: helpSection } : {})}
       />
       <Onboarding />
+      <ToastInset px={toastInset} />
       <WhatsNewNotice
         panelInset={!viewport.mobile && hasPanel && panels.panelOpen ? panelWidthPx : 0}
       />

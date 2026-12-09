@@ -27,7 +27,7 @@ const NotifyContext = createContext<Notify | null>(null);
 /**
  * Единый слой уведомлений Платформы (УВЕД-1): короткие подтверждения («Сохранено») и всплывающие уведомления о событиях идут
  * только отсюда. `antd` `message` и `notification` вне `src/shared/notify` не используются (ui-guards/notify-layer.test.ts).
- * Стек — не больше трёх, сверху справа (настройка `App` в providers.tsx).
+ * Внизу справа, левее открытой правой панели (`--pf-toast-inset`, стили — styles/toast.css); на телефоне — внизу над панелью модулей.
  */
 export function NotifyProvider({ children }: { children: ReactNode }) {
   const { message, notification } = App.useApp();
@@ -43,7 +43,7 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
           message: title,
           description: text,
           duration,
-          placement: "topRight",
+          placement: "bottomRight",
           showProgress: duration > 0,
           pauseOnHover: true,
           ...(action

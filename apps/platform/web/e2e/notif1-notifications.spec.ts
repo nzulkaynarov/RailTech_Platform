@@ -113,7 +113,7 @@ test.describe("Уведомления: одно решение", () => {
       await push(page, { tab: "decisions", needs_action: true, title, object: QUOTE });
     }
     await push(page, { tab: "system", needs_action: false, title: "Сводка недели готова" });
-    await expect(page.locator(".ant-notification-notice")).toHaveCount(3);
+    await expect(page.locator(".ant-notification-notice")).toHaveCount(2);
 
     await page.getByRole("button", { name: /^Центр уведомлений/ }).click();
     const center = page.getByRole("dialog", { name: "Центр уведомлений" });
