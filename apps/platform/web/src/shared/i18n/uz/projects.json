@@ -175,7 +175,19 @@
         "disputed": "Mijozning eʼtirozlari bor"
       },
       "proof": "Yetkazib beriş tasdiği",
-      "proofFile": "Fayl"
+      "proofFile": "Fayl",
+      "missing": {
+        "title": "Yetişmaydi",
+        "item": "{{title}} · {{qty}} {{unit}}",
+        "order": "Hamkordan buyurtma beriş",
+        "by": "buni bajaradi: {{names}}",
+        "byNobody": "{{right}} huquqi heç kimga berilmagan: uni xodim kartoçkasida («Xodimlar») bering.",
+        "byNobodyPlain": "Yetkazib beruvçilarga buyurtma yuritiş huquqi heç kimga berilmagan: uni xodim kartoçkasida («Xodimlar») bering.",
+        "byNobodyLink": "Xodimlar",
+        "hint": "Pozitsiyani omborda zaxiraga oling yoki hamkordan buyurtma bering, aks holda loyiha «Jönatildi» holatiga yetmaydi."
+      },
+      "marksBy": "Belgilarni qöyadi: {{names}}",
+      "marksByMore": "yana {{n}} nafar"
     },
     "journal": {
       "title": "Loyiha tarixi"

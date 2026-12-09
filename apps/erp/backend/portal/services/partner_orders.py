@@ -36,6 +36,7 @@ from supply.models import (
     SupplierOrderLog,
     SupplierOrderShipmentNotice,
 )
+from supply.services.shipment_state import shipped_awaiting_receipt
 
 from core import provenance
 
@@ -229,7 +230,11 @@ def list_partner_orders(
     qs = qs.order_by("-created_at", "-id")
     total = qs.count()
     start = (page - 1) * page_size
-    orders = list(qs.select_related("currency").prefetch_related("lines")[start : start + page_size])
+    orders = list(
+        qs.select_related("currency").prefetch_related("lines", "shipment_notices", "receipts")[
+            start : start + page_size
+        ]
+    )
 
     items = []
     for order in orders:
@@ -240,6 +245,7 @@ def list_partner_orders(
                 "id": order.id,
                 "number": order.number,
                 "status": order.status,
+                "shipped": shipped_awaiting_receipt(order),
                 "expected_date": order.expected_date,
                 "created_at": order.created_at,
                 "sent_at": order.sent_at,
@@ -357,6 +363,7 @@ def get_partner_order(company, order_id: int) -> Optional[dict]:
         "id": order.id,
         "number": order.number,
         "status": order.status,
+        "shipped": shipped_awaiting_receipt(order),
         "expected_date": order.expected_date,
         "created_at": order.created_at,
         "sent_at": order.sent_at,

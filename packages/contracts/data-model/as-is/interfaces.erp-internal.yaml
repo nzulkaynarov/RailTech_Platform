@@ -3941,6 +3941,18 @@ schemas:
     properties:
       "code": {"description": "Код структурного блока документа", "required": true, "type": "string"}
       "label": {"description": "Название блока для человека", "required": true, "type": "string"}
+  "MissingItem":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
+    meta: {"description": "SUPPLY-STUCK: позиция, которую не закрывают ни склад, ни резерв, ни заказ партнёру.", "type": "object"}
+    properties:
+      "item_id": {"description": "Строка КП", "required": true, "type": "integer"}
+      "title": {"required": true, "type": "string"}
+      "quantity": {"description": "Сколько не закрыто", "required": true, "type": "number"}
+      "unit": {"required": true, "type": "string"}
+      "actions": {"description": "Что может сделать этот сотрудник: `order` — заказать у партнёра (право `supply.manage`)", "items": {"ref": "MissingItemActionsEnum"}, "required": true, "type": "array"}
+  "MissingItemActionsEnum":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
+    meta: {"description": "* `order` - order", "enum": ["order"], "type": "string"}
   "Money":
     used_by: {"request": [], "response": ["catalog_field_proposals_accept", "catalog_field_proposals_reject", "catalog_items_create", "catalog_items_merge", "catalog_items_publish", "catalog_items_retrieve", "catalog_items_return", "catalog_items_unpublish", "catalog_items_update", "catalog_suppliers_create", "catalog_suppliers_offer_create", "catalog_suppliers_offer_history", "catalog_suppliers_offer_update", "catalog_suppliers_retrieve", "catalog_suppliers_update"]}
     meta: {"type": "object"}
@@ -5678,6 +5690,8 @@ schemas:
       "can_create_invoice": {"description": "DOC-CANCEL: у сотрудника есть право `finance.invoice` и проект не выполнен — можно выставить счёт вручную", "required": false, "type": "boolean"}
       "act": {"allOf": [{"ref": "ActCard"}], "nullable": true, "required": true}
       "fulfillment": {"allOf": [{"ref": "FulfillmentCard"}], "nullable": true, "required": true}
+      "can_mark_delivery": {"description": "SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage`: он ставит отметки доставки", "required": true, "type": "boolean"}
+      "missing_items": {"description": "SUPPLY-STUCK: позиции без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»", "items": {"ref": "MissingItem"}, "required": true, "type": "array"}
       "delivery_lines": {"items": {"ref": "DeliveryLineCard"}, "required": true, "type": "array"}
       "journal": {"items": {"ref": "ProjectJournalEntry"}, "required": true, "type": "array"}
       "do_not_work": {"allOf": [{"ref": "DoNotWorkFacts"}], "description": "Х-8: у компании проекта отметка «Не работать» — полоса в карточке; документы в работе не отменяются", "nullable": true, "required": true}
@@ -5748,6 +5762,8 @@ schemas:
       "request_signing": {"description": "Кто отправляет договор на визы (право `contract.manage`)", "items": {"ref": "Person"}, "required": true, "type": "array"}
       "mark_signed": {"description": "Кто отмечает договор подписанным (право `contract.sign`)", "items": {"ref": "Person"}, "required": true, "type": "array"}
       "issue_act": {"description": "Кто выпускает акт (право `fulfillment.act`)", "items": {"ref": "Person"}, "required": true, "type": "array"}
+      "mark_delivery": {"description": "SUPPLY-STUCK: кто ставит отметки «В пути» и «Доставлено» (право `fulfillment.manage`)", "items": {"ref": "Person"}, "required": true, "type": "array"}
+      "supply": {"description": "SUPPLY-STUCK: кто заказывает недостающее партнёру (право `supply.manage`)", "items": {"ref": "Person"}, "required": true, "type": "array"}
   "PublicCodeSent":
     used_by: {"request": [], "response": ["public_quotes_request_code_create"]}
     meta: {"type": "object"}

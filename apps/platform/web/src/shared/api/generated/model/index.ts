@@ -1177,6 +1177,8 @@ export * from "./projectInvoiceRefStatus";
 export * from "./projectInvoiceStatus";
 export * from "./projectJournalEntry";
 export * from "./projectJournalEntryDocument";
+export * from "./projectMissingItem";
+export * from "./projectMissingItemActionsItem";
 export * from "./projectMoney";
 export * from "./projectPage";
 export * from "./projectPayloadTooLargeResponse";

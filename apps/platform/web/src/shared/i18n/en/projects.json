@@ -175,7 +175,19 @@
         "disputed": "Client has remarks"
       },
       "proof": "Proof of delivery",
-      "proofFile": "File"
+      "proofFile": "File",
+      "missing": {
+        "title": "Missing",
+        "item": "{{title}} · {{qty}} {{unit}}",
+        "order": "Order from partner",
+        "by": "done by: {{names}}",
+        "byNobody": "Nobody holds the {{right}} right: grant it to an employee in the employee card (“Employees”).",
+        "byNobodyPlain": "Nobody holds the right to run supplier orders: grant it to an employee in the employee card (“Employees”).",
+        "byNobodyLink": "Employees",
+        "hint": "Reserve the item from stock or order it from the partner, otherwise the project cannot reach “Shipped”."
+      },
+      "marksBy": "Marks are set by: {{names}}",
+      "marksByMore": "and {{n}} more"
     },
     "journal": {
       "title": "Project history"

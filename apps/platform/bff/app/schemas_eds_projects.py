@@ -509,6 +509,19 @@ class ProjectWhoCan(BaseModel):
     request_signing: list[ProjectPerson] = Field(default_factory=list)
     mark_signed: list[ProjectPerson] = Field(default_factory=list)
     issue_act: list[ProjectPerson] = Field(default_factory=list)
+    # SUPPLY-STUCK: отметки доставки (`fulfillment.manage`), заказ недостающего (`supply.manage`)
+    mark_delivery: list[ProjectPerson] = Field(default_factory=list)
+    supply: list[ProjectPerson] = Field(default_factory=list)
+
+
+class ProjectMissingItem(BaseModel):
+    """SUPPLY-STUCK: позиция без склада, резерва и заказа; `actions` — что может этот сотрудник."""
+
+    item_id: int
+    title: str
+    quantity: float
+    unit: str = ""
+    actions: list[Literal["order"]] = Field(default_factory=list)
 
 
 class ProjectCard(ProjectRow):
@@ -525,6 +538,8 @@ class ProjectCard(ProjectRow):
     act: ProjectAct | None
     act_blocker: ActBlocker | None
     fulfillment: ProjectFulfillment | None
+    can_mark_delivery: bool = False
+    missing_items: list[ProjectMissingItem] = Field(default_factory=list)
     delivery_lines: list[ProjectDeliveryLine]
     journal: list[ProjectJournalEntry]
     do_not_work: DoNotWork | None = None  # Х-8: полоса «С компанией не работаем»
@@ -721,6 +736,8 @@ class RawCard(RawRow):
     can_create_invoice: bool = False
     act: ProjectAct | None = None
     fulfillment: RawFulfillment | None = None
+    can_mark_delivery: bool = False
+    missing_items: list[ProjectMissingItem] = Field(default_factory=list)
     delivery_lines: list[ProjectDeliveryLine] = Field(default_factory=list)
     journal: list[ProjectJournalEntry] = Field(default_factory=list)
     do_not_work: DoNotWork | None = None  # Х-8: отметка компании проекта

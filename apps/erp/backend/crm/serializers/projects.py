@@ -527,6 +527,12 @@ class ProjectWhoCanSerializer(serializers.Serializer):
     request_signing = PersonSerializer(many=True, help_text="Кто отправляет договор на визы (право `contract.manage`)")
     mark_signed = PersonSerializer(many=True, help_text="Кто отмечает договор подписанным (право `contract.sign`)")
     issue_act = PersonSerializer(many=True, help_text="Кто выпускает акт (право `fulfillment.act`)")
+    mark_delivery = PersonSerializer(
+        many=True, help_text="SUPPLY-STUCK: кто ставит отметки «В пути» и «Доставлено» (право `fulfillment.manage`)"
+    )
+    supply = PersonSerializer(
+        many=True, help_text="SUPPLY-STUCK: кто заказывает недостающее партнёру (право `supply.manage`)"
+    )
 
 
 class CancelledDocumentSerializer(serializers.Serializer):
@@ -539,6 +545,19 @@ class CancelledDocumentSerializer(serializers.Serializer):
     cancelled_at = serializers.DateTimeField(allow_null=True)
     reason = serializers.CharField(
         allow_blank=True, help_text="Причина отмены из журнала проекта; у старых записей пусто"
+    )
+
+
+class MissingItemSerializer(serializers.Serializer):
+    """SUPPLY-STUCK: позиция, которую не закрывают ни склад, ни резерв, ни заказ партнёру."""
+
+    item_id = serializers.IntegerField(help_text="Строка КП")
+    title = serializers.CharField()
+    quantity = QuantityField(help_text="Сколько не закрыто")
+    unit = serializers.CharField(allow_blank=True)
+    actions = serializers.ListField(
+        child=serializers.ChoiceField(choices=["order"]),
+        help_text="Что может сделать этот сотрудник: `order` — заказать у партнёра (право `supply.manage`)",
     )
 
 
@@ -566,6 +585,13 @@ class ProjectCardSerializer(ProjectRowSerializer):
     )
     act = ActCardSerializer(allow_null=True)
     fulfillment = FulfillmentCardSerializer(allow_null=True)
+    can_mark_delivery = serializers.BooleanField(
+        help_text="SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage`: он ставит отметки доставки"
+    )
+    missing_items = MissingItemSerializer(
+        many=True,
+        help_text="SUPPLY-STUCK: позиции без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»",
+    )
     delivery_lines = DeliveryLineCardSerializer(many=True)
     journal = ProjectJournalEntrySerializer(many=True)
     do_not_work = DoNotWorkFacts(

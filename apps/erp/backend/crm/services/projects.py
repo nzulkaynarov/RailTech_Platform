@@ -787,6 +787,25 @@ def _fulfillment_card(deal, user) -> Optional[dict]:
     }
 
 
+def _may_supply(user) -> bool:
+    from inventory.access import can_manage_supply
+
+    return bool(contract_flow.is_staff(user) and can_manage_supply(user))
+
+
+def _missing_items(deal, user) -> list:
+    """SUPPLY-STUCK: позиции, которые не закрыты ни складом, ни резервом, ни заказом партнёру: без них проект не дойдёт
+    до «Отгружено». `actions` — что может сделать этот сотрудник (`order` — право снабжения). Проект, закрытый для
+    склада (проигран или выполнен), позиций не показывает."""
+    from inventory.services.stock import deal_closed_for_stock
+    from supply.services import shortage
+
+    if deal_closed_for_stock(deal):
+        return []
+    actions = ["order"] if _may_supply(user) else []
+    return [{**item, "actions": actions} for item in shortage.project_shortage(deal)]
+
+
 def _delivery_lines(deal, user=None) -> list:
     from sales.services.client_record import line_actions, line_record
 
@@ -826,7 +845,14 @@ def _act_blocker(deal, user, acts: list) -> Optional[str]:
 
 
 #: Кто может действие: право ERP → ключ `who_can` (слова и имена — на карточке «Договор» и в строке «Акт»).
-_WHO_CAN = {"request_signing": "contract.manage", "mark_signed": "contract.sign", "issue_act": "fulfillment.act"}
+_WHO_CAN = {
+    "request_signing": "contract.manage",
+    "mark_signed": "contract.sign",
+    "issue_act": "fulfillment.act",
+    # SUPPLY-STUCK: отметки «Отправлено, в пути» / «Доставлено» и заказ недостающего партнёру.
+    "mark_delivery": "fulfillment.manage",
+    "supply": "supply.manage",
+}
 
 
 def _people(permission: str) -> list:
@@ -912,6 +938,8 @@ def _may_create_invoice(deal, user) -> bool:
 
 def project_card(deal, user) -> dict:
     """Карточка проекта: строка списка плюс документы с историей и действиями, исполнение с отметками доставки, журнал."""
+    from sales.services import delivery_progress
+
     row = project_row(deal)
     journal = _journal(deal, user)
     contract = _live_contract(deal)
@@ -939,6 +967,8 @@ def project_card(deal, user) -> dict:
         "can_create_invoice": _may_create_invoice(deal, user),
         "act_blocker": _act_blocker(deal, user, acts),
         "fulfillment": _fulfillment_card(deal, user),
+        "can_mark_delivery": delivery_progress.may_mark(user),
+        "missing_items": _missing_items(deal, user),
         "delivery_lines": _delivery_lines(deal, user),
         "journal": journal,
         # Х-8: с компанией не работаем — полоса в карточке; документы в работе не отменяются

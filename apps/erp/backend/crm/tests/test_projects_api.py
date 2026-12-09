@@ -314,7 +314,7 @@ def test_card_says_what_the_deal_waits_for_before_and_after_our_signature(pw):  
         "mark_signed"
     ]
     assert card["awaiting"]["waits_for"] == "mark_signed"
-    assert set(card["who_can"]) == {"request_signing", "mark_signed", "issue_act"}
+    assert set(card["who_can"]) == {"request_signing", "mark_signed", "issue_act", "mark_delivery", "supply"}
     assert all({"id", "name"} == set(p) for key in card["who_can"] for p in card["who_can"][key])
 
 
