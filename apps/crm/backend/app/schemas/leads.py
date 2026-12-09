@@ -179,6 +179,10 @@ class LeadDetail(LeadOut):
     email: str | None = None
     # Телефон основного контакта клиента, если лид привязан к клиенту (Q-011).
     client_phone_e164: str | None = None
+    # Что клиент выбрал в форме для ответа: `email` | `telegram` (КАН-1); null — не выбирал.
+    reply_to: Literal["email", "telegram"] | None = None
+    # Когда клиента в последний раз просили о номере (КАН-4); null — не просили.
+    phone_requested_at: datetime | None = None
     # Контакт клиента лида, в котором сервер узнал самого лида (телефон, почта или Telegram); null —
     # лид для компании новый человек. Основной контакт компании не подставляется.
     client_contact_id: int | None = None
@@ -358,6 +362,21 @@ class AssistOut(BaseModel):
 class ActionResult(BaseModel):
     ok: Literal[True] = True
     id: int | None = None
+
+
+class PhoneRequestOut(BaseModel):
+    """«Запросить номер» (КАН-4): `sent` — просьба ушла каналом `channel`; иначе `reason` — номер
+    уже есть (`phone_known`) или клиента просили недавно (`recent`)."""
+
+    sent: bool
+    channel: Literal["telegram", "email"] | None = None
+    reason: Literal["phone_known", "recent"] | None = None
+
+
+class BotLinkOut(BaseModel):
+    """Подписанная ссылка на бота для этого лида (КАН-5, 14 дней)."""
+
+    url: str
 
 
 class HandToPartner(BaseModel):

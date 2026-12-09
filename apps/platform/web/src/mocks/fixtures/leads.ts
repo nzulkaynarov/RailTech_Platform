@@ -120,6 +120,8 @@ export interface Spec {
   partnerHint?: LeadCard["partner_hint"];
   /** Лид из письма: тема и номер письма вместо копии текста (`need` — только тема) */
   letter?: { id: number; subject: string };
+  /** КАН-1: что клиент выбрал в форме для ответа */
+  replyTo?: "email" | "telegram";
 }
 
 export function lead(base: number, spec: Spec): LeadMockRow {
@@ -174,6 +176,8 @@ export function lead(base: number, spec: Spec): LeadMockRow {
     },
     reply_via: via,
     reply_blocked: blocked,
+    reply_to: spec.replyTo ?? null,
+    phone_requested_at: null,
     consent: {
       given_at: spec.consent ? ago(base, 60 * 24) : null,
       method:
@@ -520,6 +524,7 @@ function initial(): LeadsMock {
       minutes: 40,
       consent: true,
       email: "shakhnoza@demo.example",
+      replyTo: "email",
       emailProblem: { reason: "domain_not_found", at: "2026-10-27T10:15:00Z" },
       company: "ООО Демо-Строй",
       assigned: MANAGER,
@@ -543,6 +548,7 @@ function initial(): LeadsMock {
       minutes: 3,
       consent: true,
       telegram: "visitor_demo",
+      replyTo: "telegram",
     }),
     lead(base, {
       id: 2050,

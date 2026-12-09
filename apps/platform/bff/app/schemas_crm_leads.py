@@ -148,6 +148,20 @@ class ClientShort(BaseModel):
     do_not_work: DoNotWork | None = None
 
 
+class PhoneRequestResult(BaseModel):
+    """«Запросить номер» (КАН-4): ушла ли просьба и каким каналом; иначе причина."""
+
+    sent: bool
+    channel: Literal["telegram", "email"] | None
+    reason: Literal["phone_known", "recent"] | None
+
+
+class LeadBotLink(BaseModel):
+    """Подписанная ссылка на бота для лида (КАН-5)."""
+
+    url: str
+
+
 class LeadConsent(BaseModel):
     given_at: datetime | None
     method: ConsentMethod | None
@@ -195,6 +209,10 @@ class LeadCard(TestTagged):
     # CH-1: канал ответа решает CRM; `None` — отвечать некуда, причина в `reply_blocked`
     reply_via: str | None = None
     reply_blocked: ReplyBlocked | None = None
+    # КАН-1: что клиент выбрал в форме для ответа; `None` — не выбирал
+    reply_to: Literal["email", "telegram"] | None = None
+    # КАН-4: когда клиента в последний раз просили о номере; `None` — не просили
+    phone_requested_at: datetime | None = None
     consent: LeadConsent
     facts: HandoffFacts
     need: str | None

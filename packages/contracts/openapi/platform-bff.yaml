@@ -13304,6 +13304,66 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /crm/messages/{lead}/request-phone:
+    post:
+      tags: [messages]
+      operationId: requestCrmLeadPhone
+      summary: 'Попросить у клиента номер телефона тем каналом, который он выбрал (КАН-4)'
+      description: >-
+        CRM `POST /leads/{id}/actions/request_phone`. Раздел `crm.leads` полный. Просьба уходит в бота с кнопкой «Поделиться
+        номером» или письмом; никого не блокирует и не меняет состояние лида. Номер уже есть или клиента просили в последний
+        час — 200 с `sent = false` и причиной; просить некуда — 409 `CONFLICT` (`no_reply_channel`).
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/LeadNumber'
+      responses:
+        '200':
+          description: Итог просьбы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhoneRequestResult'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/MessagesConflict'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /crm/messages/{lead}/bot-link:
+    post:
+      tags: [messages]
+      operationId: issueCrmLeadBotLink
+      summary: 'Выдать подписанную ссылку на бота для этого лида (КАН-5)'
+      description: >-
+        CRM `POST /leads/{id}/bot_link`. Раздел `crm.leads` полный. Ссылка `lead_…` действует 14 дней и привязывает Telegram
+        клиента к этой карточке; выдача пишется в журнал CRM без самой ссылки. Бот не настроен — 409 `CONFLICT`
+        (`no_bot_channel`).
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/LeadNumber'
+      responses:
+        '200':
+          description: Ссылка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadBotLink'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/MessagesConflict'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /crm/messages/{lead}/reply:
     post:
       tags: [messages]
@@ -20300,7 +20360,7 @@ components:
     MessagesConflict:
       description: >-
         409 `CONFLICT` — состояние лида не позволяет действие; код CRM — в `details.reason` (`lead_taken` с
-        `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_in_progress` — ответ с этим
+        `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно; КАН-5: бот не настроен, ссылки нет), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_in_progress` — ответ с этим
         `client_message_id` ещё отправляется, повтор безопасен, `assist_disabled`, `assist_budget`,
         `assist_empty`, `assist_no_history`)
       content:
@@ -21904,6 +21964,28 @@ components:
       required: [at, changed, error, ok, retry_after]
       type: object
       additionalProperties: false
+    PhoneRequestResult:
+      description: >-
+        Итог «Запросить номер» (КАН-4): `sent` — просьба ушла каналом `channel`; иначе `reason` — номер уже есть
+        (`phone_known`) или клиента просили недавно (`recent`).
+      type: object
+      additionalProperties: false
+      required: [sent, channel, reason]
+      properties:
+        sent: {type: boolean}
+        channel:
+          type: [string, 'null']
+          enum: [telegram, email, null]
+        reason:
+          type: [string, 'null']
+          enum: [phone_known, recent, null]
+    LeadBotLink:
+      description: 'Подписанная ссылка на бота для лида (КАН-5), действует 14 дней.'
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url: {type: string}
     ActionOk:
       description: 'Действие выполнено.'
       properties: {id: {type: [integer, 'null']}, ok: {const: true, type: boolean}}
@@ -34508,6 +34590,15 @@ components:
           oneOf:
             - $ref: '#/components/schemas/MessageChannel'
             - type: 'null'
+        reply_to:
+          type: [string, 'null']
+          enum: [email, telegram, null]
+          description: >-
+            КАН-1: что клиент выбрал в форме для ответа («Куда ответить»); `null` — не выбирал (бот, звонок, письмо, ручной лид)
+        phone_requested_at:
+          type: [string, 'null']
+          format: date-time
+          description: 'КАН-4: когда клиента в последний раз просили о номере; `null` — не просили'
         reply_blocked:
           type: [string, 'null']
           enum: [no_consent, no_email_consent, email_undeliverable, phone_only, no_contact, null]

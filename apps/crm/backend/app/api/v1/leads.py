@@ -5,15 +5,18 @@
 с объектной проверкой диалога (B-D18-1, `app/api/dialog_access.py`).
 """
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Annotated
 
+import structlog
 from fastapi import APIRouter, Depends, Path, Query
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import ContainerDep, require
 from app.api.dialog_access import dialog
+from app.container import Container
 from app.domain.backoffice import may_close_locally
 from app.domain.client_requests import platform_status
 from app.domain.company_conversation import is_company_conversation
@@ -39,6 +42,7 @@ from app.schemas.leads import (
     Assign,
     AssistOut,
     AssistRequest,
+    BotLinkOut,
     Close,
     CloseOptions,
     ContactDuplicate,
@@ -62,6 +66,7 @@ from app.schemas.leads import (
     MessageOut,
     NoteCreate,
     NoteOut,
+    PhoneRequestOut,
     Reply,
     ReturnToBot,
     Snooze,
@@ -73,6 +78,7 @@ from app.services import (
     bounces,
     handoff_notes,
     lead_close_access,
+    phone_request,
     request_contacts,
     web_lead_sla,
 )
@@ -80,6 +86,7 @@ from app.services import deals as deals_service
 from app.services import team as team_service
 from app.services.bounces import undeliverable_out
 
+logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["leads"])
 
 Reader = Annotated[Principal, Depends(require("leads", "read"))]
@@ -492,6 +499,7 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         access = await lead_close_access.my_access(session, lead, who)
         lost_reason = (await deals_service.lead_lost_reasons(session, [lead])).get(lead_id)
         letter = await inbound_mail_repo.letter_of_lead(session, lead_id)
+        phone_asked_at = await phone_request.requested_at(session, lead_id)
     base = lead_out(
         lead,
         escalation,
@@ -515,6 +523,8 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         phone_e164=lead.phone_e164 or phone,
         email=lead.email,
         client_phone_e164=client_phone,
+        reply_to="telegram" if lead.reply_to == "telegram" else "email" if lead.reply_to else None,
+        phone_requested_at=phone_asked_at,
         client_contact_id=person.id if person is not None else None,
         notes_count=lead.notes_count,
         snoozed_until=lead.snoozed_until,
@@ -604,10 +614,43 @@ async def lead_notes(lead_id: int, _: DialogReader, container: ContainerDep) -> 
     ]
 
 
+_BACKGROUND: set[asyncio.Task[None]] = set()
+
+
+async def _ask_phone(container: Container, who: Principal, lead_id: int) -> None:
+    try:
+        await container.phone_request_service.request_phone(who, lead_id)
+    except Exception as exc:  # noqa: BLE001 - просьба о номере никого не блокирует: нет канала — молча дальше
+        logger.info("take_phone_request_skipped", lead_id=lead_id, error=type(exc).__name__)
+
+
+def _ask_phone_in_background(container: Container, who: Principal, lead_id: int) -> None:
+    """«Взять» без номера просит его само (КАН-4), но ответ «Взять» не ждёт ни бота, ни почты."""
+    task = asyncio.create_task(_ask_phone(container, who, lead_id))
+    _BACKGROUND.add(task)
+    task.add_done_callback(_BACKGROUND.discard)
+
+
 @router.post("/leads/{lead_id}/actions/take", response_model=ActionResult)
 async def take(lead_id: int, who: Taker, container: ContainerDep) -> ActionResult:
     await container.lead_service.take(who, lead_id)
+    _ask_phone_in_background(container, who, lead_id)
     return ActionResult()
+
+
+@router.post("/leads/{lead_id}/actions/request_phone", response_model=PhoneRequestOut)
+async def request_phone(lead_id: int, who: Worker, container: ContainerDep) -> PhoneRequestOut:
+    """«Запросить номер» (КАН-4): просьба тем каналом, что выбрал клиент (бот или письмо). Номер уже
+    есть или просили недавно — `sent=false` с причиной; просить некуда — 409 `no_reply_channel`."""
+    result = await container.phone_request_service.request_phone(who, lead_id)
+    return PhoneRequestOut(sent=result.sent, channel=result.channel, reason=result.reason)
+
+
+@router.post("/leads/{lead_id}/bot_link", response_model=BotLinkOut)
+async def bot_link(lead_id: int, who: Worker, container: ContainerDep) -> BotLinkOut:
+    """«Скопировать ссылку на бота» (КАН-5): подписанная ссылка `lead_…` на 14 дней для лида без
+    Telegram; 409 `no_bot_channel` — бот не настроен. Выдача пишется в журнал без самой ссылки."""
+    return BotLinkOut(url=await container.phone_request_service.bot_link(who, lead_id))
 
 
 @router.post("/leads/{lead_id}/actions/hand_over", response_model=ActionResult)

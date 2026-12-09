@@ -311,6 +311,7 @@ import type {
   KbProductList,
   KbSearchResult,
   LeadAccess,
+  LeadBotLink,
   LeadCard,
   LeadContactsSaved,
   LeadCreated,
@@ -377,6 +378,7 @@ import type {
   PeopleLeadContacts,
   PeopleLeadPage,
   PersonRef,
+  PhoneRequestResult,
   PlatformSettings,
   PriceImportJob,
   PriceImportReport,
@@ -37863,6 +37865,28 @@ export const getTakeCrmLeadResponseMock = (
   ...overrideResponse,
 });
 
+export const getRequestCrmLeadPhoneResponseMock = (
+  overrideResponse: Partial<Extract<PhoneRequestResult, object>> = {},
+): PhoneRequestResult => ({
+  sent: faker.datatype.boolean(),
+  channel: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["telegram", "email"] as const),
+    null,
+  ]),
+  reason: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["phone_known", "recent"] as const),
+    null,
+  ]),
+  ...overrideResponse,
+});
+
+export const getIssueCrmLeadBotLinkResponseMock = (
+  overrideResponse: Partial<Extract<LeadBotLink, object>> = {},
+): LeadBotLink => ({
+  url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
 export const getReplyCrmLeadResponseMock = (
   overrideResponse: Partial<Extract<SentMessage, object>> = {},
 ): SentMessage => ({ id: faker.number.int(), ...overrideResponse });
@@ -49243,6 +49267,14 @@ export const getGetCrmLeadResponseMock = (
     ]),
   },
   reply_via: faker.helpers.arrayElement([faker.helpers.fromRegExp("^[a-z][a-z_]{0,15}$"), null]),
+  reply_to: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["email", "telegram"] as const),
+    null,
+  ]),
+  phone_requested_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   reply_blocked: faker.helpers.arrayElement([
     faker.helpers.arrayElement([
       "no_consent",
@@ -69274,6 +69306,54 @@ export const getTakeCrmLeadMockHandler = (
   );
 };
 
+export const getRequestCrmLeadPhoneMockHandler = (
+  overrideResponse?:
+    | PhoneRequestResult
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<PhoneRequestResult> | PhoneRequestResult),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/crm/messages/:lead/request-phone",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getRequestCrmLeadPhoneResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getIssueCrmLeadBotLinkMockHandler = (
+  overrideResponse?:
+    | LeadBotLink
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<LeadBotLink> | LeadBotLink),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/crm/messages/:lead/bot-link",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getIssueCrmLeadBotLinkResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getReplyCrmLeadMockHandler = (
   overrideResponse?:
     | SentMessage
@@ -74685,6 +74765,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetCrmThreadMockHandler(),
   getDownloadCrmAttachmentMockHandler(),
   getTakeCrmLeadMockHandler(),
+  getRequestCrmLeadPhoneMockHandler(),
+  getIssueCrmLeadBotLinkMockHandler(),
   getReplyCrmLeadMockHandler(),
   getNoteCrmLeadMockHandler(),
   getAssistCrmReplyMockHandler(),

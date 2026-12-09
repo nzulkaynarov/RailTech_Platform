@@ -347,6 +347,33 @@ export const crmLeadsHandlers = [
     return HttpResponse.json(out, { status: 201 });
   }),
 
+  // КАН-4: просьба о номере — канал выбрал клиент; номер известен — ничего не уходит
+  http.post("*/api/v1/crm/messages/:lead/request-phone", ({ params }) => {
+    const denied = guard("crm.leads", "full");
+    if (denied) return denied;
+    const state = readLeads();
+    const lead = findLead(state, String(params["lead"]));
+    if (!lead) return leadNotFound();
+    if (lead.card.contacts.phone) {
+      return HttpResponse.json({ sent: false, channel: null, reason: "phone_known" });
+    }
+    if (lead.card.phone_requested_at) {
+      return HttpResponse.json({ sent: false, channel: null, reason: "recent" });
+    }
+    const channel = lead.card.reply_to === "telegram" ? "telegram" : "email";
+    lead.card.phone_requested_at = new Date().toISOString();
+    writeLeads(state);
+    return HttpResponse.json({ sent: true, channel, reason: null });
+  }),
+
+  // КАН-5: подписанная ссылка на бота (в моках — выдуманная)
+  http.post("*/api/v1/crm/messages/:lead/bot-link", ({ params }) => {
+    const denied = guard("crm.leads", "full");
+    if (denied) return denied;
+    if (!findLead(readLeads(), String(params["lead"]))) return leadNotFound();
+    return HttpResponse.json({ url: "https://t.me/demo_bot?start=lead_demo" });
+  }),
+
   http.get("*/api/v1/crm/leads/:lead", ({ params }) => {
     const denied = guard("crm.leads", "read");
     if (denied) return denied;

@@ -682,3 +682,22 @@ async def test_list_row_of_a_handed_lead_shows_the_outcome_not_a_refusal(
     await web.login(["MANAGER"])
     rows = check(await web.client.get(f"{BASE}?view=closed"), "/crm/leads", "get").json()["items"]
     assert {r["lead"]: r["status"] for r in rows} == {"L-2041": "handed_partner", "L-2042": "lost"}
+
+
+async def test_card_carries_the_clients_reply_choice_and_when_the_phone_was_asked(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """КАН-4: «Куда ответить» — выбор клиента в форме; «просили номер» — след последней просьбы."""
+    await web.login(["DIRECTOR"])
+    plain = check(await web.client.get(f"{BASE}/l2041"), "/crm/leads/{lead}", "get").json()
+    assert (plain["reply_to"], plain["phone_requested_at"]) == (None, None)
+
+    crm.answer(
+        "GET",
+        "leads/2041",
+        body=lead_detail(2041, reply_to="telegram", phone_requested_at="2026-12-09T08:30:00Z"),
+    )
+    card = check(await web.client.get(f"{BASE}/l2041"), "/crm/leads/{lead}", "get").json()
+
+    assert card["reply_to"] == "telegram"
+    assert card["phone_requested_at"] == "2026-12-09T08:30:00Z"

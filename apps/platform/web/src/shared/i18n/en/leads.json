@@ -69,7 +69,9 @@
     "openRequest": "Open request",
     "openClient": "Open client",
     "another": "Another request",
-    "logCall": "Log a call"
+    "logCall": "Log a call",
+    "requestPhone": "Ask for phone",
+    "copyBotLink": "Copy bot link"
   },
   "paging": {
     "label": "Lead pages",
@@ -146,7 +148,13 @@
     "handedTo": "Handed to a partner",
     "handedToValue": "{{name}}",
     "handedComment": "Comment",
-    "openLetter": "Open the letter"
+    "openLetter": "Open the letter",
+    "replyTo": "Reply via: {{channel}}",
+    "replyToChannels": {
+      "email": "e-mail",
+      "telegram": "Telegram"
+    },
+    "phoneAsked": "phone asked {{date}}"
   },
   "newLead": {
     "title": "New lead",
@@ -236,5 +244,20 @@
     "title": "Similar",
     "none": "No similar leads",
     "original": "Original: this lead was closed as a duplicate"
+  },
+  "phone": {
+    "sent": {
+      "telegram": "The phone request went to the bot",
+      "email": "The phone request was sent by e-mail"
+    },
+    "skipped": {
+      "phone_known": "The phone is already known",
+      "recent": "The phone was asked for recently"
+    }
+  },
+  "botLink": {
+    "copied": "Bot link copied",
+    "failed": "Could not copy the link",
+    "unavailable": "The bot is not connected — no link"
   }
 }
