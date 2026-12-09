@@ -21,7 +21,6 @@ from parties.people import contact_names
 from portal.desk import company_roles, contact_edit
 from portal.desk import service_counterparty as counterparty
 from portal.desk.company_roles import PENDING_APPLICATION
-from portal.services.access import companies_in_cabinet
 from portal.desk.serializers import (
     DeskBankChange,
     DeskCounterparty,
@@ -46,6 +45,7 @@ from portal.desk.serializers import (
     DeskPersonRightIn,
     DeskPictureIn,
 )
+from portal.services.access import companies_in_cabinet
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
