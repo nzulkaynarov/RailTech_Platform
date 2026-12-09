@@ -152,7 +152,7 @@
     "replyTo": "Reply via: {{channel}}",
     "replyToChannels": {
       "email": "e-mail",
-      "telegram": "Telegram"
+      "telegram": "bot"
     },
     "phoneAsked": "phone asked {{date}}"
   },

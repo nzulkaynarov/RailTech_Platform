@@ -152,7 +152,7 @@
     "replyTo": "Куда ответить: {{channel}}",
     "replyToChannels": {
       "email": "почта",
-      "telegram": "Telegram"
+      "telegram": "бот"
     },
     "phoneAsked": "номер запрошен {{date}}"
   },

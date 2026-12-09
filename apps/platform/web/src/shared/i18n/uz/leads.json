@@ -70,7 +70,7 @@
     "openClient": "Mijozni oçiş",
     "another": "Yana bir ariza",
     "logCall": "Qönğiroqni yozib qöyiş",
-    "requestPhone": "Raqamni sörash",
+    "requestPhone": "Raqamni söraş",
     "copyBotLink": "Bot havolasini nusxalaş"
   },
   "paging": {
@@ -152,7 +152,7 @@
     "replyTo": "Javob: {{channel}}",
     "replyToChannels": {
       "email": "poçta",
-      "telegram": "Telegram"
+      "telegram": "bot"
     },
     "phoneAsked": "raqam söraldi {{date}}"
   },
