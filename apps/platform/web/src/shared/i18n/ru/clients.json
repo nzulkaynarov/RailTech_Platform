@@ -104,6 +104,7 @@
     "hiddenFromClient": "клиент не видит",
     "invitation": "Приглашение в кабинет",
     "noInvitation": "Приглашения ещё не было",
+    "signedIn": "Входил в кабинет сам: {{date}}",
     "resend": "Отправить ещё раз",
     "invite": "Пригласить",
     "resendChannel": "Канал",

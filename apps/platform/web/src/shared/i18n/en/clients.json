@@ -104,6 +104,7 @@
     "hiddenFromClient": "hidden from the client",
     "invitation": "Invitation to the portal",
     "noInvitation": "No invitation yet",
+    "signedIn": "Signed in to the portal on their own: {{date}}",
     "resend": "Send again",
     "invite": "Invite",
     "resendChannel": "Channel",

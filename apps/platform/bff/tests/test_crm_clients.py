@@ -657,6 +657,27 @@ async def test_card_says_in_cabinet_by_the_erp_flag_not_by_the_crm_invitation(
     assert (await web.client.get(f"{BASE}/12")).json()["in_cabinet"] is False
 
 
+async def test_card_gives_the_last_cabinet_sign_in_from_erp(
+    web: Web, crm: CrmLeadsFake, be: Backends
+) -> None:
+    """LOGIN-TRUTH: дата входа — из ERP; без неё поле пустое."""
+    await web.login(["DIRECTOR"])
+    assert (await web.client.get(f"{BASE}/12")).json()["cabinet_last_login_at"] is None
+
+    be.router.get(ROLES).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "results": {},
+                "in_cabinet": {"501": True},
+                "last_login_at": {"501": "2026-12-07T09:30:00+00:00"},
+            },
+        )
+    )
+    card = (await web.client.get(f"{BASE}/12")).json()
+    assert card["cabinet_last_login_at"].startswith("2026-12-07T09:30:00")
+
+
 async def test_card_does_not_promise_the_cabinet_when_erp_does_not_answer(
     web: Web, crm: CrmLeadsFake, be: Backends
 ) -> None:

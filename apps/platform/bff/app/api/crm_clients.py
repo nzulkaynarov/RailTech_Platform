@@ -30,7 +30,7 @@ from app.crm_leads_view import invitation_of
 from app.deps import Authed, require
 from app.eds_projects import ErpProjects
 from app.errors import PlatformError
-from app.row_roles import company_in_cabinet, company_role_states
+from app.row_roles import company_cabinet, company_role_states
 from app.schemas_crm_leads import (
     ClientCard,
     ClientInvitation,
@@ -98,7 +98,8 @@ async def get_client(id: ClientId, authed: Reader) -> ClientCard:
         _part(proxy, TypeAdapter(list[CrmDocument]), f"{API}/documents", client_id=id),
     )
     card = client_card(detail, contacts, deals, documents)
-    card.in_cabinet = await company_in_cabinet(authed, detail.erp_company_id)
+    cabinet = await company_cabinet(authed, detail.erp_company_id)
+    card.in_cabinet, card.cabinet_last_login_at = cabinet
     await _erp_words_for_projects(authed, card)
     return card
 
