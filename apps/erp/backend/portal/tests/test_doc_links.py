@@ -507,7 +507,7 @@ class TestCodeIsLogin:
         current = client.get("/api/portal/v1/legal")
         assert current.status_code == status.HTTP_200_OK and current.json()["needs_acceptance"] is True
         ids = [edition["id"] for edition in current.json()["editions"]]
-        accepted = client.post(f"/api/portal/v1/legal/accept", {"edition_ids": ids, "language": "ru"}, format="json")
+        accepted = client.post("/api/portal/v1/legal/accept", {"edition_ids": ids, "language": "ru"}, format="json")
         assert accepted.status_code == status.HTTP_200_OK, accepted.content
         assert client.get("/api/portal/v1/me").status_code == status.HTTP_401_UNAUTHORIZED  # кабинет по-прежнему закрыт
         act = client.post(f"{BASE}/act", {"token": raw, "action": "accept"}, format="json")
