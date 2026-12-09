@@ -65,3 +65,31 @@ def test_unavailable_without_any_success_warns() -> None:
 def test_auth_failure_is_shown_at_once_even_after_recent_success() -> None:
     facts = InboundFacts(True, NOW, NOW - timedelta(minutes=2), "auth_failed", "LOGIN rejected")
     assert mail_inbound(facts, NOW).status == "fail"
+
+
+def test_failing_folder_is_not_hidden_by_healthy_folder() -> None:
+    from app.models.inbound_mail import InboundMailbox
+    from app.services.imap_connector import summary
+
+    inbox = InboundMailbox(mailbox="INBOX", last_poll_at=NOW, last_ok_at=NOW)
+    spam = InboundMailbox(
+        mailbox="Spam",
+        last_poll_at=NOW,
+        last_ok_at=NOW - timedelta(hours=6),
+        last_error_kind="unavailable",
+        last_error="FETCH failed",
+    )
+    state = summary([inbox, spam])
+    assert state is not None
+    facts = InboundFacts(
+        True, state.last_poll_at, state.last_ok_at, state.last_error_kind, state.last_error
+    )
+    assert mail_inbound(facts, NOW).status == "fail"
+    # A recent failure of one folder stays within the window.
+    spam.last_ok_at = NOW - timedelta(minutes=3)
+    state = summary([inbox, spam])
+    assert state is not None
+    facts = InboundFacts(
+        True, state.last_poll_at, state.last_ok_at, state.last_error_kind, state.last_error
+    )
+    assert mail_inbound(facts, NOW).status == "ok"

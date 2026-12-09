@@ -236,16 +236,25 @@ class ImapConnectorService:
 
 
 def summary(states: list[InboundMailbox]) -> InboundMailbox | None:
-    """Итог опроса по папкам: последний опрос и успех — самые свежие, ошибка — любой папки."""
+    """Итог опроса по папкам: последний опрос — самый свежий; ошибка — первой упавшей папки.
+
+    Последний успех: без сбоев — самый свежий по папкам; при сбое — самой давней из упавших
+    папок (None, если какая-то упавшая ни разу не читалась): удачный опрос соседней папки не
+    должен прятать папку, которая не читается."""
     if not states:
         return None
     failed = [s for s in states if s.last_error_kind]
     polls = [s.last_poll_at for s in states if s.last_poll_at]
-    oks = [s.last_ok_at for s in states if s.last_ok_at]
+    if failed:
+        failed_oks = [s.last_ok_at for s in failed]
+        last_ok = None if None in failed_oks else min(o for o in failed_oks if o)
+    else:
+        oks = [s.last_ok_at for s in states if s.last_ok_at]
+        last_ok = max(oks) if oks else None
     return InboundMailbox(
         mailbox=states[0].mailbox,
         last_poll_at=max(polls) if polls else None,
-        last_ok_at=max(oks) if oks else None,
+        last_ok_at=last_ok,
         last_error_kind=failed[0].last_error_kind if failed else None,
         last_error=failed[0].last_error if failed else None,
     )
