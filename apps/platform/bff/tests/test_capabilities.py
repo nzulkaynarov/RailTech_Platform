@@ -138,6 +138,8 @@ def test_every_code_the_roles_can_grant_is_named_by_some_action() -> None:
     [
         (["MANAGER"], "leads", "work"),
         (["MANAGER"], "contract", "work"),
+        # LAWYER-PROJECTS: юрист ведёт договор проекта, его виза — «decide»
+        (["LAWYER"], "contract", "decide"),
         (["MANAGER"], "payments", "view"),
         (["MANAGER"], "staff", "none"),
         (["ACCOUNTANT"], "payments", "decide"),
@@ -165,9 +167,12 @@ def test_levels_of_template_roles(roles: list[str], key: str, level: str) -> Non
 def test_partial_means_an_action_of_this_or_a_lower_level_is_off() -> None:
     lawyer = evaluate(held_by([view("LAWYER")]))["contract"]
     assert lawyer.level == "decide"
-    assert lawyer.partial  # визы финансов нет и подготовки договора нет
+    assert lawyer.partial  # визы финансов нет
     assert lawyer.on["visa_legal"]
     assert not lawyer.on["visa_finance"]
+    # LAWYER-PROJECTS: «Проекты · Работать» — юрист отправляет договор на подпись
+    assert lawyer.on["prepare"]
+    assert lawyer.on["mark_signed"]
     manager_all = evaluate(held_by([view("MANAGER_ALL")]))["calc"]
     assert manager_all.level == "decide"
     assert not manager_all.partial

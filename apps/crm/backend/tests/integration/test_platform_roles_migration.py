@@ -166,7 +166,8 @@ def test_codes_become_roles_the_column_goes_and_downgrade_brings_the_codes_back(
         # «Менеджер-универсал» — 2, «Бухгалтер» — 3 (ADR-0025: виза бухгалтера `eds.visa.finance`).
         # «Администратор» — 3 (ЕВ-2а: раздел `admin.system` — страницы фундамента Настроек).
         # «Менеджер» — 3 (CONTRACT-ROLE: `eds.projects` read -> full).
-        twice = ["tpl:REGISTRAR", "tpl:SUPPLY", "tpl:MANAGER_ALL"]
+        # «Юрист» — 2 (LAWYER-PROJECTS: `eds.projects` read -> full).
+        twice = ["tpl:REGISTRAR", "tpl:SUPPLY", "tpl:MANAGER_ALL", "tpl:LAWYER"]
         thrice = ["ADMIN", "tpl:ACCOUNTANT", "tpl:MANAGER"]
         assert conn.execute(
             "SELECT DISTINCT version FROM platform_roles WHERE NOT (code = ANY(%s))",

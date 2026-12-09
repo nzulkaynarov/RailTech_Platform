@@ -42,12 +42,12 @@ test.describe("ЕВ-5а: роли — тексты по разделам", () =>
       });
     }
 
-    test(`пустая «Главная» юриста: свой текст, ${String(width)}`, async ({ page }) => {
+    test(`«Главная» юриста: задачи по договорам, ${String(width)}`, async ({ page }) => {
       await page.setViewportSize(size(width));
       await login(page, "lawyer@demo.example");
       await expect(page).toHaveURL(/\/dashboard\/queue$/);
       await expect(
-        page.getByText("Договоры на вашу визу появятся здесь и в колокольчике."),
+        page.getByText("Сформировать проект договора", { exact: false }).first(),
       ).toBeVisible();
       await expectNoViolations(page, `lawyer home ${String(width)}`);
       await settledScreenshot(page, `home-lawyer`);

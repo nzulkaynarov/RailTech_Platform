@@ -41,7 +41,7 @@ router = APIRouter(prefix="/eds", tags=["eds-projects"])
 
 Reader = Annotated[Authed, Depends(require("eds.projects", "read"))]
 Writer = Annotated[Authed, Depends(require("eds.projects", "full"))]
-# ДОК-10: решает по отступлению держатель «Право» (`eds.visa.legal`); «Проекты» у него — чтение.
+# ДОК-10: решает по отступлению держатель «Право» (`eds.visa.legal`); «Проекты» у юриста — полный.
 # ДП-1: отвечать на замечания контрагента может и автор КП с «Проекты» — чтение; остальные действия
 # по договору — только полный доступ (проверка в `contract_action`); вправе ли — решает ERP.
 Decider = Annotated[
