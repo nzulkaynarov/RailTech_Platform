@@ -12,6 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from app.config import get_settings
 from app.container import Container, get_container
 from app.domain import erp_handover
 from app.domain.qualification import Qualification, merge_qualification
@@ -164,4 +165,5 @@ def create_server(container: Container | None = None) -> MCPServer[Any]:
 
 
 def main() -> None:
-    serve(build_app(create_server(), SERVICE, PORT), PORT)
+    url = str(get_settings().crm_mcp_url)
+    serve(build_app(create_server(), SERVICE, PORT, url), PORT)

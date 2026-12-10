@@ -12,6 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from app.config import get_settings
 from app.container import Container, get_container
 from app.mcp.common import build_app, require_context, serve
 from app.models.leads import TelegramIdentity
@@ -99,4 +100,5 @@ def create_server(container: Container | None = None) -> MCPServer[Any]:
 
 
 def main() -> None:
-    serve(build_app(create_server(), SERVICE, PORT), PORT)
+    url = str(get_settings().docs_mcp_url)
+    serve(build_app(create_server(), SERVICE, PORT, url), PORT)

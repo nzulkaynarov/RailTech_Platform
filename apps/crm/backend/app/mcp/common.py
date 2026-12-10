@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from typing import Any
+from urllib.parse import urlsplit
 
 import uvicorn
 from mcp.server.mcpserver import Context, MCPServer
@@ -28,8 +29,19 @@ def require_context(ctx: Context[Any, Any], settings: Settings) -> AgentContext:
         raise ToolError("agent context rejected") from exc
 
 
-def build_app(server: MCPServer[Any], service_name: str, port: int) -> Starlette:
+def build_app(
+    server: MCPServer[Any], service_name: str, port: int, url: str | None = None
+) -> Starlette:
+    """`url` — the address the agent is configured to call; its host must pass the Host check.
+
+    The compose service name (`crm-mcp-crm`) differs from the server name (`crm-mcp`): without it
+    every agent call got 421 and the bot handed each dialog to a manager.
+    """
     allowed = [f"{service_name}:{port}", f"localhost:{port}", f"127.0.0.1:{port}"]
+    if url:
+        parsed = urlsplit(url)
+        if parsed.hostname:
+            allowed.append(f"{parsed.hostname}:{parsed.port or port}")
     return server.streamable_http_app(
         stateless_http=True,
         json_response=True,
