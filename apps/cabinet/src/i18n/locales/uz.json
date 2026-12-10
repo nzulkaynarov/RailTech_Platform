@@ -211,35 +211,36 @@
     "antiPhishing": "Biz parol va kodni xatda yoki telefonda söramaymiz.",
     "login": {
       "title": "Kabinetga kiriş",
-      "subtitle": "Biz bilan işlaydigan kompaniyalarning kontaktlari e-mailga yuborilgan kod orqali kiradi. E-mailni kiriting — kodni yuboramiz.",
+      "subtitle": "Biz bilan işlaydigan kompaniyalar kontaktlari xatdagi kod orqali kiradi — parol kerak emas.",
       "email": "E-mail",
       "emailPlaceholder": "name@company.uz",
-      "submit": "Kiriş",
+      "submit": "Kodni oliş",
       "sending": "Yuborilmoqda…",
       "or": "yoki",
-      "newClient": "Men yangi mijozman",
-      "newClientHint": "Biz bilan hali işlamaganmisiz? Ariza qoldiring.",
-      "partnerOnboarding": "Yetkazib beruvçilar va işlab çiqaruvçilarga",
-      "partnerOnboardingHint": "Prays yuklang va narx sörovlarimizga kabinetda javob bering.",
-      "becomePartner": "Hamkor böliş",
       "telegram": "Telegram orqali kiriş",
-      "telegramHint": "Bot oçiladi, kiriş taklifnoma orqali.",
+      "telegramHint": "Telegram kabinetda ulangan bölsa işlaydi.",
       "demoTitle": "Tezkor demo kiriş (1 marta bosiş)",
       "demoHint": "Sinov maʼlumotlari bilan lokal stend. Parol talab qilinmaydi:",
       "demoActor": "Buyurtmaçi sifatida kiriş (MChJ «Toshkent Logistik»)",
       "demoViewer": "Kuzatuvçi sifatida kiriş (faqat öqiş)",
-      "haveCode": "Xatdagi kod bormi? Kod bilan kiriş"
+      "haveCode": "Xatdagi kod bormi? Kod bilan kiriş",
+      "noAccess": "Hali kiriş huquqi yoqmi?",
+      "forClients": "Mijozlarga",
+      "forPartners": "Hamkorlarga"
     },
     "sent": {
-      "title": "Agar manzil röyxatdan ötgan bölsa, xat yuboramiz",
-      "text": "Agar {{email}} manzili röyxatdan ötgan bölsa, xatda kiriş kodi va havola bor. Ular 60 daqiqa amal qiladi.",
-      "back": "Boşqa manzil kiritiş",
+      "title": "Poçtani tekşiring",
+      "text": "Agar {{email}} manzili biz bilan işlaydigan kompaniyalar kontaktlari qatorida bölsa, kod xatda allaqaçon bor.",
+      "back": "Boşqa poçta",
       "mockLink": "Xatdagi havolani oçiş (mok)",
-      "newClientLink": "Yangi mijozmisiz? Ariza qoldiring",
-      "hint": "Xat bir neça daqiqa kelişi mumkin. «Spam» jildini tekşiring. 10 daqiqada kelmasa — menejerga yozing.",
-      "resend": "Qayta yuboriş",
-      "resendIn": "{{seconds}} soniyadan keyin qayta yuboriş",
-      "resent": "Agar manzil röyxatdan ötgan bölsa, yangi xat yuboramiz. Oldingi xatdagi kod endi işlamaydi."
+      "resend": "Kodni yana yuboriş",
+      "resendIn": "Kodni yana yuboriş — {{time}}dan keyin.",
+      "resent": "Agar manzil kontaktlar qatorida bölsa, yangi xat yölda. Oldingi xatdagi kod endi işlamaydi.",
+      "orLink": "Yoki xatdagi havolani bosing.",
+      "noLetter": "Xat yoqmi?",
+      "noLetterText": "Sörov qoldiring — poçtangizni biz eslab qoldik. Menejer javob beradi.",
+      "buyer": "Men sotib olaman — mijozlarga",
+      "supplier": "Men yetkazaman — hamkorlarga"
     },
     "magic": {
       "exchanging": "Havola orqali kirilmoqda…",
@@ -274,7 +275,16 @@
       "form": "Xatdagi kod bilan kiriş",
       "label": "Xatdagi kod",
       "submit": "Kiriş",
-      "signingIn": "Kirilmoqda…"
+      "signingIn": "Kirilmoqda…",
+      "digit": "{{n}}-raqam"
+    },
+    "aside": {
+      "title": "Sörovlar, takliflar, şartnomalar va yetkazib berişlar — bir joyda.",
+      "caption": "Sizning qaroringizni kütmoqda",
+      "quote": "Taklif",
+      "quoteStatus": "Javob kütmoqda",
+      "invoice": "Hisob",
+      "invoiceStatus": "Tölovga"
     }
   },
   "countryMask": {

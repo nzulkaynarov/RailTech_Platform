@@ -18,13 +18,12 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
     window.localStorage.removeItem('cabinet.language');
   });
 
-  describe('Вход: карточка «Стать партнёром» на странице логина', () => {
-    it('отображает блок поставщикам со ссылкой на /become-partner', async () => {
+  describe('Вход: ссылка «Партнёрам» на странице логина', () => {
+    it('ссылка ведёт на /become-partner', async () => {
       renderApp('/login');
       await heading('Вход в кабинет');
 
-      expect(screen.getByText('Поставщикам и производителям')).toBeInTheDocument();
-      const link = screen.getByRole('link', { name: /Стать партнёром/ });
+      const link = screen.getByRole('link', { name: 'Партнёрам' });
       expect(link).toHaveAttribute('href', '/become-partner');
       await expectNoAxeViolations();
     });

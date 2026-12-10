@@ -1,8 +1,8 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation } from '@tanstack/react-query';
-import { Eye, Handshake, Mail, Send, Sparkles, UserCheck, UserPlus } from 'lucide-react';
+import { Eye, Send, Sparkles, UserCheck } from 'lucide-react';
 
 import { loginErrorText } from '@/api/errors';
 import { requestMagicLink } from '@/api/portal';
@@ -18,8 +18,8 @@ import { useMe } from '@/session/useMe';
 import { AuthLayout } from './AuthLayout';
 
 /**
- * Вход с веба (ARCHITECTURE §17): два пути — «Войти» (magic-link на e-mail; Telegram — через бота)
- * и «Я новый клиент» (форма запроса → лид CRM `web`, M2-CAB-03). Регистрации нет: вход по приглашению.
+ * Вход с веба (ARCHITECTURE §17): одна форма — почта и код (magic-link на e-mail) или Telegram через бота; тому, у кого
+ * доступа нет, внизу две ссылки на запрос (клиентам, партнёрам; M2-CAB-03). Регистрации нет. Макет «Путь лида в Кабинете».
  */
 export function LoginPage() {
   const { t } = useTranslation();
@@ -27,7 +27,7 @@ export function LoginPage() {
   const emailId = useId();
   const errorId = useId();
   const telegramHintId = useId();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState((useLocation().state as { email?: string } | null)?.email ?? '');
   const me = useMe().data;
   const telegramLink = useBotLink();
   // ДВ-5: пришёл после отказа принять оферту и политику — один раз объясняем, почему вышли
@@ -53,106 +53,75 @@ export function LoginPage() {
   };
 
   return (
-    <AuthLayout title={t('auth.login.title')}>
+    <AuthLayout title={t('auth.login.title')} aside>
       {declined ? (
         <Alert>
           <AlertDescription>{t('legal.declined.loginNotice')}</AlertDescription>
         </Alert>
       ) : null}
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h1 className="text-xl">{t('auth.login.title')}</h1>
-          </CardTitle>
-          <CardDescription>{t('auth.login.subtitle')}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <form className="flex flex-col gap-3" onSubmit={onSubmit}>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={emailId}>{t('auth.login.email')}</Label>
-              <Input
-                id={emailId}
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                required
-                placeholder={t('auth.login.emailPlaceholder')}
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                aria-invalid={magicLink.isError || undefined}
-                aria-describedby={magicLink.isError ? errorId : undefined}
-              />
-            </div>
-            {magicLink.isError ? (
-              <Alert variant="destructive" id={errorId}>
-                <AlertDescription>{loginErrorText(magicLink.error, t)}</AlertDescription>
-              </Alert>
-            ) : null}
-            <Button type="submit" disabled={magicLink.isPending}>
-              <Mail aria-hidden="true" />
-              {magicLink.isPending ? t('auth.login.sending') : t('auth.login.submit')}
-            </Button>
-          </form>
-          <Link
-            to="/login/code"
-            state={{ email: email.trim() }}
-            className="text-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            {t('auth.login.haveCode')}
-          </Link>
-          {telegramLink ? (
-            <>
-              <p className="text-center text-xs text-muted-foreground">{t('auth.login.or')}</p>
-              <Button asChild variant="outline">
-                <a
-                  href={telegramLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-describedby={telegramHintId}
-                >
-                  <Send aria-hidden="true" />
-                  {t('auth.login.telegram')}
-                </a>
-              </Button>
-              <p id={telegramHintId} className="text-center text-xs text-muted-foreground">
-                {t('auth.login.telegramHint')}
-              </p>
-            </>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-3xl leading-tight font-bold">{t('auth.login.title')}</h1>
+          <p className="text-base text-muted-foreground">{t('auth.login.subtitle')}</p>
+        </div>
+        <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={emailId}>{t('auth.login.email')}</Label>
+            <Input
+              id={emailId}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              required
+              placeholder={t('auth.login.emailPlaceholder')}
+              className="h-11"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              aria-invalid={magicLink.isError || undefined}
+              aria-describedby={magicLink.isError ? errorId : undefined}
+            />
+          </div>
+          {magicLink.isError ? (
+            <Alert variant="destructive" id={errorId}>
+              <AlertDescription>{loginErrorText(magicLink.error, t)}</AlertDescription>
+            </Alert>
           ) : null}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2 className="text-base">{t('auth.login.newClient')}</h2>
-          </CardTitle>
-          <CardDescription>{t('auth.login.newClientHint')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button asChild variant="secondary" className="w-full">
-            <Link to="/new-client">
-              <UserPlus aria-hidden="true" />
-              {t('auth.login.newClient')}
-            </Link>
+          <Button type="submit" className="h-11 w-full" disabled={magicLink.isPending}>
+            {magicLink.isPending ? t('auth.login.sending') : t('auth.login.submit')}
           </Button>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2 className="text-base">{t('auth.login.partnerOnboarding')}</h2>
-          </CardTitle>
-          <CardDescription>{t('auth.login.partnerOnboardingHint')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button asChild variant="outline" className="w-full">
-            <Link to="/become-partner">
-              <Handshake aria-hidden="true" />
-              {t('auth.login.becomePartner')}
-            </Link>
-          </Button>
-        </CardContent>
-      </Card>
+        </form>
+        <Link
+          to="/login/code"
+          state={{ email: email.trim() }}
+          className="text-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t('auth.login.haveCode')}
+        </Link>
+        {telegramLink ? (
+          <>
+            <p className="text-center text-xs text-muted-foreground">{t('auth.login.or')}</p>
+            <Button asChild variant="outline" className="h-11 w-full">
+              <a href={telegramLink} target="_blank" rel="noopener noreferrer" aria-describedby={telegramHintId}>
+                <Send aria-hidden="true" />
+                {t('auth.login.telegram')}
+              </a>
+            </Button>
+            <p id={telegramHintId} className="text-center text-xs text-muted-foreground">
+              {t('auth.login.telegramHint')}
+            </p>
+          </>
+        ) : null}
+        <p className="text-center text-sm text-muted-foreground">
+          {t('auth.login.noAccess')}{' '}
+          <Link to="/new-client" className="font-medium text-primary underline-offset-4 hover:underline">
+            {t('auth.login.forClients')}
+          </Link>
+          {' · '}
+          <Link to="/become-partner" className="font-medium text-primary underline-offset-4 hover:underline">
+            {t('auth.login.forPartners')}
+          </Link>
+        </p>
+      </div>
       {isPortalMock() ? (
         // Демо-вход только в dev с моком (VITE_PORTAL_MOCK=1): под своим заголовком после основных путей, чтобы его
         // кнопки «Войти как…» не путались с «Войти» по magic-link (CAB-FIX-2, K1).

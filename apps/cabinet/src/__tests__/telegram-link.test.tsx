@@ -344,9 +344,9 @@ describe('ссылка из письма на Профиль → «Уведом�
     await screen.findByRole('heading', { level: 1, name: 'Вход в кабинет' });
 
     await user.type(screen.getByLabelText('E-mail'), 'a.karimov@toshlog.example');
-    await user.click(screen.getByRole('button', { name: 'Войти' }));
+    await user.click(screen.getByRole('button', { name: 'Получить код' }));
     const form = await screen.findByRole('form', { name: 'Вход по коду из письма' });
-    await user.type(within(form).getByLabelText('Код из письма'), '429173');
+    await user.type(within(form).getByLabelText('Цифра 1'), '429173');
     await user.click(within(form).getByRole('button', { name: 'Войти' }));
 
     await notificationsCard();

@@ -38,7 +38,7 @@ test('код ушёл и в Telegram: «передан … и в Telegram»', as
 test('вход: новому клиенту — «Оставьте заявку», без «менеджер свяжется с вами»', async ({ page }) => {
   await language(page, 'ru');
   await page.goto('/login');
-  await expect(page.getByText('Ещё не работали с нами? Оставьте заявку.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Ещё нет доступа?')).toBeVisible();
   await expect(page.getByText(/свяжется/)).toHaveCount(0);
   await snap(page, 'cabinet-login-new-client', { widths: WIDTHS });
 });
