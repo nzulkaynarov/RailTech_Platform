@@ -4,7 +4,7 @@ import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // TASKS-VISA-TOAST (стенд №29, F1): окно «Нужна виза» (требует действия) не лежит на кнопках списка «Задачи» вечно:
-// через 10 секунд (ACTION_SECONDS) оно сворачивается в колокольчик, и кнопка нижней строки доступна. Снимки — `E2E_SCREENSHOT_DIR`.
+// пока оно открыто, основное окно сжато над ним и кнопки строк не закрыты; через 10 секунд (ACTION_SECONDS) оно сворачивается в колокольчик, и кнопка нижней строки доступна. Снимки — `E2E_SCREENSHOT_DIR`.
 const SIZES = [
   { width: 1512, height: 982 },
   { width: 390, height: 844 },
@@ -46,43 +46,47 @@ for (const { width, height } of SIZES) {
     const toast = page.locator(".ant-notification-notice", { hasText: "Нужна виза" });
     await expect(toast).toBeVisible();
     await expectNoViolations(page, `окно с действием ${String(width)}`);
-    // окно открыто: кнопки строк под ним нажимаются (указатель не перехватывается), мышь над ними не держит окно
-    const rowButtons = page.locator("main").locator("button, a[href]");
-    const covered: { x: number; y: number }[] = [];
+    // окно открыто: основное окно сжато над ним, ни одна видимая кнопка строки не лежит под окном (видимость, а не только доступность указателю)
+    const main = page.locator("main");
+    await expect
+      .poll(async () => {
+        const mb = await main.boundingBox();
+        const tb = await toast.boundingBox();
+        return mb && tb ? mb.y + mb.height <= tb.y + 1 : false;
+      })
+      .toBe(true);
+    const rowButtons = main.locator("button, a[href]");
     const count = await rowButtons.count();
+    const tb = await toast.boundingBox();
+    const mb = await main.boundingBox();
+    let visible = 0;
     for (let i = 0; i < count; i += 1) {
-      const button = rowButtons.nth(i);
-      const box = await button.boundingBox();
-      const tb = await toast.boundingBox();
-      if (!box || !tb) continue;
-      const hit =
+      const box = await rowButtons.nth(i).boundingBox();
+      if (!box || !tb || !mb) continue;
+      if (box.y >= mb.y + mb.height || box.y + box.height <= mb.y) continue;
+      visible += 1;
+      const overlap =
         box.x < tb.x + tb.width &&
         box.x + box.width > tb.x &&
         box.y < tb.y + tb.height &&
         box.y + box.height > tb.y;
-      if (!hit) continue;
-      // что лежит поверх центра кнопки: страница (нажимается), кнопка самого окна («Прочитано», закрыть) или его тело (недопустимо)
-      const top = await page.evaluate<string>(
-        `(() => {
-          const hit = document.elementFromPoint(${String(box.x + box.width / 2)}, ${String(box.y + box.height / 2)});
-          const notice = hit?.closest(".ant-notification-notice");
-          if (!notice) return "page";
-          return hit?.closest("button") ? "toast-button" : "toast-body";
-        })()`,
-      );
-      expect(top, "тело окна не должно перехватывать указатель").not.toBe("toast-body");
-      if (top !== "page") continue;
-      await button.click({ trial: true, timeout: 2_000 });
-      covered.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      expect(overlap, "окно не должно лежать на кнопке строки").toBe(false);
     }
-    expect(covered.length).toBeGreaterThan(0);
-    await page.mouse.move(covered[0]?.x ?? 0, covered[0]?.y ?? 0);
+    expect(visible).toBeGreaterThan(0);
+    // нажатие в тело окна не уходит в строку под ним
+    let posted = false;
+    page.on("request", (r) => {
+      if (r.method() === "POST") posted = true;
+    });
+    if (tb) await page.mouse.click(tb.x + 40, tb.y + tb.height / 2);
+    expect(posted).toBe(false);
+    await page.mouse.move(5, 5);
     await settledScreenshot(page, `visa-toast-open-${String(width)}`);
 
-    // мышь над кнопкой строки (под окном): отсчёт идёт, окно сворачивается само; в колокольчике остаётся
+    // окно сворачивается само; в колокольчике остаётся
     await expect(toast).toHaveCount(0, { timeout: 20_000 });
     await expect(page.getByRole("button", { name: /^Центр уведомлений, \d+ нов/ })).toBeVisible();
-    const last = rowButtons.last();
+    const last = page.locator("main").locator("button, a[href]").last();
     await last.scrollIntoViewIfNeeded();
     await last.click({ trial: true, timeout: 2_000 });
     await settledScreenshot(page, `visa-toast-collapsed-${String(width)}`);

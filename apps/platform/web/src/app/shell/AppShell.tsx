@@ -72,7 +72,10 @@ import { useOperatorLogo, useProductName } from "../../shared/lib/useProductName
 
 const PANEL_ID = "pf-context-panel";
 
-/** Отступ справа для всплывающих уведомлений (`styles/toast.css`): ширина открытой правой панели. */
+/**
+ * Место под всплывающие уведомления (`styles/toast.css`): отступ справа — ширина открытой правой панели; снизу — место, которое окна занимают
+ * (`--pf-toast-reserve`): каркас сжимается на него, поэтому окно никогда не лежит на кнопках строк, а не только пропускает нажатия.
+ */
 function ToastInset({ px }: { px: number }) {
   useEffect(() => {
     document.documentElement.style.setProperty("--pf-toast-inset", `${String(px)}px`);
@@ -80,6 +83,37 @@ function ToastInset({ px }: { px: number }) {
       document.documentElement.style.removeProperty("--pf-toast-inset");
     };
   }, [px]);
+  useEffect(() => {
+    const root = document.documentElement;
+    // контейнер окон нулевого размера (окна внутри него вынесены), поэтому меряем сами окна
+    const measure = () => {
+      let top = window.innerHeight;
+      for (const el of document.querySelectorAll(
+        ".ant-notification-bottomRight .ant-notification-notice",
+      )) {
+        const rect = el.getBoundingClientRect();
+        if (rect.height > 0) top = Math.min(top, rect.top);
+      }
+      const reserve = window.innerHeight - top;
+      if (reserve > 0)
+        root.style.setProperty("--pf-toast-reserve", `${String(Math.round(reserve + 8))}px`);
+      else root.style.removeProperty("--pf-toast-reserve");
+    };
+    const mutations = new MutationObserver(measure);
+    mutations.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("resize", measure);
+    // положение окна устанавливается по окончании появления и исчезновения
+    document.addEventListener("animationend", measure, true);
+    document.addEventListener("transitionend", measure, true);
+    measure();
+    return () => {
+      mutations.disconnect();
+      window.removeEventListener("resize", measure);
+      document.removeEventListener("animationend", measure, true);
+      document.removeEventListener("transitionend", measure, true);
+      root.style.removeProperty("--pf-toast-reserve");
+    };
+  }, []);
   return null;
 }
 /** Module code of Настройки: not in the phone bottom bar */
@@ -532,7 +566,15 @@ export function AppShell() {
   // Всплывающие уведомления о событиях встают левее открытой правой панели (TOAST-CALM), а не поверх её кнопок.
   const toastInset = !viewport.mobile && hasPanel && panels.panelOpen ? panelWidthPx : 0;
   return (
-    <Layout style={{ height: "100dvh", overflow: "hidden" }} hasSider>
+    <Layout
+      style={{
+        height: "100dvh",
+        overflow: "hidden",
+        boxSizing: "border-box",
+        paddingBottom: "var(--pf-toast-reserve, 0px)",
+      }}
+      hasSider
+    >
       {hasQueue ? (
         <NotificationArrivals
           personId={me.id}

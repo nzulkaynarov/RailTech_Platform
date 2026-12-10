@@ -22,12 +22,4 @@
   }
 }
 
-/* TASKS-VISA-TOAST: окно не перехватывает указатель, кроме своих кнопок («Открыть», закрыть): кнопка строки под окном нажимается, пока оно открыто. */
-.ant-notification.ant-notification-bottomRight .ant-notification-notice-wrapper,
-.ant-notification.ant-notification-bottomRight .ant-notification-notice {
-  pointer-events: none;
-}
-.ant-notification.ant-notification-bottomRight .ant-notification-notice button,
-.ant-notification.ant-notification-bottomRight .ant-notification-notice a {
-  pointer-events: auto;
-}
+/* TASKS-VISA-TOAST: окна не лежат на кнопках строк — каркас сжимается на высоту окон (--pf-toast-reserve, AppShell), пока они открыты. */
