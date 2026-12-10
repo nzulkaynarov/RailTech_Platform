@@ -1,14 +1,16 @@
 """The agent reaches MCP servers by the compose service name: the Host check must let it through."""
 
+import importlib
 import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
 from mcp.server.mcpserver import MCPServer
+from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.mcp.common import build_app
 
 INIT = {
@@ -53,3 +55,32 @@ def test_compose_urls_pass_the_host_check(name: str, monkeypatch: pytest.MonkeyP
     app = build_app(MCPServer("x"), "x", urlsplit(url).port or 80, configured)
     with TestClient(app, base_url=f"http://{host}") as client:
         assert client.post("/mcp", json=INIT, headers=HEADERS).status_code == 200
+
+
+SERVERS = {"kb": "KB_MCP_URL", "crm": "CRM_MCP_URL", "docs": "DOCS_MCP_URL"}
+HOSTS = {"kb": "svc-kb:8101", "crm": "svc-crm:8102", "docs": "svc-docs:8103"}
+
+
+@pytest.mark.parametrize("name", sorted(SERVERS))
+def test_each_server_main_allows_its_own_configured_host(
+    name: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`main()` of every server passes its own URL; the neighbour's host stays rejected."""
+    module = importlib.import_module(f"app.mcp.{name}_server")
+    for server, env in SERVERS.items():
+        monkeypatch.setenv(env, f"http://{HOSTS[server]}/mcp")
+    get_settings.cache_clear()
+    captured: list[Starlette] = []
+    monkeypatch.setattr(module, "create_server", lambda: MCPServer(name))
+    monkeypatch.setattr(module, "serve", lambda app, _port: captured.append(app))
+    try:
+        module.main()
+    finally:
+        get_settings.cache_clear()
+    (app,) = captured
+    neighbour = HOSTS["kb" if name != "kb" else "crm"]
+    with TestClient(app) as client:  # one lifespan per app: the session manager runs once
+        own = client.post(f"http://{HOSTS[name]}/mcp", json=INIT, headers=HEADERS)
+        other = client.post(f"http://{neighbour}/mcp", json=INIT, headers=HEADERS)
+    assert own.status_code == 200
+    assert other.status_code == 421
