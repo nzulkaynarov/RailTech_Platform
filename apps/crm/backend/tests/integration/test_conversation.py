@@ -409,7 +409,7 @@ async def web_request(stack: Stack, **fields: object) -> int:
             consent_given_at=datetime.now(UTC),
             consent_version="web-form",
             first_response_due_at=datetime.now(UTC),
-            **fields,  # type: ignore[arg-type]
+            **fields,
         )
         session.add(web)
         await session.flush()
