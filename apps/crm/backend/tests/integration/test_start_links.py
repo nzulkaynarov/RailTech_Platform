@@ -11,8 +11,10 @@ from app.models.auth import AuditLog
 from app.models.clients import Client
 from app.models.deals import Deal
 from app.models.leads import Lead, LeadNote, TelegramIdentity
+from app.models.qualification import Escalation
 from app.repositories import leads as repo
 from app.services.start_links import StartLinkService
+from tests.integration.crm_helpers import make_user
 
 pytestmark = pytest.mark.integration
 
@@ -405,4 +407,44 @@ async def test_signed_link_keeps_a_request_a_manager_has_taken(
     await links.apply(USER, issue_lead_link(KEY, web_id, datetime.now(UTC)))
 
     assert await owner_of(sessions, web_id) == "human"
+    assert "lead.start_link_bot_answers" not in await audit_actions(sessions)
+
+
+async def test_signed_link_keeps_a_request_taken_by_assignment(
+    sessions: async_sessionmaker[AsyncSession], links: StartLinkService
+) -> None:
+    manager, _ = await make_user(sessions, "assignee@railtech.uz", ["manager"])
+    web_id = await web_lead(sessions)
+    async with sessions() as session, session.begin():
+        lead = await session.get(Lead, web_id)
+        assert lead is not None
+        lead.assigned_user_id = manager.id  # taken by assignment, the mode is still `paused`
+    await telegram_lead(sessions)
+
+    result = await links.apply(USER, issue_lead_link(KEY, web_id, datetime.now(UTC)))
+
+    assert await owner_of(sessions, web_id) == "paused"
+    assert not result.answer_saved_request
+    assert "lead.start_link_bot_answers" not in await audit_actions(sessions)
+
+
+async def test_signed_link_keeps_a_request_with_an_open_handoff(
+    sessions: async_sessionmaker[AsyncSession], links: StartLinkService
+) -> None:
+    web_id = await web_lead(sessions)
+    async with sessions() as session, session.begin():
+        session.add(
+            Escalation(
+                lead_id=web_id,
+                reason_codes=["price_or_contract_asked"],
+                priority="hot",
+                sla_due_at=datetime.now(UTC) + timedelta(hours=1),
+            )
+        )
+    await telegram_lead(sessions)
+
+    result = await links.apply(USER, issue_lead_link(KEY, web_id, datetime.now(UTC)))
+
+    assert await owner_of(sessions, web_id) == "paused"
+    assert not result.answer_saved_request
     assert "lead.start_link_bot_answers" not in await audit_actions(sessions)

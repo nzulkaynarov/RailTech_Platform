@@ -14,6 +14,7 @@ from app.main import create_app
 from app.models.leads import Lead
 from app.models.qualification import Escalation
 from app.repositories import lead_views
+from app.services import web_lead_sla
 from tests.integration.crm_helpers import login, make_user
 from tests.integration.test_lead_intake import web_body
 
@@ -248,3 +249,53 @@ async def test_search_finds_name_company_phone_email_and_message_text(
         assert listed(client, headers, "all", q=q) == [lead_id], q
     assert listed(client, headers, "waiting", q="Посторонний") != []
     assert listed(client, headers, "closed", q="Алишер") == []
+
+
+async def test_web_request_the_bot_answers_stays_in_manager_views_until_taken(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """WEB-LEAD-TG-BOT: the client came to Telegram by the link and the bot answers by the
+    request. No manager took it, so the request stays in «Без менеджера», the inbox and the
+    counters; past the deadline it is «Просроченные» and the reminder goes out — the screen and
+    the reminder never disagree. A manager taking it ends the deadline and the views."""
+    me, password = await make_user(sessions, "bot-web-me@railtech.uz", ["manager"])
+    headers = login(client, me.email, password)
+    base = {"source": "web", "owner_mode": "bot", "stage": "new"}
+    ahead = await add_lead(
+        sessions,
+        **base,
+        last_lead_msg_at=ago(minutes=5),
+        last_bot_msg_at=ago(minutes=4),
+        first_response_due_at=NOW + timedelta(hours=1),
+    )
+    late = await add_lead(
+        sessions,
+        **base,
+        last_lead_msg_at=ago(hours=3),
+        last_bot_msg_at=ago(hours=3),
+        first_response_due_at=ago(hours=1),
+    )
+    plain_bot = await add_lead(
+        sessions,
+        owner_mode="bot",
+        last_lead_msg_at=ago(minutes=5),
+        last_bot_msg_at=ago(minutes=4),
+    )
+    inbox = client.get("/api/v1/inbox", headers=headers).json()
+    assert {item["id"] for item in inbox["unassigned"]} == {ahead, late}
+
+    assert set(listed(client, headers, "unassigned")) == {ahead, late}
+    assert set(listed(client, headers, "overdue")) == {late}
+    assert plain_bot not in set(listed(client, headers, "unassigned"))
+    numbers = counts(client, headers)
+    assert (numbers["unassigned"], numbers["overdue"]) == (2, 1)
+    lead = client.get(f"/api/v1/leads/{late}", headers=headers).json()
+    assert lead["first_response_overdue"] is True
+    assert await web_lead_sla.overdue_ids(sessions, datetime.now(UTC)) == [late]
+
+    async with sessions() as session, session.begin():
+        await session.execute(update(Lead).where(Lead.id == late).values(assigned_user_id=me.id))
+    assert late not in set(listed(client, headers, "unassigned"))
+    assert late not in set(listed(client, headers, "overdue"))
+    assert counts(client, headers)["overdue"] == 0
+    assert await web_lead_sla.overdue_ids(sessions, datetime.now(UTC)) == []

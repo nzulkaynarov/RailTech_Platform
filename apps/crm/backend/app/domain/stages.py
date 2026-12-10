@@ -37,3 +37,16 @@ class OwnerMode(StrEnum):
     BOT = "bot"
     HUMAN = "human"
     PAUSED = "paused"
+
+
+def can_give_to_bot(
+    owner_mode: str, assigned_user_id: int | None, *, has_open_escalation: bool
+) -> bool:
+    """A web request waits in `paused` only because the bot had no Telegram to write to. Once the
+    client came through the signed link, the bot may answer it, unless a manager took it
+    (assigned, or `human`) or a handoff is open."""
+    return (
+        owner_mode == OwnerMode.PAUSED.value
+        and assigned_user_id is None
+        and not has_open_escalation
+    )
