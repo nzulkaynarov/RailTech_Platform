@@ -168,6 +168,9 @@ class LeadService:
             lead.owner_mode = OwnerMode.HUMAN.value
             lead.assigned_user_id = who.user_id
             lead.snoozed_until = None
+            # The manager answered the web request: the first-response deadline is met and must not
+            # come back as «overdue / no manager» when the lead is returned to the bot.
+            lead.first_response_due_at = None
             # Спаму, тесту и дублю «менеджер подключился» не пишут: это сообщение отправителю спама.
             silent_reopen = lead.discarded_kind in ("spam", "test", "duplicate")
             # Забрав отброшенный лид, сотрудник возвращает его в списки (LH-1).
@@ -209,6 +212,8 @@ class LeadService:
             lead.owner_mode = OwnerMode.BOT.value
             lead.assigned_user_id = None
             lead.snoozed_until = None
+            # A manager handled the lead: the bot now leads it, the old deadline no longer applies.
+            lead.first_response_due_at = None
             lead.consecutive_fallbacks = 0
             lead.bot_turns_without_progress = 0
             if note and note.strip():

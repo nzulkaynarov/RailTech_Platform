@@ -15,7 +15,7 @@ from app.models.leads import Lead
 from app.models.qualification import Escalation
 from app.repositories import lead_views
 from app.services import web_lead_sla
-from tests.integration.crm_helpers import login, make_user
+from tests.integration.crm_helpers import escalated_lead, login, make_user
 from tests.integration.test_lead_intake import web_body
 
 pytestmark = pytest.mark.integration
@@ -298,4 +298,40 @@ async def test_web_request_the_bot_answers_stays_in_manager_views_until_taken(
     assert late not in set(listed(client, headers, "unassigned"))
     assert late not in set(listed(client, headers, "overdue"))
     assert counts(client, headers)["overdue"] == 0
+    assert await web_lead_sla.overdue_ids(sessions, datetime.now(UTC)) == []
+
+
+async def test_lead_taken_and_returned_to_the_bot_leaves_manager_views_and_inbox(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """WEB-LEAD-TG-BOT: a manager took a web request past its deadline and gave it back to the bot.
+    The bot leads it again: the stale deadline must not keep it in «Без менеджера»,
+    «Просроченные», «Ждут ответа», the inbox and the counters."""
+    me, password = await make_user(sessions, "bot-back-me@railtech.uz", ["manager"])
+    headers = login(client, me.email, password)
+    lead_id = await escalated_lead(sessions, tg_user_id=5102)
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(Lead)
+            .where(Lead.id == lead_id)
+            .values(
+                owner_mode="bot",
+                source="web",
+                last_lead_msg_at=ago(hours=3),
+                last_bot_msg_at=ago(hours=3),
+                first_response_due_at=ago(hours=1),
+            )
+        )
+    assert lead_id in set(listed(client, headers, "overdue"))
+
+    base = f"/api/v1/leads/{lead_id}/actions"
+    assert client.post(f"{base}/take", headers=headers).status_code == 200
+    assert client.post(f"{base}/return_to_bot", json={}, headers=headers).status_code == 200
+
+    for view in ("unassigned", "overdue", "waiting"):
+        assert lead_id not in set(listed(client, headers, view)), view
+    inbox = client.get("/api/v1/inbox", headers=headers).json()
+    assert lead_id not in {item["id"] for item in inbox["unassigned"]}
+    numbers = counts(client, headers)
+    assert (numbers["unassigned"], numbers["overdue"]) == (0, 0)
     assert await web_lead_sla.overdue_ids(sessions, datetime.now(UTC)) == []
