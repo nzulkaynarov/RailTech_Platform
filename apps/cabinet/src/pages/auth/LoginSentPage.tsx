@@ -39,6 +39,7 @@ export function LoginSentPage({ mode = 'sent' }: { mode?: 'sent' | 'code' }) {
   const [code, setCode] = useState('');
   const [sentAt, setSentAt] = useState<number | null>(mode === 'sent' ? (state?.sentAt ?? null) : null);
   const [resent, setResent] = useState(false);
+  const [codeFocus, setCodeFocus] = useState(0);
   const now = useNow(1000);
   const wait = sentAt === null ? 0 : secondsLeft(sentAt, now);
   const emailQuery = email.trim() ? `?email=${encodeURIComponent(email.trim())}` : '';
@@ -49,6 +50,11 @@ export function LoginSentPage({ mode = 'sent' }: { mode?: 'sent' | 'code' }) {
       queryClient.setQueryData<Me | null>(ME_QUERY_KEY, afterSignIn(me));
       forgetLoginEmail();
       navigate('/', { replace: true });
+    },
+    // Неверный код: ячейки пустые, фокус в первой — человек сразу набирает заново, текст ошибки остаётся.
+    onError: () => {
+      setCode('');
+      setCodeFocus((n) => n + 1);
     },
   });
   const resend = useMutation({
@@ -115,6 +121,7 @@ export function LoginSentPage({ mode = 'sent' }: { mode?: 'sent' | 'code' }) {
             legend={t('auth.code.label')}
             invalid={signIn.isError}
             describedBy={signIn.isError ? codeErrorId : undefined}
+            focusSignal={codeFocus}
           />
           {signIn.isError ? (
             <Alert variant="destructive" id={codeErrorId}>
@@ -141,7 +148,8 @@ export function LoginSentPage({ mode = 'sent' }: { mode?: 'sent' | 'code' }) {
               >
                 {t('auth.sent.resend')}
               </Button>
-            )}{' '}
+            )}
+            {wait > 0 ? ' ' : <br />}
             {t('auth.sent.orLink')}
           </p>
           <p className="min-h-5 text-xs" role="status">

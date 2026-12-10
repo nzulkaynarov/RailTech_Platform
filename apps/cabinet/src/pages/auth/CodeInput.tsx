@@ -1,4 +1,4 @@
-import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
@@ -7,7 +7,8 @@ import { CODE_LENGTH, codeDigits } from './loginCode';
 /**
  * Код из письма в шесть ячеек: цифровая клавиатура, вставка целого кода заполняет все ячейки, ввод идёт вперёд,
  * Backspace стирает свою ячейку без сдвига соседних (пустая — уходит назад), цифра в заполненной ячейке заменяется. Значение — одна строка из цифр; `autocomplete="one-time-code"` у первой ячейки подставляет код
- * с телефона (браузер кладёт его целиком — разбираем так же, как вставку).
+ * с телефона (браузер кладёт его целиком — разбираем так же, как вставку). `focusSignal` — счётчик: при каждом росте
+ * фокус встаёт в первую ячейку (после неверного кода ввод начинается заново).
  */
 export function CodeInput({
   value,
@@ -15,16 +16,21 @@ export function CodeInput({
   legend,
   invalid,
   describedBy,
+  focusSignal = 0,
 }: {
   value: string;
   onChange: (next: string) => void;
   legend: string;
   invalid?: boolean;
   describedBy?: string;
+  focusSignal?: number;
 }) {
   const { t } = useTranslation();
   const refs = useRef<Array<HTMLInputElement | null>>([]);
   const focus = (index: number) => refs.current[Math.min(Math.max(index, 0), CODE_LENGTH - 1)]?.focus();
+  useEffect(() => {
+    if (focusSignal > 0) refs.current[0]?.focus();
+  }, [focusSignal]);
 
   /** Ячейки как массив: пустая — пробел, значение может быть с «дырой» (правка цифры в середине не сдвигает соседей). */
   const cells = Array.from({ length: CODE_LENGTH }, (_, i) => (/\d/.test(value[i] ?? '') ? value[i] : ' '));

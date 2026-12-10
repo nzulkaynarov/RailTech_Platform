@@ -56,7 +56,27 @@ describe('вход по коду из письма', () => {
     expect(
       await within(codeForm()).findByText('Код неверный или устарел. Проверьте письмо или отправьте новый код.'),
     ).toBeInTheDocument();
-    expect(within(codeForm()).getByLabelText('Цифра 1')).toHaveAttribute('aria-invalid', 'true');
+    const first = within(codeForm()).getByLabelText('Цифра 1');
+    expect(first).toHaveAttribute('aria-invalid', 'true');
+    // ячейки пустые, фокус в первой: новый код набирается сразу
+    expect(within(codeForm()).getAllByLabelText(/^Цифра \d$/).map((cell) => (cell as HTMLInputElement).value)).toEqual([
+      '', '', '', '', '', '',
+    ]);
+    expect(first).toHaveFocus();
+  });
+
+  it('«Клиентам» и «Партнёрам» на входе переносят введённую почту в форму заявки', async () => {
+    const user = userEvent.setup();
+    renderApp('/login');
+    await user.type(await screen.findByLabelText('E-mail'), 'new.buyer@firm.example');
+    expect(screen.getByRole('link', { name: 'Клиентам' })).toHaveAttribute(
+      'href',
+      '/new-client?email=new.buyer%40firm.example',
+    );
+    expect(screen.getByRole('link', { name: 'Партнёрам' })).toHaveAttribute(
+      'href',
+      '/become-partner?email=new.buyer%40firm.example',
+    );
   });
 
   it('вставка целого кода заполняет все ячейки, Backspace возвращается назад', async () => {
