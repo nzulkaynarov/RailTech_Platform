@@ -69,15 +69,25 @@ def test_contact_and_location_become_text() -> None:
 
 
 class _Conversation:
+    def __init__(self) -> None:
+        self.answered: list[int] = []
+
     async def start(self, inc: Any) -> list[Any]:
         from app.services.conversation import Outgoing
 
         return [Outgoing("Здравствуйте!")]
 
+    async def answer_saved_request(self, tg_user_id: int) -> list[Any]:
+        from app.services.conversation import Outgoing
+
+        self.answered.append(tg_user_id)
+        return [Outgoing("Ответ по запросу")]
+
 
 class _StartLinks:
-    def __init__(self, texts: list[str] | Exception) -> None:
+    def __init__(self, texts: list[str] | Exception, answer: bool = False) -> None:
         self.texts = texts
+        self.answer = answer
         self.calls: list[tuple[int, str]] = []
         self.languages: list[str | None] = []
 
@@ -88,7 +98,7 @@ class _StartLinks:
         self.languages.append(language_code)
         if isinstance(self.texts, Exception):
             raise self.texts
-        return type("R", (), {"texts": self.texts})()
+        return type("R", (), {"texts": self.texts, "answer_saved_request": self.answer})()
 
 
 class _Settings:
@@ -127,6 +137,12 @@ async def test_start_with_payload_adds_the_link_reply_after_the_greeting() -> No
     links = _StartLinks(["Вижу вашу заявку."])
     assert await _start("deal_5", links) == ["Здравствуйте!", "Вижу вашу заявку."]
     assert links.calls == [(42, "deal_5")]
+
+
+async def test_start_link_of_a_web_request_asks_the_dialog_to_answer_it() -> None:
+    links = _StartLinks(["Готово."], answer=True)
+    assert await _start("lead_1", links) == ["Здравствуйте!", "Готово.", "Ответ по запросу"]
+    assert await _start("lead_1", _StartLinks(["Готово."])) == ["Здравствуйте!", "Готово."]
 
 
 async def test_start_passes_the_telegram_language_to_the_link_service() -> None:

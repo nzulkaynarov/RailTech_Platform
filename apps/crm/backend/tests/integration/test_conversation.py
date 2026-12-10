@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import AnyHttpUrl
@@ -14,6 +15,7 @@ from app.agents.llm import ToolCall
 from app.agents.mcp_client import McpToolClient
 from app.config import Settings
 from app.container import Container
+from app.domain.start_link import issue_lead_link
 from app.mcp import crm_server, kb_server
 from app.mcp.common import build_app
 from app.models.clients import Client, ClientContact
@@ -23,7 +25,9 @@ from app.models.qualification import Escalation, StageTransition
 from app.repositories.leads import ERASED_TEXT
 from app.services.conversation import ConversationService, Incoming
 from app.services.settings import SettingsService
+from app.services.start_links import StartLinkService
 from tests.fakes import FakeEmbedder
+from tests.integration.crm_helpers import make_user
 from tests.integration.kb_seed import hash_threshold, seed_kb
 from tests.integration.servers import free_port, running
 from tests.unit.agents.fakes import ReplayModel, reply
@@ -388,3 +392,86 @@ async def test_second_agent_failure_in_a_row_hands_off_without_repeating_the_apo
     escalation = await only_escalation(stack.sessions)
     assert escalation.priority == "warm"
     assert (await lead_row(stack.sessions)).owner_mode == "paused"
+
+
+KEY = b"integration-start-link-key-0123456789"
+
+
+async def web_request(stack: Stack, **fields: object) -> int:
+    async with stack.sessions() as session, session.begin():
+        web = Lead(
+            display_name="Азиз",
+            language="ru",
+            source="web",
+            email="a@rail.uz",
+            owner_mode=fields.pop("owner_mode", "paused"),
+            need_summary="Что входит в тариф Старт для кассы RT-POS?",
+            consent_given_at=datetime.now(UTC),
+            consent_version="web-form",
+            first_response_due_at=datetime.now(UTC),
+            **fields,
+        )
+        session.add(web)
+        await session.flush()
+        return web.id
+
+
+async def come_by_link(stack: Stack, web_id: int) -> None:
+    await stack.service.start(msg("/start", language_code="ru"))
+    await StartLinkService(stack.sessions, KEY).apply(
+        USER, issue_lead_link(KEY, web_id, datetime.now(UTC))
+    )
+
+
+async def test_client_who_came_by_the_web_request_link_gets_the_bot_answer(stack: Stack) -> None:
+    """WEB-LEAD-TG-BOT: the bot answers by the saved request right after the consent, without
+    the client asking again; the web request keeps its first-response deadline."""
+    web_id = await web_request(stack)
+    await come_by_link(stack, web_id)
+    stack.model.responses.append(reply("Тариф Старт включает одну кассу и облачный учёт."))
+
+    out = await stack.service.accept_consent(USER)
+
+    lead = await lead_row(stack.sessions)
+    assert (lead.id, lead.owner_mode) == (web_id, "bot")
+    assert lead.first_response_due_at is not None
+    assert "Тариф Старт" in out[-1].text
+    assert len(stack.model.requests) == 1
+
+
+async def test_bot_answers_the_saved_request_at_once_when_the_consent_is_there(
+    stack: Stack,
+) -> None:
+    await consented(stack)
+    web_id = await web_request(stack)
+    result = await StartLinkService(stack.sessions, KEY).apply(
+        USER, issue_lead_link(KEY, web_id, datetime.now(UTC))
+    )
+    assert result.answer_saved_request
+    stack.model.responses.append(reply("Тариф Старт включает одну кассу и облачный учёт."))
+
+    out = await stack.service.answer_saved_request(USER)
+
+    assert "Тариф Старт" in out[-1].text
+    assert len(stack.model.requests) == 1
+
+
+@pytest.mark.parametrize("taken_by", ["human", "assignment"])
+async def test_request_a_manager_took_gets_no_bot_answer_after_the_link(
+    stack: Stack, taken_by: str
+) -> None:
+    """A request led by a manager (mode `human`, or taken by assignment in `paused`) stays his:
+    the next message of the client does not start the agent."""
+    manager, _ = await make_user(stack.sessions, "taker@railtech.uz", ["manager"])
+    fields: dict[str, object] = (
+        {"owner_mode": "human"} if taken_by == "human" else {"assigned_user_id": manager.id}
+    )
+    web_id = await web_request(stack, **fields)
+    await come_by_link(stack, web_id)
+    await stack.service.accept_consent(USER)
+    assert stack.model.requests == []
+
+    await stack.service.handle_message(msg("А что по срокам поставки?"))
+
+    assert stack.model.requests == []
+    assert (await lead_row(stack.sessions)).id == web_id

@@ -131,6 +131,10 @@ async def on_start(
             logger.exception("start_link_failed")
         else:
             out = [*out, *(Outgoing(text) for text in extra.texts)]
+            if extra.answer_saved_request:
+                # Consent already given: answer the saved web request now; otherwise the answer
+                # comes right after the consent button (`accept_consent`).
+                out = [*out, *await conversation.answer_saved_request(_user(message).id)]
     await send(bot, message.chat.id, out, settings)
 
 

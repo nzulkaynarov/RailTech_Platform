@@ -508,10 +508,15 @@ async def test_repeat_web_request_to_bot_lead_without_manager_goes_to_no_manager
     lead_id = post_web(client, live_settings)
     manager, password = await make_user(sessions, "bot-lead-mgr@railtech.uz", ["manager"])
     me = login(client, manager.email, password)
-    # Telegram-like lead: the bot leads, nobody is assigned.
+    # Telegram-like lead: the bot leads, nobody is assigned, no web first-response deadline (a bot
+    # lead with a live deadline is a web request the bot answers by the link — it stays in the
+    # manager views, WEB-LEAD-TG-BOT).
     async with sessions() as session, session.begin():
         await session.execute(
-            text("UPDATE leads SET owner_mode = 'bot', assigned_user_id = NULL WHERE id = :i"),
+            text(
+                "UPDATE leads SET owner_mode = 'bot', assigned_user_id = NULL, "
+                "first_response_due_at = NULL WHERE id = :i"
+            ),
             {"i": lead_id},
         )
     empty: dict[str, list[object]] = {"escalations": [], "mine": [], "unassigned": []}

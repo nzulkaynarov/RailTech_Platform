@@ -168,18 +168,43 @@ class ConversationService(ErasureMixin, DeliveryFailureMixin, RecordsMixin):
             message = await message_log.add(session, conversation, role="bot", text=text)
             turn = None
             if question and lead.owner_mode == OwnerMode.BOT:
-                client_id = await verified_client(session, tg_user_id)
-                turn = Turn(
-                    lead.id,
-                    lang_of(lead),
-                    lead.stage,
-                    lead.owner_mode,
-                    question,
-                    False,
-                    client_id=client_id,
-                )
+                turn = await self._question_turn(session, lead, tg_user_id, question)
         accepted = [Outgoing(text, message_id=message.id)]
         return accepted + (await self._answer(turn, cfg) if turn else [])
+
+    @staticmethod
+    async def _question_turn(
+        session: AsyncSession, lead: Lead, tg_user_id: int, question: str
+    ) -> Turn:
+        client_id = await verified_client(session, tg_user_id)
+        return Turn(
+            lead.id,
+            lang_of(lead),
+            lead.stage,
+            lead.owner_mode,
+            question,
+            False,
+            client_id=client_id,
+        )
+
+    async def answer_saved_request(self, tg_user_id: int) -> list[Outgoing]:
+        """The client came to the bot by the link of a web request: the bot answers by the saved
+        request once, if the consent is already there (otherwise `accept_consent` answers it).
+        Nothing to answer, a manager leads the lead or the request was answered: empty list."""
+        cfg = await self._settings.get()
+        async with self._sessions() as session, session.begin():
+            lead, conversation = await current_lead(session, tg_user_id)
+            if lead is None or conversation is None or lead.owner_mode != OwnerMode.BOT:
+                return []
+            if consent_required(
+                lead.consent_given_at, lead.consent_version, cfg.texts.consent_version
+            ):
+                return []
+            question = await pending_question(session, conversation.id)
+            if question is None:
+                return []
+            turn = await self._question_turn(session, lead, tg_user_id, question)
+        return await self._answer(turn, cfg)
 
     async def decline_consent(self, tg_user_id: int) -> list[Outgoing]:
         cfg = await self._settings.get()

@@ -197,7 +197,11 @@ async def inbox(session: AsyncSession, me: int) -> tuple[list[Lead], list[Lead],
         await session.scalars(
             select(Lead)
             .where(
-                Lead.owner_mode == "paused",
+                or_(
+                    Lead.owner_mode == "paused",
+                    # A web request the bot answers by the link, no manager took it yet.
+                    and_(Lead.owner_mode == "bot", Lead.first_response_due_at.is_not(None)),
+                ),
                 Lead.assigned_user_id.is_(None),
                 Lead.erased_at.is_(None),
                 Lead.discarded_kind.is_(None),

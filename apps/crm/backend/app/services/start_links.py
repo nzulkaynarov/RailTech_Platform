@@ -31,13 +31,15 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain import client_texts
 from app.domain.lead_origin import origin_from_start_payload
+from app.domain.stages import OwnerMode, can_give_to_bot
 from app.domain.start_link import StartLink, parse_start_payload, verify_lead_link
 from app.models.deals import Deal
-from app.models.leads import Lead, LeadNote, TelegramIdentity
+from app.models.leads import Conversation, Lead, LeadNote, TelegramIdentity
 from app.repositories import events
 from app.repositories import leads as repo
-from app.repositories.lead_intake import CLOSED_STAGES
+from app.repositories.lead_intake import CLOSED_STAGES, has_open_escalation
 from app.security import audit
+from app.services import message_log
 from app.services.lead_merge import merge_with_lead
 
 if TYPE_CHECKING:
@@ -53,6 +55,8 @@ class StartLinkResult:
     """Дополнительные сообщения бота после приветствия (на языке лида)."""
 
     texts: list[str] = field(default_factory=list)
+    # The request went to the bot: the handler asks the dialog to answer it (WEB-LEAD-TG-BOT).
+    answer_saved_request: bool = False
 
 
 class StartLinkService:
@@ -183,6 +187,49 @@ class StartLinkService:
         await events.publish(session, "lead.updated", lead_id=lead.id)
         return StartLinkResult([client_texts.start_deal(lead.language, deal.title)])
 
+    @staticmethod
+    async def _give_to_bot(session: AsyncSession, target: Lead) -> bool:
+        """A web request nobody has taken waits in `paused` only because the bot had no Telegram to
+        write to. The client has come through the link, so the bot answers by the request: the
+        waiting state is lifted before the merge (the merge keeps the stronger owner mode).
+        A request a manager took, or with an open handoff, stays as it is. Returns True if given."""
+        if not can_give_to_bot(
+            target.owner_mode,
+            target.assigned_user_id,
+            has_open_escalation=await has_open_escalation(session, target.id),
+        ):
+            return False
+        target.owner_mode = OwnerMode.BOT.value
+        await audit.record(
+            session,
+            audit.Actor.system(),
+            "lead.start_link_bot_answers",
+            "lead",
+            target.id,
+            after={"owner_mode": target.owner_mode},
+        )
+        return True
+
+    @staticmethod
+    async def _save_request_as_question(session: AsyncSession, survivor_id: int) -> bool:
+        """The saved web request becomes the client's message of the Telegram chat: the dialog
+        answers it as a question asked before the consent (`pending_question`)."""
+        survivor = await repo.get_lead(session, survivor_id)
+        if survivor is None or survivor.owner_mode != OwnerMode.BOT.value:
+            return False
+        text = (survivor.need_summary or "").strip()
+        conversation = await repo.open_conversation(session, survivor.id)
+        if not text or conversation is None:
+            return False
+        await message_log.add(
+            session,
+            conversation,
+            role="lead",
+            text=text,
+            meta={"channel": "web", "saved_request": True},
+        )
+        return True
+
     async def _lead(
         self,
         session: AsyncSession,
@@ -204,10 +251,18 @@ class StartLinkService:
         )
         if target is None or target.erased_at is not None or taken is not None or lead.client_id:
             return stale  # одноразово: у запроса уже есть Telegram; клиента к запросу не приклеить
+        given = await self._give_to_bot(session, target)
         if lead.stage in CLOSED_STAGES and target.stage not in CLOSED_STAGES:
             # The person's earlier card is closed and the request is live: merging would drop the
             # request into the closed card. The Telegram follows the new lead; the old one stays.
             identity.lead_id = target.id
+            # The chat follows the request: without an open Telegram conversation of its own the
+            # next message would start a brand-new lead and leave the request behind.
+            chat = await repo.open_conversation(session, lead.id)
+            has_chat = await repo.open_conversation(session, target.id) is not None
+            if chat is not None and chat.tg_chat_id is not None and not has_chat:
+                session.add(Conversation(lead_id=target.id, tg_chat_id=chat.tg_chat_id))
+                await session.flush()
             await audit.record(
                 session,
                 audit.Actor.system(),
@@ -218,7 +273,8 @@ class StartLinkService:
             )
             await events.publish(session, "lead.updated", lead_id=target.id)
             await events.publish(session, "lead.updated", lead_id=lead.id)
-            return StartLinkResult([client_texts.start_lead_bound(target.language)])
+            answer = given and await self._save_request_as_question(session, target.id)
+            return StartLinkResult([client_texts.start_lead_bound(target.language)], answer)
         outcome = await merge_with_lead(session, identity, target_id)
         if outcome is None:
             return stale
@@ -232,4 +288,5 @@ class StartLinkService:
         )
         survivor = await repo.get_lead(session, outcome.survivor_id)
         language = survivor.language if survivor is not None else lead.language
-        return StartLinkResult([client_texts.start_lead_bound(language)])
+        answer = given and await self._save_request_as_question(session, outcome.survivor_id)
+        return StartLinkResult([client_texts.start_lead_bound(language)], answer)

@@ -35,8 +35,14 @@ def is_open() -> ColumnElement[bool]:
 def bot_handles() -> ColumnElement[bool]:
     """The bot owns the conversation: it answers by itself, no manager is needed yet. The lead
     becomes «Без менеджера» / «Ждут ответа» when the bot hands over (`owner_mode` leaves `bot`);
-    web requests are created paused, so they count at once."""
-    return and_(Lead.owner_mode == "bot", Lead.assigned_user_id.is_(None))
+    web requests are created paused, so they count at once. A web request the bot answers after
+    the client came to Telegram keeps its first-response deadline: no manager took it yet, so it
+    stays in the manager views until someone is assigned (WEB-LEAD-TG-BOT)."""
+    return and_(
+        Lead.owner_mode == "bot",
+        Lead.assigned_user_id.is_(None),
+        Lead.first_response_due_at.is_(None),
+    )
 
 
 def waits_for_reply() -> ColumnElement[bool]:
@@ -78,7 +84,9 @@ def predicate(view: str, me: int) -> ColumnElement[bool]:
     if view == "waiting":
         return waiting
     if view == "overdue":
-        return and_(waiting, or_(lead_status.overdue(), _web_deadline_passed()))
+        # A web request past its deadline is overdue even when the bot has answered it: the
+        # deadline is the manager's first answer and the reminder is sent either way.
+        return or_(and_(waiting, lead_status.overdue()), and_(is_open(), _web_deadline_passed()))
     raise ValueError(f"unknown lead view: {view}")
 
 
