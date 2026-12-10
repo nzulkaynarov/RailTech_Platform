@@ -252,7 +252,7 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
         && [ "$(rcl lsf --format s "$PUT_DST/$b_dir/$b_pn" 2>> "$2" < /dev/null || true)" = "$b_cnt" ]; then break; fi
       b_el=$(( $(now) - b_t0 ))
       grep -E 'Received error|ERROR|CRITICAL|Failed' "$b_al" | grep -v 'starting with parameters' | tail -n 20 | cut -c1-400 >> "$2" || true
-      b_cause="$( { grep -E 'ERROR|CRITICAL|Failed' "$b_al"; grep 'Received error' "$b_al"; } | grep -v 'starting with parameters' | tail -n 1 | sed -E 's#^[0-9/]+ [0-9:]+ [A-Z]+ *: ##; s#https?://[^[:space:]"]*#<url>#g' | LC_ALL=C tr -d '\000-\037"\\' | cut -c1-250 || true)"
+      b_cause="$( { grep -E 'ERROR|CRITICAL|Failed' "$b_al"; grep 'Received error' "$b_al"; } | grep -v 'starting with parameters' | tail -n 1 | sed -E 's#^[0-9/]+ [0-9:]+ [A-Z]+ *: ##; s#https?://[^[:space:]"]*#<url>#g' | LC_ALL=C tr -d '\000-\037\042\134' | cut -c1-250 || true)"
       # обрыв по сроку — по коду выхода timeout (GNU: 124; busybox: 143 по SIGTERM, 137 по -k), а не по прошедшему времени
       b_to=0; for b_f in "$2.cat.rc" "$2.put.rc"; do case "$(cat "$b_f" 2> /dev/null || true)" in 124|137|143) b_to=1 ;; esac; done
       if [ "$b_to" = 1 ]; then
