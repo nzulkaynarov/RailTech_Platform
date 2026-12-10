@@ -368,3 +368,41 @@ async def test_signed_link_moves_telegram_to_the_new_lead_when_the_old_one_is_cl
     assert identity.lead_id == new_id
     assert rows == {old_id: stage, new_id: "new"}
     assert "lead.start_link_rebound" in await audit_actions(sessions)
+
+
+# ── бот отвечает по запросу с сайта (WEB-LEAD-TG-BOT) ──────────────────────────────────────
+
+
+async def owner_of(sessions: async_sessionmaker[AsyncSession], lead_id: int) -> str:
+    async with sessions() as session:
+        lead = await session.get(Lead, lead_id)
+        assert lead is not None
+        return lead.owner_mode
+
+
+async def test_signed_link_lifts_the_waiting_state_so_the_bot_answers(
+    sessions: async_sessionmaker[AsyncSession], links: StartLinkService
+) -> None:
+    web_id = await web_lead(sessions)
+    await telegram_lead(sessions)
+
+    await links.apply(USER, issue_lead_link(KEY, web_id, datetime.now(UTC)))
+
+    assert await owner_of(sessions, web_id) == "bot"
+    assert "lead.start_link_bot_answers" in await audit_actions(sessions)
+
+
+async def test_signed_link_keeps_a_request_a_manager_has_taken(
+    sessions: async_sessionmaker[AsyncSession], links: StartLinkService
+) -> None:
+    web_id = await web_lead(sessions)
+    async with sessions() as session, session.begin():
+        lead = await session.get(Lead, web_id)
+        assert lead is not None
+        lead.owner_mode = "human"
+    await telegram_lead(sessions)
+
+    await links.apply(USER, issue_lead_link(KEY, web_id, datetime.now(UTC)))
+
+    assert await owner_of(sessions, web_id) == "human"
+    assert "lead.start_link_bot_answers" not in await audit_actions(sessions)

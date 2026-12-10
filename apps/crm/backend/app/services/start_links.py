@@ -31,12 +31,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain import client_texts
 from app.domain.lead_origin import origin_from_start_payload
+from app.domain.stages import OwnerMode
 from app.domain.start_link import StartLink, parse_start_payload, verify_lead_link
 from app.models.deals import Deal
 from app.models.leads import Lead, LeadNote, TelegramIdentity
 from app.repositories import events
 from app.repositories import leads as repo
-from app.repositories.lead_intake import CLOSED_STAGES
+from app.repositories.lead_intake import CLOSED_STAGES, has_open_escalation
 from app.security import audit
 from app.services.lead_merge import merge_with_lead
 
@@ -183,6 +184,28 @@ class StartLinkService:
         await events.publish(session, "lead.updated", lead_id=lead.id)
         return StartLinkResult([client_texts.start_deal(lead.language, deal.title)])
 
+    @staticmethod
+    async def _give_to_bot(session: AsyncSession, target: Lead) -> None:
+        """A web request nobody has taken waits in `paused` only because the bot had no Telegram to
+        write to. The client has come through the link, so the bot answers by the request: the
+        waiting state is lifted before the merge (the merge keeps the stronger owner mode).
+        A request a manager took, or with an open handoff, stays as it is."""
+        if (
+            target.owner_mode != OwnerMode.PAUSED.value
+            or target.assigned_user_id is not None
+            or await has_open_escalation(session, target.id)
+        ):
+            return
+        target.owner_mode = OwnerMode.BOT.value
+        await audit.record(
+            session,
+            audit.Actor.system(),
+            "lead.start_link_bot_answers",
+            "lead",
+            target.id,
+            after={"owner_mode": target.owner_mode},
+        )
+
     async def _lead(
         self,
         session: AsyncSession,
@@ -204,6 +227,7 @@ class StartLinkService:
         )
         if target is None or target.erased_at is not None or taken is not None or lead.client_id:
             return stale  # одноразово: у запроса уже есть Telegram; клиента к запросу не приклеить
+        await self._give_to_bot(session, target)
         if lead.stage in CLOSED_STAGES and target.stage not in CLOSED_STAGES:
             # The person's earlier card is closed and the request is live: merging would drop the
             # request into the closed card. The Telegram follows the new lead; the old one stays.

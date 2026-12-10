@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import AnyHttpUrl
@@ -14,6 +15,7 @@ from app.agents.llm import ToolCall
 from app.agents.mcp_client import McpToolClient
 from app.config import Settings
 from app.container import Container
+from app.domain.start_link import issue_lead_link
 from app.mcp import crm_server, kb_server
 from app.mcp.common import build_app
 from app.models.clients import Client, ClientContact
@@ -23,6 +25,7 @@ from app.models.qualification import Escalation, StageTransition
 from app.repositories.leads import ERASED_TEXT
 from app.services.conversation import ConversationService, Incoming
 from app.services.settings import SettingsService
+from app.services.start_links import StartLinkService
 from tests.fakes import FakeEmbedder
 from tests.integration.kb_seed import hash_threshold, seed_kb
 from tests.integration.servers import free_port, running
@@ -388,3 +391,35 @@ async def test_second_agent_failure_in_a_row_hands_off_without_repeating_the_apo
     escalation = await only_escalation(stack.sessions)
     assert escalation.priority == "warm"
     assert (await lead_row(stack.sessions)).owner_mode == "paused"
+
+
+async def test_client_who_came_by_the_web_request_link_gets_the_bot_answer(stack: Stack) -> None:
+    """WEB-LEAD-TG-BOT: the web request waits in `paused`; the signed link binds the Telegram and
+    the bot answers by the request instead of the silent waiting state."""
+    async with stack.sessions() as session, session.begin():
+        web = Lead(
+            display_name="Азиз",
+            language="ru",
+            source="web",
+            email="a@rail.uz",
+            owner_mode="paused",
+            consent_given_at=datetime.now(UTC),
+            consent_version="web-form",
+        )
+        session.add(web)
+        await session.flush()
+        web_id = web.id
+    await stack.service.start(msg("/start", language_code="ru"))
+    key = b"integration-start-link-key-0123456789"
+    await StartLinkService(stack.sessions, key).apply(
+        USER, issue_lead_link(key, web_id, datetime.now(UTC))
+    )
+    await stack.service.accept_consent(USER)
+    stack.model.responses.append(reply("Тариф Старт включает одну кассу и облачный учёт."))
+
+    out = await stack.service.handle_message(msg("Что входит в тариф Старт для кассы RT-POS?"))
+
+    lead = await lead_row(stack.sessions)
+    assert (lead.id, lead.owner_mode) == (web_id, "bot")
+    assert "Тариф Старт" in out[0].text
+    assert len(stack.model.requests) == 1

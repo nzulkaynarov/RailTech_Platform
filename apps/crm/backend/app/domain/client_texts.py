@@ -152,9 +152,9 @@ _START_DEAL: Final = {
     "en": "I can see your request{title}. Tell me what you would like to clarify and I will pass it to your manager.",
 }
 _START_LEAD_BOUND: Final = {
-    "ru": "Готово: ваш запрос с сайта связан с этим чатом. Менеджер ответит здесь.",
-    "uz": "Tayyor: saytdagi sörovingiz şu çat bilan boğlandi. Menejer şu yerda javob beradi.",
-    "en": "Done: your request from the website is now linked to this chat. Your manager will reply here.",
+    "ru": "Готово: ваш запрос с сайта связан с этим чатом. Напишите, что хотите уточнить, — отвечу сразу, менеджер подключится.",
+    "uz": "Tayyor: saytdagi sörovingiz şu çat bilan boğlandi. Aniqlashtirmoqçi bölganingizni yozing — darhol javob beraman, menejer ham qöşiladi.",
+    "en": "Done: your request from the website is now linked to this chat. Write what you would like to clarify and I will answer at once; a manager will join.",
 }
 _START_LINK_STALE: Final = {
     "ru": "Эта ссылка устарела или уже использована. Просто напишите нам здесь — поможем.",
