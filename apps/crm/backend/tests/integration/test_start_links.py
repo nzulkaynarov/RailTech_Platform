@@ -360,16 +360,26 @@ async def test_signed_link_moves_telegram_to_the_new_lead_when_the_old_one_is_cl
         assert old is not None
         old.stage = stage
     new_id = await web_lead(sessions)
+    async with sessions() as session, session.begin():
+        new = await repo.get_lead(session, new_id)
+        assert new is not None
+        new.need_summary = "Нужны приводы задвижек, 4 шт."
 
-    await links.apply(USER, issue_lead_link(KEY, new_id, datetime.now(UTC)))
+    result = await links.apply(USER, issue_lead_link(KEY, new_id, datetime.now(UTC)))
 
     async with sessions() as session:
         identity = await repo.get_identity(session, USER)
         assert identity is not None
         rows = {row.id: row.stage for row in (await session.scalars(select(Lead))).all()}
+        chat = await repo.open_conversation(session, new_id)
     assert identity.lead_id == new_id
     assert rows == {old_id: stage, new_id: "new"}
     assert "lead.start_link_rebound" in await audit_actions(sessions)
+    # the chat follows the request (no new lead on the next message) and the bot answers it at once
+    assert chat is not None
+    assert chat.tg_chat_id == USER
+    assert result.answer_saved_request
+    assert await owner_of(sessions, new_id) == "bot"
 
 
 # ── бот отвечает по запросу с сайта (WEB-LEAD-TG-BOT) ──────────────────────────────────────

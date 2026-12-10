@@ -8,8 +8,8 @@ release still carry the old deadline; without this migration they would appear i
 and «Просроченные» though a manager already handled them. Before this release no lead could be
 `bot` with a live deadline (the signed link kept a web request `paused`): every such row is stale.
 
-Downgrade does not bring the old deadlines back on purpose: the previous code ignores the deadline
-of a lead the bot holds, so the cleared value changes nothing there.
+Downgrade does not bring the old deadlines back on purpose: the values were wrong (a manager had
+already answered), and the previous code would only show them as a false «overdue» mark.
 
 Revision ID: 9fe450958be7
 Revises: e7a3b9d14c26
@@ -35,5 +35,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Nothing to restore: the previous code ignores the deadline of a lead the bot holds."""
+    """Nothing to restore: the cleared deadlines were stale (a manager had already answered)."""
     return None

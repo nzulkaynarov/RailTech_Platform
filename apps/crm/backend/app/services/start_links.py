@@ -34,7 +34,7 @@ from app.domain.lead_origin import origin_from_start_payload
 from app.domain.stages import OwnerMode, can_give_to_bot
 from app.domain.start_link import StartLink, parse_start_payload, verify_lead_link
 from app.models.deals import Deal
-from app.models.leads import Lead, LeadNote, TelegramIdentity
+from app.models.leads import Conversation, Lead, LeadNote, TelegramIdentity
 from app.repositories import events
 from app.repositories import leads as repo
 from app.repositories.lead_intake import CLOSED_STAGES, has_open_escalation
@@ -256,6 +256,13 @@ class StartLinkService:
             # The person's earlier card is closed and the request is live: merging would drop the
             # request into the closed card. The Telegram follows the new lead; the old one stays.
             identity.lead_id = target.id
+            # The chat follows the request: without an open Telegram conversation of its own the
+            # next message would start a brand-new lead and leave the request behind.
+            chat = await repo.open_conversation(session, lead.id)
+            has_chat = await repo.open_conversation(session, target.id) is not None
+            if chat is not None and chat.tg_chat_id is not None and not has_chat:
+                session.add(Conversation(lead_id=target.id, tg_chat_id=chat.tg_chat_id))
+                await session.flush()
             await audit.record(
                 session,
                 audit.Actor.system(),
@@ -266,7 +273,8 @@ class StartLinkService:
             )
             await events.publish(session, "lead.updated", lead_id=target.id)
             await events.publish(session, "lead.updated", lead_id=lead.id)
-            return StartLinkResult([client_texts.start_lead_bound(target.language)])
+            answer = given and await self._save_request_as_question(session, target.id)
+            return StartLinkResult([client_texts.start_lead_bound(target.language)], answer)
         outcome = await merge_with_lead(session, identity, target_id)
         if outcome is None:
             return stale
