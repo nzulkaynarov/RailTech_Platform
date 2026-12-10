@@ -9,6 +9,7 @@ from typing import Any, Final
 from mcp.server.mcpserver import Context, MCPServer
 from pydantic import BaseModel, Field
 
+from app.config import get_settings
 from app.container import Container, get_container
 from app.mcp.common import build_app, require_context, serve
 from app.repositories import kb as repo
@@ -88,4 +89,5 @@ def create_server(container: Container | None = None) -> MCPServer[Any]:
 
 
 def main() -> None:
-    serve(build_app(create_server(), SERVICE, PORT), PORT)
+    url = str(get_settings().kb_mcp_url)
+    serve(build_app(create_server(), SERVICE, PORT, url), PORT)
