@@ -125,6 +125,10 @@ WAL_TPS="${OFFSITE_WAL_TPSLIMIT:-10}"
 PROGRESS_EVERY_S="${OFFSITE_PROGRESS_S:-300}"
 RETRIES="${OFFSITE_RETRIES:-3}"
 RETRIES_SLEEP="${OFFSITE_RETRIES_SLEEP:-30s}"
+# Срок одной попытки выгрузки куска, секунд (OFFSITE-SLOW-LINK): без него «молчащее» соединение съедало по ≈ 50 минут на попытку
+# (--timeout 5m × --low-level-retries 10 внутри одного rclone), три попытки — часы, а кусок так и не уходил. 16 МиБ при 20 КБ/с — 14 минут.
+PART_TIMEOUT_S="${OFFSITE_PART_TIMEOUT_S:-1200}"
+case "$PART_TIMEOUT_S" in ""|*[!0-9]*|0) PART_TIMEOUT_S=1200 ;; esac
 rcl() {
   rclone "$@" --retries "$RETRIES" --retries-sleep "$RETRIES_SLEEP" --low-level-retries 10 --timeout 5m --contimeout 30s --tpslimit 5 \
     --use-server-modtime
@@ -238,15 +242,20 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
     if [ "$(now)" -ge "$3" ]; then printf 'ERROR : max-duration: срок копии вышел, остаток — следующей попыткой (кусков осталось %s из %s)\n' "$b_k" "$b_parts" >> "$2"; return 1; fi
     b_attempt=1
     while :; do
-      if rclone cat "$SRC/$b_p" --offset "$b_off" --count "$b_cnt" --low-level-retries 10 --timeout 5m --contimeout 30s 2>> "$2" \
-        | rclone rcat "$PUT_DST/$b_dir/$b_pn" --streaming-upload-cutoff "$((YA_CHUNK_BYTES + 1))B" --retries 1 --low-level-retries 10 --timeout 5m --contimeout 30s \
+      b_l0="$(wc -l < "$2" | tr -d ' ')"; b_t0="$(now)"
+      if timeout -k 5 "$PART_TIMEOUT_S" rclone cat "$SRC/$b_p" --offset "$b_off" --count "$b_cnt" --low-level-retries 3 --timeout 5m --contimeout 30s 2>> "$2" \
+        | timeout -k 5 "$PART_TIMEOUT_S" rclone rcat "$PUT_DST/$b_dir/$b_pn" --streaming-upload-cutoff "$((YA_CHUNK_BYTES + 1))B" --retries 1 --low-level-retries 3 --timeout 5m --contimeout 30s \
             --bwlimit "$BWLIMIT" --tpslimit 5 2>> "$2" \
         && [ "$(rcl lsf --format s "$PUT_DST/$b_dir/$b_pn" 2>> "$2" < /dev/null || true)" = "$b_cnt" ]; then break; fi
       # короткий кусок (источник оборвался посреди чтения) не оставляем: следующая попытка и следующий запуск его перезапишут
       rcl deletefile "$PUT_DST/$b_dir/$b_pn" 2> /dev/null < /dev/null || true
-      log "offsite_part_retry" ",\"part\":$b_k,\"of\":$b_parts,\"attempt\":$b_attempt"
+      b_el=$(( $(now) - b_t0 ))
+      # последняя ошибка rclone за эту попытку; обрыв по сроку rclone сам не объясняет — пишем причину своей строкой
+      if [ "$b_el" -ge "$PART_TIMEOUT_S" ]; then printf 'ERROR : кусок %s: попытка прервана по сроку %s с (соединение не двигалось)\n' "$b_k" "$PART_TIMEOUT_S" >> "$2"; fi
+      b_err="$(tail -n +"$((b_l0 + 1))" "$2" | grep -E 'ERROR|CRITICAL|Failed|timeout|deadline' | tail -n 1 | LC_ALL=C tr -d '\000-\037"\\' | cut -c1-300 || true)"
+      log "offsite_part_retry" ",\"part\":$b_k,\"of\":$b_parts,\"attempt\":$b_attempt,\"seconds\":$b_el,\"error\":\"$b_err\""
       b_attempt=$((b_attempt + 1))
-      if [ "$b_attempt" -gt "$RETRIES" ]; then printf 'ERROR : кусок %s из %s не выгружен за %s попыток\n' "$b_k" "$b_parts" "$RETRIES" >> "$2"; return 1; fi
+      if [ "$b_attempt" -gt "$RETRIES" ]; then printf 'ERROR : кусок %s из %s не выгружен за %s попыток (последняя ошибка: %s)\n' "$b_k" "$b_parts" "$RETRIES" "${b_err:-нет строки в журнале}" >> "$2"; return 1; fi
       sleep "${RETRIES_SLEEP%s}"
     done
     log "offsite_part_done" ",\"part\":$b_k,\"of\":$b_parts,\"bytes\":$b_cnt"
@@ -323,7 +332,7 @@ classify() { # <журнал>
   elif grep -qiE 'invalid_grant|unauthorized_client|invalid_client|Error 401|insufficientFilePermissions|insufficientPermissions|teamDriveMembershipRequired|File not found|notFound|credentials|couldn.t find root|Error 403|401 Unauthorized|403 Forbidden' "$1" \
     && ! grep -qiE 'rateLimitExceeded' "$1"; then echo access
   elif grep -qiE 'max transfer duration|max-duration' "$1"; then echo timeout
-  elif grep -qiE 'dial tcp|i/o timeout|connection reset|connection refused|no such host|TLS handshake|deadline exceeded|unexpected EOF|network is unreachable|rateLimitExceeded' "$1"; then echo network
+  elif grep -qiE 'dial tcp|i/o timeout|connection reset|connection refused|no such host|TLS handshake|deadline exceeded|соединение не двигалось|unexpected EOF|network is unreachable|rateLimitExceeded' "$1"; then echo network
   else echo error
   fi
 }

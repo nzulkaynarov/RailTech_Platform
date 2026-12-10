@@ -12,6 +12,9 @@
 #  5. Прогон при потолке виртуальной памяти 8 ГиБ (небольшой VPS): кусок 16M и 32M (верхняя граница) выгружаются, а без суффикса «B»
 #     у --streaming-upload-cutoff (мутация) падают. Объект без куска-обрывка: обычный файл с именем объекта и лишние куски убираются, итог
 #     ok только при совпадении размера через накладку.
+#  7. OFFSITE-SLOW-LINK: «Диск» отдаёт 20 КБ/с (кусок 16 МиБ не уходит за срок попытки OFFSITE_PART_TIMEOUT_S=4): каждая попытка
+#     обрывается по сроку, а не висит минутами; offsite_part_retry несёт seconds и error, в статусе — последняя ошибка, итог fail/network.
+#     Мутация: без `timeout` вокруг rclone две попытки не кончаются за 200 с.
 #  6. Мутационная проверка: с отключённой выгрузкой кусками (BIG_PARTS=0 — один PUT на объект) тот же прогон падает с fail/network.
 # Запуск: bash этот-файл (≈ 4 минуты)
 set -euo pipefail
@@ -52,11 +55,11 @@ run() {
   docker run --rm -v "$w:/t" -v "$sc:/offsite/offsite-sync.sh:ro" -e TZ=UTC -e OFFSITE_YADISK_CHUNK_SIZE=16M -e OFFSITE_RETRIES=3 -e OFFSITE_RETRIES_SLEEP=2s -e OFFSITE_BWLIMIT=off \
     -e OFFSITE_CONFIG_SRC=/t/cfg -e OFFSITE_STATE_DIR=/t/state -e OFFSITE_SRC=/t/src/pg17 -e OFFSITE_STATUS_DST=/t/status/status.json \
     -e OFFSITE_FILE_BUCKETS= -e OFFSITE_GDRIVE_SA_FILE=/t/nokey.json -e OFFSITE_YANDEX_URL=http://127.0.0.1:8080 -e DAV_USER="$LOGIN" \
-    -e DAV_PASS="$APP_PASSWORD" -e FLAKY="$flaky" -e VLIM_KB="${VLIM_KB:-}" "$@" --entrypoint sh "$image" -c '
+    -e DAV_PASS="$APP_PASSWORD" -e FLAKY="$flaky" -e VLIM_KB="${VLIM_KB:-}" -e SERVE_BW="${SERVE_BW:-10M}" "$@" --entrypoint sh "$image" -c '
       echo 0 > /t/restarts
       [ -z "$VLIM_KB" ] || ulimit -v "$VLIM_KB"
       ( while :; do
-          rclone serve webdav /t/dav --addr 127.0.0.1:8080 --user "$DAV_USER" --pass "$DAV_PASS" --bwlimit 10M > /tmp/serve.log 2>&1 &
+          rclone serve webdav /t/dav --addr 127.0.0.1:8080 --user "$DAV_USER" --pass "$DAV_PASS" --bwlimit "${SERVE_BW:-10M}" > /tmp/serve.log 2>&1 &
           p=$!
           if [ "$FLAKY" = 1 ]; then sleep 6; kill -9 $p 2>/dev/null; wait $p 2>/dev/null; echo $(( $(cat /t/restarts) + 1 )) > /t/restarts; sleep 2
           else wait $p; fi
@@ -138,4 +141,25 @@ cmp -s "$script" "$tmp/mutant.sh" && fail "мутация не применил�
 rc=0; run "$tmp/mutant.sh" 1 > "$tmp/out" 2>&1 || rc=$?
 [[ "$rc" != 0 && "$(field result)" == fail ]] || { tail -n 20 "$tmp/out"; fail "без кусков копия прошла — тест не ловит отсутствие выгрузки кусками"; }
 echo "   без кусков: $(field result)/$(field reason)"
+
+echo "→ 7. медленная связь: попытка куска ограничена сроком, причина видна в событии и статусе"
+in_box 'rm -rf /t/dav/* /t/state /t/status/*'
+t0=$(date +%s); rc=0
+SERVE_BW=20k run "$script" 0 -e OFFSITE_PART_TIMEOUT_S=4 -e OFFSITE_RETRIES=2 > "$tmp/out" 2>&1 || rc=$?
+el=$(( $(date +%s) - t0 ))
+[[ "$rc" != 0 && "$(field result)" == fail && "$(field reason)" == network ]] || { tail -n 25 "$tmp/out"; cat "$w/status/status.json"; fail "медленная связь: ждали fail/network"; }
+# сервер ещё вычитывает оборванную загрузку на своих 20 КБ/с, поэтому листинг после обрыва медленный: запас по времени большой, но без срока одна попытка — 13 минут
+(( el < 180 )) || fail "две попытки заняли $el с — срок попытки не работает"
+grep '"offsite_part_retry"' "$tmp/out" | jq -e '.seconds >= 4 and (.error | contains("по сроку"))' >/dev/null || { grep offsite_part_retry "$tmp/out"; fail "в offsite_part_retry нет seconds/error"; }
+field detail | grep -q 'последняя ошибка' || { cat "$w/status/status.json"; fail "в статусе нет последней ошибки"; }
+echo "   две попытки за $el с: $(field reason)"
+
+echo "→ 7б. мутация: без срока попытки копия за 200 с не кончается"
+in_box 'rm -rf /t/dav/* /t/state /t/status/*'
+sed 's/timeout -k 5 "$PART_TIMEOUT_S" rclone/rclone/' "$script" > "$tmp/mutant-timeout.sh"
+cmp -s "$script" "$tmp/mutant-timeout.sh" && fail "мутация срока не применилась"
+rc=0; SERVE_BW=20k timeout 200 bash -c "$(declare -f run); w='$w'; image='$image'; LOGIN='$LOGIN'; APP_PASSWORD='$APP_PASSWORD'; run '$tmp/mutant-timeout.sh' 0 --name offsite-slow-mutant -e OFFSITE_PART_TIMEOUT_S=4 -e OFFSITE_RETRIES=2" > "$tmp/out" 2>&1 || rc=$?
+docker rm -f offsite-slow-mutant >/dev/null 2>&1 || true
+[[ "$rc" == 124 ]] || { tail -n 15 "$tmp/out"; fail "без срока попытка закончилась (rc=$rc) — тест не ловит отсутствие срока"; }
+echo "   без срока: копия не кончилась за 200 с"
 echo "offsite-chunks-test: ok"
