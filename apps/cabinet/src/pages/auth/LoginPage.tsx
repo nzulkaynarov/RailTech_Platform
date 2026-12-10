@@ -30,6 +30,8 @@ export function LoginPage() {
   const [email, setEmail] = useState((useLocation().state as { email?: string } | null)?.email ?? '');
   const me = useMe().data;
   const telegramLink = useBotLink();
+  // Введённая почта уходит в форму заявки, как с экрана «Проверьте почту».
+  const emailQuery = email.trim() ? `?email=${encodeURIComponent(email.trim())}` : '';
   // ДВ-5: пришёл после отказа принять оферту и политику — один раз объясняем, почему вышли
   const [declined] = useState(peekLegalDecline);
   useEffect(() => {
@@ -113,11 +115,11 @@ export function LoginPage() {
         ) : null}
         <p className="text-center text-sm text-muted-foreground">
           {t('auth.login.noAccess')}{' '}
-          <Link to="/new-client" className="font-medium text-primary underline-offset-4 hover:underline">
+          <Link to={`/new-client${emailQuery}`} className="font-medium text-primary underline-offset-4 hover:underline">
             {t('auth.login.forClients')}
           </Link>
           {' · '}
-          <Link to="/become-partner" className="font-medium text-primary underline-offset-4 hover:underline">
+          <Link to={`/become-partner${emailQuery}`} className="font-medium text-primary underline-offset-4 hover:underline">
             {t('auth.login.forPartners')}
           </Link>
         </p>
