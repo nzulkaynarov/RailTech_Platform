@@ -46,13 +46,43 @@ for (const { width, height } of SIZES) {
     const toast = page.locator(".ant-notification-notice", { hasText: "Нужна виза" });
     await expect(toast).toBeVisible();
     await expectNoViolations(page, `окно с действием ${String(width)}`);
+    // окно открыто: кнопки строк под ним нажимаются (указатель не перехватывается), мышь над ними не держит окно
+    const rowButtons = page.locator("main").locator("button, a[href]");
+    const covered: { x: number; y: number }[] = [];
+    const count = await rowButtons.count();
+    for (let i = 0; i < count; i += 1) {
+      const button = rowButtons.nth(i);
+      const box = await button.boundingBox();
+      const tb = await toast.boundingBox();
+      if (!box || !tb) continue;
+      const hit =
+        box.x < tb.x + tb.width &&
+        box.x + box.width > tb.x &&
+        box.y < tb.y + tb.height &&
+        box.y + box.height > tb.y;
+      if (!hit) continue;
+      // что лежит поверх центра кнопки: страница (нажимается), кнопка самого окна («Прочитано», закрыть) или его тело (недопустимо)
+      const top = await page.evaluate<string>(
+        `(() => {
+          const hit = document.elementFromPoint(${String(box.x + box.width / 2)}, ${String(box.y + box.height / 2)});
+          const notice = hit?.closest(".ant-notification-notice");
+          if (!notice) return "page";
+          return hit?.closest("button") ? "toast-button" : "toast-body";
+        })()`,
+      );
+      expect(top, "тело окна не должно перехватывать указатель").not.toBe("toast-body");
+      if (top !== "page") continue;
+      await button.click({ trial: true, timeout: 2_000 });
+      covered.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    }
+    expect(covered.length).toBeGreaterThan(0);
+    await page.mouse.move(covered[0]?.x ?? 0, covered[0]?.y ?? 0);
     await settledScreenshot(page, `visa-toast-open-${String(width)}`);
 
-    // не закрыто вручную — сворачивается само; в колокольчике остаётся
+    // мышь над кнопкой строки (под окном): отсчёт идёт, окно сворачивается само; в колокольчике остаётся
     await expect(toast).toHaveCount(0, { timeout: 20_000 });
     await expect(page.getByRole("button", { name: /^Центр уведомлений, \d+ нов/ })).toBeVisible();
-    const buttons = queue.getByRole("button");
-    const last = buttons.last();
+    const last = rowButtons.last();
     await last.scrollIntoViewIfNeeded();
     await last.click({ trial: true, timeout: 2_000 });
     await settledScreenshot(page, `visa-toast-collapsed-${String(width)}`);
