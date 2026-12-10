@@ -143,6 +143,8 @@ describe('вход по коду из письма', () => {
     });
     const ready = screen.getByRole('button', { name: 'Отправить код ещё раз' });
     expect(ready).toBeEnabled();
+    // кнопка и «Или нажмите ссылку в письме.» — на разных строках, не сливаются в одну фразу
+    expect(ready.nextElementSibling?.tagName).toBe('BR');
     await user.click(ready);
 
     expect(
