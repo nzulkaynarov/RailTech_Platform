@@ -16,6 +16,22 @@
     "violations": []
   },
   {
+    "screen": "code-sent-ru",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 39,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "code-sent-ru",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 39,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
     "screen": "login-en",
     "width": 1512,
     "axe": true,
@@ -41,22 +57,6 @@
   },
   {
     "screen": "code-sent-uz",
-    "width": 390,
-    "axe": true,
-    "rulesPassed": 39,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "code-sent-ru",
-    "width": 1512,
-    "axe": true,
-    "rulesPassed": 39,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "code-sent-ru",
     "width": 390,
     "axe": true,
     "rulesPassed": 39,

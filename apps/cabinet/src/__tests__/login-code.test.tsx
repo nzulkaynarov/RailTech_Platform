@@ -119,7 +119,7 @@ describe('вход по коду из письма', () => {
     const user = userEvent.setup();
     await sendLetter(user, 'new.person@example.com');
     expect(screen.getByRole('heading', { level: 2, name: 'Письма нет?' })).toBeInTheDocument();
-    expect(screen.getByText('Оставьте запрос — почту мы уже запомнили. Менеджер ответит вам.')).toBeInTheDocument();
+    expect(screen.getByText('Оставьте заявку — почту мы уже запомнили. Менеджер ответит вам.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Я покупаю — клиентам' })).toHaveAttribute('href', '/new-client?email=new.person%40example.com');
     expect(screen.getByRole('link', { name: 'Я поставляю — партнёрам' })).toHaveAttribute('href', '/become-partner?email=new.person%40example.com');
     expect(screen.getByText(/Или нажмите ссылку в письме\./)).toBeInTheDocument();
