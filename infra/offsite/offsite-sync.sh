@@ -125,6 +125,11 @@ WAL_TPS="${OFFSITE_WAL_TPSLIMIT:-10}"
 PROGRESS_EVERY_S="${OFFSITE_PROGRESS_S:-300}"
 RETRIES="${OFFSITE_RETRIES:-3}"
 RETRIES_SLEEP="${OFFSITE_RETRIES_SLEEP:-30s}"
+# Срок одной попытки выгрузки куска, секунд (OFFSITE-SLOW-LINK). Ожидание ответа на PUT куска (--timeout у rcat) чуть длиннее срока: Диск
+# может принять тело и отвечать дольше прежних 5 минут («timeout awaiting response headers»), поэтому ответ ограничен только сроком попытки.
+# Без срока «молчащее» соединение съедало ≈ 50 минут на попытку (--timeout 5m × --low-level-retries 10), три попытки — часы.
+PART_TIMEOUT_S="${OFFSITE_PART_TIMEOUT_S:-1800}"
+case "$PART_TIMEOUT_S" in ""|*[!0-9]*|0) PART_TIMEOUT_S=1800 ;; esac
 rcl() {
   rclone "$@" --retries "$RETRIES" --retries-sleep "$RETRIES_SLEEP" --low-level-retries 10 --timeout 5m --contimeout 30s --tpslimit 5 \
     --use-server-modtime
@@ -238,16 +243,33 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
     if [ "$(now)" -ge "$3" ]; then printf 'ERROR : max-duration: срок копии вышел, остаток — следующей попыткой (кусков осталось %s из %s)\n' "$b_k" "$b_parts" >> "$2"; return 1; fi
     b_attempt=1
     while :; do
-      if rclone cat "$SRC/$b_p" --offset "$b_off" --count "$b_cnt" --low-level-retries 10 --timeout 5m --contimeout 30s 2>> "$2" \
-        | rclone rcat "$PUT_DST/$b_dir/$b_pn" --streaming-upload-cutoff "$((YA_CHUNK_BYTES + 1))B" --retries 1 --low-level-retries 10 --timeout 5m --contimeout 30s \
-            --bwlimit "$BWLIMIT" --tpslimit 5 2>> "$2" \
+      b_al="$2.attempt"; : > "$b_al"; b_t0="$(now)"; rm -f "$2.cat.rc" "$2.put.rc"
+      # DEBUG: при обычном уровне rclone пишет ошибки низкоуровневых повторов только в DEBUG, а ERROR — когда повторы кончились; срок
+      # попытки обрывает rclone раньше. Из журнала попытки в общий переносим только строки с причиной.
+      if { timeout -k 5 "$PART_TIMEOUT_S" rclone cat "$SRC/$b_p" --offset "$b_off" --count "$b_cnt" --low-level-retries 3 --timeout 5m --contimeout 30s --log-level DEBUG 2>> "$b_al"; echo $? > "$2.cat.rc"; } \
+        | { timeout -k 5 "$PART_TIMEOUT_S" rclone rcat "$PUT_DST/$b_dir/$b_pn" --streaming-upload-cutoff "$((YA_CHUNK_BYTES + 1))B" --retries 1 --low-level-retries 1 --timeout "$((PART_TIMEOUT_S + 30))s" --contimeout 30s \
+            --bwlimit "$BWLIMIT" --tpslimit 5 --log-level DEBUG 2>> "$b_al"; b_prc=$?; echo "$b_prc" > "$2.put.rc"; [ "$b_prc" -eq 0 ]; } \
         && [ "$(rcl lsf --format s "$PUT_DST/$b_dir/$b_pn" 2>> "$2" < /dev/null || true)" = "$b_cnt" ]; then break; fi
+      b_el=$(( $(now) - b_t0 ))
+      grep -E 'Received error|ERROR|CRITICAL|Failed' "$b_al" | grep -v 'starting with parameters' | tail -n 20 | cut -c1-400 >> "$2" || true
+      b_cause="$( { grep -E 'ERROR|CRITICAL|Failed' "$b_al"; grep 'Received error' "$b_al"; } | grep -v 'starting with parameters' | tail -n 1 | sed -E 's#^[0-9/]+ [0-9:]+ [A-Z]+ *: ##; s#https?://[^[:space:]"]*#<url>#g' | LC_ALL=C tr -d '\000-\037\042\134' | cut -c1-250 || true)"
+      # обрыв по сроку — по коду выхода timeout (GNU: 124; busybox: 143 по SIGTERM, 137 по -k), а не по прошедшему времени
+      b_to=0; for b_f in "$2.cat.rc" "$2.put.rc"; do case "$(cat "$b_f" 2> /dev/null || true)" in 124|137|143) b_to=1 ;; esac; done
+      if [ "$b_to" = 1 ]; then
+        printf 'ERROR : кусок %s: попытка прервана по сроку %s с\n' "$b_k" "$PART_TIMEOUT_S" >> "$2"
+        b_cause="${b_cause:+$b_cause; }попытка прервана по сроку $PART_TIMEOUT_S с"
+      fi
+      # Диск мог дописать кусок уже после обрыва (ответ на PUT пришёл бы позже): полный кусок не удаляем, а принимаем; ждём паузу повтора
+      sleep "${RETRIES_SLEEP%s}"
+      if [ "$(timeout -k 2 60 rclone lsf --format s "$PUT_DST/$b_dir/$b_pn" --retries 1 --low-level-retries 1 --timeout 30s --contimeout 30s 2>> "$2" < /dev/null || true)" = "$b_cnt" ]; then
+        log "offsite_part_late" ",\"part\":$b_k,\"of\":$b_parts,\"attempt\":$b_attempt,\"seconds\":$b_el"
+        break
+      fi
       # короткий кусок (источник оборвался посреди чтения) не оставляем: следующая попытка и следующий запуск его перезапишут
       rcl deletefile "$PUT_DST/$b_dir/$b_pn" 2> /dev/null < /dev/null || true
-      log "offsite_part_retry" ",\"part\":$b_k,\"of\":$b_parts,\"attempt\":$b_attempt"
+      log "offsite_part_retry" ",\"part\":$b_k,\"of\":$b_parts,\"attempt\":$b_attempt,\"seconds\":$b_el,\"error\":\"$b_cause\""
       b_attempt=$((b_attempt + 1))
-      if [ "$b_attempt" -gt "$RETRIES" ]; then printf 'ERROR : кусок %s из %s не выгружен за %s попыток\n' "$b_k" "$b_parts" "$RETRIES" >> "$2"; return 1; fi
-      sleep "${RETRIES_SLEEP%s}"
+      if [ "$b_attempt" -gt "$RETRIES" ]; then printf 'ERROR : кусок %s из %s не выгружен за %s попыток (последняя ошибка: %s)\n' "$b_k" "$b_parts" "$RETRIES" "${b_cause:-нет строки в журнале}" >> "$2"; return 1; fi
     done
     log "offsite_part_done" ",\"part\":$b_k,\"of\":$b_parts,\"bytes\":$b_cnt"
     b_k=$((b_k - 1))
@@ -323,7 +345,7 @@ classify() { # <журнал>
   elif grep -qiE 'invalid_grant|unauthorized_client|invalid_client|Error 401|insufficientFilePermissions|insufficientPermissions|teamDriveMembershipRequired|File not found|notFound|credentials|couldn.t find root|Error 403|401 Unauthorized|403 Forbidden' "$1" \
     && ! grep -qiE 'rateLimitExceeded' "$1"; then echo access
   elif grep -qiE 'max transfer duration|max-duration' "$1"; then echo timeout
-  elif grep -qiE 'dial tcp|i/o timeout|connection reset|connection refused|no such host|TLS handshake|deadline exceeded|unexpected EOF|network is unreachable|rateLimitExceeded' "$1"; then echo network
+  elif grep -qiE 'dial tcp|i/o timeout|connection reset|connection refused|no such host|TLS handshake|deadline exceeded|awaiting response headers|попытка прервана по сроку|unexpected EOF|network is unreachable|rateLimitExceeded' "$1"; then echo network
   else echo error
   fi
 }
