@@ -21,3 +21,5 @@
     padding: 12px 16px;
   }
 }
+
+/* TASKS-VISA-TOAST: окна не лежат на кнопках строк — каркас сжимается на высоту окон (--pf-toast-reserve, AppShell), пока они открыты. */

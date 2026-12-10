@@ -12,10 +12,10 @@ import { useNotifications, useReadNotifications } from "./useNotifications";
 
 /** Сколько всплывающих окон сразу; остальные сворачиваются в «Ещё N новых». */
 export const MAX_TOASTS = 2;
-/** Информационное закрывается само через столько секунд; «требует действия» — только по закрытию. */
+/** Информационное закрывается само через столько секунд. */
 export const INFO_SECONDS = 6;
-/** «Требует действия» остаётся, пока его не закроют: окно встаёт левее правой панели и кнопок не закрывает, всё лишнее свёрнуто в «Ещё N». */
-export const ACTION_SECONDS = 0;
+/** «Требует действия» держится дольше, но тоже сворачивается в колокольчик (там остаётся с кнопкой «Открыть»), а не висит в углу до закрытия. */
+export const ACTION_SECONDS = 10;
 const MORE_KEY = "notify-more";
 
 const at = (item: Notification) => Date.parse(item.created_at);
