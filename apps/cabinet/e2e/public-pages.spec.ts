@@ -3,7 +3,7 @@
  *
  * Идёт по dev-сборке с моком портального API и формы CRM (MSW), без стенда: `npm run test:e2e:public`.
  * Что проверяет: нейтральный текст безопасности после ввода любого адреса, ссылка «Вы новый клиент? Оставьте запрос»
- * ведёт к форме, у «Войти через Telegram» подпись «откроется бот, вход по приглашению», после отправки запроса —
+ * ведёт к форме, у «Войти через Telegram» подпись по факту, после отправки запроса —
  * «Спасибо» (подтверждение клиенту шлёт CRM по любому каналу существующей карточки, поэтому текст нейтральный). На каждом экране — снимки 1440 и 390 px, axe (serious/critical = 0)
  * и отсутствие горизонтальной прокрутки (`snap`, как в гейте M2).
  */
@@ -14,18 +14,18 @@ test.describe('публичные экраны кабинета', () => {
   test('вход: подпись у Telegram, письмо «Мы отправили письмо», путь нового клиента', async ({ page }) => {
     await page.goto('/login');
     await expect(page.getByRole('heading', { level: 1, name: 'Вход в кабинет' })).toBeVisible();
-    await expect(page.getByText('Откроется бот, вход по приглашению.')).toBeVisible();
+    await expect(page.getByText('Работает, если Telegram уже подключён в кабинете.')).toBeVisible();
     await snap(page, '01-login');
 
     await page.getByLabel('E-mail').fill('neznakomets@example.com');
-    await page.getByRole('button', { name: 'Войти', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Если адрес зарегистрирован, мы отправим письмо' })).toBeVisible();
+    await page.getByRole('button', { name: 'Получить код', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Проверьте почту' })).toBeVisible();
     await expect(
-      page.getByText('Если адрес neznakomets@example.com зарегистрирован, в письме — код и ссылка для входа. Они действуют 60 минут.'),
+      page.getByText(/Если адрес neznakomets@example\.com есть среди контактов компаний, с которыми мы работаем, код уже в письме\./),
     ).toBeVisible();
     await snap(page, '02-login-sent');
 
-    await page.getByRole('link', { name: 'Вы новый клиент? Оставьте заявку' }).click();
+    await page.getByRole('link', { name: 'Я покупаю — клиентам' }).click();
     await expect(page).toHaveURL(/\/new-client\?email=neznakomets%40example\.com$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Я новый клиент' })).toBeVisible();
     await snap(page, '03-new-client');
@@ -68,12 +68,11 @@ test.describe('публичные экраны кабинета', () => {
     await page.addInitScript(() => window.localStorage.setItem('cabinet.language', 'uz'));
     await page.goto('/login/code');
     await expect(page.getByRole('heading', { level: 1, name: 'Kod bilan kiriş' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Yangi mijozmisiz? Ariza qoldiring' })).toHaveAttribute('href', '/new-client');
-    await snap(page, '06-login-sent-uz');
+        await snap(page, '06-login-sent-uz');
 
     await page.addInitScript(() => window.localStorage.setItem('cabinet.language', 'en'));
     await page.goto('/login');
-    await expect(page.getByText('The bot will open; sign-in is by invitation.')).toBeVisible();
+    await expect(page.getByText('Works if Telegram is already connected in your account.')).toBeVisible();
     await snap(page, '07-login-en');
   });
 
@@ -83,29 +82,31 @@ test.describe('публичные экраны кабинета', () => {
     await page.clock.install();
     await page.goto('/login');
     await page.getByLabel('E-mail').fill('a.karimov@toshlog.example');
-    await page.getByRole('button', { name: 'Войти', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Если адрес зарегистрирован, мы отправим письмо' })).toBeVisible();
-    await expect(page.getByText('Письмо может идти несколько минут. Проверьте папку «Спам». Не пришло за 10 минут — напишите менеджеру.')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Отправить ещё раз через \d+ с/ })).toBeDisabled();
-    await expect(page.getByRole('link', { name: 'Войти через Telegram' })).toBeVisible();
-    await expect(page.getByLabel('Код из письма')).toHaveAttribute('autocomplete', 'one-time-code');
+    await page.getByRole('button', { name: 'Получить код', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Проверьте почту' })).toBeVisible();
+    await expect(page.getByText(/Отправить код ещё раз — через \d:\d\d\./)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Я поставляю — партнёрам' })).toBeVisible();
+    await expect(page.getByLabel('Цифра 1')).toHaveAttribute('autocomplete', 'one-time-code');
     await snap(page, 'mail1-01-code-sent');
 
-    await page.getByLabel('Код из письма').fill('000000');
+    await page.getByLabel('Цифра 1').click();
+    await page.keyboard.type('000000');
     await page.getByRole('form', { name: 'Вход по коду из письма' }).getByRole('button', { name: 'Войти' }).click();
     await expect(page.getByText('Код неверный или устарел. Проверьте письмо или отправьте новый код.')).toBeVisible();
     await snap(page, 'mail1-02-code-invalid');
 
-    await page.getByLabel('Код из письма').fill('111111');
+    await page.getByLabel('Цифра 1').click();
+    await page.keyboard.type('111111');
     await page.getByRole('form', { name: 'Вход по коду из письма' }).getByRole('button', { name: 'Войти' }).click();
     await expect(page.getByText(/Пять неверных кодов подряд/)).toBeVisible();
     await page.clock.runFor(61_000);
-    await expect(page.getByRole('button', { name: 'Отправить ещё раз', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Отправить код ещё раз', exact: true })).toBeEnabled();
     await snap(page, 'mail1-03-code-locked-resend');
 
-    await page.getByRole('button', { name: 'Отправить ещё раз', exact: true }).click();
-    await expect(page.getByText('Если адрес зарегистрирован, мы отправим новое письмо. Код из прежнего больше не действует.')).toBeVisible();
-    await page.getByLabel('Код из письма').fill('429173');
+    await page.getByRole('button', { name: 'Отправить код ещё раз', exact: true }).click();
+    await expect(page.getByText('Если адрес есть среди контактов, новое письмо уже в пути. Код из прежнего больше не действует.')).toBeVisible();
+    await page.getByLabel('Цифра 1').click();
+    await page.keyboard.type('429173');
     await page.getByRole('form', { name: 'Вход по коду из письма' }).getByRole('button', { name: 'Войти' }).click();
     await expect(page).toHaveURL(/\/requests$/);
   });

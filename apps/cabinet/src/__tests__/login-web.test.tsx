@@ -15,16 +15,16 @@ afterEach(() => {
 });
 
 describe('вход с веба', () => {
-  it('без сессии кабинет ведёт на страницу входа с двумя путями', async () => {
+  it('без сессии кабинет ведёт на страницу входа одной формой', async () => {
     const { router } = renderApp('/quotes');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Вход в кабинет' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
-    expect(screen.getByRole('button', { name: 'Войти' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Я новый клиент' })).toHaveAttribute('href', '/new-client');
+    expect(screen.getByRole('button', { name: 'Получить код' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Клиентам' })).toHaveAttribute('href', '/new-client');
   });
 
-  it('«Войти»: magic-link → «Если адрес зарегистрирован, мы отправим письмо»', async () => {
+  it('«Войти»: magic-link → «Проверьте почту»', async () => {
     const user = userEvent.setup();
     let sentBody: unknown;
     portalServer.events.on('request:start', async ({ request }) => {
@@ -33,9 +33,9 @@ describe('вход с веба', () => {
     const { router } = renderApp('/login');
 
     await user.type(await screen.findByLabelText('E-mail'), 'a.karimov@toshlog.example');
-    await user.click(screen.getByRole('button', { name: 'Войти' }));
+    await user.click(screen.getByRole('button', { name: 'Получить код' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Если адрес зарегистрирован, мы отправим письмо' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Проверьте почту' })).toBeInTheDocument();
     expect(screen.getByText(/a\.karimov@toshlog\.example/)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login/sent');
     expect(sentBody).toEqual({ email: 'a.karimov@toshlog.example' });
@@ -47,25 +47,25 @@ describe('вход с веба', () => {
     const { router } = renderApp('/login');
 
     await user.type(await screen.findByLabelText('E-mail'), 'unknown@example.com');
-    await user.click(screen.getByRole('button', { name: 'Войти' }));
+    await user.click(screen.getByRole('button', { name: 'Получить код' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Если адрес зарегистрирован, мы отправим письмо' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Проверьте почту' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login/sent');
     expect(screen.queryByText(/не зарегистрирован/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Вы новый клиент? Оставьте заявку' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Я покупаю — клиентам' })).toHaveAttribute(
       'href',
       '/new-client?email=unknown%40example.com',
     );
-    expect(screen.getByRole('link', { name: 'Стать партнёром' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Я поставляю — партнёрам' })).toHaveAttribute(
       'href',
       '/become-partner?email=unknown%40example.com',
     );
   });
 
   it.each([
-    ['ru', 'Войти', 'Если адрес зарегистрирован, мы отправим письмо'],
-    ['uz', 'Kiriş', 'Agar manzil röyxatdan ötgan bölsa, xat yuboramiz'],
-    ['en', 'Sign in', 'If this address is registered, we will send an email'],
+    ['ru', 'Получить код', 'Проверьте почту'],
+    ['uz', 'Kodni oliş', 'Poçtani tekşiring'],
+    ['en', 'Get a code', 'Check your e-mail'],
   ])('заголовок после запроса не утверждает, что адрес есть (%s)', async (lang, submit, title) => {
     window.localStorage.setItem('cabinet.language', lang);
     await i18n.changeLanguage(lang);
@@ -78,10 +78,10 @@ describe('вход с веба', () => {
     await i18n.changeLanguage('ru');
   });
 
-  it('на странице входа «Новый клиент» и «Стать партнёром» видны без запроса', async () => {
+  it('на странице входа «Клиентам» и «Партнёрам» видны без запроса', async () => {
     renderApp('/login');
-    expect(await screen.findByRole('link', { name: 'Я новый клиент' })).toHaveAttribute('href', '/new-client');
-    expect(screen.getByRole('link', { name: 'Стать партнёром' })).toHaveAttribute('href', '/become-partner');
+    expect(await screen.findByRole('link', { name: 'Клиентам' })).toHaveAttribute('href', '/new-client');
+    expect(screen.getByRole('link', { name: 'Партнёрам' })).toHaveAttribute('href', '/become-partner');
   });
 
   it('ошибка API показывается текстом из словаря по коду detail', async () => {
@@ -91,7 +91,7 @@ describe('вход с веба', () => {
     const user = userEvent.setup();
     renderApp('/login');
     await user.type(await screen.findByLabelText('E-mail'), 'x@y.uz');
-    await user.click(screen.getByRole('button', { name: 'Войти' }));
+    await user.click(screen.getByRole('button', { name: 'Получить код' }));
     expect(await screen.findByText('Проверьте заполненные поля.')).toBeInTheDocument();
   });
 
@@ -234,7 +234,7 @@ describe('вход с веба', () => {
       expect(await screen.findByLabelText('E-mail')).toHaveValue('a.karimov@toshlog.example');
       await user.click(screen.getByRole('button', { name: 'Отправить новую ссылку' }));
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Если адрес зарегистрирован, мы отправим письмо' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Проверьте почту' })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe('/login/sent');
       expect(body.current).toEqual({ email: 'a.karimov@toshlog.example' });
     });
@@ -248,7 +248,7 @@ describe('вход с веба', () => {
       await user.type(field, 'new.device@toshlog.example');
       await user.click(screen.getByRole('button', { name: 'Отправить новую ссылку' }));
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Если адрес зарегистрирован, мы отправим письмо' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Проверьте почту' })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe('/login/sent');
     });
 
@@ -353,7 +353,7 @@ describe('вход с веба', () => {
     const user = userEvent.setup();
     renderApp('/login');
     await user.type(await screen.findByLabelText('E-mail'), 'x@y.uz');
-    await user.click(screen.getByRole('button', { name: 'Войти' }));
+    await user.click(screen.getByRole('button', { name: 'Получить код' }));
     expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
@@ -361,7 +361,7 @@ describe('вход с веба', () => {
     const user = userEvent.setup();
     renderApp('/login');
     await user.type(await screen.findByLabelText('E-mail'), 'throttled@y.uz');
-    await user.click(screen.getByRole('button', { name: 'Войти' }));
+    await user.click(screen.getByRole('button', { name: 'Получить код' }));
     expect(await screen.findByText('Слишком много попыток входа. Повторите через 45 сек.')).toBeInTheDocument();
   });
 
@@ -382,34 +382,32 @@ describe('вход с веба', () => {
       const user = userEvent.setup();
       renderApp('/login');
       await user.type(await screen.findByLabelText('E-mail'), 'neznakomets@example.com');
-      await user.click(screen.getByRole('button', { name: 'Войти' }));
+      await user.click(screen.getByRole('button', { name: 'Получить код' }));
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Если адрес зарегистрирован, мы отправим письмо' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Проверьте почту' })).toBeInTheDocument();
       expect(
-        screen.getByText(
-          'Если адрес neznakomets@example.com зарегистрирован, в письме — код и ссылка для входа. Они действуют 60 минут.',
-        ),
+        screen.getByText(/Если адрес neznakomets@example\.com есть среди контактов компаний, с которыми мы работаем, код уже в письме\./),
       ).toBeInTheDocument();
-      expect(screen.queryByText(/есть в кабинете/)).not.toBeInTheDocument();
-      expect(screen.getByText('Письмо может идти несколько минут. Проверьте папку «Спам». Не пришло за 10 минут — напишите менеджеру.')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Вы новый клиент? Оставьте заявку' })).toHaveAttribute(
+      expect(screen.queryByText(/приглашён|приглашени/)).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Другая почта' })).toHaveAttribute('href', '/login');
+      expect(screen.getByRole('link', { name: 'Я покупаю — клиентам' })).toHaveAttribute(
         'href',
         '/new-client?email=neznakomets%40example.com',
       );
     });
 
-    it('ссылка «Вы новый клиент?» открывает форму запроса', async () => {
+    it('«Клиентам» на входе открывает форму запроса', async () => {
       const user = userEvent.setup();
-      const { router } = renderApp('/login/code');
-      await user.click(await screen.findByRole('link', { name: 'Вы новый клиент? Оставьте заявку' }));
+      const { router } = renderApp('/login');
+      await user.click(await screen.findByRole('link', { name: 'Клиентам' }));
       expect(router.state.location.pathname).toBe('/new-client');
       expect(await screen.findByRole('heading', { level: 1, name: 'Я новый клиент' })).toBeInTheDocument();
     });
 
     it.each([
-      ['ru', 'Контакты компаний, с которыми мы работаем, входят по коду, который приходит на их e-mail. Введите e-mail — мы отправим код.'],
-      ['en', 'Contacts of companies we work with sign in by a code sent to their e-mail. Enter your e-mail and we will send the code.'],
-      ['uz', 'Biz bilan işlaydigan kompaniyalarning kontaktlari e-mailga yuborilgan kod orqali kiradi. E-mailni kiriting — kodni yuboramiz.'],
+      ['ru', 'Контакты компаний, с которыми мы работаем, входят по коду из письма — пароль не нужен.'],
+      ['en', 'Contacts of companies we work with sign in by a code from the e-mail — no password needed.'],
+      ['uz', 'Biz bilan işlaydigan kompaniyalar kontaktlari xatdagi kod orqali kiradi — parol kerak emas.'],
     ])('LOGIN-TRUTH: подзаголовок входа не говорит «только по приглашению» (%s)', async (lang, text) => {
       window.localStorage.setItem('cabinet.language', lang);
       await i18n.changeLanguage(lang);
@@ -418,25 +416,25 @@ describe('вход с веба', () => {
       expect(screen.queryByText(/приглашени|invitation|taklifnoma/i, { selector: 'p' })).toBeNull();
     });
 
-    it('«Войти через Telegram» объясняет, что будет: откроется бот, вход по приглашению', async () => {
+    it('«Войти через Telegram»: подпись по факту — работает, если Telegram подключён в кабинете', async () => {
       renderApp('/login');
       const link = await screen.findByRole('link', { name: 'Войти через Telegram' });
-      const hint = screen.getByText('Откроется бот, вход по приглашению.');
-      expect(link).toHaveAccessibleDescription('Откроется бот, вход по приглашению.');
+      const hint = screen.getByText('Работает, если Telegram уже подключён в кабинете.');
+      expect(link).toHaveAccessibleDescription('Работает, если Telegram уже подключён в кабинете.');
       expect(hint).toBeInTheDocument();
     });
 
     it.each([
-      ['uz', 'Kod bilan kiriş', 'Yangi mijozmisiz? Ariza qoldiring', 'Bot oçiladi, kiriş taklifnoma orqali.'],
-      ['en', 'Log in with a code', 'New client? Leave a request', 'The bot will open; sign-in is by invitation.'],
-    ])('uz и en: заголовок, ссылка нового клиента и подпись Telegram (%s)', async (lang, title, link, hint) => {
+      ['uz', 'Kod bilan kiriş', 'Mijozlarga', 'Telegram kabinetda ulangan bölsa işlaydi.'],
+      ['en', 'Log in with a code', 'For clients', 'Works if Telegram is already connected in your account.'],
+    ])('uz и en: заголовок кода, ссылка клиентам на входе и подпись Telegram (%s)', async (lang, title, link, hint) => {
       window.localStorage.setItem('cabinet.language', lang);
       await i18n.changeLanguage(lang);
       const sent = renderApp('/login/code');
       expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: link })).toHaveAttribute('href', '/new-client');
       sent.unmount();
       renderApp('/login');
+      expect(await screen.findByRole('link', { name: link })).toHaveAttribute('href', '/new-client');
       expect(await screen.findByText(hint)).toBeInTheDocument();
     });
 
@@ -445,7 +443,7 @@ describe('вход с веба', () => {
       await screen.findByRole('heading', { level: 1, name: 'Вход по коду' });
       expect((await axe(container)).violations).toEqual([]);
       await router.navigate('/login');
-      await screen.findByText('Откроется бот, вход по приглашению.');
+      await screen.findByText('Работает, если Telegram уже подключён в кабинете.');
       expect((await axe(container)).violations).toEqual([]);
     });
   });

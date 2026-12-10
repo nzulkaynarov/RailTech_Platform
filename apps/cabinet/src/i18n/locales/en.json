@@ -211,35 +211,36 @@
     "antiPhishing": "We never ask for your password or code by email or phone.",
     "login": {
       "title": "Sign in to your account",
-      "subtitle": "Contacts of companies we work with sign in by a code sent to their e-mail. Enter your e-mail and we will send the code.",
+      "subtitle": "Contacts of companies we work with sign in by a code from the e-mail — no password needed.",
       "email": "E-mail",
       "emailPlaceholder": "name@company.uz",
-      "submit": "Sign in",
+      "submit": "Get a code",
       "sending": "Sending…",
       "or": "or",
-      "newClient": "I am a new client",
-      "newClientHint": "Haven't worked with us yet? Leave a request.",
-      "partnerOnboarding": "For Suppliers & Manufacturers",
-      "partnerOnboardingHint": "Upload your price list and answer our price requests in your account.",
-      "becomePartner": "Become a Partner",
       "telegram": "Sign in with Telegram",
-      "telegramHint": "The bot will open; sign-in is by invitation.",
+      "telegramHint": "Works if Telegram is already connected in your account.",
       "demoTitle": "Quick demo sign-in (1 click)",
       "demoHint": "Local test stand with mock data. No password required:",
       "demoActor": "Sign in as Client (Toshkent Logistik LLC)",
       "demoViewer": "Sign in as Viewer (read-only)",
-      "haveCode": "Already have a code from the email? Log in with the code"
+      "haveCode": "Already have a code from the email? Log in with the code",
+      "noAccess": "No access yet?",
+      "forClients": "For clients",
+      "forPartners": "For partners"
     },
     "sent": {
-      "title": "If this address is registered, we will send an email",
-      "text": "If {{email}} is registered, the email has a login code and a link. They are valid for 60 minutes.",
-      "back": "Use another address",
+      "title": "Check your e-mail",
+      "text": "If {{email}} is among the contacts of companies we work with, the code is already in the e-mail.",
+      "back": "Another e-mail",
       "mockLink": "Open the link from the email (mock)",
-      "newClientLink": "New client? Leave a request",
-      "hint": "The e-mail may take a few minutes. Check Spam. Nothing after 10 minutes — write to your manager.",
-      "resend": "Send again",
-      "resendIn": "Send again in {{seconds}} s",
-      "resent": "If this address is registered, we will send a new email. The code from the previous one no longer works."
+      "resend": "Send the code again",
+      "resendIn": "Send the code again in {{time}}.",
+      "resent": "If the address is among the contacts, a new e-mail is on its way. The code from the previous one no longer works.",
+      "orLink": "Or follow the link in the e-mail.",
+      "noLetter": "No e-mail?",
+      "noLetterText": "Leave a request — we have already saved your e-mail. A manager will reply.",
+      "buyer": "I am buying — for clients",
+      "supplier": "I am supplying — for partners"
     },
     "magic": {
       "exchanging": "Signing in with the link…",
@@ -274,7 +275,16 @@
       "form": "Log in with the code from the email",
       "label": "Code from the email",
       "submit": "Log in",
-      "signingIn": "Logging in…"
+      "signingIn": "Logging in…",
+      "digit": "Digit {{n}}"
+    },
+    "aside": {
+      "title": "Requests, quotes, contracts and deliveries — in one place.",
+      "caption": "Needs your decision",
+      "quote": "Quote",
+      "quoteStatus": "Awaiting reply",
+      "invoice": "Invoice",
+      "invoiceStatus": "To pay"
     }
   },
   "countryMask": {
@@ -314,7 +324,11 @@
       "textPlaceholder": "For example: 10 frequency converters 7.5 kW, delivery to Tashkent by March",
       "website": "Do not fill in this field",
       "consent": "I agree to the processing of my personal data so that you can contact me about this request",
-      "replyTo": { "legend": "Where should we reply", "email": "By email", "telegram": "In Telegram" },
+      "replyTo": {
+        "legend": "Where should we reply",
+        "email": "By email",
+        "telegram": "In Telegram"
+      },
       "submit": "Send request",
       "sending": "Sending…"
     },
@@ -795,15 +809,10 @@
       "remark": "Remark: {{remark}}",
       "settled": "Claim closed {{date}}: {{resolution}}",
       "resolution": {
-
         "accepted": "accepted as is",
-
         "replaced": "goods replaced",
-
         "returned": "returned",
-
         "price_reduced": "price reduced"
-
       }
     },
     "documents": {
@@ -1898,7 +1907,9 @@
       "state": "Status",
       "stateValid": "Valid",
       "stateExpired": "Expired",
-      "reason": { "quote_closed": "Proposal closed together with the request" },
+      "reason": {
+        "quote_closed": "Proposal closed together with the request"
+      },
       "withdrawnSub": "This proposal has been withdrawn and is no longer valid",
       "stateSuperseded": "Replaced by a newer version",
       "stateDeclined": "Client declined the proposal",

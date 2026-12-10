@@ -136,8 +136,8 @@ async function signInByForm(page: Page, address: string): Promise<void> {
   const known = magicTokens(address);
   await page.goto(`${CABINET_URL}/login`);
   await page.getByLabel('E-mail').fill(address);
-  await page.getByRole('button', { name: 'Войти' }).click();
-  await expect(page.getByRole('heading', { name: 'Если адрес зарегистрирован, мы отправим письмо' })).toBeVisible();
+  await page.getByRole('button', { name: 'Получить код' }).click();
+  await expect(page.getByRole('heading', { name: 'Проверьте почту' })).toBeVisible();
   const token = await waitNewMagicToken(address, known);
   await page.goto(`${CABINET_URL}/auth/magic#token=${token}`);
   await expectSignedInAs(page, address);
@@ -249,7 +249,7 @@ test.describe('A. Вход и первое знакомство', () => {
     await page.goto(`${CABINET_URL}/login`);
     await expect(page.getByRole('heading', { name: 'Вход в кабинет' })).toBeVisible();
     await snap(page, 'login');
-    await page.getByRole('link', { name: 'Я новый клиент' }).click();
+    await page.getByRole('link', { name: 'Клиентам' }).click();
     await expect(page.getByRole('heading', { name: 'Я новый клиент' })).toBeVisible();
     await page.getByRole('button', { name: 'Отправить заявку' }).click();
     await expect(page.getByText('Укажите, как к вам обращаться.')).toBeVisible();
@@ -823,8 +823,8 @@ test.describe('I. Права, изоляция, выход и повторный
     await expect(client).toHaveURL(/\/login/);
     const known = magicTokens(email);
     await client.getByLabel('E-mail').fill(email);
-    await client.getByRole('button', { name: 'Войти' }).click();
-    await expect(client.getByRole('heading', { name: 'Если адрес зарегистрирован, мы отправим письмо' })).toBeVisible();
+    await client.getByRole('button', { name: 'Получить код' }).click();
+    await expect(client.getByRole('heading', { name: 'Проверьте почту' })).toBeVisible();
     await snap(client, 'login-sent');
     const token = await waitNewMagicToken(email, known);
     await client.goto(`${CABINET_URL}/auth/magic#token=${token}`);

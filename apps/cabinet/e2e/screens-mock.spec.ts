@@ -392,11 +392,11 @@ test('uz: «Loyiha» вместо «Bitim» — проект клиента', as
   await snap(page, 'uz-project');
 });
 
-test('вход: демо-блок под своим заголовком, «Войти» — одна кнопка', async ({ page }) => {
+test('вход: демо-блок под своим заголовком, «Получить код» — одна кнопка', async ({ page }) => {
   await page.route('https://telegram.org/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
   await page.goto('/login');
   await heading(page, 'Вход в кабинет');
-  await expect(page.getByRole('button', { name: 'Войти', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Получить код', exact: true })).toHaveCount(1);
   await expect(page.getByRole('heading', { level: 2, name: /демо-вход/i })).toBeVisible();
   // название оператора из GET /operator доходит до шапки и вкладки без смены языка (в jsdom это не воспроизводилось)
   await expect(page.locator('header').getByText('Кабинет RailTech', { exact: true })).toBeVisible();

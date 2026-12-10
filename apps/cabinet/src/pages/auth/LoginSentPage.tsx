@@ -2,20 +2,19 @@ import { useId, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, MailCheck, RotateCw, Send } from 'lucide-react';
 
 import { loginErrorText } from '@/api/errors';
 import { exchangeLoginCode, requestMagicLink, type Me } from '@/api/portal';
-import { useBotLink, isPortalMock } from '@/app/links';
+import { isPortalMock } from '@/app/links';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useNow } from '@/hooks/useNow';
 import { forgetLoginEmail, rememberLoginEmail } from '@/session/loginEmail';
 import { ME_QUERY_KEY, afterSignIn } from '@/session/session';
-import { codeDigits, secondsLeft } from './loginCode';
+import { CODE_LENGTH, clock, secondsLeft } from './loginCode';
+import { CodeInput } from './CodeInput';
 import { AuthLayout } from './AuthLayout';
 
 type SentState = { email?: string; sentAt?: number } | null;
@@ -32,7 +31,7 @@ export function LoginSentPage({ mode = 'sent' }: { mode?: 'sent' | 'code' }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const state = useLocation().state as SentState;
-  const codeId = useId();
+  const noLetterId = useId();
   const emailId = useId();
   const codeErrorId = useId();
   const resendErrorId = useId();
@@ -42,8 +41,7 @@ export function LoginSentPage({ mode = 'sent' }: { mode?: 'sent' | 'code' }) {
   const [resent, setResent] = useState(false);
   const now = useNow(1000);
   const wait = sentAt === null ? 0 : secondsLeft(sentAt, now);
-  const telegramLink = useBotLink();
-  const emailQuery = state?.email ? `?email=${encodeURIComponent(state.email)}` : '';
+  const emailQuery = email.trim() ? `?email=${encodeURIComponent(email.trim())}` : '';
 
   const signIn = useMutation({
     mutationFn: () => exchangeLoginCode(email.trim(), code),
@@ -74,129 +72,117 @@ export function LoginSentPage({ mode = 'sent' }: { mode?: 'sent' | 'code' }) {
   const title = mode === 'sent' ? t('auth.sent.title') : t('auth.code.title');
 
   return (
-    <AuthLayout title={title}>
-      <Card>
-        <CardHeader>
-          {mode === 'sent' ? (
-            <MailCheck className="size-8 text-primary" aria-hidden="true" />
-          ) : (
-            <KeyRound className="size-8 text-primary" aria-hidden="true" />
-          )}
-          <CardTitle>
-            <h1 className="text-xl">{title}</h1>
-          </CardTitle>
-          <CardDescription className="break-words">
+    <AuthLayout title={title} aside>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-3xl leading-tight font-bold">{title}</h1>
+          <p className="text-base break-words text-muted-foreground">
             {mode === 'sent' ? t('auth.sent.text', { email: state?.email }) : t('auth.code.text')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <form className="flex flex-col gap-3" onSubmit={onSubmit} aria-label={t('auth.code.form')}>
-            {mode === 'code' ? (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={emailId}>{t('auth.login.email')}</Label>
-                <Input
-                  id={emailId}
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  required
-                  placeholder={t('auth.login.emailPlaceholder')}
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </div>
+            {mode === 'sent' ? (
+              <>
+                {' '}
+                <Link
+                  to="/login"
+                  state={{ email: state?.email }}
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  {t('auth.sent.back')}
+                </Link>
+              </>
             ) : null}
+          </p>
+        </div>
+        <form className="flex flex-col gap-4" onSubmit={onSubmit} aria-label={t('auth.code.form')}>
+          {mode === 'code' ? (
             <div className="flex flex-col gap-2">
-              <Label htmlFor={codeId}>{t('auth.code.label')}</Label>
+              <Label htmlFor={emailId}>{t('auth.login.email')}</Label>
               <Input
-                id={codeId}
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]{6}"
-                maxLength={6}
+                id={emailId}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
                 required
-                placeholder="000000"
-                className="text-center text-lg tracking-[0.4em] tabular-nums"
-                value={code}
-                onChange={(event) => setCode(codeDigits(event.target.value))}
-                aria-invalid={signIn.isError || undefined}
-                aria-describedby={signIn.isError ? codeErrorId : undefined}
+                placeholder={t('auth.login.emailPlaceholder')}
+                className="h-11"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
               />
             </div>
-            {signIn.isError ? (
-              <Alert variant="destructive" id={codeErrorId}>
-                <AlertDescription>{loginErrorText(signIn.error, t)}</AlertDescription>
-              </Alert>
-            ) : null}
-            <Button type="submit" disabled={signIn.isPending || code.length !== 6}>
-              {signIn.isPending ? t('auth.code.signingIn') : t('auth.code.submit')}
-            </Button>
-          </form>
-
-          <p className="text-sm text-muted-foreground">{t('auth.sent.hint')}</p>
-
-          <div className="flex flex-col gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={wait > 0 || resend.isPending || !email.trim()}
-              aria-describedby={resend.isError ? resendErrorId : undefined}
-              onClick={() => resend.mutate()}
-            >
-              <RotateCw aria-hidden="true" />
-              {wait > 0 ? t('auth.sent.resendIn', { seconds: wait }) : t('auth.sent.resend')}
-            </Button>
-            <p className="min-h-5 text-center text-xs text-muted-foreground" role="status">
-              {resent && !resend.isError ? t('auth.sent.resent') : ''}
-            </p>
-            {resend.isError ? (
-              <Alert variant="destructive" id={resendErrorId}>
-                <AlertDescription>{loginErrorText(resend.error, t)}</AlertDescription>
-              </Alert>
-            ) : null}
-          </div>
-
-          {telegramLink ? (
-            <Button asChild variant="outline">
-              <a href={telegramLink} target="_blank" rel="noopener noreferrer">
-                <Send aria-hidden="true" />
-                {t('auth.login.telegram')}
-              </a>
-            </Button>
           ) : null}
-          {isPortalMock() ? (
-            <Button asChild variant="secondary">
-              <Link
-                to={{ pathname: '/auth/magic', hash: '#token=demo-token-mock-link' }}
-                onClick={() => {
-                  sessionStorage.setItem(
-                    'cabinet.mock.session',
-                    JSON.stringify({ role: 'actor', auth_method: 'magic_link', dataset: 'demo' }),
-                  );
-                }}
-              >
-                {t('auth.sent.mockLink')}
-              </Link>
-            </Button>
+          <CodeInput
+            value={code}
+            onChange={setCode}
+            legend={t('auth.code.label')}
+            invalid={signIn.isError}
+            describedBy={signIn.isError ? codeErrorId : undefined}
+          />
+          {signIn.isError ? (
+            <Alert variant="destructive" id={codeErrorId}>
+              <AlertDescription>{loginErrorText(signIn.error, t)}</AlertDescription>
+            </Alert>
           ) : null}
-          <Button asChild variant="ghost">
-            <Link to="/login">{t('auth.sent.back')}</Link>
+          <Button type="submit" className="h-11 w-full" disabled={signIn.isPending || code.length !== CODE_LENGTH}>
+            {signIn.isPending ? t('auth.code.signingIn') : t('auth.code.submit')}
           </Button>
-          <Link
-            to={`/new-client${emailQuery}`}
-            className="text-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            {t('auth.sent.newClientLink')}
-          </Link>
-          <Link
-            to={`/become-partner${emailQuery}`}
-            className="text-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            {t('auth.login.becomePartner')}
-          </Link>
-        </CardContent>
-      </Card>
+        </form>
+
+        <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+          <p>
+            {wait > 0 ? (
+              t('auth.sent.resendIn', { time: clock(wait) })
+            ) : (
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto p-0 text-sm"
+                disabled={resend.isPending || !email.trim()}
+                aria-describedby={resend.isError ? resendErrorId : undefined}
+                onClick={() => resend.mutate()}
+              >
+                {t('auth.sent.resend')}
+              </Button>
+            )}{' '}
+            {t('auth.sent.orLink')}
+          </p>
+          <p className="min-h-5 text-xs" role="status">
+            {resent && !resend.isError ? t('auth.sent.resent') : ''}
+          </p>
+          {resend.isError ? (
+            <Alert variant="destructive" id={resendErrorId}>
+              <AlertDescription>{loginErrorText(resend.error, t)}</AlertDescription>
+            </Alert>
+          ) : null}
+        </div>
+
+        {isPortalMock() ? (
+          <Button asChild variant="secondary">
+            <Link
+              to={{ pathname: '/auth/magic', hash: '#token=demo-token-mock-link' }}
+              onClick={() => {
+                sessionStorage.setItem(
+                  'cabinet.mock.session',
+                  JSON.stringify({ role: 'actor', auth_method: 'magic_link', dataset: 'demo' }),
+                );
+              }}
+            >
+              {t('auth.sent.mockLink')}
+            </Link>
+          </Button>
+        ) : null}
+
+        <section className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4" aria-labelledby={noLetterId}>
+          <h2 id={noLetterId} className="text-base font-semibold">
+            {t('auth.sent.noLetter')}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t('auth.sent.noLetterText')}</p>
+          <Button asChild variant="outline" className="h-auto min-h-9 whitespace-normal">
+            <Link to={`/new-client${emailQuery}`}>{t('auth.sent.buyer')}</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-auto min-h-9 whitespace-normal">
+            <Link to={`/become-partner${emailQuery}`}>{t('auth.sent.supplier')}</Link>
+          </Button>
+        </section>
+      </div>
     </AuthLayout>
   );
 }

@@ -16,8 +16,8 @@ import { captureBody } from '@/test/screens';
 async function sendLetter(user: ReturnType<typeof userEvent.setup>, address = 'a.karimov@toshlog.example') {
   renderApp('/login');
   await user.type(await screen.findByLabelText('E-mail'), address);
-  await user.click(screen.getByRole('button', { name: 'Войти' }));
-  return screen.findByRole('heading', { level: 1, name: 'Если адрес зарегистрирован, мы отправим письмо' });
+  await user.click(screen.getByRole('button', { name: 'Получить код' }));
+  return screen.findByRole('heading', { level: 1, name: 'Проверьте почту' });
 }
 
 function codeForm() {
@@ -34,11 +34,13 @@ describe('вход по коду из письма', () => {
     const body = captureBody('/auth/code');
     await sendLetter(user);
 
-    const field = within(codeForm()).getByLabelText('Код из письма');
+    const field = within(codeForm()).getByLabelText('Цифра 1');
     expect(field).toHaveAttribute('autocomplete', 'one-time-code');
     expect(field).toHaveAttribute('inputmode', 'numeric');
     await user.type(field, '42 91 73');
-    expect(field).toHaveValue('429173');
+    expect(within(codeForm()).getAllByLabelText(/^Цифра \d$/).map((cell) => (cell as HTMLInputElement).value)).toEqual([
+      '4', '2', '9', '1', '7', '3',
+    ]);
     await user.click(within(codeForm()).getByRole('button', { name: 'Войти' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
@@ -48,19 +50,36 @@ describe('вход по коду из письма', () => {
   it('неверный код — понятный текст, поле остаётся', async () => {
     const user = userEvent.setup();
     await sendLetter(user);
-    await user.type(within(codeForm()).getByLabelText('Код из письма'), '000000');
+    await user.type(within(codeForm()).getByLabelText('Цифра 1'), '000000');
     await user.click(within(codeForm()).getByRole('button', { name: 'Войти' }));
 
     expect(
       await within(codeForm()).findByText('Код неверный или устарел. Проверьте письмо или отправьте новый код.'),
     ).toBeInTheDocument();
-    expect(within(codeForm()).getByLabelText('Код из письма')).toHaveAttribute('aria-invalid', 'true');
+    expect(within(codeForm()).getByLabelText('Цифра 1')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('вставка целого кода заполняет все ячейки, Backspace возвращается назад', async () => {
+    const user = userEvent.setup();
+    await sendLetter(user);
+    const first = within(codeForm()).getByLabelText('Цифра 1');
+    await user.click(first);
+    await user.paste('Код: 429 173');
+    const cells = () => within(codeForm()).getAllByLabelText(/^Цифра \d$/).map((cell) => (cell as HTMLInputElement).value);
+    expect(cells()).toEqual(['4', '2', '9', '1', '7', '3']);
+    expect(within(codeForm()).getByRole('button', { name: 'Войти' })).toBeEnabled();
+    await user.keyboard('{Backspace}');
+    expect(cells()).toEqual(['4', '2', '9', '1', '7', '']);
+    await user.keyboard('{Backspace}');
+    expect(cells()).toEqual(['4', '2', '9', '1', '', '']);
+    await user.keyboard('{Backspace}');
+    expect(cells()).toEqual(['4', '2', '9', '', '', '']);
   });
 
   it('пять неверных подряд — блок со своим текстом, не общий «лимит входа»', async () => {
     const user = userEvent.setup();
     await sendLetter(user);
-    await user.type(within(codeForm()).getByLabelText('Код из письма'), '111111');
+    await user.type(within(codeForm()).getByLabelText('Цифра 1'), '111111');
     await user.click(within(codeForm()).getByRole('button', { name: 'Войти' }));
 
     expect(
@@ -79,31 +98,31 @@ describe('вход по коду из письма', () => {
     });
     await sendLetter(user);
 
-    const waiting = screen.getByRole('button', { name: /Отправить ещё раз через \d+ с/ });
-    expect(waiting).toBeDisabled();
+    expect(screen.getByText(/Отправить код ещё раз — через \d:\d\d\./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Отправить код ещё раз' })).not.toBeInTheDocument();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(61_000);
     });
-    const ready = screen.getByRole('button', { name: 'Отправить ещё раз' });
+    const ready = screen.getByRole('button', { name: 'Отправить код ещё раз' });
     expect(ready).toBeEnabled();
     await user.click(ready);
 
     expect(
-      await screen.findByText('Если адрес зарегистрирован, мы отправим новое письмо. Код из прежнего больше не действует.'),
+      await screen.findByText('Если адрес есть среди контактов, новое письмо уже в пути. Код из прежнего больше не действует.'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Отправить ещё раз через \d+ с/ })).toBeDisabled();
+    expect(screen.getByText(/Отправить код ещё раз — через \d:\d\d\./)).toBeInTheDocument();
     expect(requests).toEqual([{ email: 'a.karimov@toshlog.example' }, { email: 'a.karimov@toshlog.example' }]);
     portalServer.events.removeAllListeners();
   });
 
-  it('подсказка о задержке письма и «Спаме», вход через Telegram', async () => {
+  it('«Письма нет?»: два запроса, почта переносится в форму', async () => {
     const user = userEvent.setup();
-    await sendLetter(user);
-    expect(screen.getByText('Письмо может идти несколько минут. Проверьте папку «Спам». Не пришло за 10 минут — напишите менеджеру.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Войти через Telegram' })).toHaveAttribute(
-      'href',
-      expect.stringMatching(/^https:\/\/t\.me\//),
-    );
+    await sendLetter(user, 'new.person@example.com');
+    expect(screen.getByRole('heading', { level: 2, name: 'Письма нет?' })).toBeInTheDocument();
+    expect(screen.getByText('Оставьте запрос — почту мы уже запомнили. Менеджер ответит вам.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Я покупаю — клиентам' })).toHaveAttribute('href', '/new-client?email=new.person%40example.com');
+    expect(screen.getByRole('link', { name: 'Я поставляю — партнёрам' })).toHaveAttribute('href', '/become-partner?email=new.person%40example.com');
+    expect(screen.getByText(/Или нажмите ссылку в письме\./)).toBeInTheDocument();
   });
 
   it('«Уже есть код из письма?» — вход по коду приглашения без нового письма', async () => {
@@ -122,8 +141,8 @@ describe('вход по коду из письма', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Вход по коду' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login/code');
     expect(within(codeForm()).getByLabelText('E-mail')).toHaveValue('n.saidova@toshlog.example');
-    expect(screen.getByRole('button', { name: 'Отправить ещё раз' })).toBeEnabled();
-    await user.type(within(codeForm()).getByLabelText('Код из письма'), '734002');
+    expect(screen.getByRole('button', { name: 'Отправить код ещё раз' })).toBeEnabled();
+    await user.type(within(codeForm()).getByLabelText('Цифра 1'), '734002');
     await user.click(within(codeForm()).getByRole('button', { name: 'Войти' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
     expect(letters).toBe(0);
@@ -132,7 +151,7 @@ describe('вход по коду из письма', () => {
   it('axe: «Мы отправили письмо» с ошибкой кода без нарушений', async () => {
     const user = userEvent.setup();
     await sendLetter(user);
-    await user.type(within(codeForm()).getByLabelText('Код из письма'), '000000');
+    await user.type(within(codeForm()).getByLabelText('Цифра 1'), '000000');
     await user.click(within(codeForm()).getByRole('button', { name: 'Войти' }));
     await within(codeForm()).findByText(/Код неверный/);
     expect((await axe(document.body)).violations).toEqual([]);
