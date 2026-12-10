@@ -235,7 +235,7 @@
       "mockLink": "Xatdagi havolani oçiş (mok)",
       "resend": "Kodni yana yuboriş",
       "resendIn": "Kodni yana yuboriş — {{time}}dan keyin.",
-      "resent": "Agar manzil kontaktlar qatorida bölsa, yangi xat yöldä. Oldingi xatdagi kod endi işlamaydi.",
+      "resent": "Agar manzil kontaktlar qatorida bölsa, yangi xat yölda. Oldingi xatdagi kod endi işlamaydi.",
       "orLink": "Yoki xatdagi havolani bosing.",
       "noLetter": "Xat yoqmi?",
       "noLetterText": "Sörov qoldiring — poçtangizni biz eslab qoldik. Menejer javob beradi.",
@@ -324,11 +324,7 @@
       "textPlaceholder": "Masalan: 10 ta 7,5 kVt çastota özgartirgiçi, mart oyigaça Toşkentga yetkazib beriş",
       "website": "Bu maydonni töldirmang",
       "consent": "Uşbu ariza böyiça men bilan boğlanişlari uçun şaxsiy maʼlumotlarimni qayta işlaşga roziman",
-      "replyTo": {
-        "legend": "Javobni qayerga yuboraylik",
-        "email": "Poçtaga",
-        "telegram": "Telegramga"
-      },
+      "replyTo": { "legend": "Javobni qayerga yuboraylik", "email": "Poçtaga", "telegram": "Telegramga" },
       "submit": "Arizani yuboriş",
       "sending": "Yuborilmoqda…"
     },
@@ -1907,9 +1903,7 @@
       "state": "Holati",
       "stateValid": "Amal qiladi",
       "stateExpired": "Muddati tugagan",
-      "reason": {
-        "quote_closed": "Taklif ariza bilan birga yopildi"
-      },
+      "reason": { "quote_closed": "Taklif ariza bilan birga yopildi" },
       "withdrawnSub": "Taklif bekor qilingan va endi amal qilmaydi",
       "stateSuperseded": "Yangi versiya bilan almaştirilgan",
       "stateDeclined": "Mijoz taklifni rad etdi",

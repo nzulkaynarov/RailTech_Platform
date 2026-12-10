@@ -76,6 +76,24 @@ describe('вход по коду из письма', () => {
     expect(cells()).toEqual(['4', '2', '9', '', '', '']);
   });
 
+  it('правка цифры в середине: Backspace стирает только свою ячейку, новая цифра заменяет', async () => {
+    const user = userEvent.setup();
+    await sendLetter(user);
+    await user.click(within(codeForm()).getByLabelText('Цифра 1'));
+    await user.paste('345678');
+    const cells = () => within(codeForm()).getAllByLabelText(/^Цифра \d$/).map((cell) => (cell as HTMLInputElement).value);
+    await user.click(within(codeForm()).getByLabelText('Цифра 3'));
+    await user.keyboard('{Backspace}');
+    expect(cells()).toEqual(['3', '4', '', '6', '7', '8']);
+    expect(within(codeForm()).getByRole('button', { name: 'Войти' })).toBeDisabled();
+    await user.keyboard('0');
+    expect(cells()).toEqual(['3', '4', '0', '6', '7', '8']);
+    await user.click(within(codeForm()).getByLabelText('Цифра 4'));
+    await user.keyboard('9');
+    expect(cells()).toEqual(['3', '4', '0', '9', '7', '8']);
+    expect(within(codeForm()).getByRole('button', { name: 'Войти' })).toBeEnabled();
+  });
+
   it('пять неверных подряд — блок со своим текстом, не общий «лимит входа»', async () => {
     const user = userEvent.setup();
     await sendLetter(user);

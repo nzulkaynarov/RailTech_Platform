@@ -10,6 +10,11 @@ export function codeDigits(value: string): string {
   return value.replace(/\D/g, '').slice(0, CODE_LENGTH);
 }
 
+/** Код введён целиком: ровно шесть цифр, без пустых ячеек. */
+export function isCodeComplete(value: string): boolean {
+  return new RegExp(`^\\d{${CODE_LENGTH}}$`).test(value);
+}
+
 /** Сколько целых секунд ещё ждать до «Отправить ещё раз»; 0 — можно. */
 export function secondsLeft(sentAt: number, now: number): number {
   return Math.max(0, Math.ceil((sentAt + RESEND_AFTER_SECONDS * 1000 - now) / 1000));

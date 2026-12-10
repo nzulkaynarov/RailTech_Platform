@@ -324,11 +324,7 @@
       "textPlaceholder": "For example: 10 frequency converters 7.5 kW, delivery to Tashkent by March",
       "website": "Do not fill in this field",
       "consent": "I agree to the processing of my personal data so that you can contact me about this request",
-      "replyTo": {
-        "legend": "Where should we reply",
-        "email": "By email",
-        "telegram": "In Telegram"
-      },
+      "replyTo": { "legend": "Where should we reply", "email": "By email", "telegram": "In Telegram" },
       "submit": "Send request",
       "sending": "Sending…"
     },
@@ -809,10 +805,15 @@
       "remark": "Remark: {{remark}}",
       "settled": "Claim closed {{date}}: {{resolution}}",
       "resolution": {
+
         "accepted": "accepted as is",
+
         "replaced": "goods replaced",
+
         "returned": "returned",
+
         "price_reduced": "price reduced"
+
       }
     },
     "documents": {
@@ -1907,9 +1908,7 @@
       "state": "Status",
       "stateValid": "Valid",
       "stateExpired": "Expired",
-      "reason": {
-        "quote_closed": "Proposal closed together with the request"
-      },
+      "reason": { "quote_closed": "Proposal closed together with the request" },
       "withdrawnSub": "This proposal has been withdrawn and is no longer valid",
       "stateSuperseded": "Replaced by a newer version",
       "stateDeclined": "Client declined the proposal",

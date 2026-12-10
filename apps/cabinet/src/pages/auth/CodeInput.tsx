@@ -6,7 +6,7 @@ import { CODE_LENGTH, codeDigits } from './loginCode';
 
 /**
  * Код из письма в шесть ячеек: цифровая клавиатура, вставка целого кода заполняет все ячейки, ввод идёт вперёд,
- * Backspace — назад. Значение — одна строка из цифр; `autocomplete="one-time-code"` у первой ячейки подставляет код
+ * Backspace стирает свою ячейку без сдвига соседних (пустая — уходит назад), цифра в заполненной ячейке заменяется. Значение — одна строка из цифр; `autocomplete="one-time-code"` у первой ячейки подставляет код
  * с телефона (браузер кладёт его целиком — разбираем так же, как вставку).
  */
 export function CodeInput({
@@ -26,20 +26,38 @@ export function CodeInput({
   const refs = useRef<Array<HTMLInputElement | null>>([]);
   const focus = (index: number) => refs.current[Math.min(Math.max(index, 0), CODE_LENGTH - 1)]?.focus();
 
-  /** Кладёт цифры, начиная с ячейки `index` (не дальше первой пустой), и ставит курсор за последней. */
+  /** Ячейки как массив: пустая — пробел, значение может быть с «дырой» (правка цифры в середине не сдвигает соседей). */
+  const cells = Array.from({ length: CODE_LENGTH }, (_, i) => (/\d/.test(value[i] ?? '') ? value[i] : ' '));
+  const commit = (next: string[]) => onChange(next.join('').trimEnd());
+
+  /** Кладёт цифры, начиная с ячейки `index`, поверх старых, и ставит курсор за последней. */
   const fill = (index: number, raw: string) => {
     const digits = codeDigits(raw);
     if (!digits) return;
-    const at = Math.min(index, value.length);
-    onChange(codeDigits(value.slice(0, at) + digits + value.slice(at + digits.length)));
-    focus(at + digits.length);
+    const next = [...cells];
+    for (let k = 0; k < digits.length && index + k < CODE_LENGTH; k += 1) next[index + k] = digits[k];
+    commit(next);
+    focus(index + digits.length);
+  };
+
+  /** Стирает только ячейку `index`, соседние не двигаются. */
+  const clear = (index: number) => {
+    const next = [...cells];
+    next[index] = ' ';
+    commit(next);
   };
 
   const onKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Backspace' && !event.currentTarget.value) {
+    if (event.key === 'Backspace') {
       event.preventDefault();
-      onChange(value.slice(0, Math.max(0, index - 1)) + value.slice(index));
-      focus(index - 1);
+      if (cells[index] !== ' ') clear(index);
+      else if (index > 0) {
+        clear(index - 1);
+        focus(index - 1);
+      }
+    } else if (/^\d$/.test(event.key) && cells[index] !== ' ' && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      fill(index, event.key);
     } else if (event.key === 'ArrowLeft') focus(index - 1);
     else if (event.key === 'ArrowRight') focus(index + 1);
   };
@@ -66,11 +84,11 @@ export function CodeInput({
             aria-label={t('auth.code.digit', { n: index + 1 })}
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
-            value={value[index] ?? ''}
+            value={cells[index].trim()}
             onChange={(event) => {
               const digits = codeDigits(event.target.value);
               if (!digits) {
-                if (!event.target.value) onChange(value.slice(0, index) + value.slice(index + 1));
+                if (!event.target.value) clear(index);
                 return;
               }
               fill(index, digits);

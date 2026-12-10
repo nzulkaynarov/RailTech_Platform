@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { useNow } from '@/hooks/useNow';
 import { forgetLoginEmail, rememberLoginEmail } from '@/session/loginEmail';
 import { ME_QUERY_KEY, afterSignIn } from '@/session/session';
-import { CODE_LENGTH, clock, secondsLeft } from './loginCode';
+import { clock, isCodeComplete, secondsLeft } from './loginCode';
 import { CodeInput } from './CodeInput';
 import { AuthLayout } from './AuthLayout';
 
@@ -67,7 +67,7 @@ export function LoginSentPage({ mode = 'sent' }: { mode?: 'sent' | 'code' }) {
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    signIn.mutate();
+    if (isCodeComplete(code)) signIn.mutate();
   };
   const title = mode === 'sent' ? t('auth.sent.title') : t('auth.code.title');
 
@@ -121,7 +121,7 @@ export function LoginSentPage({ mode = 'sent' }: { mode?: 'sent' | 'code' }) {
               <AlertDescription>{loginErrorText(signIn.error, t)}</AlertDescription>
             </Alert>
           ) : null}
-          <Button type="submit" className="h-11 w-full" disabled={signIn.isPending || code.length !== CODE_LENGTH}>
+          <Button type="submit" className="h-11 w-full" disabled={signIn.isPending || !isCodeComplete(code)}>
             {signIn.isPending ? t('auth.code.signingIn') : t('auth.code.submit')}
           </Button>
         </form>
