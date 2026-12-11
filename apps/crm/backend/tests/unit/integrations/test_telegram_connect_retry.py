@@ -1,28 +1,36 @@
 """Повтор отправки в Telegram только до установки соединения (TG-CONNECT-RETRY)."""
 
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
 import pytest
 import respx
 import structlog
-from aiogram.exceptions import TelegramNetworkError
+from aiogram.exceptions import TelegramNetworkError, TelegramServerError
 from aiohttp import (
     ClientConnectionError,
+    ClientConnectionResetError,
     ClientConnectorError,
+    ClientOSError,
     ConnectionTimeoutError,
     ServerDisconnectedError,
+    ServerTimeoutError,
+    SocketTimeoutError,
 )
 from aiohttp.client_proto import ResponseHandler  # noqa: F401
 
 from app.integrations import external_probes as probes
+from app.integrations import telegram as telegram_module
 from app.integrations.telegram import ConnectRetrySession, make_bot
 
 TOKEN = "123456:fake-test-token"  # фиктивный
 
 
 class _Resp:
-    status = 200
+    def __init__(self, status: int = 200, body: str | None = None) -> None:
+        self.status = status
+        self._body = body
 
     async def __aenter__(self) -> "_Resp":
         return self
@@ -31,6 +39,8 @@ class _Resp:
         return None
 
     async def text(self) -> str:
+        if self._body is not None:
+            return self._body
         chat = '{"id": 1, "type": "private"}'
         return '{"ok": true, "result": {"message_id": 1, "date": 0, "chat": ' + chat + "}}"
 
@@ -40,13 +50,17 @@ class _FakeSession:
         self.errors = errors
         self.posts = 0
         self.timeouts: list[Any] = []
+        self.response: _Resp | None = None
+        self.on_post: Any = None
 
     def post(self, url: str, data: Any, timeout: Any) -> _Resp:
         self.posts += 1
         self.timeouts.append(timeout)
+        if self.on_post is not None:
+            self.on_post(timeout)
         if self.errors:
             raise self.errors.pop(0)
-        return _Resp()
+        return self.response or _Resp()
 
 
 def _connect_error() -> ClientConnectorError:
@@ -94,7 +108,15 @@ async def test_three_connect_failures_raise_network_error() -> None:
 
 @pytest.mark.parametrize(
     "error",
-    [ServerDisconnectedError(), TimeoutError(), ClientConnectionError("reset")],
+    [
+        ServerDisconnectedError(),
+        TimeoutError(),
+        ClientConnectionError("reset"),
+        ClientOSError(104, "reset by peer"),
+        ClientConnectionResetError("reset"),
+        SocketTimeoutError("read"),
+        ServerTimeoutError("read"),
+    ],
 )
 async def test_failure_after_send_is_not_retried(error: BaseException) -> None:
     bot, fake = _bot([error])
@@ -103,11 +125,41 @@ async def test_failure_after_send_is_not_retried(error: BaseException) -> None:
     assert fake.posts == 1
 
 
-async def test_small_caller_budget_is_respected() -> None:
+async def test_5xx_answer_is_not_retried() -> None:
+    bot, fake = _bot([])
+    fake.response = _Resp(500, '{"ok": false, "error_code": 500, "description": "boom"}')
+    with pytest.raises(TelegramServerError):
+        await _send(bot)
+    assert fake.posts == 1
+
+
+async def test_attempts_fit_the_caller_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Каждая попытка укладывается в общий срок вызывающего; у срока попыток больше нет."""
+    now = [0.0]
+    monkeypatch.setattr(telegram_module, "time", SimpleNamespace(monotonic=lambda: now[0]))
     bot, fake = _bot([_connect_error(), _connect_error(), _connect_error()])
+    starts: list[float] = []
+
+    def on_post(timeout: Any) -> None:
+        starts.append(now[0])
+        now[0] += 3.0  # connect-таймаут съедает 3 с
+
+    fake.on_post = on_post
     with pytest.raises(TelegramNetworkError):
         await _send(bot, timeout=4)
-    assert all(t.total <= 4 for t in fake.timeouts)
+    # t=0: total=4; t=3: остаток 1 с, total=1; t=6 >= срока — третьей попытки нет
+    assert fake.posts == 2
+    assert all(s + t.total <= 4 for s, t in zip(starts, fake.timeouts, strict=True))
+
+
+async def test_no_attempt_when_remainder_is_tiny(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = [0.0]
+    monkeypatch.setattr(telegram_module, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    bot, fake = _bot([_connect_error(), _connect_error()])
+    fake.on_post = lambda _t: now.__setitem__(0, now[0] + 3.85)  # остаток 0.15 с <= 0.2
+    with pytest.raises(TelegramNetworkError):
+        await _send(bot, timeout=4)
+    assert fake.posts == 1
 
 
 @respx.mock
