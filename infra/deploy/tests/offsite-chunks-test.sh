@@ -38,9 +38,13 @@
 #     sha256 обоих через накладку совпадает. Мутация: общая метка (не снимается) — A склеен неверно.
 # 16. Сбой очистки не принимается на веру: DELETE устаревшего куска не проходит → итог fail, объект не выгружается; следующий запуск с
 #     рабочим DELETE даёт верный sha256. Мутация: без повторного чтения каталога после удаления — итог ok с неверным sha256.
+# 17. Сбой листинга после удаления (прокси: PROPFIND отвечает 500 после первого DELETE): итог fail, ни одного куска не выгружено (список не
+#     принимается за пустой); следующий запуск восстанавливает объект, sha256 совпадает. Мутация: сбой листинга как «пусто» — куски уходят.
+# 18. Остатки кусков у «мелкого» объекта (WAL 6 МиБ, лежит только хвост .002 схемы 4M): прогон при 16M без state/chunk_bytes отправляет его
+#     путём кусков; через накладку объект виден, sha256 совпадает. Мутация: без перевода на путь кусков — итог ok, но объект неверен.
 # 14. Один долгий сбой куска повторяется тем же размером, без уменьшения и без удаления кусков; мутация «уменьшать с первого» краснеет.
 #  6. Мутационная проверка: с отключённой выгрузкой кусками (BIG_PARTS=0 — один PUT на объект) тот же прогон падает с fail/network.
-# Запуск: bash этот-файл (≈ 30 минут)
+# Запуск: bash этот-файл (≈ 38 минут)
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
@@ -428,4 +432,39 @@ rc=0; PROXY_DROP_DELETE=1 slow_run "$tmp/mutant-failopen.sh" 0 -e OFFSITE_RETRIE
 if [[ "$rc" == 0 && "$(field result)" == ok ]] && overlay_check; then fail "мутация дала верный объект"; fi
 [[ "$rc" == 0 && "$(field result)" == ok ]] || fail "мутация не воспроизводит принятие неверной копии (rc=$rc, $(field result))"
 echo "   без проверки: итог ok, но sha256 неверен"
+
+echo "→ 17. сбой листинга после удаления: ничего не выгружается, следующий запуск восстанавливает объект"
+seed16
+rc=0; PROXY_LIST_FAIL_AFTER_DELETE=1 slow_run "$script" 0 -e OFFSITE_RETRIES=2 -e OFFSITE_RETRIES_SLEEP=1s > "$tmp/out" 2>&1 || rc=$?
+[[ "$rc" != 0 && "$(field result)" == fail ]] || { tail -n 20 "$tmp/out"; fail "сбой листинга: ждали fail"; }
+left="$(in_box "ls '/t/dav/$part' 2>/dev/null | grep -c rclone_chunk || true")"
+[[ "$left" == 0 ]] || fail "при сбое листинга на Диске лежат куски ($left): очистка принята без проверки"
+run "$script" 0 > "$tmp/out" 2>&1 || { tail -n 20 "$tmp/out"; fail "следующий запуск после сбоя листинга"; }
+[[ "$(field result)" == ok ]] && overlay_check || fail "после сбоя листинга sha256 не совпал"
+echo "   fail, кусков нет; следующий запуск: sha256 совпал"
+echo "→ 17б. мутация: сбой листинга принимается за пустой список"
+seed16
+sed 's/if \[ "\$sl_rc" -ne 0 \] \&\& \[ "\$sl_rc" -ne 3 \]; then return 1; fi/:/' "$script" > "$tmp/mutant-ls.sh"
+cmp -s "$script" "$tmp/mutant-ls.sh" && fail "мутация листинга не применилась"
+rc=0; PROXY_LIST_FAIL_AFTER_DELETE=1 slow_run "$tmp/mutant-ls.sh" 0 -e OFFSITE_RETRIES=2 -e OFFSITE_RETRIES_SLEEP=1s > "$tmp/out" 2>&1 || rc=$?
+left="$(in_box "ls '/t/dav/$part' 2>/dev/null | grep -c rclone_chunk || true")"
+(( left > 0 )) || fail "с листингом «как пусто» куски не ушли — тест не ловит мутацию"
+echo "   без проверки: на Диск ушло кусков $left при сбойном листинге"
+
+echo "→ 18. остатки кусков у мелкого объекта (WAL 6 МиБ, лежит хвост схемы 4M): путь кусков, объект виден и верен"
+walo="wal_005/000000010000000000000007.zst"
+in_box "dd if=/dev/urandom bs=1M count=6 of='/t/src/pg17/$walo' 2>/dev/null; touch -d @$(( $(date -u +%s) - 86400 )) '/t/src/pg17/$walo'"
+seed18() { reset; in_box "D='/t/dav/$FOLDER/pg17/wal_005'; mkdir -p \$D; tail -c 2097152 '/t/src/pg17/$walo' > \$D/000000010000000000000007.zst.rclone_chunk.002"; }
+seed18
+run "$script" 0 > "$tmp/out" 2>&1 || { tail -n 20 "$tmp/out"; fail "WAL с остатками кусков: копия не дошла"; }
+[[ "$(field result)" == ok ]] || fail "WAL с остатками кусков: итог не ok"
+overlay_check "$walo" || fail "WAL с остатками кусков: через накладку невиден или sha256 не совпал"
+echo "   WAL виден через накладку, sha256 совпал"
+echo "→ 18б. мутация: без перевода на путь кусков объект остаётся неверным при итоге ok"
+seed18
+sed 's/chunked_to_big "\$cl" "\$1.big" "\$2" || return \$?/:/' "$script" > "$tmp/mutant-grow.sh"
+cmp -s "$script" "$tmp/mutant-grow.sh" && fail "мутация перевода не применилась"
+rc=0; run "$tmp/mutant-grow.sh" 0 > "$tmp/out" 2>&1 || rc=$?
+if [[ "$rc" == 0 && "$(field result)" == ok ]] && overlay_check "$walo"; then fail "без перевода объект верен — тест не ловит остатки кусков"; fi
+echo "   без перевода: rc=$rc ($(field result)), объект неверен"
 echo "offsite-chunks-test: ok"

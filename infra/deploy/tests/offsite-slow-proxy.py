@@ -17,6 +17,8 @@ LISTEN, BACKEND, DELAY = int(sys.argv[1]), int(sys.argv[2]), float(sys.argv[3])
 CUT_OVER = int(sys.argv[4]) if len(sys.argv) > 4 else None
 CUTS_LEFT = int(sys.argv[5]) if len(sys.argv) > 5 else None
 DROP_DELETE = os.environ.get("PROXY_DROP_DELETE") == "1"  # DELETE gets no answer and reaches no backend (a failed cleanup)
+LIST_FAIL_AFTER_DELETE = os.environ.get("PROXY_LIST_FAIL_AFTER_DELETE") == "1"  # directory listings answer 500 once a DELETE has been seen
+SEEN_DELETE = [False]
 _lock = threading.Lock()
 
 
@@ -40,6 +42,13 @@ class Handler(BaseHTTPRequestHandler):
     def handle_any(self):
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length)
+        if self.command == "DELETE":
+            SEEN_DELETE[0] = True
+        if LIST_FAIL_AFTER_DELETE and self.command == "PROPFIND" and SEEN_DELETE[0]:
+            self.send_response(500)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if DROP_DELETE and self.command == "DELETE":
             self.close_connection = True
             self.connection.close()

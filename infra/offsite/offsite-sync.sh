@@ -304,7 +304,8 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
     chunks_gone "$b_dir" "$2" "$b_extra" || return 1
     b_have="$(strict_ls "$b_dir" "$2")" || return 1
   fi
-  mkdir -p "$STATE/chunks"; printf '%s\n' "$YA_CHUNK_BYTES" > "$b_mf"
+  { mkdir -p "$STATE/chunks" && printf '%s\n' "$YA_CHUNK_BYTES" > "$b_mf"; } || {
+    printf 'ERROR : %s: не удалось записать метку размера кусков (%s) — объект не выгружается\n' "$b_p" "$STATE/chunks" >> "$2"; return 1; }
   b_k="$b_parts"
   while [ "$b_k" -ge 1 ]; do
     b_off=$(( (b_k - 1) * YA_CHUNK_BYTES )); b_cnt=$(( b_size - b_off )); [ "$b_cnt" -le "$YA_CHUNK_BYTES" ] || b_cnt="$YA_CHUNK_BYTES"
@@ -374,9 +375,28 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
 copy_big() { # <файл путей> <журнал>
   cb_rc=0
   while IFS= read -r bp; do
-    copy_big_one "$bp" "$2" "$((started + RUN_TIMEOUT_S))" || { cb_rc=$?; break; }
+    # Застрявший объект не держит остальные: идём дальше, итог прогона — сбой (первый код сохраняется). Срок копии обрывает остальные сам:
+    # copy_big_one перед каждым куском сверяется со сроком и возвращает 1, ничего не выгружая.
+    cb_i=0; copy_big_one "$bp" "$2" "$((started + RUN_TIMEOUT_S))" || cb_i=$?
+    if [ "$cb_i" -ne 0 ] && [ "$cb_rc" -eq 0 ]; then cb_rc="$cb_i"; fi
   done < "$1"
   return "$cb_rc"
+}
+
+# Объект «мелкого» списка с остатками кусков (<имя>.rclone_chunk.NNN) на Диске — после смены размера куска или потери состояния — нельзя писать
+# обычным файлом: copy_small кусков не трогает, и накладка видит такой объект «неверными кусками» (чтение даёт чужие байты). Такие объекты
+# переходят на путь кусков (copy_big_one: метка, уборка, проверка). Один листинг на каталог; сбой листинга — ошибка, не «остатков нет».
+chunked_to_big() { # <мелкий список> <список кусков> <журнал>
+  : > "$1.dirs"; : > "$1.chunked"
+  awk '{ i = match($0, /\/[^\/]*$/); d = (i ? substr($0, 1, i - 1) : ""); if (!(d in s)) { s[d] = 1; print d } }' "$1" > "$1.dirs"
+  while IFS= read -r ch_d; do
+    ch_l="$(strict_ls "$ch_d" "$3")" || { printf 'ERROR : не удалось прочитать каталог %s на Диске — копия не продолжается\n' "$ch_d" >> "$3"; return 1; }
+    printf '%s\n' "$ch_l" | awk -F';' -v d="$ch_d" '{ q = substr($0, length($1) + 2); if (match(q, /\.rclone_chunk\.[0-9]+$/)) print (d == "" ? "" : d "/") substr(q, 1, RSTART - 1) }' >> "$1.chunked"
+  done < "$1.dirs"
+  [ -s "$1.chunked" ] || return 0 # пустой файл образцов busybox-grep понимает как «всё»
+  grep -xFf "$1.chunked" "$1" | sort -u >> "$2" || true
+  grep -vxFf "$1.chunked" "$1" > "$1.keep" || true
+  mv "$1.keep" "$1"
 }
 
 copy_rclone() { # <файл путей> <журнал>
@@ -386,6 +406,7 @@ copy_rclone() { # <файл путей> <журнал>
       { q = substr($0, length($1) + length($2) + 3); if (($2 + 0) > lim && (q in want)) print q }' "$1" "$work/sel.lst" > "$1.big"
     if [ -s "$1.big" ]; then grep -vxFf "$1.big" "$1" > "$1.small" || true; cl="$1.small"; fi
   fi
+  if [ "$BIG_PARTS" = 1 ] && [ -s "$cl" ]; then chunked_to_big "$cl" "$1.big" "$2" || return $?; fi
   if [ -s "$cl" ]; then copy_small "$cl" "$2" || return $?; fi
   if [ "$BIG_PARTS" = 1 ] && [ -s "$1.big" ]; then copy_big "$1.big" "$2" || return $?; fi
   return 0
