@@ -1,4 +1,8 @@
 {
+  "alertsUnreachable": {
+    "text": "Xizmat nosozliklari haqida ogohlantirişlar hozir heç kimga bormayapti.",
+    "configure": "Sozlaş"
+  },
   "longText": {
     "more": "Töliq körsatiş",
     "less": "Yiğiş"
