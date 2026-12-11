@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router";
 
 import type { Employee } from "../../../shared/api/generated/model";
 import { PersonAvatar, PersonCell } from "../../../shared/ui/EntityCell";
+import { TelegramState } from "../../../features/employee-telegram/TelegramState";
 import { AccessTags, EmployeeStatusTag, RoleTags } from "./EmployeeCells";
 import { RegistryTable } from "../../../shared/ui/RegistryTable";
 import { StatusTag } from "../../../shared/ui/StatusTag";
@@ -21,6 +22,8 @@ export interface EmployeeListProps {
   error: ReactNode;
   empty: ReactNode;
   toolbar: ReactNode;
+  /** Проверять доставку в Telegram может администратор (раздел `admin` на запись) */
+  canCheckTelegram: boolean;
 }
 
 function NameLink({
@@ -67,6 +70,7 @@ export function EmployeeList({
   error,
   empty,
   toolbar,
+  canCheckTelegram,
 }: EmployeeListProps) {
   const { t } = useTranslation("modules");
   const { orDash, dash } = useFormat();
@@ -94,6 +98,7 @@ export function EmployeeList({
             </div>
             <RoleTags roles={employee.roles} />
             <AccessTags employee={employee} />
+            <TelegramState employee={employee} canCheck={canCheckTelegram} />
           </div>
         </li>
       ))}
@@ -152,9 +157,15 @@ export function EmployeeList({
         {
           id: "access",
           header: t("admin.org.columns.access"),
-          width: 200,
+          width: 120,
           priority: 2,
           cell: (employee) => <AccessTags employee={employee} />,
+        },
+        {
+          id: "telegram",
+          header: t("admin.org.columns.telegram"),
+          width: 200,
+          cell: (employee) => <TelegramState employee={employee} canCheck={canCheckTelegram} />,
         },
         {
           id: "status",

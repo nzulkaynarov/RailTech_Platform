@@ -56,3 +56,14 @@
 .pf-org-row-body {
   overflow-wrap: break-word;
 }
+
+/* Чип отбора «Telegram не доходит · N» (TG-STAFF-VISIBLE): нажат — отбор включён */
+.pf-org-chip--warn {
+  border-color: var(--rt-color-warning-border);
+  background: var(--rt-color-warning-bg);
+  color: var(--rt-color-warning-text);
+}
+.pf-org-chip--warn[aria-pressed="true"] {
+  border-color: var(--rt-color-warning-default);
+  font-weight: 600;
+}

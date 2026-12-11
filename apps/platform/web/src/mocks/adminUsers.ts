@@ -105,6 +105,41 @@ export const adminUsersHandlers = [
     return HttpResponse.json({ items });
   }),
 
+  // TG-STAFF-VISIBLE: сигнал о запросе с сайта и проверка доставки (CRM шлёт пробное сообщение; в моке — по метке сотрудника)
+  http.get("*/admin/telegram/web-lead-signal", () => {
+    const denied = guard("read");
+    if (denied) return denied;
+    const active = readEmployees().filter((e) => e.status === "active" && !e.is_service);
+    const inTelegram = active.filter((e) => e.telegram === "linked").length;
+    return HttpResponse.json({
+      web_lead_reaches_nobody: inTelegram === 0,
+      recipients: active.length,
+      in_telegram: inTelegram,
+    });
+  }),
+
+  http.post("*/admin/users/:id/telegram-check", ({ params }) => {
+    const denied = guard("full");
+    if (denied) return denied;
+    const employee = readEmployees().find((e) => e.id === params["id"]);
+    if (!employee) return failure(404, "NOT_FOUND", "Сотрудник не найден.", "crm");
+    const checked_at = new Date().toISOString();
+    if (employee.status === "disabled") {
+      return HttpResponse.json({ delivered: false, reason: "inactive", checked_at });
+    }
+    if (employee.telegram === "not_linked") {
+      return HttpResponse.json({ delivered: false, reason: "not_linked", checked_at });
+    }
+    if (employee.telegram === "blocked") {
+      return HttpResponse.json({
+        delivered: false,
+        reason: employee.telegram_reason ?? "other",
+        checked_at,
+      });
+    }
+    return HttpResponse.json({ delivered: true, checked_at });
+  }),
+
   http.post("*/admin/users", async ({ request }) => {
     const denied = guard("full");
     if (denied) return denied;

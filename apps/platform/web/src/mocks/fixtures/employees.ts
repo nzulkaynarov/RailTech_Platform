@@ -22,6 +22,8 @@ interface Seed {
   id: string;
   /** `blocked` — привязан, но бот не может писать («Старт» не нажат или бот заблокирован) */
   telegram: Employee["telegram"];
+  /** Причина «не доходит» (TG-SIGNAL-FALLBACK) */
+  reason?: Employee["telegram_reason"];
   status?: Employee["status"];
 }
 
@@ -30,7 +32,7 @@ const SEEDS: readonly Seed[] = [
   { id: "u-demo-director", telegram: "linked" },
   { id: "u-demo-supply", telegram: "not_linked" },
   { id: "u-demo-engineer", telegram: "not_linked" },
-  { id: "u-demo-accountant", telegram: "blocked" },
+  { id: "u-demo-accountant", telegram: "blocked", reason: "not_started" },
   { id: "u-demo-admin", telegram: "linked" },
   { id: "u-demo-all", telegram: "not_linked" },
   { id: "u-demo-new", telegram: "not_linked", status: "invited" },
@@ -53,6 +55,7 @@ function seedEmployees(): MockEmployee[] {
       status: seed.status ?? "active",
       telegram_linked: seed.telegram !== "not_linked",
       telegram: seed.telegram,
+      ...(seed.reason ? { telegram_reason: seed.reason } : {}),
       erp_sync: "ok",
     };
     return [employee];

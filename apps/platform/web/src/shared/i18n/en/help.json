@@ -483,6 +483,10 @@
     "text": "Signals about website requests currently reach you by e-mail and in the bell.",
     "link": "Link Telegram"
   },
+  "telegramSignal": {
+    "text": "The signal about a new web request is not reaching any employee in Telegram.",
+    "link": "Employees"
+  },
   "tour": {
     "label": "Getting to know the Platform",
     "progress": "Step {{current}} of {{total}}",

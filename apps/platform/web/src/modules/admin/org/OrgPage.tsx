@@ -55,6 +55,7 @@ export function OrgPage() {
     else next.delete(key);
     void navigate(`${PATH}?${next.toString()}`, { replace: true });
   };
+  const failingParam = params.get("telegram") === "failing";
   const setQuery = (value: string) => {
     setParam("q", value);
   };
@@ -73,17 +74,24 @@ export function OrgPage() {
   const legacyId = params.get("employee");
   const inviting = editable && params.get("invite") === "open";
 
+  // «Telegram не доходит · N»: число по загруженному списку; при N = 0 чипа нет и отбор не действует
+  const failingCount = useMemo(
+    () => items.filter((employee) => employee.telegram === "blocked").length,
+    [items],
+  );
+  const failingOnly = failingParam && failingCount > 0;
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     return items.filter(
       (employee) =>
         (status === "all" || employee.status === status) &&
+        (!failingOnly || employee.telegram === "blocked") &&
         (needle === "" ||
           `${employee.name} ${employee.email} ${employee.position ?? ""}`
             .toLocaleLowerCase()
             .includes(needle)),
     );
-  }, [items, query, status]);
+  }, [items, query, status, failingOnly]);
 
   // Список — вид по умолчанию; «Кто что может» (ДОСТ-1) — второй вкладкой, `?view=matrix`.
   const view: "matrix" | "list" = params.get("view") === "matrix" ? "matrix" : "list";
@@ -148,6 +156,7 @@ export function OrgPage() {
               const next = new URLSearchParams(params);
               next.delete("q");
               next.delete("status");
+              next.delete("telegram");
               void navigate(`${PATH}?${next.toString()}`, { replace: true });
             }}
           >
@@ -213,6 +222,7 @@ export function OrgPage() {
             loading={list.isPending}
             error={error}
             empty={empty}
+            canCheckTelegram={editable}
             toolbar={
               <FilterBar
                 inset
@@ -251,6 +261,17 @@ export function OrgPage() {
                     ]}
                   />
                 </FilterField>
+                {failingCount > 0 ? (
+                  <Button
+                    className="pf-org-chip pf-org-chip--warn"
+                    aria-pressed={failingOnly}
+                    onClick={() => {
+                      setParam("telegram", failingOnly ? "" : "failing");
+                    }}
+                  >
+                    {t("modules:admin.org.telegram.filter", { count: failingCount })}
+                  </Button>
+                ) : null}
               </FilterBar>
             }
           />

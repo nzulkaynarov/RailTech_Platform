@@ -585,7 +585,8 @@
         "employee": "Xodim",
         "position": "Lavozim",
         "roles": "Rollar",
-        "access": "Kiriş va Telegram",
+        "access": "Kiriş",
+        "telegram": "Telegram",
         "status": "Holat"
       },
       "status": {
@@ -599,14 +600,26 @@
       },
       "access": {
         "erpPending": "Kiriş berilmoqda",
-        "erpError": "Kiriş berilmagan",
-        "telegram": "Telegram",
-        "telegramBlocked": "Telegram: yetib bormaydi"
+        "erpError": "Kiriş berilmagan"
       },
       "telegram": {
         "linked": "Ulangan",
         "notLinked": "Ulanmagan",
-        "blocked": "Ulangan, lekin xabarlar yetib bormaydi: xodim botda «Start» tugmasini bosişi yoki botni blokdan çiqarişi kerak"
+        "unreachable": "Yetib bormaydi",
+        "reason": {
+          "not_started": "bot xodimda işga tuşirilmagan",
+          "blocked": "xodim botni töxtatgan"
+        },
+        "recheck": "Yana tekşiriş",
+        "filter": "Telegram yetib bormaydi · {{count}}",
+        "result": {
+          "delivered": "Xabar {{time}} da yetkazildi",
+          "not_linked": "Telegram ulanmagan",
+          "bot_off": "Bot ulanmagan",
+          "setup": "Telegramni sozlaş",
+          "inactive": "Xodim öçirilgan",
+          "temporary": "Tekşirib bölmadi — keyinroq qayta urining"
+        }
       },
       "open": "Kartoçkani oçiş: {{name}}",
       "empty": {
@@ -633,7 +646,7 @@
         "email": "Elektron poçta",
         "position": "Lavozim",
         "roles": "Rollar",
-        "telegram": "Bildirişnomalar uçun Telegram",
+        "telegram": "Telegram",
         "status": "Holat",
         "erpPending": "Kiriş hali berilmoqda.",
         "erpReason": {

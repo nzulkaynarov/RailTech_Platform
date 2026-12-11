@@ -23,7 +23,8 @@ ALLOW = GUARD / "allow.tsv"
 # Ceilings only go down: each PR that fixes texts lowers the number (README, «Как работать»).
 # 598 -> 704 -> 761 on 2026-11-30 (ФРОНТ-0, then the uz words of the same classes): new classes «path», «tone» and the promise words «получит/свяжется/мы сообщим» start with their present findings, then only down
 # 754 -> 762 on 2026-12-11 (TG-STAFF-STEP): the owner-approved words of the Telegram step (the brand name «Telegram» in its title, hint and link, «доставлено» after a real delivery check) enter as eleven low findings, then only down
-BASELINE_CEILING = 762
+# 762 -> 765 on 2026-12-11 (TG-STAFF-VISIBLE): twelve owner-approved findings of the staff Telegram column, filter, check result and admin Home line (the brand name «Telegram», «доставлено» after a confirmed delivery) enter, nine findings of the replaced old Telegram tag and its texts leave, then only down
+BASELINE_CEILING = 765
 ALLOW_CEILING = 1
 
 

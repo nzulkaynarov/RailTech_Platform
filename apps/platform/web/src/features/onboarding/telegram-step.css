@@ -10,6 +10,19 @@
   background: var(--rt-color-surface-background);
   color: var(--rt-color-text-secondary);
 }
+/* Строка администратора: тот же вид, цвет предупреждения */
+.pf-tg-nudge--warn {
+  border-color: var(--rt-color-warning-border);
+  background: var(--rt-color-warning-bg);
+  color: var(--rt-color-warning-text);
+}
+.pf-tg-nudge--warn .pf-tg-nudge-icon {
+  color: var(--rt-color-warning-text);
+}
+.pf-tg-nudge--warn .pf-tg-nudge-link {
+  color: var(--rt-color-warning-text);
+  text-decoration: underline;
+}
 .pf-tg-nudge-icon {
   display: inline-flex;
   color: var(--rt-color-text-secondary);
