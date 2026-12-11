@@ -6,6 +6,11 @@ CRM читает только список объектов бакета `wal` (
 (`StartAfter`): в минуту — один дешёвый запрос, а не листинг двух десятков тысяч объектов. Первая
 проверка читает всё. Базовые копии (`basebackups_005/*_backup_stop_sentinel.json`) перечитываются
 раз в 15 минут.
+
+Первая проверка не читает всё сразу: каталог в десятки тысяч ключей листится дольше таймаута
+проверки. За проверку читается не больше `BATCH_KEYS` ключей, место запоминается, и каталог
+дочитывается за несколько проверок; пока он не дочитан, итог — «не проверено», а не сбой.
+Запомненное место переживает и сбой чтения (`read` возвращает его же), и таймаут проверки.
 """
 
 from collections.abc import Mapping
@@ -22,11 +27,13 @@ logger = structlog.get_logger(__name__)
 KEY_METRIC = "_wal_key"
 SEGMENT_AT_METRIC = "_wal_at"
 BASE_AT_METRIC = "_wal_base_at"
+MEMORY_PREFIX = "_wal_"
+BATCH_KEYS = 4000  # ~2 страницы по 1000 ключей на секунду-две; запас до таймаута проверки большой
 
 
 class Lister(Protocol):
     async def list_objects(
-        self, bucket: str, prefix: str = "", start_after: str = ""
+        self, bucket: str, prefix: str = "", start_after: str = "", limit: int = 0
     ) -> list[StoredObject]: ...
 
 
@@ -37,6 +44,11 @@ def _when(raw: Metric) -> datetime | None:
         return datetime.fromisoformat(raw)
     except ValueError:
         return None
+
+
+def remembered(previous: Mapping[str, Metric]) -> dict[str, Metric]:
+    """Служебная память проверки из прошлого результата — чтобы сбой её не стирал."""
+    return {k: v for k, v in previous.items() if k.startswith(MEMORY_PREFIX)}
 
 
 def _newest(objects: list[StoredObject]) -> StoredObject | None:
@@ -57,16 +69,16 @@ async def read(
     last_key = last_key if isinstance(last_key, str) else ""
     last_at = _when(previous.get(SEGMENT_AT_METRIC))
     base_at = _when(previous.get(BASE_AT_METRIC))
+    catching_up = False
     try:
-        fresh = [
-            o
-            for o in await storage.list_objects(bucket, f"{root}/wal_005/", last_key)
-            if is_segment(o.key)
-        ]
-        newest = _newest(fresh)
+        listed = await storage.list_objects(bucket, f"{root}/wal_005/", last_key, BATCH_KEYS)
+        newest = _newest([o for o in listed if is_segment(o.key)])
         if newest is not None:
-            last_key = newest.key
             last_at = newest.modified or last_at
+            last_key = newest.key
+        catching_up = len(listed) >= BATCH_KEYS
+        if catching_up:  # продолжать с последнего прочитанного ключа, а не сегмента
+            last_key = max(last_key, *(o.key for o in listed))
         if refresh_base or base_at is None:
             sentinels = [
                 o
@@ -76,10 +88,10 @@ async def read(
             base_at = max((o.modified for o in sentinels if o.modified), default=None)
     except Exception as exc:  # noqa: BLE001 — нет бакета или права: «не проверено», не авария
         logger.info("wal_archive_unreadable", error=type(exc).__name__)
-        return WalFacts(error=type(exc).__name__), {}
+        return WalFacts(error=type(exc).__name__), remembered(previous)
     carry: dict[str, Metric] = {
         KEY_METRIC: last_key or None,
         SEGMENT_AT_METRIC: last_at.isoformat() if last_at else None,
         BASE_AT_METRIC: base_at.isoformat() if base_at else None,
     }
-    return WalFacts(None, last_at, base_at), carry
+    return WalFacts(None, last_at, base_at, catching_up), carry

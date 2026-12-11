@@ -90,9 +90,12 @@ class ObjectStorage:
         return objects, size
 
     async def list_objects(
-        self, bucket: str, prefix: str = "", start_after: str = ""
+        self, bucket: str, prefix: str = "", start_after: str = "", limit: int = 0
     ) -> list[StoredObject]:
         """Ключи, размеры и время изменения; ошибки (нет бакета, доступа) — исключением клиента.
+
+        `limit` > 0 — читать страницы, пока не набрано не меньше `limit` ключей, и вернуть не
+        больше `limit` (первые по порядку): листинг огромного префикса идёт шагами.
 
         `start_after` — только ключи позже этого (лексикографически): для «что нового с прошлой
         проверки» в архиве, где ключи растут (сегменты WAL)."""
@@ -107,4 +110,6 @@ class ObjectStorage:
                     StoredObject(i["Key"], int(i.get("Size", 0)), i.get("LastModified"))
                     for i in page.get("Contents", [])
                 ]
+                if limit and len(found) >= limit:
+                    return found[:limit]
             return found
