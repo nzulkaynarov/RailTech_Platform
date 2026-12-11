@@ -157,6 +157,14 @@ async def latest_probes(session: AsyncSession) -> dict[str, ExternalServiceCheck
     return {r.service_key: r for r in rows}
 
 
+async def latest_memory(
+    session: AsyncSession, keys: Collection[str]
+) -> dict[str, ExternalServiceCheck]:
+    """Последняя запись любого уровня — для проверок, что помнят своё место."""
+    rows = await latest_checks(session)
+    return {k: rows[k] for k in keys if k in rows}
+
+
 async def status_counts(session: AsyncSession, since: datetime) -> dict[str, dict[str, int]]:
     stmt = (
         select(ExternalServiceCheck.service_key, ExternalServiceCheck.status, func.count())

@@ -414,6 +414,7 @@ class _Run:
             cfg.wal_s3_prefix,
             previous,
             refresh_base=self.heavy,
+            now=self.now,
         )
         return _with_metrics(infra_rules.wal_archive(facts, self.now), carry)
 
