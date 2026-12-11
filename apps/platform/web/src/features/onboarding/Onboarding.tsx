@@ -9,7 +9,6 @@ import { getGetMeQueryKey, useFinishOnboarding } from "../../shared/api/generate
 import { startKindsOf, useWelcomeSteps } from "../help/startKinds";
 import { isNewer } from "../help/changelog";
 import { useWhatsNew } from "../help/whatsNew";
-import { useTelegramLink } from "./useTelegramLink";
 
 import "../help/help.css";
 
@@ -219,7 +218,6 @@ export function Onboarding() {
   const [phase, setPhase] = useState<"welcome" | "tour">("welcome");
   const finish = useFinishOnboarding();
   const whatsNew = useWhatsNew();
-  const telegram = useTelegramLink();
   const kinds = startKindsOf(me);
   const steps = useWelcomeSteps(kinds, 4);
   const tourSteps = useMemo(
@@ -278,20 +276,6 @@ export function Onboarding() {
           <li key={step}>{step}</li>
         ))}
       </ol>
-      {telegram.show ? (
-        <p style={{ margin: "12px 0 0" }}>
-          <Button
-            type="link"
-            size="small"
-            loading={telegram.pending}
-            onClick={telegram.start}
-            style={{ padding: 0, height: "auto" }}
-          >
-            {t("welcome.telegram")}
-          </Button>
-          {telegram.error ? <span role="alert"> {telegram.error}</span> : null}
-        </p>
-      ) : null}
     </Modal>
   );
 }

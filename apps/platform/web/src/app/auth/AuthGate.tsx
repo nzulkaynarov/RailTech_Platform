@@ -9,6 +9,7 @@ import { useGetMe, useGetSession } from "../../shared/api/generated/platform-bff
 import { onSessionExpired } from "../../shared/api/http";
 import { rememberLanguage } from "../../shared/i18n";
 import i18n from "../../shared/i18n";
+import { TelegramStepGate } from "../../features/onboarding/TelegramStepGate";
 import { loginPath } from "./redirect";
 import { AuthContext } from "./useAuth";
 
@@ -100,7 +101,13 @@ export function AuthGate() {
   }
   return (
     <AuthContext.Provider value={value}>
-      <Outlet />
+      {value.mustChangePassword ? (
+        <Outlet />
+      ) : (
+        <TelegramStepGate>
+          <Outlet />
+        </TelegramStepGate>
+      )}
     </AuthContext.Provider>
   );
 }

@@ -459,12 +459,29 @@
   },
   "welcome": {
     "title": "Welcome, {{name}}",
-    "telegram": "Connect phone notifications",
     "lead": "Here is what you will be doing in the morning:",
     "tour": "Show me around",
     "skip": "Skip",
     "never": "Do not show again",
     "close": "Close the welcome"
+  },
+  "telegramStep": {
+    "title": "Link Telegram",
+    "lead": "Signals about client requests and tasks arrive there.",
+    "open": "Open the bot",
+    "qr": "From a phone, point the camera at the code",
+    "qrLabel": "QR code for linking Telegram",
+    "waiting": "Waiting for you to press Start in the bot",
+    "skip": "Skip",
+    "later": "Link later: Profile → Telegram",
+    "checking": "Checking the connection…",
+    "verified": "Connection verified: message delivered at {{time}}",
+    "linked": "Telegram linked",
+    "next": "Continue"
+  },
+  "telegramNudge": {
+    "text": "Signals about website requests currently reach you by e-mail and in the bell.",
+    "link": "Link Telegram"
   },
   "tour": {
     "label": "Getting to know the Platform",
