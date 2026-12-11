@@ -109,7 +109,7 @@ chunk_bytes() { # <значение>
   case "$unit" in [Kk]) b=$((num * 1024)) ;; [Mm]) b=$((num * 1048576)) ;; *) b="$num" ;; esac
   if [ "$b" -lt 1048576 ] || [ "$b" -gt 33554432 ]; then echo 16777216; else echo "$b"; fi
 }
-YA_CHUNK_BYTES="$(chunk_bytes "${OFFSITE_YADISK_CHUNK_SIZE:-16M}")"
+CONF_CHUNK_BYTES="$(chunk_bytes "${OFFSITE_YADISK_CHUNK_SIZE:-16M}")"; YA_CHUNK_BYTES="$CONF_CHUNK_BYTES"
 # Адаптивный размер (OFFSITE-ADAPTIVE-CHUNK): кусок, не успевший уйти за SHRINK_AFTER_S на сетевой ошибке, вдвое уменьшает размер; он
 # сохраняется в $STATE/chunk_bytes, и следующие запуски начинают с него. Действует меньший из заданного и сохранённого; вырастить обратно —
 # удалить файл. Прочитан ниже, после marker().
@@ -145,10 +145,15 @@ now() { date -u +%s; }
 iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
 marker() { cat "$STATE/$1" 2>/dev/null || echo 0; }
 mark() { printf '%s\n' "$2" > "$STATE/$1"; }
-# сохранённый размер куска (меньше заданного и не меньше 1M) — действует, пока не удалён $STATE/chunk_bytes
-saved_chunk="$(marker chunk_bytes)"
-case "$saved_chunk" in ""|*[!0-9]*) saved_chunk=0 ;; esac
-if [ "$saved_chunk" -ge 1048576 ] && [ "$saved_chunk" -lt "$YA_CHUNK_BYTES" ]; then YA_CHUNK_BYTES="$saved_chunk"; fi
+# Сохранённый размер куска (меньше заданного и не меньше 1M) действует, пока не удалён $STATE/chunk_bytes. Читается в начале КАЖДОЙ попытки
+# (run_once): демон ведёт попытку в фоновой подоболочке, и размер, уменьшенный в ней, иначе не дошёл бы до следующей попытки.
+apply_saved_chunk() {
+  YA_CHUNK_BYTES="$CONF_CHUNK_BYTES"
+  saved_chunk="$(marker chunk_bytes)"
+  case "$saved_chunk" in ""|*[!0-9]*) saved_chunk=0 ;; esac
+  if [ "$saved_chunk" -ge 1048576 ] && [ "$saved_chunk" -lt "$YA_CHUNK_BYTES" ]; then YA_CHUNK_BYTES="$saved_chunk"; fi
+}
+apply_saved_chunk
 # Скрыть ID папки Google и логин Яндекса (поток stdin → stdout): в журнал и status.json они не попадают.
 mask() {
   if [ -n "$FOLDER" ]; then sed "s#$FOLDER#<папка>#g"; else cat; fi | if [ -n "$YA_LOGIN" ]; then sed "s#$YA_LOGIN#<логин>#g"; else cat; fi
@@ -226,6 +231,13 @@ dst_size() { # <каталог> <имя> <журнал>
     | awk -F';' -v n="$2" '{ nm = substr($0, length($1) + 2); if (nm == n) { print $1; exit } }' || true
 }
 
+# Все куски объекта (<имя>.rclone_chunk.NNN) с Диска: объект начинается заново, решение не по размерам.
+drop_chunks() { # <каталог> <имя> <журнал>
+  rcl lsf --files-only "$PUT_DST/$1" 2>> "$3" < /dev/null | while IFS= read -r dc_n; do
+    case "$dc_n" in "$2".rclone_chunk.*) rcl deletefile "$PUT_DST/$1/$dc_n" 2>> "$3" < /dev/null || true ;; esac
+  done
+}
+
 copy_big_one() { # <путь> <журнал> <срок, unix>
   b_p="$1"; b_size="$(sel_size "$b_p")"; b_dir="$(dirname "$b_p")"; b_name="$(basename "$b_p")"
   [ -n "$b_size" ] || return 0
@@ -237,7 +249,10 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
   # (остались от другого OFFSITE_YADISK_CHUNK_SIZE): иначе размер объекта через накладку вырастет.
   # Охрана смены размера: кусок, чей размер не равен нужному для его номера при текущем размере куска, остался от другого размера — тогда
   # убираем все куски объекта, чтобы куски разных размеров не склеились в один объект.
-  b_extra="$(printf '%s\n' "$b_have" | awk -F';' -v n="$b_name" -v max="$b_parts" -v cs="$YA_CHUNK_BYTES" -v sz="$b_size" '
+  # Куски записаны другим размером, чем действующий сейчас (или метки нет), — тоже смесь: сравнение одних размеров слепо, когда кусок прежней
+  # схемы случайно равен нужному для чужого номера (хвост 8M прежней схемы и кусок 8M новой). Метка — размер, которым писались куски.
+  b_force=0; [ "$(marker chunk_written_bytes)" = "$YA_CHUNK_BYTES" ] || b_force=1
+  b_extra="$(printf '%s\n' "$b_have" | awk -F';' -v n="$b_name" -v max="$b_parts" -v cs="$YA_CHUNK_BYTES" -v sz="$b_size" -v force="$b_force" '
     { q = substr($0, length($1) + 2) }
     q == n { print q; next }
     index(q, n ".rclone_chunk.") == 1 {
@@ -245,7 +260,7 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
       if (k !~ /^[0-9]+$/) next
       k += 0; want = (k < max) ? cs : sz - (max - 1) * cs
       names[++c] = q; over[c] = (k > max)
-      if (($1 + 0) != want) mixed = 1
+      if (force || ($1 + 0) != want) mixed = 1
     }
     END { for (i = 1; i <= c; i++) if (mixed || over[i]) print names[i] }')"
   printf '%s\n' "$b_extra" | while IFS= read -r b_x; do
@@ -253,13 +268,18 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
     printf 'NOTICE: %s: лишний объект или кусок другого размера на Диске (%s) убран перед выгрузкой кусками\n' "$b_p" "$b_x" >> "$2"
     rcl deletefile "$PUT_DST/$b_dir/$b_x" 2>> "$2" < /dev/null || true
   done
+  # убранное нельзя считать лежащим: список «что уже есть» берём заново
+  if [ -n "$(printf '%s' "$b_extra" | tr -d '\n')" ]; then
+    b_have="$(rcl lsf --files-only --format sp --separator ';' "$PUT_DST/$b_dir" 2>> "$2" < /dev/null || true)"
+  fi
+  mark chunk_written_bytes "$YA_CHUNK_BYTES"
   b_k="$b_parts"
   while [ "$b_k" -ge 1 ]; do
     b_off=$(( (b_k - 1) * YA_CHUNK_BYTES )); b_cnt=$(( b_size - b_off )); [ "$b_cnt" -le "$YA_CHUNK_BYTES" ] || b_cnt="$YA_CHUNK_BYTES"
     b_pn="$(printf '%s.rclone_chunk.%03d' "$b_name" "$b_k")"
     if printf '%s\n' "$b_have" | grep -qxF "$b_cnt;$b_pn"; then b_k=$((b_k - 1)); continue; fi
     if [ "$(now)" -ge "$3" ]; then printf 'ERROR : max-duration: срок копии вышел, остаток — следующей попыткой (кусков осталось %s из %s)\n' "$b_k" "$b_parts" >> "$2"; return 1; fi
-    b_attempt=1
+    b_attempt=1; b_long=0
     while :; do
       b_al="$2.attempt"; : > "$b_al"; b_t0="$(now)"; rm -f "$2.cat.rc" "$2.put.rc"
       # DEBUG: при обычном уровне rclone пишет ошибки низкоуровневых повторов только в DEBUG, а ERROR — когда повторы кончились; срок
@@ -285,12 +305,20 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
       fi
       # короткий кусок (источник оборвался посреди чтения) не оставляем: следующая попытка и следующий запуск его перезапишут
       rcl deletefile "$PUT_DST/$b_dir/$b_pn" 2> /dev/null < /dev/null || true
-      # Медленный канал: кусок не успевает уйти за срок (или долго шёл и оборвался на сетевой ошибке) — размер вдвое меньше, объект заново.
-      # Охрана выше уберёт куски прежнего размера. Размер сохраняется для следующих запусков.
-      if [ "$YA_CHUNK_BYTES" -gt 1048576 ] && { [ "$b_to" = 1 ] || { [ "$b_el" -ge "$SHRINK_AFTER_S" ] && grep -qiE 'dial tcp|i/o timeout|connection reset|awaiting response headers|deadline exceeded|unexpected EOF|: EOF' "$b_al"; }; }; then
+      # Медленный канал: долгий сетевой сбой (по сроку попытки либо после SHRINK_AFTER_S) — по классу причины: квота и доступ (507/401/403) не в
+      # счёт. Один долгий сбой кусок повторяет прежним размером (случайный обрыв не стоит часов выгрузки); второй подряд — размер вдвое меньше,
+      # куски объекта убираются все, объект заново. Размер сохраняется для следующих попыток и запусков.
+      b_cls="$(classify "$b_al")"; b_lf=0
+      case "$b_cls" in
+        quota|not_shared_drive|access) ;;
+        *) if [ "$b_to" = 1 ] || { [ "$b_el" -ge "$SHRINK_AFTER_S" ] && [ "$b_cls" = network ]; }; then b_lf=1; fi ;;
+      esac
+      if [ "$b_lf" = 1 ]; then b_long=$((b_long + 1)); else b_long=0; fi
+      if [ "$b_long" -ge 2 ] && [ "$YA_CHUNK_BYTES" -gt 1048576 ]; then
         b_new=$((YA_CHUNK_BYTES / 2)); [ "$b_new" -ge 1048576 ] || b_new=1048576
         log "offsite_chunk_shrunk" ",\"from\":$YA_CHUNK_BYTES,\"to\":$b_new,\"seconds\":$b_el"
         YA_CHUNK_BYTES="$b_new"; mark chunk_bytes "$b_new"
+        drop_chunks "$b_dir" "$b_name" "$2"
         copy_big_one "$1" "$2" "$3"; return $?
       fi
       log "offsite_part_retry" ",\"part\":$b_k,\"of\":$b_parts,\"attempt\":$b_attempt,\"seconds\":$b_el,\"error\":\"$b_cause\""
@@ -804,6 +832,7 @@ fail_run() { # <причина> [журнал]
 }
 
 run_once() {
+  apply_saved_chunk
   load_config
   rm -f "$STATE/force"
   problem="$(config_problem)"

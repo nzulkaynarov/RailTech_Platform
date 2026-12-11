@@ -26,6 +26,14 @@
 # 10. Охрана смены размера: на «Диске» лежат куски другого размера (по 8M при кусках 16M); срок копии кончается раньше, чем дойдёт до них, —
 #     все куски прежнего размера убраны (NOTICE), склейки разных размеров нет; полный запуск даёт объект с тем же sha256.
 #     Мутация: без охраны чужие куски остаются.
+# 11. Смесь схем (OFFSITE-ADAPTIVE-CHUNK, ревью): объект 88 МиБ = 5×16M + 8M; хвост 8M уже лёг, кусок 5 рвётся дважды → размер 8M. Старый
+#     кусок 006 равен по размеру нужному для 006 новой схемы — решать по размерам нельзя: при уменьшении куски объекта убираются все.
+#     sha256 через накладку совпадает. Мутация: без этого (и без метки размера записи) объект склеен неверно.
+# 12. Между запусками: метка state/chunk_written_bytes (размер, которым писались куски) не равна действующему — куски неполного объекта
+#     убираются все. Мутация без метки оставляет чужой кусок и портит sha256.
+# 13. Демон: две попытки в одном процессе (`locked_run &` в подоболочке). Вторая пишет сохранённым 8M и не трогает лежащие куски (11 кусков
+#     выгружены по одному разу). Мутация: без чтения chunk_bytes в начале попытки вторая идёт 16M и стирает лежащее.
+# 14. Один долгий сбой куска повторяется тем же размером, без уменьшения и без удаления кусков; мутация «уменьшать с первого» краснеет.
 #  6. Мутационная проверка: с отключённой выгрузкой кусками (BIG_PARTS=0 — один PUT на объект) тот же прогон падает с fail/network.
 # Запуск: bash этот-файл (≈ 15–20 минут)
 set -euo pipefail
@@ -66,7 +74,7 @@ run() {
   docker run --rm -v "$w:/t" -v "$sc:/offsite/offsite-sync.sh:ro" -e TZ=UTC -e OFFSITE_YADISK_CHUNK_SIZE=16M -e OFFSITE_RETRIES=3 -e OFFSITE_RETRIES_SLEEP=2s -e OFFSITE_BWLIMIT=off \
     -e OFFSITE_CONFIG_SRC=/t/cfg -e OFFSITE_STATE_DIR=/t/state -e OFFSITE_SRC=/t/src/pg17 -e OFFSITE_STATUS_DST=/t/status/status.json \
     -e OFFSITE_FILE_BUCKETS= -e OFFSITE_GDRIVE_SA_FILE=/t/nokey.json -e OFFSITE_YANDEX_URL=http://127.0.0.1:8080 -e DAV_USER="$LOGIN" \
-    -e DAV_PASS="$APP_PASSWORD" -e FLAKY="$flaky" -e VLIM_KB="${VLIM_KB:-}" -e SERVE_BW="${SERVE_BW:-10M}" "$@" --entrypoint sh "$image" -c '
+    -e DAV_PASS="$APP_PASSWORD" -e FLAKY="$flaky" -e VLIM_KB="${VLIM_KB:-}" -e DAEMON_SIM="${DAEMON_SIM:-}" -e SERVE_BW="${SERVE_BW:-10M}" "$@" --entrypoint sh "$image" -c '
       echo 0 > /t/restarts
       [ -z "$VLIM_KB" ] || ulimit -v "$VLIM_KB"
       ( while :; do
@@ -76,7 +84,11 @@ run() {
           else wait $p; fi
         done ) &
       sleep 1
-      rc=0; sh /offsite/offsite-sync.sh --now || rc=$?; kill %1 2>/dev/null; pkill rclone 2>/dev/null; exit $rc'
+      rc=0
+      if [ -n "$DAEMON_SIM" ]; then
+        # две попытки в ОДНОМ процессе, как демон: каждая — `locked_run &` в фоновой подоболочке
+        OFFSITE_LIB=1 sh -c ". /offsite/offsite-sync.sh; mkdir -p \$STATE; locked_run & wait \$! || true; locked_run & wait \$! || true" || rc=$?
+      else sh /offsite/offsite-sync.sh --now || rc=$?; fi; kill %1 2>/dev/null; pkill rclone 2>/dev/null; exit $rc'
 }
 
 hex=000000010000000000000006
@@ -256,7 +268,7 @@ echo "   куски по $saved Б; после удаления файла — �
 
 echo "→ 9б. мутация: без уменьшения куска копия на медленном «Диске» не доходит"
 in_box 'rm -rf /t/dav/* /t/state /t/status/*'
-sed 's/if \[ "\$YA_CHUNK_BYTES" -gt 1048576 \] \&\& {/if false \&\& {/' "$script" > "$tmp/mutant-shrink.sh"
+sed 's/"\$b_long" -ge 2/"$b_long" -ge 99/' "$script" > "$tmp/mutant-shrink.sh"
 cmp -s "$script" "$tmp/mutant-shrink.sh" && fail "мутация уменьшения не применилась"
 rc=0; PROXY_CUT=10000000 slow_run "$tmp/mutant-shrink.sh" 4 -e OFFSITE_PART_TIMEOUT_S=60 -e OFFSITE_CHUNK_SHRINK_AFTER_S=3 -e OFFSITE_RETRIES=2 > "$tmp/out" 2>&1 || rc=$?
 [[ "$rc" != 0 && "$(field result)" == fail ]] || { tail -n 20 "$tmp/out"; fail "без уменьшения копия прошла — тест не ловит отсутствие уменьшения"; }
@@ -277,10 +289,85 @@ echo "   куски другого размера убраны, sha256 совп�
 echo "→ 10б. мутация: без охраны куски прежнего размера остаются"
 in_box 'rm -rf /t/dav/* /t/state /t/status/*'
 foreign
-sed 's/if (($1 + 0) != want) mixed = 1/if (0) mixed = 1/' "$script" > "$tmp/mutant-guard.sh"
+sed 's/if (force || ($1 + 0) != want) mixed = 1/if (0) mixed = 1/' "$script" > "$tmp/mutant-guard.sh"
 cmp -s "$script" "$tmp/mutant-guard.sh" && fail "мутация охраны не применилась"
 rc=0; run "$tmp/mutant-guard.sh" 0 -e OFFSITE_RUN_TIMEOUT_S=3 > "$tmp/out" 2>&1 || rc=$?
 bad="$(in_box "cd '/t/dav/$part' && for f in part_001.tar.zst.rclone_chunk.*; do [ -e \$f ] || continue; s=\$(stat -c %s \$f); [ \$s = 16777216 ] || echo \$f; done")"
 [[ -n "$bad" ]] || fail "без охраны куски другого размера тоже убраны — тест не ловит отсутствие охраны"
 echo "   без охраны чужих кусков осталось: $(echo "$bad" | wc -l)"
+
+# --- сценарии 11–14: объект 88 МиБ (5×16M + 8M); «Диск» 10 МБ-порог прокси ---------------------------------------------------------------
+obj="basebackups_005/base_$hex/tar_partitions/part_001.tar.zst"
+in_box "truncate -s 88M '/t/src/pg17/$obj'"
+cutargs="-e OFFSITE_PART_TIMEOUT_S=60 -e OFFSITE_CHUNK_SHRINK_AFTER_S=3 -e OFFSITE_RETRIES=3"
+reset() { in_box 'rm -rf /t/dav/* /t/state /t/status/*'; }
+
+echo "→ 11. хвост 8M уже лёг, затем уменьшение: куски убираются все, склейки схем нет"
+reset
+rc=0; PROXY_CUT=10000000 slow_run "$script" 4 $cutargs > "$tmp/out" 2>&1 || rc=$?
+[[ "$rc" == 0 && "$(field result)" == ok ]] || { tail -n 30 "$tmp/out"; fail "88 МиБ: копия не дошла"; }
+(( $(count offsite_chunk_shrunk) >= 1 )) || fail "нет уменьшения куска"
+overlay_check || fail "88 МиБ: sha256 через накладку не совпал (склейка схем)"
+echo "   ok, sha256 совпал"
+echo "→ 11б. мутация: без полного сброса куски двух схем склеиваются"
+reset
+sed -e 's/^        drop_chunks "\$b_dir" "\$b_name" "\$2"$/        :/' -e 's/|| b_force=1$/|| b_force=0/' "$script" > "$tmp/mutant-glue.sh"
+cmp -s "$script" "$tmp/mutant-glue.sh" && fail "мутация полного сброса не применилась"
+rc=0; PROXY_CUT=10000000 slow_run "$tmp/mutant-glue.sh" 4 $cutargs > "$tmp/out" 2>&1 || rc=$?
+if [[ "$rc" == 0 && "$(field result)" == ok ]] && overlay_check; then fail "без полного сброса объект остался верным — тест не ловит склейку схем"; fi
+echo "   без сброса: rc=$rc, объект неверный или не принят"
+
+echo "→ 12. между запусками: куски записаны другим размером (метка) — убираются все"
+reset
+in_box "mkdir -p '/t/dav/$part' /t/state; head -c 8388608 /dev/zero > '/t/dav/$part/part_001.tar.zst.rclone_chunk.006'; echo 16777216 > /t/state/chunk_written_bytes; echo 8388608 > /t/state/chunk_bytes"
+run "$script" 0 > "$tmp/out" 2>&1 || { tail -n 20 "$tmp/out"; fail "запуск с чужой меткой"; }
+overlay_check || fail "чужой кусок остался в объекте (sha256)"
+echo "   чужой кусок убран, sha256 совпал"
+echo "→ 12б. мутация: без метки размера записи кусок попадает в объект"
+reset
+in_box "mkdir -p '/t/dav/$part' /t/state; head -c 8388608 /dev/zero > '/t/dav/$part/part_001.tar.zst.rclone_chunk.006'; echo 16777216 > /t/state/chunk_written_bytes; echo 8388608 > /t/state/chunk_bytes"
+sed -e 's/|| b_force=1$/|| b_force=0/' -e 's/if (force || (\$1 + 0) != want) mixed = 1/if ((\$1 + 0) != want) mixed = 1/' "$script" > "$tmp/mutant-mark.sh"
+cmp -s "$script" "$tmp/mutant-mark.sh" && fail "мутация метки не применилась"
+rc=0; run "$tmp/mutant-mark.sh" 0 > "$tmp/out" 2>&1 || rc=$?
+if overlay_check; then fail "без метки объект остался верным — тест не ловит чужой кусок равного размера"; fi
+echo "   без метки: sha256 не совпал"
+
+echo "→ 13. демон: вторая попытка в том же процессе пишет сохранённым размером и не стирает лежащее"
+reset
+rc=0; DAEMON_SIM=1 PROXY_CUT=10000000 slow_run "$script" 4 $cutargs -e OFFSITE_RUN_TIMEOUT_S=40 > "$tmp/out" 2>&1 || rc=$?
+(( $(count offsite_sync_started) == 2 )) || { grep -o "\"event\":\"[a-z_]*\"" "$tmp/out" | uniq -c; grep -v "^{" "$tmp/out" | tail -n 8; fail "ждали две попытки в одном процессе"; }
+[[ "$(field result)" == ok ]] || { grep -E 'offsite_(chunk|part)|finished' "$tmp/out" | tail -n 30; cat "$w/status/status.json"; fail "после двух попыток итог не ok"; }
+d11="$(grep -c '"offsite_part_done".*"of":11' "$tmp/out" || true)"; d6="$(grep -c '"offsite_part_done".*"of":6' "$tmp/out" || true)"
+(( d11 == 11 && d6 <= 1 )) || { grep -E 'offsite_(chunk|part_done)|started' "$tmp/out" | tail -n 30; fail "куски выгружены не по разу или вторая попытка шла старым размером (of:11=$d11, of:6=$d6)"; }
+overlay_check || fail "после двух попыток sha256 не совпал"
+echo "   11 кусков по 8M выгружены по одному разу, до уменьшения — $d6"
+echo "→ 13б. мутация: без чтения chunk_bytes в начале попытки вторая идёт прежним размером"
+reset
+# top-level вызов оставляем (процесс читает файл при старте), убираем только вызов в run_once
+python3 - "$script" "$tmp/mutant-reread.sh" <<'PYEOF'
+import sys
+s = open(sys.argv[1]).read()
+a = "run_once() {\n  apply_saved_chunk\n"
+assert a in s
+open(sys.argv[2], "w").write(s.replace(a, "run_once() {\n", 1))
+PYEOF
+rc=0; DAEMON_SIM=1 PROXY_CUT=10000000 slow_run "$tmp/mutant-reread.sh" 4 $cutargs -e OFFSITE_RUN_TIMEOUT_S=40 > "$tmp/out" 2>&1 || rc=$?
+d11="$(grep -c '"offsite_part_done".*"of":11' "$tmp/out" || true)"; d6="$(grep -c '"offsite_part_done".*"of":6' "$tmp/out" || true)"
+(( d11 == 11 && d6 <= 1 )) && fail "без чтения в начале попытки вторая попытка тоже шла 8M — тест не ловит демонов"
+echo "   без чтения: of:11=$d11, of:6=$d6"
+
+echo "→ 14. один долгий сбой: тот же размер, ничего не удаляется"
+reset
+rc=0; PROXY_CUT="10000000 1" slow_run "$script" 4 $cutargs > "$tmp/out" 2>&1 || rc=$?
+[[ "$rc" == 0 && "$(field result)" == ok ]] || { tail -n 20 "$tmp/out"; fail "один долгий сбой: копия не дошла"; }
+(( $(count offsite_chunk_shrunk) == 0 && $(count offsite_part_retry) == 1 && $(count offsite_part_done) == 6 )) || { grep -E 'offsite_(chunk|part)' "$tmp/out"; fail "один долгий сбой привёл к уменьшению или перезаливке кусков"; }
+overlay_check || fail "sha256 после одного сбоя"
+echo "   один повтор куска 5, без уменьшения, 6 кусков выгружены по разу"
+echo "→ 14б. мутация: уменьшение с первого долгого сбоя"
+reset
+sed 's/"\$b_long" -ge 2/"$b_long" -ge 1/' "$script" > "$tmp/mutant-first.sh"
+cmp -s "$script" "$tmp/mutant-first.sh" && fail "мутация первого сбоя не применилась"
+rc=0; PROXY_CUT="10000000 1" slow_run "$tmp/mutant-first.sh" 4 $cutargs > "$tmp/out" 2>&1 || rc=$?
+(( $(count offsite_chunk_shrunk) >= 1 )) || fail "с первого сбоя уменьшения нет — тест не ловит лишнее уменьшение"
+echo "   с первого сбоя: уменьшений $(count offsite_chunk_shrunk)"
 echo "offsite-chunks-test: ok"

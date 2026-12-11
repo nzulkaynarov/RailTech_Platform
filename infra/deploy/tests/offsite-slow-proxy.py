@@ -3,8 +3,8 @@
 
 Forwards every request to the real WebDAV server at once, but holds the response to a PUT for DELAY seconds: the body is accepted
 and stored, the answer comes late (the way a slow cloud drive behaves). Usage: offsite-slow-proxy.py <listen-port> <backend-port> <delay-s>
-[<cut-over-bytes>]. With <cut-over-bytes> (OFFSITE-ADAPTIVE-CHUNK) the mode changes: a PUT whose body is larger is read, held for <delay-s>
-and dropped without an answer and without storing anything (the Disk cutting a long PUT: "Put ...: EOF"); smaller PUTs pass at once.
+[<cut-over-bytes> [<cuts>]]. With <cut-over-bytes> (OFFSITE-ADAPTIVE-CHUNK) the mode changes: a PUT whose body is larger is read, held for <delay-s>
+and dropped without an answer and without storing anything (the Disk cutting a long PUT: "Put ...: EOF"); smaller PUTs pass at once. <cuts> limits how many PUTs are dropped (default: all); later ones pass.
 """
 import http.client
 import sys
@@ -14,6 +14,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LISTEN, BACKEND, DELAY = int(sys.argv[1]), int(sys.argv[2]), float(sys.argv[3])
 CUT_OVER = int(sys.argv[4]) if len(sys.argv) > 4 else None
+CUTS_LEFT = int(sys.argv[5]) if len(sys.argv) > 5 else None
+_lock = threading.Lock()
+
+
+def take_cut():
+    global CUTS_LEFT
+    with _lock:
+        if CUTS_LEFT is None:
+            return True
+        if CUTS_LEFT > 0:
+            CUTS_LEFT -= 1
+            return True
+        return False
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -25,7 +38,7 @@ class Handler(BaseHTTPRequestHandler):
     def handle_any(self):
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length)
-        if CUT_OVER is not None and self.command == "PUT" and length > CUT_OVER:
+        if CUT_OVER is not None and self.command == "PUT" and length > CUT_OVER and take_cut():
             time.sleep(DELAY)
             self.close_connection = True
             self.connection.close()
