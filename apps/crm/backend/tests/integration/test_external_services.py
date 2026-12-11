@@ -64,9 +64,9 @@ class FakeAlerts:
     def __init__(self) -> None:
         self.sent: list[tuple[str, AlertText]] = []
 
-    async def send(self, alert: AlertText, key: str) -> bool:
+    async def send(self, alert: AlertText, key: str) -> str:
         self.sent.append((key, alert))
-        return True
+        return "sent"
 
 
 class FakeTransport:
@@ -165,6 +165,31 @@ async def test_only_admin(
     body = {"password": PASSWORD}
     assert client.post(f"{URL}/telegram/disable", json=body, headers=auth).status_code == 403
     assert client.post(f"{URL}/telegram/enable", json=body, headers=auth).status_code == 403
+
+
+async def test_list_tells_whether_alerts_can_reach_anybody(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient
+) -> None:
+    auth = await headers(sessions, client, "admin")  # активный админ с почтой
+    assert client.get(URL, headers=auth).json()["alerts"] == {"reachable": True, "reason": None}
+    off = {
+        "telegram_admins": False,
+        "telegram_channel": "never",
+        "email_admins": False,
+        "extra_emails": [],
+    }
+    saved = client.put("/api/v1/settings/service_alerts", json=off, headers=auth)
+    assert saved.status_code == 200, saved.text
+    assert client.get(URL, headers=auth).json()["alerts"] == {
+        "reachable": False,
+        "reason": "no_paths",
+    }
+    on_nobody = {**off, "telegram_admins": True}  # путь включён, но у админа нет Telegram
+    client.put("/api/v1/settings/service_alerts", json=on_nobody, headers=auth)
+    assert client.get(URL, headers=auth).json()["alerts"] == {
+        "reachable": False,
+        "reason": "no_recipients",
+    }
 
 
 async def test_registry_before_first_check(
@@ -308,6 +333,40 @@ async def test_cause_alert_waits_fifteen_minutes_fires_once_and_restores_once(
         assert len((await session.scalars(select(ExternalCauseAlert))).all()) == 1
 
 
+async def test_alert_with_nobody_to_send_to_is_retried_once_per_15_minutes(
+    client: TestClient,
+    gateway: respx.MockRouter,
+    docling: str,
+    alerts: FakeAlerts,
+) -> None:
+    """Нет путей или адресатов — не каждый проход, а раз в 15 минут; `all_failed` — как раньше."""
+    gateway.get(docling).mock(side_effect=httpx.ConnectError("refused"))
+    attempts: list[float] = []
+    outcome = "no_recipients"
+
+    async def send(alert: AlertText, key: str) -> str:
+        attempts.append(len(attempts))
+        return outcome
+
+    alerts.send = send  # type: ignore[method-assign]
+    await run_at(client, at(0), "docling")
+    await run_at(client, at(20), "docling")  # первая попытка: некому
+    assert len(attempts) == 1
+    for minute in (21, 22, 25, 30, 34):
+        await run_at(client, at(minute), "docling")
+    assert len(attempts) == 1  # 14 минут — тишина, не каждый проход
+    await run_at(client, at(35), "docling")
+    assert len(attempts) == 2  # прошло 15 минут
+    await run_at(client, at(36), "docling")
+    assert len(attempts) == 2
+
+    outcome = "all_failed"  # адресаты есть, доставка упала: повтор каждый проход
+    await run_at(client, at(50), "docling")
+    await run_at(client, at(51), "docling")
+    await run_at(client, at(52), "docling")
+    assert len(attempts) == 5
+
+
 async def test_failed_alert_delivery_is_retried_not_lost(
     sessions: async_sessionmaker[AsyncSession],
     client: TestClient,
@@ -318,10 +377,10 @@ async def test_failed_alert_delivery_is_retried_not_lost(
     route = gateway.get(docling).mock(side_effect=httpx.ConnectError("refused"))
     deliver = False
 
-    async def send(alert: AlertText, key: str) -> bool:
+    async def send(alert: AlertText, key: str) -> str:
         if deliver:
             alerts.sent.append((key, alert))
-        return deliver
+        return "sent" if deliver else "all_failed"
 
     alerts.send = send  # type: ignore[method-assign]
     await run_at(client, at(0), "docling")
@@ -1476,9 +1535,9 @@ class _Clocked:
         self.minute = 0
         self.sent: list[tuple[int, str, str]] = []
 
-    async def send(self, alert: AlertText, key: str) -> bool:
+    async def send(self, alert: AlertText, key: str) -> str:
         self.sent.append((self.minute, key, alert.subject.split(":")[0]))
-        return True
+        return "sent"
 
 
 async def test_minute_passes_time_the_letters_broken_at_minute_15_restored_after_five_ok(

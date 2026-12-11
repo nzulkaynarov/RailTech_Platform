@@ -272,6 +272,25 @@ components:
       - connected
       title: AiSystemBudget
       type: object
+    AlertReachOut:
+      properties:
+        reachable:
+          description: Оповещение о сбое дойдёт хотя бы до одного адресата
+          title: Reachable
+          type: boolean
+        reason:
+          anyOf:
+          - enum:
+            - no_paths
+            - no_recipients
+            type: string
+          - type: 'null'
+          description: 'Почему не дойдёт: все пути выключены / пути включены, но адресатов нет'
+          title: Reason
+      required:
+      - reachable
+      title: AlertReachOut
+      type: object
     ArticleIn:
       additionalProperties: false
       description: Новая статья. Значения проверяет домен (`details.reason`), здесь — грубые пределы.
@@ -4037,6 +4056,9 @@ components:
       type: object
     ExternalServicesOut:
       properties:
+        alerts:
+          $ref: '#/components/schemas/AlertReachOut'
+          description: Дойдут ли оповещения о сбоях до адресатов (по настройкам, без отправки)
         checked_at:
           anyOf:
           - format: date-time

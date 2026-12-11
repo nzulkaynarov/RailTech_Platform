@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router";
 
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
@@ -31,6 +32,11 @@ function Forms({ data, parts }: { data: BotSettings; parts: readonly BotPart[] }
   const company = useGetSetupState({ query: { retry: false, staleTime: 5 * 60_000 } }).data
     ?.company_name;
   const [versions, setVersions] = useState<Record<string, number>>({});
+  // Ссылка на блок (`#pf-bot-section-<раздел>`): формы приходят после загрузки настроек, поэтому прокручиваем здесь
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash.length > 1) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [hash]);
   return (
     <>
       {parts.map(({ section, only, hide }) => {

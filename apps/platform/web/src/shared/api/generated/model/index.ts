@@ -26,6 +26,8 @@ export * from "./aiSpendReportGroup";
 export * from "./aiSpendRow";
 export * from "./aiSpendTotals";
 export * from "./aiSystemBudget";
+export * from "./alertReach";
+export * from "./alertReachReason";
 export * from "./applyTemplateWordLanguage";
 export * from "./applyTemplateWordParams";
 export * from "./approvalConflictResponse";

@@ -7,12 +7,10 @@ API ставит webhook сам при старте (`TELEGRAM_MODE=webhook`); �
 
 import argparse
 
-from aiogram import Bot
-
 from app.config import get_settings
 from app.container import get_container
 from app.domain.telegram_webhook import PROBLEM_TEXT, webhook_url_problem
-from app.integrations.telegram import resolve_token
+from app.integrations.telegram import make_bot, resolve_token
 
 # = dispatcher.resolve_used_update_types()
 ALLOWED_UPDATES = [
@@ -34,7 +32,7 @@ async def run(args: argparse.Namespace) -> int:
     if not token:
         print("Токен бота не задан: «Подключения» в CRM или TELEGRAM_BOT_TOKEN")  # noqa: T201
         return 1
-    bot = Bot(token)
+    bot = make_bot(settings, token)
     try:
         if args.action == "set":
             problem = webhook_url_problem(settings.telegram_webhook_url)

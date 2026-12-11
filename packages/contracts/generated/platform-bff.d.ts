@@ -11736,6 +11736,8 @@ export interface components {
     IntegrationsOverview: {
       /** Format: date-time */
       checked_at: string;
+      /** @description Достижимость оповещений о сбоях сервисов; null — реестр сервисов недоступен */
+      alerts: components["schemas"]["AlertReach"] | null;
       cards: components["schemas"]["IntegrationCard"][];
       /** @description «Требует внимания»: сначала сбои, затем предупреждения, затем неподключённое */
       attention: components["schemas"]["AttentionItem"][];
@@ -11847,9 +11849,19 @@ export interface components {
     AiModelList: {
       items: components["schemas"]["AiModel"][];
     };
+    /** @description Дойдут ли оповещения о сбоях сервисов хоть до одного адресата (по настройкам «Оповещения о сбоях сервисов» и спискам адресатов, без отправки) */
+    AlertReach: {
+      reachable: boolean;
+      /**
+       * @description Почему не дойдут: `no_paths` — все пути выключены, `no_recipients` — пути включены, но адресатов нет; при `reachable` — null
+       * @enum {string|null}
+       */
+      reason: "no_paths" | "no_recipients" | null;
+    };
     ExternalServiceList: {
       /** Format: date-time */
       checked_at: string | null;
+      alerts: components["schemas"]["AlertReach"];
       /** @description Тестовый стенд (не прод): часть причин «ожидаема на стенде» */
       stand: boolean;
       /** @description Не-`ok` сервисы, свёрнутые по причине; порядок: сломано, перебои, не настроено, не проверено, ожидаемо, выключено */

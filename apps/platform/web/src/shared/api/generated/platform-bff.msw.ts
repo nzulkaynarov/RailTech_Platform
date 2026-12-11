@@ -124,6 +124,7 @@ import type {
   AiModelList,
   AiModelTest,
   AiSpendReport,
+  AlertReach,
   AssistSuggestion,
   AuditPage,
   BackupsStatus,
@@ -22545,10 +22546,27 @@ export const getListEdsDealOptionsResponseMock = (
   ...overrideResponse,
 });
 
+export const getGetIntegrationsOverviewResponseAlertReachMock = (
+  overrideResponse: Partial<AlertReach> = {},
+): AlertReach => ({
+  ...{
+    reachable: faker.datatype.boolean(),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["no_paths", "no_recipients"] as const),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getGetIntegrationsOverviewResponseMock = (
   overrideResponse: Partial<Extract<IntegrationsOverview, object>> = {},
 ): IntegrationsOverview => ({
   checked_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  alerts: faker.helpers.arrayElement([
+    { ...getGetIntegrationsOverviewResponseAlertReachMock() },
+    null,
+  ]),
   cards: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     key: faker.helpers.arrayElement(Object.values(IntegrationCardKey)),
     fact: {
@@ -24024,6 +24042,13 @@ export const getListExternalServicesResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  alerts: {
+    reachable: faker.datatype.boolean(),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["no_paths", "no_recipients"] as const),
+      null,
+    ]),
+  },
   stand: faker.datatype.boolean(),
   groups: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({

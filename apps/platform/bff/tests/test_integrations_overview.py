@@ -469,6 +469,39 @@ async def test_hosting_cause_keeps_the_ready_message_for_the_copy_button(
     assert listing["stand"] is False
 
 
+async def test_alert_reach_comes_from_crm_to_overview_and_list(
+    web: Web, crm: CrmIntegrationsFake
+) -> None:
+    out = services_out([service("docling", "ok")], [])
+    out["alerts"] = {"reachable": False, "reason": "no_recipients"}
+    crm.answer("GET", "admin/external-services", 200, out)
+    await web.login(["ADMIN"])
+
+    overview = (await web.client.get(URL)).json()
+    listing = (await web.client.get(f"{URL}/services")).json()
+
+    expected = {"reachable": False, "reason": "no_recipients"}
+    assert overview["alerts"] == expected
+    assert listing["alerts"] == expected
+
+
+async def test_older_crm_without_alerts_field_shows_no_warning_and_does_not_crash(
+    web: Web, crm: CrmIntegrationsFake
+) -> None:
+    out = services_out([service("docling", "ok")], [])
+    out.pop("alerts", None)  # CRM старой версии во время выкладки
+    crm.answer("GET", "admin/external-services", 200, out)
+    await web.login(["ADMIN"])
+
+    overview = await web.client.get(URL)
+    listing = await web.client.get(f"{URL}/services")
+
+    assert overview.status_code == 200
+    assert listing.status_code == 200
+    assert overview.json()["alerts"] == {"reachable": True, "reason": None}
+    assert listing.json()["alerts"] == {"reachable": True, "reason": None}
+
+
 async def test_unstable_is_a_yellow_warning_row_not_a_failure(
     web: Web, crm: CrmIntegrationsFake
 ) -> None:

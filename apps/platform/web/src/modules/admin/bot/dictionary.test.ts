@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import schemas from "../../../mocks/fixtures/botSettingsSchemas.json";
 import { resources } from "../../../shared/i18n";
 import type { JsonSchema } from "./schemaForm";
+import { HIDDEN_FIELDS } from "./sections";
 
 /** Тест-сторож словаря: каждое поле и каждый текст бота из схем CRM подписан на трёх языках, без голых ключей. */
 const SCHEMAS = schemas as Record<string, JsonSchema>;
@@ -27,9 +28,11 @@ function propertyKeys(): {
     for (const def of Object.values(node.$defs ?? {})) walk(def);
   };
   for (const [key, schema] of Object.entries(SCHEMAS)) if (key !== "texts") walk(schema);
+  // Поля, которые форма не показывает (хранятся в CRM, но не используются), подписи не требуют
+  const hidden = new Set(Object.values(HIDDEN_FIELDS).flat());
   return {
-    fields: [...fields],
-    described: [...described],
+    fields: [...fields].filter((key) => !hidden.has(key)),
+    described: [...described].filter((key) => !hidden.has(key)),
     texts: Object.keys(SCHEMAS["texts"]?.properties ?? {}),
     sections: Object.keys(SCHEMAS),
   };

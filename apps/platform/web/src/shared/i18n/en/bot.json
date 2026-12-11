@@ -632,7 +632,6 @@
     "telegram_channel": "Message to the team channel",
     "email_admins": "Email to administrators",
     "extra_emails": "Additional email addresses",
-    "repeat_minutes": "At most one service failure alert per",
     "pii_policy": "Data protection policy",
     "first_response_sla_minutes": "First reply time for website requests",
     "require_email": "E-mail is required in the request form"
@@ -664,12 +663,10 @@
     "telegram_channel": "\"If not delivered to anyone personally\" — the channel stays about leads, the team sees failures there only as a fallback.",
     "email_admins": "To active administrators with an email; the \"Mail\" connector must be connected.",
     "extra_emails": "For example, the engineer on duty; Enter — add.",
-    "repeat_minutes": "If a service \"flickers\", a new failure sooner than this is written to the incident log without a message.",
     "first_response_sla_minutes": "Working minutes within which a person must answer a website request.",
     "require_email": "On — a form without an e-mail is rejected. Turn on once the site form asks for e-mail."
   },
   "units": {
-    "repeat_minutes": "min",
     "min_fill_seconds": "s",
     "token_ttl_minutes": "min",
     "manager_dm_throttle_minutes": "min",
