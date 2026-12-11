@@ -1,0 +1,35 @@
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+
+import { canEdit } from "../../app/access";
+import { useAuth } from "../../app/auth/useAuth";
+import { useGetNotificationSettings } from "../../shared/api/generated/platform-bff";
+import { BellIcon } from "../../shared/ui/icons";
+
+import "./telegram-step.css";
+
+/**
+ * Строка на «Главной» тому, кто получает сигналы о запросах с сайта (право `crm.leads: full` и включённые сигналы о
+ * лидах — тот же отбор, что у бота), пока Telegram не привязан или сообщения не доходят: сигналы идут на почту и в
+ * колокольчик, а привязка — в «Профиль → Telegram». Закрыть нельзя: строка уйдёт сама, когда Telegram заработает.
+ */
+export function TelegramNudge() {
+  const { t } = useTranslation("help");
+  const { me } = useAuth();
+  const receives = canEdit(me, "crm.leads");
+  const settings = useGetNotificationSettings({ query: { enabled: receives, staleTime: 60_000 } });
+  const data = settings.data;
+  if (!receives || !data?.notify_leads) return null;
+  if (data.telegram_linked && !data.delivery_failed_at) return null;
+  return (
+    <div className="pf-tg-nudge" role="note">
+      <span className="pf-tg-nudge-icon">
+        <BellIcon />
+      </span>
+      <span className="pf-tg-nudge-text">{t("telegramNudge.text")}</span>
+      <Link className="pf-tg-nudge-link" to="/me?part=notifications">
+        {t("telegramNudge.link")}
+      </Link>
+    </div>
+  );
+}

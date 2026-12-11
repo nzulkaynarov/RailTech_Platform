@@ -16,7 +16,7 @@ import { todayLabel } from "../../shared/lib/format";
 import { useDocumentTitle } from "../../shared/lib/useDocumentTitle";
 import { useFormat } from "../../shared/lib/useFormat";
 import { CounterCard, CounterGrid, CounterGridSkeleton } from "../../shared/ui/CounterCard";
-import { TelegramLinkButton } from "../../features/onboarding/TelegramLinkButton";
+import { TelegramNudge } from "../../features/onboarding/TelegramNudge";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { LinkButton } from "../../shared/ui/LinkButton";
 import { PageHeader } from "../../shared/ui/PageHeader";
@@ -193,7 +193,6 @@ export function QueuePage() {
                 {t("modules:dashboard.queue.empty.director.action")}
               </LinkButton>
             ) : null}
-            <TelegramLinkButton />
           </div>
         }
       />
@@ -263,6 +262,7 @@ export function QueuePage() {
     <div className="pf-queue-page">
       <PageHeader title={title} subtitle={subtitle} />
       <SourceBanner sources={sources} onRetry={retry} messages={partialMessages} />
+      <TelegramNudge />
       {covering.map((person) => (
         <Alert
           key={person.user_id}

@@ -89,6 +89,21 @@ async def test_base_backups_are_reread_when_asked() -> None:
     assert fresh.last_basebackup_at == NOW - timedelta(hours=1)
 
 
+async def test_base_backups_are_reread_by_age_of_the_last_read_on_minute_passes() -> None:
+    """Минутный проход не «тяжёлый»: каталог базовых копий перечитывается раз в 15 минут."""
+    storage = Storage([seg(1, NOW), sentinel("base_1", NOW - timedelta(hours=30))])
+    _, carry = await wal.read(storage, BUCKET, PREFIX, {}, refresh_base=False, now=NOW)
+    storage.objects.append(sentinel("base_2", NOW - timedelta(hours=1)))
+    soon, carry = await wal.read(
+        storage, BUCKET, PREFIX, carry, refresh_base=False, now=NOW + timedelta(minutes=14)
+    )
+    assert soon.last_basebackup_at == NOW - timedelta(hours=30)
+    later, _ = await wal.read(
+        storage, BUCKET, PREFIX, carry, refresh_base=False, now=NOW + timedelta(minutes=16)
+    )
+    assert later.last_basebackup_at == NOW - timedelta(hours=1)
+
+
 async def test_unreadable_bucket_is_an_error_not_a_crash() -> None:
     storage = Storage([])
     storage.error = PermissionError("AccessDenied")

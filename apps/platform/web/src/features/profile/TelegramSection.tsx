@@ -1,20 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Button, Modal, QRCode } from "antd";
-import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { Profile, TelegramLink } from "../../shared/api/generated/model";
+import type { Profile } from "../../shared/api/generated/model";
 import {
-  getGetNotificationSettingsQueryKey,
   getGetProfileQueryKey,
-  useCreateTelegramLink,
   useDeleteTelegramLink,
-  useGetProfile,
 } from "../../shared/api/generated/platform-bff";
 import { profileErrorText } from "./errors";
 import { Section } from "./Section";
-
-const POLL_MS = 3000;
+import { useTelegramBinding } from "./useTelegramBinding";
 
 /**
  * «Telegram для уведомлений»: сотрудник привязывает сам. Кнопка выпускает одноразовую ссылку `t.me/<бот>?start=…` на 10
@@ -24,23 +19,10 @@ export function TelegramSection({ profile }: { profile: Profile }) {
   const { t } = useTranslation("profile");
   const { message, modal } = App.useApp();
   const queryClient = useQueryClient();
-  const [ticket, setTicket] = useState<TelegramLink | null>(null);
-  const [expired, setExpired] = useState(false);
-  const watching = ticket !== null && !expired;
-  // Тот же запрос профиля, что у страницы; пока окно открыто — опрос.
-  useGetProfile({ query: { refetchInterval: watching ? POLL_MS : false } });
-  const wasLinked = useRef(profile.telegram.linked);
-
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
-    void queryClient.invalidateQueries({ queryKey: getGetNotificationSettingsQueryKey() });
-  };
-  const create = useCreateTelegramLink({
-    mutation: {
-      onSuccess: (next) => {
-        setExpired(false);
-        setTicket(next);
-      },
+  const { ticket, expired, create, refresh, issue, drop } = useTelegramBinding({
+    linked: profile.telegram.linked,
+    onLinked: () => {
+      void message.success(t("telegram.doneLinked"));
     },
   });
   const unlink = useDeleteTelegramLink({
@@ -52,32 +34,6 @@ export function TelegramSection({ profile }: { profile: Profile }) {
       },
     },
   });
-
-  // Бот подтвердил привязку: закрыть окно.
-  useEffect(() => {
-    if (profile.telegram.linked && !wasLinked.current && ticket) {
-      setTicket(null);
-      refresh();
-      void message.success(t("telegram.doneLinked"));
-    }
-    wasLinked.current = profile.telegram.linked;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- реагируем только на смену признака привязки
-  }, [profile.telegram.linked]);
-
-  // Срок ссылки вышел — показать «получите новую».
-  useEffect(() => {
-    if (!ticket) return;
-    const left = new Date(ticket.expires_at).getTime() - Date.now();
-    const timer = window.setTimeout(
-      () => {
-        setExpired(true);
-      },
-      Math.max(0, left),
-    );
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [ticket]);
 
   const linked = profile.telegram.linked;
   const username = profile.telegram.username;
@@ -120,12 +76,7 @@ export function TelegramSection({ profile }: { profile: Profile }) {
           {t("telegram.unlink")}
         </Button>
       ) : (
-        <Button
-          loading={create.isPending}
-          onClick={() => {
-            create.mutate();
-          }}
-        >
+        <Button loading={create.isPending} onClick={issue}>
           {t("telegram.link")}
         </Button>
       )}
@@ -133,20 +84,10 @@ export function TelegramSection({ profile }: { profile: Profile }) {
       <Modal
         open={ticket !== null}
         title={t("telegram.modalTitle")}
-        onCancel={() => {
-          setTicket(null);
-        }}
+        onCancel={drop}
         destroyOnHidden
         width={360}
-        footer={
-          <Button
-            onClick={() => {
-              setTicket(null);
-            }}
-          >
-            {t("telegram.close")}
-          </Button>
-        }
+        footer={<Button onClick={drop}>{t("telegram.close")}</Button>}
       >
         {ticket ? (
           <div className="pf-profile-qr">
@@ -154,12 +95,7 @@ export function TelegramSection({ profile }: { profile: Profile }) {
             {expired ? (
               <>
                 <Alert type="info" showIcon message={t("telegram.expired")} />
-                <Button
-                  loading={create.isPending}
-                  onClick={() => {
-                    create.mutate();
-                  }}
-                >
+                <Button loading={create.isPending} onClick={issue}>
                   {t("telegram.again")}
                 </Button>
               </>
