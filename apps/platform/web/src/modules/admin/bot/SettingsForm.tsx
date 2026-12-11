@@ -7,8 +7,7 @@ import { useDryRunEscalation, useSaveBotSetting } from "../../../shared/api/gene
 import type { EscalationDryRun } from "../../../shared/api/generated/model";
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { ContextualSaveBar } from "../../../shared/ui/ContextualSaveBar";
-import { AlertsUnreachable } from "../../../shared/ui/AlertsUnreachable";
-import { hasNoAlertPath } from "./alertsReach";
+import { AlertsBlockWarning } from "./AlertsBlockWarning";
 import { DryRunPanel } from "./DryRunPanel";
 import { botErrorText, invalidPaths } from "./errors";
 import { useRefreshBot } from "./refresh";
@@ -172,8 +171,8 @@ export function SettingsForm({
         <DryRun body={body} disabled={save.isPending} />
       ) : null}
       {/* Одна полоса «Сохранить» на всех страницах Настроек (отчёт 2026-11-22 §7 п. 20): вместо кнопок в шапке раздела */}
-      {settingKey === "service_alerts" && hasNoAlertPath(live ?? values) ? (
-        <AlertsUnreachable />
+      {settingKey === "service_alerts" ? (
+        <AlertsBlockWarning live={live ?? values} dirty={dirty} />
       ) : null}
       {editable ? (
         <ContextualSaveBar

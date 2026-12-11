@@ -1,7 +1,10 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { HttpResponse, http } from "msw";
 import { readKb } from "../../../mocks/fixtures/kb";
+import { overviewWith } from "../../../mocks/statusScenarios";
+import { server } from "../../../test/server";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
 
 setupBotTests();
@@ -196,6 +199,50 @@ describe("Настройки · Telegram и разделы бота по гру�
     fireEvent.click(within(block).getByRole("button", { name: /Сохранить/ }));
     await waitFor(() => {
       expect(readKb().settings["service_alerts"]).toMatchObject({ repeat_minutes: 60 });
+    });
+  });
+
+  describe("«Оповещения о сбоях сервисов»: предупреждение по ответу CRM", () => {
+    const LINE = "Оповещения о сбоях сейчас никому не приходят.";
+
+    function overviewAlerts(alerts: unknown) {
+      server.use(
+        http.get("*/admin/integrations", () => HttpResponse.json({ ...overviewWith(), alerts })),
+      );
+    }
+
+    it("пути включены, адресатов нет (`no_recipients`) и раздел не менялся — строка есть; правка раздела отдаёт решение форме", async () => {
+      overviewAlerts({ reachable: false, reason: "no_recipients" });
+      await openPage("admin@demo.example", "/admin/notifications", "Уведомления");
+      const block = await form("Оповещения о сбоях сервисов");
+      expect(await within(block).findByText(LINE)).toBeVisible();
+
+      fireEvent.click(within(block).getByRole("switch", { name: "Письмо админам на почту" }));
+      await waitFor(() => {
+        expect(within(block).queryByText(LINE)).toBeNull();
+      });
+    });
+
+    it.each([
+      ["alerts: null", null],
+      ["достижимо", { reachable: true, reason: null }],
+      ["`no_paths` от CRM при включённых путях формы", { reachable: false, reason: "no_paths" }],
+    ])("%s — строки нет", async (_name, alerts) => {
+      overviewAlerts(alerts);
+      await openPage("admin@demo.example", "/admin/notifications", "Уведомления");
+      const block = await form("Оповещения о сбоях сервисов");
+      await within(block).findByRole("switch", { name: "Письмо админам на почту" });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(within(block).queryByText(LINE)).toBeNull();
+    });
+
+    it("ответ обзора с ошибкой — строки нет", async () => {
+      server.use(http.get("*/admin/integrations", () => new HttpResponse(null, { status: 503 })));
+      await openPage("admin@demo.example", "/admin/notifications", "Уведомления");
+      const block = await form("Оповещения о сбоях сервисов");
+      await within(block).findByRole("switch", { name: "Письмо админам на почту" });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(within(block).queryByText(LINE)).toBeNull();
     });
   });
 

@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { readKb, writeKb } from "../../../mocks/fixtures/kb";
+import { overviewWith } from "../../../mocks/statusScenarios";
 import { buildMe, readSession } from "../../../mocks/mockSession";
 import { server } from "../../../test/server";
 import { panelEl, renderAt, signIn, setupIntegrationsTests } from "./testkit";
@@ -46,6 +47,20 @@ describe("Admin · Внешние интеграции: оповещения о 
     signIn("admin@demo.example");
     renderAt("/admin/integrations");
     await screen.findByRole("heading", { level: 2, name: "Требует внимания" });
+    expect(screen.queryByText(ALERT_LINE)).toBeNull();
+  });
+
+  it.each([
+    ["alerts: null (реестр сервисов недоступен)", null],
+    ["поля alerts нет (старый ответ)", undefined],
+  ])("%s — строки нет", async (_name, alerts) => {
+    const body: Record<string, unknown> = { ...overviewWith() };
+    if (alerts === undefined) delete body["alerts"];
+    else body["alerts"] = alerts;
+    server.use(http.get("*/admin/integrations", () => HttpResponse.json(body)));
+    signIn("admin@demo.example");
+    renderAt("/admin/integrations");
+    await screen.findByRole("heading", { level: 2, name: "Сервисы" });
     expect(screen.queryByText(ALERT_LINE)).toBeNull();
   });
 

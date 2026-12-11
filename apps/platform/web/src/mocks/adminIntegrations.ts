@@ -85,17 +85,23 @@ function update(change: (state: IntegrationsMock) => void): IntegrationsMock {
   return state;
 }
 
-/** Достижимость оповещений о сбоях: как CRM, но адресаты в моках есть всегда — «никому» только при всех выключенных путях. */
+/**
+ * Достижимость оповещений о сбоях: как CRM. Адресаты в моках: почта админов и дополнительные адреса есть, канал команды
+ * задан, а у админов Telegram не привязан — личные сообщения одни дают `no_recipients`.
+ */
 function alertReach(): AlertReach {
   const rules: Record<string, unknown> | undefined = readKb().settings["service_alerts"];
   const extra = rules?.["extra_emails"];
   const reachable =
     rules === undefined ||
-    rules["telegram_admins"] === true ||
     (rules["telegram_channel"] ?? "never") !== "never" ||
     rules["email_admins"] === true ||
     (Array.isArray(extra) && extra.length > 0);
-  return { reachable, reason: reachable ? null : "no_paths" };
+  if (reachable) return { reachable: true, reason: null };
+  return {
+    reachable: false,
+    reason: rules["telegram_admins"] === true ? "no_recipients" : "no_paths",
+  };
 }
 
 // --- Свод: те же правила, что в BFF (`integrations_overview.py`), в упрощённом виде ---------------------
