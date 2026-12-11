@@ -32,6 +32,9 @@ test.describe("ЕВ-5а: роли — тексты по разделам", () =>
         await page.evaluate('window.localStorage.setItem("rt-pf-mock-onboarding", "pending")');
         await login(page, who.email);
         await expect(page).toHaveURL(/\/dashboard\/queue$/);
+        // Telegram не привязан — первым идёт шаг «Привяжите Telegram»; его пропускаем
+        await page.getByRole("heading", { name: "Привяжите Telegram" }).waitFor();
+        await page.getByRole("button", { name: "Пропустить" }).click();
         const welcome = page.getByRole("dialog", { name: `Добро пожаловать, ${who.name}` });
         await expect(welcome).toBeVisible();
         await expect(welcome.getByText(who.first)).toBeVisible();

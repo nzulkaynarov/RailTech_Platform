@@ -459,12 +459,29 @@
   },
   "welcome": {
     "title": "Xuş kelibsiz, {{name}}",
-    "telegram": "Telefonga bildirişnomalarni ulaş",
     "lead": "Ertalab siz şularni qilasiz:",
     "tour": "Nima qayerda ekanini körsatiş",
     "skip": "Ötkazib yuboriş",
     "never": "Boşqa körsatilmasin",
     "close": "Xuş kelibsiz oynasini yopiş"
+  },
+  "telegramStep": {
+    "title": "Telegramni ulang",
+    "lead": "Mijozlar sörovlari va vazifalar haqidagi signallar şu yerga keladi.",
+    "open": "Botni oçiş",
+    "qr": "Telefondan — kamerani kodga tuting",
+    "qrLabel": "Ulaş uçun QR-kod",
+    "waiting": "Botda Boşlaş tugmasini bosişingizni kutyapmiz",
+    "skip": "Ötkazib yuboriş",
+    "later": "Keyinroq ulaş: Profil → Telegram",
+    "checking": "Aloqa tekşirilmoqda…",
+    "verified": "Aloqa tekşirildi: xabar soat {{time}} da yetkazildi",
+    "linked": "Telegram ulandi",
+    "next": "Davom etiş"
+  },
+  "telegramNudge": {
+    "text": "Saytdan kelgan sörovlar haqidagi signallar hozir sizga poçta va qönğiroqça orqali keladi.",
+    "link": "Telegramni ulaş"
   },
   "tour": {
     "label": "Platforma bilan tanişuv",

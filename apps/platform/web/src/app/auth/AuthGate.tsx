@@ -9,6 +9,8 @@ import { useGetMe, useGetSession } from "../../shared/api/generated/platform-bff
 import { onSessionExpired } from "../../shared/api/http";
 import { rememberLanguage } from "../../shared/i18n";
 import i18n from "../../shared/i18n";
+import { resetTelegramStep } from "../../features/onboarding/telegramStepFlag";
+import { TelegramStepGate } from "../../features/onboarding/TelegramStepGate";
 import { loginPath } from "./redirect";
 import { AuthContext } from "./useAuth";
 
@@ -53,6 +55,7 @@ export function AuthGate() {
     () =>
       onSessionExpired(() => {
         // «Сессия истекла» — только если сотрудник уже работал; первый заход без сессии — просто вход.
+        resetTelegramStep();
         queryClient.clear();
         void navigate(loginPath(here.current, wasSignedIn.current), { replace: true });
       }),
@@ -100,7 +103,13 @@ export function AuthGate() {
   }
   return (
     <AuthContext.Provider value={value}>
-      <Outlet />
+      {value.mustChangePassword ? (
+        <Outlet />
+      ) : (
+        <TelegramStepGate>
+          <Outlet />
+        </TelegramStepGate>
+      )}
     </AuthContext.Provider>
   );
 }
