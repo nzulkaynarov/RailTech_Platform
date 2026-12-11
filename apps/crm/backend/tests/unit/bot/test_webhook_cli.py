@@ -45,7 +45,7 @@ async def test_cli_set_refuses_empty_or_non_https_url(
     async def token(*a: object) -> tuple[str, str]:
         return "111:fake-cli-token", "env"
 
-    monkeypatch.setattr(cli, "Bot", FakeBot)
+    monkeypatch.setattr(cli, "make_bot", lambda _config, token: FakeBot(token))
     monkeypatch.setattr(cli, "get_container", lambda: FakeContainer())
     monkeypatch.setattr(cli, "resolve_token", token)
     monkeypatch.setattr(

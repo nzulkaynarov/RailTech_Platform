@@ -935,3 +935,7 @@ tr > td.pf-col-num {
 .pf-dl--stack dd {
   margin-bottom: 8px;
 }
+
+.pf-alerts-unreachable {
+  margin-bottom: 16px;
+}

@@ -60,6 +60,7 @@ if TYPE_CHECKING:
     from app.services.erp_handoff import ErpHandoffService
     from app.services.erp_pairing import ErpPairingService
     from app.services.erp_requests import ErpRequestService
+    from app.services.external_services.alerts import AlertSender
     from app.services.external_services.checks import ExternalChecks
     from app.services.external_services.switches import SwitchService
     from app.services.external_services.view import ExternalServicesView
@@ -190,6 +191,19 @@ class Container:
             self.switch_board,
             defaults=self.settings.litellm_models_path,
             stand=self.settings.is_stand,
+        )
+
+    @cached_property
+    def alert_sender(self) -> "AlertSender":
+        """Оповещения центра внешних сервисов: отправка и расчёт «дойдёт ли»."""
+        from app.services.external_services.alerts import AlertSender
+
+        return AlertSender(
+            self.session_factory,
+            self.settings_service,
+            self.telegram_bot,
+            self.mail_service,
+            self.switch_board.is_disabled,
         )
 
     @cached_property

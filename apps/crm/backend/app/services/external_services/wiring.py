@@ -3,7 +3,6 @@
 from typing import TYPE_CHECKING
 
 from app.integrations.litellm_spend import LiteLLMSpendLogs
-from app.services.external_services.alerts import AlertSender
 from app.services.external_services.checks import ExternalChecks
 from app.services.external_services.collector import Collector, Deps
 
@@ -34,17 +33,10 @@ def build_checks(c: "Container") -> ExternalChecks:
         erp_configured=erp_configured,
         erp_facts=c.erp_connector.health_facts,
     )
-    alerts = AlertSender(
-        c.session_factory,
-        c.settings_service,
-        c.telegram_bot,
-        c.mail_service,
-        c.switch_board.is_disabled,
-    )
     return ExternalChecks(
         c.session_factory,
         Collector(deps),
-        alerts,
+        c.alert_sender,
         c.settings_service,
         c.switch_board,
         reconcile=c.external_switches.reconcile,

@@ -278,6 +278,7 @@ def services_out(
         "summary": summary,
         "services": rows,
         "stand": stand,
+        "alerts": {"reachable": True, "reason": None},
         "groups": derived if groups is None else groups,
     }
 

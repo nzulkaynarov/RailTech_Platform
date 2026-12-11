@@ -121,12 +121,24 @@ class ExternalServicesSummary(BaseModel):
     disabled: int
 
 
+class AlertReachOut(BaseModel):
+    reachable: bool = Field(description="Оповещение о сбое дойдёт хотя бы до одного адресата")
+    reason: Literal["no_paths", "no_recipients"] | None = Field(
+        default=None,
+        description="Почему не дойдёт: все пути выключены / пути включены, но адресатов нет",
+    )
+
+
 class ExternalServicesOut(BaseModel):
     checked_at: datetime | None
     summary: ExternalServicesSummary
     services: list[ExternalServiceOut]
     stand: bool = Field(description="Тестовый стенд (не прод): часть причин «ожидаема»")
     groups: list[ServiceGroupOut] = Field(description="Не-`ok` сервисы, свёрнутые по причине")
+    alerts: AlertReachOut = Field(
+        default_factory=lambda: AlertReachOut(reachable=True),
+        description="Дойдут ли оповещения о сбоях до адресатов (по настройкам, без отправки)",
+    )
 
 
 class ServiceCheckOut(BaseModel):

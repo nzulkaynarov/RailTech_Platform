@@ -4,6 +4,7 @@ HTTP — respx (Telegram, LiteLLM, docling, S3, Langfuse), SMTP — подста
 записанные строки, TLS — подставная проба. Платных вызовов и сети нет.
 """
 
+import asyncio
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -22,6 +23,7 @@ from app.integrations.smtp import SmtpCheck, SmtpConnection, SmtpProbeError
 from app.repositories import external_services as repo
 from app.repositories.external_services import MailLogStats
 from app.schemas.settings import AppSettings
+from app.services.external_services import collector as collector_mod
 from app.services.external_services.collector import Collector, Deps
 
 NOW = datetime(2026, 10, 14, 9, 0, tzinfo=UTC)
@@ -492,10 +494,13 @@ class WalStorage:
     def __init__(self, objects: list[Any], error: Exception | None = None) -> None:
         self.objects, self.error = objects, error
 
-    async def list_objects(self, bucket: str, prefix: str = "", start_after: str = "") -> list[Any]:
+    async def list_objects(
+        self, bucket: str, prefix: str = "", start_after: str = "", limit: int = 0
+    ) -> list[Any]:
         if self.error is not None:
             raise self.error
-        return [o for o in self.objects if o.key.startswith(prefix) and o.key > start_after]
+        found = [o for o in self.objects if o.key.startswith(prefix) and o.key > start_after]
+        return found[:limit] if limit else found
 
 
 def wal_objects(segment_age_min: int) -> list[Any]:
@@ -581,6 +586,22 @@ async def test_wal_archive_remembers_the_last_key_between_passes() -> None:
     )
     assert again["wal_archive"].status == "ok"
     assert again["wal_archive"].metrics["last_segment_min"] == 2
+
+
+async def test_wal_archive_timeout_keeps_the_remembered_place(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Slow(WalStorage):
+        async def list_objects(self, *args: Any, **kwargs: Any) -> list[Any]:
+            await asyncio.sleep(5)
+            return []
+
+    monkeypatch.setattr(collector_mod, "PROBE_TIMEOUT_S", 0.01)
+    carried = {"_wal_key": "pg17/wal_005/k", "_wal_at": NOW.isoformat(), "other": 1}
+    out = await collect(deps(storage=Slow([])), ["wal_archive"], previous={"wal_archive": carried})
+    row = out["wal_archive"]
+    assert row.cause == "probe_crashed"
+    assert row.metrics == {"_wal_key": "pg17/wal_005/k", "_wal_at": NOW.isoformat()}
 
 
 async def test_redis_rows_use_their_own_address_and_never_print_the_password() -> None:

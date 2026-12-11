@@ -167,6 +167,7 @@ class _Run:
                 "unknown",
                 "Проверка не выполнена — повторится автоматически",
                 error=type(exc).__name__,
+                metrics=wal_reader.remembered(self.previous.get(key, {})),
                 cause="probe_crashed",
             )
 

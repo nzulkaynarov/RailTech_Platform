@@ -193,6 +193,7 @@ def _services_list(out: crm.ExternalServicesOut) -> ExternalServiceList:
     return ExternalServiceList.model_validate(
         {
             "checked_at": out.checked_at,
+            "alerts": (out.alerts or crm.AlertReachOut(reachable=True)).model_dump(mode="json"),
             "summary": out.summary.model_dump(mode="json"),
             "items": [s.model_dump(mode="json") for s in items],
             "stand": out.stand,

@@ -263,3 +263,10 @@ export function errorPaths(details: Record<string, unknown>): string[][] {
 /** Обрезка текста для ячейки таблицы: одна строка, без переводов строк. */
 export const oneLine = (text: unknown): string =>
   typeof text === "string" ? text.replace(/\s+/g, " ").trim() : "";
+
+/** Поля, которые правятся на другом экране («Внешние интеграции») и здесь не показываются. */
+// `repeat_minutes` — устаревшее поле «оповещений о сбоях»: хранится в настройках, но не используется и не показывается.
+export const HIDDEN_FIELDS: Record<string, readonly string[]> = {
+  notifications: ["channel_id"],
+  service_alerts: ["repeat_minutes"],
+};

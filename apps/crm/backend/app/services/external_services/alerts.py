@@ -8,8 +8,9 @@ Telegram: личные сообщения админам с подпиской �
 """
 
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from html import escape
-from typing import Any
+from typing import Any, Literal
 
 import structlog
 from aiogram.exceptions import TelegramAPIError
@@ -19,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.domain.external_cause import OPEN_LINE
 from app.domain.external_incidents import AlertText
 from app.models.auth import Role, User, UserRole
+from app.schemas.settings_alerts import ServiceAlertsSettings
 from app.services.mail import MailService
 from app.services.settings import SettingsService
 from app.services.staff_notifier import SEND_TIMEOUT_S, StaffNotifier
@@ -26,6 +28,47 @@ from app.services.staff_notifier import SEND_TIMEOUT_S, StaffNotifier
 logger = structlog.get_logger(__name__)
 BotProvider = Callable[[], Awaitable[Any]]
 Paused = Callable[[str], Awaitable[bool]]
+# Итог отправки: `sent` — дошло хоть куда-то; остальное — почему не дошло.
+Outcome = Literal["sent", "no_paths", "no_recipients", "all_failed"]
+UnreachableReason = Literal["no_paths", "no_recipients"]
+
+
+@dataclass(frozen=True, slots=True)
+class Reach:
+    """Дойдёт ли оповещение хоть до кого-то при настройках (без обращения к Telegram и почте)."""
+
+    reachable: bool
+    reason: UnreachableReason | None = None
+
+
+def alert_reach(
+    rules: ServiceAlertsSettings,
+    *,
+    telegram_admins: int,
+    channel_set: bool,
+    admin_emails: int,
+) -> Reach:
+    """Единственное место, где решается «оповещение никому не придёт».
+
+    `no_paths` — все пути выключены; `no_recipients` — пути включены, но адресатов нет (нет админа
+    с Telegram и подпиской, нет канала команды, нет почты админов и дополнительных адресов).
+    Канал при `fallback` и `always` считается путём: `fallback` берёт то, что не дошло в личку.
+    """
+    paths = (
+        rules.telegram_admins,
+        rules.telegram_channel != "never",
+        rules.email_admins,
+        bool(rules.extra_emails),
+    )
+    if not any(paths):
+        return Reach(False, "no_paths")
+    has_recipient = (
+        (rules.telegram_admins and telegram_admins > 0)
+        or (rules.telegram_channel != "never" and channel_set)
+        or (rules.email_admins and admin_emails > 0)
+        or bool(rules.extra_emails)
+    )
+    return Reach(True) if has_recipient else Reach(False, "no_recipients")
 
 
 def telegram_html(alert: AlertText, url: str | None) -> str:
@@ -63,11 +106,33 @@ class AlertSender:
         self._mail = mail
         self._paused = paused
 
-    async def send(self, alert: AlertText, key: str) -> bool:
+    async def reach(self) -> Reach:
+        """Дойдёт ли оповещение: настройки и списки адресатов, без вызовов Telegram и почты."""
+        cfg = await self._settings.get()
+        rules = cfg.service_alerts
+        telegram = (
+            len(await StaffNotifier(self._sessions, None).alert_recipient_ids())
+            if rules.telegram_admins
+            else 0
+        )
+        emails = len(await self._admin_emails()) if rules.email_admins else 0
+        return alert_reach(
+            rules,
+            telegram_admins=telegram,
+            channel_set=cfg.notifications.channel_id is not None,
+            admin_emails=emails,
+        )
+
+    async def send(self, alert: AlertText, key: str) -> Outcome:
         telegram = await self._telegram(alert, key)
         email = await self._email(alert, key)
-        logger.info("external_alert_sent", service=key, telegram=telegram, email=email)
-        return telegram or email
+        if telegram or email:
+            logger.info("external_alert_sent", service=key, telegram=telegram, email=email)
+            return "sent"
+        reach = await self.reach()
+        reason: Outcome = reach.reason or "all_failed"
+        logger.warning("external_alert_undelivered", service=key, reason=reason)
+        return reason
 
     async def _telegram(self, alert: AlertText, key: str) -> bool:
         cfg = await self._settings.get()

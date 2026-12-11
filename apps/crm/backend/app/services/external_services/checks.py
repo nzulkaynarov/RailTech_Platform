@@ -37,6 +37,9 @@ CHECKS_RETENTION = timedelta(days=8)
 INCIDENTS_RETENTION = timedelta(days=90)
 # «Восстановлено», не дошедшее сразу, повторяется не дольше этого срока после возврата.
 RECOVERY_RETRY_WINDOW = timedelta(hours=6)
+# Оповещение, которому некуда идти (пути выключены или нет адресатов), повторяется не чаще срока:
+# не каждый проход, но достаточно скоро после того, как админ включил путь или добавил адрес.
+UNREACHABLE_RETRY = timedelta(minutes=15)
 Reconcile = Callable[[], Awaitable[object]]
 Causes = Callable[[datetime], Awaitable[tuple[list[cause.Group], dict[str, cause.State]]]]
 
@@ -72,6 +75,9 @@ class ExternalChecks:
         self._reconcile = reconcile
         self._on_recorded = on_recorded
         self._causes = causes
+        # Следующая попытка по причине, у которой не было адресатов. В памяти процесса: после
+        # рестарта первый проход пробует один раз и снова откладывает; миграции не нужно.
+        self._held: dict[tuple[str, str], datetime] = {}
 
     async def run(
         self, run: Run, now: datetime, keys: Collection[str] | None = None
@@ -193,11 +199,20 @@ class ExternalChecks:
             logger.warning("external_causes_failed", error=type(exc).__name__)
             return
         for item in pending:
-            delivered = await self._alerts.send(item.text, item.cause_key)
-            if not delivered:
+            held = (item.kind, item.cause_key)
+            if (until := self._held.get(held)) is not None and now < until:
                 await self._unclaim(item.row_id, item.kind)
-            else:
+                continue
+            outcome = await self._alerts.send(item.text, item.cause_key)
+            if outcome == "sent":
+                self._held.pop(held, None)
                 await self._mark_incidents(item, now)
+                continue
+            if outcome in ("no_paths", "no_recipients"):
+                self._held[held] = now + UNREACHABLE_RETRY
+            else:
+                self._held.pop(held, None)
+            await self._unclaim(item.row_id, item.kind)
 
     async def _sync_causes(self, now: datetime) -> list[_Pending]:
         assert self._causes is not None  # noqa: S101 — проверено в `_notify`

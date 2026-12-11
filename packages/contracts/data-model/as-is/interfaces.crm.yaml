@@ -87,6 +87,12 @@ schemas:
       "system": {"required": true, "type": "string"}
       "today_calls": {"required": true, "type": "integer"}
       "today_usd": {"required": true, "type": "number"}
+  "AlertReachOut":
+    used_by: {"request": [], "response": ["list_external_services"]}
+    meta: {"type": "object"}
+    properties:
+      "reachable": {"description": "Оповещение о сбое дойдёт хотя бы до одного адресата", "required": true, "type": "boolean"}
+      "reason": {"description": "Почему не дойдёт: все пути выключены / пути включены, но адресатов нет", "enum": ["no_paths", "no_recipients"], "nullable": true, "required": false, "type": "string"}
   "ArticleIn":
     used_by: {"request": ["create_article"], "response": []}
     meta: {"additionalProperties": false, "description": "Новая статья. Значения проверяет домен (`details.reason`), здесь — грубые пределы.", "type": "object"}
@@ -1081,6 +1087,7 @@ schemas:
     used_by: {"request": [], "response": ["list_external_services"]}
     meta: {"type": "object"}
     properties:
+      "alerts": {"description": "Дойдут ли оповещения о сбоях до адресатов (по настройкам, без отправки)", "ref": "AlertReachOut", "required": false}
       "checked_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "groups": {"description": "Не-`ok` сервисы, свёрнутые по причине", "items": {"ref": "ServiceGroupOut"}, "required": true, "type": "array"}
       "services": {"items": {"ref": "ExternalServiceOut"}, "required": true, "type": "array"}

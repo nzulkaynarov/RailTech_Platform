@@ -684,6 +684,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "checked_at": {"format": "date-time", "required": true, "type": "string"}
+      "alerts": {"description": "Достижимость оповещений о сбоях сервисов; null — реестр сервисов недоступен", "nullable": true, "ref": "AlertReach", "required": true}
       "cards": {"items": {"ref": "IntegrationCard"}, "required": true, "type": "array"}
       "attention": {"description": "«Требует внимания»: сначала сбои, затем предупреждения, затем неподключённое", "items": {"ref": "AttentionItem"}, "required": true, "type": "array"}
   "PasswordConfirm":
@@ -757,11 +758,18 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "items": {"items": {"ref": "AiModel"}, "required": true, "type": "array"}
+  "AlertReach":
+    used_by: {"request": [], "response": ["getIntegrationsOverview", "listExternalServices"]}
+    meta: {"additionalProperties": false, "description": "Дойдут ли оповещения о сбоях сервисов хоть до одного адресата (по настройкам «Оповещения о сбоях сервисов» и спискам адресатов, без отправки)", "type": "object"}
+    properties:
+      "reachable": {"required": true, "type": "boolean"}
+      "reason": {"description": "Почему не дойдут: `no_paths` — все пути выключены, `no_recipients` — пути включены, но адресатов нет; при `reachable` — null", "enum": ["no_paths", "no_recipients", null], "nullable": true, "required": true, "type": "string"}
   "ExternalServiceList":
     used_by: {"request": [], "response": ["listExternalServices"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "checked_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "alerts": {"ref": "AlertReach", "required": true}
       "stand": {"description": "Тестовый стенд (не прод): часть причин «ожидаема на стенде»", "required": true, "type": "boolean"}
       "groups": {"description": "Не-`ok` сервисы, свёрнутые по причине; порядок: сломано, перебои, не настроено, не проверено, ожидаемо, выключено", "items": {"ref": "ServiceGroup"}, "required": true, "type": "array"}
       "summary": {"ref": "ServicesSummary", "required": true}

@@ -4,6 +4,7 @@ import type {
   AiModel,
   AiModelChange,
   AiModelChangeIn,
+  AlertReach,
   AttentionItem,
   BotProfile,
   ErpPairIn,
@@ -34,6 +35,7 @@ import {
 } from "./fixtures/integrations";
 import { groupsOf, settleOk, withState } from "./fixtures/integrationsHealth";
 import { DEMO_WRONG_PASSWORD } from "./fixtures/users";
+import { readKb } from "./fixtures/kb";
 import { markStepDone } from "./setupState";
 
 /**
@@ -81,6 +83,25 @@ function update(change: (state: IntegrationsMock) => void): IntegrationsMock {
   change(state);
   writeIntegrations(state);
   return state;
+}
+
+/**
+ * Достижимость оповещений о сбоях: как CRM. Адресаты в моках: почта админов и дополнительные адреса есть, канал команды
+ * задан, а у админов Telegram не привязан — личные сообщения одни дают `no_recipients`.
+ */
+function alertReach(): AlertReach {
+  const rules: Record<string, unknown> | undefined = readKb().settings["service_alerts"];
+  const extra = rules?.["extra_emails"];
+  const reachable =
+    rules === undefined ||
+    (rules["telegram_channel"] ?? "never") !== "never" ||
+    rules["email_admins"] === true ||
+    (Array.isArray(extra) && extra.length > 0);
+  if (reachable) return { reachable: true, reason: null };
+  return {
+    reachable: false,
+    reason: rules["telegram_admins"] === true ? "no_recipients" : "no_paths",
+  };
 }
 
 // --- Свод: те же правила, что в BFF (`integrations_overview.py`), в упрощённом виде ---------------------
@@ -421,6 +442,7 @@ function overview(state: IntegrationsMock): IntegrationsOverview {
   attention.sort((a, c) => order[a.severity] - order[c.severity]);
   return {
     checked_at: MOCK_NOW,
+    alerts: alertReach(),
     cards: [
       erpCard,
       tgCard,
@@ -873,6 +895,7 @@ export const adminIntegrationsHandlers = [
     }
     return HttpResponse.json({
       checked_at: MOCK_NOW,
+      alerts: alertReach(),
       summary,
       items,
       stand: true,

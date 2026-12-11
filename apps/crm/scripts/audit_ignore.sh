@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Temporary pip-audit exceptions for the CRM backend (owner's decision, docs/DECISIONS.md 2026-12-11).
+# Prints `--ignore-vuln <id>` for every advisory whose last valid day (UTC, YYYYMMDD) has not passed.
+# After that day the advisory is reported again and the audit fails: extend only with a new owner's decision.
+# An advisory is listed here only when no fixed release exists; remove the line as soon as one is published.
+set -euo pipefail
+
+today="${AUDIT_TODAY:-$(date -u +%Y%m%d)}"
+[[ "$today" =~ ^[0-9]{8}$ ]] || { echo "audit_ignore: bad date '$today'" >&2; exit 2; }
+
+# id                until     reason
+exceptions='
+PYSEC-2026-4403    20261225  orjson 3.13.0, no fixed release
+PYSEC-2026-4404    20261225  orjson 3.13.0, no fixed release
+PYSEC-2026-4405    20261225  orjson 3.13.0, no fixed release
+PYSEC-2026-4406    20261225  orjson 3.13.0, no fixed release
+'
+
+while read -r id until _; do
+  [ -n "$id" ] || continue
+  [[ "$until" =~ ^[0-9]{8}$ ]] || { echo "audit_ignore: bad date for $id" >&2; exit 2; }
+  if [ "$today" -le "$until" ]; then printf -- '--ignore-vuln %s\n' "$id"; fi
+done <<< "$exceptions"

@@ -82,7 +82,9 @@ stage_audit() {
   (
     cd "$ROOT/backend"
     clean_env uv export --frozen --no-dev --no-emit-project --no-emit-local --format requirements-txt -o "$LOGS/requirements.txt"
-    clean_env uvx pip-audit@2.10.1 -r "$LOGS/requirements.txt" --no-deps --disable-pip --progress-spinner off
+    # Temporary exceptions with an end date: scripts/audit_ignore.sh (same list as CI)
+    mapfile -t ignore < <(bash "$ROOT/scripts/audit_ignore.sh" | tr ' ' '\n')
+    clean_env uvx pip-audit@2.10.1 -r "$LOGS/requirements.txt" --no-deps --disable-pip --progress-spinner off "${ignore[@]}"
   )
 }
 

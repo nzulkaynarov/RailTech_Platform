@@ -1,5 +1,5 @@
 import { Button } from "antd";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 
@@ -9,9 +9,12 @@ import { useWhatsNew } from "./whatsNew";
 
 import "./help.css";
 
+/** Через сколько окно уходит само (8 с: окно не должно висеть над рабочей областью). */
+export const WHATS_NEW_AUTO_CLOSE_MS = 8_000;
+
 /**
  * «Платформа обновлена — что нового» (W-REL): ненавязчивое окно в углу при первом входе после выкладки с новой записью.
- * На телефоне — под шапкой, а не внизу: снизу остаются основные кнопки экрана. Не модальное — работать можно сразу; «Закрыть» и «Что нового» снимают окно навсегда (отметка `shown` в CRM), отметка
+ * На телефоне — под шапкой, а не внизу: снизу остаются основные кнопки экрана. Не модальное — работать можно сразу; Окно уходит само через 8 секунд (пока на нём мышь или фокус клавиатуры — не гаснет); «Закрыть», «Что нового» и самоуход снимают окно навсегда (отметка `shown` в CRM), отметка
  * «Новое» у «?» остаётся, пока сотрудник не откроет «Что нового». На первом входе окно ждёт, пока закроют приветствие.
  * Открытая правая панель (сведения, маршрут) окно не закрывает: оно встаёт левее панели на её ширину — кнопки панели («Перейти к решению») остаются доступны.
  * Фокус окно не забирает; текст — `role="status"`, скринридер его объявит.
@@ -27,6 +30,18 @@ export function WhatsNewNotice({ panelInset = 0 }: { panelInset?: number }) {
   const entry = CHANGELOG[0];
   const onNews = location.pathname.startsWith("/help/news");
   const visible = noticeDue && !onNews && entry !== undefined && latest !== undefined;
+  const [held, setHeld] = useState(false);
+
+  // Окно не должно висеть над рабочей областью: через несколько секунд оно уходит и считается показанным.
+  useEffect(() => {
+    if (!visible || held) return undefined;
+    const timer = window.setTimeout(() => {
+      mark({ shown: latest });
+    }, WHATS_NEW_AUTO_CLOSE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [visible, held, latest, mark]);
 
   if (!visible) return null;
 
@@ -44,6 +59,18 @@ export function WhatsNewNotice({ panelInset = 0 }: { panelInset?: number }) {
       aria-labelledby={titleId}
       aria-describedby={textId}
       className="pf-whats-new"
+      onMouseEnter={() => {
+        setHeld(true);
+      }}
+      onMouseLeave={() => {
+        setHeld(false);
+      }}
+      onFocus={() => {
+        setHeld(true);
+      }}
+      onBlur={() => {
+        setHeld(false);
+      }}
       style={
         mobile
           ? { left: 8, right: 8, top: "calc(56px + env(safe-area-inset-top, 0px) + 8px)" }

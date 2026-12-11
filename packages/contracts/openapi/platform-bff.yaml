@@ -21703,9 +21703,14 @@ components:
     IntegrationsOverview:
       type: object
       additionalProperties: false
-      required: [checked_at, cards, attention]
+      required: [checked_at, cards, attention, alerts]
       properties:
         checked_at: {type: string, format: date-time}
+        alerts:
+          description: 'Достижимость оповещений о сбоях сервисов; null — реестр сервисов недоступен'
+          oneOf:
+            - {$ref: '#/components/schemas/AlertReach'}
+            - {type: 'null'}
         cards:
           type: array
           items: {$ref: '#/components/schemas/IntegrationCard'}
@@ -21850,12 +21855,25 @@ components:
           type: array
           items: {$ref: '#/components/schemas/AiModel'}
 
+    AlertReach:
+      type: object
+      additionalProperties: false
+      description: 'Дойдут ли оповещения о сбоях сервисов хоть до одного адресата (по настройкам «Оповещения о сбоях сервисов» и спискам адресатов, без отправки)'
+      required: [reachable, reason]
+      properties:
+        reachable: {type: boolean}
+        reason:
+          description: 'Почему не дойдут: `no_paths` — все пути выключены, `no_recipients` — пути включены, но адресатов нет; при `reachable` — null'
+          enum: [no_paths, no_recipients, null]
+          type: [string, 'null']
+
     ExternalServiceList:
       type: object
       additionalProperties: false
-      required: [checked_at, summary, items, stand, groups]
+      required: [checked_at, summary, items, stand, groups, alerts]
       properties:
         checked_at: {type: [string, 'null'], format: date-time}
+        alerts: {$ref: '#/components/schemas/AlertReach'}
         stand: {type: boolean, description: 'Тестовый стенд (не прод): часть причин «ожидаема на стенде»'}
         groups:
           type: array
