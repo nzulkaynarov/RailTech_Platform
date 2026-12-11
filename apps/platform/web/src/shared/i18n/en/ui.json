@@ -1,4 +1,8 @@
 {
+  "alertsUnreachable": {
+    "text": "Service failure alerts currently reach nobody.",
+    "configure": "Configure"
+  },
   "longText": {
     "more": "Show all",
     "less": "Collapse"

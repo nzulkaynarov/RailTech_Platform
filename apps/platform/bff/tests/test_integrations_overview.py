@@ -469,6 +469,22 @@ async def test_hosting_cause_keeps_the_ready_message_for_the_copy_button(
     assert listing["stand"] is False
 
 
+async def test_alert_reach_comes_from_crm_to_overview_and_list(
+    web: Web, crm: CrmIntegrationsFake
+) -> None:
+    out = services_out([service("docling", "ok")], [])
+    out["alerts"] = {"reachable": False, "reason": "no_recipients"}
+    crm.answer("GET", "admin/external-services", 200, out)
+    await web.login(["ADMIN"])
+
+    overview = (await web.client.get(URL)).json()
+    listing = (await web.client.get(f"{URL}/services")).json()
+
+    expected = {"reachable": False, "reason": "no_recipients"}
+    assert overview["alerts"] == expected
+    assert listing["alerts"] == expected
+
+
 async def test_unstable_is_a_yellow_warning_row_not_a_failure(
     web: Web, crm: CrmIntegrationsFake
 ) -> None:

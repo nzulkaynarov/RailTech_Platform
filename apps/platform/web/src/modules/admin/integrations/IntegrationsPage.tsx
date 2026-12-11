@@ -27,6 +27,7 @@ import { TechnicalDetails } from "./HealthParts";
 import { ErpPanel } from "./ErpPanel";
 import { ModelsPanel } from "./ModelsPanel";
 import { type CheckOutcome, useCardCheck } from "./useCardCheck";
+import { AlertsUnreachable } from "../../../shared/ui/AlertsUnreachable";
 import { ServicesPanel } from "./ServicesPanel";
 import { StoragePanel } from "./StoragePanel";
 import { SystemPanel } from "./SystemPanel";
@@ -291,6 +292,7 @@ export function IntegrationsPage() {
     const data = overview.data;
     body = (
       <>
+        {data.alerts && !data.alerts.reachable ? <AlertsUnreachable withLink /> : null}
         {/* Карточки настроек — первыми, «Требует внимания» — под ними (S3): первый экран — то, что настраивают */}
         <section aria-labelledby="pf-int-cards">
           <h2 className="pf-int-section-title" id="pf-int-cards" style={{ marginBottom: 12 }}>

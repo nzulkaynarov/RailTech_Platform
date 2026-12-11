@@ -141,6 +141,17 @@ class AiSystemBudget(BaseModel):
     today_usd: Annotated[float, Field(title="Today Usd")]
 
 
+class AlertReachOut(BaseModel):
+    reachable: Annotated[bool, Field(title="Reachable")]
+    """
+    Оповещение о сбое дойдёт хотя бы до одного адресата
+    """
+    reason: Annotated[Reason | None, Field(title="Reason")] = None
+    """
+    Почему не дойдёт: все пути выключены / пути включены, но адресатов нет
+    """
+
+
 class AssistOut(BaseModel):
     """
     Текст для поля ответа (клиенту не отправляется). `notice`: `numbers_removed` — из
@@ -449,7 +460,7 @@ class EmailBounceOut(BaseModel):
     """
 
     at: Annotated[AwareDatetime, Field(title="At")]
-    reason: Annotated[Reason, Field(title="Reason")]
+    reason: Annotated[Reason1, Field(title="Reason")]
     status: Annotated[str | None, Field(title="Status")] = None
 
 
@@ -497,7 +508,7 @@ class EmailUndeliverableOut(BaseModel):
 
     kind: Annotated[Kind1, Field(title="Kind")]
     last_at: Annotated[AwareDatetime, Field(title="Last At")]
-    reason: Annotated[Reason, Field(title="Reason")]
+    reason: Annotated[Reason1, Field(title="Reason")]
     reports: Annotated[int, Field(title="Reports")]
 
 
@@ -697,6 +708,10 @@ class ExternalServiceOut(BaseModel):
 
 
 class ExternalServicesOut(BaseModel):
+    alerts: AlertReachOut | None = None
+    """
+    Дойдут ли оповещения о сбоях до адресатов (по настройкам, без отправки)
+    """
     checked_at: Annotated[AwareDatetime | None, Field(title="Checked At")]
     groups: Annotated[list[ServiceGroupOut], Field(title="Groups")]
     """
@@ -1306,7 +1321,7 @@ class InboundMailSkipped(BaseModel):
 class InboundMailSkippedItem(BaseModel):
     assignee: InboundMailPerson | None = None
     id: Annotated[int, Field(title="Id")]
-    reason: Annotated[Reason2, Field(title="Reason")]
+    reason: Annotated[Reason3, Field(title="Reason")]
 
 
 class InboundMailType(BaseModel):
@@ -1928,7 +1943,7 @@ class PhoneRequestOut(BaseModel):
     """
 
     channel: Annotated[Channel2 | None, Field(title="Channel")] = None
-    reason: Annotated[Reason3 | None, Field(title="Reason")] = None
+    reason: Annotated[Reason4 | None, Field(title="Reason")] = None
     sent: Annotated[bool, Field(title="Sent")]
 
 
@@ -1982,6 +1997,15 @@ class ProviderToday(BaseModel):
 
 
 class Reason(StrEnum):
+    """
+    Почему не дойдёт: все пути выключены / пути включены, но адресатов нет
+    """
+
+    no_paths = "no_paths"
+    no_recipients = "no_recipients"
+
+
+class Reason1(StrEnum):
     domain_not_found = "domain_not_found"
     mailbox_not_found = "mailbox_not_found"
     mailbox_full = "mailbox_full"
@@ -1989,14 +2013,14 @@ class Reason(StrEnum):
     other = "other"
 
 
-class Reason2(StrEnum):
+class Reason3(StrEnum):
     in_work_by_other = "in_work_by_other"
     handled = "handled"
     registering = "registering"
     missing = "missing"
 
 
-class Reason3(StrEnum):
+class Reason4(StrEnum):
     phone_known = "phone_known"
     recent = "recent"
 

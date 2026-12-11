@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { readKb, writeKb } from "../../../mocks/fixtures/kb";
 import { buildMe, readSession } from "../../../mocks/mockSession";
 import { server } from "../../../test/server";
 import { panelEl, renderAt, signIn, setupIntegrationsTests } from "./testkit";
@@ -25,6 +26,43 @@ function tile(name: string): HTMLElement {
   if (!article) throw new Error(`нет карточки ${name}`);
   return article;
 }
+
+const ALERT_LINE = "Оповещения о сбоях сейчас никому не приходят.";
+
+function switchAlertPathsOff(): void {
+  const kb = readKb();
+  kb.settings["service_alerts"] = {
+    telegram_admins: false,
+    telegram_channel: "never",
+    email_admins: false,
+    extra_emails: [],
+    repeat_minutes: 60,
+  };
+  writeKb(kb);
+}
+
+describe("Admin · Внешние интеграции: оповещения о сбоях", () => {
+  it("оповещения доходят — строки нет", async () => {
+    signIn("admin@demo.example");
+    renderAt("/admin/integrations");
+    await screen.findByRole("heading", { level: 2, name: "Требует внимания" });
+    expect(screen.queryByText(ALERT_LINE)).toBeNull();
+  });
+
+  it("оповещения никому не приходят — одна строка над карточками со ссылкой «Настроить» на блок настроек", async () => {
+    switchAlertPathsOff();
+    signIn("admin@demo.example");
+    renderAt("/admin/integrations");
+    const line = await screen.findByText(ALERT_LINE);
+    expect(screen.getAllByText(ALERT_LINE)).toHaveLength(1);
+    const cards = screen.getByRole("heading", { level: 2, name: "Сервисы" });
+    expect(line.compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Настроить" })).toHaveAttribute(
+      "href",
+      "/admin/notifications#pf-bot-section-service_alerts",
+    );
+  });
+});
 
 describe("Admin · Внешние интеграции: обзор", () => {
   it("администратор: восемь карточек, под ними «Требует внимания», у каждой статус словом и последняя проверка", async () => {

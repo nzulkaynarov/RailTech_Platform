@@ -7,10 +7,13 @@ import { useDryRunEscalation, useSaveBotSetting } from "../../../shared/api/gene
 import type { EscalationDryRun } from "../../../shared/api/generated/model";
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { ContextualSaveBar } from "../../../shared/ui/ContextualSaveBar";
+import { AlertsUnreachable } from "../../../shared/ui/AlertsUnreachable";
+import { hasNoAlertPath } from "./alertsReach";
 import { DryRunPanel } from "./DryRunPanel";
 import { botErrorText, invalidPaths } from "./errors";
 import { useRefreshBot } from "./refresh";
 import { SchemaField } from "./SchemaField";
+import { HIDDEN_FIELDS } from "./sections";
 import { type JsonSchema, normalize, onlyFields, withoutFields } from "./schemaForm";
 import { TextsSection } from "./TextsSection";
 
@@ -30,9 +33,6 @@ interface Props {
   /** Не показывать эти поля раздела: их правят на другой странице */
   hide?: readonly string[] | undefined;
 }
-
-/** Поля, которые правятся на другом экране («Внешние интеграции») и здесь не показываются. */
-const HIDDEN: Record<string, readonly string[]> = { notifications: ["channel_id"] };
 
 function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
@@ -84,6 +84,8 @@ export function SettingsForm({
   const baseline = useMemo(() => normalize(values, schema, schema), [values, schema]);
   const [dirty, setDirty] = useState(false);
   const [invalid, setInvalid] = useState<string[][]>([]);
+  // Значения формы вживую (в том числе не сохранённые): предупреждение «оповещения никому не приходят» не блокирует сохранение
+  const live = Form.useWatch([], form) as Values | undefined;
 
   const body = () => normalize(form.getFieldsValue(true), schema, schema) as Values;
   const save = useSaveBotSetting({
@@ -103,7 +105,7 @@ export function SettingsForm({
     },
   });
 
-  const hidden = [...(HIDDEN[settingKey] ?? []), ...(hide ?? [])];
+  const hidden = [...(HIDDEN_FIELDS[settingKey] ?? []), ...(hide ?? [])];
   const withoutHidden = hidden.length > 0 ? withoutFields(schema, hidden) : schema;
   const visible = only ? onlyFields(schema, only) : withoutHidden;
 
@@ -170,6 +172,9 @@ export function SettingsForm({
         <DryRun body={body} disabled={save.isPending} />
       ) : null}
       {/* Одна полоса «Сохранить» на всех страницах Настроек (отчёт 2026-11-22 §7 п. 20): вместо кнопок в шапке раздела */}
+      {settingKey === "service_alerts" && hasNoAlertPath(live ?? values) ? (
+        <AlertsUnreachable />
+      ) : null}
       {editable ? (
         <ContextualSaveBar
           className="pf-set-save-dock"

@@ -173,6 +173,32 @@ describe("Настройки · Telegram и разделы бота по гру�
     );
   });
 
+  it("«Оповещения о сбоях сервисов»: устаревшего поля нет; когда выключены все пути (и не сохранено) — предупреждение, сохранять можно", async () => {
+    await openPage("admin@demo.example", "/admin/notifications", "Уведомления");
+    const block = await form("Оповещения о сбоях сервисов");
+    expect(within(block).queryByText(/Не чаще одного оповещения/)).toBeNull();
+    expect(block.querySelector("#bot-service_alerts_repeat_minutes")).toBeNull();
+    expect(within(block).queryByText(/Оповещения о сбоях сейчас никому не приходят/)).toBeNull();
+
+    fireEvent.click(
+      within(block).getByRole("switch", { name: "Личное сообщение админам в Telegram" }),
+    );
+    fireEvent.click(within(block).getByRole("switch", { name: "Письмо админам на почту" }));
+    fireEvent.mouseDown(within(block).getByRole("combobox", { name: "Сообщение в канал команды" }));
+    fireEvent.click(await screen.findByText("Никогда"));
+    expect(
+      await within(block).findByText("Оповещения о сбоях сейчас никому не приходят."),
+    ).toBeVisible();
+    expect(within(block).queryByRole("link", { name: "Настроить" })).toBeNull();
+    expect(within(block).getByRole("button", { name: /Сохранить/ })).toBeEnabled();
+
+    // скрытое поле не теряется при сохранении
+    fireEvent.click(within(block).getByRole("button", { name: /Сохранить/ }));
+    await waitFor(() => {
+      expect(readKb().settings["service_alerts"]).toMatchObject({ repeat_minutes: 60 });
+    });
+  });
+
   it("сохранение раздела: «Есть несохранённые изменения», сообщение; «Отменить изменения» возвращает значения", async () => {
     await openPage("admin@demo.example", "/admin/company", "Реквизиты и бланк");
     const contacts = await form("Адреса для ссылок команды");
