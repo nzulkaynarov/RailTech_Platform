@@ -5,12 +5,18 @@
 """
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from html import escape
 from typing import Any, Protocol
 
 import structlog
-from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
+from aiogram.exceptions import (
+    TelegramAPIError,
+    TelegramNetworkError,
+    TelegramRetryAfter,
+    TelegramServerError,
+)
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -24,20 +30,54 @@ from app.domain.staff_notify import (
     lead_dm_due,
     lead_dm_target,
     lead_dm_text,
-    new_lead_recipients,
+    receives_in_telegram,
+    refusal_reason,
+    web_lead_audience,
     web_lead_dm_text,
+    web_lead_signal_reaches_nobody,
 )
 from app.models.auth import Role, User, UserRole
 from app.models.leads import Conversation, Lead, Message
 from app.repositories import platform_roles as platform_roles_repo
 from app.services import channel_texts as tx
 from app.services.user_platform import grants_of
+from app.services.web_lead_fallback import SignalKind, WebLeadFallback, WebLeadSignal
 
 logger = structlog.get_logger(__name__)
 TEST_TEXT = "✅ Проверка доставки: личные уведомления CRM приходят сюда."
 # Таймаут запроса к Bot API для сотрудников и канала: недоступный Telegram не держит задачу
 # минутами (по умолчанию у aiogram — 60 с).
 SEND_TIMEOUT_S = 10
+# Сбой самой связи (сеть, 5xx, лимит запросов): не отказ сотрудника, метку «не доходит» не ставит.
+_TRANSIENT = (TelegramNetworkError, TelegramRetryAfter, TelegramServerError, TimeoutError)
+
+
+@dataclass(frozen=True, slots=True)
+class DmResult:
+    """Итог личного сообщения: доставлено; отказ Telegram с кодом причины; временный сбой."""
+
+    delivered: bool
+    refusal: str | None = None  # `not_started` | `blocked` | `other`, только при отказе
+    transient: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class DeliveryCheck:
+    """«Проверить ещё раз»: доставлено или причина (`not_started`, `blocked`, `other` — отказ
+    Telegram; `not_linked` — не привязан; `bot_off` — бот не подключён; `temporary` — сбой)."""
+
+    delivered: bool
+    reason: str | None = None
+    checked_at: datetime | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class WebLeadSignalState:
+    """Куда сейчас идёт сигнал о новом запросе с сайта (для Главной администратора)."""
+
+    recipients: int  # кому он адресован
+    in_telegram: int  # из них — у кого Telegram работает
+    reaches_nobody: bool  # получателей нет вовсе или ни у одного Telegram не работает
 
 
 class Sender(Protocol):
@@ -52,9 +92,15 @@ class Sender(Protocol):
 
 
 class StaffNotifier:
-    def __init__(self, sessions: async_sessionmaker[AsyncSession], bot: Sender | None) -> None:
+    def __init__(
+        self,
+        sessions: async_sessionmaker[AsyncSession],
+        bot: Sender | None,
+        fallback: WebLeadFallback | None = None,
+    ) -> None:
         self._sessions = sessions
         self._bot = bot
+        self._fallback = fallback
 
     async def alert_admins(self, text: str, key: str) -> int:
         """Алерт в личку подписанным админам; возвращает число доставленных сообщений."""
@@ -146,51 +192,124 @@ class StaffNotifier:
         Новый запрос без ответственного — всем подписанным. Повторный (`repeat`) — только
         ответственному за лида, нет ответственного — никому. `overdue` — напоминание «никто не
         взял»: всем подписанным, пока лид не взят. Возвращает число доставленных сообщений; отказ
-        Telegram одному менеджеру остальным не мешает.
+        Telegram одному менеджеру остальным не мешает. Кому в Telegram не дошло (не привязан,
+        отказ, сбой связи, бот не подключён) — тому письмом и в колокольчик (`WebLeadFallback`);
+        отказ Telegram ставит сотруднику метку «не доходит» с причиной, сбой связи — нет.
         """
-        if self._bot is None:
-            return 0
         async with self._sessions() as session:
             lead = await session.get(Lead, lead_id)
             if lead is None or lead.erased_at is not None:
                 return 0
             staff = await _staff(session)
-            need = await _last_web_request(session, lead_id) if repeat else None
+            request = await _last_web_request(session, lead_id) if repeat else None
         if repeat:
             # Повторный запрос известного клиента: только ответственному; нет его — никому
             # (первый запрос этого лида уже разослан, а «Моя очередь» показывает карточку).
             staff = [s for s in staff if s.user_id == lead.assigned_user_id]
+        need = request.text if request else lead.need_summary
         template = tx.WEB_LEAD_OVERDUE_DM if overdue else tx.NEW_WEB_LEAD_DM
         body = web_lead_dm_text(
             template,
             name=lead.display_name or "",
             company=lead.company_name,
-            need=need or lead.need_summary,
+            need=need,
             minutes=minutes,
             lead_url=links.lead(lead_id),
             lead_id=lead_id,
         )
         delivered = 0
-        for chat_id in new_lead_recipients(staff):
-            if await self._try_send(chat_id, body, key="web_lead", lead_id=lead_id):
-                delivered += 1
+        undelivered: list[int] = []
+        reached: set[int] = set()
+        for person in web_lead_audience(staff):
+            chat_id = person.tg_user_id
+            if chat_id is None or self._bot is None:
+                undelivered.append(person.user_id)
+            elif chat_id not in reached:
+                result = await self._send_dm(
+                    person.user_id, chat_id, body, key="web_lead", lead_id=lead_id
+                )
+                if result.delivered:
+                    delivered += 1
+                    reached.add(chat_id)
+                else:
+                    undelivered.append(person.user_id)
+        if undelivered and self._fallback is not None:
+            kind: SignalKind = "overdue" if overdue else "repeat" if repeat else "new"
+            signal = WebLeadSignal(
+                lead_id=lead_id,
+                kind=kind,
+                event_id=request.id if request else None,
+                company=lead.company_name,
+                name=lead.display_name,
+                need=need,
+                received_at=request.created_at if request else lead.created_at,
+            )
+            await self._fallback.deliver(signal, undelivered, links.lead(lead_id))
         return delivered
+
+    async def web_lead_signal_state(self) -> WebLeadSignalState:
+        """Доходит ли сигнал о новом запросе с сайта хоть до одного получателя в Telegram."""
+        async with self._sessions() as session:
+            staff = await _staff(session)
+        audience = web_lead_audience(staff)
+        if self._bot is None:  # бот не подключён или Telegram выключен: не доходит никому
+            return WebLeadSignalState(recipients=len(audience), in_telegram=0, reaches_nobody=True)
+        return WebLeadSignalState(
+            recipients=len(audience),
+            in_telegram=sum(receives_in_telegram(s) for s in audience),
+            reaches_nobody=web_lead_signal_reaches_nobody(staff),
+        )
+
+    async def check_delivery(self, user_id: int) -> DeliveryCheck:
+        """«Проверить ещё раз» (админ): проверочное сообщение сотруднику; метка и причина — как у
+        рассылки (отказ ставит, доставка снимает). Не привязан, бот не подключён и сбой связи
+        метку не меняют."""
+        now = datetime.now(UTC)
+        if self._bot is None:
+            return DeliveryCheck(False, "bot_off", now)
+        async with self._sessions() as session:
+            tg_user_id = await session.scalar(select(User.tg_user_id).where(User.id == user_id))
+        if tg_user_id is None:
+            return DeliveryCheck(False, "not_linked", now)
+        result = await self._send_dm(user_id, tg_user_id, TEST_TEXT, key="check_delivery")
+        if result.delivered:
+            return DeliveryCheck(True, None, now)
+        return DeliveryCheck(False, result.refusal or "temporary", now)
 
     async def _deliver(self, user_id: int, chat_id: int, text: str, **log: object) -> bool:
         """Личное сообщение сотруднику с отметкой «Telegram отказал» в профиле."""
-        failed: datetime | None = None
-        try:
-            ok = await self._try_send(chat_id, text, raise_forbidden=True, **log)
-        except TelegramForbiddenError:
-            ok, failed = False, datetime.now(UTC)
-        if ok or failed is not None:
-            await self._mark_dm(user_id, failed)
-        return ok
+        return (await self._send_dm(user_id, chat_id, text, **log)).delivered
 
-    async def _mark_dm(self, user_id: int, failed_at: datetime | None) -> None:
+    async def _send_dm(self, user_id: int, chat_id: int, text: str, **log: object) -> DmResult:
+        """Одно личное сообщение сотруднику и итог для метки: отказ Telegram (в том числе «chat not
+        found» — бот не запущен у сотрудника) ставит метку «не доходит» с причиной, доставка её
+        снимает, сбой связи оставляет как есть."""
+        if self._bot is None:
+            return DmResult(False, transient=True)
+        try:
+            await self._bot.send_message(
+                chat_id, text, parse_mode="HTML", request_timeout=SEND_TIMEOUT_S
+            )
+        except _TRANSIENT as exc:
+            logger.warning("staff_dm_unreachable", error=repr(exc), **log)
+            return DmResult(False, transient=True)
+        except TelegramAPIError as exc:
+            reason = refusal_reason(exc.message)
+            logger.warning("staff_dm_refused", error=exc.message, reason=reason, **log)
+            await self._mark_dm(user_id, datetime.now(UTC), reason)
+            return DmResult(False, refusal=reason)
+        logger.info("staff_dm_sent", **log)
+        await self._mark_dm(user_id, None)
+        return DmResult(True)
+
+    async def _mark_dm(
+        self, user_id: int, failed_at: datetime | None, reason: str | None = None
+    ) -> None:
         async with self._sessions() as session, session.begin():
             await session.execute(
-                update(User).where(User.id == user_id).values(tg_dm_failed_at=failed_at)
+                update(User)
+                .where(User.id == user_id)
+                .values(tg_dm_failed_at=failed_at, tg_dm_failed_reason=reason)
             )
 
     async def test_message(self, user_id: int) -> None:
@@ -212,20 +331,13 @@ class StaffNotifier:
             ) from exc
         await self._mark_dm(user_id, None)  # доставка работает — снять предупреждение в профиле
 
-    async def _try_send(
-        self, chat_id: int, text: str, *, raise_forbidden: bool = False, **log: object
-    ) -> bool:
+    async def _try_send(self, chat_id: int, text: str, **log: object) -> bool:
         if self._bot is None:
             return False
         try:
             await self._bot.send_message(
                 chat_id, text, parse_mode="HTML", request_timeout=SEND_TIMEOUT_S
             )
-        except TelegramForbiddenError as exc:
-            logger.warning("staff_dm_forbidden", error=exc.message, **log)
-            if raise_forbidden:
-                raise
-            return False
         except TelegramAPIError as exc:
             # Человек не нажал «Старт» или заблокировал бота — не повод ронять монитор/задачу.
             logger.warning("staff_dm_failed", error=exc.message, **log)
@@ -256,24 +368,35 @@ async def _staff(session: AsyncSession, user_id: int | None = None) -> list[Staf
             tg_user_id=u.tg_user_id,
             notify_system=u.notify_system,
             notify_leads=u.notify_leads,
+            tg_dm_failed=u.tg_dm_failed_at is not None,
         )
         for u in users
     ]
 
 
-async def _last_web_request(session: AsyncSession, lead_id: int) -> str | None:
-    """Текст последнего повторного запроса с сайта (входящее сообщение канала `web`)."""
-    return await session.scalar(
-        select(Message.text)
-        .join(Conversation, Conversation.id == Message.conversation_id)
-        .where(
-            Conversation.lead_id == lead_id,
-            Conversation.channel == "web",
-            Message.role == "lead",
+@dataclass(frozen=True, slots=True)
+class WebRequest:
+    id: int
+    text: str
+    created_at: datetime
+
+
+async def _last_web_request(session: AsyncSession, lead_id: int) -> WebRequest | None:
+    """Последний повторный запрос с сайта (входящее сообщение канала `web`)."""
+    row = (
+        await session.execute(
+            select(Message.id, Message.text, Message.created_at)
+            .join(Conversation, Conversation.id == Message.conversation_id)
+            .where(
+                Conversation.lead_id == lead_id,
+                Conversation.channel == "web",
+                Message.role == "lead",
+            )
+            .order_by(Message.id.desc())
+            .limit(1)
         )
-        .order_by(Message.id.desc())
-        .limit(1)
-    )
+    ).first()
+    return WebRequest(row.id, row.text or "", row.created_at) if row else None
 
 
 async def _last_lead_text(session: AsyncSession, lead_id: int) -> str:

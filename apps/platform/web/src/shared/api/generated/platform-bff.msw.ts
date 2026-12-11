@@ -109,6 +109,7 @@ import {
   SupplierOrderPartnerSource,
   SupplierOrderStatus,
   TechDocReviewState,
+  TelegramRefusalReason,
   TemplateKind,
   TicketStatus,
   TicketSubject,
@@ -499,6 +500,7 @@ import type {
   TechDocDeal,
   TechDocPage,
   TelegramChannelList,
+  TelegramCheckResult,
   TelegramConnector,
   TelegramGroup,
   TelegramGroupList,
@@ -509,6 +511,7 @@ import type {
   TicketList,
   TicketPage,
   Waiting,
+  WebLeadSignalState,
   Zone,
   ZoneList,
   ZoneSummary,
@@ -25103,6 +25106,10 @@ export const getListEmployeesResponseMock = (
     status: faker.helpers.arrayElement(Object.values(EmployeeStatus)),
     telegram_linked: faker.datatype.boolean(),
     telegram: faker.helpers.arrayElement(["linked", "not_linked", "blocked"] as const),
+    telegram_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(TelegramRefusalReason)),
+      undefined,
+    ]),
     deputy: faker.helpers.arrayElement([
       {
         user_id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -25154,6 +25161,10 @@ export const getCreateEmployeeResponseMock = (
     status: faker.helpers.arrayElement(Object.values(EmployeeStatus)),
     telegram_linked: faker.datatype.boolean(),
     telegram: faker.helpers.arrayElement(["linked", "not_linked", "blocked"] as const),
+    telegram_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(TelegramRefusalReason)),
+      undefined,
+    ]),
     deputy: faker.helpers.arrayElement([
       {
         user_id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -25203,6 +25214,10 @@ export const getInviteEmployeeResponseMock = (
   status: faker.helpers.arrayElement(Object.values(EmployeeStatus)),
   telegram_linked: faker.datatype.boolean(),
   telegram: faker.helpers.arrayElement(["linked", "not_linked", "blocked"] as const),
+  telegram_reason: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(TelegramRefusalReason)),
+    undefined,
+  ]),
   deputy: faker.helpers.arrayElement([
     {
       user_id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -25250,6 +25265,10 @@ export const getResendInviteResponseMock = (
   status: faker.helpers.arrayElement(Object.values(EmployeeStatus)),
   telegram_linked: faker.datatype.boolean(),
   telegram: faker.helpers.arrayElement(["linked", "not_linked", "blocked"] as const),
+  telegram_reason: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(TelegramRefusalReason)),
+    undefined,
+  ]),
   deputy: faker.helpers.arrayElement([
     {
       user_id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -25297,6 +25316,10 @@ export const getRetryEmployeeErpSyncResponseMock = (
   status: faker.helpers.arrayElement(Object.values(EmployeeStatus)),
   telegram_linked: faker.datatype.boolean(),
   telegram: faker.helpers.arrayElement(["linked", "not_linked", "blocked"] as const),
+  telegram_reason: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(TelegramRefusalReason)),
+    undefined,
+  ]),
   deputy: faker.helpers.arrayElement([
     {
       user_id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -25317,6 +25340,34 @@ export const getRetryEmployeeErpSyncResponseMock = (
   ]),
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  ...overrideResponse,
+});
+
+export const getCheckEmployeeTelegramResponseMock = (
+  overrideResponse: Partial<Extract<TelegramCheckResult, object>> = {},
+): TelegramCheckResult => ({
+  delivered: faker.datatype.boolean(),
+  reason: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      "not_started",
+      "blocked",
+      "other",
+      "not_linked",
+      "bot_off",
+      "temporary",
+    ] as const),
+    undefined,
+  ]),
+  checked_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  ...overrideResponse,
+});
+
+export const getGetWebLeadSignalStateResponseMock = (
+  overrideResponse: Partial<Extract<WebLeadSignalState, object>> = {},
+): WebLeadSignalState => ({
+  web_lead_reaches_nobody: faker.datatype.boolean(),
+  recipients: faker.number.int({ min: 0 }),
+  in_telegram: faker.number.int({ min: 0 }),
   ...overrideResponse,
 });
 
@@ -25347,6 +25398,10 @@ export const getIssueTemporaryPasswordResponseMock = (
     status: faker.helpers.arrayElement(Object.values(EmployeeStatus)),
     telegram_linked: faker.datatype.boolean(),
     telegram: faker.helpers.arrayElement(["linked", "not_linked", "blocked"] as const),
+    telegram_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(TelegramRefusalReason)),
+      undefined,
+    ]),
     deputy: faker.helpers.arrayElement([
       {
         user_id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -25396,6 +25451,10 @@ export const getGetEmployeeResponseMock = (
   status: faker.helpers.arrayElement(Object.values(EmployeeStatus)),
   telegram_linked: faker.datatype.boolean(),
   telegram: faker.helpers.arrayElement(["linked", "not_linked", "blocked"] as const),
+  telegram_reason: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(TelegramRefusalReason)),
+    undefined,
+  ]),
   deputy: faker.helpers.arrayElement([
     {
       user_id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -25443,6 +25502,10 @@ export const getUpdateEmployeeResponseMock = (
   status: faker.helpers.arrayElement(Object.values(EmployeeStatus)),
   telegram_linked: faker.datatype.boolean(),
   telegram: faker.helpers.arrayElement(["linked", "not_linked", "blocked"] as const),
+  telegram_reason: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(TelegramRefusalReason)),
+    undefined,
+  ]),
   deputy: faker.helpers.arrayElement([
     {
       user_id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -65841,6 +65904,54 @@ export const getRetryEmployeeErpSyncMockHandler = (
   );
 };
 
+export const getCheckEmployeeTelegramMockHandler = (
+  overrideResponse?:
+    | TelegramCheckResult
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<TelegramCheckResult> | TelegramCheckResult),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/admin/users/:id/telegram-check",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCheckEmployeeTelegramResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getGetWebLeadSignalStateMockHandler = (
+  overrideResponse?:
+    | WebLeadSignalState
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<WebLeadSignalState> | WebLeadSignalState),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/admin/telegram/web-lead-signal",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetWebLeadSignalStateResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getIssueTemporaryPasswordMockHandler = (
   overrideResponse?:
     | EmployeeCredentials
@@ -74960,6 +75071,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getInviteEmployeeMockHandler(),
   getResendInviteMockHandler(),
   getRetryEmployeeErpSyncMockHandler(),
+  getCheckEmployeeTelegramMockHandler(),
+  getGetWebLeadSignalStateMockHandler(),
   getIssueTemporaryPasswordMockHandler(),
   getGetEmployeeMockHandler(),
   getUpdateEmployeeMockHandler(),

@@ -110,6 +110,7 @@ class StaffTelegramLinkService:
                     user.tg_username = rules.clean_username(tg_username)
                     user.tg_linked_at = now
                     user.tg_dm_failed_at = None  # человек только что написал боту
+                    user.tg_dm_failed_reason = None
                     await session.flush()
             except IntegrityError:
                 return LinkOutcome("taken", language)
@@ -151,6 +152,7 @@ class StaffTelegramLinkService:
                 user.tg_username = None
                 user.tg_linked_at = None
                 user.tg_dm_failed_at = None
+                user.tg_dm_failed_reason = None
                 await audit.record(
                     session, actor, "user.telegram_unlinked", "user", user_id, before=before
                 )

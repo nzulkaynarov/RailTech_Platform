@@ -189,6 +189,18 @@ class CrmUsers:
         user: dict[str, Any] = await self._json("POST", f"/api/v1/users/{user_id}/erp-sync", 200)
         return user
 
+    async def telegram_check(self, user_id: str) -> dict[str, Any]:
+        """«Проверить ещё раз»: проверочное сообщение сотруднику; итог — доставлено или причина."""
+        result: dict[str, Any] = await self._json(
+            "POST", f"/api/v1/users/{user_id}/telegram-check", 200
+        )
+        return result
+
+    async def web_lead_signal(self) -> dict[str, Any]:
+        """Доходит ли сигнал о новом запросе с сайта в Telegram (CRM `/users/telegram-signal`)."""
+        state: dict[str, Any] = await self._json("GET", "/api/v1/users/telegram-signal", 200)
+        return state
+
     async def reset_password_email(self, user_id: str) -> dict[str, Any]:
         """Письмо со ссылкой на новый пароль (коннектор «Почта» CRM); сессии сотрудника гаснут.
 

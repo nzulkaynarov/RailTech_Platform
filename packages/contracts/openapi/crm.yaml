@@ -7432,6 +7432,15 @@ components:
             type: string
           - type: 'null'
           title: Tg Dm Failed At
+        tg_dm_failed_reason:
+          anyOf:
+          - enum:
+            - not_started
+            - blocked
+            - other
+            type: string
+          - type: 'null'
+          title: Tg Dm Failed Reason
         tg_user_id:
           anyOf:
           - type: integer
@@ -11019,6 +11028,36 @@ components:
       - initials
       title: TeamMember
       type: object
+    TelegramCheckOut:
+      description: 'Итог «Проверить ещё раз»: доставлено или причина (`not_started`, `blocked`, `other` — отказ
+
+        Telegram; `not_linked`, `bot_off`, `temporary` — проверка не состоялась, метка не менялась).'
+      properties:
+        checked_at:
+          format: date-time
+          title: Checked At
+          type: string
+        delivered:
+          title: Delivered
+          type: boolean
+        reason:
+          anyOf:
+          - enum:
+            - not_started
+            - blocked
+            - other
+            - not_linked
+            - bot_off
+            - temporary
+            type: string
+          - type: 'null'
+          title: Reason
+      required:
+      - delivered
+      - reason
+      - checked_at
+      title: TelegramCheckOut
+      type: object
     TelegramGroupBindIn:
       additionalProperties: false
       properties:
@@ -11165,6 +11204,24 @@ components:
       - url
       - expires_at
       title: TelegramLinkOut
+      type: object
+    TelegramSignalState:
+      description: Доходит ли сигнал «Новый запрос с сайта» в Telegram (для Главной администратора).
+      properties:
+        in_telegram:
+          title: In Telegram
+          type: integer
+        recipients:
+          title: Recipients
+          type: integer
+        web_lead_reaches_nobody:
+          title: Web Lead Reaches Nobody
+          type: boolean
+      required:
+      - web_lead_reaches_nobody
+      - recipients
+      - in_telegram
+      title: TelegramSignalState
       type: object
     TelegramStatusOut:
       description: Значение токена сюда не попадает никогда — только `configured` и `last4`.
@@ -11845,6 +11902,15 @@ components:
             type: string
           - type: 'null'
           title: Tg Dm Failed At
+        tg_dm_failed_reason:
+          anyOf:
+          - enum:
+            - not_started
+            - blocked
+            - other
+            type: string
+          - type: 'null'
+          title: Tg Dm Failed Reason
         tg_user_id:
           anyOf:
           - type: integer
@@ -21091,6 +21157,30 @@ paths:
       summary: Create User
       tags:
       - users
+  /api/v1/users/telegram-signal:
+    get:
+      description: 'Куда идёт сигнал о новом запросе с сайта: `web_lead_reaches_nobody` — получателей нет вовсе
+
+        или ни у одного нет работающего Telegram (письмо и колокольчик при этом сигнал доносят).'
+      operationId: telegram_signal
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelegramSignalState'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Telegram Signal
+      tags:
+      - users
   /api/v1/users/{user_id}:
     get:
       operationId: get_user
@@ -21333,6 +21423,37 @@ paths:
       security:
       - HTTPBearer: []
       summary: Reset Second Factor
+      tags:
+      - users
+  /api/v1/users/{user_id}/telegram-check:
+    post:
+      description: '«Проверить ещё раз»: проверочное сообщение сотруднику; результат — доставлено или причина.
+
+        Отказ ставит метку «Telegram: не доходит» с причиной, доставка её снимает.'
+      operationId: telegram_check
+      parameters:
+      - in: path
+        name: user_id
+        required: true
+        schema:
+          title: User Id
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelegramCheckOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Telegram Check
       tags:
       - users
   /health:

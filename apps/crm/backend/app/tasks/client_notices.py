@@ -34,7 +34,7 @@ async def deliver_client_notice(notice_id: int) -> str:
 async def notify_web_lead(lead_id: int, repeat: bool = False) -> int:
     c = get_container()
     cfg = await c.settings_service.get()
-    notifier = StaffNotifier(c.session_factory, await c.telegram_bot())
+    notifier = StaffNotifier(c.session_factory, await c.telegram_bot(), c.web_lead_fallback)
     return await notifier.web_lead(
         lead_id,
         await c.settings_service.links(),
@@ -48,7 +48,7 @@ async def _remind_overdue(lead_id: int) -> bool:
     if not await web_lead_sla.mark_overdue(c.session_factory, lead_id, datetime.now(UTC)):
         return False
     cfg = await c.settings_service.get()
-    notifier = StaffNotifier(c.session_factory, await c.telegram_bot())
+    notifier = StaffNotifier(c.session_factory, await c.telegram_bot(), c.web_lead_fallback)
     await notifier.web_lead(
         lead_id,
         await c.settings_service.links(),

@@ -1,15 +1,19 @@
 """Пользователи (admin): создание с временным паролем, роли, деактивация, сброс пароля."""
 
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, Header, Response, status
 
 from app.api.deps import ContainerDep, get_rbac, require
 from app.api.v1.integrations import queued_out
+from app.domain.staff_notify import TG_REASONS
 from app.schemas.auth import (
     PasswordReset,
     PlatformRoleRef,
     SecondFactorResetRequest,
+    TelegramCheckOut,
+    TelegramSignalState,
+    TgRefusalReason,
     UserCreate,
     UserCreated,
     UserOut,
@@ -18,6 +22,7 @@ from app.schemas.auth import (
 from app.schemas.integrations import EmailQueuedOut
 from app.security.principal import Principal
 from app.security.rbac import Rbac
+from app.services.staff_notifier import StaffNotifier
 from app.services.user_views import UserPatch, UserView
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
@@ -28,6 +33,13 @@ StepUpHeader = Annotated[
 
 Reader = Annotated[Principal, Depends(require("users", "read"))]
 Writer = Annotated[Principal, Depends(require("users", "write"))]
+
+
+def _reason(code: str | None) -> TgRefusalReason | None:
+    """Код причины отказа Telegram из базы -> значение контракта (неизвестный код — `other`)."""
+    if code is None:
+        return None
+    return cast(TgRefusalReason, code) if code in TG_REASONS else "other"
 
 
 def to_out(view: UserView) -> UserOut:
@@ -45,6 +57,7 @@ def to_out(view: UserView) -> UserOut:
         notify_decisions=view.notify_decisions,
         notify_tasks=view.notify_tasks,
         tg_dm_failed_at=view.tg_dm_failed_at,
+        tg_dm_failed_reason=_reason(view.tg_dm_failed_reason),
         platform_access=view.platform_access,
         erp_role_codes=view.erp_role_codes,
         platform_role_ids=view.platform_role_ids,
@@ -80,6 +93,20 @@ def to_out(view: UserView) -> UserOut:
 @router.get("", response_model=list[UserOut])
 async def list_users(_: Reader, container: ContainerDep) -> list[UserOut]:
     return [to_out(v) for v in await container.user_service.list_all()]
+
+
+@router.get("/telegram-signal", response_model=TelegramSignalState)
+async def telegram_signal(_: Reader, container: ContainerDep) -> TelegramSignalState:
+    """Куда идёт сигнал о новом запросе с сайта: `web_lead_reaches_nobody` — получателей нет вовсе
+    или ни у одного нет работающего Telegram (письмо и колокольчик при этом сигнал доносят)."""
+    state = await StaffNotifier(
+        container.session_factory, await container.telegram_bot()
+    ).web_lead_signal_state()
+    return TelegramSignalState(
+        web_lead_reaches_nobody=state.reaches_nobody,
+        recipients=state.recipients,
+        in_telegram=state.in_telegram,
+    )
 
 
 @router.post("", response_model=UserCreated, status_code=status.HTTP_201_CREATED)
@@ -155,6 +182,18 @@ async def update_user(
     if patch.platform_role_ids is not None:
         await rbac.safe_reload()  # правила личной строки перезаписаны (как у роли)
     return out
+
+
+@router.post("/{user_id}/telegram-check", response_model=TelegramCheckOut)
+async def telegram_check(user_id: int, _: Writer, container: ContainerDep) -> TelegramCheckOut:
+    """«Проверить ещё раз»: проверочное сообщение сотруднику; результат — доставлено или причина.
+    Отказ ставит метку «Telegram: не доходит» с причиной, доставка её снимает."""
+    await container.user_service.get(user_id)  # нет такого — 404
+    notifier = StaffNotifier(container.session_factory, await container.telegram_bot())
+    result = await notifier.check_delivery(user_id)
+    return TelegramCheckOut.model_validate(
+        {"delivered": result.delivered, "reason": result.reason, "checked_at": result.checked_at}
+    )
 
 
 @router.post("/{user_id}/erp-sync", response_model=UserOut)

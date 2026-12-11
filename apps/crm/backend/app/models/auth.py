@@ -80,6 +80,8 @@ class User(TimestampMixin, Base):
     notify_tasks: Mapped[bool] = mapped_column(Boolean, server_default=sql("false"))
     # Telegram отказал в личном сообщении (не нажат «Старт»/бот заблокирован); снимается успехом.
     tg_dm_failed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Причина отказа: `not_started` | `blocked` | `other` (`domain/staff_notify.py`); как метка.
+    tg_dm_failed_reason: Mapped[str | None] = mapped_column(String(16))
     # Куда пользователю можно (FIX-11, ADR-0003): `["crm"]` по умолчанию, `["crm", "erp"]` — доступ
     # к ERP выдан. Выдача → провижининг в ERP, снятие → отзыв сессий (`services/erp_access.py`).
     platform_access: Mapped[list[str]] = mapped_column(

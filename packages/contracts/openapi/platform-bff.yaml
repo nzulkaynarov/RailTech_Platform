@@ -8181,6 +8181,63 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /admin/users/{id}/telegram-check:
+    post:
+      tags: [admin]
+      operationId: checkEmployeeTelegram
+      summary: Проверить ещё раз доставку в Telegram сотруднику
+      description: >-
+        TG-SIGNAL-FALLBACK. CRM `POST /users/{id}/telegram-check`: бот отправляет сотруднику проверочное сообщение и отвечает —
+        доставлено или причина. Отказ Telegram ставит (обновляет) метку «Telegram: не доходит» с причиной, доставка снимает метку;
+        не привязан, бот не подключён и сбой связи метку не меняют. Раздел `admin` — полный.
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Итог проверки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelegramCheckResult'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: '`BACKEND_UNAVAILABLE`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /admin/telegram/web-lead-signal:
+    get:
+      tags: [admin]
+      operationId: getWebLeadSignalState
+      summary: Доходит ли сигнал о новом запросе с сайта в Telegram
+      description: >-
+        TG-SIGNAL-FALLBACK, для строки администратора на Главной. CRM `GET /users/telegram-signal`. Раздел `admin` — чтение.
+      responses:
+        '200':
+          description: Состояние сигнала
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebLeadSignalState'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: '`BACKEND_UNAVAILABLE`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /admin/users/{id}/temporary-password:
     post:
       tags: [admin]
@@ -23311,6 +23368,11 @@ components:
           description: >-
             `linked` — привязан и бот может писать; `not_linked` — не привязан; `blocked` — привязан, но сообщения не
             доходят (CRM отметила отказ Telegram: «Старт» не нажат или бот заблокирован) — сотруднику нужно привязать заново
+        telegram_reason:
+          $ref: '#/components/schemas/TelegramRefusalReason'
+          description: >-
+            TG-SIGNAL-FALLBACK. Почему Telegram не доходит, когда `telegram = blocked`: нет причины (метка поставлена до этого
+            поля) или `telegram` другой — поля нет
         deputy:
           $ref: '#/components/schemas/DeputyPeriod'
           description: 'Замещение на период (СОТР-1): поставил сам сотрудник в профиле или администратор в карточке; нет — поля нет'
@@ -23331,6 +23393,47 @@ components:
           type: boolean
           description: ТЕСТ-2. У сотрудника включено «Показывать тестовые» (одна малая отметка в «Сотрудники и возможности»)
 
+    TelegramRefusalReason:
+      type: string
+      enum: [not_started, blocked, other]
+      description: >-
+        `not_started` — бот не запущен у сотрудника (чата с ботом нет); `blocked` — сотрудник остановил бота; `other` — прочий
+        отказ Telegram (например, учётная запись удалена). Временный сбой связи отказом не считается.
+    WebLeadSignalState:
+      type: object
+      additionalProperties: false
+      required: [web_lead_reaches_nobody, recipients, in_telegram]
+      properties:
+        web_lead_reaches_nobody:
+          type: boolean
+          description: >-
+            Сигнал «Новый запрос с сайта» сейчас не доходит в Telegram ни одному сотруднику: получателей нет вовсе, или у
+            каждого Telegram не привязан либо отказывает, или бот не подключён. Письмо и колокольчик сигнал при этом доносят.
+        recipients:
+          type: integer
+          minimum: 0
+          description: Кому адресован сигнал (получатели запросов с сайта с включёнными уведомлениями о лидах); 0 — получателей нет
+        in_telegram:
+          type: integer
+          minimum: 0
+          description: Из них у скольких Telegram привязан и доставляет
+    TelegramCheckResult:
+      type: object
+      additionalProperties: false
+      required: [delivered, checked_at]
+      properties:
+        delivered:
+          type: boolean
+        reason:
+          type: string
+          enum: [not_started, blocked, other, not_linked, bot_off, temporary]
+          description: >-
+            Причина, когда `delivered = false`. `not_started`, `blocked`, `other` — отказ Telegram (метка «не доходит» поставлена
+            или обновлена); `not_linked` — Telegram не привязан, `bot_off` — бот не подключён или выключен, `temporary` — сбой
+            связи: проверка не состоялась, метка не менялась. Нет поля — доставлено (метка снята).
+        checked_at:
+          type: string
+          format: date-time
     EmployeeList:
       type: object
       additionalProperties: false

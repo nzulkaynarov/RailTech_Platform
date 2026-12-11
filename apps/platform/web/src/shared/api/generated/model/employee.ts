@@ -8,6 +8,7 @@ import type { EmployeeStatus } from "./employeeStatus";
 import type { EmployeeTelegram } from "./employeeTelegram";
 import type { ErpSyncState } from "./erpSyncState";
 import type { RoleRef } from "./roleRef";
+import type { TelegramRefusalReason } from "./telegramRefusalReason";
 
 export interface Employee {
   id: string;
@@ -27,6 +28,8 @@ export interface Employee {
   telegram_linked: boolean;
   /** `linked` — привязан и бот может писать; `not_linked` — не привязан; `blocked` — привязан, но сообщения не доходят (CRM отметила отказ Telegram: «Старт» не нажат или бот заблокирован) — сотруднику нужно привязать заново */
   telegram: EmployeeTelegram;
+  /** TG-SIGNAL-FALLBACK. Почему Telegram не доходит, когда `telegram = blocked`: нет причины (метка поставлена до этого поля) или `telegram` другой — поля нет */
+  telegram_reason?: TelegramRefusalReason;
   /** Замещение на период (СОТР-1): поставил сам сотрудник в профиле или администратор в карточке; нет — поля нет */
   deputy?: DeputyPeriod;
   erp_sync: ErpSyncState;

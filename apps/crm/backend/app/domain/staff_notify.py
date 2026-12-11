@@ -11,6 +11,8 @@ from html import escape
 from typing import Final
 
 PREVIEW_CHARS: Final = 120
+# Почему Telegram не доставил личное сообщение сотруднику (`users.tg_dm_failed_reason`).
+TG_REASONS: Final = ("not_started", "blocked", "other")
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,6 +26,7 @@ class Staff:
     notify_system: bool
     notify_leads: bool
     handles_leads: bool = False  # право вести лиды по матрицам ролей Платформы (`crm.leads: full`)
+    tg_dm_failed: bool = False  # Telegram отказал в личном сообщении (метка «не доходит»)
 
 
 def alert_recipients(staff: Iterable[Staff]) -> list[int]:
@@ -41,22 +44,35 @@ def alert_recipients(staff: Iterable[Staff]) -> list[int]:
     return seen
 
 
-def new_lead_recipients(staff: Iterable[Staff]) -> list[int]:
-    """Telegram-id тех, кому поручены лиды (право `crm.leads: full` в ролях Платформы) и кто
-    подписан на уведомления о лидах (D1-9): кому писать о запросе без ответственного.
-    Администратор лидов не получает только потому, что он администратор по старой базовой роли
-    (СОТР-1). Без дублей, по порядку; неактивные и без Telegram пропускаются."""
-    seen: list[int] = []
-    for s in staff:
-        if (
-            s.is_active
-            and s.handles_leads
-            and s.notify_leads
-            and s.tg_user_id is not None
-            and s.tg_user_id not in seen
-        ):
-            seen.append(s.tg_user_id)
-    return seen
+def web_lead_audience(staff: Iterable[Staff]) -> list[Staff]:
+    """Кому адресован сигнал о запросе с сайта: те, кому поручены лиды (право `crm.leads: full` в
+    ролях Платформы) и кто подписан на уведомления о лидах (D1-9). Администратор лидов не получает
+    только потому, что он администратор по старой базовой роли (СОТР-1). Telegram не обязателен:
+    кому он не дошёл, сигнал идёт письмом и в колокольчик."""
+    return [s for s in staff if s.is_active and s.handles_leads and s.notify_leads]
+
+
+def receives_in_telegram(person: Staff) -> bool:
+    """Сигнал дойдёт в Telegram: привязан и отказа нет."""
+    return person.tg_user_id is not None and not person.tg_dm_failed
+
+
+def web_lead_signal_reaches_nobody(staff: Iterable[Staff]) -> bool:
+    """«Сигнал о новом запросе с сайта не доходит в Telegram ни одному сотруднику»: получателей
+    нет вовсе или ни у одного нет работающего Telegram."""
+    return not any(receives_in_telegram(s) for s in web_lead_audience(staff))
+
+
+def refusal_reason(message: str) -> str:
+    """Код причины по тексту отказа Telegram: `not_started` (бот не запущен у сотрудника: чата с
+    ботом нет), `blocked` (сотрудник остановил бота), иначе `other` (например, «user is
+    deactivated»)."""
+    text = message.lower()
+    if "chat not found" in text or "can't initiate conversation" in text:
+        return "not_started"
+    if "blocked by the user" in text:
+        return "blocked"
+    return "other"
 
 
 def lead_dm_target(
