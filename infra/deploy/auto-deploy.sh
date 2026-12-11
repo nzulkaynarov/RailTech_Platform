@@ -11,7 +11,10 @@
 #      GITHUB_TOKEN (только чтение), ETag-кэш, отступление при сбоях;
 #   4. пропуск: равен current_tag, в failed_tags, старше выложенного или расходится с ним;
 #   5. образы sha целиком в GHCR (все образы из AUTO_DEPLOY_IMAGES; их собирает .github/workflows/images.yml) - иначе ждём;
-#   6. часы: ночное окно 00:45-05:30 Ташкента - выкладка; днём - daytime-decision.sh (30 минут тишины в Платформе, иначе баннер за 15 минут);
+#   6. решение (daytime-decision.sh, в любое время суток; DEPLOY-BANNER-SHORT, решение владельца 2026-12-11): в версии относительно выложенной нет
+#      миграций (пути миграций всех приложений в разнице compare) - выкладка сразу, без баннера и без проверки активности (deploy-now-no-migrations);
+#      миграции есть или разницу определить не удалось - в Платформе никого нет за 30 минут (activity-check.sh) - сразу (deploy-now), иначе баннер на
+#      3 минуты (banner-3m): тик сам ждёт срок в том же запуске под тем же замком (релиз скачивается до баннера) и выкладывает;
 #   7. релиз (infra/ этого sha) скачивается тарболом GitHub, проверяется, что это коммит main; deploy.sh (дамп, миграции, up, smoke);
 #      сбой после переключения - rollback.sh и sha в failed_tags; три сбоя до переключения - sha в failed_tags; баннер снимается всегда.
 # Журнал: state/auto-deploy.log (одна JSON-строка на тик: ts, sha, decision, result, duration_s), состояние: state/auto-deploy.status.json.
@@ -31,8 +34,9 @@ AD_ENV="${AUTO_DEPLOY_ENV:-$RT_ROOT/auto-deploy.env}"
 AD_CACHE="${AUTO_DEPLOY_CACHE:-$RT_STATE/auto-deploy.cache}"
 AD_LOG="$RT_STATE/auto-deploy.log"
 AD_MAX_ATTEMPTS="${AUTO_DEPLOY_MAX_ATTEMPTS:-3}"
+AD_BANNER_LEAD=180   # баннер для людей - за 3 минуты до выкладки (минуты в файле предупреждения - те же 3: текст «работа прервётся на 2-3 минуты»)
 AD_SCAN_LIMIT=8   # сколько незелёных коммитов проверять за тик. Худший тик с токеном: 1 commits + 8 check-runs + до 30 statuses + 1 stand-ok перед баннером
-                  # + 1 compare + 1 stand-ok перед выкладкой + 1 tarball = 43 запроса; 6 тиков в час = 258 из 5000 (304 с токеном лимит не тратит)
+                  # + до 3 compare (страницы файлов разницы по 100) + 1 stand-ok перед выкладкой + 1 tarball = 45 запросов; 6 тиков в час = 270 из 5000 (304 с токеном лимит не тратит)
 
 AD_SHA="-"; AD_DECISION="-"; AD_RESULT="-"; AD_T0=0; CAND=""; REL=""
 
@@ -136,7 +140,9 @@ activity_count() { bash "$AD_HERE/activity-check.sh"; }
 run_deploy() { bash "$REL/infra/deploy/deploy.sh" "$1" >"$RT_STATE/auto-deploy.deploy.log" 2>&1; }
 run_rollback() { bash "$REL/infra/deploy/rollback.sh" >>"$RT_STATE/auto-deploy.deploy.log" 2>&1; }
 notice_script() { echo "${AD_NOTICE_SCRIPT:-$AD_HERE/../../scripts/maintenance-notice.sh}"; }
-banner_set() { MAINTENANCE_DIR="$RT_MAINTENANCE_DIR" bash "$(notice_script)" set "$1" 20 planned >/dev/null; }
+banner_set() { MAINTENANCE_DIR="$RT_MAINTENANCE_DIR" bash "$(notice_script)" set "$1" 3 planned >/dev/null; }
+# Ждёт указанный момент (epoch); тесты переопределяют. Баннер для людей виден до выкладки, выкладка - ровно в срок.
+banner_wait() { local s=$(( $1 - $(now_epoch) )); [[ $s -le 0 ]] || sleep "$s"; return 0; }
 banner_clear() { rm -f "$RT_MAINTENANCE_DIR/maintenance.json" "$RT_STATE/auto-deploy.banner" 2>/dev/null || true; }
 # Баннер, поставленный этим скриптом, помечен файлом; при отмене выкладки (снят stand-ok, сбой API) снимаем только свой.
 own_banner_clear() { [[ -f "$RT_STATE/auto-deploy.banner" ]] && banner_clear; return 0; }
@@ -149,7 +155,32 @@ for c in json.load(sys.stdin): print(c["sha"])' 2>/dev/null; }
 ci_green() { python3 -I -c 'import sys,json
 r=sorted(json.load(sys.stdin).get("check_runs",[]),key=lambda x:x.get("started_at") or "")
 print("true" if r and r[-1].get("status")=="completed" and r[-1].get("conclusion")=="success" else "false")' 2>/dev/null || echo false; }
-compare_status() { python3 -I -c 'import sys,json; print(json.load(sys.stdin).get("status",""))' 2>/dev/null; }
+# stdin: страница compare; печатает «статус число_файлов_на_странице миграции». миграции: 1 - среди путей (и прежних имён) есть путь миграции любого
+# приложения (Alembic CRM/EDS: .../alembic/versions/, Django ERP и rt-bus: .../migrations/), либо список файлов не пришёл (-1 файлов); иначе 0.
+compare_page() { python3 -I -c 'import sys,json,re
+d=json.load(sys.stdin); f=d.get("files")
+if not isinstance(f,list): print(d.get("status",""), -1, 1); sys.exit(0)
+rx=re.compile(r"(^|/)(migrations|alembic/versions)/")
+m=any(rx.search(x.get("filename") or "") or rx.search(x.get("previous_filename") or "") for x in f)
+print(d.get("status",""), len(f), 1 if m else 0)' 2>/dev/null; }
+# Разница выложенной версии и кандидата: CMP_STATUS (ahead|behind|identical|diverged|"" - не разобрать) и CMP_MIG (0 - миграций нет, 1 - есть или
+# определить не удалось: безопасная сторона). Страницы по 100 файлов, не больше трёх (GitHub отдаёт не больше 300 файлов; полная третья страница - неизвестно).
+# 0 - разобрано, 1 - сбой API. Первая выкладка (cur пуст): разницы нет, CMP_MIG=1.
+compare_diff() {
+  local cur="$1" cand="$2" page=1 line st n m
+  CMP_STATUS=""; CMP_MIG=1
+  [[ -n "$cur" ]] || { CMP_STATUS=ahead; return 0; }
+  while [[ $page -le 3 ]]; do
+    line="$(api_get "compare/$cur...$cand?per_page=100&page=$page")" || return 1
+    read -r st n m <<<"$(compare_page <<<"$line")"
+    CMP_STATUS="${st:-}"
+    [[ "$CMP_STATUS" == ahead ]] || return 0
+    [[ "${m:-1}" == 0 ]] || { CMP_MIG=1; return 0; }
+    if [[ "${n:--1}" -ge 0 && "$n" -lt 100 ]]; then CMP_MIG=0; return 0; fi
+    page=$((page + 1))
+  done
+  return 0
+}
 # stdin: statuses коммита (новые сверху); true, если у самого свежего статуса контекста stand-ok состояние success
 stand_ok() { python3 -I -c 'import sys,json
 r=[x for x in json.load(sys.stdin) if x.get("context")=="stand-ok"]
@@ -214,7 +245,7 @@ attempts_set() { printf '%s %s\n' "$1" "$2" > "$RT_STATE/auto-deploy.attempts"; 
 
 # ---------- один тик ----------
 run_tick() {
-  local cur cand st phase now activity=0 banner=- banner_end=- bw decision at
+  local cur cand now activity=0 banner=- banner_end=- bw decision at mig=1 start
   now="$(now_epoch)"
   if [[ -e "$RT_STATE/auto-deploy.paused" ]]; then AD_DECISION=paused; AD_RESULT=idle; return 0; fi
   if [[ -z "${GITHUB_TOKEN:-}" ]]; then AD_DECISION="no-token"; AD_RESULT="нужен GITHUB_TOKEN в auto-deploy.env"; return 0; fi
@@ -240,14 +271,13 @@ run_tick() {
     return 0
   fi
   if grep -qxF "$cand" "$RT_STATE/failed_tags" 2>/dev/null; then AD_DECISION="skip-failed"; AD_RESULT=idle; return 0; fi
-  if [[ -n "$cur" ]]; then
-    st="$(api_get "compare/$cur...$cand?per_page=1" | compare_status)" || { own_banner_clear; backoff_fail; AD_DECISION="api-unavailable"; AD_RESULT=idle; return 0; }
-    case "$st" in
-      ahead) ;;
-      behind|identical) AD_DECISION="skip-older"; AD_RESULT=idle; return 0 ;;
-      *) AD_DECISION="skip-diverged"; AD_RESULT=idle; return 0 ;;
-    esac
-  fi
+  compare_diff "$cur" "$cand" || { own_banner_clear; backoff_fail; AD_DECISION="api-unavailable"; AD_RESULT=idle; return 0; }
+  case "$CMP_STATUS" in
+    ahead) ;;
+    behind|identical) AD_DECISION="skip-older"; AD_RESULT=idle; return 0 ;;
+    *) AD_DECISION="skip-diverged"; AD_RESULT=idle; return 0 ;;
+  esac
+  mig="$CMP_MIG"
   ghcr_images_complete "$cand"; case $? in
     0) ;;
     1) AD_DECISION="wait-images"; AD_RESULT=idle; return 0 ;;
@@ -261,23 +291,31 @@ run_tick() {
     *) own_banner_clear; backoff_fail; AD_DECISION="api-unavailable"; AD_RESULT=idle; return 0 ;;
   esac
 
-  phase="$(bash "$AD_HERE/clock-decision.sh" phase "$now")"
-  # Баннер учитывается в любой фазе (ночью выкладка не ждёт тишины, но уважает уже стоящее предупреждение); активность - только днём.
+  # Баннер, поставленный прежним тиком, который не дожил до выкладки, учитывается; активность читается, только если она нужна решению
+  # (миграции есть и действующего баннера нет): без миграций выкладка идёт сразу в любой час.
   if [[ -f "$RT_MAINTENANCE_DIR/maintenance.json" ]]; then
     bw="$(banner_window < "$RT_MAINTENANCE_DIR/maintenance.json")"; read -r banner banner_end <<<"$bw"
   fi
-  if [[ "$phase" == day ]] && { [[ "$banner" == - ]] || [[ "$now" -gt "$banner_end" ]]; }; then
+  if [[ "$mig" == 1 ]] && { [[ "$banner" == - ]] || [[ "$now" -gt "$banner_end" ]]; }; then
     activity="$(activity_count)" || { AD_DECISION="activity-unknown"; AD_RESULT=idle; return 0; }
   fi
-  decision="$(bash "$AD_HERE/daytime-decision.sh" deploy 0 "$activity" "$banner" "$now" "$banner_end")" \
+  decision="$(bash "$AD_HERE/daytime-decision.sh" deploy 0 "$activity" "$banner" "$now" "$banner_end" "$mig")" \
     || { AD_DECISION="decision-error"; AD_RESULT=error; return 0; }
   case "$decision" in
     banner)
-      at="$(TZ=Asia/Tashkent date -d "@$((now + 900))" +%H:%M)"
-      if banner_set "$at"; then : > "$RT_STATE/auto-deploy.banner"; AD_DECISION=banner; AD_RESULT="banner-$at"; else AD_DECISION="banner-failed"; AD_RESULT=error; fi
-      return 0 ;;
+      # Баннер на 3 минуты (время в файле - целая минута, от 3 до 4 минут вперёд), затем тик сам ждёт срок: он идёт раз в 10 минут, и отдельного
+      # тика на выкладку ждать нельзя. Релиз скачивается до баннера, чтобы выкладка началась в срок.
+      fetch_release "$cand" >/dev/null 2>&1 || true
+      start=$(( ( (now + AD_BANNER_LEAD + 59) / 60 ) * 60 ))
+      at="$(TZ=Asia/Tashkent date -d "@$start" +%H:%M)"
+      if ! banner_set "$at"; then AD_DECISION="banner-failed"; AD_RESULT=error; return 0; fi
+      : > "$RT_STATE/auto-deploy.banner"
+      AD_DECISION="banner-3m"
+      banner_wait "$start"
+      if [[ -e "$RT_STATE/auto-deploy.paused" ]]; then own_banner_clear; AD_RESULT="paused"; return 0; fi
+      ;;
     wait) AD_DECISION="wait-banner"; AD_RESULT=idle; return 0 ;;
-    deploy-now|deploy-due) AD_DECISION="$decision" ;;
+    deploy-now|deploy-now-no-migrations|deploy-due) AD_DECISION="$decision" ;;
     *) AD_DECISION="$decision"; AD_RESULT=idle; return 0 ;;
   esac
   do_deploy "$cand"
