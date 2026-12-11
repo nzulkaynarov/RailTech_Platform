@@ -632,7 +632,6 @@
     "telegram_channel": "Jamoa kanaliga xabar",
     "email_admins": "Administratorlarga poçta xati",
     "extra_emails": "Xatlar uçun qöşimça manzillar",
-    "repeat_minutes": "Xizmat nosozligi haqida ogohlantiriş bir martadan tez-tez emas",
     "pii_policy": "Maʼlumotlar himoyasi siyosati",
     "first_response_sla_minutes": "Saytdan arizaga birinçi javob vaqti",
     "require_email": "Arizada e-xat manzili majburiy"
@@ -664,12 +663,10 @@
     "telegram_channel": "«Şaxsiyga heç kimga yetkazilmasa» — kanal lidlar haqida qoladi, nosozliklarni jamoa faqat zaxira yöl sifatida köradi.",
     "email_admins": "Poçtasi bor faol administratorlarga; «Poçta» konnektori ulangan bölişi kerak.",
     "extra_emails": "Masalan, navbatçi muhandis; Enter — qöşiş.",
-    "repeat_minutes": "Xizmat «miltillasa», şu muddatdan oldingi yangi nosozlik xabarsiz hodisalar jurnaliga yoziladi.",
     "first_response_sla_minutes": "Odam saytdan kelgan arizaga javob berişi kerak bölgan iş daqiqalari.",
     "require_email": "Yoqilsa — manzilsiz ariza rad etiladi. Sayt arizasi manzilni söray boşlagandan keyin yoqing."
   },
   "units": {
-    "repeat_minutes": "daq",
     "min_fill_seconds": "s",
     "token_ttl_minutes": "daq",
     "manager_dm_throttle_minutes": "daq",

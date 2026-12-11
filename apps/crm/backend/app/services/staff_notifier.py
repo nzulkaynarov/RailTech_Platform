@@ -68,6 +68,11 @@ class StaffNotifier:
                 delivered += 1
         return delivered
 
+    async def alert_recipient_ids(self) -> list[int]:
+        """Кому уйдёт алерт в личку (без отправки): активные админы с Telegram и подпиской."""
+        async with self._sessions() as session:
+            return alert_recipients(await _staff(session))
+
     async def direct(self, user_id: int, text: str, key: str) -> bool:
         """Личное сообщение одному сотруднику (ответ на обращение): без Telegram — `False`."""
         if self._bot is None:

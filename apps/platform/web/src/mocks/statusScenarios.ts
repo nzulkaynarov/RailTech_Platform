@@ -66,6 +66,7 @@ export function overviewWith(
 ): IntegrationsOverview {
   return {
     checked_at: minutesAgo(1),
+    alerts: { reachable: true, reason: null },
     cards: CARDS.map((key) => card(key, facts[key] ?? WORKS)),
     attention,
   };

@@ -797,7 +797,13 @@ def build_overview(parts: Parts, *, now: datetime | None = None) -> Integrations
     # оставляем первую запись с этим id.
     unique = list({item.id: item for item in attention}.values())
     unique.sort(key=lambda item: _SEVERITY_ORDER[item.severity])
-    return IntegrationsOverview(checked_at=now or parts.now, cards=cards, attention=unique)
+    services = parts.services.data
+    return IntegrationsOverview(
+        checked_at=now or parts.now,
+        alerts=services.alerts if services is not None else None,
+        cards=cards,
+        attention=unique,
+    )
 
 
 __all__ = ["Part", "Parts", "build_overview", "fix_card_of", "worst"]

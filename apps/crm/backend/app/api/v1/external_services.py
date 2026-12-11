@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Path
 from app.api.deps import ContainerDep, require
 from app.domain.errors import ConflictError, UpstreamUnavailableError, ValidationFailedError
 from app.schemas.external_services import (
+    AlertReachOut,
     ExternalServiceDetailOut,
     ExternalServiceOut,
     ExternalServicesOut,
@@ -31,7 +32,12 @@ async def list_external_services(_: Reader, container: ContainerDep) -> External
     Только чтение: статус — из последней фоновой проверки (раз в минуту / раз в 15 мин), без
     вызовов моделей. Сервисы ERP — по ответу ERP на `GET /health` (`externals[]`, M3-ERP-06).
     """
-    return await container.external_view.list(datetime.now(UTC))
+    out = await container.external_view.list(datetime.now(UTC))
+    reach = await container.alert_sender.reach()
+    # Кэш списка не трогаем: достижимость зависит от настроек, а они меняются в любой момент.
+    return out.model_copy(
+        update={"alerts": AlertReachOut(reachable=reach.reachable, reason=reach.reason)}
+    )
 
 
 @router.get("/{key}", response_model=ExternalServiceDetailOut)

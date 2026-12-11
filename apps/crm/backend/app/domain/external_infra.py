@@ -49,6 +49,8 @@ class WalFacts:
     error: str | None = None
     last_segment_at: datetime | None = None
     last_basebackup_at: datetime | None = None
+    # Каталог большой и дочитывается шагами за несколько проверок: итог пока не оценивается.
+    catching_up: bool = False
 
 
 def _minutes(delta: timedelta) -> int:
@@ -61,6 +63,12 @@ def _wal_hint(what: str, ask: str) -> str:
 
 def wal_archive(f: WalFacts, now: datetime) -> CheckResult:
     key = "wal_archive"
+    if f.catching_up:
+        return CheckResult(
+            key,
+            "unknown",
+            "Архив WAL: каталог дочитывается, итог появится через несколько проверок",
+        )
     if f.error is not None:
         return CheckResult(
             key,

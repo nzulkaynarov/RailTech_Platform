@@ -22,6 +22,8 @@ from app.domain.external_status import HttpFacts, ProbeError
 
 logger = structlog.get_logger(__name__)
 TELEGRAM_API = "https://api.telegram.org"
+CONNECT_ATTEMPTS = 3
+CONNECT_TIMEOUT_S = 3.0
 TLS_TIMEOUT_S = 12.0  # как HTTP_TIMEOUT_S: медленное рукопожатие — не провал (W15-H3)
 
 
@@ -88,13 +90,34 @@ def _public_url(raw: object) -> str | None:
     return _str(f"{parts.scheme}://{host}{f':{port}' if port else ''}{parts.path}")
 
 
+async def _get_retry_connect(client: httpx.AsyncClient, url: str) -> httpx.Response:
+    """`GET` с повтором только пока соединение не установлено (`ConnectError`, `ConnectTimeout`).
+
+    Одиночный сорвавшийся connect не превращает строку «Telegram» в «Внимание»; чтение и ответ
+    с ошибкой не повторяются. Лог — только класс ошибки и номер попытки (URL несёт токен).
+    """
+    base = client.timeout
+    timeout = httpx.Timeout(
+        base.read, connect=min(CONNECT_TIMEOUT_S, base.connect or CONNECT_TIMEOUT_S)
+    )
+    attempt = 1
+    while True:
+        try:
+            return await client.get(url, timeout=timeout)
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            if attempt >= CONNECT_ATTEMPTS:
+                raise
+            logger.info("telegram_connect_retry", attempt=attempt, error=type(exc).__name__)
+            attempt += 1
+
+
 async def telegram(
     client: httpx.AsyncClient, token: str, base: str = TELEGRAM_API
 ) -> TelegramProbe:
     """`getMe` + `getWebhookInfo`. 401/404 — токен не принят (как `AiogramProbe`)."""
     started = time.monotonic()
     try:
-        me = await client.get(f"{base}/bot{token}/getMe")
+        me = await _get_retry_connect(client, f"{base}/bot{token}/getMe")
         if me.status_code in (401, 404):
             return TelegramProbe(
                 "unauthorized", f"getMe: HTTP {me.status_code}", latency_ms=_ms(started)
@@ -104,7 +127,7 @@ async def telegram(
                 "bad_response", f"getMe: HTTP {me.status_code}", latency_ms=_ms(started)
             )
         latency = _ms(started)
-        hook = await client.get(f"{base}/bot{token}/getWebhookInfo")
+        hook = await _get_retry_connect(client, f"{base}/bot{token}/getWebhookInfo")
     except httpx.HTTPError as exc:
         logger.info("telegram_probe_failed", error=type(exc).__name__)
         return TelegramProbe(_kind(exc), type(exc).__name__, latency_ms=_ms(started))

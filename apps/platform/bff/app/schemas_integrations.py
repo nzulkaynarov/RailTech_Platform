@@ -415,8 +415,16 @@ class ServicesSummary(_Out):
     warn: int
 
 
+class AlertReach(_Out):
+    """Дойдут ли оповещения о сбоях сервисов хоть до кого-то (CRM считает по настройкам)."""
+
+    reachable: bool
+    reason: Literal["no_paths", "no_recipients"] | None
+
+
 class ExternalServiceList(_Out):
     checked_at: datetime | None
+    alerts: AlertReach
     groups: list[ServiceGroup]
     stand: bool
     summary: ServicesSummary
@@ -640,5 +648,6 @@ class AttentionItem(_Out):
 
 class IntegrationsOverview(_Out):
     checked_at: datetime
+    alerts: AlertReach | None
     cards: list[IntegrationCard]
     attention: list[AttentionItem]
