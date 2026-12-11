@@ -655,6 +655,83 @@ async def test_manual_check_is_the_probe_the_minute_pass_carries_forward(
     assert seen["previous"]["mail"]["_smtp"] == "ok"  # итог ручной проверки новее тяжёлой
 
 
+class PagedWalStorage:
+    """Поддельное хранилище WAL: 7000 сегментов и базовая копия; помнит, с какого ключа просили."""
+
+    def __init__(self, count: int = 7000) -> None:
+        from app.integrations.s3 import StoredObject
+
+        self.objects = [
+            StoredObject(f"pg17/wal_005/{i:024d}.zst", 1, at(0)) for i in range(1, count + 1)
+        ] + [StoredObject("pg17/basebackups_005/base_1_backup_stop_sentinel.json", 1, at(0))]
+        self.asked: list[str] = []
+        self.error: Exception | None = None
+
+    async def list_objects(
+        self, bucket: str, prefix: str = "", start_after: str = "", limit: int = 0
+    ) -> list[Any]:
+        if self.error is not None:
+            raise self.error
+        if "wal_005" in prefix:
+            self.asked.append(start_after)
+        found = [o for o in self.objects if o.key.startswith(prefix) and o.key > start_after]
+        return found[:limit] if limit else found
+
+
+def wal_key(number: int) -> str:
+    return f"pg17/wal_005/{number:024d}.zst"
+
+
+async def test_wal_catalog_is_read_in_batches_across_minute_passes(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient
+) -> None:
+    """WAL-CHECK-MEMORY: минутный проход помнит место из своей же прошлой записи (tier=cheap).
+
+    Раньше память брали только из тяжёлых/ручных строк, и каждая минута читала те же 2000 ключей.
+    """
+    container = client.app.state.container  # type: ignore[attr-defined]
+    checks = container.external_checks
+    storage = PagedWalStorage()
+    checks._collector._d.storage = storage
+
+    async def run(tier: Any, minutes: float) -> Any:
+        return (await checks.run(tier, at(minutes), keys=["wal_archive"]))[0]
+
+    one = await run("cheap", 1)
+    assert one.status == "unknown"
+    assert "дочитывается" in one.summary
+    assert one.metrics["_wal_key"] == wal_key(2000)
+
+    # сбой чтения не стирает место
+    storage.error = PermissionError("denied")
+    broken = await run("cheap", 2)
+    assert broken.status == "unknown"
+    assert broken.metrics["_wal_key"] == wal_key(2000)
+    storage.error = None
+
+    two = await run("cheap", 3)  # продолжает с 2000-го, а не с начала
+    assert storage.asked[-1] == wal_key(2000)
+    assert two.status == "unknown"
+    assert two.metrics["_wal_key"] == wal_key(4000)
+
+    # ручная проверка между минутными продолжает с того же места и не откатывает его назад
+    manual = await run("manual", 4)
+    assert storage.asked[-1] == wal_key(4000)
+    assert manual.metrics["_wal_key"] == wal_key(6000)
+
+    three = await run("cheap", 5)  # дочитывает: настоящий итог
+    assert storage.asked[-1] == wal_key(6000)
+    assert three.status == "ok", three.summary
+    assert three.metrics["_wal_key"] == wal_key(7000)
+
+    # дочитано: минутная проверка просит только ключи позже последнего
+    storage.asked.clear()
+    four = await run("cheap", 6)
+    assert storage.asked == [wal_key(7000)]
+    assert four.status == "ok"
+    assert four.metrics["_wal_key"] == wal_key(7000)
+
+
 async def test_telegram_webhook_not_configured_is_an_incident_without_token_leak(
     sessions: async_sessionmaker[AsyncSession],
     webhook_client: TestClient,

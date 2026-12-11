@@ -33,6 +33,9 @@ from app.services.service_switches import SwitchBoard
 from app.services.settings import SettingsService
 
 logger = structlog.get_logger(__name__)
+# Проверки, которые помнят своё место между проходами (WAL: каталог читается пачками): память
+# берётся из их собственной последней записи любого уровня, а не из тяжёлой/ручной.
+OWN_MEMORY = ("wal_archive",)
 CHECKS_RETENTION = timedelta(days=8)
 INCIDENTS_RETENTION = timedelta(days=90)
 # «Восстановлено», не дошедшее сразу, повторяется не дольше этого срока после возврата.
@@ -91,6 +94,10 @@ class ExternalChecks:
             await self._safe_reconcile()
         async with self._sessions() as session:
             previous = {k: dict(r.metrics) for k, r in (await repo.latest_probes(session)).items()}
+            # Проверка с памятью места (WAL) пишется минутным уровнем: берём её последнюю запись
+            # любого уровня, иначе каждая минута начинала бы с места ручной проверки.
+            for k, r in (await repo.latest_memory(session, OWN_MEMORY)).items():
+                previous[k] = dict(r.metrics)
         if run == "cheap" and not explicit:
             keys = await self._skip_backing_off(keys, now)
         disabled = await self._board.disabled_keys()
