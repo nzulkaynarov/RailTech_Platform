@@ -7,6 +7,7 @@ and stored, the answer comes late (the way a slow cloud drive behaves). Usage: o
 and dropped without an answer and without storing anything (the Disk cutting a long PUT: "Put ...: EOF"); smaller PUTs pass at once. <cuts> limits how many PUTs are dropped (default: all); later ones pass.
 """
 import http.client
+import os
 import sys
 import threading
 import time
@@ -15,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 LISTEN, BACKEND, DELAY = int(sys.argv[1]), int(sys.argv[2]), float(sys.argv[3])
 CUT_OVER = int(sys.argv[4]) if len(sys.argv) > 4 else None
 CUTS_LEFT = int(sys.argv[5]) if len(sys.argv) > 5 else None
+DROP_DELETE = os.environ.get("PROXY_DROP_DELETE") == "1"  # DELETE gets no answer and reaches no backend (a failed cleanup)
 _lock = threading.Lock()
 
 
@@ -38,6 +40,10 @@ class Handler(BaseHTTPRequestHandler):
     def handle_any(self):
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length)
+        if DROP_DELETE and self.command == "DELETE":
+            self.close_connection = True
+            self.connection.close()
+            return
         if CUT_OVER is not None and self.command == "PUT" and length > CUT_OVER and take_cut():
             time.sleep(DELAY)
             self.close_connection = True

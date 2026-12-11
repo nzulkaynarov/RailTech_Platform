@@ -29,13 +29,18 @@
 # 11. Смесь схем (OFFSITE-ADAPTIVE-CHUNK, ревью): объект 88 МиБ = 5×16M + 8M; хвост 8M уже лёг, кусок 5 рвётся дважды → размер 8M. Старый
 #     кусок 006 равен по размеру нужному для 006 новой схемы — решать по размерам нельзя: при уменьшении куски объекта убираются все.
 #     sha256 через накладку совпадает. Мутация: без этого (и без метки размера записи) объект склеен неверно.
-# 12. Между запусками: метка state/chunk_written_bytes (размер, которым писались куски) не равна действующему — куски неполного объекта
+# 12. Между запусками: метка объекта state/chunks/<хэш пути> (размер, которым писались его куски) не равна действующему — куски неполного объекта
 #     убираются все. Мутация без метки оставляет чужой кусок и портит sha256.
 # 13. Демон: две попытки в одном процессе (`locked_run &` в подоболочке). Вторая пишет сохранённым 8M и не трогает лежащие куски (11 кусков
 #     выгружены по одному разу). Мутация: без чтения chunk_bytes в начале попытки вторая идёт 16M и стирает лежащее.
+# 15. Два объекта (метка у каждого своя): A (88 МиБ) лёг частично кусками 16M, затем объект B уменьшает размер до 8M (общая метка сменилась бы на 8M),
+#     затем снова A при 8M; хвост 8M объекта A прежней схемы по размеру равен нужному новой — без своей метки у A он остался бы в объекте.
+#     sha256 обоих через накладку совпадает. Мутация: общая метка (не снимается) — A склеен неверно.
+# 16. Сбой очистки не принимается на веру: DELETE устаревшего куска не проходит → итог fail, объект не выгружается; следующий запуск с
+#     рабочим DELETE даёт верный sha256. Мутация: без повторного чтения каталога после удаления — итог ok с неверным sha256.
 # 14. Один долгий сбой куска повторяется тем же размером, без уменьшения и без удаления кусков; мутация «уменьшать с первого» краснеет.
 #  6. Мутационная проверка: с отключённой выгрузкой кусками (BIG_PARTS=0 — один PUT на объект) тот же прогон падает с fail/network.
-# Запуск: bash этот-файл (≈ 15–20 минут)
+# Запуск: bash этот-файл (≈ 30 минут)
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
@@ -243,13 +248,13 @@ el=$(( $(date +%s) - t0 ))
 grep '"offsite_chunk_shrunk"' "$tmp/out" | head -n 1 | jq -e '.from == 16777216 and .to == 8388608 and .seconds >= 1' >/dev/null || { grep -E 'offsite_(chunk|part)' "$tmp/out"; fail "нет offsite_chunk_shrunk 16M→8M"; }
 saved="$(in_box 'cat /t/state/chunk_bytes')"; (( saved >= 1048576 && saved <= 8388608 )) || fail "размер не сохранён: $saved"
 # объект через накладку (как читает restore) совпадает с источником
-overlay_check() {
-  docker run --rm -v "$w:/t" -e DAV_PASS="$APP_PASSWORD" --entrypoint sh "$image" -c '
+overlay_check() { # [путь объекта; по умолчанию часть базовой копии 06]
+  docker run --rm -v "$w:/t" -e DAV_PASS="$APP_PASSWORD" -e OBJ="${1:-}" --entrypoint sh "$image" -c '
     rclone serve webdav /t/dav --addr 127.0.0.1:8080 --user "'"$LOGIN"'" --pass "$DAV_PASS" > /tmp/serve.log 2>&1 &
     sleep 1
     export RCLONE_CONFIG_YADISK_TYPE=webdav RCLONE_CONFIG_YADISK_VENDOR=other RCLONE_CONFIG_YADISK_URL=http://127.0.0.1:8080 RCLONE_CONFIG_YADISK_USER="'"$LOGIN"'" RCLONE_CONFIG_YADISK_PASS="$(rclone obscure "$DAV_PASS")"
     export RCLONE_CONFIG_YADISKC_TYPE=chunker RCLONE_CONFIG_YADISKC_REMOTE=yadisk: RCLONE_CONFIG_YADISKC_HASH_TYPE=none RCLONE_CONFIG_YADISKC_META_FORMAT=none
-    o="basebackups_005/base_'"$hex"'/tar_partitions/part_001.tar.zst"
+    o="${OBJ:-basebackups_005/base_'"$hex"'/tar_partitions/part_001.tar.zst}"
     a=$(rclone cat "yadiskc:'"$FOLDER"'/pg17/$o" 2>/dev/null | sha256sum | cut -d" " -f1); b=$(sha256sum "/t/src/pg17/$o" | cut -d" " -f1)
     [ -n "$a" ] && [ "$a" = "$b" ]'
 }
@@ -311,7 +316,7 @@ overlay_check || fail "88 МиБ: sha256 через накладку не сов
 echo "   ok, sha256 совпал"
 echo "→ 11б. мутация: без полного сброса куски двух схем склеиваются"
 reset
-sed -e 's/^        drop_chunks "\$b_dir" "\$b_name" "\$2"$/        :/' -e 's/|| b_force=1$/|| b_force=0/' "$script" > "$tmp/mutant-glue.sh"
+sed -e 's/^        drop_chunks "\$b_dir" "\$b_name" "\$2" || return 1$/        :/' -e 's/|| b_force=1$/|| b_force=0/' "$script" > "$tmp/mutant-glue.sh"
 cmp -s "$script" "$tmp/mutant-glue.sh" && fail "мутация полного сброса не применилась"
 rc=0; PROXY_CUT=10000000 slow_run "$tmp/mutant-glue.sh" 4 $cutargs > "$tmp/out" 2>&1 || rc=$?
 if [[ "$rc" == 0 && "$(field result)" == ok ]] && overlay_check; then fail "без полного сброса объект остался верным — тест не ловит склейку схем"; fi
@@ -319,13 +324,13 @@ echo "   без сброса: rc=$rc, объект неверный или не 
 
 echo "→ 12. между запусками: куски записаны другим размером (метка) — убираются все"
 reset
-in_box "mkdir -p '/t/dav/$part' /t/state; head -c 8388608 /dev/zero > '/t/dav/$part/part_001.tar.zst.rclone_chunk.006'; echo 16777216 > /t/state/chunk_written_bytes; echo 8388608 > /t/state/chunk_bytes"
+in_box "mkdir -p '/t/dav/$part' /t/state; head -c 8388608 /dev/zero > '/t/dav/$part/part_001.tar.zst.rclone_chunk.006'; mkdir -p /t/state/chunks; echo 16777216 > /t/state/chunks/\$(printf %s '$obj' | sha256sum | cut -c1-32); echo 8388608 > /t/state/chunk_bytes"
 run "$script" 0 > "$tmp/out" 2>&1 || { tail -n 20 "$tmp/out"; fail "запуск с чужой меткой"; }
 overlay_check || fail "чужой кусок остался в объекте (sha256)"
 echo "   чужой кусок убран, sha256 совпал"
 echo "→ 12б. мутация: без метки размера записи кусок попадает в объект"
 reset
-in_box "mkdir -p '/t/dav/$part' /t/state; head -c 8388608 /dev/zero > '/t/dav/$part/part_001.tar.zst.rclone_chunk.006'; echo 16777216 > /t/state/chunk_written_bytes; echo 8388608 > /t/state/chunk_bytes"
+in_box "mkdir -p '/t/dav/$part' /t/state; head -c 8388608 /dev/zero > '/t/dav/$part/part_001.tar.zst.rclone_chunk.006'; mkdir -p /t/state/chunks; echo 16777216 > /t/state/chunks/\$(printf %s '$obj' | sha256sum | cut -c1-32); echo 8388608 > /t/state/chunk_bytes"
 sed -e 's/|| b_force=1$/|| b_force=0/' -e 's/if (force || (\$1 + 0) != want) mixed = 1/if ((\$1 + 0) != want) mixed = 1/' "$script" > "$tmp/mutant-mark.sh"
 cmp -s "$script" "$tmp/mutant-mark.sh" && fail "мутация метки не применилась"
 rc=0; run "$tmp/mutant-mark.sh" 0 > "$tmp/out" 2>&1 || rc=$?
@@ -370,4 +375,57 @@ cmp -s "$script" "$tmp/mutant-first.sh" && fail "мутация первого �
 rc=0; PROXY_CUT="10000000 1" slow_run "$tmp/mutant-first.sh" 4 $cutargs > "$tmp/out" 2>&1 || rc=$?
 (( $(count offsite_chunk_shrunk) >= 1 )) || fail "с первого сбоя уменьшения нет — тест не ловит лишнее уменьшение"
 echo "   с первого сбоя: уменьшений $(count offsite_chunk_shrunk)"
+
+echo "→ 15. два объекта: метка у каждого своя, хвост прежней схемы не склеивается"
+reset
+objA="$obj"; objB="basebackups_005/base_000000010000000000000005/tar_partitions/part_001.tar.zst"
+mkB() { # объект B: 40 МиБ (2×16M + 8M), база 05 — в списке раньше A (06)
+  local ts=$(( $(date -u +%s) - 86400 ))
+  in_box "set -e; s=/t/src/pg17; mkdir -p \$s/basebackups_005/base_000000010000000000000005/tar_partitions; cp /t/bseed \$s/$objB; echo '{}' > \$s/basebackups_005/base_000000010000000000000005_backup_stop_sentinel.json; touch -d @$ts \$s/$objB \$s/basebackups_005/base_000000010000000000000005_backup_stop_sentinel.json"
+}
+rmB() { in_box "rm -rf /t/src/pg17/basebackups_005/base_000000010000000000000005 /t/src/pg17/basebackups_005/base_000000010000000000000005_backup_stop_sentinel.json"; }
+hexA=000000010000000000000006
+hideA() { in_box "mkdir -p /t/hide; mv /t/src/pg17/basebackups_005/base_$hexA /t/src/pg17/basebackups_005/base_${hexA}_backup_stop_sentinel.json /t/hide/"; }
+showA() { in_box "mv /t/hide/base_$hexA /t/hide/base_${hexA}_backup_stop_sentinel.json /t/src/pg17/basebackups_005/ && rmdir /t/hide"; }
+two_objects() { # <файл скрипта>: 1) только A, без уменьшения — лёг хвост 8M; 2) только B — уменьшение до 8M; 3) снова A при 8M
+  rmB; reset
+  in_box "head -c 41943040 '/t/src/pg17/$objA' > /t/bseed"
+  PROXY_CUT=10000000 slow_run "$1" 4 -e OFFSITE_PART_TIMEOUT_S=60 -e OFFSITE_CHUNK_SHRINK_AFTER_S=600 -e OFFSITE_RETRIES=2 > "$tmp/out1" 2>&1 || true
+  [[ "$(field result)" == fail ]] || fail "запуск 1: ждали сбой, объект A частично"
+  hideA; mkB
+  PROXY_CUT=10000000 slow_run "$1" 4 $cutargs > "$tmp/out2" 2>&1 || true
+  (( $(grep -c '"offsite_chunk_shrunk"' "$tmp/out2" || true) >= 1 )) || { tail -n 20 "$tmp/out2"; fail "объект B не уменьшил размер"; }
+  showA
+  rc2=0; PROXY_CUT=10000000 slow_run "$1" 4 $cutargs > "$tmp/out" 2>&1 || rc2=$?
+}
+two_objects "$script"
+[[ "$rc2" == 0 && "$(field result)" == ok ]] || { tail -n 20 "$tmp/out"; fail "два объекта: копия не дошла"; }
+overlay_check "$objA" || fail "объект A: sha256 не совпал"
+overlay_check "$objB" || fail "объект B: sha256 не совпал"
+echo "   оба объекта: sha256 совпал"
+echo "→ 15б. мутация: общая метка вместо метки объекта — A склеен неверно"
+sed -e 's|^  b_mf="\$(chunk_mark_file "\$b_p")"$|  b_mf="$STATE/chunks/global"|' -e 's|rm -f "\$b_mf"|:|' -e 's|rm -f "\$(chunk_mark_file "\$b_p")"|:|' "$script" > "$tmp/mutant-global.sh"
+cmp -s "$script" "$tmp/mutant-global.sh" && fail "мутация общей метки не применилась"
+two_objects "$tmp/mutant-global.sh"
+if [[ "$rc2" == 0 && "$(field result)" == ok ]] && overlay_check "$objA" && overlay_check "$objB"; then fail "с общей меткой оба объекта верны — тест не ловит перекрёстную склейку"; fi
+echo "   общая метка: A или B неверен (rc=$rc2, $(field result))"
+rmB
+
+echo "→ 16. сбой DELETE: очистка не принимается на веру, итог fail; следующий запуск с рабочим DELETE верен"
+seed16() { reset; in_box "mkdir -p '/t/dav/$part' /t/state/chunks; tail -c 8388608 '/t/src/pg17/$obj' > '/t/dav/$part/part_001.tar.zst.rclone_chunk.006'; echo 16777216 > /t/state/chunks/\$(printf %s '$obj' | sha256sum | cut -c1-32); echo 8388608 > /t/state/chunk_bytes"; }
+seed16
+rc=0; PROXY_DROP_DELETE=1 slow_run "$script" 0 -e OFFSITE_RETRIES=2 -e OFFSITE_RETRIES_SLEEP=1s > "$tmp/out" 2>&1 || rc=$?
+[[ "$rc" != 0 && "$(field result)" == fail ]] || { tail -n 20 "$tmp/out"; fail "сбой DELETE: ждали fail"; }
+(( $(count offsite_part_done) == 0 )) || fail "при сбое очистки куски всё же выгружались"
+run "$script" 0 > "$tmp/out" 2>&1 || { tail -n 20 "$tmp/out"; fail "следующий запуск с рабочим DELETE"; }
+[[ "$(field result)" == ok ]] && overlay_check || fail "после рабочего DELETE sha256 не совпал"
+echo "   fail при сбое DELETE; следующий запуск: sha256 совпал"
+echo "→ 16б. мутация: без повторной проверки после удаления копия принимается неверной"
+seed16
+sed 's/^chunks_gone() { # .*$/chunks_gone() { return 0 #/' "$script" > "$tmp/mutant-failopen.sh"
+cmp -s "$script" "$tmp/mutant-failopen.sh" && fail "мутация сбоя очистки не применилась"
+rc=0; PROXY_DROP_DELETE=1 slow_run "$tmp/mutant-failopen.sh" 0 -e OFFSITE_RETRIES=2 -e OFFSITE_RETRIES_SLEEP=1s > "$tmp/out" 2>&1 || rc=$?
+if [[ "$rc" == 0 && "$(field result)" == ok ]] && overlay_check; then fail "мутация дала верный объект"; fi
+[[ "$rc" == 0 && "$(field result)" == ok ]] || fail "мутация не воспроизводит принятие неверной копии (rc=$rc, $(field result))"
+echo "   без проверки: итог ok, но sha256 неверен"
 echo "offsite-chunks-test: ok"

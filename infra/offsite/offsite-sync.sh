@@ -231,27 +231,58 @@ dst_size() { # <каталог> <имя> <журнал>
     | awk -F';' -v n="$2" '{ nm = substr($0, length($1) + 2); if (nm == n) { print $1; exit } }' || true
 }
 
-# Все куски объекта (<имя>.rclone_chunk.NNN) с Диска: объект начинается заново, решение не по размерам.
-drop_chunks() { # <каталог> <имя> <журнал>
-  rcl lsf --files-only "$PUT_DST/$1" 2>> "$3" < /dev/null | while IFS= read -r dc_n; do
-    case "$dc_n" in "$2".rclone_chunk.*) rcl deletefile "$PUT_DST/$1/$dc_n" 2>> "$3" < /dev/null || true ;; esac
-  done
+# Листинг каталога на Диске для очистки, «размер;имя» построчно. Сбой листинга — ошибка (return 1), а не пустой список: иначе устаревший
+# кусок остался бы «лежащим как надо». Каталога ещё нет (код 3) — это пустой список.
+strict_ls() { # <каталог> <журнал>
+  sl_rc=0; sl_out="$(rcl lsf --files-only --format sp --separator ';' "$PUT_DST/$1" 2>> "$2" < /dev/null)" || sl_rc=$?
+  if [ "$sl_rc" -ne 0 ] && [ "$sl_rc" -ne 3 ]; then return 1; fi
+  printf '%s\n' "$sl_out"
 }
+
+# После удаления: заново читаем каталог; ошибка листинга или хоть одно из удалённых имён всё ещё лежит — return 1 (объект не выгружаем,
+# следующая попытка повторит; ошибка удаления не глотается и не принимается на веру).
+chunks_gone() { # <каталог> <журнал> <имена построчно>
+  cg_have="$(strict_ls "$1" "$2")" || { printf 'ERROR : не удалось прочитать каталог %s после удаления кусков — объект не выгружается\n' "$1" >> "$2"; return 1; }
+  cg_left="$(printf '%s\n' "$cg_have" | awk -F';' -v names="$3" '
+    BEGIN { c = split(names, a, "\n"); for (i = 1; i <= c; i++) if (a[i] != "") want[a[i]] = 1 }
+    { q = substr($0, length($1) + 2); if (q in want) print q }')"
+  if [ -n "$cg_left" ]; then
+    printf 'ERROR : куски на Диске не удалились (%s: %s) — объект не выгружается, повтор следующей попыткой\n' "$1" "$(printf '%s' "$cg_left" | tr '\n' ' ')" >> "$2"
+    return 1
+  fi
+}
+
+# Все куски объекта (<имя>.rclone_chunk.NNN) с Диска: объект начинается заново, решение не по размерам. return 1 — не удалось убрать.
+drop_chunks() { # <каталог> <имя> <журнал>
+  dc_have="$(strict_ls "$1" "$3")" || return 1
+  dc_names="$(printf '%s\n' "$dc_have" | awk -F';' -v n="$2" '{ q = substr($0, length($1) + 2); if (index(q, n ".rclone_chunk.") == 1) print q }')"
+  printf '%s\n' "$dc_names" | while IFS= read -r dc_n; do
+    [ -n "$dc_n" ] || continue
+    rcl deletefile "$PUT_DST/$1/$dc_n" 2>> "$3" < /dev/null || true
+  done
+  chunks_gone "$1" "$3" "$dc_names"
+}
+
+# Метка объекта: размер куска, которым записаны его куски на Диске (до первого записанного куска, снимается после приёма объекта).
+# Потеряна или не равна действующему размеру при лежащих кусках — куски объекта убираются все. Состояние потеряно — неполные объекты
+# начинаются заново (безопасное умолчание). Своя у каждого объекта: общая метка пропускала кусок прежней схемы, равный по размеру.
+chunk_mark_file() { printf '%s/chunks/%s' "$STATE" "$(printf '%s' "$1" | sha256sum | cut -c1-32)"; }
 
 copy_big_one() { # <путь> <журнал> <срок, unix>
   b_p="$1"; b_size="$(sel_size "$b_p")"; b_dir="$(dirname "$b_p")"; b_name="$(basename "$b_p")"
   [ -n "$b_size" ] || return 0
-  if [ "$(dst_size "$b_dir" "$b_name" "$2")" = "$b_size" ]; then return 0; fi
+  if [ "$(dst_size "$b_dir" "$b_name" "$2")" = "$b_size" ]; then rm -f "$(chunk_mark_file "$b_p")"; return 0; fi
   b_parts=$(( (b_size + YA_CHUNK_BYTES - 1) / YA_CHUNK_BYTES ))
-  b_have="$(rcl lsf --files-only --format sp --separator ';' "$PUT_DST/$b_dir" 2>> "$2" < /dev/null || true)"
+  b_mf="$(chunk_mark_file "$b_p")"
+  b_have="$(strict_ls "$b_dir" "$2")" || { printf 'ERROR : %s: не удалось прочитать каталог на Диске — объект не выгружается\n' "$b_p" >> "$2"; return 1; }
   # Обычный файл с именем объекта (обрывок прежней попытки, другой размер) прячет куски от накладки: объект «не виден», а восстановление ломается.
   # Целым нужного размера он не был (выше вернули бы 0) — убираем, куски его заменят. То же с лишними кусками сверх нужного числа
   # (остались от другого OFFSITE_YADISK_CHUNK_SIZE): иначе размер объекта через накладку вырастет.
   # Охрана смены размера: кусок, чей размер не равен нужному для его номера при текущем размере куска, остался от другого размера — тогда
   # убираем все куски объекта, чтобы куски разных размеров не склеились в один объект.
-  # Куски записаны другим размером, чем действующий сейчас (или метки нет), — тоже смесь: сравнение одних размеров слепо, когда кусок прежней
-  # схемы случайно равен нужному для чужого номера (хвост 8M прежней схемы и кусок 8M новой). Метка — размер, которым писались куски.
-  b_force=0; [ "$(marker chunk_written_bytes)" = "$YA_CHUNK_BYTES" ] || b_force=1
+  # Куски записаны другим размером, чем действующий сейчас (метки объекта нет или она другая), — тоже смесь: сравнение одних размеров слепо,
+  # когда кусок прежней схемы случайно равен нужному для чужого номера (хвост 8M прежней схемы и кусок 8M новой).
+  b_force=0; [ "$(cat "$b_mf" 2> /dev/null || true)" = "$YA_CHUNK_BYTES" ] || b_force=1
   b_extra="$(printf '%s\n' "$b_have" | awk -F';' -v n="$b_name" -v max="$b_parts" -v cs="$YA_CHUNK_BYTES" -v sz="$b_size" -v force="$b_force" '
     { q = substr($0, length($1) + 2) }
     q == n { print q; next }
@@ -268,11 +299,12 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
     printf 'NOTICE: %s: лишний объект или кусок другого размера на Диске (%s) убран перед выгрузкой кусками\n' "$b_p" "$b_x" >> "$2"
     rcl deletefile "$PUT_DST/$b_dir/$b_x" 2>> "$2" < /dev/null || true
   done
-  # убранное нельзя считать лежащим: список «что уже есть» берём заново
+  # убранное нельзя считать лежащим: каталог читаем заново, и пока что-то из убранного лежит (или каталог не прочитан) — объект не трогаем
   if [ -n "$(printf '%s' "$b_extra" | tr -d '\n')" ]; then
-    b_have="$(rcl lsf --files-only --format sp --separator ';' "$PUT_DST/$b_dir" 2>> "$2" < /dev/null || true)"
+    chunks_gone "$b_dir" "$2" "$b_extra" || return 1
+    b_have="$(strict_ls "$b_dir" "$2")" || return 1
   fi
-  mark chunk_written_bytes "$YA_CHUNK_BYTES"
+  mkdir -p "$STATE/chunks"; printf '%s\n' "$YA_CHUNK_BYTES" > "$b_mf"
   b_k="$b_parts"
   while [ "$b_k" -ge 1 ]; do
     b_off=$(( (b_k - 1) * YA_CHUNK_BYTES )); b_cnt=$(( b_size - b_off )); [ "$b_cnt" -le "$YA_CHUNK_BYTES" ] || b_cnt="$YA_CHUNK_BYTES"
@@ -318,7 +350,7 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
         b_new=$((YA_CHUNK_BYTES / 2)); [ "$b_new" -ge 1048576 ] || b_new=1048576
         log "offsite_chunk_shrunk" ",\"from\":$YA_CHUNK_BYTES,\"to\":$b_new,\"seconds\":$b_el"
         YA_CHUNK_BYTES="$b_new"; mark chunk_bytes "$b_new"
-        drop_chunks "$b_dir" "$b_name" "$2"
+        drop_chunks "$b_dir" "$b_name" "$2" || return 1
         copy_big_one "$1" "$2" "$3"; return $?
       fi
       log "offsite_part_retry" ",\"part\":$b_k,\"of\":$b_parts,\"attempt\":$b_attempt,\"seconds\":$b_el,\"error\":\"$b_cause\""
@@ -334,6 +366,7 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
     printf 'ERROR : %s: после выгрузки кусков размер на Диске через накладку %s, ждали %s — объект не принят\n' "$b_p" "${b_got:-«не виден»}" "$b_size" >> "$2"
     return 1
   fi
+  rm -f "$b_mf"
   # строка в формате журнала rclone: по ней copied_stats и ход прохода считают выгруженное
   printf '%s INFO  : %s: Copied (new)\n' "$(date -u '+%Y/%m/%d %H:%M:%S')" "$b_p" >> "$2"
 }
