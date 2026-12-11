@@ -16,7 +16,7 @@ new_case() { # <имя>: чистое состояние; current_tag = A
   export RT_ROOT="$T" RT_STATE="$T/state" RT_RELEASES="$T/releases" RT_MAINTENANCE_DIR="$T/maint"
   echo "$A" > "$T/state/current_tag"
   CASE="$1"
-  unset FX_API_FAIL FX_ACTIVITY_RC FX_NO_TOKEN FX_STAND_FLIP FX_NO_FILES FX_FILES_RENAMED FX_ROLLBACK_FAIL; export FX_COMMITS="$C $B $A" FX_GREEN="$B $A" FX_STAND="$B $A" FX_COMPARE=ahead FX_FILES="apps/crm/backend/app/main.py docs/README.md" FX_IMAGES=0 FX_ACTIVITY=0 FX_DEPLOY=ok
+  unset FX_API_FAIL FX_ACTIVITY_RC FX_NO_TOKEN FX_STAND_FLIP FX_NO_FILES FX_FILES_RENAMED FX_ROLLBACK_FAIL FX_FETCH_SECS FX_TERM_IN_WAIT; export FX_COMMITS="$C $B $A" FX_GREEN="$B $A" FX_STAND="$B $A" FX_COMPARE=ahead FX_FILES="apps/crm/backend/app/main.py docs/README.md" FX_IMAGES=0 FX_ACTIVITY=0 FX_DEPLOY=ok
   : > "$T/calls"
 }
 tick() { # <epoch>: один запуск auto-deploy.sh с подменёнными сетью и действиями
@@ -40,11 +40,13 @@ tick() { # <epoch>: один запуск auto-deploy.sh с подменённы
           else echo '[{"context":"ci","state":"success","created_at":"2026-11-27T09:00:00Z"}]'; fi ;;
         compare/*) # FX_FILES - пути файлов разницы (через пробел), постранично по 100, как у GitHub; FX_FILES_RENAMED - прежнее имя первого файла; FX_NO_FILES - ответ без списка файлов
           echo "compare $1" >> "$T/compare_calls"
-          local pg="${1##*page=}"; local all=($FX_FILES) i from=$(( (pg - 1) * 100 )) f=1
+          # как у GitHub: files только на первой странице (страницы листают коммиты) и не больше 300 на всю разницу
+          local all=($FX_FILES) i from=0 f=1 lim=300
+          [[ "$1" != *"&page="* ]] || lim=0
           printf '{"status":"%s"' "$FX_COMPARE"
           if [[ -z "${FX_NO_FILES:-}" ]]; then
             printf ',"files":['
-            for ((i = from; i < from + 100 && i < ${#all[@]}; i++)); do
+            for ((i = from; i < lim && i < ${#all[@]}; i++)); do
               [[ $f == 1 ]] || printf ','; f=0
               if [[ -n "${FX_FILES_RENAMED:-}" && $i == 0 ]]; then printf '{"filename":"%s","previous_filename":"%s"}' "${all[$i]}" "$FX_FILES_RENAMED"; else printf '{"filename":"%s"}' "${all[$i]}"; fi
             done
@@ -55,12 +57,12 @@ tick() { # <epoch>: один запуск auto-deploy.sh с подменённы
       esac
     }
     ghcr_images_complete() { echo "ghcr $1" >> "$T/calls"; return "$FX_IMAGES"; }
-    fetch_release() { REL="$RT_RELEASES/$1"; [[ -d "$REL" ]] && return 0; mkdir -p "$REL"; echo "fetch $1" >> "$T/calls"; }
+    fetch_release() { REL="$RT_RELEASES/$1"; [[ -d "$REL" ]] && return 0; mkdir -p "$REL"; echo "fetch $1" >> "$T/calls"; [[ -z "${FX_FETCH_SECS:-}" ]] || { AD_NOW=$((AD_NOW + FX_FETCH_SECS)); export AD_NOW; }; }
     activity_count() { echo "activity" >> "$T/calls"; echo "$FX_ACTIVITY"; return "${FX_ACTIVITY_RC:-0}"; }
     # как настоящий banner_set (3 минуты), но с «сейчас» из AD_NOW
     banner_set() { MAINTENANCE_NOW="@$AD_NOW" MAINTENANCE_DIR="$RT_MAINTENANCE_DIR" bash "$here/../../../scripts/maintenance-notice.sh" set "$1" 3 planned >/dev/null; }
     # ожидание срока баннера: часы теста перескакивают к сроку (в файле предупреждения баннер уже стоит)
-    banner_wait() { echo "wait-until +$(( $1 - AD_NOW ))" >> "$T/calls"; AD_NOW="$1"; export AD_NOW; cp "$RT_MAINTENANCE_DIR/maintenance.json" "$T/banner_during_wait" 2>/dev/null; [[ -z "${FX_PAUSE_IN_WAIT:-}" ]] || touch "$RT_STATE/auto-deploy.paused"; }
+    banner_wait() { echo "wait-until +$(( $1 - AD_NOW ))" >> "$T/calls"; AD_NOW="$1"; export AD_NOW; cp "$RT_MAINTENANCE_DIR/maintenance.json" "$T/banner_during_wait" 2>/dev/null; [[ -z "${FX_PAUSE_IN_WAIT:-}" ]] || touch "$RT_STATE/auto-deploy.paused"; [[ -z "${FX_TERM_IN_WAIT:-}" ]] || kill -TERM "$BASHPID"; }
     run_deploy() {
       echo "deploy $1" >> "$T/calls"
       case "$FX_DEPLOY" in
@@ -135,13 +137,26 @@ new_case diff-no-files; FX_NO_FILES=1; FX_ACTIVITY=5; tick "$DAY"
 check "нет списка файлов - считаем, что миграции есть" banner-3m ok
 new_case diff-no-files-quiet; FX_NO_FILES=1; tick "$DAY"
 check "нет списка файлов, тихо" deploy-now ok
-new_case diff-too-big; FX_FILES="$(for i in $(seq 1 300); do printf 'docs/f%s.md ' "$i"; done)"; FX_ACTIVITY=5; tick "$DAY"
-check "300 файлов - GitHub мог обрезать, считаем, что миграции есть" banner-3m ok
-assert "прочитаны три страницы разницы" test "$(wc -l < "$T/compare_calls")" = 3
-new_case diff-page-two; FX_FILES="$(for i in $(seq 1 120); do printf 'docs/f%s.md ' "$i"; done) $MIG"; FX_ACTIVITY=5; tick "$DAY"
-check "миграция на второй странице разницы" banner-3m ok
-new_case diff-two-pages-clean; FX_FILES="$(for i in $(seq 1 150); do printf 'docs/f%s.md ' "$i"; done)"; FX_ACTIVITY=5; tick "$DAY"
+files_n() { for i in $(seq 1 "$1"); do printf 'docs/f%s.md ' "$i"; done; }
+new_case diff-150-clean; FX_FILES="$(files_n 150)"; FX_ACTIVITY=5; tick "$DAY"
 check "150 файлов без миграций" deploy-now-no-migrations ok
+assert "один запрос compare" test "$(wc -l < "$T/compare_calls")" = 1
+new_case diff-299-clean; FX_FILES="$(files_n 299)"; FX_ACTIVITY=5; tick "$DAY"
+check "299 файлов без миграций" deploy-now-no-migrations ok
+new_case diff-299-with-migration; FX_FILES="$(files_n 298) $MIG"; FX_ACTIVITY=5; tick "$DAY"
+check "299 файлов, миграция последняя" banner-3m ok
+new_case diff-300; FX_FILES="$(files_n 300)"; FX_ACTIVITY=5; tick "$DAY"
+check "300 файлов - GitHub мог обрезать, как с миграциями" banner-3m ok
+assert "один запрос compare" test "$(wc -l < "$T/compare_calls")" = 1
+new_case diff-369-migration-cut; FX_FILES="$(files_n 369) $MIG"; FX_ACTIVITY=5; tick "$DAY"
+check "369 файлов, миграция за пределом обрезки" banner-3m ok
+# зависимости с собственными миграциями: подъём Django (ERP), версии образов с базами (compose)
+for dp in apps/erp/backend/requirements.txt apps/erp/backend/requirements-dev.txt infra/compose/prod.yml infra/compose/db.yml; do
+  new_case "deps-$(basename "$dp")"; FX_FILES="docs/x.py $dp"; FX_ACTIVITY=5; tick "$DAY"
+  check "зависимости $dp: миграции возможны" banner-3m ok
+done
+new_case deps-near-miss; FX_FILES="apps/crm/backend/requirements.txt apps/erp/backend/requirements.in infra/deploy/x.sh notes/infra/compose/x.txt"; FX_ACTIVITY=5; tick "$DAY"
+check "похожие пути зависимостей не считаются" deploy-now-no-migrations ok
 new_case diff-renamed-from-migration; FX_FILES="docs/x.py"; FX_FILES_RENAMED="apps/eds/alembic/versions/0001_a.py"; FX_ACTIVITY=5; tick "$DAY"
 check "перенос файла из каталога миграций" banner-3m ok
 new_case diff-first-deploy; rm -f "$T/state/current_tag"; FX_ACTIVITY=5; tick "$DAY"
@@ -161,9 +176,38 @@ assert "баннер снят после выкладки" test ! -e "$T/maint/m
 new_case standing-banner-wait; FX_FILES="$MIG"; FX_ACTIVITY=9; mkdir -p "$T/maint"
 MAINTENANCE_NOW="@$DAY" MAINTENANCE_DIR="$T/maint" bash "$here/../../../scripts/maintenance-notice.sh" set 12:30 3 planned >/dev/null
 tick "$DAY"; check "оставшийся баннер, срок далеко" wait-banner idle; expect_calls "без выкладки" "ghcr $B"
-new_case standing-banner-no-migrations; FX_ACTIVITY=9; mkdir -p "$T/maint"
+new_case standing-banner-no-migrations; FX_ACTIVITY=9; mkdir -p "$T/maint"; : > "$T/state/auto-deploy.banner"
 MAINTENANCE_NOW="@$DAY" MAINTENANCE_DIR="$T/maint" bash "$here/../../../scripts/maintenance-notice.sh" set 12:30 3 planned >/dev/null
-tick "$DAY"; check "оставшийся баннер, но миграций нет" deploy-now-no-migrations ok
+tick "$DAY"; check "свой оставшийся баннер, миграций нет: сразу" deploy-now-no-migrations ok
+
+# чужой (ручной) баннер: тик его не стирает и до срока не выкладывает, даже без миграций; срок пришёл - выкладывает
+new_case foreign-banner-no-migrations; FX_ACTIVITY=9; mkdir -p "$T/maint"
+MAINTENANCE_NOW="@$DAY" MAINTENANCE_DIR="$T/maint" bash "$here/../../../scripts/maintenance-notice.sh" set 12:30 5 urgent >/dev/null
+tick "$DAY"; check "чужой баннер, срок далеко, миграций нет" wait-banner idle; expect_calls "без выкладки" "ghcr $B"
+assert "чужой баннер на месте" grep -q '"kind":"urgent"' "$T/maint/maintenance.json"
+tick $((DAY + 1800)); check "срок чужого баннера пришёл" deploy-due ok
+new_case foreign-banner-migrations; FX_FILES="$MIG"; FX_ACTIVITY=9; mkdir -p "$T/maint"
+MAINTENANCE_NOW="@$DAY" MAINTENANCE_DIR="$T/maint" bash "$here/../../../scripts/maintenance-notice.sh" set 12:30 5 urgent >/dev/null
+tick "$DAY"; check "чужой баннер, миграции" wait-banner idle; expect_calls "без выкладки" "ghcr $B"
+
+# скачивание релиза перед баннером занимает время: срок баннера считается от момента постановки, баннер остаётся сегодняшним и ~3 минуты
+for fs in 120 200; do
+  new_case "fetch-delay-$fs"; FX_FILES="$MIG"; FX_ACTIVITY=7; FX_FETCH_SECS=$fs; tick "$DAY"
+  check "скачивание $fs с, миграции, люди работают" banner-3m ok
+  assert "[$fs] срок баннера 3-4 минуты от момента постановки, сегодняшний" python3 -I - "$T/banner_during_wait" "$((DAY + fs))" <<'PY'
+import datetime, json, sys
+d = json.load(open(sys.argv[1])); t = int(sys.argv[2])
+s = int(datetime.datetime.fromisoformat(d["starts_at"]).timestamp())
+assert 180 <= s - t <= 240, s - t
+PY
+done
+
+# тик убит (TERM) во время ожидания баннера: свой баннер снят, выкладки нет, журнал «interrupted»
+new_case term-during-wait; FX_FILES="$MIG"; FX_ACTIVITY=7; FX_TERM_IN_WAIT=1; tick "$DAY"
+check "TERM во время баннера" banner-3m interrupted; expect_calls "выкладки нет" "ghcr $B;activity;fetch $B;wait-until +180"
+assert "свой баннер снят" test ! -e "$T/maint/maintenance.json"
+assert "метка баннера снята" test ! -e "$T/state/auto-deploy.banner"
+assert "current_tag прежний" test "$(cat "$T/state/current_tag")" = "$A"
 new_case expired-banner; FX_FILES="$MIG"; FX_ACTIVITY=0; mkdir -p "$T/maint"
 printf '{"starts_at":"2026-11-28T11:00:00+05:00","minutes":3,"kind":"planned"}\n' > "$T/maint/maintenance.json"; tick "$DAY"
 check "окно баннера прошло, тихо" deploy-now ok
