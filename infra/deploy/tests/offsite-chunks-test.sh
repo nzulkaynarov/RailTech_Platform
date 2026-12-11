@@ -19,8 +19,15 @@
 #     («timeout awaiting response headers»). Кусок обязан дойти (ожидание ответа ограничено только сроком попытки); если ответ пришёл
 #     позже срока, а кусок уже лёг целиком, он принимается (offsite_part_late), а не удаляется. Причина rclone видна в событии.
 #     Мутации: фиксированное короткое ожидание ответа — копия падает; удаление куска без проверки размера — копия падает.
+#  9. OFFSITE-ADAPTIVE-CHUNK: «Диск» рвёт PUT крупнее 10 МБ через 4 с (EOF, как на проде; прокси), куски 8M проходят — размер вдвое
+#     меньше (offsite_chunk_shrunk с from/to/seconds), копия доходит (ok), объект через накладку совпадает с источником по sha256, размер
+#     сохранён в state/chunk_bytes и следующий запуск пишет им же (меньший из заданного и сохранённого); удаление файла возвращает заданный.
+#     Мутация: без уменьшения копия падает.
+# 10. Охрана смены размера: на «Диске» лежат куски другого размера (по 8M при кусках 16M); срок копии кончается раньше, чем дойдёт до них, —
+#     все куски прежнего размера убраны (NOTICE), склейки разных размеров нет; полный запуск даёт объект с тем же sha256.
+#     Мутация: без охраны чужие куски остаются.
 #  6. Мутационная проверка: с отключённой выгрузкой кусками (BIG_PARTS=0 — один PUT на объект) тот же прогон падает с fail/network.
-# Запуск: bash этот-файл (≈ 4 минуты)
+# Запуск: bash этот-файл (≈ 15–20 минут)
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
@@ -148,6 +155,8 @@ echo "   без кусков: $(field result)/$(field reason)"
 
 echo "→ 7. медленная связь: попытка куска ограничена сроком, причина видна в событии и статусе"
 in_box 'rm -rf /t/dav/* /t/state /t/status/*'
+# размер куска уже 1M (дальше адаптивное уменьшение не идёт): сценарий проверяет срок попытки, а не уменьшение
+in_box 'mkdir -p /t/state; echo 1048576 > /t/state/chunk_bytes'
 t0=$(date +%s); rc=0
 SERVE_BW=20k run "$script" 0 -e OFFSITE_PART_TIMEOUT_S=4 -e OFFSITE_RETRIES=2 > "$tmp/out" 2>&1 || rc=$?
 el=$(( $(date +%s) - t0 ))
@@ -160,6 +169,7 @@ echo "   две попытки за $el с: $(field reason)"
 
 echo "→ 7б. мутация: без срока попытки копия за 330 с не кончается"
 in_box 'rm -rf /t/dav/* /t/state /t/status/*'
+in_box 'mkdir -p /t/state; echo 1048576 > /t/state/chunk_bytes'
 sed -e 's/timeout -k 5 "$PART_TIMEOUT_S" rclone/rclone/' -e 's/--timeout "$((PART_TIMEOUT_S + 30))s"/--timeout 5m/' "$script" > "$tmp/mutant-timeout.sh"
 cmp -s "$script" "$tmp/mutant-timeout.sh" && fail "мутация срока не применилась"
 rc=0; SERVE_BW=20k timeout 330 bash -c "$(declare -f run); w='$w'; image='$image'; LOGIN='$LOGIN'; APP_PASSWORD='$APP_PASSWORD'; run '$tmp/mutant-timeout.sh' 0 --name offsite-slow-mutant -e OFFSITE_PART_TIMEOUT_S=4 -e OFFSITE_RETRIES=2" > "$tmp/out" 2>&1 || rc=$?
@@ -173,7 +183,7 @@ stop_proxy() { [[ -z "$proxy_pid" ]] || kill "$proxy_pid" 2>/dev/null || true; p
 trap 'stop_proxy; docker run --rm -v "$tmp:/t" --entrypoint sh "$image" -c "rm -rf /t/w" >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 slow_run() { # <файл скрипта> <задержка ответа, с> [аргументы docker]
   local sc="$1" delay="$2"; shift 2
-  python3 "$proxy_py" 18081 18080 "$delay" & proxy_pid=$!
+  python3 "$proxy_py" 18081 18080 "$delay" ${PROXY_CUT:-} & proxy_pid=$!
   sleep 1
   local rc=0
   run "$sc" 0 --network host -e DAV_PORT=18080 -e OFFSITE_YANDEX_URL=http://127.0.0.1:18081 "$@" || rc=$?
@@ -211,4 +221,66 @@ cmp -s "$script" "$tmp/mutant-late.sh" && fail "мутация проверки 
 rc=0; slow_run "$tmp/mutant-late.sh" 40 -e OFFSITE_PART_TIMEOUT_S=8 -e OFFSITE_RETRIES=2 > "$tmp/out" 2>&1 || rc=$?
 [[ "$rc" != 0 && "$(field result)" == fail ]] || { tail -n 20 "$tmp/out"; fail "без проверки размера копия прошла — тест не ловит удаление дошедшего куска"; }
 echo "   без проверки: $(field result)/$(field reason)"
+
+echo "→ 9. медленный «Диск»: кусок 16M не успевает за срок, размер уменьшается, сохраняется, копия доходит"
+in_box 'rm -rf /t/dav/* /t/state /t/status/*'
+t0=$(date +%s); rc=0
+PROXY_CUT=10000000 slow_run "$script" 4 -e OFFSITE_PART_TIMEOUT_S=60 -e OFFSITE_CHUNK_SHRINK_AFTER_S=3 -e OFFSITE_RETRIES=3 > "$tmp/out" 2>&1 || rc=$?
+el=$(( $(date +%s) - t0 ))
+[[ "$rc" == 0 && "$(field result)" == ok ]] || { tail -n 30 "$tmp/out"; cat "$w/status/status.json"; fail "уменьшение куска: копия не дошла"; }
+grep '"offsite_chunk_shrunk"' "$tmp/out" | head -n 1 | jq -e '.from == 16777216 and .to == 8388608 and .seconds >= 1' >/dev/null || { grep -E 'offsite_(chunk|part)' "$tmp/out"; fail "нет offsite_chunk_shrunk 16M→8M"; }
+saved="$(in_box 'cat /t/state/chunk_bytes')"; (( saved >= 1048576 && saved <= 8388608 )) || fail "размер не сохранён: $saved"
+# объект через накладку (как читает restore) совпадает с источником
+overlay_check() {
+  docker run --rm -v "$w:/t" -e DAV_PASS="$APP_PASSWORD" --entrypoint sh "$image" -c '
+    rclone serve webdav /t/dav --addr 127.0.0.1:8080 --user "'"$LOGIN"'" --pass "$DAV_PASS" > /tmp/serve.log 2>&1 &
+    sleep 1
+    export RCLONE_CONFIG_YADISK_TYPE=webdav RCLONE_CONFIG_YADISK_VENDOR=other RCLONE_CONFIG_YADISK_URL=http://127.0.0.1:8080 RCLONE_CONFIG_YADISK_USER="'"$LOGIN"'" RCLONE_CONFIG_YADISK_PASS="$(rclone obscure "$DAV_PASS")"
+    export RCLONE_CONFIG_YADISKC_TYPE=chunker RCLONE_CONFIG_YADISKC_REMOTE=yadisk: RCLONE_CONFIG_YADISKC_HASH_TYPE=none RCLONE_CONFIG_YADISKC_META_FORMAT=none
+    o="basebackups_005/base_'"$hex"'/tar_partitions/part_001.tar.zst"
+    a=$(rclone cat "yadiskc:'"$FOLDER"'/pg17/$o" 2>/dev/null | sha256sum | cut -d" " -f1); b=$(sha256sum "/t/src/pg17/$o" | cut -d" " -f1)
+    [ -n "$a" ] && [ "$a" = "$b" ]'
+}
+overlay_check || fail "объект через накладку не совпал с источником (sha256)"
+echo "   ok за $el с, размер сохранён: $saved"
+echo "   следующий запуск использует сохранённый размер"
+in_box "rm -rf /t/dav/$FOLDER/pg17/basebackups_005 /t/status/*"
+SERVE_BW=10M run "$script" 0 > "$tmp/out" 2>&1 || { tail -n 20 "$tmp/out"; fail "запуск с сохранённым размером"; }
+(( $(count offsite_chunk_shrunk) == 0 )) || fail "лишнее уменьшение при быстром канале"
+n=$(chunks); (( n == 96 * 1048576 / saved )) || fail "куски не размера $saved: их $n"
+overlay_check || fail "после запуска с сохранённым размером sha256 не совпал"
+in_box "rm -f /t/state/chunk_bytes; rm -rf /t/dav/$FOLDER/pg17/basebackups_005 /t/status/*"
+run "$script" 0 > "$tmp/out" 2>&1 || fail "запуск после сброса размера"
+[[ "$(chunks)" == 6 ]] || fail "после удаления state/chunk_bytes куски должны быть по 16M"
+echo "   куски по $saved Б; после удаления файла — снова 16M"
+
+echo "→ 9б. мутация: без уменьшения куска копия на медленном «Диске» не доходит"
+in_box 'rm -rf /t/dav/* /t/state /t/status/*'
+sed 's/if \[ "\$YA_CHUNK_BYTES" -gt 1048576 \] \&\& {/if false \&\& {/' "$script" > "$tmp/mutant-shrink.sh"
+cmp -s "$script" "$tmp/mutant-shrink.sh" && fail "мутация уменьшения не применилась"
+rc=0; PROXY_CUT=10000000 slow_run "$tmp/mutant-shrink.sh" 4 -e OFFSITE_PART_TIMEOUT_S=60 -e OFFSITE_CHUNK_SHRINK_AFTER_S=3 -e OFFSITE_RETRIES=2 > "$tmp/out" 2>&1 || rc=$?
+[[ "$rc" != 0 && "$(field result)" == fail ]] || { tail -n 20 "$tmp/out"; fail "без уменьшения копия прошла — тест не ловит отсутствие уменьшения"; }
+echo "   без уменьшения: $(field result)/$(field reason)"
+
+echo "→ 10. охрана смены размера: куски другого размера убираются перед выгрузкой, склейки нет"
+in_box 'rm -rf /t/dav/* /t/state /t/status/*'
+foreign() { in_box "mkdir -p '/t/dav/$part'; for i in 1 2 3 4 5; do head -c 8388608 /dev/zero > \"/t/dav/$part/part_001.tar.zst.rclone_chunk.\$(printf %03d \$i)\"; done"; }
+foreign
+rc=0; run "$script" 0 -e OFFSITE_RUN_TIMEOUT_S=3 > "$tmp/out" 2>&1 || rc=$?
+bad="$(in_box "cd '/t/dav/$part' && for f in part_001.tar.zst.rclone_chunk.*; do [ -e \$f ] || continue; s=\$(stat -c %s \$f); [ \$s = 16777216 ] || echo \$f; done")"
+[[ -z "$bad" ]] || fail "куски прежнего размера остались на Диске: $bad"
+run "$script" 0 > "$tmp/out" 2>&1 || { tail -n 20 "$tmp/out"; fail "полный запуск после охраны"; }
+[[ "$(field result)" == ok && "$(chunks)" == 6 ]] || fail "после охраны ждали ok и 6 кусков"
+overlay_check || fail "после охраны sha256 объекта не совпал"
+echo "   куски другого размера убраны, sha256 совпал"
+
+echo "→ 10б. мутация: без охраны куски прежнего размера остаются"
+in_box 'rm -rf /t/dav/* /t/state /t/status/*'
+foreign
+sed 's/if (($1 + 0) != want) mixed = 1/if (0) mixed = 1/' "$script" > "$tmp/mutant-guard.sh"
+cmp -s "$script" "$tmp/mutant-guard.sh" && fail "мутация охраны не применилась"
+rc=0; run "$tmp/mutant-guard.sh" 0 -e OFFSITE_RUN_TIMEOUT_S=3 > "$tmp/out" 2>&1 || rc=$?
+bad="$(in_box "cd '/t/dav/$part' && for f in part_001.tar.zst.rclone_chunk.*; do [ -e \$f ] || continue; s=\$(stat -c %s \$f); [ \$s = 16777216 ] || echo \$f; done")"
+[[ -n "$bad" ]] || fail "без охраны куски другого размера тоже убраны — тест не ловит отсутствие охраны"
+echo "   без охраны чужих кусков осталось: $(echo "$bad" | wc -l)"
 echo "offsite-chunks-test: ok"

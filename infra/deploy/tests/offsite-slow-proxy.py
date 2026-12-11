@@ -3,6 +3,8 @@
 
 Forwards every request to the real WebDAV server at once, but holds the response to a PUT for DELAY seconds: the body is accepted
 and stored, the answer comes late (the way a slow cloud drive behaves). Usage: offsite-slow-proxy.py <listen-port> <backend-port> <delay-s>
+[<cut-over-bytes>]. With <cut-over-bytes> (OFFSITE-ADAPTIVE-CHUNK) the mode changes: a PUT whose body is larger is read, held for <delay-s>
+and dropped without an answer and without storing anything (the Disk cutting a long PUT: "Put ...: EOF"); smaller PUTs pass at once.
 """
 import http.client
 import sys
@@ -11,6 +13,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LISTEN, BACKEND, DELAY = int(sys.argv[1]), int(sys.argv[2]), float(sys.argv[3])
+CUT_OVER = int(sys.argv[4]) if len(sys.argv) > 4 else None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -20,13 +23,19 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def handle_any(self):
-        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        length = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(length)
+        if CUT_OVER is not None and self.command == "PUT" and length > CUT_OVER:
+            time.sleep(DELAY)
+            self.close_connection = True
+            self.connection.close()
+            return
         conn = http.client.HTTPConnection("127.0.0.1", BACKEND, timeout=120)
         headers = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "connection")}
         conn.request(self.command, self.path, body=body, headers=headers)
         resp = conn.getresponse()
         data = resp.read()
-        if self.command == "PUT":
+        if self.command == "PUT" and CUT_OVER is None:
             time.sleep(DELAY)
         try:
             self.send_response(resp.status)

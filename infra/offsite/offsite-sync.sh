@@ -110,6 +110,11 @@ chunk_bytes() { # <значение>
   if [ "$b" -lt 1048576 ] || [ "$b" -gt 33554432 ]; then echo 16777216; else echo "$b"; fi
 }
 YA_CHUNK_BYTES="$(chunk_bytes "${OFFSITE_YADISK_CHUNK_SIZE:-16M}")"
+# Адаптивный размер (OFFSITE-ADAPTIVE-CHUNK): кусок, не успевший уйти за SHRINK_AFTER_S на сетевой ошибке, вдвое уменьшает размер; он
+# сохраняется в $STATE/chunk_bytes, и следующие запуски начинают с него. Действует меньший из заданного и сохранённого; вырастить обратно —
+# удалить файл. Прочитан ниже, после marker().
+SHRINK_AFTER_S="${OFFSITE_CHUNK_SHRINK_AFTER_S:-240}"
+case "$SHRINK_AFTER_S" in ""|*[!0-9]*) SHRINK_AFTER_S=240 ;; esac
 # Куда пишем: PUT_DST — тот же каталог без накладки; BIG_PARTS=1 — объекты крупнее куска идут через copy_big (задаёт load_config).
 PUT_DST="$DST"; BIG_PARTS=0
 
@@ -140,6 +145,10 @@ now() { date -u +%s; }
 iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
 marker() { cat "$STATE/$1" 2>/dev/null || echo 0; }
 mark() { printf '%s\n' "$2" > "$STATE/$1"; }
+# сохранённый размер куска (меньше заданного и не меньше 1M) — действует, пока не удалён $STATE/chunk_bytes
+saved_chunk="$(marker chunk_bytes)"
+case "$saved_chunk" in ""|*[!0-9]*) saved_chunk=0 ;; esac
+if [ "$saved_chunk" -ge 1048576 ] && [ "$saved_chunk" -lt "$YA_CHUNK_BYTES" ]; then YA_CHUNK_BYTES="$saved_chunk"; fi
 # Скрыть ID папки Google и логин Яндекса (поток stdin → stdout): в журнал и status.json они не попадают.
 mask() {
   if [ -n "$FOLDER" ]; then sed "s#$FOLDER#<папка>#g"; else cat; fi | if [ -n "$YA_LOGIN" ]; then sed "s#$YA_LOGIN#<логин>#g"; else cat; fi
@@ -226,13 +235,22 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
   # Обычный файл с именем объекта (обрывок прежней попытки, другой размер) прячет куски от накладки: объект «не виден», а восстановление ломается.
   # Целым нужного размера он не был (выше вернули бы 0) — убираем, куски его заменят. То же с лишними кусками сверх нужного числа
   # (остались от другого OFFSITE_YADISK_CHUNK_SIZE): иначе размер объекта через накладку вырастет.
-  b_extra="$(printf '%s\n' "$b_have" | awk -F';' -v n="$b_name" -v max="$b_parts" '
+  # Охрана смены размера: кусок, чей размер не равен нужному для его номера при текущем размере куска, остался от другого размера — тогда
+  # убираем все куски объекта, чтобы куски разных размеров не склеились в один объект.
+  b_extra="$(printf '%s\n' "$b_have" | awk -F';' -v n="$b_name" -v max="$b_parts" -v cs="$YA_CHUNK_BYTES" -v sz="$b_size" '
     { q = substr($0, length($1) + 2) }
-    q == n { print q }
-    index(q, n ".rclone_chunk.") == 1 { k = substr(q, length(n) + 15); if (k ~ /^[0-9]+$/ && (k + 0) > max) print q }')"
+    q == n { print q; next }
+    index(q, n ".rclone_chunk.") == 1 {
+      k = substr(q, length(n) + 15)
+      if (k !~ /^[0-9]+$/) next
+      k += 0; want = (k < max) ? cs : sz - (max - 1) * cs
+      names[++c] = q; over[c] = (k > max)
+      if (($1 + 0) != want) mixed = 1
+    }
+    END { for (i = 1; i <= c; i++) if (mixed || over[i]) print names[i] }')"
   printf '%s\n' "$b_extra" | while IFS= read -r b_x; do
     [ -n "$b_x" ] || continue
-    printf 'NOTICE: %s: лишний объект на Диске (%s) убран перед выгрузкой кусками\n' "$b_p" "$b_x" >> "$2"
+    printf 'NOTICE: %s: лишний объект или кусок другого размера на Диске (%s) убран перед выгрузкой кусками\n' "$b_p" "$b_x" >> "$2"
     rcl deletefile "$PUT_DST/$b_dir/$b_x" 2>> "$2" < /dev/null || true
   done
   b_k="$b_parts"
@@ -267,6 +285,14 @@ copy_big_one() { # <путь> <журнал> <срок, unix>
       fi
       # короткий кусок (источник оборвался посреди чтения) не оставляем: следующая попытка и следующий запуск его перезапишут
       rcl deletefile "$PUT_DST/$b_dir/$b_pn" 2> /dev/null < /dev/null || true
+      # Медленный канал: кусок не успевает уйти за срок (или долго шёл и оборвался на сетевой ошибке) — размер вдвое меньше, объект заново.
+      # Охрана выше уберёт куски прежнего размера. Размер сохраняется для следующих запусков.
+      if [ "$YA_CHUNK_BYTES" -gt 1048576 ] && { [ "$b_to" = 1 ] || { [ "$b_el" -ge "$SHRINK_AFTER_S" ] && grep -qiE 'dial tcp|i/o timeout|connection reset|awaiting response headers|deadline exceeded|unexpected EOF|: EOF' "$b_al"; }; }; then
+        b_new=$((YA_CHUNK_BYTES / 2)); [ "$b_new" -ge 1048576 ] || b_new=1048576
+        log "offsite_chunk_shrunk" ",\"from\":$YA_CHUNK_BYTES,\"to\":$b_new,\"seconds\":$b_el"
+        YA_CHUNK_BYTES="$b_new"; mark chunk_bytes "$b_new"
+        copy_big_one "$1" "$2" "$3"; return $?
+      fi
       log "offsite_part_retry" ",\"part\":$b_k,\"of\":$b_parts,\"attempt\":$b_attempt,\"seconds\":$b_el,\"error\":\"$b_cause\""
       b_attempt=$((b_attempt + 1))
       if [ "$b_attempt" -gt "$RETRIES" ]; then printf 'ERROR : кусок %s из %s не выгружен за %s попыток (последняя ошибка: %s)\n' "$b_k" "$b_parts" "$RETRIES" "${b_cause:-нет строки в журнале}" >> "$2"; return 1; fi
@@ -345,7 +371,7 @@ classify() { # <журнал>
   elif grep -qiE 'invalid_grant|unauthorized_client|invalid_client|Error 401|insufficientFilePermissions|insufficientPermissions|teamDriveMembershipRequired|File not found|notFound|credentials|couldn.t find root|Error 403|401 Unauthorized|403 Forbidden' "$1" \
     && ! grep -qiE 'rateLimitExceeded' "$1"; then echo access
   elif grep -qiE 'max transfer duration|max-duration' "$1"; then echo timeout
-  elif grep -qiE 'dial tcp|i/o timeout|connection reset|connection refused|no such host|TLS handshake|deadline exceeded|awaiting response headers|попытка прервана по сроку|unexpected EOF|network is unreachable|rateLimitExceeded' "$1"; then echo network
+  elif grep -qiE 'dial tcp|i/o timeout|connection reset|connection refused|no such host|TLS handshake|deadline exceeded|awaiting response headers|попытка прервана по сроку|unexpected EOF|Put [^ ]*: EOF|network is unreachable|rateLimitExceeded' "$1"; then echo network
   else echo error
   fi
 }
