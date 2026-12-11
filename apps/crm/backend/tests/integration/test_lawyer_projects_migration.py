@@ -141,7 +141,9 @@ def test_holders_personal_rows_follow_the_set_and_admin_choice_is_kept(
     command.upgrade(alembic_config, REVISION)
     with psycopg.connect(live_settings.libpq_dsn, autocommit=True) as conn:
         assert _personal(conn, holder) == ("full", 2)
-    # "personal row = sets" holds: no "channel ... differs" for the holder
+    # "personal row = sets" holds: no "channel ... differs" for the holder. `verify` reads users
+    # through the ORM model, so the schema goes to head first (later columns of `users`).
+    command.upgrade(alembic_config, "head")
     assert [p for p in asyncio.run(_verify(live_settings)) if p.startswith(f"user {holder}:")] == []
     command.downgrade(alembic_config, f"{REVISION}-1")
     with psycopg.connect(live_settings.libpq_dsn, autocommit=True) as conn:
