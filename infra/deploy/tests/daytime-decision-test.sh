@@ -12,26 +12,38 @@ expect() { # <ожидание> <описание> <аргументы decision.
 now=1000000
 expect deploy-now "никого нет"                         deploy 0 0 - $now
 expect banner     "есть активность, баннера нет"       deploy 0 5 - $now
-expect wait       "баннер через 15 минут"              deploy 0 5 $((now + 900)) $now
+expect wait       "баннер через 15 минут (прежний тик)" deploy 0 5 $((now + 900)) $now
 expect wait       "баннер ещё не наступил, тишина"     deploy 0 0 $((now + 900)) $now
 expect deploy-due "баннер наступил, люди работают"     deploy 0 9 $now $now
 expect deploy-due "баннер в пределах допуска 3 минуты" deploy 0 9 $((now + 150)) $now
 expect wait       "баннер дальше допуска"              deploy 0 9 $((now + 181)) $now
-# окно баннера (по умолчанию 20 минут от starts_at) прошло - баннера для людей нет, активность проверяется заново
+# окно баннера (по умолчанию 3 минуты от starts_at) прошло - баннера для людей нет, активность проверяется заново
 expect banner     "окно баннера прошло, люди работают" deploy 0 9 $((now - 4000)) $now
 expect deploy-now "окно баннера прошло, тишина"        deploy 0 0 $((now - 4000)) $now
-expect deploy-due "баннер в конце своего окна"         deploy 0 9 $((now - 1200)) $now
-expect banner     "баннер на секунду позже окна"       deploy 0 9 $((now - 1201)) $now
+expect deploy-due "баннер в конце своего окна"         deploy 0 9 $((now - 180)) $now
+expect banner     "баннер на секунду позже окна"       deploy 0 9 $((now - 181)) $now
 expect deploy-due "окно задано явно (5 минут), идёт"   deploy 0 9 $((now - 200)) $now $((now - 200 + 300))
 expect banner     "окно задано явно (5 минут), прошло" deploy 0 9 $((now - 400)) $now $((now - 400 + 300))
-# ночью (activity=0, её не читают) баннер передаётся как есть: тик 00:45-00:59 при баннере на 00:55/01:00 не выкладывает раньше объявленного
-expect wait       "ночь: баннер на будущее время, активности не читали" deploy 0 0 $((now + 600)) $now $((now + 600 + 1200))
-expect wait       "ночь: баннер на 14 минут вперёд"                     deploy 0 0 $((now + 840)) $now $((now + 840 + 1200))
-expect deploy-due "ночь: время баннера наступило"                       deploy 0 0 $now $now $((now + 1200))
-expect deploy-now "ночь: баннер давно отыграл"                          deploy 0 0 $((now - 4000)) $now $((now - 4000 + 1200))
+# активность не читали (activity=0, например при стоящем баннере): баннер передаётся как есть, выкладка не раньше объявленного срока (ночного режима нет)
+expect wait       "без чтения активности: баннер на будущее время, активности не читали" deploy 0 0 $((now + 600)) $now $((now + 600 + 1200))
+expect wait       "без чтения активности: баннер на 14 минут вперёд"                     deploy 0 0 $((now + 840)) $now $((now + 840 + 1200))
+expect deploy-due "без чтения активности: время баннера наступило"                       deploy 0 0 $now $now $((now + 1200))
+expect deploy-now "без чтения активности: баннер давно отыграл"                          deploy 0 0 $((now - 4000)) $now $((now - 4000 + 1200))
 # серверный таймер передаёт в решение реальный баннер в любой фазе (не подменяет его на «-» ночью)
+# миграции (7-й аргумент): нет - сразу при любой активности, с баннером и без; есть или неизвестно (по умолчанию) - прежние ворота
+expect deploy-now-no-migrations "без миграций, люди работают"       deploy 0 9 - $now - 0
+expect deploy-now-no-migrations "без миграций, тишина"             deploy 0 0 - $now - 0
+expect deploy-now-no-migrations "без миграций, оставшийся баннер"  deploy 0 9 $((now + 100)) $now $((now + 280)) 0
+expect deploy-now         "миграции, тишина"                       deploy 0 0 - $now - 1
+expect banner             "миграции, люди работают"                deploy 0 9 - $now - 1
+expect banner             "миграции не указаны - как с миграциями" deploy 0 9 - $now
+expect skip               "без миграций, но откачен"               deploy 1 0 - $now - 0
+expect skip               "без миграций, но уже выложен"           skip-same 0 0 - $now - 0
+expect skip               "без миграций, но старше"                skip-older 0 0 - $now - 0
+rc=0; bash "$dec" deploy 0 0 - $now - 2 >/dev/null 2>&1 || rc=$?
+[ "$rc" -eq 2 ] || { echo "FAIL: мусор вместо признака миграций - код 2 (rc=$rc)"; exit 1; }
 wf="$here/../auto-deploy.sh"
-grep -q 'daytime-decision.sh" deploy 0 "\$activity" "\$banner" "\$now" "\$banner_end"' "$wf" \
+grep -q 'daytime-decision.sh" deploy 0 "\$activity" "\$banner" "\$now" "\$banner_end" "\$mig"' "$wf" \
   || { echo "FAIL: auto-deploy.sh должен передавать в daytime-decision.sh реальные \$banner и \$banner_end"; exit 1; }
 ! grep -q 'dbanner' "$wf" || { echo "FAIL: ночью баннер не подменяется (dbanner)"; exit 1; }
 expect skip       "sha уже выложен"                    skip-same 0 0 - $now
