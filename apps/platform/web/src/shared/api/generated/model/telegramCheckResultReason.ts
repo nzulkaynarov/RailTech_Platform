@@ -4,7 +4,7 @@
  */
 
 /**
- * Причина, когда `delivered = false`. `not_started`, `blocked`, `other` — отказ Telegram (метка «не доходит» поставлена или обновлена); `not_linked` — Telegram не привязан, `bot_off` — бот не подключён или выключен, `temporary` — сбой связи: проверка не состоялась, метка не менялась. Нет поля — доставлено (метка снята).
+ * Причина, когда `delivered = false`. `not_started`, `blocked`, `other` — отказ Telegram (метка «не доходит» поставлена или обновлена); `not_linked` — Telegram не привязан, `bot_off` — бот не подключён, выключен или отказывает по своей вине (токен отозван, неверный адрес), `inactive` — сотрудник отключён, сообщение не отправлялось, `temporary` — сбой связи: проверка не состоялась, метка не менялась. Нет поля — доставлено (метка снята).
  */
 export type TelegramCheckResultReason =
   (typeof TelegramCheckResultReason)[keyof typeof TelegramCheckResultReason];
@@ -15,5 +15,6 @@ export const TelegramCheckResultReason = {
   other: "other",
   not_linked: "not_linked",
   bot_off: "bot_off",
+  inactive: "inactive",
   temporary: "temporary",
 } as const;

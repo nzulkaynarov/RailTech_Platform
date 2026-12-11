@@ -11053,7 +11053,9 @@ components:
     TelegramCheckOut:
       description: 'Итог «Проверить ещё раз»: доставлено или причина (`not_started`, `blocked`, `other` — отказ
 
-        Telegram; `not_linked`, `bot_off`, `temporary` — проверка не состоялась, метка не менялась).'
+        Telegram; `not_linked`, `bot_off`, `inactive`, `temporary` — проверка не состоялась, метка
+
+        не менялась).'
       properties:
         checked_at:
           format: date-time
@@ -11070,6 +11072,7 @@ components:
             - other
             - not_linked
             - bot_off
+            - inactive
             - temporary
             type: string
           - type: 'null'

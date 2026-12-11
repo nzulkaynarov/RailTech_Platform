@@ -19,7 +19,7 @@ TelegramLinkState = Literal["linked", "not_linked", "blocked"]
 # Почему не доходит (TG-SIGNAL-FALLBACK): бот не запущен / сотрудник остановил бота / прочее.
 TelegramRefusalReason = Literal["not_started", "blocked", "other"]
 TelegramCheckReason = Literal[
-    "not_started", "blocked", "other", "not_linked", "bot_off", "temporary"
+    "not_started", "blocked", "other", "not_linked", "bot_off", "inactive", "temporary"
 ]
 AccessLevel = Literal["full", "read"]
 

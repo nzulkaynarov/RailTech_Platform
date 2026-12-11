@@ -6,7 +6,7 @@ import type { TelegramCheckResultReason } from "./telegramCheckResultReason";
 
 export interface TelegramCheckResult {
   delivered: boolean;
-  /** Причина, когда `delivered = false`. `not_started`, `blocked`, `other` — отказ Telegram (метка «не доходит» поставлена или обновлена); `not_linked` — Telegram не привязан, `bot_off` — бот не подключён или выключен, `temporary` — сбой связи: проверка не состоялась, метка не менялась. Нет поля — доставлено (метка снята). */
+  /** Причина, когда `delivered = false`. `not_started`, `blocked`, `other` — отказ Telegram (метка «не доходит» поставлена или обновлена); `not_linked` — Telegram не привязан, `bot_off` — бот не подключён, выключен или отказывает по своей вине (токен отозван, неверный адрес), `inactive` — сотрудник отключён, сообщение не отправлялось, `temporary` — сбой связи: проверка не состоялась, метка не менялась. Нет поля — доставлено (метка снята). */
   reason?: TelegramCheckResultReason;
   checked_at: string;
 }

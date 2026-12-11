@@ -25379,6 +25379,7 @@ export const getCheckEmployeeTelegramResponseMock = (
       "other",
       "not_linked",
       "bot_off",
+      "inactive",
       "temporary",
     ] as const),
     undefined,

@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.domain.errors import ConflictError
 from app.domain.stages import lead_number
 from app.models.auth import User
+from app.models.email import EmailLog
 from app.models.staff_tickets import StaffNotification
 from app.services import mail_templates
 from app.services import staff_notifications as bell
@@ -80,8 +81,9 @@ def _preview(text: str | None) -> str:
 
 def _who(signal: WebLeadSignal, number: str) -> str:
     for value in (signal.company, signal.name):
-        if value and value.strip():
-            return value.strip()
+        flat = " ".join((value or "").split())  # перевод строки в теме письма — ошибка отправки
+        if flat:
+            return flat
     return number
 
 
@@ -132,16 +134,20 @@ class WebLeadFallback:
         number = lead_number(signal.lead_id)
         who = _who(signal, number)
         need = _preview(signal.need)
+        verify_unsent = False
         try:
             fresh = await self._bell(signal, user_id, lang, number, who, need)
         except Exception:
-            # Колокольчик — дополнение к письму; сбой записи его не отменяет.
+            # Строка не записана не из-за дубля: письмо всё равно нужно, но повторная обработка
+            # события не должна слать его снова — перед отправкой смотрим журнал писем.
             logger.exception("web_lead_bell_failed", lead_id=signal.lead_id, user_id=user_id)
-            fresh = True
+            fresh, verify_unsent = True, True
         if not fresh:
             return False  # это событие уже разослано (повторная обработка)
         if mail_ready:
-            await self._send_mail(signal, user, lang, number, who, need, url)
+            await self._send_mail(
+                signal, user, lang, number, who, need, url, verify_unsent=verify_unsent
+            )
         return True
 
     async def _bell(
@@ -184,7 +190,19 @@ class WebLeadFallback:
         except ConflictError:
             logger.info("web_lead_fallback_mail_skipped", why="mail_not_configured")
             return False
+        except Exception:
+            logger.exception("web_lead_fallback_mail_check_failed")
+            return False
         return True
+
+    async def _already_mailed(self, ref: tuple[str, str]) -> bool:
+        async with self._sessions() as session:
+            found = await session.scalar(
+                select(EmailLog.id)
+                .where(EmailLog.ref_kind == ref[0], EmailLog.ref_id == ref[1])
+                .limit(1)
+            )
+        return found is not None
 
     async def _send_mail(
         self,
@@ -195,22 +213,25 @@ class WebLeadFallback:
         who: str,
         need: str,
         url: str,
+        *,
+        verify_unsent: bool,
     ) -> None:
         template = "web_lead_overdue" if signal.kind == "overdue" else "web_lead"
+        # Связь письма с событием и получателем: журнал писем — вторая защита от повтора.
+        ref = ("web_lead", f"{signal_key(signal)}:{user.id}"[:64])
         try:
-            await self._mail.send(
+            if verify_unsent and await self._already_mailed(ref):
+                return
+            rendered = mail_templates.render(
                 template,
-                user.email,
-                {
-                    "number": number,
-                    "who": who,
-                    "need": need or "—",
-                    "received": _received(signal.received_at, user.timezone, lang),
-                    "url": url,
-                },
-                lang=lang,
-                user_id=user.id,
+                lang,
+                number=number,
+                who=who,
+                need=need or "—",
+                received=_received(signal.received_at, user.timezone, lang),
+                url=url,
             )
+            await self._mail.send_rendered(template, user.email, rendered, user_id=user.id, ref=ref)
         except Exception:
             # Колокольчик уже записан; письмо — вторая половина пути, ошибка остаётся в журнале.
             logger.exception(

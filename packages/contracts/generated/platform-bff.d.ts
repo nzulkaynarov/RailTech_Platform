@@ -12964,10 +12964,17 @@ export interface components {
     TelegramCheckResult: {
       delivered: boolean;
       /**
-       * @description Причина, когда `delivered = false`. `not_started`, `blocked`, `other` — отказ Telegram (метка «не доходит» поставлена или обновлена); `not_linked` — Telegram не привязан, `bot_off` — бот не подключён или выключен, `temporary` — сбой связи: проверка не состоялась, метка не менялась. Нет поля — доставлено (метка снята).
+       * @description Причина, когда `delivered = false`. `not_started`, `blocked`, `other` — отказ Telegram (метка «не доходит» поставлена или обновлена); `not_linked` — Telegram не привязан, `bot_off` — бот не подключён, выключен или отказывает по своей вине (токен отозван, неверный адрес), `inactive` — сотрудник отключён, сообщение не отправлялось, `temporary` — сбой связи: проверка не состоялась, метка не менялась. Нет поля — доставлено (метка снята).
        * @enum {string}
        */
-      reason?: "not_started" | "blocked" | "other" | "not_linked" | "bot_off" | "temporary";
+      reason?:
+        | "not_started"
+        | "blocked"
+        | "other"
+        | "not_linked"
+        | "bot_off"
+        | "inactive"
+        | "temporary";
       /** Format: date-time */
       checked_at: string;
     };

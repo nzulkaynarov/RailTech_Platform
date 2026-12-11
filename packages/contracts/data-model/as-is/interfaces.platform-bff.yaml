@@ -1665,7 +1665,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "delivered": {"required": true, "type": "boolean"}
-      "reason": {"description": "Причина, когда `delivered = false`. `not_started`, `blocked`, `other` — отказ Telegram (метка «не доходит» поставлена или обновлена); `not_linked` — Telegram не привязан, `bot_off` — бот не подключён или выключен, `temporary` — сбой связи: проверка не состоялась, метка не менялась. Нет поля — доставлено (метка снята).", "enum": ["not_started", "blocked", "other", "not_linked", "bot_off", "temporary"], "required": false, "type": "string"}
+      "reason": {"description": "Причина, когда `delivered = false`. `not_started`, `blocked`, `other` — отказ Telegram (метка «не доходит» поставлена или обновлена); `not_linked` — Telegram не привязан, `bot_off` — бот не подключён, выключен или отказывает по своей вине (токен отозван, неверный адрес), `inactive` — сотрудник отключён, сообщение не отправлялось, `temporary` — сбой связи: проверка не состоялась, метка не менялась. Нет поля — доставлено (метка снята).", "enum": ["not_started", "blocked", "other", "not_linked", "bot_off", "inactive", "temporary"], "required": false, "type": "string"}
       "checked_at": {"format": "date-time", "required": true, "type": "string"}
   "EmployeeList":
     used_by: {"request": [], "response": ["listEmployees"]}

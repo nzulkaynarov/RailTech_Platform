@@ -138,10 +138,14 @@ class TelegramSignalState(BaseModel):
 
 class TelegramCheckOut(BaseModel):
     """Итог «Проверить ещё раз»: доставлено или причина (`not_started`, `blocked`, `other` — отказ
-    Telegram; `not_linked`, `bot_off`, `temporary` — проверка не состоялась, метка не менялась)."""
+    Telegram; `not_linked`, `bot_off`, `inactive`, `temporary` — проверка не состоялась, метка
+    не менялась)."""
 
     delivered: bool
-    reason: Literal["not_started", "blocked", "other", "not_linked", "bot_off", "temporary"] | None
+    reason: (
+        Literal["not_started", "blocked", "other", "not_linked", "bot_off", "inactive", "temporary"]
+        | None
+    )
     checked_at: datetime
 
 

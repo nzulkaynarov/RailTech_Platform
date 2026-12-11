@@ -20,6 +20,7 @@ from app.schemas.auth import (
     UserUpdate,
 )
 from app.schemas.integrations import EmailQueuedOut
+from app.security import audit
 from app.security.principal import Principal
 from app.security.rbac import Rbac
 from app.services.staff_notifier import StaffNotifier
@@ -185,12 +186,21 @@ async def update_user(
 
 
 @router.post("/{user_id}/telegram-check", response_model=TelegramCheckOut)
-async def telegram_check(user_id: int, _: Writer, container: ContainerDep) -> TelegramCheckOut:
+async def telegram_check(user_id: int, who: Writer, container: ContainerDep) -> TelegramCheckOut:
     """«Проверить ещё раз»: проверочное сообщение сотруднику; результат — доставлено или причина.
     Отказ ставит метку «Telegram: не доходит» с причиной, доставка её снимает."""
     await container.user_service.get(user_id)  # нет такого — 404
     notifier = StaffNotifier(container.session_factory, await container.telegram_bot())
     result = await notifier.check_delivery(user_id)
+    async with container.session_factory() as session, session.begin():
+        await audit.record(
+            session,
+            who.actor,
+            "user.telegram_check",
+            "user",
+            user_id,
+            after={"delivered": result.delivered, "reason": result.reason},
+        )
     return TelegramCheckOut.model_validate(
         {"delivered": result.delivered, "reason": result.reason, "checked_at": result.checked_at}
     )

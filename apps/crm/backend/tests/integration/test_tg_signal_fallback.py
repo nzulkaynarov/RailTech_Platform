@@ -8,9 +8,12 @@ from typing import Any
 
 import pytest
 from aiogram.exceptions import (
+    ClientDecodeError,
     TelegramBadRequest,
     TelegramForbiddenError,
     TelegramNetworkError,
+    TelegramNotFound,
+    TelegramUnauthorizedError,
 )
 from aiogram.methods import SendMessage
 from fastapi.testclient import TestClient
@@ -21,7 +24,8 @@ from app.config import Settings
 from app.domain.errors import ConflictError, Reason
 from app.domain.platform_links import LinkBase
 from app.main import create_app
-from app.models.auth import User
+from app.models.auth import AuditLog, User
+from app.models.email import EmailLog
 from app.models.leads import Conversation, Lead, Message
 from app.models.staff_tickets import StaffNotification
 from app.services import mail_templates
@@ -37,6 +41,9 @@ NOT_STARTED = TelegramBadRequest(METHOD, "Bad Request: chat not found")
 BLOCKED = TelegramForbiddenError(METHOD, "Forbidden: bot was blocked by the user")
 DEACTIVATED = TelegramForbiddenError(METHOD, "Forbidden: user is deactivated")
 NETWORK = TelegramNetworkError(METHOD, "Request timeout error")
+DECODE = ClientDecodeError("Failed to decode object", ValueError("not json"), "<html>502</html>")
+BOT_TOKEN_REVOKED = TelegramUnauthorizedError(METHOD, "Unauthorized")
+BOT_WRONG_URL = TelegramNotFound(METHOD, "Not Found")
 
 
 class Bot:
@@ -56,13 +63,50 @@ class Bot:
 class Mail:
     """Почта: рендерит настоящий шаблон (плейсхолдеры должны сойтись) и запоминает письмо."""
 
-    def __init__(self, configured: bool = True) -> None:
+    def __init__(
+        self,
+        configured: bool = True,
+        sessions: async_sessionmaker[AsyncSession] | None = None,
+        fail_for: set[str] | None = None,
+    ) -> None:
         self.configured = configured
+        self.sessions = sessions
+        self.fail_for = fail_for or set()
         self.sent: list[tuple[str, mail_templates.RenderedEmail]] = []
 
     async def ensure_configured(self) -> None:
         if not self.configured:
             raise ConflictError("no smtp", reason=Reason.SMTP_NOT_CONFIGURED)
+
+    async def send_rendered(
+        self,
+        template: str,
+        to: str,
+        rendered: mail_templates.RenderedEmail,
+        *,
+        user_id: int | None = None,
+        ref: tuple[str, str] | None = None,
+        **_: Any,
+    ) -> None:
+        if to in self.fail_for:
+            raise RuntimeError("smtp is down")
+        assert "\n" not in rendered.subject
+        assert "\r" not in rendered.subject
+        self.sent.append((to, rendered))
+        if self.sessions is not None:  # как настоящая почта: строка журнала со связью
+            async with self.sessions() as session, session.begin():
+                session.add(
+                    EmailLog(
+                        to_email=to,
+                        subject=rendered.subject,
+                        template=template,
+                        lang=rendered.lang,
+                        status="queued",
+                        user_id=user_id,
+                        ref_kind=ref[0] if ref else None,
+                        ref_id=ref[1] if ref else None,
+                    )
+                )
 
     async def send(
         self, template: str, to: str, context: Any, *, lang: str | None = None, **_: Any
@@ -479,3 +523,220 @@ async def test_admin_api_shows_the_reason_the_state_and_the_recheck(
     assert state["web_lead_reaches_nobody"] is False
 
     assert http.post("/api/v1/users/9999/telegram-check", headers=auth).status_code == 404
+
+
+# ── 4. Сбой одного получателя не отменяет запасной путь остальным ───────────────────────────────
+
+
+async def test_a_failure_of_one_recipient_does_not_cancel_the_others(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    unlinked = await manager(sessions, "nolink", None)
+    garbled = await manager(sessions, "garbled", 9001)  # ответ не JSON (502 посредника)
+    broken = await manager(sessions, "broken", 9002)  # произвольный сбой клиента
+    fine = await manager(sessions, "fine", 9003)
+    bot = Bot({9001: DECODE, 9002: RuntimeError("boom")})
+    mail = Mail()
+
+    assert await notifier(sessions, bot, mail).web_lead(lead_id, LINKS, 15) == 1
+
+    assert [chat for chat, _ in bot.sent] == [9003]
+    for user_id in (unlinked, garbled, broken):
+        assert len(await bell_of(sessions, user_id)) == 1
+    assert await bell_of(sessions, fine) == []
+    assert len(mail.sent) == 3
+    for user_id in (garbled, broken):
+        assert await user_mark(sessions, user_id) == (None, None), "сбой клиента — не отказ"
+
+
+async def test_the_unlinked_get_the_fallback_before_any_telegram_call(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    unlinked = await manager(sessions, "nolink", None)
+    await manager(sessions, "linked", 9001)
+    seen: list[int] = []
+
+    class Watching(Bot):
+        async def send_message(self, chat_id: int, text: str, **kw: Any) -> Any:
+            seen.append(len(await bell_of(sessions, unlinked)))
+            return await super().send_message(chat_id, text, **kw)
+
+    await notifier(sessions, Watching(), Mail()).web_lead(lead_id, LINKS, 15)
+
+    assert seen == [1], "к моменту первой отправки в Telegram непривязанный уже уведомлён"
+
+
+async def test_a_failed_mark_does_not_change_the_outcome(
+    sessions: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lead_id = await new_lead(sessions)
+    refused = await manager(sessions, "refused", 9001)
+    delivered = await manager(sessions, "fine", 9002)
+    mail = Mail()
+    service = notifier(sessions, Bot({9001: NOT_STARTED}), mail)
+
+    async def broken_mark(*_: Any, **__: Any) -> None:
+        raise RuntimeError("db is down")
+
+    monkeypatch.setattr(service, "_mark_dm", broken_mark)
+
+    assert await service.web_lead(lead_id, LINKS, 15) == 1
+
+    assert len(await bell_of(sessions, refused)) == 1
+    assert await bell_of(sessions, delivered) == []
+    assert [to for to, _ in mail.sent] == ["refused@example.com"]
+
+
+async def test_a_mail_failure_for_one_recipient_does_not_stop_the_others(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    first = await manager(sessions, "first", None)
+    second = await manager(sessions, "second", None)
+    mail = Mail(fail_for={"first@example.com"})
+
+    await notifier(sessions, Bot(), mail).web_lead(lead_id, LINKS, 15)
+
+    assert [to for to, _ in mail.sent] == ["second@example.com"]
+    assert len(await bell_of(sessions, first)) == 1, (
+        "колокольчик остаётся и у того, кому письмо не ушло"
+    )
+    assert len(await bell_of(sessions, second)) == 1
+
+
+async def test_a_failing_fallback_does_not_break_the_signal_job(
+    sessions: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lead_id = await new_lead(sessions)
+    await manager(sessions, "nolink", None)
+    await manager(sessions, "fine", 9001)
+    fallback = WebLeadFallback(sessions, Mail())  # type: ignore[arg-type]
+
+    async def explode(*_: Any, **__: Any) -> int:
+        raise RuntimeError("fallback is down")
+
+    monkeypatch.setattr(fallback, "deliver", explode)
+
+    assert await StaffNotifier(sessions, Bot(), fallback).web_lead(lead_id, LINKS, 15) == 1
+
+
+async def test_overdue_reminder_survives_a_client_failure_too(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    garbled = await manager(sessions, "garbled", 9001)
+    unlinked = await manager(sessions, "nolink", None)
+    mail = Mail()
+
+    await notifier(sessions, Bot({9001: DECODE}), mail).web_lead(lead_id, LINKS, 15, overdue=True)
+
+    for user_id in (garbled, unlinked):
+        [row] = await bell_of(sessions, user_id)
+        assert row.kind == "web_lead_overdue"
+    assert len(mail.sent) == 2
+
+
+# ── 5. Ошибка бота — не отказ человека ───────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("error", [BOT_TOKEN_REVOKED, BOT_WRONG_URL])
+async def test_a_bot_fault_marks_nobody_and_falls_back(
+    sessions: async_sessionmaker[AsyncSession], error: Exception
+) -> None:
+    lead_id = await new_lead(sessions)
+    user_id = await manager(sessions, "member", 9001)
+    mail = Mail()
+
+    await notifier(sessions, Bot({9001: error}), mail).web_lead(lead_id, LINKS, 15)
+
+    assert await user_mark(sessions, user_id) == (None, None)
+    assert len(await bell_of(sessions, user_id)) == 1
+    assert len(mail.sent) == 1
+    check = await notifier(sessions, Bot({9001: error})).check_delivery(user_id)
+    assert (check.delivered, check.reason) == (False, "bot_off")
+    assert await user_mark(sessions, user_id) == (None, None)
+
+
+# ── 6. Письмо ──────────────────────────────────────────────────────────────────────────────────
+
+
+async def test_line_breaks_in_the_company_name_do_not_break_the_letter(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions, company="ACME\r\nBcc: x@example.org")
+    await manager(sessions, "nolink", None)
+    mail = Mail()
+
+    await notifier(sessions, Bot(), mail).web_lead(lead_id, LINKS, 15)
+
+    [(_, letter)] = mail.sent
+    assert letter.subject == f"Новый запрос с сайта L-{lead_id:04d} · ACME Bcc: x@example.org"
+    assert "От кого: ACME Bcc: x@example.org" in letter.body.splitlines()
+
+
+async def test_a_bell_write_failure_sends_the_mail_once_and_never_again(
+    sessions: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lead_id = await new_lead(sessions)
+    user_id = await manager(sessions, "nolink", None)
+    mail = Mail(sessions=sessions)
+    fallback = WebLeadFallback(sessions, mail)  # type: ignore[arg-type]
+
+    async def broken_bell(*_: Any, **__: Any) -> bool:
+        raise RuntimeError("write failed")
+
+    monkeypatch.setattr(fallback, "_bell", broken_bell)
+    service = StaffNotifier(sessions, Bot(), fallback)
+
+    await service.web_lead(lead_id, LINKS, 15)
+    await service.web_lead(lead_id, LINKS, 15)  # повторная обработка того же события
+
+    assert len(mail.sent) == 1, "письмо одно: путь не потерян и не продублирован"
+    assert await bell_of(sessions, user_id) == []
+
+
+# ── 7. Права и проверка отключённого ─────────────────────────────────────────────────────────
+
+
+async def test_check_delivery_of_a_disabled_employee_sends_nothing(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    user_id = await manager(sessions, "gone", 9001)
+    async with sessions() as session, session.begin():
+        await session.execute(update(User).where(User.id == user_id).values(is_active=False))
+    bot = Bot()
+
+    check = await notifier(sessions, bot).check_delivery(user_id)
+
+    assert (check.delivered, check.reason) == (False, "inactive")
+    assert bot.sent == []
+
+
+async def test_only_an_admin_reads_the_state_and_rechecks(
+    client: tuple[TestClient, Any], sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    http, container = client
+    bot = Bot()
+
+    async def provider() -> Any:
+        return bot
+
+    container.__dict__["telegram_bot"] = provider
+    target = await manager(sessions, "target", 9001)
+    for role in ("manager", "viewer"):
+        account, password = await make_user(sessions, f"{role}-user@example.com", [role])
+        auth = login(http, account.email, password)
+        assert http.get("/api/v1/users/telegram-signal", headers=auth).status_code == 403
+        assert http.post(f"/api/v1/users/{target}/telegram-check", headers=auth).status_code == 403
+    assert bot.sent == [], "без права проверочное сообщение не уходит"
+
+    admin, password = await make_user(sessions, "adm@example.com", ["admin"])
+    auth = login(http, admin.email, password)
+    assert http.post(f"/api/v1/users/{target}/telegram-check", headers=auth).json()["delivered"]
+    async with sessions() as session:
+        [entry] = (
+            await session.scalars(select(AuditLog).where(AuditLog.action == "user.telegram_check"))
+        ).all()
+    assert (entry.actor_user_id, entry.entity_id) == (admin.id, str(target))
