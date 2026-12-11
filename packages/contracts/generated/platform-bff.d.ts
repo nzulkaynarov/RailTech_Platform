@@ -4435,6 +4435,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/admin/users/{id}/telegram-check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Проверить ещё раз доставку в Telegram сотруднику
+     * @description TG-SIGNAL-FALLBACK. CRM `POST /users/{id}/telegram-check`: бот отправляет сотруднику проверочное сообщение и отвечает — доставлено или причина. Отказ Telegram ставит (обновляет) метку «Telegram: не доходит» с причиной, доставка снимает метку; не привязан, бот не подключён и сбой связи метку не меняют. Раздел `admin` — полный.
+     */
+    post: operations["checkEmployeeTelegram"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/telegram/web-lead-signal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Доходит ли сигнал о новом запросе с сайта в Telegram
+     * @description TG-SIGNAL-FALLBACK, для строки администратора на Главной. CRM `GET /users/telegram-signal`. Раздел `admin` — чтение.
+     */
+    get: operations["getWebLeadSignalState"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/admin/users/{id}/temporary-password": {
     parameters: {
       query?: never;
@@ -12894,6 +12934,8 @@ export interface components {
        * @enum {string}
        */
       telegram: "linked" | "not_linked" | "blocked";
+      /** @description TG-SIGNAL-FALLBACK. Почему Telegram не доходит, когда `telegram = blocked`: нет причины (метка поставлена до этого поля) или `telegram` другой — поля нет */
+      telegram_reason?: components["schemas"]["TelegramRefusalReason"];
       /** @description Замещение на период (СОТР-1): поставил сам сотрудник в профиле или администратор в карточке; нет — поля нет */
       deputy?: components["schemas"]["DeputyPeriod"];
       erp_sync: components["schemas"]["ErpSyncState"];
@@ -12905,6 +12947,29 @@ export interface components {
       is_service?: boolean;
       /** @description ТЕСТ-2. У сотрудника включено «Показывать тестовые» (одна малая отметка в «Сотрудники и возможности») */
       show_test?: boolean;
+    };
+    /**
+     * @description `not_started` — бот не запущен у сотрудника (чата с ботом нет); `blocked` — сотрудник остановил бота; `other` — прочий отказ Telegram (например, учётная запись удалена). Временный сбой связи отказом не считается.
+     * @enum {string}
+     */
+    TelegramRefusalReason: "not_started" | "blocked" | "other";
+    WebLeadSignalState: {
+      /** @description Сигнал «Новый запрос с сайта» сейчас не доходит в Telegram ни одному сотруднику: получателей нет вовсе, или у каждого Telegram не привязан либо отказывает, или бот не подключён. Письмо и колокольчик сигнал при этом доносят. */
+      web_lead_reaches_nobody: boolean;
+      /** @description Кому адресован сигнал (получатели запросов с сайта с включёнными уведомлениями о лидах); 0 — получателей нет */
+      recipients: number;
+      /** @description Из них у скольких Telegram привязан и доставляет */
+      in_telegram: number;
+    };
+    TelegramCheckResult: {
+      delivered: boolean;
+      /**
+       * @description Причина, когда `delivered = false`. `not_started`, `blocked`, `other` — отказ Telegram (метка «не доходит» поставлена или обновлена); `not_linked` — Telegram не привязан, `bot_off` — бот не подключён или выключен, `temporary` — сбой связи: проверка не состоялась, метка не менялась. Нет поля — доставлено (метка снята).
+       * @enum {string}
+       */
+      reason?: "not_started" | "blocked" | "other" | "not_linked" | "bot_off" | "temporary";
+      /** Format: date-time */
+      checked_at: string;
     };
     EmployeeList: {
       items: components["schemas"]["Employee"][];
@@ -30929,6 +30994,75 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      /** @description `BACKEND_UNAVAILABLE` */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  checkEmployeeTelegram: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description `crm_user_id` — число без ведущих нулей (`07` и `007` — не адрес сотрудника) */
+        id: components["parameters"]["EmployeeId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Итог проверки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TelegramCheckResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description `BACKEND_UNAVAILABLE` */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  getWebLeadSignalState: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Состояние сигнала */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WebLeadSignalState"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
       /** @description `BACKEND_UNAVAILABLE` */
       503: {
         headers: {
