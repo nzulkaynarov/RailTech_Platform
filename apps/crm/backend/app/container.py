@@ -110,6 +110,7 @@ if TYPE_CHECKING:
     from app.services.telegram_groups import TelegramGroupService
     from app.services.user_invites import UserInviteService
     from app.services.users import UserService
+    from app.services.web_lead_fallback import WebLeadFallback
 
 
 @dataclass
@@ -1016,6 +1017,13 @@ class Container:
         from app.services.staff_deputy import StaffDeputyService
 
         return StaffDeputyService(self.session_factory)
+
+    @cached_property
+    def web_lead_fallback(self) -> "WebLeadFallback":
+        """Запасной путь сигнала о запросе с сайта: письмо и колокольчик (TG-SIGNAL-FALLBACK)."""
+        from app.services.web_lead_fallback import WebLeadFallback
+
+        return WebLeadFallback(self.session_factory, self.mail_service)
 
     @cached_property
     def staff_notifications(self) -> "StaffNotificationService":

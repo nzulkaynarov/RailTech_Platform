@@ -4,10 +4,10 @@
     "crm": {
       "tables": 66,
       "views": 0,
-      "columns": 790,
+      "columns": 791,
       "foreign_keys": 92,
       "constraints": 86,
-      "indexes": 85,
+      "indexes": 86,
       "soft_delete_tables": 7,
       "text_record_columns": 2
     },
@@ -35,10 +35,10 @@
   "total": {
     "tables": 278,
     "views": 1,
-    "columns": 3536,
+    "columns": 3537,
     "foreign_keys": 552,
     "constraints": 297,
-    "indexes": 171,
+    "indexes": 172,
     "soft_delete_tables": 49,
     "text_record_columns": 55
   }

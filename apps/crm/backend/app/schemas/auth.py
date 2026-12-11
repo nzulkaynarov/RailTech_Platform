@@ -11,6 +11,7 @@ from app.domain.platform_roles import POSITION_MAX_LEN
 Role = Literal["admin", "manager", "viewer"]
 PlatformSystem = Literal["crm", "erp"]
 UiMode = Literal["admin", "manager"]
+TgRefusalReason = Literal["not_started", "blocked", "other"]
 Language = Literal["ru", "uz", "en"]
 # Запись «Что нового» Платформы — по дате выкладки (W-REL).
 WHATS_NEW_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
@@ -127,6 +128,27 @@ class PlatformRoleRef(BaseModel):
     code: str | None = None
 
 
+class TelegramSignalState(BaseModel):
+    """Доходит ли сигнал «Новый запрос с сайта» в Telegram (для Главной администратора)."""
+
+    web_lead_reaches_nobody: bool
+    recipients: int  # кому адресован сигнал (получатели лидов с включёнными уведомлениями)
+    in_telegram: int  # из них у кого Telegram привязан и доставляет
+
+
+class TelegramCheckOut(BaseModel):
+    """Итог «Проверить ещё раз»: доставлено или причина (`not_started`, `blocked`, `other` — отказ
+    Telegram; `not_linked`, `bot_off`, `inactive`, `temporary` — проверка не состоялась, метка
+    не менялась)."""
+
+    delivered: bool
+    reason: (
+        Literal["not_started", "blocked", "other", "not_linked", "bot_off", "inactive", "temporary"]
+        | None
+    )
+    checked_at: datetime
+
+
 class UserOut(BaseModel):
     id: int
     email: str
@@ -143,6 +165,8 @@ class UserOut(BaseModel):
     notify_tasks: bool = False
     # Когда Telegram последний раз отказал в личном сообщении; None — доставка работает.
     tg_dm_failed_at: datetime | None = None
+    # Почему отказал: `not_started` (бот не запущен) | `blocked` (остановил бота) | `other`.
+    tg_dm_failed_reason: TgRefusalReason | None = None
     # Куда пользователю можно (FIX-11): `["crm"]` по умолчанию, `["crm", "erp"]` — доступ к ERP
     # выдан. Переход в ERP в шапке — только при "erp" (истина на сервере: без него токен — 403).
     platform_access: list[PlatformSystem] = Field(default_factory=_crm_only)

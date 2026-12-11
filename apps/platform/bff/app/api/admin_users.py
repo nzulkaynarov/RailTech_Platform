@@ -21,6 +21,8 @@ from app.schemas_admin import (
     EmployeeList,
     EmployeeStatus,
     EmployeeUpdate,
+    TelegramCheckResult,
+    WebLeadSignalState,
     to_employee,
 )
 from app.schemas_integrations import MailQueued
@@ -181,6 +183,28 @@ async def retry_employee_erp_sync(id: EmployeeId, authed: Writer) -> Employee:
     """Повторить выдачу доступа в ERP: CRM снимает прежнюю ошибку и ставит задачу; в ответе —
     карточка со статусом `pending`, итог придёт при следующем чтении."""
     return await _employee(authed, await _users(authed).erp_sync(id))
+
+
+@router.post(
+    "/admin/users/{id}/telegram-check",
+    response_model=TelegramCheckResult,
+    response_model_exclude_none=True,
+    operation_id="checkEmployeeTelegram",
+)
+async def check_employee_telegram(id: EmployeeId, authed: Writer) -> TelegramCheckResult:
+    """«Проверить ещё раз»: CRM шлёт сотруднику проверочное сообщение; ответ — доставлено или
+    причина (метку «не доходит» ведёт CRM)."""
+    return TelegramCheckResult.model_validate(await _users(authed).telegram_check(id))
+
+
+@router.get(
+    "/admin/telegram/web-lead-signal",
+    response_model=WebLeadSignalState,
+    operation_id="getWebLeadSignalState",
+)
+async def web_lead_signal_state(authed: Reader) -> WebLeadSignalState:
+    """Доходит ли сигнал «Новый запрос с сайта» в Telegram хоть одному получателю."""
+    return WebLeadSignalState.model_validate(await _users(authed).web_lead_signal())
 
 
 SELF_RESET_MESSAGE = "Свой пароль здесь не сбросить: выберите «Сменить пароль» в меню аватара."

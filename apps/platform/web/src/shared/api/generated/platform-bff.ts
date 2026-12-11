@@ -639,6 +639,7 @@ import type {
   TechDocUpdate,
   TechDocUpload,
   TelegramChannelList,
+  TelegramCheckResult,
   TelegramConnector,
   TelegramGroup,
   TelegramGroupBindIn,
@@ -658,6 +659,7 @@ import type {
   ValidationFailedResponse,
   Waiting,
   WaitingKind,
+  WebLeadSignalState,
   WhatsNewMark,
   Zone,
   ZoneCreate,
@@ -30324,6 +30326,225 @@ export const useRetryEmployeeErpSync = <
 > => {
   return useMutation(getRetryEmployeeErpSyncMutationOptions(options), queryClient);
 };
+
+export const getCheckEmployeeTelegramUrl = (id: string) => {
+  return `/api/v1/admin/users/${id}/telegram-check`;
+};
+
+/**
+ * TG-SIGNAL-FALLBACK. CRM `POST /users/{id}/telegram-check`: бот отправляет сотруднику проверочное сообщение и отвечает — доставлено или причина. Отказ Telegram ставит (обновляет) метку «Telegram: не доходит» с причиной, доставка снимает метку; не привязан, бот не подключён и сбой связи метку не меняют. Раздел `admin` — полный.
+ * @summary Проверить ещё раз доставку в Telegram сотруднику
+ */
+export const checkEmployeeTelegram = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<TelegramCheckResult> => {
+  return http<TelegramCheckResult>(getCheckEmployeeTelegramUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getCheckEmployeeTelegramMutationKey = () => ["checkEmployeeTelegram"] as const;
+
+export const getCheckEmployeeTelegramMutationOptions = <
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | Error>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkEmployeeTelegram>>,
+    TError,
+    CheckEmployeeTelegramMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkEmployeeTelegram>>,
+  TError,
+  CheckEmployeeTelegramMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCheckEmployeeTelegramMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkEmployeeTelegram>>,
+    CheckEmployeeTelegramMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return checkEmployeeTelegram(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CheckEmployeeTelegramMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkEmployeeTelegram>>
+>;
+
+export type CheckEmployeeTelegramMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | Error
+>;
+export type CheckEmployeeTelegramMutationVariables = { id: string };
+
+/**
+ * @summary Проверить ещё раз доставку в Telegram сотруднику
+ */
+export const useCheckEmployeeTelegram = <
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | Error>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof checkEmployeeTelegram>>,
+      TError,
+      CheckEmployeeTelegramMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof checkEmployeeTelegram>>,
+  TError,
+  CheckEmployeeTelegramMutationVariables,
+  TContext
+> => {
+  return useMutation(getCheckEmployeeTelegramMutationOptions(options), queryClient);
+};
+
+export const getGetWebLeadSignalStateUrl = () => {
+  return `/api/v1/admin/telegram/web-lead-signal`;
+};
+
+/**
+ * TG-SIGNAL-FALLBACK, для строки администратора на Главной. CRM `GET /users/telegram-signal`. Раздел `admin` — чтение.
+ * @summary Доходит ли сигнал о новом запросе с сайта в Telegram
+ */
+export const getWebLeadSignalState = async (
+  options?: Parameters<typeof http>[1],
+): Promise<WebLeadSignalState> => {
+  return http<WebLeadSignalState>(getGetWebLeadSignalStateUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetWebLeadSignalStateQueryKey = () => {
+  return [`/api/v1/admin/telegram/web-lead-signal`] as const;
+};
+
+export const getGetWebLeadSignalStateQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWebLeadSignalState>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getWebLeadSignalState>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof http>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetWebLeadSignalStateQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getWebLeadSignalState>>> = ({ signal }) =>
+    getWebLeadSignalState({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getWebLeadSignalState>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetWebLeadSignalStateQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getWebLeadSignalState>>
+>;
+export type GetWebLeadSignalStateQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | Error
+>;
+
+export function useGetWebLeadSignalState<
+  TData = Awaited<ReturnType<typeof getWebLeadSignalState>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWebLeadSignalState>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWebLeadSignalState>>,
+          TError,
+          Awaited<ReturnType<typeof getWebLeadSignalState>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetWebLeadSignalState<
+  TData = Awaited<ReturnType<typeof getWebLeadSignalState>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWebLeadSignalState>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWebLeadSignalState>>,
+          TError,
+          Awaited<ReturnType<typeof getWebLeadSignalState>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetWebLeadSignalState<
+  TData = Awaited<ReturnType<typeof getWebLeadSignalState>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWebLeadSignalState>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Доходит ли сигнал о новом запросе с сайта в Telegram
+ */
+
+export function useGetWebLeadSignalState<
+  TData = Awaited<ReturnType<typeof getWebLeadSignalState>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getWebLeadSignalState>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetWebLeadSignalStateQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getIssueTemporaryPasswordUrl = (id: string) => {
   return `/api/v1/admin/users/${id}/temporary-password`;

@@ -21,6 +21,8 @@ TEMPLATES: Final = (
     "telegram_linked",
     "test",
     "service_alert",
+    "web_lead",
+    "web_lead_overdue",
 )
 _SUBJECT_PREFIX: Final = "Subject:"
 

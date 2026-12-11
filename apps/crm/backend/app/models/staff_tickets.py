@@ -12,6 +12,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -72,6 +73,15 @@ class StaffNotification(Base):
         CheckConstraint("tab IN ('decisions', 'clients', 'system')", name="tab"),
         Index("ix_staff_notifications_user_id", "user_id", "created_at"),
         Index("ix_staff_notifications_notice_key", "notice_key"),
+        # TG-SIGNAL-FALLBACK: сигнал о запросе с сайта — одна строка на получателя и событие
+        # (повторная обработка того же события ничего не дублирует).
+        Index(
+            "uq_staff_notifications_web_lead_key",
+            "user_id",
+            "notice_key",
+            unique=True,
+            postgresql_where=text("kind IN ('web_lead', 'web_lead_overdue')"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)

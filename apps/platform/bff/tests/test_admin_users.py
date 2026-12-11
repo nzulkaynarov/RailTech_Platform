@@ -87,6 +87,20 @@ class CrmUsers:
         self.erp_sync_route = router.post(url__regex=rf"{CRM_URL}/api/v1/users/\d+/erp-sync$").mock(
             side_effect=self._erp_sync
         )
+        self.signal_state = {"web_lead_reaches_nobody": True, "recipients": 2, "in_telegram": 0}
+        self.check_result: dict[str, Any] = {
+            "delivered": False,
+            "reason": "not_started",
+            "checked_at": "2026-12-11T10:00:00Z",
+        }
+        self.signal_route = router.get(f"{CRM_URL}/api/v1/users/telegram-signal").mock(
+            side_effect=lambda request: (
+                self._common() or httpx.Response(200, json=self.signal_state)
+            )
+        )
+        self.check_route = router.post(
+            url__regex=rf"{CRM_URL}/api/v1/users/\d+/telegram-check$"
+        ).mock(side_effect=self._telegram_check)
         self.invite_route = router.post(url__regex=rf"{CRM_URL}/api/v1/users/\d+/invite$").mock(
             side_effect=lambda request: self.invite_response
         )
@@ -126,6 +140,13 @@ class CrmUsers:
             return self._error(404, "not_found")
         user.update(erp_sync="pending", erp_sync_error=None)
         return httpx.Response(200, json=with_refs(user))
+
+    def _telegram_check(self, request: httpx.Request) -> httpx.Response:
+        if (early := self._common()) is not None:
+            return early
+        if self.users.get(self._id(request)) is None:
+            return self._error(404, "not_found")
+        return httpx.Response(200, json=self.check_result)
 
     def _create(self, request: httpx.Request) -> httpx.Response:
         if (early := self._common()) is not None:
@@ -934,6 +955,60 @@ async def test_telegram_has_three_states_from_the_crm_delivery_mark(
     assert items["12"]["telegram_linked"] is True  # привязка есть, доставки нет
     assert items[str(ADMIN_ID)]["telegram"] == "not_linked"
     assert items[str(ADMIN_ID)]["telegram_linked"] is False
+
+
+async def test_telegram_refusal_reason_comes_with_the_blocked_state(
+    web: Web, crm: CrmUsers, check: ContractChecker
+) -> None:
+    await login_as(web, "ADMIN")
+    crm.users[11].update(tg_user_id=555, tg_dm_failed_at="2026-12-11T10:00:00Z")
+    crm.users[11]["tg_dm_failed_reason"] = "not_started"
+    crm.users[12].update(
+        tg_user_id=556, tg_dm_failed_at="2026-12-11T10:00:00Z"
+    )  # метка без причины
+
+    response = await web.client.get("/api/v1/admin/users")
+
+    check(response, "/admin/users", "get")
+    items = {e["id"]: e for e in response.json()["items"]}
+    assert items["11"]["telegram"] == "blocked"
+    assert items["11"]["telegram_reason"] == "not_started"
+    assert "telegram_reason" not in items["12"]
+    assert "telegram_reason" not in items[str(ADMIN_ID)]
+
+
+async def test_admin_sees_whether_the_web_lead_signal_reaches_telegram(
+    web: Web, crm: CrmUsers, check: ContractChecker
+) -> None:
+    await login_as(web, "ADMIN")
+
+    response = await web.client.get("/api/v1/admin/telegram/web-lead-signal")
+
+    assert response.status_code == 200, response.text
+    check(response, "/admin/telegram/web-lead-signal", "get")
+    assert response.json() == {"web_lead_reaches_nobody": True, "recipients": 2, "in_telegram": 0}
+
+
+async def test_admin_rechecks_telegram_delivery_of_an_employee(
+    web: Web, crm: CrmUsers, check: ContractChecker
+) -> None:
+    await login_as(web, "ADMIN")
+
+    response = await web.send("POST", "/api/v1/admin/users/11/telegram-check")
+
+    assert response.status_code == 200, response.text
+    check(response, "/admin/users/{id}/telegram-check", "post")
+    assert response.json() == {
+        "delivered": False,
+        "reason": "not_started",
+        "checked_at": "2026-12-11T10:00:00Z",
+    }
+    crm.check_result = {"delivered": True, "reason": None, "checked_at": "2026-12-11T10:05:00Z"}
+    delivered = await web.send("POST", "/api/v1/admin/users/11/telegram-check")
+    assert delivered.json() == {"delivered": True, "checked_at": "2026-12-11T10:05:00Z"}
+    assert (await web.send("POST", "/api/v1/admin/users/999/telegram-check")).status_code == 404
+    denied = await web.send("POST", "/api/v1/admin/users/11/telegram-check", csrf="wrong")
+    assert denied.status_code == 403
 
 
 async def test_admin_sets_the_deputy_of_an_employee_and_the_card_names_them(

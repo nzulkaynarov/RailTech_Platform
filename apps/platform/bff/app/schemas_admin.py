@@ -3,7 +3,7 @@ packages/contracts/openapi/platform-bff.yaml (0.3.0) и перевод поль�
 
 from collections.abc import Mapping
 from datetime import datetime
-from typing import Any, Literal, cast
+from typing import Any, Literal, cast, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -16,6 +16,11 @@ ErpSyncState = Literal["ok", "pending", "error", "not_applicable"]
 # Telegram сотрудника: привязан и бот может писать / не привязан / привязан, но сообщения не доходят
 # («Старт» не нажат или бот заблокирован — CRM отметила `tg_dm_failed_at`).
 TelegramLinkState = Literal["linked", "not_linked", "blocked"]
+# Почему не доходит (TG-SIGNAL-FALLBACK): бот не запущен / сотрудник остановил бота / прочее.
+TelegramRefusalReason = Literal["not_started", "blocked", "other"]
+TelegramCheckReason = Literal[
+    "not_started", "blocked", "other", "not_linked", "bot_off", "inactive", "temporary"
+]
 AccessLevel = Literal["full", "read"]
 
 _EMAIL = r"^[^@\s]+@[^@\s]+$"
@@ -41,6 +46,8 @@ class Employee(BaseModel):
     telegram_linked: bool
     # СОТР-1: три состояния вместо одного «есть / нет»; `telegram_linked` остаётся (есть привязка).
     telegram: TelegramLinkState
+    # TG-SIGNAL-FALLBACK: причина отказа при `telegram = blocked`; нет причины — поля нет
+    telegram_reason: TelegramRefusalReason | None = None
     # СОТР-1: замещение, которое поставил сам сотрудник или администратор (имя — как в профиле)
     deputy: DeputyPeriod | None = None
     erp_sync: ErpSyncState
@@ -139,6 +146,28 @@ def telegram_state(user: dict[str, Any]) -> TelegramLinkState:
     return "blocked" if user.get("tg_dm_failed_at") else "linked"
 
 
+def telegram_reason(user: dict[str, Any]) -> TelegramRefusalReason | None:
+    """Причина отказа Telegram из CRM; только при отметке «не доходит»."""
+    if user.get("tg_user_id") is None or not user.get("tg_dm_failed_at"):
+        return None
+    reason = user.get("tg_dm_failed_reason")
+    return (
+        cast(TelegramRefusalReason, reason) if reason in get_args(TelegramRefusalReason) else None
+    )
+
+
+class WebLeadSignalState(BaseModel):
+    web_lead_reaches_nobody: bool
+    recipients: int = Field(ge=0)
+    in_telegram: int = Field(ge=0)
+
+
+class TelegramCheckResult(BaseModel):
+    delivered: bool
+    reason: TelegramCheckReason | None = None
+    checked_at: datetime
+
+
 def deputy_of(user: dict[str, Any], names: Mapping[str, str] | None = None) -> DeputyPeriod | None:
     """Замещение из полей CRM; имя — из `names` (id -> имя), иначе пусто."""
     who, start, end = user.get("deputy_user_id"), user.get("deputy_from"), user.get("deputy_to")
@@ -175,6 +204,7 @@ def to_employee(user: dict[str, Any], names: Mapping[str, str] | None = None) ->
         status=status_of(user),
         telegram_linked=user.get("tg_user_id") is not None,
         telegram=telegram_state(user),
+        telegram_reason=telegram_reason(user),
         deputy=deputy_of(user, names),
         # Статус считает CRM по факту; без поля — «не применимо», а не выдуманное «ок» (СЦ-8).
         erp_sync=cast(ErpSyncState, sync if sync in _ERP_SYNC else "not_applicable"),

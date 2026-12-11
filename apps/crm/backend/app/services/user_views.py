@@ -25,6 +25,7 @@ class UserView:
     notify_decisions: bool = True
     notify_tasks: bool = False
     tg_dm_failed_at: datetime | None = None
+    tg_dm_failed_reason: str | None = None
     platform_access: list[str] = field(default_factory=lambda: ["crm"])
     erp_role_codes: list[str] = field(default_factory=list)
     platform_role_ids: list[int] = field(default_factory=list)
@@ -95,6 +96,7 @@ def view_of(
         notify_decisions=user.notify_decisions,
         notify_tasks=user.notify_tasks,
         tg_dm_failed_at=user.tg_dm_failed_at,
+        tg_dm_failed_reason=user.tg_dm_failed_reason,
         platform_access=access,
         erp_role_codes=list(user.erp_role_codes or []),
         platform_role_ids=[r.id for r in platform],

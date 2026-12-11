@@ -2,7 +2,7 @@
 schema_version: 1
 system: crm
 source: "apps/crm/backend/app/models (SQLAlchemy metadata)"
-counts: {"tables": 66, "views": 0, "columns": 790, "foreign_keys": 92, "constraints": 86, "indexes": 85, "soft_delete_tables": 7, "text_record_columns": 2}
+counts: {"tables": 66, "views": 0, "columns": 791, "foreign_keys": 92, "constraints": 86, "indexes": 86, "soft_delete_tables": 7, "text_record_columns": 2}
 tables:
   - name: "audit_log"
     kind: "history"
@@ -1144,6 +1144,7 @@ tables:
     indexes:
       - {"name": "ix_staff_notifications_notice_key", "columns": ["notice_key"]}
       - {"name": "ix_staff_notifications_user_id", "columns": ["user_id", "created_at"]}
+      - {"name": "uq_staff_notifications_web_lead_key", "columns": ["user_id", "notice_key"], "unique": true, "condition": "kind IN ('web_lead', 'web_lead_overdue')"}
   - name: "staff_telegram_links"
     kind: "table"
     origin: "project"
@@ -1363,6 +1364,7 @@ tables:
       - {"name": "notify_decisions", "type": "bool", "native": "BOOLEAN", "null": false, "db_default": "true"}
       - {"name": "notify_tasks", "type": "bool", "native": "BOOLEAN", "null": false, "db_default": "false"}
       - {"name": "tg_dm_failed_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "tg_dm_failed_reason", "type": "string(16)", "native": "VARCHAR(16)", "null": true}
       - {"name": "platform_access", "type": "json", "native": "JSONB", "null": false, "db_default": "'[\"crm\"]'::jsonb"}
       - {"name": "erp_role_codes", "type": "json", "native": "JSONB", "null": false, "db_default": "'[]'::jsonb"}
       - {"name": "position", "type": "string(120)", "native": "VARCHAR(120)", "null": true}

@@ -12,8 +12,10 @@ from app.domain.staff_notify import (
     lead_dm_due,
     lead_dm_target,
     lead_dm_text,
-    new_lead_recipients,
+    refusal_reason,
+    web_lead_audience,
     web_lead_dm_text,
+    web_lead_signal_reaches_nobody,
 )
 
 NOW = datetime(2026, 10, 12, 9, 0, tzinfo=UTC)
@@ -131,20 +133,54 @@ def _staff(
     return Staff(user_id, roles, active, tg, True, leads, handles_leads=handles)
 
 
-def test_new_lead_recipients_are_lead_handlers_with_telegram_not_admins_by_role() -> None:
+def test_web_lead_audience_is_lead_handlers_with_notifications_not_admins_by_role() -> None:
     staff = [
         _staff(1, ("manager",), 101),
         _staff(2, ("admin",), 102),  # администратор только по базовой роли — лиды не его
+        _staff(8, ("admin",), 108, handles=True),  # лиды поручены правом `crm.leads: full`
         _staff(
-            8, ("admin",), 108, handles=True
-        ),  # лиды поручены правом `crm.leads: full` — получает
-        _staff(3, ("manager",), None),  # Telegram не привязан
+            3, ("manager",), None
+        ),  # Telegram не привязан — всё равно адресат (письмо, колокольчик)
         _staff(4, ("manager",), 104, leads=False),  # отписан от лидов
         _staff(5, ("manager",), 105, active=False),
         _staff(6, ("viewer",), 106),
-        _staff(7, ("manager",), 101),  # тот же Telegram — без дубля
     ]
-    assert new_lead_recipients(staff) == [101, 108]
+    assert [s.user_id for s in web_lead_audience(staff)] == [1, 8, 3]
+
+
+def _person(uid: int, tg: int | None, *, failed: bool = False, handles: bool = True) -> Staff:
+    return Staff(
+        uid, ("manager",), True, tg, True, True, handles_leads=handles, tg_dm_failed=failed
+    )
+
+
+@pytest.mark.parametrize(
+    ("staff", "nobody"),
+    [
+        ([], True),  # получателей нет вовсе
+        ([_person(1, 101, handles=False)], True),  # лиды никому не поручены
+        ([_person(1, None)], True),  # Telegram не привязан
+        ([_person(1, 101, failed=True), _person(2, 102, failed=True)], True),  # все с отказом
+        ([_person(1, 101, failed=True), _person(2, 102)], False),  # хотя бы один получает
+        ([_person(1, 101)], False),
+    ],
+)
+def test_web_lead_signal_reaches_nobody(staff: list[Staff], nobody: bool) -> None:
+    assert web_lead_signal_reaches_nobody(staff) is nobody
+
+
+@pytest.mark.parametrize(
+    ("message", "reason"),
+    [
+        ("Bad Request: chat not found", "not_started"),
+        ("Forbidden: bot can't initiate conversation with a user", "not_started"),
+        ("Forbidden: bot was blocked by the user", "blocked"),
+        ("Forbidden: user is deactivated", "other"),
+        ("Bad Request: something new", "other"),
+    ],
+)
+def test_refusal_reason(message: str, reason: str) -> None:
+    assert refusal_reason(message) == reason
 
 
 def test_web_lead_text_escapes_the_form_input_and_links_to_the_card() -> None:
