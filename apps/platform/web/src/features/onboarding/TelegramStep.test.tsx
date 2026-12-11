@@ -36,7 +36,7 @@ describe("Шаг «Привяжите Telegram» первого входа", () 
     expect(await screen.findByRole("heading", { name: TITLE })).toBeInTheDocument();
     const open = await screen.findByRole("link", { name: "Открыть бота" });
     expect(open).toHaveAttribute("href", expect.stringContaining("https://t.me/"));
-    expect(screen.getByText("Ждём, когда вы нажмёте Start в боте")).toBeInTheDocument();
+    expect(screen.getByText("Ждём, когда вы нажмёте «Запустить» в боте")).toBeInTheDocument();
     expect(screen.getByText("Привязать позже: Профиль → Telegram")).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: /Добро пожаловать/ })).toBeNull();
   });

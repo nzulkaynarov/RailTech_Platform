@@ -470,7 +470,7 @@
     "lead": "Signals about client requests and tasks arrive there.",
     "open": "Open the bot",
     "qr": "From a phone, point the camera at the code",
-    "qrLabel": "QR code for linking Telegram",
+    "qrLabel": "QR code for linking",
     "waiting": "Waiting for you to press Start in the bot",
     "skip": "Skip",
     "later": "Link later: Profile → Telegram",
