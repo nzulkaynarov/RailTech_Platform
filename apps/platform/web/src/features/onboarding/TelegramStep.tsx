@@ -4,11 +4,14 @@ import { useTranslation } from "react-i18next";
 
 import { AuthLayout } from "../../app/auth/AuthLayout";
 import { useGetProfile, useSendTestNotification } from "../../shared/api/generated/platform-bff";
+import { ApiError } from "../../shared/api/errors";
 import { useFormat } from "../../shared/lib/useFormat";
 import { profileErrorText } from "../profile/errors";
 import { useTelegramBinding } from "../profile/useTelegramBinding";
 
 import "./telegram-step.css";
+
+const CHECK_LIMIT_MS = 10_000;
 
 /**
  * Шаг «Привяжите Telegram» первого входа: билет выпускается сразу, поэтому «Открыть бота» — настоящая ссылка, а QR
@@ -30,12 +33,23 @@ export function TelegramStep({ onDone }: { onDone: () => void }) {
       },
     },
   });
-  const binding = useTelegramBinding({
-    linked,
-    onLinked: () => {
-      test.mutate();
-    },
-  });
+  const binding = useTelegramBinding({ linked });
+  // Проверочное сообщение — один раз, как только привязка есть (в том числе сделанная в другом месте), и не дольше
+  // CHECK_LIMIT_MS: дальше «Telegram привязан» без слов о доставке.
+  const sent = useRef(false);
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    if (!linked || sent.current) return;
+    sent.current = true;
+    test.mutate();
+    const timer = window.setTimeout(() => {
+      setTimedOut(true);
+    }, CHECK_LIMIT_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- один раз на привязку
+  }, [linked]);
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
@@ -46,12 +60,19 @@ export function TelegramStep({ onDone }: { onDone: () => void }) {
 
   const { ticket, expired, create } = binding;
   const error = create.isError ? profileErrorText(tProfile, "telegram", create.error) : null;
+  // Бот не подключён в CRM: человеку нечего делать — приложение открывается сразу.
+  const notConfigured = create.error instanceof ApiError && create.error.code === "NOT_CONFIGURED";
+  useEffect(() => {
+    if (notConfigured) onDone();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- закрыть один раз
+  }, [notConfigured]);
+  const checking = !checkedAt && !test.isError && !timedOut;
 
   let body;
   if (linked) {
     body = (
       <>
-        {!test.isSuccess && !test.isError ? (
+        {checking ? (
           <div className="pf-tg-wait" role="status">
             <span className="pf-tg-spin" aria-hidden="true" />
             {t("telegramStep.checking")}
@@ -68,7 +89,7 @@ export function TelegramStep({ onDone }: { onDone: () => void }) {
             }
           />
         )}
-        <Button type="primary" block onClick={onDone} disabled={!test.isSuccess && !test.isError}>
+        <Button type="primary" block onClick={onDone}>
           {t("telegramStep.next")}
         </Button>
       </>
@@ -84,6 +105,10 @@ export function TelegramStep({ onDone }: { onDone: () => void }) {
               {tProfile("telegram.again")}
             </Button>
           </>
+        ) : !ticket && create.isError ? (
+          <Button block loading={create.isPending} onClick={binding.issue}>
+            {tProfile("telegram.again")}
+          </Button>
         ) : ticket ? (
           <>
             <Button

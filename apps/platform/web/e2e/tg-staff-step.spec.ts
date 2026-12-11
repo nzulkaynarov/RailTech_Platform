@@ -39,9 +39,12 @@ test.describe("Telegram сотрудника: шаг первого входа �
     await sized(page, "step-wait", async () => {
       await expect(open).toBeVisible();
     });
+    const qr = page.getByRole("img", { name: "QR-код для привязки" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(qr).toBeVisible();
     // на телефоне QR нет
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.getByRole("img", { name: "QR-код для привязки Telegram" })).toBeHidden();
+    await expect(qr).toBeHidden();
 
     // бот подтвердил привязку
     await page.evaluate(

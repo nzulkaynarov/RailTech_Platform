@@ -1,3 +1,4 @@
+import { resetTelegramStep } from "../../features/onboarding/telegramStepFlag";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dropdown } from "antd";
 import type { MenuProps } from "antd";
@@ -51,6 +52,7 @@ export function AvatarMenu({
   const logout = useLogout({
     mutation: {
       onSettled: () => {
+        resetTelegramStep();
         queryClient.clear();
         void navigate("/login", { replace: true });
       },

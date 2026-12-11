@@ -1,3 +1,4 @@
+import { resetTelegramStep } from "../../features/onboarding/telegramStepFlag";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Checkbox, Form, Input, Spin } from "antd";
 import { useState } from "react";
@@ -53,6 +54,7 @@ export function LoginPage() {
   const [enrolling, setEnrolling] = useState(false);
   const [backup, setBackup] = useState(false);
   const signedIn = (session: Session) => {
+    resetTelegramStep();
     queryClient.setQueryData(getGetSessionQueryKey(), session);
     queryClient.setQueryData(getGetMeQueryKey(), session.me);
     void navigate(session.must_change_password ? "/change-password" : target(session.me), {

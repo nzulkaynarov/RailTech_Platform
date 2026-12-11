@@ -4,23 +4,7 @@ import { type ReactNode, useState } from "react";
 import { useAuth } from "../../app/auth/useAuth";
 import { useGetProfile } from "../../shared/api/generated/platform-bff";
 import { TelegramStep } from "./TelegramStep";
-
-const SKIP_KEY = "rt-pf-tg-step-done";
-
-function doneThisSession(userId: string): boolean {
-  try {
-    return window.sessionStorage.getItem(SKIP_KEY) === userId;
-  } catch {
-    return false;
-  }
-}
-function rememberDone(userId: string): void {
-  try {
-    window.sessionStorage.setItem(SKIP_KEY, userId);
-  } catch {
-    // Без хранилища шаг закрыт до перезагрузки страницы.
-  }
-}
+import { closeTelegramStep, telegramStepClosed } from "./telegramStepFlag";
 
 /**
  * Последний шаг первого входа (после пароля и второго фактора): «Привяжите Telegram». Только тому, кто ещё не видел
@@ -29,7 +13,7 @@ function rememberDone(userId: string): void {
  */
 export function TelegramStepGate({ children }: { children: ReactNode }) {
   const { me } = useAuth();
-  const [closed, setClosed] = useState(() => doneThisSession(me.id));
+  const [closed, setClosed] = useState(() => telegramStepClosed());
   const candidate = !me.onboarding_done && !closed;
   const profile = useGetProfile({ query: { enabled: candidate } });
   // Решение принимается один раз, по первому ответу: привязка посреди шага не должна его убирать.
@@ -49,7 +33,7 @@ export function TelegramStepGate({ children }: { children: ReactNode }) {
   return (
     <TelegramStep
       onDone={() => {
-        rememberDone(me.id);
+        closeTelegramStep();
         setClosed(true);
       }}
     />

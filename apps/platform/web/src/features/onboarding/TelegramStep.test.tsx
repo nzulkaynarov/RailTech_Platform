@@ -1,11 +1,12 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, delay, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../app/shell/panelsStore";
 import { endSession } from "../../mocks/mockSession";
 import { TELEGRAM_CONFIRM_KEY } from "../../mocks/profileStore";
 import i18n from "../../shared/i18n";
+import { resetTelegramStep } from "./telegramStepFlag";
 import { renderApp, signInAs } from "../../test/renderApp";
 import { server } from "../../test/server";
 import { setViewportWidth } from "../../test/viewport";
@@ -99,6 +100,131 @@ describe("Шаг «Привяжите Telegram» первого входа", () 
     expect(screen.queryByText(/сообщение доставлено/)).toBeNull();
     expect(screen.getByRole("button", { name: "Продолжить" })).toBeEnabled();
   }, 15_000);
+});
+
+describe("Шаг «Привяжите Telegram»: сбои не запирают человека", () => {
+  const linkFails: [string, () => Response][] = [
+    ["4xx", () => HttpResponse.json({ code: "FORBIDDEN", message: "x" }, { status: 403 })],
+    [
+      "5xx",
+      () => HttpResponse.json({ code: "BACKEND_UNAVAILABLE", message: "x" }, { status: 503 }),
+    ],
+    ["сеть", () => HttpResponse.error()],
+  ];
+  for (const [name, answer] of linkFails) {
+    it(`билет не выпущен (${name}): есть повтор и «Пропустить», он ведёт дальше`, async () => {
+      server.use(http.post("*/me/telegram-link", answer));
+      firstLogin("supply@demo.example");
+      expect(await screen.findByRole("heading", { name: TITLE })).toBeInTheDocument();
+      expect(await screen.findByRole("alert")).toHaveTextContent(/\S/);
+      expect(screen.getByRole("button", { name: "Получить новую ссылку" })).toBeEnabled();
+      fireEvent.click(screen.getByRole("button", { name: "Пропустить" }));
+      expect(await screen.findByRole("dialog", { name: /Добро пожаловать/ })).toBeInTheDocument();
+    });
+  }
+
+  it("профиль не открылся: шага нет, приложение открыто", async () => {
+    server.use(
+      http.get("*/me/profile", () =>
+        HttpResponse.json({ code: "BACKEND_UNAVAILABLE", message: "x" }, { status: 503 }),
+      ),
+    );
+    firstLogin("supply@demo.example");
+    expect(await screen.findByRole("dialog", { name: /Добро пожаловать/ })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: TITLE })).toBeNull();
+  });
+
+  it("бот не подключён (NOT_CONFIGURED): шаг не показывается, приложение открывается сразу", async () => {
+    server.use(
+      http.post("*/me/telegram-link", () =>
+        HttpResponse.json({ code: "NOT_CONFIGURED", message: "x", source: "crm" }, { status: 409 }),
+      ),
+    );
+    firstLogin("supply@demo.example");
+    expect(await screen.findByRole("dialog", { name: /Добро пожаловать/ })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: TITLE })).toBeNull();
+  });
+
+  it("привязали в другом месте, билета нет: проверка уходит один раз, «Продолжить» доступна", async () => {
+    let calls = 0;
+    let linked = false;
+    server.use(
+      http.post("*/me/telegram-link", () =>
+        HttpResponse.json({ code: "BACKEND_UNAVAILABLE", message: "x" }, { status: 503 }),
+      ),
+      http.get("*/me/profile", () =>
+        HttpResponse.json({
+          name: "Демо",
+          email: "supply@demo.example",
+          language: "ru",
+          timezone: "Asia/Tashkent",
+          telegram: { linked },
+          covering: [],
+        }),
+      ),
+      http.post("*/me/test-notification", () => {
+        calls += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    firstLogin("supply@demo.example");
+    await screen.findByRole("button", { name: "Получить новую ссылку" });
+    linked = true;
+    await new Promise((resolve) => setTimeout(resolve, 5200)); // профиль «устарел» (staleTime 5 с)
+    window.dispatchEvent(new Event("visibilitychange")); // вернулись на вкладку — профиль перезапрашивается
+    expect(
+      await screen.findByText(/Связь проверена: сообщение доставлено в \d{2}:\d{2}/),
+    ).toBeVisible();
+    expect(calls).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    expect(await screen.findByRole("dialog", { name: /Добро пожаловать/ })).toBeInTheDocument();
+  }, 20_000);
+
+  it("проверочное сообщение уходит ровно один раз", async () => {
+    let calls = 0;
+    server.use(
+      http.post("*/me/test-notification", () => {
+        calls += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    firstLogin("supply@demo.example");
+    await screen.findByRole("link", { name: "Открыть бота" });
+    window.localStorage.setItem(`${TELEGRAM_CONFIRM_KEY}-u-demo-supply`, "supply_demo");
+    await screen.findByText(/Связь проверена/, undefined, { timeout: 6000 });
+    await new Promise((resolve) => setTimeout(resolve, 3500));
+    expect(calls).toBe(1);
+  }, 15_000);
+
+  it("CRM не отвечает на проверочное сообщение: через 10 с «Telegram привязан», «Продолжить» доступна", async () => {
+    server.use(
+      http.post("*/me/test-notification", async () => {
+        await delay("infinite");
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    firstLogin("supply@demo.example");
+    await screen.findByRole("link", { name: "Открыть бота" });
+    window.localStorage.setItem(`${TELEGRAM_CONFIRM_KEY}-u-demo-supply`, "supply_demo");
+    expect(await screen.findByText("Проверяем связь…", undefined, { timeout: 6000 })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Продолжить" })).toBeEnabled();
+    expect(
+      await screen.findByText("Telegram привязан", undefined, { timeout: 12_000 }),
+    ).toBeVisible();
+    expect(screen.queryByText(/доставлено/)).toBeNull();
+  }, 30_000);
+
+  it("флаг прежнего человека в этом сеансе не скрывает шаг новому", async () => {
+    firstLogin("supply@demo.example");
+    fireEvent.click(await screen.findByRole("button", { name: "Пропустить" }));
+    await screen.findByRole("dialog", { name: /Добро пожаловать/ });
+    cleanup();
+    endSession();
+    resetTelegramStep(); // выход или вход снимает флаг
+    firstLogin("engineer@demo.example"); // тоже без Telegram
+    expect(await screen.findByRole("heading", { name: TITLE })).toBeInTheDocument();
+    expect(Object.keys(window.sessionStorage).join()).not.toMatch(/demo/);
+  });
 });
 
 describe("Строка про Telegram на «Главной»", () => {
