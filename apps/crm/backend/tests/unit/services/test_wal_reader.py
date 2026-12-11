@@ -139,3 +139,17 @@ def test_catching_up_is_not_a_failure() -> None:
     row = wal_archive(WalFacts(None, old, None, catching_up=True), NOW)
     assert row.status == "unknown"
     assert row.error is None
+
+
+async def test_cursor_moves_past_trailing_non_segment_files_while_catching_up(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(wal, "BATCH_KEYS", 3)
+    history = StoredObject("pg17/wal_005/00000002.history.zst.enc", 1, NOW)
+    storage = Storage([seg(1, NOW), seg(2, NOW), history])
+    _, carry = await wal.read(storage, BUCKET, PREFIX, {}, refresh_base=False)
+    # Пачка из трёх ключей кончилась служебным файлом после последнего сегмента.
+    assert carry[wal.KEY_METRIC] == history.key
+    storage.calls.clear()
+    await wal.read(storage, BUCKET, PREFIX, carry, refresh_base=False)
+    assert storage.calls[0] == (BUCKET, "pg17/wal_005/", history.key)

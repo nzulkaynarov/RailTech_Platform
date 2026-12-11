@@ -67,7 +67,7 @@ def wal_archive(f: WalFacts, now: datetime) -> CheckResult:
         return CheckResult(
             key,
             "unknown",
-            "Архив WAL: каталог читается первый раз, итог появится через несколько проверок",
+            "Архив WAL: каталог дочитывается, итог появится через несколько проверок",
         )
     if f.error is not None:
         return CheckResult(
