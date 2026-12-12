@@ -16,7 +16,7 @@ export interface ImportJobState {
   failed: string | null;
   /** причина отказа самого запуска (нет права, импорт закрыт) — как у обычного действия */
   startError: unknown;
-  /** «обработано N из M», пока идёт; `null` — число ещё не пришло */
+  /** «строк: N из M», пока идёт; `null` — число ещё не пришло */
   progress: { done: number; total: number } | null;
   /** работа потерялась (обработчик перезапущен) и запущена снова: «Продолжаю…» */
   resuming: boolean;

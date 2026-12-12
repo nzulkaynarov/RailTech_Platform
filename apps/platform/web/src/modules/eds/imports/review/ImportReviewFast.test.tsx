@@ -69,12 +69,12 @@ describe("Окно проверки на 1000 строк (IMPORT-REVIEW-FAST)", 
     expect(text).toMatch(/нет цены/);
   });
 
-  it("ход проверки: «обработано N из M»", async () => {
+  it("ход проверки: «строк: N из M»", async () => {
     delayImportJobs(3);
     await openBig();
     const status = await screen.findByTestId("review-checking", {}, SLOW);
     await waitFor(() => {
-      expect(status).toHaveTextContent(/обработано \d+ из 1000/);
+      expect(status).toHaveTextContent(/строк: \d+ из 1000/);
     }, SLOW);
   });
 
@@ -96,7 +96,7 @@ describe("Окно проверки на 1000 строк (IMPORT-REVIEW-FAST)", 
     fireEvent.click(await screen.findByRole("button", { name: "Создать карточки и цены" }));
     const status = await screen.findByTestId("review-applying", {}, SLOW);
     await waitFor(() => {
-      expect(status).toHaveTextContent(/Идёт запись… обработано \d+ из 1000/);
+      expect(status).toHaveTextContent(/Идёт запись… строк: \d+ из 1000/);
     }, SLOW);
     expect(screen.queryByTestId("review-checking")).toBeNull();
     await screen.findByTestId("price-report-done", {}, SLOW);

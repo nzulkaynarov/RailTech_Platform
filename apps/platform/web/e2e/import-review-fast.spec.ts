@@ -4,7 +4,7 @@ import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // IMPORT-REVIEW-FAST: прайс на 1000 строк. Окно открывается страницей (сотня строк, остальные — «Ещё N»), ход проверки и записи
-// виден словами «обработано N из M», потерянная работа — «Продолжаю…», повтор строки и «нет цены» названы в самой строке,
+// виден словами «строк: N из M», потерянная работа — «Продолжаю…», повтор строки и «нет цены» названы в самой строке,
 // «договорная» видна целиком. 1440 и 390.
 const BIG = "c0000000-0000-4000-8000-000000000150";
 
@@ -48,7 +48,7 @@ test.describe("IMPORT-REVIEW-FAST: прайс на 1000 строк", () => {
       await expectNoViolations(page, `проверка ${String(width)}`);
     });
 
-    test(`на ${String(width)}: «обработано N из M» при проверке и записи, итог`, async ({
+    test(`на ${String(width)}: «строк: N из M» при проверке и записи, итог`, async ({
       page,
     }) => {
       await openBig(page, width);
@@ -57,7 +57,7 @@ test.describe("IMPORT-REVIEW-FAST: прайс на 1000 строк", () => {
       await price.fill("150");
       await price.blur();
       const checking = page.getByTestId("review-checking");
-      await expect(checking).toHaveText(/обработано \d+ из 1000/, { timeout: 15000 });
+      await expect(checking).toHaveText(/строк: \d+ из 1000/, { timeout: 15000 });
       await checking.scrollIntoViewIfNeeded();
       await settledScreenshot(page, "check-progress");
       await expect(page.getByTestId("price-report-check")).toBeVisible({ timeout: 60000 });
@@ -65,7 +65,7 @@ test.describe("IMPORT-REVIEW-FAST: прайс на 1000 строк", () => {
       await page.evaluate("window.__rtMockDelayImportJobs?.(4)");
       await page.getByRole("button", { name: /Создать карточки и цены$/ }).click();
       const applying = page.getByTestId("review-applying");
-      await expect(applying).toHaveText(/Идёт запись… обработано \d+ из 1000/, { timeout: 15000 });
+      await expect(applying).toHaveText(/Идёт запись… строк: \d+ из 1000/, { timeout: 15000 });
       await expect(page.getByTestId("review-checking")).toBeHidden();
       await applying.scrollIntoViewIfNeeded();
       await settledScreenshot(page, "apply-progress");
