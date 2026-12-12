@@ -17,10 +17,9 @@
       "value": 4
     },
     "ai-clients": {
-      "value": 3,
+      "value": 2,
       "items": {
         "apps/crm/backend/app/integrations/litellm.py": 1,
-        "apps/eds/app/ai/gateway.py": 1,
         "apps/erp/backend/ai/services/gateway.py": 1
       }
     },
@@ -173,10 +172,9 @@
       }
     },
     "pii-masks": {
-      "value": 4,
+      "value": 3,
       "items": {
         "apps/crm/backend/app/security/pii.py": 3,
-        "apps/eds/app/security/pii.py": 2,
         "apps/erp/backend/ai/services/pii.py": 1,
         "infra/ai/litellm/rt_ai/masking.py": 3
       }
