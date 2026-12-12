@@ -38,9 +38,11 @@ _TEXT: Final[dict[str, dict[str, str]]] = {
         "off_unconfigured": "Загрузка курсов ЦБ не настроена",
     },
     "customs_tariff": {
-        "ok": "Справочник ТН ВЭД синхронизируется",
-        "fail": "ERP не синхронизирует справочник ТН ВЭД — коды в карточках не обновляются",
-        "hint": "Проверьте, что ERP достаёт tarif.customs.uz; прежний справочник остаётся",
+        "ok": "Справочник кодов ТН ВЭД обновляется",
+        "fail": "Справочник кодов ТН ВЭД не обновляется — новых кодов в нём нет; "
+        "расчёт, КП и публикация карточек от него не зависят",
+        "hint": "Прежний справочник остаётся. Код в карточке вводится свободно; "
+        "недостающий добавьте в справочник «Коды ТН ВЭД»",
         "off_unconfigured": "Синхронизация ТН ВЭД не настроена",
     },
     "cbu_banks": {
@@ -78,6 +80,14 @@ _FALLBACK_TEXT: Final = {
 
 def erp_code(key: str) -> str:
     return key.removeprefix(ERP_SERVICE_PREFIX)
+
+
+def _mid_sentence(text: str) -> str:
+    """Tail of a sentence: only the first letter goes lower case, abbreviations stay."""
+    first = text.split(" ", 1)[0]
+    if len(first) > 1 and first.isupper():
+        return text
+    return text[:1].lower() + text[1:]
 
 
 def _metrics(item: ErpExternal) -> dict[str, Metric]:
@@ -148,7 +158,7 @@ def _result(key: str, code: str, item: ErpExternal) -> CheckResult:
     if status == "fail":
         summary = text["fail"]
     elif failing:
-        summary = f"Последняя операция не удалась, до этого работало: {text['ok'].lower()}"
+        summary = f"Последняя операция не удалась, до этого работало: {_mid_sentence(text['ok'])}"
     else:
         summary = "Давно не было успешной операции — проверьте плановые задачи ERP"
     return CheckResult(

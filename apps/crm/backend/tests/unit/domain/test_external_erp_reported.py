@@ -89,6 +89,16 @@ def test_degraded_after_a_fresh_error_and_degraded_when_stale_read_differently()
     assert "Давно не было" in rules.erp_external("erp.cbu_rates", facts(stale)).summary
 
 
+def test_degraded_summary_keeps_abbreviations_as_written() -> None:
+    def summary(code: str) -> str:
+        fresh = item(code, "degraded", last_error_at=NOW, last_error="TimeoutError: slow")
+        return rules.erp_external(f"erp.{code}", facts(fresh)).summary
+
+    assert summary("customs_tariff").endswith("работало: справочник кодов ТН ВЭД обновляется")
+    assert summary("litellm").endswith("работало: ERP получает ответы моделей через шлюз")
+    assert summary("cbu_rates").split("работало: ")[1][0].islower()
+
+
 def test_disabled_from_crm_differs_from_not_configured() -> None:
     off = rules.erp_external("erp.s3", facts(item("s3", "disabled", enabled=False)))
     unconfigured = rules.erp_external("erp.s3", facts(item("s3", "disabled", enabled=True)))
@@ -138,3 +148,15 @@ def test_service_missing_from_the_list_and_unknown_codes_are_tolerated() -> None
 
 def test_unknown_status_value_from_a_newer_erp_reads_as_unknown() -> None:
     assert rules.erp_external("erp.s3", facts(item("s3", "on_fire"))).status == "unknown"
+
+
+def test_hs_code_directory_failure_says_what_is_affected_and_how_to_go_on() -> None:
+    """The source changed its download address: the text must not promise it fixes itself."""
+    from app.domain.external_cause import ERP_EXTERNAL_ROUTES
+
+    row = item("customs_tariff", "fail", last_error_at=NOW, last_error="HTTPStatusError: 301")
+    result = rules.erp_external("erp.customs_tariff", facts(row))
+    assert "расчёт, КП и публикация карточек от него не зависят" in result.summary
+    assert "вводится свободно" in (result.hint or "")
+    assert "tarif.customs.uz" not in (result.hint or "")
+    assert ERP_EXTERNAL_ROUTES["erp.customs_tariff"].owner is None

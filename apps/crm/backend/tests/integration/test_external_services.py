@@ -1180,7 +1180,9 @@ async def test_erp_services_show_status_metrics_and_last_error(
     assert (tariff["status"], tariff["source"], tariff["system"]) == ("warn", "erp", "erp")
     assert tariff["error"] == "ConnectError: tarif.customs.uz unreachable"
     assert tariff["hint"]
-    assert "ERP" in tariff["summary"] + tariff["hint"]
+    # Where the service lives is said by its title; the texts say what is affected and how to go on.
+    assert "ERP" in tariff["title"]
+    assert tariff["summary"].endswith("до этого работало: справочник кодов ТН ВЭД обновляется")
     assert tariff["metrics"]["ok_24h"] == 5
     assert tariff["metrics"]["errors_24h"] == 2
     assert tariff["checked_at"] is not None
