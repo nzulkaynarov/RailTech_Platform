@@ -201,7 +201,9 @@ def test_write_refreshes_deviations(ws: Path, monkeypatch: pytest.MonkeyPatch) -
     assert check.main() == 0
 
 
-def test_growth_is_red_in_check_then_red_in_ratchet(ws: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_growth_is_red_in_check_then_red_in_ratchet(
+    ws: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     """Связка DM-DEVIATION-RATCHETS: (а) колонка с текстом вместо записи без перегенерации краснит data-model-check,
     (б) после перегенерации deviations.yaml краснит счётчик dm-… в scripts/ratchets."""
     sys.path.insert(0, str(REPO / "scripts/ratchets"))
@@ -230,10 +232,13 @@ def test_growth_is_red_in_check_then_red_in_ratchet(ws: Path, monkeypatch: pytes
     assert check.main() == 0  # перегенерировали — проверка модели зелёная, расхождение выросло
     regenerated = (ws / "deviations.yaml").read_text(encoding="utf-8")
     assert "erp.catalog_manufacturer.zz_probe_person" in regenerated
-    monkeypatch.setattr(ratchets, "read", lambda rel: regenerated if rel.endswith("deviations.yaml") else REAL_READ(rel))
+    monkeypatch.setattr(
+        ratchets, "read", lambda rel: regenerated if rel.endswith("deviations.yaml") else REAL_READ(rel)
+    )
     counter = next(c for c in ratchets.COUNTERS if c.name == "dm-text-instead-of-ref-db-columns")
     value, items = counter.compute()
-    red, _ = ratchet_check.compare({counter.name: (value, items)}, {"counters": {counter.name: ratchet_check.load_baseline()["counters"][counter.name]}})  # (б)
+    base = {"counters": {counter.name: ratchet_check.load_baseline()["counters"][counter.name]}}
+    red, _ = ratchet_check.compare({counter.name: (value, items)}, base)  # (б)
     assert any("вырос" in line and "erp.catalog_manufacturer.zz_probe_person" in line for line in red), red
 
 
