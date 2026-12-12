@@ -122,6 +122,7 @@ class WebLeadFollowUp:
     )  # подтверждение клиенту; None — не требуется (повтор) или нечем (`skipped`)
     sla_due_at: datetime | None  # срок первого ответа; None — у повторного запроса не заводится
     repeat: bool
+    request_id: int | None = None  # сообщение повторного запроса: сигнал о нём, а не о «последнем»
 
 
 FollowUpHook = Callable[[WebLeadFollowUp], Awaitable[None]]
@@ -245,7 +246,9 @@ class LeadIntakeService:
                     session, existing, body, text, ip, moment, kind=kind
                 )
                 notice = await self._plan(session, existing, request_id)
-                follow_up = WebLeadFollowUp(lead_id, notice, None, repeat=True)
+                follow_up = WebLeadFollowUp(
+                    lead_id, notice, None, repeat=True, request_id=request_id
+                )
                 if kind == "client_contact":
                     # The anonymous answer must not reveal the client's lead: neutral receipt.
                     await self._follow_up(follow_up)

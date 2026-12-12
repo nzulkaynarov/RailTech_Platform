@@ -31,7 +31,7 @@ async def deliver_client_notice(notice_id: int) -> str:
 
 
 @queue.task(name="notify_web_lead", queue="notify")
-async def notify_web_lead(lead_id: int, repeat: bool = False) -> int:
+async def notify_web_lead(lead_id: int, repeat: bool = False, request_id: int | None = None) -> int:
     c = get_container()
     cfg = await c.settings_service.get()
     notifier = StaffNotifier(c.session_factory, await c.telegram_bot(), c.web_lead_fallback)
@@ -40,6 +40,7 @@ async def notify_web_lead(lead_id: int, repeat: bool = False) -> int:
         await c.settings_service.links(),
         cfg.web_form.first_response_sla_minutes,
         repeat=repeat,
+        request_id=request_id,
     )
 
 
@@ -76,7 +77,12 @@ async def enqueue_web_lead(follow_up: WebLeadFollowUp) -> None:
     """После коммита запроса с сайта: подтверждение клиенту, сообщение менеджерам, таймер срока."""
     if follow_up.notice_id is not None:
         await deliver_client_notice.defer_async(notice_id=follow_up.notice_id)
-    await notify_web_lead.defer_async(lead_id=follow_up.lead_id, repeat=follow_up.repeat)
+    if follow_up.request_id is None:  # без аргумента — как задачи, стоящие в очереди до выкладки
+        await notify_web_lead.defer_async(lead_id=follow_up.lead_id, repeat=follow_up.repeat)
+    else:
+        await notify_web_lead.defer_async(
+            lead_id=follow_up.lead_id, repeat=follow_up.repeat, request_id=follow_up.request_id
+        )
     if follow_up.sla_due_at is not None:
         try:
             await web_lead_sla_check.configure(

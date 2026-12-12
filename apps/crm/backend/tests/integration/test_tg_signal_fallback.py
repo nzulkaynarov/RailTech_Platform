@@ -17,14 +17,14 @@ from aiogram.exceptions import (
 )
 from aiogram.methods import SendMessage
 from fastapi.testclient import TestClient
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.domain.errors import ConflictError, Reason
 from app.domain.platform_links import LinkBase
 from app.main import create_app
-from app.models.auth import AuditLog, User
+from app.models.auth import AuditLog, User, UserRole
 from app.models.email import EmailLog
 from app.models.leads import Conversation, Lead, Message
 from app.models.staff_tickets import StaffNotification
@@ -518,6 +518,83 @@ async def test_only_service_accounts_means_the_signal_reaches_nobody(
     state = await notifier(sessions, Bot()).web_lead_signal_state()
 
     assert (state.recipients, state.in_telegram, state.reaches_nobody) == (0, 0, True)
+
+
+async def test_two_repeat_requests_in_a_row_give_two_different_signals(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """Оба сообщения записаны раньше первой задачи: каждая задача сигналит о своём."""
+    lead_id = await new_lead(sessions)
+    in_tg = await manager(sessions, "intg", 9001)
+    no_tg = await manager(sessions, "notg", None)
+    bot = Bot()
+    mail = Mail()
+    service = notifier(sessions, bot, mail)
+
+    first = await _repeat_request(sessions, lead_id, "Первое")
+    second = await _repeat_request(sessions, lead_id, "Второе")
+    await service.web_lead(lead_id, LINKS, 15, repeat=True, request_id=first)
+    await service.web_lead(lead_id, LINKS, 15, repeat=True, request_id=second)
+
+    texts = [text for _, text in bot.sent]
+    assert len(texts) == 2
+    assert "Первое" in texts[0]
+    assert "Второе" not in texts[0]
+    assert "Второе" in texts[1]
+    assert "Первое" not in texts[1]
+    assert await bell_of(sessions, in_tg) == []
+    subtitles = sorted(r.subtitle or "" for r in await bell_of(sessions, no_tg))
+    assert subtitles == ["ООО «Пример» · Второе", "ООО «Пример» · Первое"]
+    assert len(mail.sent) == 2
+    assert sorted("Первое" in letter.body for _, letter in mail.sent) == [False, True]
+    assert all(("Первое" in lt.body) != ("Второе" in lt.body) for _, lt in mail.sent)
+
+
+async def test_a_task_without_request_id_falls_back_to_the_last_message(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    await manager(sessions, "intg", 9001)
+    bot = Bot()
+    await _repeat_request(sessions, lead_id, "Первое")
+    await _repeat_request(sessions, lead_id, "Второе")
+
+    await notifier(sessions, bot).web_lead(lead_id, LINKS, 15, repeat=True)
+
+    assert "Второе" in bot.sent[0][1]
+
+
+async def _without_leads(session: AsyncSession, user_id: int) -> None:
+    """Сотрудник больше не ведёт лиды: базовой роли `manager` нет, ролей Платформы нет."""
+    await session.execute(delete(UserRole).where(UserRole.user_id == user_id))
+
+
+@pytest.mark.parametrize("state", ["inactive", "no_leads", "bell_off", "active"])
+async def test_repeat_request_owner_counts_only_if_he_can_receive_it(
+    sessions: async_sessionmaker[AsyncSession], state: str
+) -> None:
+    lead_id = await new_lead(sessions)
+    owner = await manager(sessions, "owner", None)
+    other = await manager(sessions, "other", None)
+    await _take(sessions, lead_id, owner)
+    async with sessions() as session, session.begin():
+        if state == "inactive":
+            await session.execute(update(User).where(User.id == owner).values(is_active=False))
+        elif state == "bell_off":
+            await session.execute(update(User).where(User.id == owner).values(notify_leads=False))
+        elif state == "no_leads":
+            await _without_leads(session, owner)
+    mail = Mail()
+
+    await _repeat_request(sessions, lead_id, "Ещё")
+    await notifier(sessions, Bot(), mail).web_lead(lead_id, LINKS, 15, repeat=True)
+
+    if state == "active":
+        assert [to for to, _ in mail.sent] == ["owner@example.com"]
+        assert await bell_of(sessions, other) == []
+    else:  # лид для сигнала невзят: запрос клиента не теряется
+        assert [to for to, _ in mail.sent] == ["other@example.com"]
+        assert len(await bell_of(sessions, other)) == 1
 
 
 # ── 2. Видимый отказ ─────────────────────────────────────────────────────────────────────────

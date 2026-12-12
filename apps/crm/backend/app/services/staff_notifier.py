@@ -197,12 +197,15 @@ class StaffNotifier:
         *,
         overdue: bool = False,
         repeat: bool = False,
+        request_id: int | None = None,
     ) -> int:
         """Запрос с сайта (D1-9) → личное сообщение менеджерам с включёнными уведомлениями о лидах.
 
         Новый запрос без ответственного — всем подписанным. Повторный (`repeat`) — ответственному
         за лида; нет ответственного — всем подписанным, как первый запрос, с текстом нового
-        сообщения. `overdue` — напоминание «никто не
+        сообщения; ответственным считается только действующий, принимающий лиды и с включёнными
+        уведомлениями о лидах — иначе лид для сигнала «невзят». `request_id` — сообщение, ради
+        которого поставлена задача (нет — последнее). `overdue` — напоминание «никто не
         взял»: всем подписанным, пока лид не взят. Возвращает число доставленных сообщений; отказ
         Telegram одному менеджеру остальным не мешает. Кому в Telegram не дошло (не привязан,
         отказ, сбой связи, бот не подключён) — тому письмом и в колокольчик (`WebLeadFallback`);
@@ -213,10 +216,13 @@ class StaffNotifier:
             if lead is None or lead.erased_at is not None:
                 return 0
             staff = await _staff(session)
-            request = await _last_web_request(session, lead_id) if repeat else None
-        if repeat and lead.assigned_user_id is not None:
-            # Повторный запрос по взятому лиду: только ответственному. Невзятый — всем, как первый.
-            staff = [s for s in staff if s.user_id == lead.assigned_user_id]
+            request = await _web_request(session, lead_id, request_id) if repeat else None
+        owner = [s for s in staff if s.user_id == lead.assigned_user_id]
+        if repeat and web_lead_audience(owner):
+            # Повторный запрос по лиду с действующим ответственным: только ему. Невзятый (в том
+            # числе ответственный отключён, не ведёт лиды или не получает уведомления) — всем,
+            # как первый: запрос клиента не теряется.
+            staff = owner
         need = request.text if request else lead.need_summary
         template = (
             tx.WEB_LEAD_OVERDUE_DM
@@ -445,21 +451,23 @@ class WebRequest:
     created_at: datetime
 
 
-async def _last_web_request(session: AsyncSession, lead_id: int) -> WebRequest | None:
-    """Последний повторный запрос с сайта (входящее сообщение канала `web`)."""
-    row = (
-        await session.execute(
-            select(Message.id, Message.text, Message.created_at)
-            .join(Conversation, Conversation.id == Message.conversation_id)
-            .where(
-                Conversation.lead_id == lead_id,
-                Conversation.channel == "web",
-                Message.role == "lead",
-            )
-            .order_by(Message.id.desc())
-            .limit(1)
+async def _web_request(
+    session: AsyncSession, lead_id: int, request_id: int | None = None
+) -> WebRequest | None:
+    """Повторный запрос с сайта (входящее сообщение канала `web`): с `request_id` — именно он,
+    без него — последний (задачи, поставленные до выкладки, аргумента не несут)."""
+    stmt = (
+        select(Message.id, Message.text, Message.created_at)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Conversation.lead_id == lead_id,
+            Conversation.channel == "web",
+            Message.role == "lead",
         )
-    ).first()
+    )
+    if request_id is not None:
+        stmt = stmt.where(Message.id == request_id)
+    row = (await session.execute(stmt.order_by(Message.id.desc()).limit(1))).first()
     return WebRequest(row.id, row.text or "", row.created_at) if row else None
 
 

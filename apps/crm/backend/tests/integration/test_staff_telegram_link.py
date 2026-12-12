@@ -1,19 +1,25 @@
 """Привязка Telegram сотрудником самим (W15-H6): код одноразовый, истекает, чужой не ломает."""
 
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.config import Settings
 from app.domain import staff_telegram as rules
 from app.domain.errors import ConflictError
+from app.main import create_app
 from app.models.auth import AuditLog, StaffTelegramLink, User
 from app.security.audit import Actor
+from app.security.secrets_store import TELEGRAM_BOT_TOKEN, SecretCipher, SecretsStore
 from app.services.staff_telegram_link import StaffTelegramLinkService
-from tests.integration.crm_helpers import make_user
+from tests.integration.crm_helpers import login, make_user
 
 pytestmark = pytest.mark.integration
 NOW = datetime(2026, 10, 27, 10, 0, tzinfo=UTC)
@@ -227,3 +233,32 @@ async def test_owner_is_told_about_the_link_and_a_failing_notice_does_not_undo_i
 
     await svc.unlink(Actor(manager.id), manager.id)
     assert (await user_row(sessions, manager.id)).tg_linked_at is None
+
+
+@pytest.fixture
+def api(live_settings: Settings) -> Iterator[TestClient]:
+    key = "k" * 64
+    settings = live_settings.model_copy(
+        update={"secrets_key": SecretStr(key), "telegram_bot_token": SecretStr("")}
+    )
+    with TestClient(create_app(settings)) as test_client:
+        yield test_client
+
+
+async def test_the_api_tells_no_token_from_a_stopped_bot_through_the_container(
+    api: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Проводка `token_present` в контейнере: без неё API всегда ответил бы по строке состояния."""
+    account, password = await make_user(sessions, "dilshod@railtech.uz", ["manager"])
+    headers = login(api, account.email, password)
+
+    no_token = api.post("/api/v1/me/telegram-link", headers=headers)
+    assert no_token.status_code == 409
+    assert no_token.json()["details"]["reason"] == "bot_not_configured"
+
+    store = SecretsStore(sessions, SecretCipher("k" * 64))
+    async with sessions() as session, session.begin():
+        await store.put(session, TELEGRAM_BOT_TOKEN, "123456:stored-token-for-test", None)
+    stopped = api.post("/api/v1/me/telegram-link", headers=headers)
+    assert stopped.status_code == 409
+    assert stopped.json()["details"]["reason"] == "bot_not_running"
