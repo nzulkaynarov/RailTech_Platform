@@ -41,6 +41,8 @@ def unseed(apps, schema_editor):
     used = set(deal.objects.filter(close_reason__code__in=codes).values_list("close_reason__code", flat=True))
     model.objects.filter(code__in=[c for c in codes if c not in used]).delete()
     model.objects.filter(code="OTHER").update(applies_to_lead=False)
+    # отложенные проверки внешних ключей — сейчас, иначе следующий ALTER (0035 назад) упрётся в «pending trigger events»
+    schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
 
 
 class Migration(migrations.Migration):
