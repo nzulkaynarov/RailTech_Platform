@@ -7,11 +7,15 @@
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 
 import data_model_check as check
 import pytest
 import yaml
+
+REPO = check.REPO
+REAL_READ = lambda rel: (REPO / rel).read_text(encoding="utf-8")  # noqa: E731
 
 
 @pytest.fixture
@@ -196,6 +200,47 @@ def test_write_refreshes_deviations(ws: Path, monkeypatch: pytest.MonkeyPatch) -
     assert check.main() == 0
     monkeypatch.setattr("sys.argv", ["data_model_check.py"])
     assert check.main() == 0
+
+
+def test_growth_is_red_in_check_then_red_in_ratchet(
+    ws: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Связка DM-DEVIATION-RATCHETS: (а) колонка с текстом вместо записи без перегенерации краснит data-model-check,
+    (б) после перегенерации deviations.yaml краснит счётчик dm-… в scripts/ratchets."""
+    sys.path.insert(0, str(REPO / "scripts/ratchets"))
+    try:
+        import check as ratchet_check
+        import counters as ratchets
+    finally:
+        sys.path.pop(0)
+    original = check.load_as_is
+
+    def patched() -> dict:
+        as_is = original()
+        as_is["tables"]["erp.catalog_manufacturer"]["columns"].append(
+            {"name": "zz_probe_person", "type": "string(64)", "native": "varchar(64)", "null": True}
+        )
+        return as_is
+
+    monkeypatch.setattr(check, "load_as_is", patched)
+    monkeypatch.setattr(check, "reconcile_with_summary", lambda _as_is: [])
+    monkeypatch.setattr("sys.argv", ["data_model_check.py"])
+    assert check.main() == 1  # (а) файл не перегенерирован
+    assert "deviations.yaml устарел" in capsys.readouterr().out
+    monkeypatch.setattr("sys.argv", ["data_model_check.py", "--write"])
+    assert check.main() == 0
+    monkeypatch.setattr("sys.argv", ["data_model_check.py"])
+    assert check.main() == 0  # перегенерировали — проверка модели зелёная, расхождение выросло
+    regenerated = (ws / "deviations.yaml").read_text(encoding="utf-8")
+    assert "erp.catalog_manufacturer.zz_probe_person" in regenerated
+    monkeypatch.setattr(
+        ratchets, "read", lambda rel: regenerated if rel.endswith("deviations.yaml") else REAL_READ(rel)
+    )
+    counter = next(c for c in ratchets.COUNTERS if c.name == "dm-text-instead-of-ref-db-columns")
+    value, items = counter.compute()
+    base = {"counters": {counter.name: ratchet_check.load_baseline()["counters"][counter.name]}}
+    red, _ = ratchet_check.compare({counter.name: (value, items)}, base)  # (б)
+    assert any("вырос" in line and "erp.catalog_manufacturer.zz_probe_person" in line for line in red), red
 
 
 def test_numbers_match_the_as_is_summary(ws: Path) -> None:

@@ -22,7 +22,8 @@ from app.session import SessionStore
 
 router = APIRouter(tags=["events"])
 
-# Как уведомления и очередь: раздел `dashboard.queue` открыт каждой роли.
+# Поток подсказок обновляет «Мою очередь» и счётчики: нужен раздел `dashboard.queue`.
+# Уведомления (`/notifications`) читаются и без него — опросом.
 StreamAuthed = Annotated[Authed, Depends(require("dashboard.queue", "read"))]
 
 # `no-transform`: Caddy `encode` не буферизует поток; `X-Accel-Buffering` — то же для nginx.

@@ -45,6 +45,245 @@
     "css-lines-outside-shared": {
       "value": 8713
     },
+    "dm-contract-enums-not-lower-case": {
+      "value": 38
+    },
+    "dm-contract-error-schemas": {
+      "value": 13
+    },
+    "dm-contract-money-forms": {
+      "value": 22
+    },
+    "dm-crm-eds-tables-without-provenance": {
+      "value": 42,
+      "items": {
+        "crm.audit_log": 1,
+        "crm.client_contacts": 1,
+        "crm.client_notices": 1,
+        "crm.clients": 1,
+        "crm.company_articles": 1,
+        "crm.conversations": 1,
+        "crm.documents": 1,
+        "crm.email_log": 1,
+        "crm.escalations": 1,
+        "crm.inbound_mail": 1,
+        "crm.kb_documents": 1,
+        "crm.lead_notes": 1,
+        "crm.leads": 1,
+        "crm.llm_usage": 1,
+        "crm.messages": 1,
+        "crm.partner_client_requests": 1,
+        "crm.platform_roles": 1,
+        "crm.responsibility_zones": 1,
+        "crm.roles": 1,
+        "crm.service_requests": 1,
+        "crm.staff_notifications": 1,
+        "crm.staff_tickets": 1,
+        "crm.telegram_groups": 1,
+        "crm.telegram_identities": 1,
+        "crm.user_roles": 1,
+        "crm.users": 1,
+        "eds.ai_suggestions": 1,
+        "eds.approval_routes": 1,
+        "eds.approval_steps": 1,
+        "eds.document_payments": 1,
+        "eds.documents": 1,
+        "eds.files": 1,
+        "eds.import_links": 1,
+        "eds.import_parts": 1,
+        "eds.imports": 1,
+        "eds.instruction_extensions": 1,
+        "eds.instructions": 1,
+        "eds.journal": 1,
+        "eds.letter_acquaintances": 1,
+        "eds.letters": 1,
+        "eds.number_counters": 1,
+        "eds.signing_authorities": 1
+      }
+    },
+    "dm-dictionaries-in-several-places": {
+      "value": 7,
+      "items": {
+        "DIC-close_reason": 1,
+        "DIC-country": 1,
+        "DIC-currency": 1,
+        "DIC-deal_stage": 1,
+        "DIC-document_kind": 1,
+        "DIC-stock_status": 1,
+        "DIC-unit": 1
+      }
+    },
+    "dm-dictionary-copies-in-code": {
+      "value": 13
+    },
+    "dm-entities-unresolved-source": {
+      "value": 3,
+      "items": {
+        "DOC-06": 1,
+        "DOC-07": 1,
+        "DOC-16": 1
+      }
+    },
+    "dm-erp-business-tables-as-service": {
+      "value": 30,
+      "items": {
+        "erp.accounts_customuser": 1,
+        "erp.ai_aicall": 1,
+        "erp.ai_importdraft": 1,
+        "erp.ai_importdraftrow": 1,
+        "erp.catalog_brigade": 1,
+        "erp.catalog_categoryrequest": 1,
+        "erp.catalog_productfieldproposal": 1,
+        "erp.core_emaillog": 1,
+        "erp.core_fieldorigin": 1,
+        "erp.core_notification": 1,
+        "erp.documents_documentsequence": 1,
+        "erp.integration_commercialsigningrequest": 1,
+        "erp.inventory_documentcounter": 1,
+        "erp.inventory_reservation": 1,
+        "erp.inventory_stockbalance": 1,
+        "erp.inventory_stockmovement": 1,
+        "erp.inventory_traceunit": 1,
+        "erp.parties_companyrelationship": 1,
+        "erp.portal_documentlink": 1,
+        "erp.portal_legalacceptance": 1,
+        "erp.portal_legaledition": 1,
+        "erp.portal_magiclinktoken": 1,
+        "erp.portal_portalchatreader": 1,
+        "erp.portal_portalknowndevice": 1,
+        "erp.portal_portalnotice": 1,
+        "erp.portal_portalsession": 1,
+        "erp.sales_activitylog": 1,
+        "erp.sales_aimatchoutcome": 1,
+        "erp.sales_dealnumbercounter": 1,
+        "erp.sales_quoteapprovalstep": 1
+      }
+    },
+    "dm-erp-tables-without-provenance": {
+      "value": 41,
+      "items": {
+        "erp.catalog_manufacturer": 1,
+        "erp.catalog_productdocument": 1,
+        "erp.catalog_productimage": 1,
+        "erp.catalog_techdocument": 1,
+        "erp.documents_generateddocument": 1,
+        "erp.finance_act": 1,
+        "erp.finance_dealpurchaseactual": 1,
+        "erp.finance_invoice": 1,
+        "erp.finance_invoiceitem": 1,
+        "erp.finance_payment": 1,
+        "erp.finance_paymentconfirmation": 1,
+        "erp.inventory_shipment": 1,
+        "erp.inventory_shipmentline": 1,
+        "erp.parties_company": 1,
+        "erp.parties_companybankaccount": 1,
+        "erp.parties_contact": 1,
+        "erp.parties_partnerapplication": 1,
+        "erp.parties_partnerapplicationdocument": 1,
+        "erp.portal_bankdetailschangerequest": 1,
+        "erp.portal_portalletter": 1,
+        "erp.portal_portalrequestline": 1,
+        "erp.portal_portalrequestsummary": 1,
+        "erp.portal_portalupload": 1,
+        "erp.sales_calcline": 1,
+        "erp.sales_calctask": 1,
+        "erp.sales_contract": 1,
+        "erp.sales_contractremark": 1,
+        "erp.sales_deal": 1,
+        "erp.sales_deliveryline": 1,
+        "erp.sales_fulfillment": 1,
+        "erp.sales_quote": 1,
+        "erp.sales_quotecharge": 1,
+        "erp.sales_quoteitem": 1,
+        "erp.sourcing_attachment": 1,
+        "erp.supply_goodsreceipt": 1,
+        "erp.supply_goodsreceiptline": 1,
+        "erp.supply_pricerequest": 1,
+        "erp.supply_pricerequestline": 1,
+        "erp.supply_supplierorder": 1,
+        "erp.supply_supplierorderline": 1,
+        "erp.supply_supplierordershipmentnotice": 1
+      }
+    },
+    "dm-service-tables-with-money-columns": {
+      "value": 1
+    },
+    "dm-split-store-entities": {
+      "value": 8,
+      "items": {
+        "AUD-05": 1,
+        "COM-07": 1,
+        "DOC-06": 1,
+        "DOC-07": 1,
+        "PTY-01": 1,
+        "PTY-06": 1,
+        "PTY-11": 1,
+        "SET-01": 1
+      }
+    },
+    "dm-text-instead-of-ref-contract-properties": {
+      "value": 83
+    },
+    "dm-text-instead-of-ref-db-columns": {
+      "value": 55,
+      "items": {
+        "crm.deals.currency": 1,
+        "crm.email_log.to_email": 1,
+        "eds.approval_routes.outgoing_number": 1,
+        "eds.document_payments.currency": 1,
+        "eds.documents.currency": 1,
+        "eds.documents.recipient_attention": 1,
+        "eds.documents.recipient_email": 1,
+        "eds.documents.recipient_name": 1,
+        "eds.documents.signatory_name": 1,
+        "eds.documents.signatory_position": 1,
+        "eds.letterhead.signatory_name": 1,
+        "eds.letterhead.signatory_position": 1,
+        "eds.project_documents.currency": 1,
+        "erp.finance_act.signatory_name": 1,
+        "erp.finance_act.signatory_position": 1,
+        "erp.finance_actevent.signatory_name": 1,
+        "erp.finance_actevent.signatory_position": 1,
+        "erp.finance_invoice.signatory_name": 1,
+        "erp.finance_invoice.signatory_position": 1,
+        "erp.finance_invoiceevent.signatory_name": 1,
+        "erp.finance_invoiceevent.signatory_position": 1,
+        "erp.finance_invoiceitem.unit": 1,
+        "erp.integration_commercialsigningrequest.signer_name": 1,
+        "erp.parties_company.contact_person": 1,
+        "erp.parties_companydocumentprofile.signatory_name": 1,
+        "erp.parties_companydocumentprofile.signatory_position": 1,
+        "erp.parties_companyevent.contact_person": 1,
+        "erp.parties_partnerapplication.contact_name": 1,
+        "erp.parties_partnerapplication.remarks_person": 1,
+        "erp.portal_bankdetailschangerequest.source_person": 1,
+        "erp.portal_documentlink.recipient_email": 1,
+        "erp.portal_portaldocumentverification.signatory_name": 1,
+        "erp.portal_portaldocumentverification.signatory_position": 1,
+        "erp.portal_portalrequestline.unit": 1,
+        "erp.sales_contract.renewal_declined_person": 1,
+        "erp.sales_contract.signatory_name": 1,
+        "erp.sales_contract.signatory_position": 1,
+        "erp.sales_contractevent.renewal_declined_person": 1,
+        "erp.sales_contractevent.signatory_name": 1,
+        "erp.sales_contractevent.signatory_position": 1,
+        "erp.sales_contractremark.source_person": 1,
+        "erp.sales_deliveryline.unit": 1,
+        "erp.sales_quote.outgoing_number": 1,
+        "erp.sales_quote.signatory_name": 1,
+        "erp.sales_quote.signatory_position": 1,
+        "erp.sales_quoteevent.outgoing_number": 1,
+        "erp.sales_quoteevent.signatory_name": 1,
+        "erp.sales_quoteevent.signatory_position": 1,
+        "erp.sales_quoteitem.unit": 1,
+        "erp.sales_quoteitemevent.unit": 1,
+        "erp.supply_pricerequest.to_email": 1,
+        "erp.supply_pricerequestline.unit": 1,
+        "erp.supply_supplierorder.confirm_person": 1,
+        "erp.supply_supplierorderline.unit": 1,
+        "erp.supply_supplierordershipmentnotice.source_person": 1
+      }
+    },
     "free-text-marks": {
       "value": 15
     },
@@ -225,76 +464,11 @@
         "apps/platform/web/src/modules/admin/docflow/TemplatesTab.tsx": 1,
         "apps/platform/web/src/modules/eds/inbox/ResolutionTemplatePicker.tsx": 1
       }
-    },
-    "text-record-columns-crm": {
-      "value": 2,
-      "items": {
-        "deals.currency": 1,
-        "email_log.to_email": 1
-      }
-    },
-    "text-record-columns-eds": {
-      "value": 11,
-      "items": {
-        "approval_routes.outgoing_number": 1,
-        "document_payments.currency": 1,
-        "documents.currency": 1,
-        "documents.recipient_attention": 1,
-        "documents.recipient_email": 1,
-        "documents.recipient_name": 1,
-        "documents.signatory_name": 1,
-        "documents.signatory_position": 1,
-        "letterhead.signatory_name": 1,
-        "letterhead.signatory_position": 1,
-        "project_documents.currency": 1
-      }
-    },
-    "text-record-columns-erp": {
-      "value": 42,
-      "items": {
-        "finance_act.signatory_name": 1,
-        "finance_act.signatory_position": 1,
-        "finance_actevent.signatory_name": 1,
-        "finance_actevent.signatory_position": 1,
-        "finance_invoice.signatory_name": 1,
-        "finance_invoice.signatory_position": 1,
-        "finance_invoiceevent.signatory_name": 1,
-        "finance_invoiceevent.signatory_position": 1,
-        "finance_invoiceitem.unit": 1,
-        "integration_commercialsigningrequest.signer_name": 1,
-        "parties_company.contact_person": 1,
-        "parties_companydocumentprofile.signatory_name": 1,
-        "parties_companydocumentprofile.signatory_position": 1,
-        "parties_companyevent.contact_person": 1,
-        "parties_partnerapplication.contact_name": 1,
-        "parties_partnerapplication.remarks_person": 1,
-        "portal_bankdetailschangerequest.source_person": 1,
-        "portal_documentlink.recipient_email": 1,
-        "portal_portaldocumentverification.signatory_name": 1,
-        "portal_portaldocumentverification.signatory_position": 1,
-        "portal_portalrequestline.unit": 1,
-        "sales_contract.renewal_declined_person": 1,
-        "sales_contract.signatory_name": 1,
-        "sales_contract.signatory_position": 1,
-        "sales_contractevent.renewal_declined_person": 1,
-        "sales_contractevent.signatory_name": 1,
-        "sales_contractevent.signatory_position": 1,
-        "sales_contractremark.source_person": 1,
-        "sales_deliveryline.unit": 1,
-        "sales_quote.outgoing_number": 1,
-        "sales_quote.signatory_name": 1,
-        "sales_quote.signatory_position": 1,
-        "sales_quoteevent.outgoing_number": 1,
-        "sales_quoteevent.signatory_name": 1,
-        "sales_quoteevent.signatory_position": 1,
-        "sales_quoteitem.unit": 1,
-        "sales_quoteitemevent.unit": 1,
-        "supply_pricerequest.to_email": 1,
-        "supply_pricerequestline.unit": 1,
-        "supply_supplierorder.confirm_person": 1,
-        "supply_supplierorderline.unit": 1,
-        "supply_supplierordershipmentnotice.source_person": 1
-      }
     }
+  },
+  "removed": {
+    "text-record-columns-crm": "DECISIONS 2026-12-12: колонки текста вместо записи считает модель данных (dm-text-instead-of-ref-db-columns, 55 = 2 + 42 + 11, те же колонки), одно число вместо трёх",
+    "text-record-columns-erp": "DECISIONS 2026-12-12: колонки текста вместо записи считает модель данных (dm-text-instead-of-ref-db-columns, 55 = 2 + 42 + 11, те же колонки), одно число вместо трёх",
+    "text-record-columns-eds": "DECISIONS 2026-12-12: колонки текста вместо записи считает модель данных (dm-text-instead-of-ref-db-columns, 55 = 2 + 42 + 11, те же колонки), одно число вместо трёх"
   }
 }

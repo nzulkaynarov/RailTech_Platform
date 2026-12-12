@@ -606,7 +606,9 @@ async def test_a_role_change_cannot_leave_the_company_without_an_admin(
         f"/api/v1/users/{admin.id}", json={"platform_role_ids": [role["id"]]}, headers=boss
     )
 
-    blocked = patch_role(client, boss, role["id"], {"access": {"crm.leads": "read"}})
+    # Новая матрица не выше собственной (ACCESS-GRANT-LIMIT): «admin: read» ниже «admin: full»,
+    # но администратором уже не делает.
+    blocked = patch_role(client, boss, role["id"], {"access": {"admin": "read"}})
 
     assert (blocked.status_code, blocked.json()["code"]) == (409, "last_admin")
     assert client.get(f"{ROLES}/{role['id']}", headers=boss).json()["access"] == {"admin": "full"}
@@ -615,7 +617,7 @@ async def test_a_role_change_cannot_leave_the_company_without_an_admin(
     # Со вторым администратором (не по этой роли) правка проходит.
     other, _ = await make_user(sessions, "second@railtech.uz", ["admin"])
     assert other.id != admin.id
-    allowed = patch_role(client, boss, role["id"], {"access": {"crm.leads": "read"}})
+    allowed = patch_role(client, boss, role["id"], {"access": {"admin": "read"}})
     assert allowed.status_code == 200
 
 

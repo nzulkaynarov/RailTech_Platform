@@ -302,6 +302,15 @@ class ForbiddenError(DomainError):
     code = "forbidden"
 
 
+class GrantExceedsError(ForbiddenError):
+    """Выдача выше собственного уровня (ADR-0033 п. 6): сотрудник не выдаёт и не правит доступ,
+    который у него самого ниже. `details.sections` — разделы каталога (или `owner` —
+    пометка владельца),
+    `details.fields` — поля с ограничением, по которым не хватает уровня."""
+
+    code = "grant_exceeds_own"
+
+
 class AuthError(DomainError):
     code = "auth_failed"
 

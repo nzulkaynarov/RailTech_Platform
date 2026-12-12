@@ -519,7 +519,7 @@ schemas:
     used_by: {"request": [], "response": ["getNotificationSettings", "updateNotificationSettings"]}
     meta: {"additionalProperties": false, "description": "Личные уведомления сотрудника от бота (профиль)", "type": "object"}
     properties:
-      "telegram_linked": {"description": "Telegram привязан; без него подписки не работают и пробное сообщение не отправить", "required": true, "type": "boolean"}
+      "telegram_linked": {"description": "Telegram привязан; без него не работают подписки только на Telegram и пробное сообщение, сигналы о лидах идут письмом и в колокольчик", "required": true, "type": "boolean"}
       "notify_leads": {"description": "Сообщать боту, когда лид ждёт сотрудника", "required": true, "type": "boolean"}
       "notify_system": {"description": "Системные оповещения (мониторинг, сбои) — администратору", "required": true, "type": "boolean"}
       "notify_decisions": {"description": "Telegram по решениям — подписать, согласовать, резолюция, оплата, виза (по умолчанию включено); колокольчик приходит всегда", "required": false, "type": "boolean"}
