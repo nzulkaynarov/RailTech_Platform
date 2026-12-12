@@ -138,7 +138,9 @@ function DictionaryTable({ dictionary, readOnly }: { dictionary: Dictionary; rea
   // Экземпляр формы — здесь: при смене ширины окно и лист на весь экран пересоздают форму, а набранное остаётся
   const [itemForm] = Form.useForm<Values>();
   const setEditing = (next: DictionaryItem | "new") => {
-    itemForm.resetFields();
+    // Не resetFields: без смонтированных полей он возвращает хранилище к initialValues ПРЕДЫДУЩЕЙ строки,
+    // и они побеждают initialValues новой. Значения новой строки задаём явно (DICT-FORM-STALE-1).
+    itemForm.setFieldsValue(itemInitialValues(dictionary, next === "new" ? null : next));
     setEditingState(next);
     panel.open();
   };
@@ -487,6 +489,19 @@ interface Values {
   attrs: DictionaryAttrValues;
 }
 
+/** Значения формы строки (или пустой формы с умолчаниями, если строки нет). */
+function itemInitialValues(dictionary: Dictionary, item: DictionaryItem | null): Values {
+  return {
+    code: item?.code ?? "",
+    ru: item?.name.ru ?? "",
+    uz: item?.name.uz ?? "",
+    en: item?.name.en ?? "",
+    attrs: Object.fromEntries(
+      dictionary.attrs.map((a) => [a.key, item?.attrs[a.key] ?? initialAttr(a)]),
+    ),
+  };
+}
+
 /** Добавить или изменить значение: названия на трёх языках и поля вида по описанию каталога. */
 function ItemForm({
   form,
@@ -507,15 +522,7 @@ function ItemForm({
   const update = useUpdateDictionaryItem({ mutation: { onSuccess: onSaved } });
   const mutation = item ? update : create;
   const given = dictionary.codes === "given";
-  const initial: Values = {
-    code: item?.code ?? "",
-    ru: item?.name.ru ?? "",
-    uz: item?.name.uz ?? "",
-    en: item?.name.en ?? "",
-    attrs: Object.fromEntries(
-      dictionary.attrs.map((a) => [a.key, item?.attrs[a.key] ?? initialAttr(a)]),
-    ),
-  };
+  const initial = itemInitialValues(dictionary, item);
   const submit = (values: Values) => {
     const name = { ru: values.ru.trim(), uz: values.uz.trim(), en: values.en.trim() };
     const attrs = Object.fromEntries(
