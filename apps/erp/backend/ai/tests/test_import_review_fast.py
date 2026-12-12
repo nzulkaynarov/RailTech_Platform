@@ -120,7 +120,8 @@ def test_window_read_is_bounded_by_the_page_not_by_the_price_or_the_catalog(clie
 
 
 def test_rows_come_by_pages_and_totals_cover_all_rows(client):
-    make_draft([values(f"Деталь {n}", f"P-{n}", price="abc" if n == 250 else "10") for n in range(300)])
+    # строка с ошибкой (позиция 11) лежит ВНЕ запрошенной страницы: итог по страницам её бы не увидел
+    make_draft([values(f"Деталь {n}", f"P-{n}", price="abc" if n == 10 else "10") for n in range(300)])
 
     page = client.get(url("review/") + "?offset=200&limit=60").json()
 
@@ -291,3 +292,101 @@ def test_apply_joined_while_it_runs_says_so(client, supplier, monkeypatch):
 
     assert first["joined"] is False and second == {"task_id": first["task_id"], "joined": True}
     tasks.run_import_job.backend.forget(first["task_id"])
+
+
+def test_one_beat_failure_does_not_stop_the_pulse():
+    """Сбой одной отметки хода не гасит метроном: иначе живую задачу объявили бы потерянной (мутация: убрать try/except —
+    поток умирает на первой отметке, тест краснеет)."""
+    import threading
+
+    calls = []
+
+    class Task:
+        def update_state(self, **kwargs):
+            calls.append(kwargs["state"])
+            if len(calls) == 1:
+                raise ConnectionError("result store blinked")
+
+    stop = threading.Event()
+    thread = threading.Thread(
+        target=import_jobs.pulse_loop, args=(Task(), "import-check-x", import_jobs.Progress(), stop, 0.01)
+    )
+    thread.start()
+    deadline = time.time() + 5
+    while len(calls) < 3 and time.time() < deadline:
+        time.sleep(0.01)
+    stop.set()
+    thread.join(5)
+
+    assert len(calls) >= 3 and thread.is_alive() is False
+
+
+def test_matching_is_one_calculation_per_import_started_from_parse_read_and_check(client, supplier, monkeypatch):
+    """Разбор, чтение окна и проверка просят подбор одним и тем же ключом: в очередь уходит одна задача, пока она не
+    закончилась (мутация: вернуть расчёт в `check()` и в разбор — задач будет три)."""
+    from ai import tasks
+    from ai.services import imports
+
+    queued = []
+    monkeypatch.setattr(tasks.import_matches, "delay", lambda import_id: queued.append(import_id))
+    make_draft([values("Реле", "R-1"), values("Клапан", "K-1")])
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    imports.fill_matches_safely(IMPORT_ID)  # разбор
+    client.get(url("review/"))  # чтение окна
+    client.get(url("review/"))
+    import_jobs.ensure_matches(IMPORT_ID)  # проверка просит тем же входом
+
+    assert queued == [str(IMPORT_ID)]
+    tasks.import_matches(str(IMPORT_ID))  # задача отработала и сняла метку
+    assert ImportDraftRow.objects.filter(draft__import_id=IMPORT_ID, data__has_key="match").count() == 2
+    import_jobs.ensure_matches(IMPORT_ID)
+    assert len(queued) == 2
+
+
+def test_matching_saves_in_chunks_so_the_counter_grows(client, monkeypatch):
+    """Подбор сохраняется пачками по ходу счёта: «N из M» в окне растёт между пачками, а не стоит на нуле до конца
+    (мутация: сохранять после полного расчёта — все замеры нули)."""
+    monkeypatch.setattr(review, "MATCH_CHUNK", 3)
+    make_draft([values(f"Деталь {n}", f"P-{n}") for n in range(10)])
+    seen = []
+    real = review.similar_to
+
+    def spy(name, **kwargs):
+        seen.append(client.get(url("review/")).json()["counts"]["matched"])
+        return real(name, **kwargs)
+
+    monkeypatch.setattr(review, "similar_to", spy)
+    monkeypatch.setattr(import_jobs, "ensure_matches", lambda import_id: None)
+
+    review.fill_matches(IMPORT_ID)
+
+    assert seen == sorted(seen) and seen[0] == 0 and max(seen) >= 6 and len(set(seen)) >= 3
+    assert client.get(url("review/")).json()["counts"]["matched"] == 10
+
+
+def test_unavailable_cache_means_refusal_not_restart_on_every_poll(admin, monkeypatch, settings):
+    """Кэш недоступен — «уже перезапускали» не проверить: потерянная задача не перезапускается (4 потери — 0 перезапусков),
+    а даёт отказ JOB_LOST с повтором вручную (мутация: убрать `fail_closed()` — `add` отвечает «можно», 4 перезапуска)."""
+    from ai import tasks
+    from ai.models import ImportTask
+
+    sent = []
+    monkeypatch.setattr(tasks.run_import_job, "apply_async", lambda args, task_id: sent.append(task_id))
+    task_id = f"import-apply-{IMPORT_ID}"
+    ImportTask.objects.create(celery_task_id=task_id, owner=admin, task_type="CATALOG_IMPORT")
+    backend = tasks.run_import_job.backend
+    settings.CACHES = {
+        "default": {
+            "BACKEND": "core.cache.ResilientRedisCache",
+            "LOCATION": "redis://127.0.0.1:1/0",
+            "OPTIONS": {"socket_connect_timeout": 1, "socket_timeout": 1},
+        }
+    }
+    answers = []
+    for _ in range(4):
+        backend.store_result(task_id, {"beat": time.time() - import_jobs.BEAT_LOST - 5}, "PROGRESS")
+        answers.append(import_jobs.status_of(task_id))
+
+    assert sent == [] and all(a["result"]["message"] == "JOB_LOST" for a in answers)
+    backend.forget(task_id)

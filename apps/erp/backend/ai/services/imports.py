@@ -224,10 +224,10 @@ def run_parse(import_id: uuid.UUID) -> bool:
 def fill_matches_safely(import_id: uuid.UUID) -> None:
     """Подбор «Похоже» и «уже есть» для строк прайса — сразу после разбора, в фоне; сбой подбора окно не ломает: подбор
     досчитает проверка или повторный запуск (`ai.import_matches`)."""
-    from . import review
+    from . import import_jobs
 
     try:
-        review.fill_matches(import_id)
+        import_jobs.ensure_matches(import_id)  # та же фоновая задача и тот же ключ, что у чтения окна и проверки
     except Exception:  # noqa: BLE001 — окно открывается и без подбора
         logger.exception("import %s: matching failed", import_id)
 

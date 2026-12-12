@@ -889,6 +889,7 @@ def test_progress_counts_rows_looked_at_including_failed_ones(client, admin, sup
 
     outcome = import_jobs.run("check", IMPORT_ID, admin, task=Task())
     assert outcome["payload"]["report"]["error_count"] == 1100
-    # ход идёт по просмотренным строкам, хотя успешных нет: подбор и тестовый прогон по 1100 // 25 отметок, с числами «N из M»
-    assert Task.beats == 2 * (1100 // 25)
+    # ход идёт по просмотренным строкам, хотя успешных нет: 1100 // 25 отметок с числами «N из M»; подбор «Похоже» идёт
+    # отдельной фоновой задачей и в счётчик проверки не пишет (у проверки он от нуля до числа строк, без отката)
+    assert Task.beats == 1100 // 25
     assert Task.last["total"] == 1100 and Task.last["done"] % 25 == 0

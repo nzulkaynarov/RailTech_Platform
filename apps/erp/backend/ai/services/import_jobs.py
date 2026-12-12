@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 import uuid
 from datetime import timedelta
@@ -24,11 +25,14 @@ from types import SimpleNamespace
 
 from ai.models import ImportDraft, ImportTask
 from celery.result import AsyncResult
+from core.cache import CacheUnavailable, fail_closed
 from django.core.cache import cache
 from django.utils import timezone
 
 from . import review
 from .review import ReviewError
+
+logger = logging.getLogger(__name__)
 
 KINDS = ("check", "apply")
 #: Задача стоит в очереди, но не началась: дольше — считается потерянной.
@@ -77,9 +81,14 @@ def restart_if_lost(task_id: str) -> bool | None:
         return None
     key = f"import-restart:{task_id}"
     now = time.time()
-    if not cache.add(key, now, timeout=3600):
-        started = cache.get(key)
-        return bool(started and now - float(started) < RESTART_SETTLE)
+    try:
+        with fail_closed():  # без кэша «уже перезапускали» не проверить: отказ с повтором вручную, а не перезапуск каждый опрос
+            if not cache.add(key, now, timeout=3600):
+                started = cache.get(key)
+                return bool(started and now - float(started) < RESTART_SETTLE)
+    except CacheUnavailable:
+        logger.warning("import job %s: cache unavailable, not restarting", task_id)
+        return False
     row = ImportTask.objects.filter(celery_task_id=task_id).select_related("owner").first()
     if row is None or row.owner_id is None:
         return False
@@ -155,6 +164,16 @@ def beat(task, task_id: str | None = None, progress: Progress | None = None) -> 
     if progress is not None and progress.total:
         meta.update(done=progress.done, total=progress.total)
     task.update_state(task_id=task_id or task.request.id, state="PROGRESS", meta=meta)
+
+
+def pulse_loop(task, task_id: str, tally: Progress, stop, every: float = BEAT_EVERY) -> None:
+    """Метроном хода: отметка раз в `every` секунд до `stop`. Сбой одной отметки (хранилище результатов моргнуло) пишется
+    в журнал и поток живёт дальше: иначе живую задачу объявили бы потерянной и запустили вторую рядом."""
+    while not stop.wait(every):
+        try:
+            beat(task, task_id, tally)
+        except Exception:  # noqa: BLE001 — одна пропущенная отметка не должна гасить метроном
+            logger.exception("import job %s: beat failed", task_id)
 
 
 def supplier_options(user, supplier_company_id):
@@ -244,12 +263,21 @@ def enqueue(kind: str, import_id: uuid.UUID, user) -> str:
     return task_id
 
 
+#: Подбор считает одна фоновая задача на импорт; метка снимается в конце, а при потере задачи гаснет сама.
+MATCHES_LOCK = 1000
+
+
+def matches_key(import_id) -> str:
+    return f"import-matches:{import_id}"
+
+
 def ensure_matches(import_id: uuid.UUID) -> None:
-    """Поставить в очередь подбор «Похоже» для прайса, у строк которого его нет; не чаще раза в несколько минут на импорт."""
+    """Поставить в очередь подбор «Похоже» для прайса, у строк которого его нет. Один подбор на импорт: пока идёт, повтор
+    (разбор, чтение окна, проверка) его не дублирует."""
     from ai.tasks import import_matches
 
-    if cache.add(f"import-matches:{import_id}", 1, timeout=300):
+    if cache.add(matches_key(import_id), 1, timeout=MATCHES_LOCK):
         try:
             import_matches.delay(str(import_id))
         except Exception:  # noqa: BLE001 — очередь недоступна: окно читается и без подбора
-            cache.delete(f"import-matches:{import_id}")
+            cache.delete(matches_key(import_id))

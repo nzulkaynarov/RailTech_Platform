@@ -210,37 +210,49 @@ def _match_key(values: dict) -> tuple[str, str, str]:
     return brand.lower(), mpn.lower(), _text(values, PRICE_FIELDS["name"]).lower()
 
 
+#: Подбор сохраняется пачками по столько строк: счётчик «N из M» в окне растёт по мере счёта, а не прыгает в конце.
+MATCH_CHUNK = 50
+
+
+class _Matcher:
+    """Сопоставление строк прайса с каталогом: точные пары «изготовитель + артикул» — одним запросом на весь прайс,
+    похожие по названию — по одному запросу на разное название (повтор названия в файле не считается дважды)."""
+
+    def __init__(self, rows: list[ImportDraftRow]) -> None:
+        from django.db.models.functions import Lower
+
+        from catalog.models import Product
+
+        keyed = [_match_key(canonical_values(row.data.get("values", {}))) for row in rows]
+        mpns = {key[1] for key in keyed if key[0] and key[1]}
+        self.exact: dict[tuple[str, str], dict] = {}
+        if mpns:
+            found = (
+                Product.objects.annotate(_mpn=Lower("manufacturer_part_number"))
+                .filter(_mpn__in=mpns, brand__isnull=False)
+                .select_related("brand")
+                .order_by("-pk")
+            )
+            for product in found:
+                self.exact[(product.brand.name.lower(), product.manufacturer_part_number.lower())] = _product_ref(product)
+        self.similar_by_name: dict[str, list[dict]] = {}
+
+    def of(self, key: tuple[str, str, str]) -> dict:
+        brand, mpn, name = key
+        product = self.exact.get((brand, mpn)) if brand and mpn else None
+        if product is not None:
+            return {"status": "exists", "product": product, "similar": []}
+        if name not in self.similar_by_name:
+            self.similar_by_name[name] = similar_to(name)
+        return {"status": "new", "product": None, "similar": self.similar_by_name[name]}
+
+
 def compute_matches(rows: list[ImportDraftRow], progress=None) -> dict[uuid.UUID, dict]:
-    """Сопоставление строк прайса с каталогом пачкой: точные пары «изготовитель + артикул» — одним запросом на весь прайс,
-    похожие по названию — по одному запросу на разное название (повтор названия в файле не считается дважды).
-    Идёт в фоновой задаче, не в запросе чтения окна."""
-    from django.db.models.functions import Lower
-
-    from catalog.models import Product
-
-    keyed = {row.pk: _match_key(canonical_values(row.data.get("values", {}))) for row in rows}
-    mpns = {key[1] for key in keyed.values() if key[0] and key[1]}
-    exact: dict[tuple[str, str], dict] = {}
-    if mpns:
-        found = (
-            Product.objects.annotate(_mpn=Lower("manufacturer_part_number"))
-            .filter(_mpn__in=mpns, brand__isnull=False)
-            .select_related("brand")
-            .order_by("-pk")
-        )
-        for product in found:
-            exact[(product.brand.name.lower(), product.manufacturer_part_number.lower())] = _product_ref(product)
-    similar_by_name: dict[str, list[dict]] = {}
+    """Сопоставление строк прайса с каталогом пачкой (без сохранения). Идёт в фоне, не в запросе чтения окна."""
+    matcher = _Matcher(rows)
     result: dict[uuid.UUID, dict] = {}
     for done, row in enumerate(rows, start=1):
-        brand, mpn, name = keyed[row.pk]
-        product = exact.get((brand, mpn)) if brand and mpn else None
-        if product is not None:
-            result[row.pk] = {"status": "exists", "product": product, "similar": []}
-        else:
-            if name not in similar_by_name:
-                similar_by_name[name] = similar_to(name)
-            result[row.pk] = {"status": "new", "product": None, "similar": similar_by_name[name]}
+        result[row.pk] = matcher.of(_match_key(canonical_values(row.data.get("values", {}))))
         if progress is not None and done % 25 == 0:
             progress(done, len(rows))
     return result
@@ -248,24 +260,27 @@ def compute_matches(rows: list[ImportDraftRow], progress=None) -> dict[uuid.UUID
 
 def fill_matches(import_id: uuid.UUID, *, only_missing: bool = True, progress=None) -> int:
     """Посчитать и сохранить у строк прайса «уже есть» и «Похоже» (в `data["match"]`); `only_missing` — только тем, у
-    кого подбора ещё нет. Строки сохраняются короткими пачками под блокировкой: правка строки в это время не теряется.
-    """
+    кого подбора ещё нет. Считается и сохраняется пачками по `MATCH_CHUNK` строк под блокировкой: счётчик подобранных в
+    окне растёт по ходу счёта, а правка строки в это время не теряется."""
     draft = ImportDraft.objects.filter(import_id=import_id).first()
     if draft is None or effective_type(draft) != PRICE_LIST_TYPE:
         return 0
     rows = [row for row in draft.rows.all() if not (only_missing and "match" in row.data)]
-    keys = {row.pk: _match_key(canonical_values(row.data.get("values", {}))) for row in rows}
-    matches = compute_matches(rows, progress)
+    matcher = _Matcher(rows)
     saved = 0
-    for start in range(0, len(rows), 200):
-        chunk = [row.pk for row in rows[start : start + 200]]
+    for start in range(0, len(rows), MATCH_CHUNK):
+        chunk = rows[start : start + MATCH_CHUNK]
+        keys = {row.pk: _match_key(canonical_values(row.data.get("values", {}))) for row in chunk}
+        matches = {row.pk: matcher.of(keys[row.pk]) for row in chunk}
         with transaction.atomic():
-            locked = list(ImportDraftRow.objects.select_for_update().filter(pk__in=chunk))
+            locked = list(ImportDraftRow.objects.select_for_update().filter(pk__in=list(keys)))
             locked = [row for row in locked if _match_key(canonical_values(row.data.get("values", {}))) == keys[row.pk]]
             for row in locked:  # строку, которую правили, пока шёл подбор, пересчитала сама правка
                 row.data = {**row.data, "match": matches[row.pk]}
             ImportDraftRow.objects.bulk_update(locked, ["data"])
             saved += len(locked)
+        if progress is not None:
+            progress(min(start + MATCH_CHUNK, len(rows)), len(rows))
     return saved
 
 
@@ -710,10 +725,14 @@ def check(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
     if effective_type(draft) != PRICE_LIST_TYPE:
         raise ReviewError("check_not_supported", type=effective_type(draft))
     supplier = resolve_supplier(draft.header or {})
-    fill_matches(
-        import_id, progress=progress
-    )  # подбор «Похоже» у строк, где его ещё нет (старые импорты, строки без него)
-    accepted = [row for row in draft.rows.all() if accepted_row(row.data)]
+    # Подбор «Похоже» у строк, где его ещё нет: одна фоновая задача на импорт (та же, что при разборе и чтении окна);
+    # у проверки свой счётчик хода — он идёт от нуля до числа принятых строк и не смешивается с подбором.
+    from .import_jobs import ensure_matches
+
+    all_rows = list(draft.rows.all())
+    if any("match" not in row.data for row in all_rows):
+        ensure_matches(import_id)
+    accepted = [row for row in all_rows if accepted_row(row.data)]
     if not accepted:
         raise ReviewError("no_rows", 422)
     header = draft.header or {}
