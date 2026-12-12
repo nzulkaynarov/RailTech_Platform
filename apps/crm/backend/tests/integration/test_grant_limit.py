@@ -215,7 +215,9 @@ async def test_editing_own_set_cannot_raise_own_level(stand: Stand) -> None:
     raised = {**HR_ACCESS, "crm.clients": "full", "eds.memo.approve": "full"}
     with pytest.raises(GrantExceedsError) as denied:
         await stand.roles.update(hr, mine.id, RolePatch(access=raised, version=mine.version))
-    assert set(denied.value.details["sections"]) >= {"crm.clients", "eds.memo.approve"}  # type: ignore[arg-type]
+    sections = denied.value.details["sections"]
+    assert isinstance(sections, list)
+    assert {"crm.clients", "eds.memo.approve"} <= set(sections)
     async with stand.sessions() as session:
         stored = await prepo.get(session, mine.id)
         assert stored is not None
