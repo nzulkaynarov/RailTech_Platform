@@ -343,6 +343,8 @@ async def test_staff_directory_names_everyone_with_photo_version_and_nothing_pri
         "id",
         "full_name",
         "position",
+        "position_code",
+        "position_names",
         "avatar_version",
         "is_active",
         "roles",

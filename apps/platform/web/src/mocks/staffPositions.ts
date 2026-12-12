@@ -81,6 +81,7 @@ export const STAFF_POSITIONS_DICTIONARY: Dictionary = {
   area: "calc",
   codes: "given",
   closed: false,
+  no_delete: true,
   name: { ru: "Должности", uz: "Lavozimlar", en: "Positions" },
   attrs: [],
 };
@@ -279,6 +280,11 @@ export const staffPositionHandlers = [
     const rows = readPositions();
     if (rows.some((r) => r.code === body.code)) {
       return failure(409, "CONFLICT", "Такой код уже есть.", { reason: "code_taken" });
+    }
+    const key = (text: string) =>
+      text.toLowerCase().replaceAll("ё", "е").split(/\s+/).join(" ").trim();
+    if (rows.some((r) => key(r.name.ru) === key(body.text))) {
+      return failure(409, "CONFLICT", "Такое название уже есть.", { reason: "name_taken" });
     }
     writePositions([
       ...rows,

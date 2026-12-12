@@ -151,6 +151,31 @@ async def test_add_with_a_taken_code_is_a_clear_conflict_and_links_nobody(
     assert not link.called
 
 
+async def test_add_with_a_taken_name_is_a_clear_conflict_and_links_nobody(
+    web: Web, be: Backends
+) -> None:
+    be.router.post(ERP_LIST).mock(
+        return_value=httpx.Response(
+            409,
+            json={
+                "code": "CONFLICT",
+                "message": "taken",
+                "details": {"reason": "name_taken", "code": "engineer"},
+            },
+        )
+    )
+    link = be.router.post(LINK).mock(
+        return_value=httpx.Response(200, json={"bound": 1, "skipped": 0})
+    )
+    await web.login(["ADMIN"])
+
+    response = await web.send("POST", f"{BASE}/add", json={"text": "инженер", "code": "inzhener"})
+
+    assert response.status_code == 409
+    assert response.json()["details"]["reason"] == "name_taken"
+    assert not link.called
+
+
 async def test_link_binds_to_an_existing_position_without_creating(
     web: Web, be: Backends, check: ContractChecker
 ) -> None:

@@ -29342,6 +29342,7 @@ export const getListDictionariesResponseMock = (
       en: faker.string.alpha({ length: { min: 10, max: 120 } }),
     },
     closed: faker.datatype.boolean(),
+    no_delete: faker.datatype.boolean(),
     attrs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         key: faker.helpers.fromRegExp("^[a-z][a-z_]{0,31}$"),

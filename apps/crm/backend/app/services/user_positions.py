@@ -60,8 +60,11 @@ class UserPositionService:
 
     async def bind(self, actor: Actor, text: str, code: str) -> BindResult:
         """Привязать всех с этим текстом к должности `code` из справочника."""
-        found = find(code.strip(), await self._positions.get())
-        if found is None:
+        wanted = code.strip()
+        found = find(wanted, await self._positions.get())
+        if found is None:  # справочник могли только что дополнить: один раз читаем ERP заново
+            found = find(wanted, await self._positions.refresh())
+        if found is None or not found.is_active:
             raise ValidationFailedError(
                 "position is not in the dictionary",
                 field="code",
@@ -77,9 +80,7 @@ class UserPositionService:
                     skipped += 1
                     continue
                 held = await prepo.sets_of_user(session, user.id)
-                fields_before = snapshots.user_fields(
-                    user, held, await snapshots.position_names_of(session, user)
-                )
+                fields_before = snapshots.user_fields(user, held)
                 before = {"position": user.position, "position_code": user.position_code}
                 user.position, user.position_code = found.name_ru, found.code
                 await session.flush()
@@ -94,7 +95,7 @@ class UserPositionService:
                     after=after,
                 )
                 changed = snapshots.changed_user_fields(
-                    fields_before, snapshots.user_fields(user, held, found.names())
+                    fields_before, snapshots.user_fields(user, held)
                 )
                 if changed:
                     await bus_events.user_updated(session, user, actor, changed)

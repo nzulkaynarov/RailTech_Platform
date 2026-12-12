@@ -5575,6 +5575,7 @@ schemas:
       "codes": {"default": "generated", "description": "`generated` — код создаёт домен из названия (EDS, CRM); `given` — код задаёт человек или файл (ERP)", "enum": ["generated", "given"], "required": false, "type": "string"}
       "name": {"ref": "LocalizedName", "required": true}
       "closed": {"description": "Закрытый список поведения — только переименовать и переставить", "required": true, "type": "boolean"}
+      "no_delete": {"default": false, "description": "Значение не удаляют, только выключают (на него ссылаются записи других систем): пункта «Удалить» нет", "required": false, "type": "boolean"}
       "attrs": {"items": {"ref": "DictionaryAttr"}, "required": true, "type": "array"}
       "source": {"description": "Открытый источник, который ведёт список (валюты — ЦБ); нет — список ведут руками", "nullable": true, "ref": "DictionarySource", "required": false}
   "DictionarySource":

@@ -82,7 +82,10 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
         id: employee.id,
         data: {
           ...(rolesChanged ? { role_ids: selected } : {}),
-          ...(positionChanged ? { position_code: positionCode } : {}),
+          // Очистка: и код, и строка — иначе прежний текст остаётся и уходит в очередь «Не из справочника»
+          ...(positionChanged
+            ? { position_code: positionCode, ...(positionCode ? {} : { position: "" }) }
+            : {}),
           ...(leads && transferTo ? { transfer_to_user_id: transferTo } : {}),
         },
       },

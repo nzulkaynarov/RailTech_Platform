@@ -64,6 +64,8 @@ class Spec:
     code_pattern: Optional[re.Pattern[str]] = None
     #: Строку не удаляют, а только выключают: на неё ссылаются записи других систем (должности — сотрудники CRM).
     no_delete: bool = False
+    #: Русское название не повторяется (после нормализации: регистр, пробелы, ё/е): второго «Инженера» не заводят.
+    unique_name_ru: bool = False
 
 
 def _category_parent(row: models.Model) -> str:
@@ -257,6 +259,7 @@ SPECS: dict[str, Spec] = {
             code_upper=False,
             code_pattern=POSITION_CODE,
             no_delete=True,
+            unique_name_ru=True,
         ),
         Spec("units", UnitOfMeasure, ("Единицы измерения", "O‘lchov birliklari", "Units"), code_upper=False),
         # План 2.9: код — МФО (5 цифр), список — файлом ЦБ; SWIFT — для валютных счетов
@@ -351,6 +354,7 @@ def catalog() -> dict[str, Any]:
                 "name": _names(spec.name),
                 "closed": False,
                 "codes": spec.codes,
+                "no_delete": spec.no_delete,
                 "attrs": [_attr_spec(a) for a in spec.attrs],
                 "source": _catalog_source(spec),
             }
@@ -487,6 +491,8 @@ def create(kind: str, data: dict[str, Any]) -> dict[str, Any]:
     row = spec.model(code=code)
     if not str((data.get("name") or {}).get("ru") or "").strip():
         raise _invalid({"name.ru": "required"})
+    if spec.unique_name_ru:
+        _refuse_same_name(spec, str(data["name"]["ru"]))
     _apply(spec, row, data)
     if spec.model is Country:
         row.alpha2 = code[:2]
@@ -499,6 +505,23 @@ def create(kind: str, data: dict[str, Any]) -> dict[str, Any]:
     except IntegrityError as exc:
         raise DictionaryError(409, "CONFLICT", "Такой код уже есть.", {"reason": "code_taken"}) from exc
     return present(spec, row)
+
+
+def _name_key(text: str) -> str:
+    return " ".join(text.casefold().replace("ё", "е").split())
+
+
+def _refuse_same_name(spec: Spec, name_ru: str) -> None:
+    """Название, уже занятое (в том числе выключенной строкой), — 409 `name_taken` с кодом занявшей строки."""
+    wanted = _name_key(name_ru)
+    for code, name in spec.model.objects.values_list("code", "name"):
+        if _name_key(name) == wanted:
+            raise DictionaryError(
+                409,
+                "CONFLICT",
+                "Такое название уже есть.",
+                {"reason": "name_taken", "fields": ["name"], "code": code},
+            )
 
 
 def _create_generated(spec: Spec, data: dict[str, Any]) -> dict[str, Any]:

@@ -907,7 +907,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "core.StaffPosition"
-    provenance: "unclassified"
+    provenance: "service"
     doc: "Должность сотрудника (PTY-15, DIC-staff_position): справочник как данные, названия на трёх языках."
     soft_delete: ["is_active"]
     columns:

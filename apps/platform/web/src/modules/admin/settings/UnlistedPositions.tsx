@@ -22,6 +22,10 @@ import { localName } from "../../eds/dictionaries";
 
 const CODE = /^[a-z][a-z0-9_-]*$/;
 
+/** Название для сравнения: регистр, пробелы и ё/е не различают («Ёлка  » и «елка» — одно и то же). */
+const nameKey = (text: string) =>
+  text.toLocaleLowerCase("ru").replaceAll("ё", "е").split(/\s+/).filter(Boolean).join(" ");
+
 /**
  * «Не из справочника» под списком должностей (DM-POSITIONS-1, правило модели `raw_and_queue`): тексты должностей сотрудников
  * без должности из справочника и число людей с каждым. «Добавить в справочник» создаёт должность (название по-русски — этот
@@ -49,15 +53,23 @@ export function UnlistedPositions({ readOnly }: { readOnly: boolean }) {
     void client.invalidateQueries({ queryKey: getListDictionaryItemsQueryKey("staff-positions") });
   };
   const failed = (error: unknown) => {
-    const taken = error instanceof ApiError && error.details["reason"] === "code_taken";
-    notify.error(
-      t(taken ? "admin.dictionaries.positions.codeTaken" : "admin.dictionaries.positions.failed"),
-    );
+    const reason = error instanceof ApiError ? error.details["reason"] : undefined;
+    const message =
+      reason === "code_taken"
+        ? "admin.dictionaries.positions.codeTaken"
+        : reason === "name_taken"
+          ? "admin.dictionaries.positions.nameTaken"
+          : "admin.dictionaries.positions.failed";
+    notify.error(t(message));
+    void client.invalidateQueries({ queryKey: getListDictionaryItemsQueryKey("staff-positions") });
   };
   const add = useAddUnlistedStaffPosition({ mutation: { onSuccess: done, onError: failed } });
   const link = useLinkUnlistedStaffPosition({ mutation: { onSuccess: done, onError: failed } });
   const busy = add.isPending || link.isPending;
   const codeOf = (row: UnlistedPosition) => edited[row.text] ?? row.suggested_code;
+  // Такое название в справочнике уже есть: вместо создания дубля — «Это: <должность>»
+  const sameName = (row: UnlistedPosition) =>
+    (positions.data?.items ?? []).find((p) => p.active && nameKey(p.name.ru) === nameKey(row.text));
   const valid = (code: string) => CODE.test(code) && code.length <= 50;
 
   return (
@@ -133,16 +145,31 @@ export function UnlistedPositions({ readOnly }: { readOnly: boolean }) {
             width: 400,
             cell: (row) => (
               <span className="pf-unlisted-actions">
-                <Button
-                  size="small"
-                  disabled={readOnly || busy || !valid(codeOf(row))}
-                  loading={add.isPending && add.variables.data.text === row.text}
-                  onClick={() => {
-                    add.mutate({ data: { text: row.text, code: codeOf(row) } });
-                  }}
-                >
-                  {t("admin.dictionaries.positions.add")}
-                </Button>
+                {sameName(row) ? (
+                  <Button
+                    size="small"
+                    type="primary"
+                    disabled={readOnly || busy}
+                    onClick={() => {
+                      link.mutate({ data: { text: row.text, code: sameName(row)?.code ?? "" } });
+                    }}
+                  >
+                    {t("admin.dictionaries.positions.isThisName", {
+                      name: localName(sameName(row)?.name ?? { ru: "" }, i18n.language),
+                    })}
+                  </Button>
+                ) : (
+                  <Button
+                    size="small"
+                    disabled={readOnly || busy || !valid(codeOf(row))}
+                    loading={add.isPending && add.variables.data.text === row.text}
+                    onClick={() => {
+                      add.mutate({ data: { text: row.text, code: codeOf(row) } });
+                    }}
+                  >
+                    {t("admin.dictionaries.positions.add")}
+                  </Button>
+                )}
                 <Select
                   size="small"
                   showSearch

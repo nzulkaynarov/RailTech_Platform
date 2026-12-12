@@ -31394,6 +31394,7 @@ components:
           description: '`generated` — код создаёт домен из названия (EDS, CRM); `given` — код задаёт человек или файл (ERP)'
         name: {$ref: '#/components/schemas/LocalizedName'}
         closed: {type: boolean, description: Закрытый список поведения — только переименовать и переставить}
+        no_delete: {type: boolean, default: false, description: 'Значение не удаляют, только выключают (на него ссылаются записи других систем): пункта «Удалить» нет'}
         attrs:
           type: array
           items: {$ref: '#/components/schemas/DictionaryAttr'}

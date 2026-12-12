@@ -53,6 +53,21 @@ def test_create_needs_ru_name_and_latin_code_and_has_three_languages(operator): 
 
 
 @pytest.mark.django_db
+def test_same_russian_name_is_not_created_twice_even_with_case_spaces_and_yo(operator):  # noqa: F811
+    api = _api(operator)
+    assert _create(api, "chief", "Чёрный  Инженер").status_code == 201
+    for variant in ("чёрный инженер", " ЧЕРНЫЙ ИНЖЕНЕР ", "Черный инженер"):
+        dup = _create(api, "other_code", variant)
+        assert dup.status_code == 409, variant
+        assert dup.json()["details"]["reason"] == "name_taken"
+        assert dup.json()["details"]["code"] == "chief"
+    api.patch(f"{BASE}/chief", {"active": False}, format="json")
+    assert _create(api, "other_code", "Чёрный инженер").status_code == 409  # выключенная тоже занимает название
+    assert StaffPosition.objects.count() == 1
+    assert _create(api, "other_code", "Чёрный инженер-стажёр").status_code == 201
+
+
+@pytest.mark.django_db
 def test_code_never_changes_after_creation(operator):  # noqa: F811
     api = _api(operator)
     _create(api, "engineer", "Инженер")
@@ -71,6 +86,14 @@ def test_disabled_position_is_hidden_from_new_choices_but_kept_for_reading(opera
     assert api.patch(f"{BASE}/driver", {"active": False}, format="json").status_code == 200
     assert [r["code"] for r in api.get(BASE).json()["items"]] == ["engineer"]
     assert {r["code"] for r in api.get(BASE, {"include_hidden": "true"}).json()["items"]} == {"engineer", "driver"}
+
+
+@pytest.mark.django_db
+def test_catalog_says_positions_are_not_deletable(operator):  # noqa: F811
+    api = _api(operator)
+    kinds = {k["kind"]: k for k in api.get("/api/v1/dictionaries").json()["items"]}
+    assert kinds["staff-positions"]["no_delete"] is True
+    assert kinds["currencies"]["no_delete"] is False
 
 
 @pytest.mark.django_db

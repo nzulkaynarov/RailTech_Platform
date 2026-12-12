@@ -459,6 +459,8 @@
         "bound": "Employees linked: {{count}}",
         "skipped": "Not linked: {{count}} — their access is above yours.",
         "codeTaken": "This code is taken. Change the code.",
+        "nameTaken": "This position already exists. Pick it with “It is…”.",
+        "isThisName": "It is: {{name}}",
         "failed": "It did not work. Try again."
       },
       "staff": "Staff"

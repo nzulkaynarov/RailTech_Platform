@@ -227,8 +227,9 @@ class UserService:
                 field="position_code",
                 reason=Reason.POSITION_UNKNOWN,
             )
-        positions = await self._positions.get()
-        found = find_position(code, positions)
+        found = find_position(code, await self._positions.get())
+        if found is None:  # справочник могли только что дополнить: один раз читаем ERP заново
+            found = find_position(code, await self._positions.refresh())
         if found is None or (not found.is_active and (current or "") != found.code):
             raise ValidationFailedError(
                 "position is not in the dictionary",
@@ -274,9 +275,7 @@ class UserService:
             roles = await repo.roles_of(session, user_id)
             held = await prepo.sets_of_user(session, user_id)
             before = view_of(user, roles, held)
-            fields_before = snapshots.user_fields(
-                user, held, await snapshots.position_names_of(session, user)
-            )
+            fields_before = snapshots.user_fields(user, held)
             erp_before = access_state_of(before)
             requested = await resolve_requested(session, patch.platform_role_ids)
             await enforce_target_limit(session, actor, user_id)
@@ -354,9 +353,7 @@ class UserService:
             after = view_of(user, roles, effective)
             changed = snapshots.changed_user_fields(
                 fields_before,
-                snapshots.user_fields(
-                    user, effective, await snapshots.position_names_of(session, user)
-                ),
+                snapshots.user_fields(user, effective),
             )
             await audit.record(
                 session,
@@ -642,11 +639,7 @@ async def _upsert_admin(
         session.add(user)
         await session.flush()
     held = await prepo.sets_of_user(session, user.id)
-    fields_before = (
-        None
-        if created
-        else snapshots.user_fields(user, held, await snapshots.position_names_of(session, user))
-    )
+    fields_before = None if created else snapshots.user_fields(user, held)
     user.password_hash = hash_password(secret)
     user.must_change_password = temporary
     user.is_active = True
@@ -686,7 +679,7 @@ async def _publish_admin(
         return
     changed = snapshots.changed_user_fields(
         fields_before,
-        snapshots.user_fields(user, held, await snapshots.position_names_of(session, user)),
+        snapshots.user_fields(user, held),
     )
     await bus_events.user_updated(session, user, system, changed)
 

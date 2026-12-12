@@ -190,7 +190,9 @@ test.describe("Оргструктура: приглашение", () => {
 
     await panel.getByLabel("Имя и фамилия").fill("Тест Приглашённый");
     await panel.getByLabel("Электронная почта").fill("invitee@demo.example");
-    await panel.getByLabel("Должность (необязательно)").fill("Бухгалтер-кассир");
+    // Должность — выбор из справочника (DM-POSITIONS-1), не поле ввода
+    await panel.getByLabel("Должность (необязательно)").click();
+    await page.locator(".ant-select-item-option", { hasText: "Инженер по проектам" }).click();
     await panel.getByRole("checkbox", { name: /^Бухгалтер/ }).check();
     await tallScreenshot(page, "org-invite");
     await panel.getByRole("button", { name: "Отправить приглашение" }).click();
@@ -202,7 +204,7 @@ test.describe("Оргструктура: приглашение", () => {
     await page.getByRole("link", { name: /Все сотрудники/ }).click();
     const row = page.getByRole("row", { name: /Тест Приглашённый/ });
     await expect(row).toContainText("Приглашён");
-    await expect(row).toContainText("Бухгалтер-кассир");
+    await expect(row).toContainText("Инженер по проектам");
     await expect(row).toContainText("Бухгалтер");
     // The transient «Доступ выдаётся» label is covered by OrgPage.test.tsx; under CI load it can already be gone here,
     // so the e2e checks only the settled state (no reload needed).

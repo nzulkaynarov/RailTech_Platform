@@ -82,6 +82,44 @@ describe("Очередь «Не из справочника»", () => {
     expect(sent[0]?.body).toEqual({ text: "Старший кладовщик", code: "sales_manager" });
   });
 
+  it("текст совпадает с названием должности (регистр, пробелы, ё/е): вместо создания — «Это: <должность>»", async () => {
+    const sent: { url: string; body: unknown }[] = [];
+    mock(sent);
+    server.use(
+      http.get("*/admin/staff-positions/unlisted", () =>
+        HttpResponse.json({
+          items: [{ text: "  менеджер  по ПРОДАЖАМ ", count: 2, suggested_code: "menedzher" }],
+        }),
+      ),
+    );
+    renderUi(<UnlistedPositions readOnly={false} />);
+    const link = await screen.findByRole("button", { name: "Это: Менеджер по продажам" });
+    expect(screen.queryByRole("button", { name: "Добавить в справочник" })).toBeNull();
+    fireEvent.click(link);
+    await waitFor(() => {
+      expect(sent[0]?.url).toMatch(/unlisted\/link$/);
+    });
+    expect(sent[0]?.body).toEqual({ text: "  менеджер  по ПРОДАЖАМ ", code: "sales_manager" });
+  });
+
+  it("сервер ответил name_taken (справочник пополнили в другом окне): понятный текст", async () => {
+    mock([]);
+    server.use(
+      http.post("*/admin/staff-positions/unlisted/add", () =>
+        HttpResponse.json(
+          { code: "CONFLICT", message: "x", source: "erp", details: { reason: "name_taken" } },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderUi(<UnlistedPositions readOnly={false} />);
+    await screen.findByText("Водитель");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Добавить в справочник" }).at(0) as HTMLElement,
+    );
+    expect(await screen.findByText(/Такая должность уже есть/)).toBeVisible();
+  });
+
   it("очередь пуста: слова вместо таблицы", async () => {
     server.use(
       http.get("*/admin/staff-positions/unlisted", () => HttpResponse.json({ items: [] })),

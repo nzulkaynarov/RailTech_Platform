@@ -54,7 +54,12 @@ test.describe("DM-POSITIONS · должности сотрудников", () =>
     });
 
     // «Добавить в справочник»: создаёт должность и привязывает всех с этим текстом
-    const first = queue.getByRole("row").nth(1);
+    // Текст, совпавший с названием должности, получает «Это: …» вместо «Добавить в справочник»
+    await expect(queue.getByRole("button", { name: /^Это: / }).first()).toBeVisible();
+    const first = queue
+      .getByRole("row")
+      .filter({ has: page.getByRole("button", { name: "Добавить в справочник" }) })
+      .first();
     const text = (await first.getByRole("cell").first().innerText()).trim();
     await first.getByRole("button", { name: "Добавить в справочник" }).click();
     await expect(page.getByText(/Привязано сотрудников: \d+/)).toBeVisible();

@@ -18281,6 +18281,11 @@ export interface components {
       name: components["schemas"]["LocalizedName"];
       /** @description Закрытый список поведения — только переименовать и переставить */
       closed: boolean;
+      /**
+       * @description Значение не удаляют, только выключают (на него ссылаются записи других систем): пункта «Удалить» нет
+       * @default false
+       */
+      no_delete: boolean;
       attrs: components["schemas"]["DictionaryAttr"][];
       /** @description Открытый источник, который ведёт список (валюты — ЦБ); нет — список ведут руками */
       source?: components["schemas"]["DictionarySource"] | null;

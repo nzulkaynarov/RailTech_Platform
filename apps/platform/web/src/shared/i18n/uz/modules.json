@@ -459,6 +459,8 @@
         "bound": "Boğlangan xodimlar: {{count}}",
         "skipped": "Boğlanmadi: {{count}} — ularning ruxsati sizinikidan yuqori.",
         "codeTaken": "Bunday kod bor. Kodni tuzating.",
+        "nameTaken": "Bunday lavozim bor. «Bu…» orqali tanlang.",
+        "isThisName": "Bu: {{name}}",
         "failed": "Bölmadi. Qayta urinib körin."
       },
       "staff": "Xodimlar"

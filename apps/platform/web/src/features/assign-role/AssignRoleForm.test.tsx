@@ -157,6 +157,21 @@ describe("AssignRoleForm: выдача ролей", () => {
     });
   });
 
+  it("очистка должности шлёт и код, и строку: прежний текст не остаётся и не попадает в очередь", async () => {
+    setup({
+      employee: { ...employee, position: "Менеджер по продажам", position_code: "sales_manager" },
+    });
+    await screen.findByRole("checkbox", { name: /^Менеджер(?!-)/ });
+    const select = screen.getByLabelText("Должность").closest(".ant-select") as HTMLElement;
+    const clear = select.querySelector(".ant-select-clear") as HTMLElement;
+    fireEvent.mouseDown(clear);
+    fireEvent.click(save());
+
+    await waitFor(() => {
+      expect(sent[0]?.body).toEqual({ position_code: "", position: "" });
+    });
+  });
+
   it("свободного ввода должности нет: поле — выбор", async () => {
     setup();
     await screen.findByRole("checkbox", { name: /^Менеджер(?!-)/ });

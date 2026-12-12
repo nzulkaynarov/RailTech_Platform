@@ -44,6 +44,21 @@ class FakePositions:
     async def get(self) -> list[StaffPosition]:
         return list(self.positions)
 
+    async def refresh(self) -> list[StaffPosition]:
+        return list(self.positions)
+
+
+class GrowingClient:
+    """ERP, в справочник которого добавляют должности между вызовами (счётчик чтений — `reads`)."""
+
+    def __init__(self, positions: list[StaffPosition]) -> None:
+        self.positions = list(positions)
+        self.reads = 0
+
+    async def staff_positions(self) -> list[StaffPosition]:
+        self.reads += 1
+        return list(self.positions)
+
 
 class DownClient:
     async def staff_positions(self) -> list[StaffPosition]:
@@ -196,7 +211,7 @@ async def test_names_by_language_and_fallback_in_the_user_view(
     assert views[old].position == "Старая строка"
 
 
-async def test_snapshot_and_signature_follow_the_language(
+async def test_signature_follows_the_letter_language_and_the_bus_snapshot_stays_russian(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
     await _save_copy(sessions, ALL)
@@ -207,7 +222,8 @@ async def test_snapshot_and_signature_follow_the_language(
         user = await session.get(User, user_id)
         assert user is not None
         snapshot = await snapshots.user_snapshot(session, user)
-        assert snapshot["position"] == "Muhandis"  # язык самого сотрудника
+        # событие пока не несёт код и названия: в EDS уходит русская строка, не язык интерфейса
+        assert snapshot["position"] == "Инженер"
         letters = {}
         for lang in ("ru", "uz", "en"):
             text, _ = await sign_letter(
@@ -348,3 +364,77 @@ async def test_api_card_queue_and_link(
     )
     assert link.json() == {"bound": 1, "skipped": 0}  # первый уже привязан правкой карточки
     assert client.get("/api/v1/users/positions/unlisted", headers=headers).json() == []
+
+
+# --- справочник пополнили между чтениями (кэш 60 с в памяти) --------------------------------------
+
+MANAGER = StaffPosition("sales_manager", "Менеджер по продажам", "", "", True, 40)
+BUYER = StaffPosition("buyer", "Закупщик", "", "", True, 50)
+
+
+async def test_bind_twice_in_a_row_sees_a_position_added_a_moment_ago(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    client = GrowingClient(ALL)
+    erp = StaffPositionsService(client, SqlStaffPositionCopyStore(sessions))
+    service = UserPositionService(sessions, erp)
+    first = await _user(sessions, "xqr1@railtech.uz", "Менеджер по продажам")
+    second = await _user(sessions, "xqr2@railtech.uz", "Закупщик")
+    await erp.get()  # память заполнена и свежа
+    client.positions.append(MANAGER)  # «Добавить в справочник» из очереди
+    assert (await service.bind(SYSTEM, "Менеджер по продажам", "sales_manager")).bound == 1
+    client.positions.append(BUYER)  # и сразу второй раз, внутри тех же 60 с
+    assert (await service.bind(SYSTEM, "Закупщик", "buyer")).bound == 1
+    assert await _row(sessions, first) == ("Менеджер по продажам", "sales_manager")
+    assert await _row(sessions, second) == ("Закупщик", "buyer")
+
+
+async def test_card_accepts_a_position_just_added_to_the_dictionary(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    client = GrowingClient(ALL)
+    erp = StaffPositionsService(client, SqlStaffPositionCopyStore(sessions))
+    service = UserService(sessions, positions=erp)
+    user_id = await _user(sessions, "xqr3@railtech.uz")
+    await erp.get()
+    client.positions.append(MANAGER)
+    view = await service.update(SYSTEM, user_id, UserPatch(position_code="sales_manager"))
+    assert view.position_code == "sales_manager"
+
+
+async def test_unknown_code_rereads_erp_once_and_is_then_refused(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    client = GrowingClient(ALL)
+    erp = StaffPositionsService(client, SqlStaffPositionCopyStore(sessions))
+    service = UserService(sessions, positions=erp)
+    user_id = await _user(sessions, "xqr4@railtech.uz", "Как было")
+    await erp.get()
+    assert client.reads == 1
+    with pytest.raises(ValidationFailedError) as caught:
+        await service.update(SYSTEM, user_id, UserPatch(position_code="ghost"))
+    assert caught.value.details["reason"] == Reason.POSITION_UNKNOWN.value
+    assert client.reads == 2  # одно повторное чтение, не больше
+    await service.update(SYSTEM, user_id, UserPatch(position_code="engineer"))
+    assert client.reads == 2  # известный код ERP не дёргает
+
+
+async def test_bind_refuses_a_disabled_position(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    user_id = await _user(sessions, "xqr5@railtech.uz", "Водитель")
+    with pytest.raises(ValidationFailedError) as caught:
+        await UserPositionService(sessions, FakePositions()).bind(SYSTEM, "Водитель", "driver")
+    assert caught.value.details["reason"] == Reason.POSITION_UNKNOWN.value
+    assert await _row(sessions, user_id) == ("Водитель", None)
+
+
+async def test_clearing_code_and_text_together_removes_the_position(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    service = UserService(sessions, positions=FakePositions())
+    user_id = await _user(sessions, "xqr6@railtech.uz")
+    await service.update(SYSTEM, user_id, UserPatch(position_code="engineer"))
+    await service.update(SYSTEM, user_id, UserPatch(position_code="", position=""))
+    assert await _row(sessions, user_id) == (None, None)
+    assert await UserPositionService(sessions, FakePositions()).unlisted() == []

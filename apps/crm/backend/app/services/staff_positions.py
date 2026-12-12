@@ -41,6 +41,10 @@ class StaffPositionSource(Protocol):
         """Значения справочника; всегда список (ERP лежит — копия, нет копии — пусто)."""
         ...
 
+    async def refresh(self) -> list[StaffPosition]:
+        """То же, но ERP читается в обход памяти: код мог быть добавлен только что."""
+        ...
+
 
 class StaffPositionCopyStore(Protocol):
     async def load(self) -> list[StaffPosition] | None: ...
@@ -126,12 +130,22 @@ class StaffPositionsService:
             return fresh
         if self._erp_known_down():
             return await self._fallback()
+        return await self._load(use_memory=True)
+
+    async def refresh(self) -> list[StaffPosition]:
+        """Прочитать ERP в обход срока памяти (код не найден: справочник могли дополнить).
+
+        Недавний сбой ERP не пропускаем: код только что добавили, а ответа нет — берём копию."""
+        return await self._load(use_memory=False)
+
+    async def _load(self, *, use_memory: bool) -> list[StaffPosition]:
         async with self._lock:
-            fresh = self._fresh()
-            if fresh is not None:
-                return fresh
-            if self._erp_known_down():
-                return await self._fallback()
+            if use_memory:
+                fresh = self._fresh()
+                if fresh is not None:
+                    return fresh
+                if self._erp_known_down():
+                    return await self._fallback()
             try:
                 loaded = await self._client.staff_positions()
             except DomainError as exc:

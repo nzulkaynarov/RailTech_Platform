@@ -62,6 +62,16 @@ describe("Настройки · Процессы · Справочники пи�
     expect(await rowActionItems("Письмо партнёра")).toContain("Удалить");
   });
 
+  it("справочник должностей: пункта «Удалить» нет (их только выключают), есть другие пункты", async () => {
+    signInAs("admin@demo.example");
+    renderApp("/admin/dictionaries?list=doc%3Astaff-positions");
+    await heading();
+    await screen.findByRole("button", { name: "Действия: Менеджер по продажам" });
+    const items = await rowActionItems("Менеджер по продажам");
+    expect(items.length).toBeGreaterThan(0);
+    expect(items).not.toContain("Удалить");
+  });
+
   it("добавляет вид документа: код из названия, «срочный» и срок; значение в конце списка", async () => {
     signInAs("admin@demo.example");
     renderApp("/admin/docflow");
