@@ -1,10 +1,10 @@
 # Единая модель данных Платформы и Cabinet — указатель (DATA-MODEL-1). ОДИН реестр: области — главы, не отдельные модели.
-# Правила — docs/architecture/data-standard.md; решение — docs/adr/0036-one-data-model.md (proposed); как менять — README.md.
+# Правила — docs/architecture/data-standard.md; решение — docs/adr/0036-one-data-model.md (accepted); как менять — README.md.
 # Сущности лежат в главах model/<ОБЛАСТЬ>.yaml, справочники — в model/dictionaries.yaml; проверка собирает всё в один документ
 # и сверяет с as-is (scripts/data_model_check.py, make -C packages/contracts data-model-check).
-model_version: "0.2.0"
+model_version: "0.3.0"
 as_of: "2026-12-12"
-status: draft
+status: approved
 chapters:
   - model/PTY.yaml
   - model/ACC.yaml

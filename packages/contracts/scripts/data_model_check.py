@@ -33,6 +33,7 @@ REPO = CONTRACTS.parent.parent
 DATA_MODEL = CONTRACTS / "data-model"
 AS_IS = DATA_MODEL / "as-is"
 ALLOWLIST = CONTRACTS / "records-not-text-allowlist.json"
+DECISIONS_FILE = REPO / "docs/DECISIONS.md"
 OPEN_QUESTIONS = REPO / "docs/architecture/data-model-open-questions.md"
 CONCEPTS = ("person_ref", "company_ref", "product_ref", "email", "phone", "inn", "currency", "unit", "status")
 SYSTEMS = ("crm", "erp", "eds")
@@ -319,6 +320,7 @@ def validate(model: dict[str, Any], as_is: dict[str, Any]) -> list[str]:
                 "(заголовок «### Q-NN»)"
             )
 
+    errors += _decision_errors(model)
     errors += _changelog_errors(model)
     return errors
 
@@ -375,6 +377,25 @@ def _exposure_errors(eid: str, entity: dict[str, Any], block: dict[str, Any], as
                 f"{eid}: {block['table']}.{column} отдаётся наружу через контракт {schema}, а в модели закрыта снаружи "
                 f"({block['columns'][column]}): исправьте класс (client или partner) либо уберите поле из контракта"
             )
+    return errors
+
+
+def _decision_errors(model: dict[str, Any]) -> list[str]:
+    """Принятое решение должно ссылаться на строку DECISIONS с существующей датой (docs/DECISIONS.md)."""
+    if not DECISIONS_FILE.exists():
+        return []
+    text = DECISIONS_FILE.read_text(encoding="utf-8")
+    dates = set(re.findall(r"^\| (\d{4}-\d{2}-\d{2}) \|", text, re.MULTILINE))
+    history = REPO / "docs/history"
+    if history.exists():
+        for path in history.glob("decisions-*.md"):
+            dates |= set(re.findall(r"^\| (\d{4}-\d{2}-\d{2}) \|", path.read_text(encoding="utf-8"), re.MULTILINE))
+    errors = []
+    for item in [*model["entities"], *model["dictionaries"]]:
+        for decision in item.get("decisions", []):
+            for date in re.findall(r"DECISIONS (\d{4}-\d{2}-\d{2})", decision):
+                if date not in dates:
+                    errors.append(f"{item['id']}: решение «{decision}»: в docs/DECISIONS.md нет строки с датой {date}")
     return errors
 
 

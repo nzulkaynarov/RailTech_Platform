@@ -173,15 +173,15 @@ def test_copy_without_source_turns_red(ws: Path) -> None:
 
 
 def test_changelog_must_lead_with_the_model_version(ws: Path) -> None:
-    edit(ws / "model.yaml", 'model_version: "0.2.0"', 'model_version: "0.3.0"')
-    assert any("CHANGELOG.md" in e and "0.3.0" in e for e in errors())
+    edit(ws / "model.yaml", 'model_version: "0.3.0"', 'model_version: "0.4.0"')
+    assert any("CHANGELOG.md" in e and "0.4.0" in e for e in errors())
 
 
 def test_stale_deviations_turn_the_check_red(ws: Path, capsys: pytest.CaptureFixture[str]) -> None:
     # источник сущности стал «unresolved»: deviations.yaml перестал быть актуальным
     def unresolve(entity: dict) -> None:
         entity["system_of_record"] = "unresolved"
-        entity["open_question"] = "Q-01"
+        entity["open_question"] = "Q-10"
 
     mutate(ws / "model/PTY.yaml", "PTY-04", unresolve)
     assert errors() == []
@@ -289,6 +289,15 @@ def test_signature_stamps_and_manager_name_are_bound_to_portal(ws: Path) -> None
     assert any("client_signed_at" in e and "signed_by_client_at" in e for e in errors())
 
 
-def test_new_entity_for_merges_needs_owner_question(ws: Path) -> None:
-    mutate(ws / "model/AUD.yaml", "AUD-06", lambda e: e.pop("open_question"))
-    assert any("AUD-06" in e and "open_question" in e for e in errors())
+def test_accepted_decision_needs_an_existing_decisions_row(ws: Path) -> None:
+    """Принятое решение (запись о слиянии AUD-06) обязано ссылаться на строку DECISIONS с существующей датой."""
+    assert errors() == []
+    mutate(ws / "model/AUD.yaml", "AUD-06", lambda e: e["decisions"].append("DECISIONS 2099-01-01 (выдумано)"))
+    assert any("AUD-06" in e and "2099-01-01" in e for e in errors())
+
+
+def test_only_registry_key_question_stays_open() -> None:
+    questions = check.OPEN_QUESTIONS.read_text(encoding="utf-8").split("## 2.")[0]
+    assert "### Q-10" in questions
+    for closed in ("Q-01", "Q-07", "Q-11", "Q-17"):
+        assert f"### {closed}" not in questions
