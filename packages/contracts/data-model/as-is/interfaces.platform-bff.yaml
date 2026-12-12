@@ -5265,6 +5265,9 @@ schemas:
       "problems": {"minimum": 0, "required": true, "type": "integer"}
       "exists": {"minimum": 0, "required": true, "type": "integer"}
       "similar": {"minimum": 0, "required": true, "type": "integer"}
+      "accepted": {"description": "Строки, которые попадут в базу: из документа, внесённые, принятые", "minimum": 0, "required": true, "type": "integer"}
+      "units_missing": {"description": "Заявка: принятые строки без единицы справочника", "minimum": 0, "required": true, "type": "integer"}
+      "matched": {"description": "Прайс: у скольких строк подбор «Похоже» уже посчитан; меньше строк — ещё считается", "minimum": 0, "required": true, "type": "integer"}
   "ImportReview":
     used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader", "startManualImport"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -5277,7 +5280,9 @@ schemas:
       "type": {"ref": "ImportReviewTypeInfo", "required": true}
       "header": {"ref": "ImportReviewHeader", "required": true}
       "recognized_header": {"additionalProperties": true, "description": "Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; у прайса пусто", "required": true, "type": "object"}
-      "rows": {"items": {"ref": "ImportReviewRow"}, "required": true, "type": "array"}
+      "rows": {"description": "Страница строк (`offset`, `limit`); итоги по всем строкам — в `counts`", "items": {"ref": "ImportReviewRow"}, "required": true, "type": "array"}
+      "offset": {"description": "С какой строки начинается страница", "minimum": 0, "required": true, "type": "integer"}
+      "revision": {"description": "Меняется, когда меняются значения строк или их принятие", "required": true, "type": "string"}
       "counts": {"ref": "ImportReviewCounts", "required": true}
       "editable": {"description": "Только «Ждёт проверки»; завершённый и отменённый — для просмотра", "required": true, "type": "boolean"}
       "can_apply": {"required": true, "type": "boolean"}
@@ -5339,6 +5344,7 @@ schemas:
     properties:
       "job_id": {"required": true, "type": "string"}
       "kind": {"enum": ["check", "apply"], "required": true, "type": "string"}
+      "joined": {"default": false, "description": "Запись уже шла (её запустили раньше): вы присоединились к ней, второй записи нет", "required": false, "type": "boolean"}
   "ImportJob":
     used_by: {"request": [], "response": ["getImportJob"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -5348,6 +5354,9 @@ schemas:
       "checked": {"nullable": true, "ref": "ImportChecked", "required": true}
       "applied": {"nullable": true, "ref": "ImportApplied", "required": true}
       "error": {"nullable": true, "required": true, "type": "string"}
+      "done": {"description": "Пока идёт: сколько строк обработано", "minimum": 0, "nullable": true, "required": false, "type": "integer"}
+      "total": {"description": "Пока идёт: сколько строк всего", "minimum": 0, "nullable": true, "required": false, "type": "integer"}
+      "restarted": {"default": false, "description": "Работа потерялась (обработчик перезапущен) и запущена снова один раз: на экране «Продолжаю…». Вторая потеря подряд — `error = JOB_LOST`", "required": false, "type": "boolean"}
   "ImportRowValues":
     used_by: {"request": ["addImportRow", "editImportRow"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}

@@ -25,6 +25,8 @@ const REASON_CODES = new Set([
   "HS_CODE_NOT_IN_CLASSIFIER",
   "HS_CODE_RETIRED",
   "UNIT_NOT_RECOGNIZED",
+  "DUPLICATE_ROW",
+  "NO_PRICE",
 ]);
 
 /** Код причины ERP (`КОД:значение`) словами; незнакомый код — как есть. */

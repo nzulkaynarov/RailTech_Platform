@@ -15,4 +15,18 @@ export interface ImportJob {
   applied: ImportApplied | null;
   /** @nullable */
   error: string | null;
+  /**
+   * Пока идёт: сколько строк обработано
+   * @minimum 0
+   * @nullable
+   */
+  done?: number | null;
+  /**
+   * Пока идёт: сколько строк всего
+   * @minimum 0
+   * @nullable
+   */
+  total?: number | null;
+  /** Работа потерялась (обработчик перезапущен) и запущена снова один раз: на экране «Продолжаю…». Вторая потеря подряд — `error = JOB_LOST` */
+  restarted?: boolean;
 }
