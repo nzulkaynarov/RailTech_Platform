@@ -46,6 +46,7 @@ entities:
           platform_access: staff/none
           erp_role_codes: staff/none
           position: staff/client,partner+pd
+          position_code: staff/none
           is_service: staff/none
           is_platform_owner: staff/none
           applied_set_id: staff/none
@@ -78,7 +79,7 @@ entities:
           updated_at: staff/none
         unreviewed: [id, is_active, ui_mode, last_login_at, notify_system, notify_leads, notify_decisions, notify_tasks, platform_access, erp_role_codes, is_service, is_platform_owner, applied_set_id, language, erp_sync_error, erp_provisioned_at, timezone, show_test, calendar_token_at, deputy_user_id, deputy_from, deputy_to, onboarding_done_at, whats_new_shown, whats_new_read, created_at, updated_at]
     since: "0.2.0"
-    notes: "Замещение хранится полями deputy_* самого сотрудника: одно замещение за раз, истории периодов нет (история замещений отдельными записями не заводится: решено архитектором, пока не понадобится). Должность — текст до перехода на справочник должностей (PTY-15)."
+    notes: "Замещение хранится полями deputy_* самого сотрудника: одно замещение за раз, истории периодов нет (история замещений отдельными записями не заводится: решено архитектором, пока не понадобится). Должность — код из справочника должностей (PTY-15, crm.users.position_code) рядом с прежней строкой position: строка — снимок русского названия и текст, не совпавший ни с одним значением справочника (правило неизвестного значения raw_and_queue)."
 
   - id: PTY-02
     area: PTY
@@ -495,14 +496,18 @@ entities:
     code: staff_position
     name: Должность
     kind: reference
-    status: planned
-    definition: "Справочник должностей с названиями на трёх языках; у сотрудника — ссылка вместо строки."
+    status: exists
+    definition: "Справочник должностей с названиями на трёх языках; у сотрудника — код вместо строки."
     system_of_record: erp
     business_owner: "держатель возможности вести сотрудников"
-    key: {rule: "код должности", status: proposed}
-    decisions: ["DECISIONS 2026-12-03 (п. 3: новая сущность модели данных)"]
+    key: {rule: "код должности: латиница, цифры, «_» и «-», с буквы, не меняется после создания", status: accepted}
+    decisions: ["DECISIONS 2026-12-03 (п. 3: новая сущность модели данных)", "DECISIONS 2026-12-12 (единая модель данных утверждена): источник — ERP, ключ — код"]
+    tables:
+      record: [erp.core_staffposition]
+    contracts:
+      schemas: ["erp-integration:StaffPosition", "crm:UserOut", "crm:StaffCard"]
     since: "0.2.0"
-    notes: "Сущность принята владельцем 2026-12-03. Источник — ERP: решено архитектором (рядом с карточкой компании и сотрудников; владельцу — к сведению). Таблиц в коде пока нет; сейчас должность — текст у сотрудника."
+    notes: "Сущность принята владельцем 2026-12-03. Источник — ERP: решено архитектором (рядом с карточкой компании и сотрудников; владельцу — к сведению). Заведена срезом DM-POSITIONS-1 (0.3.2): таблица erp.core_staffposition (код, названия ru/uz/en, порядок, признак «действует»), без значений в коде и миграциях; значение не удаляется, а выключается. У сотрудника CRM — nullable crm.users.position_code рядом со строкой position; строку убирает отдельный срез «сузить». Тексты без кода попадают в очередь «Не из справочника» (экран «Справочники → Должности»)."
 
   - id: PTY-16
     area: PTY

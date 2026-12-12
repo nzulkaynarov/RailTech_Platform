@@ -31,10 +31,21 @@ class Covering(DeputyPeriod):
     """За кого сотрудник сегодня заместитель (та же форма, что и назначенный заместитель)."""
 
 
+class PositionNames(BaseModel):
+    """Названия должности на трёх языках (пустой перевод — показывать русский)."""
+
+    ru: str
+    uz: str = ""
+    en: str = ""
+
+
 class Profile(BaseModel):
     name: str
     email: str
+    # Выбрана из справочника — название на вашем языке, иначе прежняя строка (DM-POSITIONS-1)
     position: str | None = None
+    position_code: str | None = None
+    position_names: PositionNames | None = None
     phone: str | None = None
     language: Language
     timezone: str
@@ -122,6 +133,14 @@ def avatar_url(user_id: int | str, version: int | None) -> str | None:
     return f"/api/v1/staff/{user_id}/avatar?v={version}" if version else None
 
 
+def position_names_of(raw: object) -> PositionNames | None:
+    if not isinstance(raw, dict) or not str(raw.get("ru") or "").strip():
+        return None
+    return PositionNames(
+        ru=str(raw["ru"]), uz=str(raw.get("uz") or ""), en=str(raw.get("en") or "")
+    )
+
+
 def to_profile(crm: dict[str, Any], covering: list[dict[str, Any]]) -> Profile:
     """Профиль из `MeOut` CRM и списка `CoveredOut`."""
     deputy = None
@@ -136,6 +155,8 @@ def to_profile(crm: dict[str, Any], covering: list[dict[str, Any]]) -> Profile:
         name=str(crm["full_name"]),
         email=str(crm["email"]),
         position=crm.get("position") or None,
+        position_code=crm.get("position_code") or None,
+        position_names=position_names_of(crm.get("position_names")),
         phone=crm.get("phone") or None,
         language=crm.get("language") or "ru",
         timezone=str(crm.get("timezone") or "Asia/Tashkent"),

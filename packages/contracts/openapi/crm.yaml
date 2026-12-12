@@ -7504,6 +7504,15 @@ components:
           - type: string
           - type: 'null'
           title: Position
+        position_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Position Code
+        position_names:
+          anyOf:
+          - $ref: '#/components/schemas/PositionNames'
+          - type: 'null'
         roles:
           items:
             type: string
@@ -8615,6 +8624,56 @@ components:
       - version
       title: PlatformRoleUpdate
       type: object
+    PositionLinkIn:
+      description: Привязать всех сотрудников с этим текстом (без учёта регистра и пробелов) к должности.
+      properties:
+        code:
+          maxLength: 50
+          minLength: 1
+          title: Code
+          type: string
+        text:
+          maxLength: 120
+          minLength: 1
+          title: Text
+          type: string
+      required:
+      - text
+      - code
+      title: PositionLinkIn
+      type: object
+    PositionLinkOut:
+      description: 'Итог: сколько привязано; `skipped` — выше уровня правящего, не привязаны.'
+      properties:
+        bound:
+          title: Bound
+          type: integer
+        skipped:
+          title: Skipped
+          type: integer
+      required:
+      - bound
+      - skipped
+      title: PositionLinkOut
+      type: object
+    PositionNames:
+      description: Названия должности на трёх языках (пустой перевод — показывать русский).
+      properties:
+        en:
+          default: ''
+          title: En
+          type: string
+        ru:
+          title: Ru
+          type: string
+        uz:
+          default: ''
+          title: Uz
+          type: string
+      required:
+      - ru
+      title: PositionNames
+      type: object
     PreviewIn:
       description: 'Черновик роли: с `role_id` — изменение существующей, без него — новая (без последствий).'
       properties:
@@ -8950,6 +9009,7 @@ components:
       - invalid_email
       - invalid_phone
       - telegram_taken
+      - position_unknown
       - telegram_linked_elsewhere
       - telegram_unknown
       - telegram_not_linked
@@ -10956,6 +11016,15 @@ components:
           - type: string
           - type: 'null'
           title: Position
+        position_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Position Code
+        position_names:
+          anyOf:
+          - $ref: '#/components/schemas/PositionNames'
+          - type: 'null'
         roles:
           default: []
           items:
@@ -11790,6 +11859,20 @@ components:
       - reason
       title: TransitionItem
       type: object
+    UnlistedPositionOut:
+      description: Текст должности сотрудников без кода и число людей с ним.
+      properties:
+        count:
+          title: Count
+          type: integer
+        text:
+          title: Text
+          type: string
+      required:
+      - text
+      - count
+      title: UnlistedPositionOut
+      type: object
     UserCreate:
       properties:
         email:
@@ -11815,6 +11898,13 @@ components:
             type: string
           - type: 'null'
           title: Position
+        position_code:
+          anyOf:
+          - maxLength: 50
+            type: string
+          - type: 'null'
+          description: Код должности из справочника ERP; неизвестный — 422 `position_unknown`
+          title: Position Code
         roles:
           anyOf:
           - items:
@@ -11987,6 +12077,15 @@ components:
           - type: string
           - type: 'null'
           title: Position
+        position_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Position Code
+        position_names:
+          anyOf:
+          - $ref: '#/components/schemas/PositionNames'
+          - type: 'null'
         roles:
           items:
             type: string
@@ -12134,6 +12233,13 @@ components:
             type: string
           - type: 'null'
           title: Position
+        position_code:
+          anyOf:
+          - maxLength: 50
+            type: string
+          - type: 'null'
+          description: Код должности из справочника ERP; пустая строка снимает код; неизвестный — 422 `position_unknown`
+          title: Position Code
         roles:
           anyOf:
           - items:
@@ -12426,7 +12532,7 @@ components:
       type: http
 info:
   title: RailTech CRM API
-  version: 0.35.0
+  version: 0.36.0
 openapi: 3.1.0
 paths:
   /api/v1/admin/ai-spend:
@@ -21257,6 +21363,67 @@ paths:
       security:
       - HTTPBearer: []
       summary: Create User
+      tags:
+      - users
+  /api/v1/users/positions/link:
+    post:
+      description: 'Привязать всех сотрудников с этим текстом к должности из справочника.
+
+
+        Права и правило «не выше своего уровня» — как у правки карточки: выше уровня правящего
+
+        не привязываем, их число — в `skipped`. Неизвестный код — 422 `position_unknown`.'
+      operationId: link_positions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PositionLinkIn'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PositionLinkOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Link Positions
+      tags:
+      - users
+  /api/v1/users/positions/unlisted:
+    get:
+      description: 'Очередь «не из справочника» (DM-POSITIONS-1): тексты должностей без кода и число сотрудников.
+
+
+        Для экрана «Справочники → Должности»: данных о сотрудниках в ERP нет, очередь собирает BFF.'
+      operationId: unlisted_positions
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/UnlistedPositionOut'
+                title: Response Unlisted Positions
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Unlisted Positions
       tags:
       - users
   /api/v1/users/telegram-signal:

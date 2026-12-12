@@ -4398,6 +4398,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/admin/staff-positions/unlisted": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Должности «не из справочника»
+     * @description Тексты должностей сотрудников без должности из справочника и число людей с каждым (DM-POSITIONS-1, правило модели `raw_and_queue`). Данные о сотрудниках ERP не хранит — BFF берёт сводку у CRM (`GET /users/positions/unlisted`) и предлагает код из текста латиницей. Раздел `admin` — чтение.
+     */
+    get: operations["listUnlistedStaffPositions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/staff-positions/unlisted/add": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Добавить должность в справочник и привязать сотрудников
+     * @description Создаёт должность в ERP (название по-русски — этот текст) и привязывает к ней всех сотрудников с этим текстом без учёта регистра и крайних пробелов (CRM `POST /users/positions/link`). Занятый код — 409 `CONFLICT` с `details.reason = code_taken`. Права справочника проверяет ERP, правило «не выше своего уровня» — CRM: недоступных сотрудников не привязывает и называет числом в `skipped`. Раздел `admin` — полный.
+     */
+    post: operations["addUnlistedStaffPosition"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/staff-positions/unlisted/link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Привязать сотрудников к должности из справочника
+     * @description Привязывает всех сотрудников с этим текстом к существующей должности, ничего не создавая (CRM `POST /users/positions/link`). Неизвестный код — 422 `details.reason = position_unknown`. Сотрудников выше уровня правящего не привязывает и называет числом в `skipped`. Раздел `admin` — полный.
+     */
+    post: operations["linkUnlistedStaffPosition"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/admin/users/{id}/invite": {
     parameters: {
       query?: never;
@@ -13000,14 +13060,48 @@ export interface components {
      * @enum {string}
      */
     ErpSyncState: "ok" | "pending" | "error" | "not_applicable";
+    /** @description Названия должности на трёх языках; пустой перевод — показывать русский */
+    PositionNames: {
+      ru: string;
+      uz?: string;
+      en?: string;
+    };
+    UnlistedPosition: {
+      /** @description Текст должности сотрудников без должности из справочника */
+      text: string;
+      /** @description Сколько сотрудников с этим текстом (без учёта регистра и крайних пробелов) */
+      count: number;
+      /** @description Предложенный код новой должности — из текста латиницей; можно поправить */
+      suggested_code: string;
+    };
+    UnlistedPositionList: {
+      items: components["schemas"]["UnlistedPosition"][];
+    };
+    PositionAddIn: {
+      text: string;
+      code: string;
+    };
+    PositionLinkIn: {
+      text: string;
+      code: string;
+    };
+    PositionLinkResult: {
+      /** @description Сколько сотрудников привязано */
+      bound: number;
+      /** @description Сколько осталось без должности из справочника — они выше уровня правящего */
+      skipped: number;
+    };
     Employee: {
       id: string;
       name: string;
       initials: string;
       /** Format: email */
       email: string;
-      /** @description Должность — текст, не роль */
+      /** @description Должность: выбрана из справочника — её название на языке читающего (пустой перевод — русский), иначе прежняя строка как есть (DM-POSITIONS-1) */
       position?: string;
+      /** @description Код должности справочника ERP; нет — должность не выбрана из справочника */
+      position_code?: string;
+      position_names?: components["schemas"]["PositionNames"];
       roles: components["schemas"]["RoleRef"][];
       access: {
         crm: boolean;
@@ -13075,6 +13169,8 @@ export interface components {
       email: string;
       name: string;
       position?: string;
+      /** @description Должность из справочника ERP; неизвестный код — 422 с `details.reason = position_unknown` */
+      position_code?: string;
       role_ids: components["schemas"]["RoleId"][];
     };
     /** @description Сотрудник и его временный пароль — показывается администратору один раз, повторно получить нельзя */
@@ -13180,6 +13276,8 @@ export interface components {
       /** @description Полный новый набор ролей, хотя бы одна; пустой набор — 422 `ROLES_REQUIRED` (0.6.0) */
       role_ids?: components["schemas"]["RoleId"][];
       position?: string;
+      /** @description Должность из справочника ERP; пустая строка снимает код (прежняя строка остаётся); неизвестный код — 422 с `details.reason = position_unknown` */
+      position_code?: string;
       is_active?: boolean;
       /** @description Служебная учётная запись (ДОСТ-1п) — не показывать в команде */
       is_service?: boolean;
@@ -13350,8 +13448,11 @@ export interface components {
       name: string;
       /** Format: email */
       email: string;
-      /** @description Должность — только чтение, задаёт администратор */
+      /** @description Должность — только чтение, задаёт администратор; выбрана из справочника — название на вашем языке, иначе прежняя строка */
       position?: string;
+      /** @description Код должности справочника ERP, если выбрана из справочника */
+      position_code?: string;
+      position_names?: components["schemas"]["PositionNames"];
       /** @description `+` и цифры без пробелов */
       phone?: string;
       language: components["schemas"]["Language"];
@@ -31061,6 +31162,124 @@ export interface operations {
       };
       422: components["responses"]["ValidationFailed"];
       /** @description `BACKEND_UNAVAILABLE` — CRM не ответила; если сотрудник уже создан — `details.invite = not_sent` */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  listUnlistedStaffPositions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Очередь по убыванию числа сотрудников */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UnlistedPositionList"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      /** @description `BACKEND_UNAVAILABLE` — CRM не ответила */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  addUnlistedStaffPosition: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PositionAddIn"];
+      };
+    };
+    responses: {
+      /** @description Должность создана, сотрудники привязаны */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PositionLinkResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      /** @description `CONFLICT` с `details.reason = code_taken` — такой код уже есть */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      422: components["responses"]["ValidationFailed"];
+      /** @description `BACKEND_UNAVAILABLE` — ERP или CRM не ответила */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  linkUnlistedStaffPosition: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PositionLinkIn"];
+      };
+    };
+    responses: {
+      /** @description Итог привязки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PositionLinkResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      /** @description `BACKEND_UNAVAILABLE` — CRM не ответила */
       503: {
         headers: {
           [name: string]: unknown;

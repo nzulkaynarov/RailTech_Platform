@@ -17,6 +17,7 @@ from app.api import (
     admin_integrations,
     admin_legal,
     admin_passwords,
+    admin_positions,
     admin_roles,
     admin_users,
     admin_zones,
@@ -143,6 +144,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(company_articles.router, prefix=API_PREFIX)
     app.include_router(me_profile.router, prefix=API_PREFIX)
     app.include_router(admin_users.router, prefix=API_PREFIX)
+    app.include_router(admin_positions.router, prefix=API_PREFIX)
     app.include_router(admin_passwords.router, prefix=API_PREFIX)
     app.include_router(setup.router, prefix=API_PREFIX)
     app.include_router(admin_roles.router, prefix=API_PREFIX)

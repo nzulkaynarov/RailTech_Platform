@@ -4,7 +4,7 @@
     "crm": {
       "tables": 66,
       "views": 0,
-      "columns": 792,
+      "columns": 793,
       "foreign_keys": 92,
       "constraints": 86,
       "indexes": 86,
@@ -12,13 +12,13 @@
       "text_record_columns": 2
     },
     "erp": {
-      "tables": 174,
+      "tables": 175,
       "views": 1,
-      "columns": 2297,
+      "columns": 2304,
       "foreign_keys": 428,
-      "constraints": 156,
+      "constraints": 157,
       "indexes": 27,
-      "soft_delete_tables": 38,
+      "soft_delete_tables": 39,
       "text_record_columns": 42
     },
     "eds": {
@@ -33,13 +33,13 @@
     }
   },
   "total": {
-    "tables": 278,
+    "tables": 279,
     "views": 1,
-    "columns": 3540,
+    "columns": 3548,
     "foreign_keys": 552,
-    "constraints": 297,
+    "constraints": 298,
     "indexes": 172,
-    "soft_delete_tables": 49,
+    "soft_delete_tables": 50,
     "text_record_columns": 55
   }
 }

@@ -2,11 +2,11 @@
 # Обновить: make data-model-as-is-interfaces. Формат — packages/contracts/data-model/README.interfaces.md
 openapi: "3.1.0"
 source: "openapi/erp-integration.yaml"
-operations: {"total": 19, "with_operation_id": 19}
+operations: {"total": 20, "with_operation_id": 20}
 extensions: {}
 schemas:
   "Error":
-    used_by: {"request": [], "response": ["acceptPairing", "createClientRequest", "createPartnerApplication", "getAiUsage", "getCompanySummary", "getDeal", "getDocumentLink", "getIntegrationHealth", "handoffClient", "inviteClientContact", "listCloseReasons", "listCompanyDeals", "listDealDocuments", "provisionUser", "revokeUserSessions", "rotatePairing", "searchCatalog", "setExternalSwitch", "upsertContact"]}
+    used_by: {"request": [], "response": ["acceptPairing", "createClientRequest", "createPartnerApplication", "getAiUsage", "getCompanySummary", "getDeal", "getDocumentLink", "getIntegrationHealth", "handoffClient", "inviteClientContact", "listCloseReasons", "listCompanyDeals", "listDealDocuments", "listStaffPositions", "provisionUser", "revokeUserSessions", "rotatePairing", "searchCatalog", "setExternalSwitch", "upsertContact"]}
     meta: {"additionalProperties": false, "description": "Формат ошибки ERP: `{\"detail\": \"<CODE>\"}`.", "type": "object"}
     properties:
       "detail": {"required": true, "type": "string"}
@@ -354,6 +354,14 @@ schemas:
       "applies_to_request": {"required": true, "type": "boolean"}
       "applies_to_lead": {"required": true, "type": "boolean"}
       "requires_comment": {"required": true, "type": "boolean"}
+  "StaffPosition":
+    used_by: {"request": [], "response": ["listStaffPositions"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"description": "Код должности (латиница, не меняется) — его хранит CRM у сотрудника (DIC-staff_position)", "max_length": 50, "required": true, "type": "string"}
+      "name": {"additionalProperties": false, "properties": {"en": {"required": true, "type": "string"}, "ru": {"required": true, "type": "string"}, "uz": {"required": true, "type": "string"}}, "required": true, "type": "object"}
+      "sort_order": {"required": true, "type": "integer"}
+      "is_active": {"required": true, "type": "boolean"}
   "ExternalSwitchState":
     used_by: {"request": [], "response": ["setExternalSwitch"]}
     meta: {"additionalProperties": false, "type": "object"}
