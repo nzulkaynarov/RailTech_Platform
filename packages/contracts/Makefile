@@ -57,8 +57,13 @@ data-model-summary: install ## summary.json реестра as-is модели д
 	$(UV_RUN) python scripts/data_model_summary.py
 
 .PHONY: data-model-check
-data-model-check: install ## summary.json совпадает с реестрами (сами реестры сверяют make check-erp|crm|eds)
+data-model-check: install ## summary.json совпадает с реестрами (сами реестры сверяют make check-erp|crm|eds); единая модель (model.yaml) покрывает каждую таблицу as-is, у сущностей есть источник и ключ, deviations.yaml актуален (DATA-MODEL-1)
 	$(UV_RUN) python scripts/data_model_summary.py --check
+	$(UV_RUN) python scripts/data_model_check.py
+
+.PHONY: data-model-deviations
+data-model-deviations: install ## Перегенерировать data-model/deviations.yaml («цель минус как есть») из model.yaml и as-is (DATA-MODEL-1)
+	$(UV_RUN) python scripts/data_model_check.py --write
 
 .PHONY: check
 check: lint generate typecheck test compat openapi-compat data-model-check ## Всё вместе

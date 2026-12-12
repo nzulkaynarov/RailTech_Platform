@@ -11,6 +11,19 @@ CI падает, если код ушёл вперёд реестра.
 | `as-is/eds.tables.yaml` | все таблицы EDS, включая таблицы шины |
 | `as-is/summary.json` | точные счётчики по системам и итого (таблицы, колонки, связи, ограничения, индексы, мягкое удаление, текстовые колонки «человек / компания / номер») |
 
+## Единая модель (DATA-MODEL-1)
+
+Поверх «как есть» лежит **целевая модель**: `model.yaml` (указатель, области, служебные таблицы), главы `model/<ОБЛАСТЬ>.yaml`,
+`model/dictionaries.yaml`, схема `model.schema.json`, журнал `CHANGELOG.md` и вычисляемые расхождения `deviations.yaml`.
+Правила — [`docs/architecture/data-standard.md`](../../../docs/architecture/data-standard.md), решение — [ADR-0036](../../../docs/adr/0036-one-data-model.md),
+вопросы без решения — [`docs/architecture/data-model-open-questions.md`](../../../docs/architecture/data-model-open-questions.md).
+
+- Проверка: `make -C packages/contracts data-model-check` (входит в `make contracts`): каждая таблица as-is отнесена к одной сущности
+  или к служебным; у сущности есть источник и ключ; ссылки на таблицы, колонки, схемы и события существуют; `deviations.yaml` актуален.
+- Обновить расхождения: `make -C packages/contracts data-model-deviations` и закоммитить `deviations.yaml`.
+- Новая таблица в коде — запись в главе в том же PR. Новая сущность, смена источника или ключа, удаление — «да» владельца (стандарт §2.3);
+  остальное — ревью и строка в `CHANGELOG.md`.
+
 Каталог общий для всех слоёв единой модели: параллельные задачи (интерфейсы и др.) пишут рядом, не в другое место.
 
 ## Экстракторы
