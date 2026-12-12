@@ -164,7 +164,8 @@ ROUTES: Final[dict[str, Route]] = {
 #: Сервисы ERP (`erp.<код>`): кто исправляет зависит от сервиса.
 ERP_EXTERNAL_ROUTES: Final[dict[str, Route]] = {
     "erp.cbu_rates": Route("provider", "recheck"),
-    "erp.customs_tariff": Route("provider", "recheck"),
+    # Не «провайдер, ждём»: источник менял адрес загрузки — само такое не проходит.
+    "erp.customs_tariff": Route(None, "recheck"),
     "erp.cbu_banks": Route("provider", "recheck"),
     "erp.litellm": Route("owner", "write_owner", ("recheck",)),
     "erp.s3": _HOSTING,

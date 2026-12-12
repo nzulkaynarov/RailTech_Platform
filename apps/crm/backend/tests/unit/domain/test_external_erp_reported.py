@@ -138,3 +138,15 @@ def test_service_missing_from_the_list_and_unknown_codes_are_tolerated() -> None
 
 def test_unknown_status_value_from_a_newer_erp_reads_as_unknown() -> None:
     assert rules.erp_external("erp.s3", facts(item("s3", "on_fire"))).status == "unknown"
+
+
+def test_hs_code_directory_failure_says_what_is_affected_and_how_to_go_on() -> None:
+    """The source changed its download address: the text must not promise it fixes itself."""
+    from app.domain.external_cause import ERP_EXTERNAL_ROUTES
+
+    row = item("customs_tariff", "fail", last_error_at=NOW, last_error="HTTPStatusError: 301")
+    result = rules.erp_external("erp.customs_tariff", facts(row))
+    assert "расчёт, КП и публикация карточек от него не зависят" in result.summary
+    assert "вводится свободно" in (result.hint or "")
+    assert "tarif.customs.uz" not in (result.hint or "")
+    assert ERP_EXTERNAL_ROUTES["erp.customs_tariff"].owner is None
