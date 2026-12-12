@@ -1952,6 +1952,7 @@ schemas:
     properties:
       "applied_set_id": {"nullable": true, "required": false, "type": "integer"}
       "avatar_version": {"nullable": true, "required": false, "type": "integer"}
+      "can_manage": {"nullable": true, "required": false, "type": "boolean"}
       "deputy_from": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "deputy_name": {"nullable": true, "required": false, "type": "string"}
       "deputy_to": {"format": "date", "nullable": true, "required": false, "type": "string"}
@@ -2220,6 +2221,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "access": {"additionalProperties": {"enum": ["full", "read"], "type": "string"}, "required": true, "type": "object"}
+      "can_grant": {"nullable": true, "required": false, "type": "boolean"}
       "code": {"nullable": true, "required": true, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "created_by": {"nullable": true, "required": true, "type": "integer"}
@@ -3130,6 +3132,7 @@ schemas:
     properties:
       "applied_set_id": {"nullable": true, "required": false, "type": "integer"}
       "avatar_version": {"nullable": true, "required": false, "type": "integer"}
+      "can_manage": {"nullable": true, "required": false, "type": "boolean"}
       "deputy_from": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "deputy_to": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "deputy_user_id": {"nullable": true, "required": false, "type": "integer"}

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { employeeErrorText } from "../../entities/employee/errors";
 import { isSystemAdmin } from "../../entities/role/roles";
 import type { Employee } from "../../shared/api/generated/model";
+import { accountAboveId, isAboveYou } from "./aboveYou";
 import { hasActiveLeads } from "./leads";
 import { TransferLeads } from "./TransferLeads";
 import { useEmployeeUpdate } from "./useEmployeeMutations";
@@ -33,6 +34,7 @@ export function DisableEmployee({ employee, selfId, otherActiveAdmins }: Disable
     setTransferTo(null);
     void message.success(t("admin.org.form.saved"));
   });
+  const above = isAboveYou(employee);
   const lastAdmin = !disabled && employee.roles.some(isSystemAdmin) && otherActiveAdmins === 0;
   const leads = update.isError && hasActiveLeads(update.error);
 
@@ -57,8 +59,14 @@ export function DisableEmployee({ employee, selfId, otherActiveAdmins }: Disable
         <Button
           danger={!disabled}
           block
-          disabled={lastAdmin}
-          aria-describedby={lastAdmin ? `disable-block-${employee.id}` : undefined}
+          disabled={lastAdmin || above}
+          aria-describedby={
+            lastAdmin
+              ? `disable-block-${employee.id}`
+              : above
+                ? accountAboveId(employee)
+                : undefined
+          }
           onClick={() => {
             setConfirming(true);
           }}

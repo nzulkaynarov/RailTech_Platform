@@ -58,6 +58,9 @@ class Employee(BaseModel):
     is_service: bool = False
     # ТЕСТ-2: у сотрудника включено «Показывать тестовые» — в списке одна малая отметка
     show_test: bool = False
+    # Подсказка экрану (ADR-0033 п. 6): читающий может менять сотрудника; `false` — действия над ним
+    # затеняются. Нет поля — не считалось (после записи). Отказ при записи решает CRM.
+    can_manage: bool | None = None
 
 
 class EmployeeList(BaseModel):
@@ -214,6 +217,7 @@ def to_employee(user: dict[str, Any], names: Mapping[str, str] | None = None) ->
         else None,
         is_service=bool(user.get("is_service")),
         show_test=bool(user.get("show_test")),
+        can_manage=user["can_manage"] if isinstance(user.get("can_manage"), bool) else None,
     )
 
 
@@ -232,6 +236,9 @@ class Role(BaseModel):
     restricted_fields: list[RestrictedField]
     employees: int = Field(ge=0)
     updated_at: datetime
+    # Подсказка экрану (ADR-0033 п. 6): читающий может выдать набор; `false` — набор затеняется.
+    # Нет поля — не считалось. Отказ при записи решает CRM.
+    can_grant: bool | None = None
 
 
 class RoleList(BaseModel):
@@ -326,6 +333,7 @@ def to_role(raw: dict[str, Any]) -> Role:
         restricted_fields=list(raw.get("restricted_fields") or []),
         employees=int(raw.get("employees") or 0),
         updated_at=raw["updated_at"],
+        can_grant=raw["can_grant"] if isinstance(raw.get("can_grant"), bool) else None,
     )
 
 

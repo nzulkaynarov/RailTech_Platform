@@ -241,6 +241,7 @@ schemas:
       "restricted_fields": {"items": {"ref": "RestrictedField"}, "required": true, "type": "array"}
       "employees": {"description": "Сколько сотрудников имеют роль", "minimum": 0, "required": true, "type": "integer"}
       "updated_at": {"format": "date-time", "required": true, "type": "string"}
+      "can_grant": {"description": "Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI): читающий может выдать этот набор. `false` — набор выше вашего уровня по какому-либо разделу или даёт права владельца платформы: в форме выдачи он затенён с причиной. Решающая проверка — в CRM (403 `grant_exceeds_own`). Поля нет — не считалось (ответы на запись и одиночное чтение)", "required": false, "type": "boolean"}
   "ZoneText":
     used_by: {"request": ["createResponsibilityZone"], "response": ["activateResponsibilityZone", "createResponsibilityZone", "deactivateResponsibilityZone", "getCapabilityMatrix", "getEmployeeCapabilities", "getMyCapabilities", "getResponsibilityZone", "listResponsibilityZones", "updateResponsibilityZone"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -1651,6 +1652,7 @@ schemas:
       "avatar_url": {"description": "Фото сотрудника (СУЩ-3) — адрес на BFF `/staff/{id}/avatar?v=<версия>`; нет фото или сотрудник отключён — поля нет, показываются инициалы", "required": false, "type": "string"}
       "is_service": {"description": "Служебная учётная запись (ДОСТ-1п): тестовый или технический вход. В списке сотрудников она с меткой «Служебная», а в таблице «Кто что может», расчёте «единственный, кто решает» и счётчиках команды её нет. По умолчанию `false`", "required": false, "type": "boolean"}
       "show_test": {"description": "ТЕСТ-2. У сотрудника включено «Показывать тестовые» (одна малая отметка в «Сотрудники и возможности»)", "required": false, "type": "boolean"}
+      "can_manage": {"description": "Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI): читающий может менять этого сотрудника. `false` — доступ сотрудника выше вашего: действия над ним затеняются с причиной, код подтверждения не запрашивается. Тот же разбор уровня, что у проверки в CRM; она остаётся решающей (403 `FORBIDDEN`, `details.reason = grant_exceeds_own`). Поля нет — не считалось (ответы на запись)", "required": false, "type": "boolean"}
   "TelegramRefusalReason":
     used_by: {"request": [], "response": ["createEmployee", "getEmployee", "inviteEmployee", "issueTemporaryPassword", "listEmployees", "resendInvite", "retryEmployeeErpSync", "updateEmployee"]}
     meta: {"description": "`not_started` — бот не запущен у сотрудника (чата с ботом нет); `blocked` — сотрудник остановил бота; `other` — прочий отказ Telegram (например, учётная запись удалена). Временный сбой связи отказом не считается.", "enum": ["not_started", "blocked", "other"], "type": "string"}

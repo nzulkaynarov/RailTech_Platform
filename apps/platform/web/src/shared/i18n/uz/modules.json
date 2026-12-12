@@ -657,6 +657,7 @@
           "rejected": "Kiriş berilmadi: hisob qabul qilinmadi. Xodimning poçtasi va rollarini tekşiring va «Qayta uriniş» tugmasini bosing."
         },
         "erpNotGranted": "Kiriş berilmagan.",
+        "above": "Kirişi sizdan yuqori",
         "erpRetry": "Qayta uriniş",
         "disabledNote": "Xodim öçirilgan va kira olmaydi. Rollar va lavozim saqlangan."
       },
@@ -747,7 +748,10 @@
         "LAST_ADMIN": "Administrator rolini olib bölmaydi va oxirgi administratorni öçirib bölmaydi. Avval boşqa xodimni administrator qiling.",
         "LAST_DIRECTOR": "«Direktor» roli bor oxirgi xodimdan bu rolni olib bölmaydi va uni öçirib bölmaydi. Avval «Direktor» rolini boşqa xodimga bering.",
         "GRANT_EXCEEDS": "Siz özingizda bor bölganidan köpini bera olmaysiz: {{list}}.",
-        "GRANT_OWNER": "platforma egasi",
+        "GRANT_OWNER": "platforma egasining huquqlari",
+        "GRANT_MORE": "yana {{count}} ta",
+        "GRANT_LEVEL_full": "töliq kiriş",
+        "GRANT_LEVEL_read": "faqat öqiş",
         "GRANT_TARGET": "Kirişi sizdan yuqori bölgan xodimni özgartirib bölmaydi.",
         "GRANT_HOLDER": "Bu rol kirişi sizdan yuqori bölgan xodimda bor: uni özgartirib bölmaydi.",
         "ROLES_REQUIRED": "Kamida bitta rol kerak. Xodimga kirişni yopiş uçun uni öçiring.",
@@ -815,7 +819,6 @@
         "off": "körmaydi"
       },
       "noModules": "Hozirça bölimlar yöq",
-      "adminNote": "",
       "employeesCount": "Xodimlar: {{count}}",
       "create": "Rol yaratiş",
       "createdToast": "«{{name}}» roli yaratildi",
@@ -868,7 +871,9 @@
         "failed": "Oqibatlarni hisoblab bölmadi: server javob bermadi. Saqlaş baribir natijani körsatadi."
       },
       "delete": "Rolni öçiriş",
-      "deleteBlocked": "Öçirib bölmaydi: rol xodimlarga berilgan ({{count}}). Avval «Xodimlar» bölimida ularga boşqa rollar bering.",
+      "deleteBlocked": "Öçirib bölmaydi: rol xodimlarga berilgan ({{count}}). Ularga boşqa rollarni kartoçkalarida bering:",
+      "holders": "Rol kimlarga berilgan",
+      "holdersMore": "yana {{count}} ta",
       "deleteTitle": "Rol öçirilsinmi?",
       "deleteResult": "Rol matritsadan va «Xodimlar» bölimidagi rollar röyxatidan yöqoladi. U bilan xodimlar yöq — heç kimning huquqlari özgarmaydi.",
       "deleteConfirm": "Öçiriş",

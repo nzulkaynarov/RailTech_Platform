@@ -6,6 +6,8 @@ import { employeeErrorText } from "../../entities/employee/errors";
 import { isSystemAdmin } from "../../entities/role/roles";
 import type { Employee } from "../../shared/api/generated/model";
 import { RoleTags } from "../../modules/admin/org/EmployeeCells";
+import { AboveYourAccess } from "./AboveYourAccess";
+import { isAboveYou } from "./aboveYou";
 import { RoleCheckboxes } from "./RoleCheckboxes";
 import { useRoles } from "./useRoles";
 import { hasActiveLeads } from "./leads";
@@ -33,6 +35,8 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
   const { t } = useTranslation("modules");
   const { message } = App.useApp();
   const noteId = useId();
+  const aboveId = useId();
+  const above = isAboveYou(employee);
   const positionId = useId();
   const { query, roles } = useRoles();
   const [draftRoles, setDraftRoles] = useState<string[] | null>(null);
@@ -102,6 +106,8 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
           <Button
             type="link"
             size="small"
+            disabled={above}
+            aria-describedby={above ? aboveId : undefined}
             onClick={() => {
               setOpen(true);
             }}
@@ -122,6 +128,8 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
             type="link"
             size="small"
             aria-label={t("admin.org.form.editPosition")}
+            disabled={above}
+            aria-describedby={above ? aboveId : undefined}
             onClick={() => {
               setOpen(true);
             }}
@@ -129,6 +137,7 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
             {t("admin.org.form.editShort")}
           </Button>
         </div>
+        {above ? <AboveYourAccess id={aboveId} /> : null}
       </div>
     );
   }

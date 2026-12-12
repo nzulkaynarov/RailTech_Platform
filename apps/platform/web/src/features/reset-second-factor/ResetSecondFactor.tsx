@@ -2,9 +2,12 @@ import { Alert, App, Button, Input } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { grantDeniedText } from "../../entities/employee/errors";
 import { ApiError } from "../../shared/api/errors";
 import type { Employee } from "../../shared/api/generated/model";
 import { useResetEmployeeSecondFactor } from "../../shared/api/generated/platform-bff";
+
+import { accountAboveId, isAboveYou } from "../assign-role/aboveYou";
 
 import "../assign-role/assign-role.css";
 
@@ -20,6 +23,7 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const own = employee.id === selfId;
+  const above = isAboveYou(employee);
   const reset = useResetEmployeeSecondFactor({
     mutation: {
       onSuccess: () => {
@@ -35,8 +39,8 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
       <div className="pf-panel-stack" style={{ gap: 8 }}>
         <Button
           block
-          disabled={own}
-          aria-describedby={own ? `${id}-own` : undefined}
+          disabled={own || above}
+          aria-describedby={own ? `${id}-own` : above ? accountAboveId(employee) : undefined}
           onClick={() => {
             setOpen(true);
           }}
@@ -81,7 +85,9 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
           type="error"
           showIcon
           role="alert"
-          message={t(`admin.org.resetFactor.errors.${reasonKey}`)}
+          message={
+            grantDeniedText(t, reset.error) ?? t(`admin.org.resetFactor.errors.${reasonKey}`)
+          }
         />
       ) : null}
       <div style={{ display: "flex", gap: 8 }}>
