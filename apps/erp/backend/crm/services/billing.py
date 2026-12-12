@@ -111,7 +111,7 @@ def generate_invoice_from_contract(
         number=_next_invoice_number(seller_company),
         status=_istatus(InvoiceStatusCode.DRAFT),
         issued_at=None,
-        due_date=(timezone.now() + timedelta(days=due_days)).date(),
+        due_date=timezone.localdate() + timedelta(days=due_days),
         subtotal_excl_vat=quote.total_excl_vat,  # lines + charges: Σ lines = base
         vat_amount=quote.vat_amount,
         total_incl_vat=quote.total_incl_vat,

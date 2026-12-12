@@ -260,3 +260,17 @@ def test_quote_signature_keeps_the_issue_date_on_the_verification_record(lookups
         apply_signing_decided(_signed("quote", quote, "QSIGN12345"))
     assert PortalDocumentVerification.objects.get(code="QSIGN12345").date == sent_day
     assert PortalDocumentVerification.objects.get(code=issued).date == sent_day
+
+
+@pytest.mark.django_db
+def test_signed_projection_date_is_the_company_day_not_utc(lookups, deal, seller_company):  # noqa: F811
+    """INVOICE-DUE-LOCALDATE: signed 2026-11-05 21:30 UTC is 02:30 on the 6th in Tashkent — «Выпущено» is the 6th."""
+    from integration.services.eds_inbound import apply_signing_decided
+
+    seller = _seller(seller_company, "night_signer@seller.test")
+    contract = _contract(deal, _sent_quote(deal, prepared_by=seller))
+    _pending("contract", contract, seller)
+
+    with patch("crm.services.contracts._render_contract_pdf"):
+        apply_signing_decided({**_signed("contract", contract, "NIGHT12345"), "signed_at": "2026-11-05T21:30:00Z"})
+    assert str(PortalDocumentVerification.objects.get(code="NIGHT12345").date) == "2026-11-06"
