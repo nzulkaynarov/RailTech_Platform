@@ -145,6 +145,23 @@ async def test_group_chats_are_left_alone() -> None:
     bot.set_my_commands.assert_not_awaited()
 
 
+class StaffOnly:
+    async def find(self, tg_user_id: int) -> object | None:
+        return object() if tg_user_id == USER else None
+
+
+async def test_employee_chat_gets_no_client_menu_and_no_phone_request() -> None:
+    """Только что привязавший Telegram сотрудник: ни клиентского меню, ни «поделитесь номером»."""
+    bot, client = fake_bot(), FakeClientBot(phone_due=True)
+    data = {"bot": bot, "client_bot": client, "settings": FakeSettings(), "state": state()}
+    await ClientStatusMiddleware(staff=StaffOnly())(  # type: ignore[arg-type]
+        AsyncMock(), message(bot, text="/start"), data
+    )
+    assert client.asked == 0
+    bot.set_my_commands.assert_not_awaited()
+    bot.send_message.assert_not_awaited()
+
+
 class RecordingConversation:
     """Запись в переписку CRM (менеджер должен видеть, что клиент поделился номером)."""
 

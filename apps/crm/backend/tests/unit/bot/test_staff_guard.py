@@ -1,0 +1,170 @@
+"""Личные сообщения сотрудника боту не идут в клиентский разговор (TG-STAFF-DM-1)."""
+
+from datetime import UTC, datetime
+from typing import Any
+
+import pytest
+from aiogram.types import CallbackQuery, Chat, Message, User
+
+from app.bot.staff_guard import StaffSenderGuard
+from app.domain import staff_telegram as rules
+from app.domain.platform_links import LinkBase
+from app.services.staff_senders import StaffSender
+
+STAFF_ID = 41
+CODE = "A" * 16
+
+
+class Staff:
+    def __init__(self, known: dict[int, StaffSender]) -> None:
+        self.known = known
+
+    async def find(self, tg_user_id: int) -> StaffSender | None:
+        return self.known.get(tg_user_id)
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+class Settings:
+    async def links(self) -> LinkBase:
+        return LinkBase("https://platform.example", "https://crm.example")
+
+
+class Bot:
+    def __init__(self) -> None:
+        self.sent: list[tuple[int, str, Any]] = []
+
+    async def send_message(self, chat_id: int, text: str, reply_markup: Any = None) -> None:
+        self.sent.append((chat_id, text, reply_markup))
+
+
+class Reached:
+    def __init__(self) -> None:
+        self.count = 0
+
+    async def __call__(self, event: Any, data: dict[str, Any]) -> str:
+        self.count += 1
+        return "handled"
+
+
+def message(
+    text: str | None = "hello", *, user_id: int = STAFF_ID, chat_type: str = "private"
+) -> Message:
+    return Message(
+        message_id=1,
+        date=datetime.now(UTC),
+        chat=Chat(id=user_id, type=chat_type),
+        from_user=User(id=user_id, is_bot=False, first_name="A"),
+        text=text,
+    )
+
+
+def make(language: str = "ru") -> tuple[StaffSenderGuard, Bot, Clock, dict[str, Any]]:
+    clock = Clock()
+    guard = StaffSenderGuard(Staff({STAFF_ID: StaffSender(1, language)}), clock)  # type: ignore[arg-type]
+    bot = Bot()
+    return guard, bot, clock, {"bot": bot, "settings": Settings()}
+
+
+@pytest.mark.parametrize(
+    "text", ["hello", "/start", "/start web", "/start deal_5", "/help", "/human", "/delete", None]
+)
+async def test_staff_message_never_reaches_the_client_path(text: str | None) -> None:
+    guard, bot, _, data = make()
+    reached = Reached()
+    assert await guard(reached, message(text), data) is None
+    assert reached.count == 0
+    assert len(bot.sent) == 1
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        ("ru", "Сюда приходят ваши уведомления. Работа — в Платформе."),
+        ("uz", "Bu yerga sizning bildirişnomalaringiz keladi. Iş — Platformada."),
+        ("en", "Your notifications arrive here. Work happens in the Platform."),
+    ],
+)
+async def test_reply_is_in_the_interface_language_with_a_platform_button(
+    language: str, expected: str
+) -> None:
+    guard, bot, _, data = make(language)
+    await guard(Reached(), message(), data)
+    _, text, markup = bot.sent[0]
+    assert text == expected
+    button = markup.inline_keyboard[0][0]
+    assert button.text == rules.DM_BUTTON[language]
+    assert button.url == "https://platform.example/dashboard/summary"
+
+
+async def test_reply_is_not_repeated_inside_the_window() -> None:
+    guard, bot, clock, data = make()
+    reached = Reached()
+    for _ in range(5):
+        await guard(reached, message(), data)
+    assert len(bot.sent) == 1
+    clock.now += rules.DM_NOTICE_WINDOW.total_seconds() + 1
+    await guard(reached, message(), data)
+    assert len(bot.sent) == 2
+    assert reached.count == 0
+
+
+async def test_staff_link_start_passes_to_the_staff_router() -> None:
+    guard, bot, _, data = make()
+    reached = Reached()
+    assert await guard(reached, message(f"/start staff_{CODE}"), data) == "handled"
+    assert reached.count == 1
+    assert bot.sent == []
+
+
+async def test_other_staff_prefixed_start_is_still_blocked() -> None:
+    guard, _, _, data = make()
+    reached = Reached()
+    await guard(reached, message("/start staff_short"), data)
+    assert reached.count == 0
+
+
+async def test_ordinary_sender_goes_the_client_way() -> None:
+    guard, bot, _, data = make()
+    reached = Reached()
+    assert await guard(reached, message(user_id=999), data) == "handled"
+    assert reached.count == 1
+    assert bot.sent == []
+
+
+async def test_group_message_of_staff_is_not_touched() -> None:
+    guard, bot, _, data = make()
+    reached = Reached()
+    await guard(reached, message(chat_type="supergroup"), data)
+    assert reached.count == 1
+    assert bot.sent == []
+
+
+async def test_callback_of_staff_is_answered_without_the_client_handler(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answered: list[bool] = []
+
+    async def answer(self: CallbackQuery, *_: Any, **__: Any) -> None:
+        answered.append(True)
+
+    monkeypatch.setattr(CallbackQuery, "answer", answer)
+    guard, bot, _, data = make()
+    query = CallbackQuery(
+        id="1",
+        from_user=User(id=STAFF_ID, is_bot=False, first_name="A"),
+        chat_instance="x",
+        message=message(),
+        data="consent:accept",
+    )
+    reached = Reached()
+    assert await guard(reached, query, data) is None
+    assert reached.count == 0
+    assert answered == [True]
+    assert len(bot.sent) == 1
