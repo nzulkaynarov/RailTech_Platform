@@ -281,3 +281,40 @@ async def test_staff_link_start_still_reaches_the_linking_handler(
     await feed(dp, bot, **_command("/start staff_" + "A" * 16)(STAFF_TG))
     # no linking service in this dispatcher: falls to the client route, not swallowed by the guard
     assert not any("Сюда приходят" in m["text"] for m in bot.sent())
+
+
+async def _run_menu_task(
+    monkeypatch: pytest.MonkeyPatch, sessions: async_sessionmaker[AsyncSession], bot: FakeBot
+) -> bool:
+    from app.tasks import notify
+
+    container = SimpleNamespace(
+        session_factory=sessions,
+        settings=SimpleNamespace(telegram_dry_run=False),
+        settings_service=SettingsService(sessions, ttl_s=0),
+    )
+
+    async def telegram_bot() -> FakeBot:
+        return bot
+
+    container.telegram_bot = telegram_bot
+    monkeypatch.setattr(notify, "get_container", lambda: container)
+    return bool(await notify.refresh_chat_menu(STAFF_TG))
+
+
+async def test_menu_task_skips_an_active_employee(
+    sessions: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await staff_user(sessions)
+    bot = FakeBot()
+    assert await _run_menu_task(monkeypatch, sessions, bot) is False
+    assert "SetMyCommands" not in [n for n, _ in bot.calls]
+
+
+async def test_menu_task_still_sets_the_menu_for_a_disabled_employee(
+    sessions: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await staff_user(sessions, is_active=False)
+    bot = FakeBot()
+    assert await _run_menu_task(monkeypatch, sessions, bot) is True
+    assert "SetMyCommands" in [n for n, _ in bot.calls]

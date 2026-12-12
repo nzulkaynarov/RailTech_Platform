@@ -1,12 +1,14 @@
 """Личные сообщения сотрудника боту не идут в клиентский разговор (TG-STAFF-DM-1)."""
 
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError
 from aiogram.types import CallbackQuery, Chat, Message, User
 
-from app.bot.staff_guard import StaffSenderGuard
+from app.bot.staff_guard import LOOKED_UP, StaffSenderGuard
 from app.domain import staff_telegram as rules
 from app.domain.platform_links import LinkBase
 from app.services.staff_senders import StaffSender
@@ -39,8 +41,15 @@ class Settings:
 class Bot:
     def __init__(self) -> None:
         self.sent: list[tuple[int, str, Any]] = []
+        self.fail = False
+        self.username = "our_bot"
+
+    async def me(self) -> Any:
+        return SimpleNamespace(username=self.username)
 
     async def send_message(self, chat_id: int, text: str, reply_markup: Any = None) -> None:
+        if self.fail:
+            raise TelegramNetworkError(method=None, message="down")  # type: ignore[arg-type]
         self.sent.append((chat_id, text, reply_markup))
 
 
@@ -168,3 +177,51 @@ async def test_callback_of_staff_is_answered_without_the_client_handler(
     assert reached.count == 0
     assert answered == [True]
     assert len(bot.sent) == 1
+
+
+async def test_failed_notice_does_not_start_the_quiet_window() -> None:
+    guard, bot, _, data = make()
+    bot.fail = True
+    await guard(Reached(), message(), data)
+    assert bot.sent == []
+    bot.fail = False
+    await guard(Reached(), message(), data)
+    assert len(bot.sent) == 1
+
+
+async def test_late_callback_answer_does_not_break_the_update(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def answer(self: CallbackQuery, *_: Any, **__: Any) -> None:
+        raise TelegramBadRequest(method=None, message="query is too old")  # type: ignore[arg-type]
+
+    monkeypatch.setattr(CallbackQuery, "answer", answer)
+    guard, bot, _, data = make()
+    query = CallbackQuery(
+        id="1",
+        from_user=User(id=STAFF_ID, is_bot=False, first_name="A"),
+        chat_instance="x",
+        message=message(),
+        data="consent:accept",
+    )
+    assert await guard(Reached(), query, data) is None
+    assert len(bot.sent) == 1
+
+
+@pytest.mark.parametrize(
+    ("mention", "passes"), [("our_bot", True), ("Our_Bot", True), ("other_bot", False)]
+)
+async def test_start_mention_must_name_our_bot(mention: str, passes: bool) -> None:
+    guard, bot, _, data = make()
+    reached = Reached()
+    await guard(reached, message(f"/start@{mention} staff_{CODE}"), data)
+    assert (reached.count == 1) is passes
+    assert len(bot.sent) == (0 if passes else 1)
+
+
+async def test_lookup_result_is_passed_on_for_the_status_middleware() -> None:
+    guard, _, _, data = make()
+    await guard(Reached(), message(user_id=999), data)
+    assert data[LOOKED_UP] is None
+    await guard(Reached(), message(), data)
+    assert data[LOOKED_UP] == StaffSender(1, "ru")

@@ -31,13 +31,27 @@ from app.services.settings import SettingsService
 from app.services.staff_senders import StaffSender, StaffSenders
 
 logger = structlog.get_logger(__name__)
+#: Ключ workflow data: результат поиска сотрудника (`StaffSender | None`); нет ключа — не искали.
+LOOKED_UP = "staff_sender"
 
 
-def _is_staff_link_start(message: Message) -> bool:
+async def _is_staff_link_start(message: Message, bot: Bot | None) -> bool:
+    """`/start staff_<код>`; с `@бот` — только если это наш бот."""
     parts = (message.text or "").split(maxsplit=1)
-    if not parts or parts[0].split("@")[0] != "/start":
+    if not parts:
         return False
-    return rules.staff_code_of(parts[1].strip() if len(parts) > 1 else None) is not None
+    command, _, mention = parts[0].partition("@")
+    if command != "/start":
+        return False
+    if rules.staff_code_of(parts[1].strip() if len(parts) > 1 else None) is None:
+        return False
+    if not mention:
+        return True
+    try:
+        username = (await bot.me()).username if bot is not None else None
+    except TelegramAPIError:
+        return False
+    return (username or "").lower() == mention.lower()
 
 
 def private_sender(event: TelegramObject) -> tuple[int, int] | None:
@@ -67,15 +81,22 @@ class StaffSenderGuard(BaseMiddleware):
 
     async def __call__(self, handler: Handler, event: TelegramObject, data: dict[str, Any]) -> Any:
         target = private_sender(event)
-        if target is None or (isinstance(event, Message) and _is_staff_link_start(event)):
+        bot: Bot | None = data.get("bot")
+        if target is None or (
+            isinstance(event, Message) and await _is_staff_link_start(event, bot)
+        ):
             return await handler(event, data)
         chat_id, tg_user_id = target
         sender = await self._staff.find(tg_user_id)
+        # The lookup is shared with ClientStatusMiddleware (one query per message).
+        data[LOOKED_UP] = sender
         if sender is None:
             return await handler(event, data)
         if isinstance(event, CallbackQuery):
-            await event.answer()
-        bot: Bot | None = data.get("bot")
+            try:
+                await event.answer()
+            except TelegramAPIError as exc:  # late answer ("query is too old") is harmless
+                logger.info("tg_staff_callback_answer_failed", error=type(exc).__name__)
         settings: SettingsService | None = data.get("settings")
         if bot is not None and settings is not None:
             await self._notice(bot, settings, chat_id, tg_user_id, sender)
@@ -94,7 +115,6 @@ class StaffSenderGuard(BaseMiddleware):
         window = rules.DM_NOTICE_WINDOW.total_seconds()
         if now - self._told.get(tg_user_id, -window * 2) < window:
             return
-        self._told[tg_user_id] = now
         button = InlineKeyboardButton(
             text=rules.text(rules.DM_BUTTON, sender.language),
             url=(await settings.links()).dashboard(),
@@ -105,5 +125,6 @@ class StaffSenderGuard(BaseMiddleware):
                 rules.text(rules.DM_NOTICE, sender.language),
                 reply_markup=InlineKeyboardMarkup(inline_keyboard=[[button]]),
             )
+            self._told[tg_user_id] = now  # only after a delivered notice
         except TelegramAPIError as exc:
             logger.warning("tg_staff_dm_notice_failed", error=type(exc).__name__)

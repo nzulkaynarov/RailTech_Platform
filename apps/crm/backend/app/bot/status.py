@@ -16,6 +16,7 @@ from app.bot import keyboards
 from app.bot.client_handlers import PhoneForm
 from app.bot.commands import ChatMenus
 from app.bot.middlewares import Handler
+from app.bot.staff_guard import LOOKED_UP
 from app.services.client_bot import ClientBotService
 from app.services.settings import SettingsService
 from app.services.staff_senders import StaffSenders
@@ -53,12 +54,17 @@ class ClientStatusMiddleware(BaseMiddleware):
             return result
         try:
             # Только что привязавший Telegram сотрудник: клиентское меню ему не ставим.
-            if self._staff is not None and await self._staff.find(target[1]) is not None:
+            if await self._is_staff(data, target[1]):
                 return result
             await self._refresh(bot, client_bot, settings, state, *target)
         except Exception:
             logger.exception("bot_status_refresh_failed", chat_id=target[0])
         return result
+
+    async def _is_staff(self, data: dict[str, Any], tg_user_id: int) -> bool:
+        if LOOKED_UP in data:  # the guard already looked this sender up
+            return data[LOOKED_UP] is not None
+        return self._staff is not None and await self._staff.find(tg_user_id) is not None
 
     async def _refresh(
         self,
