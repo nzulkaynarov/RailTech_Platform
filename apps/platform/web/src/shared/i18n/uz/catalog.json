@@ -962,7 +962,7 @@
       "HS_CODE_RETIRED": "TIF TN kodi endi amal qilmaydi: {{value}}",
       "UNIT_NOT_RECOGNIZED": "Ölçov birligi tanilmadi, kartada yöq: {{value}}",
       "DUPLICATE_ROW": "{{value}}-qatorning takrori: bitta kartoçkaga birlaştiriladi",
-      "NO_PRICE": "Narx yoq: kartoçka narxsiz"
+      "NO_PRICE": "Narx yöq: kartoçka narxsiz"
     },
     "fileErrors": {
       "IMPORT_FAILED": "Fayl yuklanmadi. Tekşirib, qayta urinib köring.",

@@ -432,7 +432,7 @@
       "HS_CODE_RETIRED": "TIF TN kodi eskirgan",
       "UNIT_NOT_RECOGNIZED": "“{{value}}” birligi tanilmadi",
       "DUPLICATE_ROW": "{{value}}-qatorning takrori: yozuv ularni bitta kartoçkaga birlaştiradi",
-      "NO_PRICE": "narx yoq: kartoçka narxsiz yaratiladi"
+      "NO_PRICE": "narx yöq: kartoçka narxsiz yaratiladi"
     },
     "acceptOne": "Qabul qiliş",
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
