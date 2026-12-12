@@ -166,7 +166,10 @@
     "duplicate": "This file is already imported: {{number}}",
     "openDuplicate": "Open the earlier one",
     "one": "Upload one file at a time.",
-    "waiting": "Awaiting review: {{count}}"
+    "waiting": "Awaiting review: {{count}}",
+    "openReview": "Open review",
+    "template": "Download xlsx template",
+    "templateError": "Could not download the template."
   },
   "errors": {
     "not_author": "Only the person who uploaded the import can cancel it.",
@@ -195,7 +198,10 @@
     "counterparty_required": "Choose the request company.",
     "unit_required": "Every row needs a unit from the dictionary.",
     "proposals_unaccepted": "Accept the proposed rows.",
-    "apply_not_supported": "Creating from this document type is not available yet."
+    "apply_not_supported": "Creating from this document type is not available yet.",
+    "IMPORT_FAILED": "Could not finish. Run it again.",
+    "JOB_LOST": "Could not finish. Run it again.",
+    "import_applying": "Saving is in progress: editing is available when it ends."
   },
   "types": {
     "supplier_quote": "Supplier quote",
@@ -416,7 +422,11 @@
       "UNKNOWN_STOCK_STATUS": "unknown stock status “{{value}}”",
       "VALID_DATE_INVALID": "price validity: end is before start",
       "NAME_COLUMN_NOT_FOUND": "no name",
-      "ROW_FAILED": "the row could not be saved"
+      "ROW_FAILED": "the row could not be saved",
+      "HS_CODE_TOO_LONG": "HS code is too long",
+      "HS_CODE_NOT_IN_CLASSIFIER": "HS code is not in the classifier",
+      "HS_CODE_RETIRED": "HS code is retired",
+      "UNIT_NOT_RECOGNIZED": "unit “{{value}}” is not recognised"
     },
     "acceptOne": "Accept",
     "acceptOneRow": "Accept suggestion, row {{n}}",
@@ -426,6 +436,32 @@
     "openRequest": "Open request {{n}}",
     "unitInDocument": "in the document: {{text}}",
     "unitPick": "Unit",
-    "requestNeedUnits": "Every row needs a unit from the dictionary: choose it in the \"Unit\" column."
+    "requestNeedUnits": "Every row needs a unit from the dictionary: choose it in the \"Unit\" column.",
+    "report": {
+      "check": {
+        "title": "Check — nothing is written",
+        "created": "cards to create: {{count}}",
+        "updated": "to update: {{count}}",
+        "skipped": "skipped because of errors: {{count}}"
+      },
+      "done": {
+        "title": "Result",
+        "created": "cards created: {{count}}",
+        "updated": "updated: {{count}}",
+        "skipped": "skipped: {{count}}"
+      },
+      "offersCreated": "new prices: {{count}}",
+      "offersUpdated": "updated prices: {{count}}",
+      "proposals": "differences from cards: {{count}}",
+      "warnings": "notes: {{count}}",
+      "proposalsHint": "Differences from other companies' and published cards do not change the card: approve them in the card itself.",
+      "unpublishable": "Cards that cannot be published yet: {{count}}. Missing:"
+    },
+    "rowErrorLabel": "Will not enter the catalog",
+    "rowWarningLabel": "Note",
+    "check": "Check",
+    "checking": "Checking…",
+    "applying": "Saving…",
+    "checkFailed": "Could not check the rows."
   }
 }

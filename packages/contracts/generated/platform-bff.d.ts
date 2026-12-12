@@ -6905,9 +6905,29 @@ export interface paths {
     put?: never;
     /**
      * Импорт · Загрузить файл или вставить текст
-     * @description EDS `POST /imports` (возможность «Импорт»). `multipart/form-data`: ровно одно из `file` и `text`; остальные поля BFF отбрасывает (источник «Платформа» и `import_id` задаёт он сам). Файл до 25 МБ; 413 и 415 — как у файлов EDS. 201 — новый импорт с номером; `duplicate_of` — тот же файл от того же источника уже импортирован (подсказка, не запрет).
+     * @description EDS `POST /imports` (возможность «Импорт» либо полный доступ к разделу типа: прайс — `erp.stock`, заявка — `erp.calc`). `multipart/form-data`: ровно одно из `file` и `text`; остальные поля BFF отбрасывает (источник «Платформа» и `import_id` задаёт он сам). `type` — тип документа, который окно выбрало заранее (подсказка чтения); без возможности «Импорт» он обязателен и должен быть из списка `GET /eds/imports/types`, иначе 403 (`restricted = import_type`). Файл до 25 МБ; 413 и 415 — как у файлов EDS. 201 — новый импорт с номером; `duplicate_of` — тот же файл от того же источника уже импортирован (подсказка, не запрет).
      */
     post: operations["registerEdsImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/imports/types": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Импорт · Какие типы документов окно предлагает сотруднику
+     * @description Одна карта «тип документа → возможность раздела» (BFF `import_types`): держатель «Импорт» (`eds.inbox.register`) — `any = true`, любой тип; остальные — только типы, чей раздел им полностью открыт (`price_list` — `erp.stock`, `request` — `erp.calc`). Нет ни того, ни другого — 403.
+     */
+    get: operations["listEdsImportTypes"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -10558,6 +10578,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/imports/price-template": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Импорт · Скачать шаблон xlsx прайса
+     * @description ERP `GET sourcing/catalog-template/`: колонки прайса, которые движок читает без модели. Поток без кэша; раздел `erp.stock`, `erp.calc` или возможность «Импорт» (чтение).
+     */
+    get: operations["downloadImportPriceTemplate"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/imports/{id}/jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Импорт · Проверить или создать прайс фоном
+     * @description ERP `POST ai/imports/{id}/jobs/`. Длинный прайс не укладывается в таймаут запроса: отвечает сразу (202), итог — по `GET /erp/imports/{id}/jobs/{job}`. `kind = check` — те же принятые строки через тот же движок в тестовом прогоне с откатом, ничего не записывается; `kind = apply` — «Создать карточки и цены» (одной транзакцией, как `POST …/apply`). Повторный запуск применения, пока первое идёт или уже дало итог, возвращает ту же работу и второй записи не создаёт; новая проверка снимает прежнюю — живой считается последняя. Только прайс (другой тип — 422 `check_not_supported` / `apply_not_supported`). Нужны цены поставщиков (403 `restricted = supplier_prices`). Видимость и права — как у применения.
+     */
+    post: operations["startImportJob"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/imports/{id}/jobs/{job}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Импорт · Состояние проверки или создания
+     * @description ERP `GET ai/imports/{id}/jobs/{task}/`. `running` — идёт; `done` — итог в `checked` (проверка: отчёт и причины по строкам) или `applied` (создание); `failed` — `error` с кодом причины (`SUPPLIER_REQUIRED`, `no_rows`, …, `JOB_LOST` — работа потеряна (воркер перезапущен), запуск возможен сразу; иначе `IMPORT_FAILED`): ничего не записано наполовину. Читает любой, кому виден импорт (как реестр EDS), а не только запустивший; остальным 403/404.
+     */
+    get: operations["getImportJob"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/imports/{id}/apply": {
     parameters: {
       query?: never;
@@ -10569,7 +10649,7 @@ export interface paths {
     put?: never;
     /**
      * Импорт · Создать карточки и цены
-     * @description ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; в базу идёт только принятое (строки из документа, добавленные и правленные, принятые предложения) — непринятые предложения не сохраняются, нечего применять — 422 `no_rows`; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+     * @description ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; в базу идёт только принятое (строки из документа, добавленные и правленные, принятые предложения) — непринятые предложения не сохраняются, нечего применять — 422 `no_rows`; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается. Прайс синхронно не создаётся: 409 `apply_in_background` — только фоном, `POST /erp/imports/{id}/jobs`. Пока идёт запись прайса, правки импорта отвечают 409 `import_applying`.
      */
     post: operations["applyImport"];
     delete?: never;
@@ -17817,12 +17897,46 @@ export interface components {
     ImportAccepted: {
       accepted: number;
     };
+    ImportTypes: {
+      any: boolean;
+      types: string[];
+    };
+    ImportCheckRow: {
+      /** Format: uuid */
+      row_id: string;
+      errors: string[];
+      warnings: string[];
+    };
+    ImportChecked: {
+      report: {
+        [key: string]: unknown;
+      };
+      rows: components["schemas"]["ImportCheckRow"][];
+    };
     ImportApplied: {
       /** @enum {string} */
       state: "applied";
       result: {
         [key: string]: unknown;
       };
+    };
+    ImportJobBody: {
+      /** @enum {string} */
+      kind: "check" | "apply";
+    };
+    ImportJobStarted: {
+      job_id: string;
+      /** @enum {string} */
+      kind: "check" | "apply";
+    };
+    ImportJob: {
+      /** @enum {string} */
+      state: "running" | "done" | "failed";
+      /** @enum {string|null} */
+      kind: "check" | "apply" | null;
+      checked: components["schemas"]["ImportChecked"] | null;
+      applied: components["schemas"]["ImportApplied"] | null;
+      error: string | null;
     };
     ImportRowValues: {
       values: {
@@ -35895,7 +36009,9 @@ export interface operations {
   };
   registerEdsImport: {
     parameters: {
-      query?: never;
+      query?: {
+        type?: string;
+      };
       header: {
         /** @description Значение cookie `rt_pf_csrf` */
         "X-CSRF-Token": components["parameters"]["CsrfToken"];
@@ -35933,6 +36049,28 @@ export interface operations {
       415: components["responses"]["EdsUnsupportedMedia"];
       422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listEdsImportTypes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Доступные типы */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportTypes"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
     };
   };
   getEdsImportCounts: {
@@ -42376,6 +42514,90 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["ImportReviewConflict"];
       422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  downloadImportPriceTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Файл шаблона */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  startImportJob: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportJobBody"];
+      };
+    };
+    responses: {
+      /** @description Работа поставлена */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportJobStarted"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportReviewConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getImportJob: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ImportId"];
+        job: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Состояние */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportJob"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

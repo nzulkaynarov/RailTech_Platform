@@ -16,6 +16,7 @@ import {
 import { DataTable, type DataColumn } from "../../../../shared/ui/DataTable/DataTable";
 import { CrossIcon } from "../../../../shared/ui/icons";
 import { StatusTag } from "../../../../shared/ui/StatusTag";
+import { useCheckNote, useReasonText } from "./CheckNotes";
 import {
   COLUMNS,
   PRICE_LIST,
@@ -160,6 +161,17 @@ function UnitCell({
   );
 }
 
+/** Причина строки, которую проверка до записи уже назвала своими словами, второй раз не повторяется. */
+const COVERED_BY: Record<string, string> = {
+  price_invalid: "PRICE_",
+  quantity_invalid: "QUANTITY_",
+  name_missing: "NAME_",
+};
+function coveredByCheck(code: string, errors: readonly string[]): boolean {
+  const prefix = COVERED_BY[code];
+  return prefix !== undefined && errors.some((message) => message.startsWith(prefix));
+}
+
 function Marks({
   row,
   onAccept,
@@ -169,8 +181,20 @@ function Marks({
   onAccept?: (row: ImportReviewRow) => void;
 }) {
   const { t } = useTranslation("imports");
+  const note = useCheckNote(row.id);
+  const reason = useReasonText();
   return (
     <>
+      {note?.errors.map((message) => (
+        <span className="pf-rv-note pf-rv-problem" key={`e-${message}`} data-check="error">
+          {t("review.rowErrorLabel")}: {reason(message)}
+        </span>
+      ))}
+      {note?.warnings.map((message) => (
+        <span className="pf-rv-note" key={`w-${message}`} data-check="warning">
+          {t("review.rowWarningLabel")}: {reason(message)}
+        </span>
+      ))}
       {row.origin === "proposed" && onAccept ? (
         <span className="pf-rv-note">
           <span>
@@ -196,11 +220,13 @@ function Marks({
       {row.origin === "manual" ? (
         <span className="pf-rv-note">{t("review.marks.manual")}</span>
       ) : null}
-      {row.problems.map((code) => (
-        <span className="pf-rv-note pf-rv-problem" key={code} data-problem={code}>
-          {t(`review.problems.${code}`, { defaultValue: t("review.problems.unknown") })}
-        </span>
-      ))}
+      {row.problems
+        .filter((code) => !coveredByCheck(code, note?.errors ?? []))
+        .map((code) => (
+          <span className="pf-rv-note pf-rv-problem" key={code} data-problem={code}>
+            {t(`review.problems.${code}`, { defaultValue: t("review.problems.unknown") })}
+          </span>
+        ))}
     </>
   );
 }

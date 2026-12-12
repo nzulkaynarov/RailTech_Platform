@@ -52,6 +52,16 @@ def is_legacy_source(source_ref: str | None) -> bool:
 
 LEGACY_REFS = frozenset({"legacy:price", "legacy:request"})
 
+#: Регистрация «по разделу»: сотрудник без возможности «Импорт» регистрирует импорт типа, на раздел которого у него есть
+#: право (прайс — снабжение, заявка — расчёт). Право проверяет BFF по одной карте «тип → возможность» и ставит ключ
+#: `section:<тип>`; EDS, как и для `legacy:*`, принимает ключ только от платформы и только для названных типов.
+SECTION_PREFIX = "section:"
+SECTION_TYPES = frozenset({"price_list", "request"})
+
+
+def is_section_source(source_ref: str | None) -> bool:
+    return source_ref is not None and source_ref.startswith(SECTION_PREFIX)
+
 
 def _may_manage(employee: Employee) -> bool:
     return access.has(employee, P.IMPORTS_MANAGE)
@@ -64,6 +74,8 @@ def ensure_can_register(employee: Employee, *, source_kind: str, source_ref: str
     if _may_manage(employee):
         return
     if source_kind == "platform" and source_ref in LEGACY_REFS and type_hint is None:
+        return
+    if source_kind == "platform" and type_hint in SECTION_TYPES and source_ref == f"{SECTION_PREFIX}{type_hint}":
         return
     raise forbidden_reason("imports_manage_required", "Нужна возможность «Импорт».")
 
@@ -485,7 +497,9 @@ async def update(
     row = await load_own(session, employee, import_id, lock=True)
     changes = data.model_dump(exclude_unset=True)
     # Без возможности «Импорт» автор отменяет только свой импорт прежнего входа (его же создал `ensure_can_register`).
-    if not _may_manage(employee) and not (is_legacy_source(row.source_ref) and set(changes) <= {"state"}):
+    if not _may_manage(employee) and not (
+        (is_legacy_source(row.source_ref) or is_section_source(row.source_ref)) and set(changes) <= {"state"}
+    ):
         raise forbidden_reason("imports_manage_required", "Нужна возможность «Импорт».")
     if row.state in FINAL_STATES and changes:
         raise conflict("invalid_state", "Импорт уже закрыт.", state=row.state)
