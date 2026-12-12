@@ -129,6 +129,9 @@ describe("Профиль /me → Уведомления", () => {
     expect(leads).toBeDisabled();
     expect(leads).not.toBeChecked();
     expect(within(dialog).getByText("Приходит тем, кто ведёт лиды")).toBeInTheDocument();
+    // Плашка без Telegram не обещает им сигналы о лидах.
+    expect(within(dialog).queryByText(/сигналы о лидах идут письмом/)).toBeNull();
+    expect(within(dialog).getByText(/^Telegram не привязан\. Привяжите его/)).toBeInTheDocument();
   });
 
   it("сотрудник, который ведёт лиды: переключатель доступен без оговорок", async () => {

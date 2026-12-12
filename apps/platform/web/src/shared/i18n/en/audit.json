@@ -136,6 +136,7 @@
     "loadError": "Could not load notification settings. Try again later.",
     "retry": "Retry",
     "linkHint": "Telegram is not linked: lead signals arrive by e-mail and in the bell. Link it in the “Telegram for notifications” block above.",
+    "linkHintPlain": "Telegram is not linked. Link it in the “Telegram for notifications” block above.",
     "failed": "The bot's last message was not delivered ({{time}}). Open the bot in Telegram, press Start, then send a test notification.",
     "leads": "Leads waiting for me",
     "leadsHint": "A website request: in Telegram, and if it does not get through — by e-mail and in the bell. Also “lead handed to you” and “client replied”.",

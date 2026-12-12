@@ -136,6 +136,7 @@
     "loadError": "Bildirişnoma sozlamalarini yuklab bölmadi. Keyinroq takrorlang.",
     "retry": "Takrorlaş",
     "linkHint": "Telegram ulanmagan: lidlar haqidagi signallar xat bilan va qönğiroqçaga keladi. Uni yuqoridagi «Bildirişnomalar uçun Telegram» blokida ulang.",
+    "linkHintPlain": "Telegram ulanmagan. Uni yuqoridagi «Bildirişnomalar uçun Telegram» blokida ulang.",
     "failed": "Botning oxirgi xabari yetib bormadi ({{time}}). Telegramda botni oçing, «Start» ni bosing va sinov bildirişnomasini yuboring.",
     "leads": "Meni kutayotgan lidlar",
     "leadsHint": "Saytdan murojaat: Telegramga, yetib bormasa — xat bilan va qönğiroqçaga. Şuningdek «lid sizga topşirildi» va «mijoz javob berdi».",

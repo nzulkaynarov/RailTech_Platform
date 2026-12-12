@@ -48,7 +48,7 @@ import { useCrumbTitleValue } from "../../shared/lib/crumbTitle";
 import { TopBar, type Crumb } from "../../shared/ui/TopBar";
 import { useKeyboardInset } from "../../shared/ui/useKeyboardInset";
 import "../../shared/ui/shell.css";
-import { canSee, railModulesOf } from "../access";
+import { canSee, moduleEntryPath, railModulesOf } from "../access";
 import { useAuth } from "../auth/useAuth";
 import { AvatarMenu } from "./AvatarMenu";
 import { CreateMenu } from "./CreateMenu";
@@ -392,7 +392,7 @@ export function AppShell() {
       code: module.code,
       name: t(`modules:${module.code}.name`),
       title: t(`modules:${module.code}.title`),
-      to: sections[0]?.path ?? `/${module.code}`,
+      to: moduleEntryPath(me, module.code) ?? sections[0]?.path ?? `/${module.code}`,
       active: (nav !== undefined || matchedVisible === true) && module.code === activeModule.code,
       sections,
       ...needsBadge(module.code),

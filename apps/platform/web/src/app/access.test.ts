@@ -83,6 +83,10 @@ describe("адрес после входа (landingPath)", () => {
     expect(landingPath(leadsOnly, "/eds/projects")).toBe("/crm/leads");
   });
 
+  it("якорь в адресе доступ не обходит", () => {
+    expect(landingPath(leadsOnly, "/dashboard/queue#x")).toBe("/crm/leads");
+  });
+
   it("адрес не из разделов (профиль) и чужой адрес — как раньше", () => {
     expect(landingPath(leadsOnly, "/me")).toBe("/me");
     expect(landingPath(leadsOnly, "//evil.example")).toBe("/crm/leads");

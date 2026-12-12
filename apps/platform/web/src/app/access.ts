@@ -77,7 +77,7 @@ export function homePath(me: Me): string {
 export function landingPath(me: Me, asked: string | null | undefined): string {
   if (!asked) return homePath(me);
   const next = safeNext(asked);
-  const [pathname = "", search = ""] = next.split("?");
+  const [pathname = "", search = ""] = (next.split("#")[0] ?? next).split("?");
   const hit = matchSection(pathname, search ? `?${search}` : "");
   if (hit && !canSee(me, hit.section.access)) return homePath(me);
   return next;

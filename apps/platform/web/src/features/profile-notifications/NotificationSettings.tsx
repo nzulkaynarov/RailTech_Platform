@@ -168,7 +168,13 @@ export function NotificationSettings({ me }: { me: Me }) {
     const errorKey = test.isError ? testErrorKey(test.error) : null;
     body = (
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {!linked ? <Alert type="info" showIcon message={t("profile.linkHint")} /> : null}
+        {!linked ? (
+          <Alert
+            type="info"
+            showIcon
+            message={t(data.handles_leads ? "profile.linkHint" : "profile.linkHintPlain")}
+          />
+        ) : null}
         {linked && data.delivery_failed_at ? (
           <Alert
             type="error"

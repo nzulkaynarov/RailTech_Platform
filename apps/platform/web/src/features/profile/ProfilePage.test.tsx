@@ -178,9 +178,7 @@ describe("Профиль /me → Telegram", () => {
     // Подписки стали доступны.
     const notifications = block("Уведомления");
     await waitFor(() => {
-      expect(
-        within(notifications).getByRole("switch", { name: "Лиды, которые ждут меня" }),
-      ).toBeEnabled();
+      expect(within(notifications).getByRole("switch", { name: /^Решения:/ })).toBeEnabled();
     });
   }, 15_000);
 

@@ -57,17 +57,23 @@ test.describe("Вход сотрудника без «Главной»", () => {
     });
   }
 
-  test("профиль: «Лиды, которые ждут меня» заблокирован у не ведущего лиды", async ({ page }) => {
-    await seedRoleWithoutHome(page);
-    await login(page, "registrar@demo.example");
-    await expect(page).toHaveURL(/\/crm\/leads/);
-    await page.goto("/me");
-    const section = page.getByRole("region", { name: "Уведомления" });
-    const leads = section.getByRole("switch", { name: "Лиды, которые ждут меня" });
-    await expect(leads).toBeDisabled();
-    await expect(section.getByText("Приходит тем, кто ведёт лиды")).toBeVisible();
-    await expectNoViolations(page, "профиль, не ведёт лиды");
-    const dir = process.env["E2E_SCREENSHOT_DIR"];
-    if (dir) await section.screenshot({ path: `${dir}/profile-not-leads.png` });
-  });
+  for (const width of WIDTHS) {
+    test(`профиль: «Лиды, которые ждут меня» заблокирован у не ведущего лиды, ${String(width)}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await seedRoleWithoutHome(page);
+      await login(page, "registrar@demo.example");
+      await expect(page).toHaveURL(/\/crm\/leads/);
+      await page.goto("/me");
+      const section = page.getByRole("region", { name: "Уведомления" });
+      const leads = section.getByRole("switch", { name: "Лиды, которые ждут меня" });
+      await expect(leads).toBeDisabled();
+      await expect(section.getByText("Приходит тем, кто ведёт лиды")).toBeVisible();
+      await expect(section.getByText(/сигналы о лидах идут письмом/)).toHaveCount(0);
+      await expectNoViolations(page, "профиль, не ведёт лиды");
+      const dir = process.env["E2E_SCREENSHOT_DIR"];
+      if (dir) await section.screenshot({ path: `${dir}/profile-not-leads-${String(width)}.png` });
+    });
+  }
 });
