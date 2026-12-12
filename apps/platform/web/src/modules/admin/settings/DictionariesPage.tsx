@@ -55,13 +55,6 @@ export function DictionariesPage() {
         .filter((d) => d.area === "documents")
         .map((d) => ({ key: `${DOC_PREFIX}${d.kind}`, label: localName(d.name, i18n.language) })),
     },
-    {
-      key: "staff",
-      label: t("modules:admin.dictionaries.staff"),
-      items: (catalog.data?.items ?? [])
-        .filter((d) => d.kind === STAFF_POSITIONS)
-        .map((d) => ({ key: `${DOC_PREFIX}${d.kind}`, label: localName(d.name, i18n.language) })),
-    },
     ...(withCalc
       ? [
           {
@@ -83,6 +76,13 @@ export function DictionariesPage() {
           },
         ]
       : []),
+    {
+      key: "staff",
+      label: t("modules:admin.dictionaries.staff"),
+      items: (catalog.data?.items ?? [])
+        .filter((d) => d.kind === STAFF_POSITIONS)
+        .map((d) => ({ key: `${DOC_PREFIX}${d.kind}`, label: localName(d.name, i18n.language) })),
+    },
   ].filter((group) => group.items.length > 0);
 
   const all = groups.flatMap((group) => group.items.map((item) => item.key));
