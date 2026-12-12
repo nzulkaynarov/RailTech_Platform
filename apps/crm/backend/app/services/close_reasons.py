@@ -1,10 +1,10 @@
 """Справочник причин закрытия для CRM (DM-CLOSE-REASONS-1): читается из ERP, закрытие не ждёт ERP.
 
 Источник один — ERP (REF-08, DIC-close_reason). Цепочка чтения: память (`ttl_s`) → ERP (короткий
-таймаут) → последняя полученная копия в CRM (служебный ключ таблицы `settings`, не редактируется с
-экрана и не попадает в форму настроек) → минимальный список из одного значения `OTHER`. Сбой ERP
-запоминается на `fail_memo_s`: в это время запросы к ERP не идут и под замком не ждут. Поэтому
-`get()` не бросает исключений: ни `close_options`, ни закрытие лида отказом не отвечают 502.
+таймаут) → последняя полученная копия в CRM (служебный ключ таблицы `settings`, не редактируется
+с экрана и не попадает в форму настроек; начальную копию кладёт миграция CRM) → пустой список.
+Сбой ERP запоминается на `fail_memo_s`: в это время запросы к ERP не идут и под замком не ждут.
+Поэтому `get()` не бросает исключений: ни `close_options`, ни закрытие лида отказом не дают 502.
 """
 
 import asyncio
@@ -17,7 +17,7 @@ import structlog
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.domain.close_reasons import CloseReason, minimal_list
+from app.domain.close_reasons import CloseReason
 from app.domain.errors import DomainError
 from app.integrations.erp_dictionaries import ErpDictionaryClient
 from app.models.leads import Setting
@@ -64,9 +64,10 @@ class SqlCloseReasonCopyStore:
 
         async with self._sessions() as session:
             row = await session.get(Setting, COPY_KEY)
-        if row is None or not isinstance(row.value.get("items"), list):
-            return None
-        parsed = [parse_close_reason(item) for item in row.value["items"]]
+        value = row.value if row is not None else None
+        if not isinstance(value, dict) or not isinstance(value.get("items"), list):
+            return None  # нет копии или чужой формат: «списка нет»
+        parsed = [parse_close_reason(item) for item in value["items"]]
         reasons = [r for r in parsed if r is not None]
         return reasons or None
 
@@ -98,6 +99,9 @@ class CloseReasonsService:
         self._cached: list[CloseReason] | None = None
         self._loaded_at = 0.0
         self._failed_at: float | None = None
+        self._last_saved: list[CloseReason] | None = (
+            None  # что лежит в копии (записано или прочитано)
+        )
         self._lock = asyncio.Lock()
 
     def _fresh(self) -> list[CloseReason] | None:
@@ -135,12 +139,17 @@ class CloseReasonsService:
         if self._copy is None or not loaded:
             return
         try:
+            if self._last_saved is None:
+                self._last_saved = await self._copy.load()
+            if self._last_saved == loaded:
+                return  # копия уже такая же: запись раз в минуту с каждого процесса не нужна
             await self._copy.save(loaded)
+            self._last_saved = loaded
         except Exception:  # копия — запас; сбой записи не должен ломать закрытие
             logger.warning("close_reasons_copy_not_saved", exc_info=True)
 
     async def _fallback(self) -> list[CloseReason]:
-        """ERP недоступен: устаревшая память → сохранённая копия → одно значение `OTHER`."""
+        """ERP недоступен: устаревшая память → сохранённая копия → пустой список."""
         if self._cached is not None:
             return self._cached
         if self._copy is not None:
@@ -150,5 +159,6 @@ class CloseReasonsService:
                 logger.warning("close_reasons_copy_unreadable", exc_info=True)
                 stored = None
             if stored:
+                self._last_saved = stored
                 return stored
-        return minimal_list()
+        return []

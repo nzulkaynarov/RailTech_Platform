@@ -9,8 +9,8 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Final
 
-# Причина «Другое» — всегда допустима: ею помечается отказ без причины из справочника.
-OTHER_REASON: Final = "Другое"
+# Системное значение справочника: им помечается отказ без причины из списка. Только код —
+# подписи и порядок значения приходят из ERP (копии в коде нет).
 OTHER_CODE: Final = "OTHER"
 
 
@@ -71,20 +71,6 @@ def pick_lead_reason(value: str | None, reasons: Sequence[CloseReason]) -> LostR
 
 def other_reason(reasons: Iterable[CloseReason]) -> LostReason:
     """Отказ без причины из списка: код всегда `OTHER`; подпись — из списка, если значение там есть
-    (даже выключенное), иначе «Другое»."""
+    (даже выключенное), иначе сам код (списка нет)."""
     other = find_by_code(OTHER_CODE, reasons)
-    return LostReason(code=OTHER_CODE, text=(other.name_ru if other else "") or OTHER_REASON)
-
-
-def minimal_list() -> list[CloseReason]:
-    """Список на крайний случай — ERP молчит и сохранённой копии нет: одно системное значение."""
-    return [
-        CloseReason(
-            code=OTHER_CODE,
-            name_ru=OTHER_REASON,
-            name_uz="Boşqa",
-            name_en="Other",
-            applies_to_lead=True,
-            sort_order=60,
-        )
-    ]
+    return LostReason(code=OTHER_CODE, text=(other.name_ru if other else "") or OTHER_CODE)

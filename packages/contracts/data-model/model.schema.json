@@ -125,6 +125,17 @@
         "notes": {"type": "string"}
       }
     },
+    "dictionary_cache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["where", "what", "source_operation", "storage"],
+      "properties": {
+        "where": {"type": "string", "description": "Путь от корня репозитория"},
+        "what": {"type": "string", "minLength": 1},
+        "source_operation": {"type": "string", "pattern": "^[a-z0-9-]+ (GET|POST|PUT|PATCH|DELETE) /\\S+$", "description": "Откуда кэш берёт значения: операция контракта «файл метод путь», например «erp-integration GET /dictionaries/close-reasons»; существование операции проверяет data-model-check"},
+        "storage": {"enum": ["memory", "db"], "description": "Где лежит кэш: в памяти процесса или в базе"}
+      }
+    },
     "dictionary_copy": {
       "type": "object",
       "additionalProperties": false,
@@ -145,7 +156,7 @@
         "source": {"type": "string", "description": "Единый источник: идентификатор сущности (PTY-04) или файл контракта (contract:...)"},
         "tables": {"type": "array", "items": {"$ref": "#/$defs/table_ref"}, "uniqueItems": true, "description": "Все таблицы, где сегодня лежат значения списка"},
         "copies": {"type": "array", "items": {"$ref": "#/$defs/dictionary_copy"}, "description": "Копии списка в коде и интерфейсах (проверено по репозиторию)"},
-        "caches": {"type": "array", "items": {"$ref": "#/$defs/dictionary_copy"}, "description": "Кэши списка для чтения: источник один, кэш им обновляется и не правится (в счётчик копий не входят)"},
+        "caches": {"type": "array", "items": {"$ref": "#/$defs/dictionary_cache"}, "description": "Кэши списка для чтения: источник один, кэш им обновляется и не правится (в счётчик копий не входят)"},
         "unknown_value": {"enum": ["raw_and_queue", "warn", "reject", "not_applicable"], "description": "Что делает система с неизвестным значением извне: хранит сырое и ставит в очередь, предупреждает, отклоняет"},
         "decisions": {"type": "array", "items": {"type": "string"}},
         "since": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},

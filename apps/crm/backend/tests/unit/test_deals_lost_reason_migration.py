@@ -59,3 +59,21 @@ def test_every_former_crm_reason_is_mapped() -> None:
         "NO_CONTACT",
         "OTHER",
     ]
+
+
+def test_initial_copy_has_the_six_lead_values_in_the_shape_the_service_reads() -> None:
+    from app.domain.close_reasons import lead_choices
+    from app.integrations.erp_dictionaries import parse_close_reason
+
+    parsed = [parse_close_reason(item) for item in revision.initial_copy()["items"]]
+    reasons = [r for r in parsed if r is not None]
+    assert [r.code for r in lead_choices(reasons)] == [
+        "PRICE",
+        "COMPETITOR",
+        "NO_BUDGET",
+        "NOT_RELEVANT",
+        "NO_CONTACT",
+        "OTHER",  # «Другое» в окне лида — последним
+    ]
+    assert all(r.name_ru and r.name_uz and r.name_en for r in reasons)
+    assert next(r for r in reasons if r.code == "OTHER").requires_comment

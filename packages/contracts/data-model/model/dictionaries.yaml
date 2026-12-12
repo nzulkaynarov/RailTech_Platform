@@ -52,7 +52,7 @@ dictionaries:
     source: REF-08
     tables: [erp.sales_dealclosereason, eds.dictionary_items]
     caches:
-      - {where: apps/crm/backend/app/services/close_reasons.py, what: "CRM читает список из ERP; последний удачный ответ — строка settings.close_reasons_copy (кэш для чтения, служебный ключ, с экрана не правится); без ERP и без кэша — одно значение OTHER"}
+      - {where: apps/crm/backend/app/services/close_reasons.py, what: "CRM читает список из ERP; последний удачный ответ — строка settings.close_reasons_copy (кэш для чтения, служебный ключ, с экрана не правится); начальную копию кладёт миграция CRM", source_operation: "erp-integration GET /dictionaries/close-reasons", storage: db}
     unknown_value: raw_and_queue
     since: "0.2.0"
     decisions: ["DECISIONS 2026-12-12 (единая модель данных утверждена): источник — ERP (REF-08), CRM хранит код"]

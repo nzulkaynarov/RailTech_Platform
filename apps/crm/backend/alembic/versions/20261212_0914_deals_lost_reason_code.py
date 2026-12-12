@@ -8,12 +8,16 @@
   is copied from the ERP seeds (sales migration 0035 and 0023): the migration
   does not call ERP. Idempotent (only rows without a code are touched);
   downgrade drops the column, the text stays.
+* The initial saved copy of the list (settings key `close_reasons_copy`, the format the service
+  writes): the six lead values (five new ones and OTHER), put only if the row is absent, so the
+  close window works before the first answer of ERP and with ERP down. Downgrade removes it.
 
 Revision ID: c2916dfdbdac
 Revises: 78ab48860411
 Create Date: 2026-12-12 09:14:01.230510+00:00
 """
 
+import json
 from collections.abc import Sequence
 
 import sqlalchemy as sa
@@ -57,6 +61,37 @@ def code_for(text: str | None) -> str | None:
     return None
 
 
+COPY_KEY = "close_reasons_copy"
+# (code, sort_order, applies_to_request, requires_comment): the lead values of the ERP dictionary
+COPY_ITEMS = [
+    ("PRICE", 51, False, False),
+    ("COMPETITOR", 52, False, False),
+    ("NO_BUDGET", 53, False, False),
+    ("NOT_RELEVANT", 54, False, False),
+    ("NO_CONTACT", 55, False, False),
+    ("OTHER", 60, True, True),
+]
+
+
+def initial_copy() -> dict[str, object]:
+    """Value of the settings row `close_reasons_copy` (the shape the service writes)."""
+    items = []
+    for code, order, for_request, needs_comment in COPY_ITEMS:
+        ru, uz, en = LABELS[code]
+        items.append(
+            {
+                "code": code,
+                "name": {"ru": ru, "uz": uz, "en": en},
+                "is_active": True,
+                "applies_to_lead": True,
+                "applies_to_request": for_request,
+                "requires_comment": needs_comment,
+                "sort_order": order,
+            }
+        )
+    return {"saved_at": "2026-12-12T00:00:00+00:00", "items": items}
+
+
 def upgrade() -> None:
     op.add_column("deals", sa.Column("lost_reason_code", sa.String(length=50), nullable=True))
     conn = op.get_bind()
@@ -76,7 +111,15 @@ def upgrade() -> None:
                 ),
                 {"code": code, "text": text},
             )
+    conn.execute(
+        sa.text(
+            "INSERT INTO settings (key, value) VALUES (:key, CAST(:value AS jsonb)) "
+            "ON CONFLICT (key) DO NOTHING"
+        ),
+        {"key": COPY_KEY, "value": json.dumps(initial_copy(), ensure_ascii=False)},
+    )
 
 
 def downgrade() -> None:
+    op.execute(sa.text("DELETE FROM settings WHERE key = :key").bindparams(key=COPY_KEY))
     op.drop_column("deals", "lost_reason_code")

@@ -145,11 +145,9 @@ async def test_empty_memory_and_erp_down_reads_the_saved_copy() -> None:
     assert source.calls == 1
 
 
-async def test_nothing_at_all_gives_the_minimal_list_with_other() -> None:
-    reasons = await CloseReasonsService(_Source(DOWN), _Copy(None)).get()
-    assert [r.code for r in reasons] == ["OTHER"]
-    assert reasons[0].applies_to_lead
-    assert reasons[0].is_active
+async def test_nothing_at_all_means_no_list_and_never_an_error() -> None:
+    assert await CloseReasonsService(_Source(DOWN), _Copy(None)).get() == []
+    assert await CloseReasonsService(_Source(DOWN)).get() == []
 
 
 async def test_connector_not_configured_falls_back_too() -> None:
@@ -191,3 +189,29 @@ async def test_copy_write_failure_does_not_break_the_read() -> None:
             raise RuntimeError("db down")
 
     assert await CloseReasonsService(_Source(R1), Broken()).get() == R1
+
+
+async def test_unchanged_answer_is_not_written_again_on_every_ttl_cycle() -> None:
+    now = [0.0]
+    copy = _Copy()
+    service = CloseReasonsService(_Source(R1, R1, R1, R1, R1), copy, ttl_s=60, clock=lambda: now[0])
+    for minute in range(5):
+        now[0] = minute * 61.0
+        assert await service.get() == R1
+    assert copy.saved == 1  # пять циклов TTL — одна запись
+
+
+async def test_answer_equal_to_the_stored_copy_is_not_written_even_after_a_restart() -> None:
+    copy = _Copy(R1)
+    await CloseReasonsService(_Source(R1), copy).get()  # новый процесс: в памяти пусто
+    assert copy.saved == 0
+
+
+async def test_changed_answer_is_written_again() -> None:
+    now = [0.0]
+    copy = _Copy()
+    service = CloseReasonsService(_Source(R1, R2), copy, ttl_s=60, clock=lambda: now[0])
+    await service.get()
+    now[0] = 61
+    await service.get()
+    assert (copy.stored, copy.saved) == (R2, 2)

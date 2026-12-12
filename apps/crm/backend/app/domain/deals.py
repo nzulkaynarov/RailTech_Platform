@@ -9,16 +9,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
-from app.domain.close_reasons import OTHER_CODE, OTHER_REASON, LostReason
+from app.domain.close_reasons import OTHER_CODE, LostReason
 
 
 class DealStage(StrEnum):
     OPEN = "open"
     WON = "won"
     LOST = "lost"
-
-
-__all__ = ["OTHER_REASON"]
 
 
 def may_transition(current: DealStage, target: DealStage, *, is_admin: bool) -> bool:
@@ -65,7 +62,7 @@ def plan_lead_outcome(outcome: str, has_open_deal: bool, reason: LostReason | No
     или создать проигранную с причиной (Q-021) — иначе аналитика отказов пуста."""
     if outcome == DealStage.WON:
         return OutcomePlan(create=not has_open_deal, stage=DealStage.WON, lost_reason=None)
-    chosen = reason or LostReason(code=OTHER_CODE, text=OTHER_REASON)
+    chosen = reason or LostReason(code=OTHER_CODE, text=OTHER_CODE)
     return OutcomePlan(
         create=not has_open_deal,
         stage=DealStage.LOST,
@@ -93,7 +90,7 @@ def plan_erp_outcome(event: str, current: DealStage, lost_reason_text: str | Non
         raise ValueError(f"not a deal outcome event: {event}")
     if event == "deal.won":
         return ErpOutcome(stage=DealStage.WON, changed=current != DealStage.WON, lost_reason=None)
-    reason = (lost_reason_text or "").strip() or OTHER_REASON
+    reason = (lost_reason_text or "").strip() or None
     return ErpOutcome(stage=DealStage.LOST, changed=current != DealStage.LOST, lost_reason=reason)
 
 

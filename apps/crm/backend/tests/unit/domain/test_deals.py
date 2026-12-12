@@ -4,7 +4,6 @@ import pytest
 
 from app.domain.close_reasons import LostReason
 from app.domain.deals import (
-    OTHER_REASON,
     DealStage,
     ErpOutcome,
     OutcomePlan,
@@ -59,7 +58,7 @@ PRICE = LostReason(code="PRICE", text="Дорого")
             "lost",
             False,
             None,
-            OutcomePlan(create=True, stage=L, lost_reason=OTHER_REASON, lost_reason_code="OTHER"),
+            OutcomePlan(create=True, stage=L, lost_reason="OTHER", lost_reason_code="OTHER"),
         ),
     ],
 )
@@ -104,10 +103,10 @@ def test_deal_title(
         ("deal.lost", OP, "Дорого", ErpOutcome(stage=L, changed=True, lost_reason="Дорого")),
         # Причина — текстом ERP, не из справочника CRM; пусто — «Другое».
         ("deal.lost", OP, "Ушли к конкуренту", ErpOutcome(L, True, "Ушли к конкуренту")),
-        ("deal.lost", OP, "  ", ErpOutcome(stage=L, changed=True, lost_reason=OTHER_REASON)),
+        ("deal.lost", OP, "  ", ErpOutcome(stage=L, changed=True, lost_reason=None)),
         ("deal.lost", L, "Дорого", ErpOutcome(stage=L, changed=False, lost_reason="Дорого")),
         # ERP — источник истины зеркала: «выиграна» не финал для события ERP (ADR-0022).
-        ("deal.lost", W, None, ErpOutcome(stage=L, changed=True, lost_reason=OTHER_REASON)),
+        ("deal.lost", W, None, ErpOutcome(stage=L, changed=True, lost_reason=None)),
     ],
 )
 def test_plan_erp_outcome(

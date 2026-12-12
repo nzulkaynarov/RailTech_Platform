@@ -117,7 +117,7 @@ async def test_patch_stage_lost_without_a_reason_is_code_other(
         await deals.update(session, who, deal_id, DealUpdate(stage="lost"), CFG, reasons)
     [deal] = await all_deals(sessions)
     assert (deal.stage, deal.lost_reason_code) == ("lost", "OTHER")
-    assert deal.lost_reason == ("Другое — комментарий" if reasons else "Другое")
+    assert deal.lost_reason == ("Другое — комментарий" if reasons else "OTHER")
 
 
 async def test_won_deal_is_final_for_manager_but_not_admin(

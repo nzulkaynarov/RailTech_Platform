@@ -3,7 +3,6 @@
 import pytest
 
 from app.domain.close_reasons import (
-    OTHER_REASON,
     CloseReason,
     LostReason,
     find_by_code,
@@ -52,8 +51,8 @@ def test_pick_lead_reason(value: str | None, expected: LostReason) -> None:
 
 
 def test_without_a_dictionary_the_reason_is_still_code_other() -> None:
-    assert pick_lead_reason("Дорого", []) == LostReason(code="OTHER", text=OTHER_REASON)
-    assert pick_lead_reason(None, []) == LostReason(code="OTHER", text=OTHER_REASON)
+    assert pick_lead_reason("Дорого", []) == LostReason(code="OTHER", text="OTHER")
+    assert pick_lead_reason(None, []) == LostReason(code="OTHER", text="OTHER")
 
 
 def test_other_label_comes_from_the_list_even_when_the_value_is_switched_off() -> None:
