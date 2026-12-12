@@ -1,0 +1,107 @@
+# Глава WRK — работа и задачи. Часть единой модели (../model.yaml).
+area: WRK
+entities:
+  - id: WRK-01
+    area: WRK
+    code: instruction
+    name: Поручение
+    kind: operation
+    status: exists
+    definition: "Задание исполнителю по письму со сроком; продление и ознакомление."
+    system_of_record: eds
+    business_owner: "руководитель, выдающий поручения"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [eds.instructions, eds.instruction_extensions]
+    contracts:
+      schemas: ["eds:Instruction", "eds:InstructionExtension"]
+    since: "0.2.0"
+    notes: "Срок считается по «пн–пт», календарь компании не читается."
+
+  - id: WRK-02
+    area: WRK
+    code: letter_acquaintance
+    name: Ознакомление
+    kind: operation
+    status: exists
+    definition: "«Ознакомить»: сотрудник и дата «Ознакомлен» (пусто — ждёт)."
+    system_of_record: eds
+    business_owner: "делопроизводитель"
+    key: {rule: "(письмо, сотрудник)", status: in_code}
+    tables:
+      record: [eds.letter_acquaintances]
+    contracts:
+      schemas: ["eds:Acquaintance"]
+    since: "0.2.0"
+
+  - id: WRK-03
+    area: WRK
+    code: approval_route
+    name: Маршрут согласования и шаг
+    kind: operation
+    status: exists
+    definition: "Круг согласования документа EDS или КП ERP: шаги по сотруднику или по праву; возврат закрывает круг."
+    system_of_record: eds
+    business_owner: "руководитель, выдающий поручения"
+    key: {rule: "(объект, круг)", status: in_code}
+    decisions: ["ADR-0025 п. 2–4"]
+    tables:
+      record: [eds.approval_routes, eds.approval_steps]
+    contracts:
+      schemas: ["eds:Approval", "eds:ApprovalStep", "eds:QuoteSnapshot"]
+      events: [eds.approval.requested.v2, eds.approval.decided.v2]
+    since: "0.2.0"
+    notes: "Снимок КП целиком хранится в круге (quote_snapshot)."
+
+  - id: WRK-04
+    area: WRK
+    code: signing_request
+    name: Запрос подписи коммерческого документа
+    kind: operation
+    status: exists
+    definition: "Просьба подписать договор, счёт или акт уполномоченным: какая редакция ушла и чем закончилось."
+    system_of_record: erp
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "(вид, id объекта)", status: in_code}
+    decisions: ["ADR-0025", "SIGN-4"]
+    tables:
+      record: [erp.integration_commercialsigningrequest]
+    contracts:
+      events: [erp.signing.requested.v1, eds.signing.decided.v1, eds.signing.visas_changed.v1]
+    since: "0.2.0"
+
+  - id: WRK-05
+    area: WRK
+    code: calc_task
+    name: Задание на расчёт
+    kind: copy
+    status: exists
+    copy_of: [DOC-01]
+    definition: "Задача посчитать заявку, возникшая из резолюции на входящее письмо; проекция EDS с номером, темой и текстом письма."
+    system_of_record: eds
+    business_owner: "ответственный за клиента"
+    key: {rule: "id письма EDS", status: in_code}
+    tables:
+      record: [erp.sales_calctask]
+      link: [erp.sales_calctaskassignee]
+    contracts:
+      events: [eds.letter.resolved.v2]
+    since: "0.2.0"
+    notes: "Номер и тема письма, текст резолюции, имя — текстовые копии."
+
+  - id: WRK-06
+    area: WRK
+    code: staff_ticket
+    name: Обращение сотрудника
+    kind: operation
+    status: exists
+    definition: "Вопрос сотрудника с перепиской и статусом: тема из списка, текст, страница и роль на момент написания."
+    system_of_record: crm
+    business_owner: "владелец платформы"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [crm.staff_tickets]
+      support: [crm.staff_ticket_messages]
+    contracts:
+      schemas: ["crm:TicketOut", "crm:TicketMessageOut"]
+    since: "0.2.0"

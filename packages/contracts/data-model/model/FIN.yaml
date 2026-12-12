@@ -1,0 +1,194 @@
+# Глава FIN — деньги: счета, оплаты, акты, факт закупки. Часть единой модели (../model.yaml).
+area: FIN
+entities:
+  - id: FIN-01
+    area: FIN
+    code: invoice
+    name: Счёт
+    kind: document
+    status: exists
+    definition: "Требование оплаты клиенту по проекту: строки, сроки, оплаты, подпись; содержание — ERP, подпись нашей стороны — EDS."
+    system_of_record: erp
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "номер — уникален", status: in_code}
+    decisions: ["ADR-0025", "ADR-0024"]
+    tables:
+      record: [erp.finance_invoice, erp.finance_invoiceitem]
+      journal: [erp.finance_invoiceevent]
+    contracts:
+      schemas: ["erp-portal:Invoice", "erp-integration:InvoiceSummary"]
+      events: [erp.invoice.issued.v1, erp.invoice.paid.v1, erp.invoice.overdue.v1]
+    ownership:
+      - {group: "подпись нашей стороны", owner: eds, columns: [erp.finance_invoice.verification_code, erp.finance_invoice.signatory_name, erp.finance_invoice.signatory_position, erp.finance_invoice.signatory_basis, erp.finance_invoice.signatory_basis_text, erp.finance_invoice.signed_at], via: "событие eds.document.signed; в ERP — копия только для чтения"}
+    attributes:
+      - table: erp.finance_invoice
+        exposed_as: {total_incl_vat: "erp-portal:Invoice.total", status_id: "erp-portal:Invoice.status", amount_paid: "erp-portal:Invoice.paid", deal_id: "erp-portal:Invoice.deal"}
+        complete: true
+        columns:
+          id: staff/client
+          deal_id: staff/client
+          contract_id: staff/none
+          number: staff/client
+          status_id: staff/client
+          issued_at: staff/client
+          due_date: staff/client
+          due_date_is_manual: staff/none
+          payment_reminder_sent_at: staff/none
+          subtotal_excl_vat: staff/client
+          vat_amount: staff/client
+          total_incl_vat: staff/client
+          amount_paid: staff/client
+          currency_id: staff/client
+          pdf_file: staff/client
+          frozen_template_body: staff/none
+          frozen_bank_details: staff/client+bank
+          notes: staff/none
+          verification_code: staff/public
+          signatory_name: staff/client+pd
+          signatory_position: staff/client+pd
+          signatory_basis: staff/client
+          signatory_basis_text: staff/client
+          signed_at: staff/client
+          created_by_id: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [id, deal_id, contract_id, due_date_is_manual, payment_reminder_sent_at, frozen_template_body, notes, created_by_id, created_at, updated_at]
+    since: "0.2.0"
+    notes: "Событий отмены и частичной оплаты нет; НДС и валюты на строке нет; выпущенный файл перерисовывается (frozen_template_body замораживает текст, но не реквизиты на дату)."
+
+  - id: FIN-02
+    area: FIN
+    code: payment
+    name: Оплата клиента
+    kind: operation
+    status: exists
+    definition: "Поступление денег по счёту."
+    system_of_record: erp
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "номер квитанции", status: in_code}
+    tables:
+      record: [erp.finance_payment]
+      journal: [erp.finance_paymentevent]
+    since: "0.2.0"
+    notes: "Оплаченная сумма продублирована в счёте (amount_paid)."
+
+  - id: FIN-03
+    area: FIN
+    code: payment_proof
+    name: Платёжное поручение клиента
+    kind: operation
+    status: exists
+    definition: "Заявление клиента об оплате с файлом; проверяет сотрудник (в коде — PaymentConfirmation)."
+    system_of_record: erp
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "предложение: отпечаток файла; сегодня одинаковые файлы по разным счетам не ловятся", status: proposed}
+    tables:
+      record: [erp.finance_paymentconfirmation]
+    contracts:
+      schemas: ["erp-portal:PaymentProof"]
+    since: "0.2.0"
+
+  - id: FIN-04
+    area: FIN
+    code: act
+    name: Акт
+    kind: document
+    status: exists
+    definition: "Документ о приёмке поставленного или выполненного; содержание — ERP, подпись нашей стороны — EDS, приём или возврат — контрагент в Cabinet."
+    system_of_record: erp
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "номер — уникален", status: in_code}
+    decisions: ["ADR-0025", "DECISIONS 2026-11-22 (проект выполнен)"]
+    tables:
+      record: [erp.finance_act]
+      journal: [erp.finance_actevent]
+    contracts:
+      schemas: ["erp-portal:Act", "erp-integration:ActSummary"]
+      events: [erp.act.issued.v1, erp.act.accepted.v1, erp.act.returned.v1]
+    ownership:
+      - {group: "подпись нашей стороны", owner: eds, columns: [erp.finance_act.verification_code, erp.finance_act.signatory_name, erp.finance_act.signatory_position, erp.finance_act.signatory_basis, erp.finance_act.signatory_basis_text, erp.finance_act.issuer_signed_at], via: "событие eds.document.signed; в ERP — копия только для чтения"}
+    attributes:
+      - table: erp.finance_act
+        exposed_as: {status_id: "erp-portal:Act.status", deal_id: "erp-portal:Act.deal", rejection_reason: "erp-portal:Act.returned_reason"}
+        complete: true
+        columns:
+          id: staff/client
+          deal_id: staff/client
+          contract_id: staff/none
+          invoice_id: staff/none
+          number: staff/client
+          status_id: staff/client
+          issued_at: staff/client
+          signed_at: staff/client
+          total_amount: staff/client
+          issuer_signer_id: staff/none
+          issuer_signed_at: staff/client
+          acceptor_signer_id: staff/none
+          acceptor_signed_at: staff/client
+          rejection_reason: staff/client
+          cancellation_reason: staff/client
+          reminder_sent_at: staff/none
+          pdf_file: staff/client
+          frozen_template_body: staff/none
+          wording_selections: staff/client
+          signed_file: staff/client
+          notes: staff/none
+          verification_code: staff/public
+          signatory_name: staff/client+pd
+          signatory_position: staff/client+pd
+          signatory_basis: staff/client
+          signatory_basis_text: staff/client
+          created_by_id: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [id, deal_id, contract_id, invoice_id, issuer_signer_id, acceptor_signer_id, reminder_sent_at, frozen_template_body, notes, created_by_id, created_at, updated_at]
+    since: "0.2.0"
+    notes: "Строк и валюты у акта нет; «принят» контрагентом в ERP и «подписан» в зеркале EDS — одно слово у разных фактов."
+
+  - id: FIN-05
+    area: FIN
+    code: purchase_actual
+    name: Факт закупки
+    kind: operation
+    status: exists
+    definition: "Фактическая стоимость закупки по проекту в одной валюте себестоимости, вводится вручную."
+    system_of_record: erp
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [erp.finance_dealpurchaseactual]
+    attributes:
+      - table: erp.finance_dealpurchaseactual
+        complete: true
+        columns:
+          id: staff/none
+          deal_id: capability/none
+          currency_id: capability/none
+          amount: capability/none
+          rate_to_uzs: capability/none
+          purchased_on: capability/none
+          note: capability/none
+          entered_by_id: capability/none
+          created_at: capability/none
+          updated_at: capability/none
+        unreviewed: [deal_id, currency_id, amount, rate_to_uzs, purchased_on, note, entered_by_id, created_at, updated_at]
+    since: "0.2.0"
+    notes: "Та же цена ещё в строке заказа поставщику и в ответе на запрос цены."
+
+  - id: FIN-06
+    area: FIN
+    code: memo_payment
+    name: Оплата по служебной записке
+    kind: operation
+    status: exists
+    definition: "Оплата согласованной служебной записки: дата, сумма, платёжка бухгалтера."
+    system_of_record: eds
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["SPEC-v3 §2.4"]
+    tables:
+      record: [eds.document_payments]
+    contracts:
+      schemas: ["eds:DocumentPayment"]
+    since: "0.2.0"
+    notes: "Не связана с заказом поставщику и маржой; оплата поставщику как отдельная запись не вводится (решено архитектором: новая сущность ждёт закупочного среза)."

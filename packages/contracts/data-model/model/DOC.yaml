@@ -1,0 +1,475 @@
+# Глава DOC — документы и содержимое: письма, документы, импорты, файлы, шаблоны, бланк. Часть единой модели (../model.yaml).
+area: DOC
+entities:
+  - id: DOC-01
+    area: DOC
+    code: incoming_letter
+    name: Входящее письмо
+    kind: document
+    status: exists
+    definition: "Зарегистрированное обращение извне: письмо, заявка, звонок; номер, резолюция и исполнение живут в самом письме."
+    system_of_record: eds
+    business_owner: "делопроизводитель"
+    key: {rule: "регистрационный номер; ключ дубля dedup_key (уникален при заполнении); номер — подпись, связь по id", status: in_code}
+    decisions: ["ADR-0015", "ADR-0020 п. 5", "ADR-0028 п. 5", "DECISIONS 2026-11-19 (номера латиницей)"]
+    tables:
+      record: [eds.letters]
+    contracts:
+      schemas: ["eds:Letter", "eds:LetterListItem", "eds:LetterSender"]
+      events: [eds.letter.registered.v2, eds.letter.resolved.v2, eds.letter.rejected.v2, eds.letter.returned.v2]
+    attributes:
+      - table: eds.letters
+        complete: true
+        columns:
+          id: staff/none
+          number: staff/none
+          previous_number: staff/none
+          status: staff/none
+          subject: staff/none
+          summary: staff/none
+          sender_name: staff/none+pd
+          sender_inn: staff/none
+          sender_contact: staff/none+pd
+          sender_contact_id: staff/none
+          sender_ref_number: staff/none
+          sender_ref_date: staff/none
+          received_at: staff/none
+          registered_at: staff/none
+          registered_by: staff/none
+          addressee_crm_user_id: staff/none
+          manager_crm_user_id: staff/none
+          urgent: staff/none
+          erp_request_id: staff/none
+          source_mail_id: staff/none
+          body_text: staff/none+pd
+          erp_deal_id: staff/none
+          deal_number: staff/none
+          crm_client_id: staff/none
+          erp_company_id: staff/none
+          return_comment: staff/none
+          reject_reason: staff/none
+          resolution_text: staff/none
+          resolution_assignees: staff/none
+          resolution_due: staff/none
+          resolution_min_margin_pct: capability/none
+          resolution_decided_by: staff/none
+          resolution_decided_at: staff/none
+          doc_kind: staff/none
+          receipt_method: staff/none
+          signed_by: staff/none
+          document_due: staff/none
+          related_letter_id: staff/none
+          related_document_id: staff/none
+          resolution_kind: staff/none
+          on_control: staff/none
+          resolution_draft: staff/none
+          executed_at: staff/none
+          close_reason: staff/none
+          close_comment: staff/none
+          dedup_key: staff/none
+          duplicate_of_id: staff/none
+          updated_at: staff/none
+        unreviewed: [id, number, previous_number, status, sender_contact_id, sender_ref_number, sender_ref_date, received_at, registered_at, registered_by, addressee_crm_user_id, manager_crm_user_id, urgent, erp_request_id, source_mail_id, erp_deal_id, crm_client_id, erp_company_id, return_comment, reject_reason, resolution_assignees, resolution_due, resolution_decided_by, resolution_decided_at, doc_kind, receipt_method, signed_by, document_due, related_letter_id, related_document_id, resolution_kind, on_control, resolution_draft, executed_at, close_reason, close_comment, duplicate_of_id, updated_at]
+    since: "0.2.0"
+    notes: "Отправитель — текст плюс идентификаторы (sender_contact_id, erp_company_id); номер заявки — текст (deal_number) и устаревает; резолюция — колонки письма, отдельной таблицы нет."
+
+  - id: DOC-02
+    area: DOC
+    code: document
+    name: Исходящий и внутренний документ
+    kind: document
+    status: exists
+    definition: "Письмо наружу, служебная записка, заявление, отчёт; бланк плюс тело по схеме; номер выдаётся при подписи; выпущенный документ неизменяем."
+    system_of_record: eds
+    business_owner: "делопроизводитель"
+    key: {rule: "номер, выдаётся при подписи (письмо) или при создании (записка); код проверки уникален", status: accepted}
+    decisions: ["ADR-0020", "ADR-0024 п. 4–6", "DECISIONS 2026-11-21 (исходящее — через «Подписать»)"]
+    tables:
+      record: [eds.documents]
+      journal: [eds.document_versions]
+      support: [eds.document_renders, eds.document_mailings]
+    contracts:
+      schemas: ["eds:Document", "eds:DocumentListItem", "eds:OutgoingLetter"]
+      events: [eds.document.registered.v2, eds.document.signed.v2, eds.document.archived.v2, eds.approval.requested.v2]
+    attributes:
+      - table: eds.documents
+        complete: true
+        columns:
+          id: staff/none
+          kind: staff/none
+          number: staff/none
+          previous_number: staff/none
+          status: staff/none
+          version: staff/none
+          subject: staff/none
+          text: staff/none+pd
+          author_crm_user_id: staff/none
+          addressee_crm_user_id: staff/none
+          extra_approvers: staff/none
+          watchers: staff/none
+          amount: capability/none
+          currency: capability/none
+          due_date: staff/none
+          invoice_later: staff/none
+          source_message_id: staff/none
+          erp_deal_id: staff/none
+          deal_number: staff/none
+          recipient_name: staff/none+pd
+          recipient_inn: staff/none
+          recipient_company_id: staff/none
+          recipient_contact_id: staff/none
+          in_reply_to: staff/none
+          body: staff/none+pd
+          recipient_attention: staff/none+pd
+          recipient_email: staff/none+pd
+          signatory_name: staff/none+pd
+          signatory_position: staff/none+pd
+          chosen_signer_crm_user_id: staff/none
+          registered_at: staff/none
+          pdf_hash: staff/none
+          registration_requested_by: staff/none
+          registration_requested_at: staff/none
+          mail_waived_at: staff/none
+          mail_waived_by: staff/none
+          signed_by_crm_user_id: staff/none
+          signed_at: staff/none
+          signing_authority_id: staff/none
+          signatory_basis: staff/none
+          signatory_basis_text: staff/none
+          acting_for_crm_user_id: staff/none
+          verification_code: staff/public
+          dispatch_method: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+          archived_at: staff/none
+        unreviewed: [id, kind, previous_number, status, version, subject, author_crm_user_id, addressee_crm_user_id, extra_approvers, watchers, due_date, invoice_later, source_message_id, erp_deal_id, recipient_company_id, recipient_contact_id, in_reply_to, chosen_signer_crm_user_id, registered_at, registration_requested_by, registration_requested_at, mail_waived_at, mail_waived_by, signed_by_crm_user_id, signed_at, signing_authority_id, signatory_basis, signatory_basis_text, acting_for_crm_user_id, dispatch_method, created_at, updated_at, archived_at]
+    since: "0.2.0"
+    notes: "Адресат — текстовый снимок и id (законно для зарегистрированного документа, ADR-0028 п. 5; для незарегистрированных — расхождение D2); номер заявки текстом."
+
+  - id: DOC-03
+    area: DOC
+    code: generated_document
+    name: Документ по шаблону и скан
+    kind: document
+    status: exists
+    definition: "Прочий документ проекта в ERP: собран из шаблона или загружен сканом; выпущенный — неизменяемый снимок."
+    system_of_record: erp
+    business_owner: "делопроизводитель"
+    key: {rule: "номер — уникален", status: in_code}
+    decisions: ["ADR-0020 п. 7"]
+    tables:
+      record: [erp.documents_generateddocument]
+    contracts:
+      schemas: ["erp-portal:Document", "erp-integration:Document"]
+    since: "0.2.0"
+
+  - id: DOC-04
+    area: DOC
+    code: import
+    name: Импорт
+    kind: document
+    status: exists
+    definition: "Загруженный файл с номером IMP, из которого созданы записи: реестр, части (письмо и вложения), связи с созданным; исходный файл хранится."
+    system_of_record: eds
+    business_owner: "делопроизводитель"
+    key: {rule: "import_id (UUID); номер только для показа", status: accepted}
+    decisions: ["ADR-0034 §1–2", "DECISIONS 2026-12-01"]
+    tables:
+      record: [eds.imports, eds.import_parts, eds.import_links]
+    contracts:
+      schemas: ["eds:Import", "eds:ImportRegisterIn", "eds:ImportLink"]
+      events: [eds.import.registered.v1, eds.import.reread_requested.v1, erp.import.parsed.v1, erp.import.applied.v1, erp.import.cancelled.v1]
+    since: "0.2.0"
+    notes: "Разбор и результат — ERP (DOC-05); реестр, номер и оригинал — EDS."
+
+  - id: DOC-05
+    area: DOC
+    code: import_draft
+    name: Черновик разбора импорта
+    kind: operation
+    status: exists
+    definition: "Результат разбора импорта службой распознавания ERP: черновик и его строки, постоянный id строки — ключ повтора применения; задачи разбора прайса."
+    system_of_record: erp
+    business_owner: "держатель возможности вести каталог"
+    key: {rule: "id строки черновика — ключ повтора; ссылка на import_id", status: accepted}
+    decisions: ["ADR-0034 §1, §4 п. 2"]
+    tables:
+      record: [erp.ai_importdraft, erp.ai_importdraftrow]
+      support: [erp.ai_importtask]
+    since: "0.2.0"
+
+  - id: DOC-06
+    area: DOC
+    code: file
+    name: Файл
+    kind: document
+    status: exists
+    definition: "Хранимый файл с версиями и отпечатком; выпущенный файл неизменяем и хранится один раз; имя файла — «Вид Номер…», исходное имя хранится."
+    system_of_record: unresolved
+    business_owner: "делопроизводитель"
+    key: {rule: "отпечаток SHA-256 (дубль определяется по нему); в ERP отпечатка нет", status: accepted}
+    decisions: ["DECISIONS 2026-11-19 (имя файла, SHA-256)", "ADR-0013 п. 6; ХРАН-1", "ADR-0034 §6–7 (файл партнёра в ERP временный)"]
+    tables:
+      record: [eds.files, erp.sourcing_attachment, erp.portal_portalupload]
+      journal: [eds.file_versions]
+    contracts:
+      schemas: ["eds:FileRef", "erp-portal:AttachmentRef", "erp-portal:PortalUploadResponse"]
+    since: "0.2.0"
+    open_question: Q-09
+    notes: "Три хранилища файлов: EDS (отпечаток, версии), ERP (вложение и загрузка Cabinet, без отпечатка и import_id; запасное хранилище на диске при ненастроенном S3) и ключи хранилища в CRM (crm.documents, crm.kb_documents). Правило «хранится один раз, с отпечатком» ещё не выполнено."
+
+  - id: DOC-07
+    area: DOC
+    code: template
+    name: Шаблон
+    kind: setting
+    status: exists
+    definition: "Заготовка документа, письма или сообщения с редакциями и утверждением; договор — только из утверждённых шаблонов."
+    system_of_record: unresolved
+    business_owner: "держатель права «Право» (договоры); администратор (письма и сообщения)"
+    key: {rule: "(вид, код, язык, редакция) — предложение", status: proposed}
+    decisions: ["DECISIONS 2026-11-23 (договор из утверждённых шаблонов)", "DECISIONS 2026-11-25 (центральная служба шаблонов)", "documents-standard §12"]
+    tables:
+      record: [erp.documents_documenttemplate, erp.documents_companywordingvariant, erp.core_emailtemplate, eds.letter_templates, crm.reply_templates]
+      support: [erp.documents_documenttemplatekind]
+    since: "0.2.0"
+    open_question: Q-05
+    notes: "Пять таблиц в трёх системах плюс тексты в файлах кода (программа TEMPLATES); где живёт единая служба — решения нет."
+
+  - id: DOC-08
+    area: DOC
+    code: letterhead
+    name: Бланк
+    kind: setting
+    status: exists
+    definition: "Внешний вид официального документа: логотип, цвета, нижняя строка; реквизиты и подписант на бланке не хранятся, берутся из карточки компании и реестра подписи."
+    system_of_record: erp
+    business_owner: "администратор"
+    key: {rule: "один на свою компанию", status: accepted}
+    decisions: ["DECISIONS 2026-11-11 (реквизиты вводятся в одном месте)", "ADR-0020 п. 5", "DECISIONS 2026-12-03 (подпись и бланк письма)"]
+    tables:
+      record: [erp.parties_companydocumentprofile]
+      copy: [eds.letterhead, eds.letterhead_logos, crm.company_letterhead]
+    contracts:
+      schemas: ["eds:Letterhead"]
+      events: [erp.letterhead.updated.v1]
+    since: "0.2.0"
+    notes: "Событие бланка несёт реквизиты банка и подписанта текстом (противоречие 4 реестра решений); решение 2026-12-03 требует брать их из карточки и реестра."
+
+  - id: DOC-09
+    area: DOC
+    code: project_document_mirror
+    name: Зеркало коммерческих документов
+    kind: copy
+    status: exists
+    copy_of: [SAL-06, FIN-01, FIN-04]
+    definition: "Строка реестра EDS о договоре, счёте, акте проекта; свои слова статусов."
+    system_of_record: erp
+    business_owner: "делопроизводитель"
+    key: {rule: "(вид, id в ERP)", status: in_code}
+    decisions: ["ADR-0020 п. 5", "ADR-0015"]
+    tables:
+      record: [eds.project_documents]
+    since: "0.2.0"
+    notes: "КП в зеркале нет; отмена до зеркала не доходит."
+
+  - id: DOC-10
+    area: DOC
+    code: portal_letter
+    name: Письмо в Cabinet
+    kind: copy
+    status: exists
+    copy_of: [DOC-01, DOC-02]
+    definition: "Письмо компании, показанное контрагенту: чьё письмо — только по сделке или точному ИНН, по названию — никогда."
+    system_of_record: eds
+    business_owner: "ответственный за контрагента"
+    key: {rule: "id письма EDS", status: accepted}
+    decisions: ["ADR-0026 (proposed; продуктовое правило принято 2026-11-16)"]
+    tables:
+      record: [erp.portal_portalletter]
+    contracts:
+      schemas: ["erp-portal:Letter"]
+    attributes:
+      - table: erp.portal_portalletter
+        complete: true
+        columns:
+          id: staff/client
+          company_id: staff/client,partner
+          deal_id: staff/client,partner
+          direction: staff/client,partner
+          state: staff/client,partner
+          eds_id: staff/client,partner
+          number: staff/client,partner
+          subject: staff/client,partner
+          date: staff/client,partner
+          registered_at: staff/client,partner
+          reply_number: staff/client,partner
+          in_reply_to_eds_id: staff/client,partner
+          has_file: staff/client,partner
+          created_at: staff/client,partner
+          updated_at: staff/client,partner
+        unreviewed: [company_id, deal_id, direction, state, eds_id, number, subject, date, registered_at, reply_number, in_reply_to_eds_id, has_file, created_at, updated_at]
+    since: "0.2.0"
+
+  - id: DOC-11
+    area: DOC
+    code: document_verification
+    name: Проверка подлинности
+    kind: copy
+    status: exists
+    copy_of: [DOC-02]
+    definition: "Публичная карточка документа по коду /v/<код>: вид, номер, подписант, отпечаток; без текста документа."
+    system_of_record: eds
+    business_owner: "делопроизводитель"
+    key: {rule: "код проверки", status: accepted}
+    decisions: ["ADR-0024 п. 6"]
+    tables:
+      record: [erp.portal_portaldocumentverification]
+    contracts:
+      schemas: ["erp-portal:DocumentVerification"]
+    attributes:
+      - table: erp.portal_portaldocumentverification
+        complete: true
+        columns:
+          id: staff/none
+          code: staff/public
+          kind: staff/public
+          object_id: staff/public
+          number: staff/public
+          date: staff/public
+          company_name: staff/public
+          signatory_name: staff/public
+          signatory_position: staff/public
+          signatory_basis: staff/public
+          status: staff/public
+          sha256_hash: staff/public
+          signed_at: staff/public
+          eds_document_id: staff/public
+          revoked_at: staff/public
+          revocation_reason: staff/public
+          created_at: staff/public
+          updated_at: staff/public
+        unreviewed: [code, kind, object_id, number, date, company_name, signatory_name, signatory_position, signatory_basis, status, sha256_hash, signed_at, eds_document_id, revoked_at, revocation_reason, created_at, updated_at]
+    since: "0.2.0"
+
+  - id: DOC-12
+    area: DOC
+    code: client_document
+    name: Документ клиента в CRM
+    kind: document
+    status: exists
+    definition: "Документ клиента, принятый ботом или сотрудником в CRM: файл, распознанный текст, видимость клиенту; ссылка на документ ERP при наличии."
+    system_of_record: crm
+    business_owner: "ответственный за клиента"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["DECISIONS 2026-11-26 (единый реестр документов)"]
+    tables:
+      record: [crm.documents]
+      journal: [crm.document_access_log]
+    contracts:
+      schemas: ["crm:DocumentOut"]
+    attributes:
+      - table: crm.documents
+        complete: true
+        columns:
+          id: staff/none
+          client_id: staff/none
+          type: staff/none
+          title: staff/none
+          number: staff/none
+          doc_date: staff/none
+          storage_key: staff/none
+          filename: staff/none
+          mime: staff/none
+          size_bytes: staff/none
+          extracted_text: staff/none+pd
+          extract_status: staff/none
+          tsv: staff/none
+          uploaded_by: staff/none
+          is_visible_to_client: staff/none
+          erp_document_id: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [id, client_id, type, title, number, doc_date, storage_key, mime, size_bytes, extract_status, tsv, uploaded_by, erp_document_id, created_at, updated_at]
+    since: "0.2.0"
+    notes: "Черновик 02.12 считал эту сущность только индексом ERP; по as-is в CRM хранятся и файл (ключ хранилища), и распознанный текст — это свой документ. Бесхозные дубли с реестром документов — программа DOC-REGISTRY."
+
+  - id: DOC-13
+    area: DOC
+    code: kb_document
+    name: Материал базы знаний
+    kind: document
+    status: exists
+    definition: "Документ, по которому отвечают бот и помощь: фрагменты, пробелы знаний."
+    system_of_record: crm
+    business_owner: "ответственный за клиента"
+    key: {rule: "отпечаток содержимого", status: in_code}
+    tables:
+      record: [crm.kb_documents]
+      support: [crm.kb_chunks, crm.kb_gaps]
+    contracts:
+      schemas: ["crm:KbDocumentOut", "crm:KbGapOut"]
+    since: "0.2.0"
+
+  - id: DOC-14
+    area: DOC
+    code: company_article
+    name: Статья компании
+    kind: document
+    status: exists
+    definition: "Статья на трёх языках: заголовок, Markdown, «Черновик» или «Опубликовано»."
+    system_of_record: crm
+    business_owner: "администратор"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [crm.company_articles]
+    contracts:
+      schemas: ["crm:ArticleOut"]
+    since: "0.2.0"
+
+  - id: DOC-15
+    area: DOC
+    code: legal_edition
+    name: Редакция юридических текстов
+    kind: document
+    status: exists
+    definition: "Редакция оферты или политики для пользователей Cabinet."
+    system_of_record: erp
+    business_owner: "держатель права «Право»"
+    key: {rule: "(вид, редакция)", status: proposed}
+    tables:
+      record: [erp.portal_legaledition]
+    contracts:
+      schemas: ["erp-portal:LegalEdition"]
+    since: "0.2.0"
+
+  - id: DOC-16
+    area: DOC
+    code: document_registry
+    name: Единый реестр документов
+    kind: master
+    status: planned
+    definition: "Документы как сущности, связанные с людьми и компаниями, включая бумажные и внешние оригиналы, внесённые вручную со сканом; «Мои документы»."
+    system_of_record: unresolved
+    business_owner: "делопроизводитель"
+    key: {rule: "не определён", status: proposed}
+    decisions: ["DECISIONS 2026-11-26 (единый реестр документов; макет до кода)"]
+    since: "0.2.0"
+    open_question: Q-10
+    notes: "Принятое решение без структуры: макет — владельцу (программа DOC-REGISTRY); система-источник и ключ не выбраны."
+
+  - id: DOC-17
+    area: DOC
+    code: resolution_template
+    name: Шаблон резолюции
+    kind: setting
+    status: exists
+    definition: "Готовая формулировка резолюции руководителя на входящем письме; к шаблонам писем и документов не относится."
+    system_of_record: eds
+    business_owner: "администратор"
+    key: {rule: "id (суррогатный); делового ключа в коде нет", status: surrogate}
+    decisions: ["ADR-0015 (письма и резолюции — EDS)"]
+    tables:
+      record: [eds.resolution_templates]
+    since: "0.2.0"
+    notes: "Вынесена из DOC-07: в EDS она одна и целиком принадлежит EDS, вопроса о месте у неё нет."
