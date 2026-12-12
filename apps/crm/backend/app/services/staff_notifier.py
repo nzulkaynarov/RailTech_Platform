@@ -200,8 +200,9 @@ class StaffNotifier:
     ) -> int:
         """Запрос с сайта (D1-9) → личное сообщение менеджерам с включёнными уведомлениями о лидах.
 
-        Новый запрос без ответственного — всем подписанным. Повторный (`repeat`) — только
-        ответственному за лида, нет ответственного — никому. `overdue` — напоминание «никто не
+        Новый запрос без ответственного — всем подписанным. Повторный (`repeat`) — ответственному
+        за лида; нет ответственного — всем подписанным, как первый запрос, с текстом нового
+        сообщения. `overdue` — напоминание «никто не
         взял»: всем подписанным, пока лид не взят. Возвращает число доставленных сообщений; отказ
         Telegram одному менеджеру остальным не мешает. Кому в Telegram не дошло (не привязан,
         отказ, сбой связи, бот не подключён) — тому письмом и в колокольчик (`WebLeadFallback`);
@@ -213,12 +214,17 @@ class StaffNotifier:
                 return 0
             staff = await _staff(session)
             request = await _last_web_request(session, lead_id) if repeat else None
-        if repeat:
-            # Повторный запрос известного клиента: только ответственному; нет его — никому
-            # (первый запрос этого лида уже разослан, а «Моя очередь» показывает карточку).
+        if repeat and lead.assigned_user_id is not None:
+            # Повторный запрос по взятому лиду: только ответственному. Невзятый — всем, как первый.
             staff = [s for s in staff if s.user_id == lead.assigned_user_id]
         need = request.text if request else lead.need_summary
-        template = tx.WEB_LEAD_OVERDUE_DM if overdue else tx.NEW_WEB_LEAD_DM
+        template = (
+            tx.WEB_LEAD_OVERDUE_DM
+            if overdue
+            else tx.REPEAT_WEB_LEAD_DM
+            if repeat
+            else tx.NEW_WEB_LEAD_DM
+        )
         body = web_lead_dm_text(
             template,
             name=lead.display_name or "",
@@ -426,6 +432,7 @@ async def _staff(session: AsyncSession, user_id: int | None = None) -> list[Staf
             notify_system=u.notify_system,
             notify_leads=u.notify_leads,
             tg_dm_failed=u.tg_dm_failed_at is not None,
+            is_service=u.is_service,
         )
         for u in users
     ]

@@ -998,7 +998,14 @@ class Container:
             self.bot_state,
             on_linked=self.staff_link_notice.linked,
             on_released=enqueue_staff_chat_removal,
+            token_present=self._bot_token_present,
         )
+
+    async def _bot_token_present(self) -> bool:
+        from app.integrations.telegram import resolve_token
+
+        token, _source = await resolve_token(self.secrets_store, self.settings)
+        return bool(token)
 
     @cached_property
     def staff_link_notice(self) -> "StaffLinkNotice":

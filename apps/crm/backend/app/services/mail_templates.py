@@ -22,6 +22,7 @@ TEMPLATES: Final = (
     "test",
     "service_alert",
     "web_lead",
+    "web_lead_repeat",
     "web_lead_overdue",
 )
 _SUBJECT_PREFIX: Final = "Subject:"

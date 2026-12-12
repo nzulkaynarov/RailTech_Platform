@@ -373,6 +373,153 @@ async def test_each_repeat_request_is_its_own_event_for_the_owner(
     assert len(mail.sent) == 2
 
 
+async def _take(sessions: async_sessionmaker[AsyncSession], lead_id: int, owner: int) -> None:
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(Lead)
+            .where(Lead.id == lead_id)
+            .values(assigned_user_id=owner, owner_mode="human")
+        )
+
+
+async def test_repeat_request_on_an_untaken_lead_goes_to_the_whole_audience(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    in_tg = await manager(sessions, "intg", 9001)
+    no_tg = await manager(sessions, "notg", None)
+    refused = await manager(sessions, "refused", 9002)
+    bot = Bot({9002: NOT_STARTED})
+    mail = Mail()
+    service = notifier(sessions, bot, mail)
+
+    await _repeat_request(sessions, lead_id, "Ещё вопрос")
+    assert await service.web_lead(lead_id, LINKS, 15, repeat=True) == 1
+
+    assert [chat for chat, _ in bot.sent] == [9001]
+    assert "Новое сообщение по запросу" in bot.sent[0][1]
+    assert "Ещё вопрос" in bot.sent[0][1]
+    assert await bell_of(sessions, in_tg) == []
+    for user_id in (no_tg, refused):
+        [row] = await bell_of(sessions, user_id)
+        assert row.title == f"Новое сообщение по запросу с сайта L-{lead_id:04d}"
+        assert row.subtitle == "ООО «Пример» · Ещё вопрос"
+    assert sorted(to for to, _ in mail.sent) == ["notg@example.com", "refused@example.com"]
+    for _, letter in mail.sent:
+        assert letter.subject.startswith("Новое сообщение по запросу с сайта")
+        assert "Ещё вопрос" in letter.body
+
+
+async def test_repeat_request_on_a_taken_lead_goes_only_to_the_owner_with_its_own_subject(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    owner = await manager(sessions, "owner", None, language="en")
+    other = await manager(sessions, "other", None)
+    await _take(sessions, lead_id, owner)
+    mail = Mail()
+
+    await _repeat_request(sessions, lead_id, "More")
+    await notifier(sessions, Bot(), mail).web_lead(lead_id, LINKS, 15, repeat=True)
+
+    assert await bell_of(sessions, other) == []
+    [row] = await bell_of(sessions, owner)
+    assert row.title == f"New message on web request L-{lead_id:04d}"
+    [(to, letter)] = mail.sent
+    assert to == "owner@example.com"
+    assert letter.subject == f"New message on web request L-{lead_id:04d} · ООО «Пример»"
+
+
+async def test_repeat_signal_on_an_untaken_lead_is_once_per_message_and_recipient(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    first = await manager(sessions, "first", None)
+    second = await manager(sessions, "second", None)
+    mail = Mail()
+    service = notifier(sessions, Bot(), mail)
+
+    await _repeat_request(sessions, lead_id, "Первое")
+    await service.web_lead(lead_id, LINKS, 15, repeat=True)
+    await service.web_lead(lead_id, LINKS, 15, repeat=True)  # повторная обработка того же
+    for user_id in (first, second):
+        assert len(await bell_of(sessions, user_id)) == 1
+    assert len(mail.sent) == 2
+
+    await _repeat_request(sessions, lead_id, "Второе")
+    await service.web_lead(lead_id, LINKS, 15, repeat=True)
+    for user_id in (first, second):
+        assert len(await bell_of(sessions, user_id)) == 2
+    assert len(mail.sent) == 4
+
+
+@pytest.mark.parametrize(
+    ("lang", "title", "subject"),
+    [
+        ("ru", "Новое сообщение по запросу с сайта {n}", "Новое сообщение по запросу с сайта {n}"),
+        ("uz", "Saytdan sörov {n} böyiça yangi xabar", "Saytdan sörov {n} böyiça yangi xabar"),
+        ("en", "New message on web request {n}", "New message on web request {n}"),
+    ],
+)
+async def test_repeat_mail_and_bell_exist_in_every_language(
+    sessions: async_sessionmaker[AsyncSession], lang: str, title: str, subject: str
+) -> None:
+    lead_id = await new_lead(sessions)
+    user_id = await manager(sessions, "member", None, language=lang)
+    mail = Mail()
+    number = f"L-{lead_id:04d}"
+
+    await _repeat_request(sessions, lead_id, "Текст")
+    await notifier(sessions, Bot(), mail).web_lead(lead_id, LINKS, 15, repeat=True)
+
+    [(_, letter)] = mail.sent
+    [row] = await bell_of(sessions, user_id)
+    assert letter.lang == lang
+    assert letter.subject == f"{subject.format(n=number)} · ООО «Пример»"
+    assert row.title == title.format(n=number)
+
+
+async def test_service_account_gets_no_signal_and_is_not_counted(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    person = await manager(sessions, "person", 9001)
+    service_tg = await manager(sessions, "svctg", 9002)
+    service_plain = await manager(sessions, "svcplain", None)
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(User).where(User.id.in_([service_tg, service_plain])).values(is_service=True)
+        )
+    bot = Bot()
+    mail = Mail()
+    service = notifier(sessions, bot, mail)
+
+    assert await service.web_lead(lead_id, LINKS, 15) == 1
+    await _repeat_request(sessions, lead_id, "Ещё")
+    await service.web_lead(lead_id, LINKS, 15, repeat=True)
+    await service.web_lead(lead_id, LINKS, 15, overdue=True)
+
+    assert {chat for chat, _ in bot.sent} == {9001}
+    assert mail.sent == []
+    for user_id in (service_tg, service_plain):
+        assert await bell_of(sessions, user_id) == []
+    assert await bell_of(sessions, person) == []
+    state = await service.web_lead_signal_state()
+    assert (state.recipients, state.in_telegram, state.reaches_nobody) == (1, 1, False)
+
+
+async def test_only_service_accounts_means_the_signal_reaches_nobody(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    user_id = await manager(sessions, "svc", 9001)
+    async with sessions() as session, session.begin():
+        await session.execute(update(User).where(User.id == user_id).values(is_service=True))
+
+    state = await notifier(sessions, Bot()).web_lead_signal_state()
+
+    assert (state.recipients, state.in_telegram, state.reaches_nobody) == (0, 0, True)
+
+
 # ── 2. Видимый отказ ─────────────────────────────────────────────────────────────────────────
 
 

@@ -27,6 +27,16 @@ class Clock:
         return self.now
 
 
+class Tokens:
+    """Есть ли токен бота (`token_present` сервиса привязки)."""
+
+    def __init__(self, present: bool) -> None:
+        self.present = present
+
+    async def __call__(self) -> bool:
+        return self.present
+
+
 class FakeBotState:
     def __init__(self, snap: Any = "running") -> None:
         self.snap = (
@@ -162,6 +172,27 @@ async def test_no_link_without_a_running_bot(
     sessions: async_sessionmaker[AsyncSession], snap: Any, reason: str
 ) -> None:
     svc, _ = make(sessions, FakeBotState(snap))
+    manager, _ = await make_user(sessions, "dilshod@railtech.uz", ["manager"])
+    with pytest.raises(ConflictError) as caught:
+        await svc.begin(manager.id)
+    assert caught.value.details["reason"] == reason
+
+
+@pytest.mark.parametrize(
+    ("snap", "token", "reason"),
+    [
+        (SimpleNamespace(alive=False, username=None), False, "bot_not_configured"),
+        (SimpleNamespace(alive=True, username=None), False, "bot_not_configured"),
+        (None, False, "bot_not_configured"),
+        (SimpleNamespace(alive=False, username=None), True, "bot_not_running"),
+        (SimpleNamespace(alive=True, username=None), True, "bot_not_running"),
+        (None, True, "bot_not_running"),
+    ],
+)
+async def test_no_token_is_not_configured_and_a_token_with_a_dead_bot_is_not_running(
+    sessions: async_sessionmaker[AsyncSession], snap: Any, token: bool, reason: str
+) -> None:
+    svc = StaffTelegramLinkService(sessions, FakeBotState(snap), token_present=Tokens(token))  # type: ignore[arg-type]
     manager, _ = await make_user(sessions, "dilshod@railtech.uz", ["manager"])
     with pytest.raises(ConflictError) as caught:
         await svc.begin(manager.id)

@@ -148,9 +148,24 @@ def test_web_lead_audience_is_lead_handlers_with_notifications_not_admins_by_rol
     assert [s.user_id for s in web_lead_audience(staff)] == [1, 8, 3]
 
 
-def _person(uid: int, tg: int | None, *, failed: bool = False, handles: bool = True) -> Staff:
+def _person(
+    uid: int,
+    tg: int | None,
+    *,
+    failed: bool = False,
+    handles: bool = True,
+    service: bool = False,
+) -> Staff:
     return Staff(
-        uid, ("manager",), True, tg, True, True, handles_leads=handles, tg_dm_failed=failed
+        uid,
+        ("manager",),
+        True,
+        tg,
+        True,
+        True,
+        handles_leads=handles,
+        tg_dm_failed=failed,
+        is_service=service,
     )
 
 
@@ -163,6 +178,7 @@ def _person(uid: int, tg: int | None, *, failed: bool = False, handles: bool = T
         ([_person(1, 101, failed=True), _person(2, 102, failed=True)], True),  # все с отказом
         ([_person(1, 101, failed=True), _person(2, 102)], False),  # хотя бы один получает
         ([_person(1, 101)], False),
+        ([_person(1, 101, service=True)], True),  # служебная запись не считается
     ],
 )
 def test_web_lead_signal_reaches_nobody(staff: list[Staff], nobody: bool) -> None:
@@ -220,3 +236,8 @@ def test_handles_leads_follows_the_role_matrices_not_the_base_role() -> None:
     assert (
         handles_leads([admin, manager]) is True
     )  # старшая базовая роль — admin, но лиды ему поручены
+
+
+def test_service_account_is_never_in_the_web_lead_audience() -> None:
+    people = [_person(1, 101), _person(2, 102, service=True), _person(3, None, service=True)]
+    assert [p.user_id for p in web_lead_audience(people)] == [1]
