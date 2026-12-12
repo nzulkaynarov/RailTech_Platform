@@ -234,7 +234,9 @@ class _Matcher:
                 .order_by("-pk")
             )
             for product in found:
-                self.exact[(product.brand.name.lower(), product.manufacturer_part_number.lower())] = _product_ref(product)
+                self.exact[(product.brand.name.lower(), product.manufacturer_part_number.lower())] = _product_ref(
+                    product
+                )
         self.similar_by_name: dict[str, list[dict]] = {}
 
     def of(self, key: tuple[str, str, str]) -> dict:

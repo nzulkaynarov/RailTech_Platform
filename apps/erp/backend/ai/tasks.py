@@ -56,7 +56,10 @@ def run_import_job(self, kind: str, import_id: str, user_id: int) -> dict:
     tally = import_jobs.Progress()
     import_jobs.beat(self, task_id)
     pulser = threading.Thread(
-        target=import_jobs.pulse_loop, args=(self, task_id, tally, stop, import_jobs.BEAT_EVERY), name="import-job-pulse", daemon=True
+        target=import_jobs.pulse_loop,
+        args=(self, task_id, tally, stop, import_jobs.BEAT_EVERY),
+        name="import-job-pulse",
+        daemon=True,
     )
     pulser.start()
     try:

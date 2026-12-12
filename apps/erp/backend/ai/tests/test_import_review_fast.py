@@ -367,7 +367,8 @@ def test_matching_saves_in_chunks_so_the_counter_grows(client, monkeypatch):
 
 def test_unavailable_cache_means_refusal_not_restart_on_every_poll(admin, monkeypatch, settings):
     """Кэш недоступен — «уже перезапускали» не проверить: потерянная задача не перезапускается (4 потери — 0 перезапусков),
-    а даёт отказ JOB_LOST с повтором вручную (мутация: убрать `fail_closed()` — `add` отвечает «можно», 4 перезапуска)."""
+    а даёт отказ JOB_LOST с повтором вручную (мутация: убрать `fail_closed()` — `add` отвечает «можно», 4 перезапуска).
+    """
     from ai import tasks
     from ai.models import ImportTask
 

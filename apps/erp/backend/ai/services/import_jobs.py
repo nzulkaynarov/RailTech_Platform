@@ -25,9 +25,10 @@ from types import SimpleNamespace
 
 from ai.models import ImportDraft, ImportTask
 from celery.result import AsyncResult
-from core.cache import CacheUnavailable, fail_closed
 from django.core.cache import cache
 from django.utils import timezone
+
+from core.cache import CacheUnavailable, fail_closed
 
 from . import review
 from .review import ReviewError
@@ -82,7 +83,9 @@ def restart_if_lost(task_id: str) -> bool | None:
     key = f"import-restart:{task_id}"
     now = time.time()
     try:
-        with fail_closed():  # без кэша «уже перезапускали» не проверить: отказ с повтором вручную, а не перезапуск каждый опрос
+        with (
+            fail_closed()
+        ):  # без кэша «уже перезапускали» не проверить: отказ с повтором вручную, а не перезапуск каждый опрос
             if not cache.add(key, now, timeout=3600):
                 started = cache.get(key)
                 return bool(started and now - float(started) < RESTART_SETTLE)
