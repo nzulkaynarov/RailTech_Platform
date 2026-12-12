@@ -614,6 +614,7 @@
         "filter": "Telegram yetib bormaydi · {{count}}",
         "result": {
           "delivered": "Xabar {{time}} da yetkazildi",
+          "checked": "{{time}} da tekşirildi: yetib bormaydi",
           "not_linked": "Telegram ulanmagan",
           "bot_off": "Bot ulanmagan",
           "setup": "Telegramni sozlaş",

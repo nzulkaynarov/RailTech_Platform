@@ -28,7 +28,16 @@ function reasonWord(employee: Pick<Employee, "telegram" | "telegram_reason">) {
  * карточки: одна сущность — одно место. Итог проверки живёт здесь, а не в кнопке: после доставки строка становится
  * «Привязан», кнопка уходит, а «Сообщение доставлено в ЧЧ:ММ» остаётся под состоянием.
  */
-export function TelegramState({ employee, canCheck }: { employee: Employee; canCheck: boolean }) {
+export function TelegramState({
+  employee,
+  canCheck,
+  onChecked,
+}: {
+  employee: Employee;
+  canCheck: boolean;
+  /** Ответ на проверку получен (любой): список держит строку в отборе, пока человек на странице */
+  onChecked?: (id: string) => void;
+}) {
   const { t } = useTranslation("modules");
   const format = useFormat();
   const queryClient = useQueryClient();
@@ -40,6 +49,7 @@ export function TelegramState({ employee, canCheck }: { employee: Employee; canC
       },
       onSuccess: (data) => {
         setResult(data);
+        onChecked?.(employee.id);
       },
       onError: () => {
         setResult("failed");
@@ -72,7 +82,7 @@ export function TelegramState({ employee, canCheck }: { employee: Employee; canC
       {reason ? (
         <span className="pf-hint pf-tgs-reason">{t(`admin.org.telegram.reason.${reason}`)}</span>
       ) : null}
-      {canCheck && state === "blocked" ? (
+      {canCheck && state === "blocked" && employee.status !== "disabled" ? (
         <Button
           size="small"
           loading={check.isPending}
@@ -115,6 +125,7 @@ function CheckResult({
         </>
       );
     default:
-      return null;
+      // not_started, blocked, other: причина в своей строке, здесь — что проверка была
+      return <>{t("admin.org.telegram.result.checked", { time: time(result.checked_at) })}</>;
   }
 }

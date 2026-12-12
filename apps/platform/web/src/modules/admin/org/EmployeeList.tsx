@@ -24,6 +24,8 @@ export interface EmployeeListProps {
   toolbar: ReactNode;
   /** Проверять доставку в Telegram может администратор (раздел `admin` на запись) */
   canCheckTelegram: boolean;
+  /** Сотрудник проверен: остаётся в отборе «Telegram не доходит» вместе с итогом */
+  onTelegramChecked?: (id: string) => void;
 }
 
 function NameLink({
@@ -71,6 +73,7 @@ export function EmployeeList({
   empty,
   toolbar,
   canCheckTelegram,
+  onTelegramChecked,
 }: EmployeeListProps) {
   const { t } = useTranslation("modules");
   const { orDash, dash } = useFormat();
@@ -98,7 +101,11 @@ export function EmployeeList({
             </div>
             <RoleTags roles={employee.roles} />
             <AccessTags employee={employee} />
-            <TelegramState employee={employee} canCheck={canCheckTelegram} />
+            <TelegramState
+              employee={employee}
+              canCheck={canCheckTelegram}
+              onChecked={onTelegramChecked}
+            />
           </div>
         </li>
       ))}
@@ -165,7 +172,13 @@ export function EmployeeList({
           id: "telegram",
           header: t("admin.org.columns.telegram"),
           width: 200,
-          cell: (employee) => <TelegramState employee={employee} canCheck={canCheckTelegram} />,
+          cell: (employee) => (
+            <TelegramState
+              employee={employee}
+              canCheck={canCheckTelegram}
+              onChecked={onTelegramChecked}
+            />
+          ),
         },
         {
           id: "status",

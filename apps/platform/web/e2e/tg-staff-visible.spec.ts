@@ -73,6 +73,17 @@ test.describe("Telegram сотрудника: что видит админист
       await expect(page.getByText("Демо Менеджеров").first()).toBeVisible();
     });
 
+    // Путь с «Главной»: проверка в списке с отбором — проверенный остаётся в списке с итогом, число в чипе уменьшается
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const checked = page.getByRole("row", { name: /Демо Бухгалтеров/ });
+    await checked.getByRole("button", { name: "Проверить ещё раз" }).click();
+    await expect(checked.getByText(/Сообщение доставлено в \d{2}:\d{2}/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Telegram не доходит · 2" })).toBeVisible();
+    await expect(checked.getByText("Привязан", { exact: true })).toBeVisible();
+    await expect(checked.getByRole("button", { name: "Проверить ещё раз" })).toHaveCount(0);
+    await expectNoViolations(page, "staff-filtered-check 1440");
+    await settledScreenshot(page, "staff-filtered-check");
+
     // часть сотрудников подключена: в списке все три состояния и три причины
     await setTelegram(page, { "u-demo-engineer": ["linked"], "u-demo-all": ["linked"] });
     await page.goto("/admin/org?view=list");

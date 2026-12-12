@@ -614,6 +614,7 @@
         "filter": "Telegram not delivered · {{count}}",
         "result": {
           "delivered": "Message delivered at {{time}}",
+          "checked": "Checked at {{time}}: not delivered",
           "not_linked": "Telegram is not linked",
           "bot_off": "The bot is not connected",
           "setup": "Set up Telegram",

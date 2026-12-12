@@ -614,6 +614,7 @@
         "filter": "Telegram не доходит · {{count}}",
         "result": {
           "delivered": "Сообщение доставлено в {{time}}",
+          "checked": "Проверено в {{time}}: не доходит",
           "not_linked": "Telegram не привязан",
           "bot_off": "Бот не подключён",
           "setup": "Настроить Telegram",

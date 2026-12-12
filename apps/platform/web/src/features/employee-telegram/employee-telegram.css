@@ -24,12 +24,6 @@
 .pf-tgs[data-state="blocked"] .pf-tgs-dot {
   background: var(--rt-color-warning-default);
 }
-.pf-tgs-check {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-}
 .pf-tgs-reason,
 .pf-tgs-result {
   overflow-wrap: anywhere;

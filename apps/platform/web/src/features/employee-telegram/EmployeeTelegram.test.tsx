@@ -145,6 +145,58 @@ describe("Отбор «Telegram не доходит · N»", () => {
     await list();
     expect(screen.queryByRole("button", { name: /Telegram не доходит/ })).toBeNull();
   });
+
+  it("открыт ?telegram=failing, а таких нет — отбор убирается из адреса, список полный", async () => {
+    setStates({ [ACCOUNTANT]: ["linked"] });
+    signInAs("admin@demo.example");
+    const { router } = renderApp("/admin/org?view=list&telegram=failing");
+    expect(await screen.findByRole("row", { name: /Демо Менеджеров/ })).toBeVisible();
+    await waitFor(() => {
+      expect(router.state.location.search).not.toContain("telegram");
+    });
+    expect(row(/Демо Бухгалтеров/)).toBeVisible();
+  });
+
+  it("проверенный остаётся в отборе с итогом; число в чипе уменьшается; снятие отбора убирает его", async () => {
+    setStates({ [ACCOUNTANT]: ["blocked", "other"], [SUPPLY]: ["blocked", "not_started"] });
+    signInAs("admin@demo.example");
+    renderApp("/admin/org?view=list&telegram=failing");
+    await screen.findByRole("row", { name: /Демо Бухгалтеров/ });
+    expect(screen.getByRole("button", { name: "Telegram не доходит · 2" })).toBeVisible();
+    server.use(
+      http.post("*/admin/users/:id/telegram-check", () => {
+        setStates({ [ACCOUNTANT]: ["linked"] });
+        return HttpResponse.json({ delivered: true, checked_at: "2026-12-11T05:42:00Z" });
+      }),
+    );
+    fireEvent.click(
+      within(row(/Демо Бухгалтеров/)).getByRole("button", { name: "Проверить ещё раз" }),
+    );
+    const inRow = within(row(/Демо Бухгалтеров/));
+    expect(await inRow.findByText("Сообщение доставлено в 10:42")).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Telegram не доходит · 1" })).toBeVisible();
+    await waitFor(() => {
+      expect(within(row(/Демо Бухгалтеров/)).getByText("Привязан")).toBeVisible();
+    });
+    expect(within(row(/Демо Бухгалтеров/)).getByText("Сообщение доставлено в 10:42")).toBeVisible();
+    expect(row(/Демо Снабженцев/)).toBeVisible();
+    expect(screen.queryByRole("row", { name: /Демо Менеджеров/ })).toBeNull();
+    // отбор снят и включён заново — проверенный уходит
+    const chip = screen.getByRole("button", { name: "Telegram не доходит · 1" });
+    fireEvent.click(chip);
+    fireEvent.click(await screen.findByRole("button", { name: "Telegram не доходит · 1" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("row", { name: /Демо Бухгалтеров/ })).toBeNull();
+    });
+  });
+
+  it("у отключённого сотрудника с «Не доходит» кнопки нет", async () => {
+    setStates({ "u-demo-disabled": ["blocked", "blocked"] });
+    await list();
+    const inRow = within(row(/Демо Отключённый/));
+    expect(inRow.getByText("Не доходит")).toBeVisible();
+    expect(inRow.queryByRole("button", { name: "Проверить ещё раз" })).toBeNull();
+  });
 });
 
 describe("«Проверить ещё раз»", () => {
@@ -191,6 +243,24 @@ describe("«Проверить ещё раз»", () => {
     press(/Демо Бухгалтеров/);
     expect(await within(row(/Демо Бухгалтеров/)).findByText(words)).toBeVisible();
   });
+
+  it.each([
+    ["not_started", "бот не запущен у сотрудника"],
+    ["blocked", "сотрудник остановил бота"],
+    ["other", null],
+  ] as const)(
+    "причина %s та же — «Проверено в ЧЧ:ММ: не доходит», причина на месте",
+    async (reason, words) => {
+      setStates({ [ACCOUNTANT]: ["blocked", reason] });
+      await list();
+      answer({ delivered: false, reason });
+      press(/Демо Бухгалтеров/);
+      const inRow = within(row(/Демо Бухгалтеров/));
+      expect(await inRow.findByText("Проверено в 10:42: не доходит")).toBeVisible();
+      expect(inRow.getByText("Не доходит")).toBeVisible();
+      if (words) expect(inRow.getByText(words)).toBeVisible();
+    },
+  );
 
   it("бот не подключён — сообщение и ссылка на настройку Telegram", async () => {
     setStates({ [ACCOUNTANT]: ["blocked", "not_started"] });
