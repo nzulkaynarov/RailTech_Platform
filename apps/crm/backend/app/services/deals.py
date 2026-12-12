@@ -15,11 +15,11 @@ from sqlalchemy import ColumnElement, exists, false, func, literal_column, selec
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import test_scope
+from app.domain.close_reasons import CloseReason, LostReason, pick_lead_reason
 from app.domain.deals import (
     DealStage,
     deal_title,
     erp_owned_changes,
-    lost_reason,
     may_edit,
     may_transition,
     plan_lead_outcome,
@@ -51,6 +51,7 @@ def snapshot(deal: Deal) -> dict[str, Any]:
         "amount": str(deal.amount) if deal.amount is not None else None,
         "currency": deal.currency,
         "lost_reason": deal.lost_reason,
+        "lost_reason_code": deal.lost_reason_code,
         "owner_user_id": deal.owner_user_id,
         "expected_close_date": deal.expected_close_date.isoformat()
         if deal.expected_close_date
@@ -58,10 +59,12 @@ def snapshot(deal: Deal) -> dict[str, Any]:
     }
 
 
-def _set_stage(deal: Deal, stage: DealStage, reason: str | None, now: datetime) -> None:
+def _set_stage(deal: Deal, stage: DealStage, reason: LostReason | None, now: datetime) -> None:
     deal.stage = stage.value
     deal.closed_at = None if stage == DealStage.OPEN else now
-    deal.lost_reason = reason if stage == DealStage.LOST else None
+    lost = reason if stage == DealStage.LOST else None
+    deal.lost_reason = lost.text if lost is not None else None
+    deal.lost_reason_code = lost.code if lost is not None else None
 
 
 async def open_deal(session: AsyncSession, lead_id: int) -> Deal | None:
@@ -74,20 +77,23 @@ async def open_deal(session: AsyncSession, lead_id: int) -> Deal | None:
     return (await session.scalars(stmt)).first()
 
 
-async def lead_lost_reasons(session: AsyncSession, leads: Sequence[Lead]) -> dict[int, str]:
+async def lead_lost_reasons(session: AsyncSession, leads: Sequence[Lead]) -> dict[int, LostReason]:
     """Причина отказа, выбранная при закрытии лида: у лида в «Отказе», не отброшенного как
-    спам, тест или дубль (у них причина системная), — из его последней проигранной сделки."""
+    спам, тест или дубль (у них причина системная), — из его последней проигранной сделки.
+    Текст — как записан; код — значение справочника ERP или пусто у прежних записей."""
     ids = [lead.id for lead in leads if lead.stage == "lost" and lead.discarded_kind is None]
     if not ids:
         return {}
     stmt = (
-        select(Deal.lead_id, Deal.lost_reason)
+        select(Deal.lead_id, Deal.lost_reason, Deal.lost_reason_code)
         .where(Deal.lead_id.in_(ids), Deal.stage == DealStage.LOST.value)
         .order_by(Deal.id)
     )
     rows = (await session.execute(stmt)).all()
     return {
-        lead_id: reason for lead_id, reason in rows if lead_id is not None and reason
+        lead_id: LostReason(code=code, text=reason)
+        for lead_id, reason, code in rows
+        if lead_id is not None and reason
     }  # последняя сделка — последняя
 
 
@@ -149,13 +155,15 @@ async def apply_lead_outcome(
     lead: Lead,
     outcome: str,
     cfg: DealsSettings,
+    reasons: Sequence[CloseReason] = (),
     *,
     reason_code: str | None = None,
     amount: Decimal | None = None,
 ) -> Deal | None:
     """Закрытие лида → сделка (в той же транзакции, что и переход стадии лида)."""
     deal = await open_deal(session, lead.id)
-    plan = plan_lead_outcome(outcome, deal is not None, reason_code, cfg.lost_reasons)
+    picked = pick_lead_reason(reason_code, reasons) if outcome == DealStage.LOST else None
+    plan = plan_lead_outcome(outcome, deal is not None, picked)
     if plan is None:
         return None
     before = snapshot(deal) if deal is not None else None
@@ -171,7 +179,7 @@ async def apply_lead_outcome(
         session.add(deal)
     if amount is not None:
         deal.amount = amount
-    _set_stage(deal, plan.stage, plan.lost_reason, datetime.now(UTC))
+    _set_stage(deal, plan.stage, picked, datetime.now(UTC))
     await session.flush()
     action = f"deal.{plan.stage.value}"
     await audit.record(
@@ -189,7 +197,7 @@ async def close_open_deal_lost(
     if deal is None:
         return None
     before = snapshot(deal)
-    _set_stage(deal, DealStage.LOST, reason, datetime.now(UTC))
+    _set_stage(deal, DealStage.LOST, LostReason(code=None, text=reason), datetime.now(UTC))
     await session.flush()
     await audit.record(
         session, who.actor, "deal.lost", "deal", deal.id, before=before, after=snapshot(deal)
@@ -228,7 +236,12 @@ async def create(
 
 
 async def update(
-    session: AsyncSession, who: Principal, deal_id: int, body: DealUpdate, cfg: DealsSettings
+    session: AsyncSession,
+    who: Principal,
+    deal_id: int,
+    body: DealUpdate,
+    cfg: DealsSettings,
+    reasons: Sequence[CloseReason] = (),
 ) -> None:
     deal = await session.get(Deal, deal_id)
     if deal is None:
@@ -267,9 +280,10 @@ async def update(
         target = DealStage(stage)
         if not may_transition(DealStage(deal.stage), target, is_admin=who.is_admin):
             raise ConflictError("won deal is final", reason=Reason.DEAL_WON_FINAL)
-        _set_stage(deal, target, lost_reason(reason, cfg.lost_reasons), datetime.now(UTC))
+        _set_stage(deal, target, pick_lead_reason(reason, reasons), datetime.now(UTC))
     elif reason is not None and deal.stage == DealStage.LOST:
-        deal.lost_reason = lost_reason(reason, cfg.lost_reasons)
+        picked = pick_lead_reason(reason, reasons)
+        deal.lost_reason, deal.lost_reason_code = picked.text, picked.code
     await session.flush()
     await audit.record(
         session, who.actor, "deal.update", "deal", deal.id, before=before, after=snapshot(deal)

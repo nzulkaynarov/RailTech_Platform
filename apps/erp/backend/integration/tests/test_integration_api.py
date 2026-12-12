@@ -422,6 +422,23 @@ def test_catalog_search_lead_and_client_modes(auth_client):
     assert resp_inv.json() == {"detail": "VALIDATION_ERROR"}
 
 
+def test_close_reasons_dictionary_is_read_only_and_carries_applicability(auth_client, unauth_client):
+    """DM-CLOSE-REASONS-1: CRM читает справочник причин закрытия; выключенные значения тоже отдаются (подпись у старых записей)."""
+    from sales.models import DealCloseReason
+
+    DealCloseReason.objects.filter(code="DUPLICATE").update(is_active=False)
+    resp = auth_client.get("/api/integration/v1/dictionaries/close-reasons")
+    assert resp.status_code == 200
+    rows = {r["code"]: r for r in resp.json()}
+    assert rows["PRICE"]["name"] == {"ru": "Дорого", "uz": "Qimmat", "en": "Too expensive"}
+    assert rows["PRICE"]["applies_to_lead"] is True and rows["PRICE"]["applies_to_request"] is False
+    assert rows["OTHER"]["applies_to_lead"] is True and rows["OTHER"]["applies_to_request"] is True
+    assert rows["ERROR"]["applies_to_lead"] is False and rows["DUPLICATE"]["is_active"] is False
+    assert [r["sort_order"] for r in resp.json()] == sorted(r["sort_order"] for r in resp.json())
+    assert auth_client.post("/api/integration/v1/dictionaries/close-reasons", {}, format="json").status_code == 405
+    assert unauth_client.get("/api/integration/v1/dictionaries/close-reasons").status_code == 401
+
+
 # ─── 7. User Provisioning & Session Revocation ──────────────────────────────────
 
 

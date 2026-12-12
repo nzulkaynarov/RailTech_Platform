@@ -240,6 +240,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/dictionaries/close-reasons": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Причины закрытия заявки и лида (справочник ERP, только чтение)
+     * @description Все значения справочника, в том числе выключенные (`is_active: false`) — CRM показывает подпись по коду и у
+     *     прежних записей. Предлагать для выбора — только `is_active` и подходящие по `applies_to_lead`.
+     */
+    get: operations["listCloseReasons"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/users/provision": {
     parameters: {
       query?: never;
@@ -1006,6 +1027,20 @@ export interface components {
       /** @description Причина выключения (для журнала ERP); при включении не нужна. */
       reason?: string | null;
     };
+    CloseReason: {
+      /** @description Код значения — его хранит CRM (DIC-close_reason) */
+      code: string;
+      name: {
+        ru: string;
+        uz: string;
+        en: string;
+      };
+      sort_order: number;
+      is_active: boolean;
+      applies_to_request: boolean;
+      applies_to_lead: boolean;
+      requires_comment: boolean;
+    };
     ExternalSwitchState: {
       code: components["schemas"]["ExternalServiceCode"];
       enabled: boolean;
@@ -1476,6 +1511,28 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       422: components["responses"]["ValidationError"];
+      429: components["responses"]["TooManyRequests"];
+    };
+  };
+  listCloseReasons: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Значения справочника по порядку показа */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CloseReason"][];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
       429: components["responses"]["TooManyRequests"];
     };
   };

@@ -19,6 +19,8 @@ export * from "./clientRequestInOwner";
 export * from "./clientRequestInProcess";
 export * from "./clientRequestInUrgency";
 export * from "./clientRequestOut";
+export * from "./closeReason";
+export * from "./closeReasonName";
 export * from "./companySummary";
 export * from "./contact";
 export * from "./contactDecision";

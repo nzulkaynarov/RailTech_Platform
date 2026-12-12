@@ -12,7 +12,13 @@ from app.main import create_app
 from app.models.leads import Lead, LeadNote
 from app.models.responsibility_zones import ResponsibilityZone
 from app.services.lead_messenger import LeadMessenger
-from tests.integration.crm_helpers import FakeSender, escalated_lead, login, make_user
+from tests.integration.crm_helpers import (
+    FakeCloseReasons,
+    FakeSender,
+    escalated_lead,
+    login,
+    make_user,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -25,6 +31,7 @@ def client(
     with TestClient(app) as test_client:
         container = app.state.container
         container.__dict__["lead_messenger"] = LeadMessenger(sessions, FakeSender())
+        container.__dict__["close_reasons"] = FakeCloseReasons()
         container.__dict__.pop("lead_service", None)
         yield test_client
 
@@ -119,7 +126,7 @@ async def test_zone_holder_closes_a_colleagues_lead_and_history_says_who(
     options = client.get("/api/v1/leads/close_options", headers=headers).json()
     res = client.post(
         url(lead_id, "actions/close_lost"),
-        json={"lost_reason": options["lost_reasons"][0]},
+        json={"lost_reason": options["reasons"][0]["code"]},
         headers=headers,
     )
     assert res.status_code == 200, res.text

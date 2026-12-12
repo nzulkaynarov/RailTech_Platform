@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 174, "views": 1, "columns": 2295, "foreign_keys": 428, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 42}
+counts: {"tables": 174, "views": 1, "columns": 2297, "foreign_keys": 428, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -3119,7 +3119,7 @@ tables:
     origin: "project"
     model: "sales.DealCloseReason"
     provenance: "service"
-    doc: "Причины «Закрыть заявку» (ЛХ-2): справочник как данные, правится в «Настройки · Справочники»."
+    doc: "Причины закрытия заявки (ЛХ-2) и лида: один справочник как данные, правится в «Настройки · Справочники»."
     soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
@@ -3133,6 +3133,8 @@ tables:
       - {"name": "allowed_after_quote_sent", "type": "bool", "native": "boolean", "null": false, "default": false}
       - {"name": "hide_when_unsent", "type": "bool", "native": "boolean", "null": false, "default": false}
       - {"name": "preselect_after_client_rejection", "type": "bool", "native": "boolean", "null": false, "default": false}
+      - {"name": "applies_to_request", "type": "bool", "native": "boolean", "null": false, "default": true}
+      - {"name": "applies_to_lead", "type": "bool", "native": "boolean", "null": false, "default": false}
     constraints:
       - {"kind": "unique", "columns": ["code"]}
   - name: "sales_dealevent"

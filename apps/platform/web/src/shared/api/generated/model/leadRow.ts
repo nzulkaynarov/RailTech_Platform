@@ -5,6 +5,7 @@
 import type { Language } from "./language";
 import type { LeadPlatformStatus } from "./leadPlatformStatus";
 import type { LeadRowDiscarded } from "./leadRowDiscarded";
+import type { LostReasonNames } from "./lostReasonNames";
 import type { MessageChannel } from "./messageChannel";
 import type { PersonRef } from "./personRef";
 
@@ -44,8 +45,15 @@ export interface LeadRow {
   /** Закрытый лид отброшен как «Спам», «Тест» или «Дубль»; статус в «Закрытых» — по нему, не «Отказ» */
   discarded?: LeadRowDiscarded;
   /**
-   * Причина отказа, выбранная при закрытии лида; null — не отказ или спам, тест, дубль
+   * Причина отказа, выбранная при закрытии лида (текст записи); null — не отказ или спам, тест, дубль
    * @nullable
    */
   lost_reason?: string | null;
+  /**
+   * Код значения справочника ERP; null — запись прежняя (только текст)
+   * @nullable
+   */
+  lost_reason_code?: string | null;
+  /** Подписи значения на трёх языках; null — нет кода или справочник недоступен, показывается `lost_reason` */
+  lost_reason_names?: LostReasonNames | null;
 }

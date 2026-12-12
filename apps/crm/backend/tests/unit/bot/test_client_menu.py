@@ -162,6 +162,16 @@ async def test_employee_chat_gets_no_client_menu_and_no_phone_request() -> None:
     bot.send_message.assert_not_awaited()
 
 
+async def test_employee_with_a_client_record_keeps_the_employee_menu() -> None:
+    """Was a lead before linking: a message through the client path must not publish client menu."""
+    bot, client = fake_bot(), FakeClientBot(variant="client")
+    data = {"bot": bot, "client_bot": client, "settings": FakeSettings(), "state": state()}
+    await ClientStatusMiddleware(staff=StaffOnly())(  # type: ignore[arg-type]
+        AsyncMock(), message(bot, text="/start"), data
+    )
+    bot.set_my_commands.assert_not_awaited()
+
+
 class RecordingConversation:
     """Запись в переписку CRM (менеджер должен видеть, что клиент поделился номером)."""
 

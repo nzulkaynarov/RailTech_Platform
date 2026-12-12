@@ -10,10 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import test_scope
 from app.api.deps import ContainerDep, require
+from app.domain.close_reasons import lead_choices
 from app.domain.errors import NotFoundError
 from app.models.auth import User
 from app.models.clients import Client
 from app.models.deals import Deal
+from app.schemas.close_reasons import option_of
 from app.schemas.deals import (
     DealCreate,
     DealOptions,
@@ -120,7 +122,12 @@ async def deals_summary(
 async def deal_options(_: DealReader, container: ContainerDep) -> DealOptions:
     """Причины отказа и валюта по умолчанию — для форм сделки и закрытия лида."""
     cfg = (await container.settings_service.get()).deals
-    return DealOptions(lost_reasons=cfg.lost_reasons, currency=cfg.currency)
+    choices = lead_choices(await container.close_reasons.get())
+    return DealOptions(
+        reasons=[option_of(r) for r in choices],
+        lost_reasons=[r.name_ru for r in choices],
+        currency=cfg.currency,
+    )
 
 
 @router.get("/deals/{deal_id}", response_model=DealOut)
@@ -147,6 +154,9 @@ async def update_deal(
 ) -> ActionResult:
     """Изменить сделку. Выигранную менять может только админ (409 `deal_won_final`)."""
     cfg = await container.settings_service.get()
+    reasons = (
+        await container.close_reasons.get() if body.lost_reason or body.stage == "lost" else []
+    )
     async with container.session_factory() as session, session.begin():
-        await deals.update(session, who, deal_id, body, cfg.deals)
+        await deals.update(session, who, deal_id, body, cfg.deals, reasons)
     return ActionResult()

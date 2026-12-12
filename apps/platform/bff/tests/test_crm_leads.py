@@ -58,6 +58,8 @@ async def test_list_maps_rows_and_keeps_the_total_of_crm(
         "company": None,
         "discarded": None,
         "lost_reason": None,
+        "lost_reason_code": None,
+        "lost_reason_names": None,
     }
     assert second["company"] == "ООО Демо-Логистик"  # КОНТР-1а: компания рядом с именем
     assert second["status"] == "client"  # CRM без platform_status — по стадии `customer`

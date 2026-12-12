@@ -2,6 +2,7 @@ import { HttpResponse, http } from "msw";
 
 import type {
   AssignLeadIn,
+  CloseReasonOption,
   LeadAccess,
   PersonRef,
   CloseLeadIn,
@@ -30,7 +31,21 @@ import { initialsOf } from "./profileStore";
 /** Только для тестов: тела правок контактов, как их увидел BFF (какие поля ушли) */
 export const patchBodies: LeadContactsIn[] = [];
 
-export const MOCK_LOST_REASONS = ["Дорого", "Выбрали другого", "Нет бюджета", "Другое"];
+/** Справочник причин ERP, значения «для лида» (как отдаёт CRM в `reasons`): код и подписи на трёх языках. */
+export const MOCK_CLOSE_REASONS: CloseReasonOption[] = [
+  { code: "PRICE", name: { ru: "Дорого", uz: "Qimmat", en: "Too expensive" } },
+  {
+    code: "COMPETITOR",
+    name: { ru: "Выбрали конкурента", uz: "Raqobatçini tanladi", en: "Chose a competitor" },
+  },
+  { code: "NO_BUDGET", name: { ru: "Нет бюджета", uz: "Byudjet yöq", en: "No budget" } },
+  { code: "NOT_RELEVANT", name: { ru: "Не актуально", uz: "Dolzarb emas", en: "Not relevant" } },
+  {
+    code: "NO_CONTACT",
+    name: { ru: "Не вышли на связь", uz: "Aloqaga çiqmadi", en: "Could not be reached" },
+  },
+  { code: "OTHER", name: { ru: "Другое", uz: "Boşqa", en: "Other" }, requires_comment: true },
+];
 
 function guard() {
   const session = readSession();
@@ -135,7 +150,11 @@ export const crmLeadActionsHandlers = [
   http.get("*/api/v1/crm/lead-close-options", () => {
     const denied = guard();
     if (denied) return denied;
-    return HttpResponse.json({ lost_reasons: MOCK_LOST_REASONS, won_by_erp: false });
+    return HttpResponse.json({
+      reasons: MOCK_CLOSE_REASONS,
+      lost_reasons: MOCK_CLOSE_REASONS.map((r) => r.name.ru),
+      won_by_erp: false,
+    });
   }),
 
   http.get("*/api/v1/crm/lead-colleagues", ({ request }) => {
@@ -170,9 +189,17 @@ export const crmLeadActionsHandlers = [
     takeFor(found, me());
     setStatus(found, body.outcome === "won" ? "client" : "lost");
     if (found.row) {
-      const reason = body.outcome === "lost" ? (body.lost_reason ?? null) : null;
-      found.row.row.lost_reason = reason;
-      found.row.card.lost_reason = reason;
+      // как CRM: код из справочника — запись хранит код, текст — русская подпись; неизвестный — «Другое»
+      const picked =
+        body.outcome === "lost"
+          ? (MOCK_CLOSE_REASONS.find((r) => r.code === body.lost_reason) ??
+            MOCK_CLOSE_REASONS[MOCK_CLOSE_REASONS.length - 1])
+          : null;
+      for (const target of [found.row.row, found.row.card]) {
+        target.lost_reason = picked?.name.ru ?? null;
+        target.lost_reason_code = picked?.code ?? null;
+        target.lost_reason_names = picked?.name ?? null;
+      }
     }
     leaveQueue(found);
     save(found);
@@ -316,8 +343,11 @@ export const crmLeadActionsHandlers = [
       found.row.row.assigned = taker;
       found.row.card.discarded = null;
       found.row.row.discarded = null;
-      found.row.card.lost_reason = null;
-      found.row.row.lost_reason = null;
+      for (const target of [found.row.row, found.row.card]) {
+        target.lost_reason = null;
+        target.lost_reason_code = null;
+        target.lost_reason_names = null;
+      }
       found.row.card.duplicate_of = null;
       found.row.card.handed_to_partner = null;
     }

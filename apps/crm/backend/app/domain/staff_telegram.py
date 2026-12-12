@@ -109,6 +109,9 @@ DM_NOTICE: Final = {
     "uz": "Bu yerga sizning bildirişnomalaringiz keladi. Iş — Platformada.",
     "en": "Your notifications arrive here. Work happens in the Platform.",
 }
+# Личное меню чата сотрудника: одна команда вместо клиентского меню. Ответ на неё — `DM_NOTICE`.
+MENU_COMMAND: Final = "platform"
+MENU_LABEL: Final = {"ru": "Платформа", "uz": "Platforma", "en": "Platform"}
 DM_BUTTON: Final = {
     "ru": "Открыть Платформу",
     "uz": "Platformani oçiş",

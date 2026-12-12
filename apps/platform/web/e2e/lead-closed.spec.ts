@@ -6,7 +6,7 @@ import { chooseOption } from "./support/fields";
 
 // Закрытый лид на MSW: после «Отказа» диалог и карточка одной строкой «Закрыт · Отказ», без «Взять», «Закрыть», поля
 // ответа и «Диалог ведёт бот»; в закрытом списке у строки только «Открыть заново». Обе ширины, axe на каждом экране.
-const WIDTHS = [1512, 390] as const;
+const WIDTHS = [1440, 390] as const;
 
 async function shot(page: Page, name: string): Promise<void> {
   const dir = process.env["E2E_SCREENSHOT_DIR"];
@@ -36,7 +36,19 @@ test.describe("лид закрыт: диалог, карточка, список
       await page.getByRole("button", { name: /^Закрыть: / }).click();
       await page.getByRole("menuitem", { name: "Отказ" }).click();
       const dialog = page.getByRole("dialog", { name: "Отказ" });
-      await chooseOption(dialog.getByRole("combobox"), "Дорого");
+      // причины — общий справочник ERP, значения «для лида»: список открыт, виден на снимке, проверен axe
+      const combobox = dialog.getByRole("combobox");
+      await combobox.focus();
+      await combobox.press("ArrowDown");
+      const reasons = page.locator(".ant-select-dropdown .ant-select-item-option");
+      await expect(reasons.first()).toBeVisible();
+      await expect(page.locator('.ant-select-item-option[title="Не вышли на связь"]')).toHaveCount(
+        1,
+      );
+      await shot(page, "close-dialog-reasons");
+      await chooseOption(combobox, "Дорого");
+      // список antd в открытом виде axe не проходит (его собственный `aria-allowed-attr`): проверка — с выбранной причиной
+      await expectNoViolations(page, `окно «Отказ» с выбранной причиной ${String(width)}`);
       await dialog.getByRole("button", { name: "Закрыть лид" }).click();
       await expect(dialog).toBeHidden();
 
@@ -66,6 +78,8 @@ test.describe("лид закрыт: диалог, карточка, список
       await expect(page.getByRole("button", { name: "Открыть заново" }).first()).toBeVisible();
       // причина отказа видна и в строке списка
       await expect(page.getByTestId("lead-lost-reason").first()).toHaveText("Дорого");
+      // прежняя запись без кода (L-2020): причина остаётся текстом как есть, рядом — новая запись с подписью по коду
+      await expect(page.getByText("Выбрал другого поставщика").first()).toBeVisible();
       await shot(page, "closed-list");
       await expectNoViolations(page, `закрытые лиды ${String(width)}`);
     });
