@@ -114,5 +114,10 @@ if has '^packages/contracts/openapi/'; then
     || say "контракт несовместим с $BASE: поднимите минорную версию на одну выше main и выполните make contracts"
 fi
 
+# Счётчики принятых программ (docs/PROGRAMS.md): рост — красный; сторож реестра программ. Секунды, stdlib.
+step "счётчики программ и реестр программ"
+out=$(python3 scripts/ratchets/check.py 2>&1) || { printf '%s\n' "$out" | grep '^RATCHET' | head -5; say "счётчик программы вырос: python3 scripts/ratchets/check.py (понизить базу — с --update)"; }
+out=$(python3 scripts/ratchets/programs_guard.py 2>&1) || { printf '%s\n' "$out" | grep '^PROGRAMS' | head -5; say "реестр программ: python3 scripts/ratchets/programs_guard.py"; }
+
 if [ "$blockers" -eq 0 ]; then echo "quick-guards: OK"; else echo "quick-guards: $blockers BLOCKER"; fi
 [ "$blockers" -eq 0 ]
