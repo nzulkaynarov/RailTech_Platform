@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { canEdit } from "../../../app/access";
+import { isSystemAdmin } from "../../../entities/role/roles";
 import { useAuth } from "../../../app/auth/useAuth";
 import { PanelPortal } from "../../../app/shell/PanelSlot";
 import { useViewport } from "../../../app/shell/useViewport";
@@ -130,7 +131,7 @@ export function RolesPage() {
       title={title}
       selfRoleIds={me.roles.map((r) => r.id)}
       readOnly={readOnly}
-      limit={me.resources}
+      limit={me.roles.some(isSystemAdmin) ? null : me.resources}
     />
   );
 }
@@ -144,8 +145,11 @@ function RolesEditorPage({
   title: string;
   selfRoleIds: string[];
   readOnly: boolean;
-  /** Уровни читающего по разделам (`Me.resources`) — выше них в выборе уровня затенено */
-  limit: Readonly<Record<string, AccessLevel | undefined>>;
+  /**
+   * Уровни читающего по разделам (`Me.resources`) — выше них в выборе уровня затенено. `null` — ограничения нет: роль
+   * «Администратор» (владелец платформы) выдаёт любое, а его собственные разделы каталога лидов и т. п. не перечисляют.
+   */
+  limit: Readonly<Record<string, AccessLevel | undefined>> | null;
 }) {
   const { t } = useTranslation(["modules", "shell"]);
   const { message } = App.useApp();
