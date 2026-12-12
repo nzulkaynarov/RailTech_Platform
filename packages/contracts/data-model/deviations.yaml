@@ -394,7 +394,7 @@ D6_contract_forms:
     phone: 9
     inn: 4
     currency: 16
-    unit: 14
+    unit: 15
     status: 33
 D7_service_tables:
 - table: crm.bot_runtime

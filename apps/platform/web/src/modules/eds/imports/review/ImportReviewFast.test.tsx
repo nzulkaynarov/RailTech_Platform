@@ -1,0 +1,116 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { resetImports } from "../../../../mocks/edsImports";
+import {
+  BIG_PRICE,
+  delayImportJobs,
+  resetImportReviewMock,
+  restartImportJobs,
+} from "../../../../mocks/erpImportReview";
+import { renderAt, setupEdsTests, signIn } from "../../../../test/edsKit";
+import { server } from "../../../../test/server";
+import { sourceRefText } from "../../../../shared/ui/LegacyImportLink";
+
+setupEdsTests();
+beforeEach(() => {
+  resetImports();
+  resetImportReviewMock();
+});
+
+const SLOW = { timeout: 8000 };
+
+async function openBig() {
+  signIn("registrar@demo.example");
+  renderAt(`/eds/imports?review=${BIG_PRICE}`);
+  await screen.findByRole("table");
+}
+
+/** Какие работы запускало окно: `check` / `apply` в порядке запросов */
+function recordJobs(): string[] {
+  const kinds: string[] = [];
+  server.events.on("request:start", ({ request }) => {
+    if (request.method === "POST" && new URL(request.url).pathname.endsWith("/jobs")) {
+      void request
+        .clone()
+        .json()
+        .then((body: { kind: string }) => kinds.push(body.kind));
+    }
+  });
+  return kinds;
+}
+
+describe("Окно проверки на 1000 строк (IMPORT-REVIEW-FAST)", () => {
+  it("строки приходят страницей: сразу сотня, остальные — «Ещё N», итоги по всем строкам", async () => {
+    await openBig();
+    expect(screen.getAllByRole("row")).toHaveLength(101); // шапка + страница
+    expect(screen.getByText(/Строк: 1000/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Ещё 900" }));
+    await waitFor(() => {
+      expect(screen.getAllByRole("row")).toHaveLength(201);
+    });
+  });
+
+  it("цена «договорная» видна целиком и с причиной, а не обрезанной в поле", async () => {
+    await openBig();
+    const note = screen.getAllByTestId("price-value-note")[0];
+    expect(note).toHaveTextContent("Цена: договорная");
+  });
+
+  it("проверка называет повтор строки и «нет цены» в самой строке", async () => {
+    await openBig();
+    await waitFor(() => {
+      expect(document.querySelector('[data-check="warning"]')).not.toBeNull();
+    }, SLOW);
+    const text = Array.from(document.querySelectorAll('[data-check="warning"]'))
+      .map((node) => node.textContent)
+      .join(" | ");
+    expect(text).toMatch(/повтор строки 89/);
+    expect(text).toMatch(/нет цены/);
+  });
+
+  it("ход проверки: «строк: N из M»", async () => {
+    delayImportJobs(3);
+    await openBig();
+    const status = await screen.findByTestId("review-checking", {}, SLOW);
+    await waitFor(() => {
+      expect(status).toHaveTextContent(/строк: \d+ из 1000/);
+    }, SLOW);
+  });
+
+  it("потерянная работа запущена снова: «Продолжаю…», а не отказ", async () => {
+    delayImportJobs(3);
+    restartImportJobs(true);
+    await openBig();
+    const status = await screen.findByTestId("review-checking", {}, SLOW);
+    await waitFor(() => {
+      expect(status).toHaveTextContent("Продолжаю…");
+    }, SLOW);
+    expect(screen.queryByText(/Не получилось выполнить/)).toBeNull();
+  });
+
+  it("во время записи проверка не запускается, ход записи виден, второй работы нет", async () => {
+    const kinds = recordJobs();
+    delayImportJobs(2);
+    await openBig();
+    fireEvent.click(await screen.findByRole("button", { name: "Создать карточки и цены" }));
+    const status = await screen.findByTestId("review-applying", {}, SLOW);
+    await waitFor(() => {
+      expect(status).toHaveTextContent(/Идёт запись… строк: \d+ из 1000/);
+    }, SLOW);
+    expect(screen.queryByTestId("review-checking")).toBeNull();
+    await screen.findByTestId("price-report-done", {}, SLOW);
+    expect(kinds.filter((kind) => kind === "apply")).toHaveLength(1);
+    // окно завершённого импорта — только просмотр: полей для правки нет
+    expect(within(screen.getAllByRole("row")[1] as HTMLElement).queryByRole("textbox")).toBeNull();
+  });
+});
+
+describe("Откуда в архиве", () => {
+  it("ключ окна «Импорт» названо словами", () => {
+    const t = (key: string) => key;
+    expect(sourceRefText("section:price_list", t)).toBe("legacy.section.price_list");
+    expect(sourceRefText("section:request", t)).toBe("legacy.section.request");
+    expect(sourceRefText("legacy:price", t)).toBe("legacy.price");
+  });
+});

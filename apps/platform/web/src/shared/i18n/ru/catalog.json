@@ -957,7 +957,9 @@
       "HS_CODE_TOO_LONG": "Код ТН ВЭД длиннее 10 цифр — не записан: {{value}}",
       "HS_CODE_NOT_IN_CLASSIFIER": "Кода ТН ВЭД нет в справочнике: {{value}}",
       "HS_CODE_RETIRED": "Код ТН ВЭД больше не действует: {{value}}",
-      "UNIT_NOT_RECOGNIZED": "Единица не узнана, карточка без неё: {{value}}"
+      "UNIT_NOT_RECOGNIZED": "Единица не узнана, карточка без неё: {{value}}",
+      "DUPLICATE_ROW": "Повтор строки {{value}}: записи сольются",
+      "NO_PRICE": "Нет цены: карточка без цены"
     },
     "fileErrors": {
       "IMPORT_FAILED": "Файл не загрузился. Проверьте его и повторите.",

@@ -132,6 +132,41 @@ describe("Admin · Компания: реквизиты для счетов (D26
   });
 });
 
+describe("Admin · Компания: форма счёта не тащит значения прошлого счёта (DICT-FORM-STALE-1)", () => {
+  it("правка счёта A, закрыть, правка счёта B — форма B показывает свои значения", async () => {
+    updateCompanyMock((state) => {
+      const [first] = state.bankAccounts;
+      if (first)
+        state.bankAccounts = [
+          first,
+          {
+            ...first,
+            id: "902",
+            bank_name: "Другой банк",
+            mfo: "00002",
+            account: "20208000900000000002",
+            is_default: false,
+          },
+        ];
+    });
+    await openTab("details", "admin@demo.example");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Банковские счета/, expanded: false }),
+    );
+    await pickRowAction("20208000900000000001", "Изменить");
+    let dialog = await screen.findByRole("region", { name: "Банковский счёт" });
+    expect(within(dialog).getByLabelText("Банк")).toHaveValue("АКБ «Демо Банк»");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отмена" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Банковский счёт" })).toBeNull();
+    });
+    await pickRowAction("20208000900000000002", "Изменить");
+    dialog = await screen.findByRole("region", { name: "Банковский счёт" });
+    expect(within(dialog).getByLabelText("Банк")).toHaveValue("Другой банк");
+    expect(within(dialog).getByLabelText("МФО")).toHaveValue("00002");
+  });
+});
+
 describe("Admin · Компания: «нет реквизитов для счетов» ведёт туда, где пусто (СЦ-3)", () => {
   it.each([
     ["ИНН", { inn: "" }, /Компания/],

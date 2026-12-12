@@ -297,3 +297,16 @@ class TestRowIssues:
         assert body["report"]["warnings"] == [
             {"row": 2, "field": "hs_code", "code": "HS_CODE_TOO_LONG", "value": "99999999999999999999"}
         ]
+
+    def test_repeat_row_and_empty_price_do_not_reach_the_partner_report(self, partner_world, broker):
+        """DUPLICATE_ROW и NO_PRICE — подсказки окна проверки сотрудника; в отчёте партнёра их нет и счётчик прежний."""
+        records = [
+            row(**{"Артикул производителя": "DUP-1"}),
+            row(**{"Артикул производителя": "DUP-1"}),
+            row(**{"Артикул производителя": "FREE-1", "Цена": ""}),
+        ]
+        body = report(partner_world["client_a"], upload(partner_world["client_a"], xlsx(records)).json()["task_id"])
+        codes = {item["code"] for item in body["report"]["warnings"]}
+        assert not codes & {"DUPLICATE_ROW", "NO_PRICE"}, body["report"]["warnings"]
+        assert all(not str(item["code"]).startswith("DUPLICATE_ROW") for item in body["report"]["warnings"])
+        assert body["report"]["warning_count"] == len(body["report"]["warnings"])

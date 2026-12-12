@@ -246,6 +246,7 @@ import type {
   GetCounterpartyLogoParams,
   GetCrmThreadParams,
   GetFxRateParams,
+  GetImportReviewParams,
   GetPartnerHintParams,
   GetPriceImportParams,
   GetQueueCardsParams,
@@ -74798,26 +74799,39 @@ export function useDownloadPriceImportTemplate<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getGetImportReviewUrl = (id: string) => {
-  return `/api/v1/erp/imports/${id}/review`;
+export const getGetImportReviewUrl = (id: string, params?: GetImportReviewParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/erp/imports/${id}/review?${stringifiedParams}`
+    : `/api/v1/erp/imports/${id}/review`;
 };
 
 /**
- * ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+ * ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Строки приходят **страницей** (`offset`, `limit`; по умолчанию первые 100), итоги — по всем строкам в `counts`, `revision` меняется, когда меняются значения или принятие строк. Подбор «Похоже» и «уже есть» считает ERP фоном при разборе и проверке и хранит у строки: чтение окна его не считает и не зависит от размера прайса и каталога; пока `counts.matched` меньше `counts.rows`, у части строк `match = null`. Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
  * @summary Импорт · Окно проверки
  */
 export const getImportReview = async (
   id: string,
+  params?: GetImportReviewParams,
   options?: Parameters<typeof http>[1],
 ): Promise<ImportReview> => {
-  return http<ImportReview>(getGetImportReviewUrl(id), {
+  return http<ImportReview>(getGetImportReviewUrl(id, params), {
     ...options,
     method: "GET",
   });
 };
 
-export const getGetImportReviewQueryKey = (id: string) => {
-  return [`/api/v1/erp/imports/${id}/review`] as const;
+export const getGetImportReviewQueryKey = (id: string, params?: GetImportReviewParams) => {
+  return [`/api/v1/erp/imports/${id}/review`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetImportReviewQueryOptions = <
@@ -74827,6 +74841,7 @@ export const getGetImportReviewQueryOptions = <
   >,
 >(
   id: string,
+  params?: GetImportReviewParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>>;
     request?: SecondParameter<typeof http>;
@@ -74834,10 +74849,10 @@ export const getGetImportReviewQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetImportReviewQueryKey(id);
+  const queryKey = queryOptions?.queryKey ?? getGetImportReviewQueryKey(id, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getImportReview>>> = ({ signal }) =>
-    getImportReview(id, { signal, ...requestOptions });
+    getImportReview(id, params, { signal, ...requestOptions });
 
   return {
     queryKey,
@@ -74861,6 +74876,7 @@ export function useGetImportReview<
   >,
 >(
   id: string,
+  params: undefined | GetImportReviewParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>> &
       Pick<
@@ -74882,6 +74898,7 @@ export function useGetImportReview<
   >,
 >(
   id: string,
+  params?: GetImportReviewParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>> &
       Pick<
@@ -74903,6 +74920,7 @@ export function useGetImportReview<
   >,
 >(
   id: string,
+  params?: GetImportReviewParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>>;
     request?: SecondParameter<typeof http>;
@@ -74920,13 +74938,14 @@ export function useGetImportReview<
   >,
 >(
   id: string,
+  params?: GetImportReviewParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>>;
     request?: SecondParameter<typeof http>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetImportReviewQueryOptions(id, options);
+  const queryOptions = getGetImportReviewQueryOptions(id, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
