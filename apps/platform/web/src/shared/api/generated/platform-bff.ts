@@ -269,12 +269,14 @@ import type {
   ImportAcceptBody,
   ImportAccepted,
   ImportApplied,
-  ImportChecked,
   ImportCompare,
   ImportCounts,
   ImportDetail,
   ImportDictionaryParams,
   ImportHeaderBody,
+  ImportJob,
+  ImportJobBody,
+  ImportJobStarted,
   ImportPage,
   ImportRegisterIn,
   ImportReread,
@@ -76123,27 +76125,49 @@ export function useDownloadImportPriceTemplate<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getCheckImportUrl = (id: string) => {
-  return `/api/v1/erp/imports/${id}/check`;
+export const getStartImportJobUrl = (id: string) => {
+  return `/api/v1/erp/imports/${id}/jobs`;
 };
 
 /**
- * ERP `POST ai/imports/{id}/check/`. Те же принятые строки через тот же движок в тестовом прогоне с откатом: ничего не записывается. `rows` — причины по строкам окна (ошибка пропускает строку при применении, замечание — нет); `report` — отчёт движка (создано, обновлено, предложения карточек, замечания, «нельзя опубликовать»). Без поставщика — 422 `SUPPLIER_REQUIRED`; нужны цены поставщиков (403 `restricted = supplier_prices`). Видимость и права — как у применения.
- * @summary Импорт · Проверить строки прайса до применения
+ * ERP `POST ai/imports/{id}/jobs/`. Длинный прайс не укладывается в таймаут запроса: отвечает сразу (202), итог — по `GET /erp/import-jobs/{job}`. `kind = check` — те же принятые строки через тот же движок в тестовом прогоне с откатом, ничего не записывается; `kind = apply` — «Создать карточки и цены» (одной транзакцией, как `POST …/apply`). Повторный запуск применения, пока первое идёт или уже дало итог, возвращает ту же работу и второй записи не создаёт; новая проверка снимает прежнюю — живой считается последняя. Только прайс (другой тип — 422 `check_not_supported` / `apply_not_supported`). Нужны цены поставщиков (403 `restricted = supplier_prices`). Видимость и права — как у применения.
+ * @summary Импорт · Проверить или создать прайс фоном
  */
-export const checkImport = async (
+export const startImportJob = async (
   id: string,
+  importJobBody: ImportJobBody,
   options?: Parameters<typeof http>[1],
-): Promise<ImportChecked> => {
-  return http<ImportChecked>(getCheckImportUrl(id), {
+): Promise<ImportJobStarted> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ImportJobStarted>(getStartImportJobUrl(id), {
     ...options,
     method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(importJobBody),
   });
 };
 
-export const getCheckImportMutationKey = () => ["checkImport"] as const;
+export const getStartImportJobMutationKey = () => ["startImportJob"] as const;
 
-export const getCheckImportMutationOptions = <
+export const getStartImportJobMutationOptions = <
   TError = ErrorType<
     | SessionExpiredResponse
     | ForbiddenResponse
@@ -76155,19 +76179,19 @@ export const getCheckImportMutationOptions = <
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof checkImport>>,
+    Awaited<ReturnType<typeof startImportJob>>,
     TError,
-    CheckImportMutationVariables,
+    StartImportJobMutationVariables,
     TContext
   >;
   request?: SecondParameter<typeof http>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof checkImport>>,
+  Awaited<ReturnType<typeof startImportJob>>,
   TError,
-  CheckImportMutationVariables,
+  StartImportJobMutationVariables,
   TContext
 > => {
-  const mutationKey = getCheckImportMutationKey();
+  const mutationKey = getStartImportJobMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
@@ -76175,20 +76199,20 @@ export const getCheckImportMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof checkImport>>,
-    CheckImportMutationVariables
+    Awaited<ReturnType<typeof startImportJob>>,
+    StartImportJobMutationVariables
   > = (props) => {
-    const { id } = props ?? {};
+    const { id, data } = props ?? {};
 
-    return checkImport(id, requestOptions);
+    return startImportJob(id, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type CheckImportMutationResult = NonNullable<Awaited<ReturnType<typeof checkImport>>>;
-
-export type CheckImportMutationError = ErrorType<
+export type StartImportJobMutationResult = NonNullable<Awaited<ReturnType<typeof startImportJob>>>;
+export type StartImportJobMutationBody = ImportJobBody;
+export type StartImportJobMutationError = ErrorType<
   | SessionExpiredResponse
   | ForbiddenResponse
   | NotFoundResponse
@@ -76196,12 +76220,12 @@ export type CheckImportMutationError = ErrorType<
   | ValidationFailedResponse
   | BackendUnavailableResponse
 >;
-export type CheckImportMutationVariables = { id: string };
+export type StartImportJobMutationVariables = { id: string; data: ImportJobBody };
 
 /**
- * @summary Импорт · Проверить строки прайса до применения
+ * @summary Импорт · Проверить или создать прайс фоном
  */
-export const useCheckImport = <
+export const useStartImportJob = <
   TError = ErrorType<
     | SessionExpiredResponse
     | ForbiddenResponse
@@ -76214,22 +76238,149 @@ export const useCheckImport = <
 >(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof checkImport>>,
+      Awaited<ReturnType<typeof startImportJob>>,
       TError,
-      CheckImportMutationVariables,
+      StartImportJobMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof http>;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof checkImport>>,
+  Awaited<ReturnType<typeof startImportJob>>,
   TError,
-  CheckImportMutationVariables,
+  StartImportJobMutationVariables,
   TContext
 > => {
-  return useMutation(getCheckImportMutationOptions(options), queryClient);
+  return useMutation(getStartImportJobMutationOptions(options), queryClient);
 };
+
+export const getGetImportJobUrl = (job: string) => {
+  return `/api/v1/erp/import-jobs/${job}`;
+};
+
+/**
+ * ERP `GET sourcing/import-status/{task}/` (опрос прежнего входа прайса). `running` — идёт; `done` — итог в `checked` (проверка: отчёт и причины по строкам) или `applied` (создание); `failed` — `error` с кодом причины (`SUPPLIER_REQUIRED`, `no_rows`, …, иначе `IMPORT_FAILED`): ничего не записано наполовину. Читает тот, кто запустил работу (чужая — 403).
+ * @summary Импорт · Состояние проверки или создания
+ */
+export const getImportJob = async (
+  job: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportJob> => {
+  return http<ImportJob>(getGetImportJobUrl(job), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetImportJobQueryKey = (job: string) => {
+  return [`/api/v1/erp/import-jobs/${job}`] as const;
+};
+
+export const getGetImportJobQueryOptions = <
+  TData = Awaited<ReturnType<typeof getImportJob>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  job: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportJob>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetImportJobQueryKey(job);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getImportJob>>> = ({ signal }) =>
+    getImportJob(job, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: job !== null && job !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getImportJob>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetImportJobQueryResult = NonNullable<Awaited<ReturnType<typeof getImportJob>>>;
+export type GetImportJobQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse
+>;
+
+export function useGetImportJob<
+  TData = Awaited<ReturnType<typeof getImportJob>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  job: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportJob>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getImportJob>>,
+          TError,
+          Awaited<ReturnType<typeof getImportJob>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetImportJob<
+  TData = Awaited<ReturnType<typeof getImportJob>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  job: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportJob>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getImportJob>>,
+          TError,
+          Awaited<ReturnType<typeof getImportJob>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetImportJob<
+  TData = Awaited<ReturnType<typeof getImportJob>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  job: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportJob>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Импорт · Состояние проверки или создания
+ */
+
+export function useGetImportJob<
+  TData = Awaited<ReturnType<typeof getImportJob>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  job: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportJob>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetImportJobQueryOptions(job, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getApplyImportUrl = (id: string) => {
   return `/api/v1/erp/imports/${id}/apply`;

@@ -19120,26 +19120,34 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
-  /erp/imports/{id}/check:
+  /erp/imports/{id}/jobs:
     post:
       tags: [imports]
-      operationId: checkImport
-      summary: 'Импорт · Проверить строки прайса до применения'
+      operationId: startImportJob
+      summary: 'Импорт · Проверить или создать прайс фоном'
       description: >-
-        ERP `POST ai/imports/{id}/check/`. Те же принятые строки через тот же движок в тестовом прогоне с откатом: ничего не
-        записывается. `rows` — причины по строкам окна (ошибка пропускает строку при применении, замечание — нет); `report` —
-        отчёт движка (создано, обновлено, предложения карточек, замечания, «нельзя опубликовать»). Без поставщика — 422
-        `SUPPLIER_REQUIRED`; нужны цены поставщиков (403 `restricted = supplier_prices`). Видимость и права — как у применения.
+        ERP `POST ai/imports/{id}/jobs/`. Длинный прайс не укладывается в таймаут запроса: отвечает сразу (202), итог — по
+        `GET /erp/import-jobs/{job}`. `kind = check` — те же принятые строки через тот же движок в тестовом прогоне с откатом,
+        ничего не записывается; `kind = apply` — «Создать карточки и цены» (одной транзакцией, как `POST …/apply`). Повторный
+        запуск применения, пока первое идёт или уже дало итог, возвращает ту же работу и второй записи не создаёт; новая проверка
+        снимает прежнюю — живой считается последняя. Только прайс (другой тип — 422 `check_not_supported` /
+        `apply_not_supported`). Нужны цены поставщиков (403 `restricted = supplier_prices`). Видимость и права — как у применения.
       parameters:
         - $ref: '#/components/parameters/ImportId'
         - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportJobBody'
       responses:
-        '200':
-          description: Итог проверки
+        '202':
+          description: Работа поставлена
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ImportChecked'
+                $ref: '#/components/schemas/ImportJobStarted'
         '401':
           $ref: '#/components/responses/SessionExpired'
         '403':
@@ -19150,6 +19158,35 @@ paths:
           $ref: '#/components/responses/ImportReviewConflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /erp/import-jobs/{job}:
+    get:
+      tags: [imports]
+      operationId: getImportJob
+      summary: 'Импорт · Состояние проверки или создания'
+      description: >-
+        ERP `GET sourcing/import-status/{task}/` (опрос прежнего входа прайса). `running` — идёт; `done` — итог в `checked`
+        (проверка: отчёт и причины по строкам) или `applied` (создание); `failed` — `error` с кодом причины
+        (`SUPPLIER_REQUIRED`, `no_rows`, …, иначе `IMPORT_FAILED`): ничего не записано наполовину. Читает тот, кто запустил
+        работу (чужая — 403).
+      parameters:
+        - name: job
+          in: path
+          required: true
+          schema: {type: string, pattern: '^import-(check|apply)-[0-9a-f-]{36}(-[0-9a-f]{8})?$'}
+      responses:
+        '200':
+          description: Состояние
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJob'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
@@ -30811,6 +30848,37 @@ components:
         result:
           type: object
           additionalProperties: true
+    ImportJobBody:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [check, apply]}
+    ImportJobStarted:
+      type: object
+      additionalProperties: false
+      required: [job_id, kind]
+      properties:
+        job_id: {type: string}
+        kind: {type: string, enum: [check, apply]}
+    ImportJob:
+      type: object
+      additionalProperties: false
+      required: [state, kind, checked, applied, error]
+      properties:
+        state: {type: string, enum: [running, done, failed]}
+        kind:
+          type: [string, 'null']
+          enum: [check, apply, null]
+        checked:
+          oneOf:
+            - $ref: '#/components/schemas/ImportChecked'
+            - type: 'null'
+        applied:
+          oneOf:
+            - $ref: '#/components/schemas/ImportApplied'
+            - type: 'null'
+        error: {type: [string, 'null']}
     ImportRowValues:
       type: object
       additionalProperties: false

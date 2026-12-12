@@ -10595,7 +10595,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/erp/imports/{id}/check": {
+  "/erp/imports/{id}/jobs": {
     parameters: {
       query?: never;
       header?: never;
@@ -10605,10 +10605,30 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Импорт · Проверить строки прайса до применения
-     * @description ERP `POST ai/imports/{id}/check/`. Те же принятые строки через тот же движок в тестовом прогоне с откатом: ничего не записывается. `rows` — причины по строкам окна (ошибка пропускает строку при применении, замечание — нет); `report` — отчёт движка (создано, обновлено, предложения карточек, замечания, «нельзя опубликовать»). Без поставщика — 422 `SUPPLIER_REQUIRED`; нужны цены поставщиков (403 `restricted = supplier_prices`). Видимость и права — как у применения.
+     * Импорт · Проверить или создать прайс фоном
+     * @description ERP `POST ai/imports/{id}/jobs/`. Длинный прайс не укладывается в таймаут запроса: отвечает сразу (202), итог — по `GET /erp/import-jobs/{job}`. `kind = check` — те же принятые строки через тот же движок в тестовом прогоне с откатом, ничего не записывается; `kind = apply` — «Создать карточки и цены» (одной транзакцией, как `POST …/apply`). Повторный запуск применения, пока первое идёт или уже дало итог, возвращает ту же работу и второй записи не создаёт; новая проверка снимает прежнюю — живой считается последняя. Только прайс (другой тип — 422 `check_not_supported` / `apply_not_supported`). Нужны цены поставщиков (403 `restricted = supplier_prices`). Видимость и права — как у применения.
      */
-    post: operations["checkImport"];
+    post: operations["startImportJob"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/import-jobs/{job}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Импорт · Состояние проверки или создания
+     * @description ERP `GET sourcing/import-status/{task}/` (опрос прежнего входа прайса). `running` — идёт; `done` — итог в `checked` (проверка: отчёт и причины по строкам) или `applied` (создание); `failed` — `error` с кодом причины (`SUPPLIER_REQUIRED`, `no_rows`, …, иначе `IMPORT_FAILED`): ничего не записано наполовину. Читает тот, кто запустил работу (чужая — 403).
+     */
+    get: operations["getImportJob"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -17894,6 +17914,24 @@ export interface components {
       result: {
         [key: string]: unknown;
       };
+    };
+    ImportJobBody: {
+      /** @enum {string} */
+      kind: "check" | "apply";
+    };
+    ImportJobStarted: {
+      job_id: string;
+      /** @enum {string} */
+      kind: "check" | "apply";
+    };
+    ImportJob: {
+      /** @enum {string} */
+      state: "running" | "done" | "failed";
+      /** @enum {string|null} */
+      kind: "check" | "apply" | null;
+      checked: components["schemas"]["ImportChecked"] | null;
+      applied: components["schemas"]["ImportApplied"] | null;
+      error: string | null;
     };
     ImportRowValues: {
       values: {
@@ -42497,7 +42535,7 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
-  checkImport: {
+  startImportJob: {
     parameters: {
       query?: never;
       header: {
@@ -42509,15 +42547,19 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportJobBody"];
+      };
+    };
     responses: {
-      /** @description Итог проверки */
-      200: {
+      /** @description Работа поставлена */
+      202: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["ImportChecked"];
+          "application/json": components["schemas"]["ImportJobStarted"];
         };
       };
       401: components["responses"]["SessionExpired"];
@@ -42525,6 +42567,31 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["ImportReviewConflict"];
       422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getImportJob: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Состояние */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportJob"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

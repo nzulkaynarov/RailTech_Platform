@@ -28,13 +28,16 @@ from app.schemas_erp_import_review import (
     ImportAcceptBody,
     ImportAccepted,
     ImportApplied,
-    ImportChecked,
     ImportCompare,
     ImportHeaderBody,
+    ImportJob,
+    ImportJobBody,
+    ImportJobStarted,
     ImportReview,
     ImportReviewRow,
     ImportRowValues,
     ImportTypeBody,
+    to_import_job,
 )
 
 router = APIRouter(tags=["imports"])
@@ -269,11 +272,34 @@ async def set_header(import_id: ImportId, body: ImportHeaderBody, authed: Writer
     )  # type: ignore[return-value]
 
 
-@router.post("/erp/imports/{id}/check", response_model=ImportChecked, operation_id="checkImport")
-async def check_import(import_id: ImportId, authed: Writer) -> ImportChecked:
-    """Тестовый прогон принятых строк прайса без записи: причины по строкам до кнопки «Создать»."""
+@router.post(
+    "/erp/imports/{id}/jobs",
+    response_model=ImportJobStarted,
+    status_code=status.HTTP_202_ACCEPTED,
+    operation_id="startImportJob",
+)
+async def start_job(import_id: ImportId, body: ImportJobBody, authed: Writer) -> ImportJobStarted:
+    """Проверка (тестовый прогон без записи) или применение прайса фоном: ответ сразу, итог — по
+    `GET /erp/import-jobs/{job}`. Повторное применение, пока идёт первое, отдаёт ту же работу."""
     _need_prices(authed)
-    return await _send(authed, ImportChecked, "POST", f"ai/imports/{import_id}/check/")  # type: ignore[return-value]
+    response = await authed.call(
+        "erp", "POST", f"/api/v1/ai/imports/{import_id}/jobs/", json={"kind": body.kind}
+    )
+    if response.status_code >= 400:
+        raise _fail(response)
+    return ImportJobStarted(job_id=str(response.json()["task_id"]), kind=body.kind)
+
+
+@router.get("/erp/import-jobs/{job}", response_model=ImportJob, operation_id="getImportJob")
+async def get_job(
+    job: Annotated[str, Path(pattern=r"^import-(check|apply)-[0-9a-f-]{36}(-[0-9a-f]{8})?$")],
+    authed: Open,
+) -> ImportJob:
+    """Состояние работы: идёт, готово (итог) или не получилось (код причины). Читает её владелец."""
+    response = await authed.call("erp", "GET", f"/api/v1/sourcing/import-status/{job}/")
+    if response.status_code >= 400:
+        raise _fail(response)
+    return to_import_job(response.json())
 
 
 @router.post("/erp/imports/{id}/apply", response_model=ImportApplied, operation_id="applyImport")

@@ -198,7 +198,8 @@
     "counterparty_required": "Ariza kompaniyasını tanlang.",
     "unit_required": "Har bir satrda luğatdan ölçov birligi bölişi kerak.",
     "proposals_unaccepted": "Taklif qilingan satrlarni qabul qiling.",
-    "apply_not_supported": "Bu hujjat turi uçun yaratiş hozirça mavjud emas."
+    "apply_not_supported": "Bu hujjat turi uçun yaratiş hozirça mavjud emas.",
+    "IMPORT_FAILED": "Bajarib bölmadi. Qaytadan urinib körin."
   },
   "types": {
     "supplier_quote": "Yetkazib beruvçi TT",
@@ -421,7 +422,7 @@
       "NAME_COLUMN_NOT_FOUND": "nomi yöq",
       "ROW_FAILED": "qatorni saqlab bölmadi",
       "HS_CODE_TOO_LONG": "TIF TN kodi ortiqça uzun",
-      "HS_CODE_NOT_IN_CLASSIFIER": "TIF TN kodi spravoçnikda yoq",
+      "HS_CODE_NOT_IN_CLASSIFIER": "TIF TN kodi luğatda yöq",
       "HS_CODE_RETIRED": "TIF TN kodi eskirgan",
       "UNIT_NOT_RECOGNIZED": "“{{value}}” birligi tanilmadi"
     },
@@ -436,7 +437,7 @@
     "requestNeedUnits": "Har bir satrda luğatdan ölçov birligi bölişi kerak: «Birlik» ustunida tanlang.",
     "report": {
       "check": {
-        "title": "Tekşiruv — hec nima yozilmadi",
+        "title": "Tekşiruv — heç nima yozilmadi",
         "created": "yaratiladigan kartalar: {{count}}",
         "updated": "yangilanadi: {{count}}",
         "skipped": "xato sababli ötkazib yuboriladi: {{count}}"
@@ -451,13 +452,14 @@
       "offersUpdated": "yangilangan narxlar: {{count}}",
       "proposals": "kartalardan farqlar: {{count}}",
       "warnings": "izohlar: {{count}}",
-      "proposalsHint": "Boşqa kompaniyalar va naşr etilgan kartalardan farqlar kartani öçgartirmaydi: ularni kartaning özida tasdiqlang.",
+      "proposalsHint": "Boşqa kompaniyalar va naşr etilgan kartalardan farqlar kartani özgartirmaydi: ularni kartaning özida tasdiqlang.",
       "unpublishable": "Hozirça naşr etib bölmaydigan kartalar: {{count}}. Yetişmaydi:"
     },
     "rowErrorLabel": "Katalogga tüşmaydi",
     "rowWarningLabel": "Izoh",
     "check": "Tekşiriş",
     "checking": "Tekşirilmoqda…",
+    "applying": "Yozilmoqda…",
     "checkFailed": "Qatorlarni tekşirib bölmadi."
   }
 }

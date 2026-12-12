@@ -28,3 +28,15 @@ def parse_import(self, import_id: str) -> bool:
             logger.warning("import %s: EDS file unavailable after retries: %s", import_id, exc)
             return imports.mark_unreadable(key, "file_unavailable")
         raise self.retry(exc=exc, countdown=RETRY_DELAYS_S[self.request.retries]) from exc
+
+
+@shared_task(name="ai.import_job", time_limit=1800, soft_time_limit=1700)
+def run_import_job(kind: str, import_id: str, user_id: int) -> dict:
+    """Проверка или применение прайса окна импорта вне запроса (`ai.services.import_jobs`): итог читает
+    `sourcing/import-status/<task_id>/`."""
+    from django.contrib.auth import get_user_model
+
+    from ai.services import import_jobs
+
+    user = get_user_model().objects.get(pk=user_id)
+    return import_jobs.run(kind, uuid.UUID(import_id), user)

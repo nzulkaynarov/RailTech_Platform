@@ -78,7 +78,7 @@ ALL = (
     ("POST", f"{BASE}/accept"),
     ("PUT", f"{BASE}/type"),
     ("PUT", f"{BASE}/header"),
-    ("POST", f"{BASE}/check"),
+    ("POST", f"{BASE}/jobs"),
     ("POST", f"{BASE}/apply"),
     ("POST", f"{BASE}/cancel-created"),
     ("GET", "/erp/catalog/items/4/provenance"),
@@ -87,6 +87,7 @@ BODIES: dict[str, Any] = {
     "rows": {"values": {"Цена": "12"}},
     "type": {"type_code": "request"},
     "header": {"supplier_company_id": 12},
+    "jobs": {"kind": "check"},
 }
 
 
@@ -204,32 +205,76 @@ async def test_price_template_streams_from_erp_for_stock_readers(web: Web, be: A
     assert (await call(web, "GET", "/erp/imports/price-template")).status_code == 403
 
 
-async def test_check_names_row_reasons_and_needs_supplier_prices(
+JOB = f"import-apply-{IMPORT_ID}"
+STATUS = f"{ERP_URL}/api/v1/sourcing/import-status"
+
+
+async def test_job_starts_at_once_and_needs_supplier_prices(
     web: Web, be: Any, check: ContractChecker
 ) -> None:
-    checked = {
-        "report": {
-            "dry_run": True,
-            "created": 1,
-            "skipped": 1,
-            "errors": [{"row": 3, "message": "UNKNOWN_STOCK_STATUS:X"}],
-        },
-        "rows": [{"row_id": ROW_ID, "errors": ["UNKNOWN_STOCK_STATUS:X"], "warnings": []}],
-    }
-    router = mock(be)
-    route = router.post(f"{API}/{IMPORT_ID}/check/").mock(
-        return_value=httpx.Response(200, json=checked)
+    """Проверка и применение прайса идут фоном: ответ 202 сразу; без цен ERP не зовётся."""
+    route = (
+        mock(be)
+        .post(f"{API}/{IMPORT_ID}/jobs/")
+        .mock(return_value=httpx.Response(202, json={"task_id": JOB}))
     )
     await web.login(["ENGINEER"])  # цен поставщиков не видит: ERP не вызывается
-    refused = await call(web, "POST", f"{BASE}/check")
+    refused = await call(web, "POST", f"{BASE}/jobs", {"kind": "check"})
     assert refused.status_code == 403
     assert refused.json()["details"]["restricted"] == "supplier_prices"
     assert not route.called
     await web.login(["SUPPLY"])
-    response = await call(web, "POST", f"{BASE}/check")
-    assert response.status_code == 200, response.text
-    assert response.json()["rows"][0]["errors"] == ["UNKNOWN_STOCK_STATUS:X"]
-    check(response, "/erp/imports/{id}/check", "post")
+    response = await call(web, "POST", f"{BASE}/jobs", {"kind": "apply"})
+    assert response.status_code == 202, response.text
+    assert response.json() == {"job_id": JOB, "kind": "apply"}
+    check(response, "/erp/imports/{id}/jobs", "post")
+
+
+async def test_job_state_running_done_and_failed(web: Web, be: Any, check: ContractChecker) -> None:
+    """Опрос: идёт, итог проверки с причинами по строкам, итог применения, отказ с кодом."""
+    router = mock(be)
+    route = router.get(f"{STATUS}/{JOB}/")
+    await web.login(["SUPPLY"])
+    path = f"/erp/import-jobs/{JOB}"
+
+    route.mock(
+        return_value=httpx.Response(200, json={"task_id": JOB, "status": "STARTED", "result": None})
+    )
+    running = await call(web, "GET", path)
+    assert running.json()["state"] == "running"
+    check(running, "/erp/import-jobs/{job}", "get")
+
+    checked = {
+        "report": {"dry_run": True, "created": 1, "skipped": 1},
+        "rows": [{"row_id": ROW_ID, "errors": ["UNKNOWN_STOCK_STATUS:X"], "warnings": []}],
+    }
+    result = {"status": "success", "kind": "check", "payload": checked}
+    route.mock(return_value=httpx.Response(200, json={"status": "SUCCESS", "result": result}))
+    done = (await call(web, "GET", path)).json()
+    assert done["state"] == "done"
+    assert done["kind"] == "check"
+    assert done["checked"]["rows"][0]["errors"] == ["UNKNOWN_STOCK_STATUS:X"]
+
+    applied = {
+        "status": "success",
+        "kind": "apply",
+        "payload": {"state": "applied", "result": {"created": 2}},
+    }
+    route.mock(return_value=httpx.Response(200, json={"status": "SUCCESS", "result": applied}))
+    done = (await call(web, "GET", path)).json()
+    assert done["applied"]["result"] == {"created": 2}
+
+    refusal = {"status": "error", "kind": "apply", "message": "SUPPLIER_REQUIRED"}
+    route.mock(return_value=httpx.Response(200, json={"status": "SUCCESS", "result": refusal}))
+    failed = (await call(web, "GET", path)).json()
+    assert (failed["state"], failed["error"]) == ("failed", "SUPPLIER_REQUIRED")
+
+    route.mock(return_value=httpx.Response(200, json={"status": "FAILURE", "result": None}))
+    assert (await call(web, "GET", path)).json()["error"] == "IMPORT_FAILED"
+
+    route.mock(return_value=httpx.Response(403, json={"detail": "TASK_ACCESS_DENIED"}))
+    assert (await call(web, "GET", path)).status_code == 403
+    assert (await call(web, "GET", "/erp/import-jobs/not-a-job")).status_code == 422
 
 
 async def test_apply_needs_supplier_prices_before_erp(web: Web, be: Any) -> None:

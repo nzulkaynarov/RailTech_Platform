@@ -244,6 +244,15 @@ export function handOverImport(importId: string): void {
   write(rows);
 }
 
+/** Только e2e: файлы, что ещё «Разбираются», прочитаны — импорт ждёт проверки (в жизни это делает фоновое чтение ERP). */
+export function settleParsingImports(): void {
+  const rows = read();
+  for (const item of rows) {
+    if (item.state === "parsing") item.state = "awaiting_review";
+  }
+  write(rows);
+}
+
 /** «Ввести строки вручную» (ERP `…/manual`): EDS принимает `erp.import.parsed` — «Не прочитан» становится «Ждёт проверки». */
 export function reopenImportForReview(importId: string, typeCode: string): void {
   const rows = read();

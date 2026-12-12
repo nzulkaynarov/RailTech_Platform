@@ -198,16 +198,40 @@ def test_apply_names_the_reason_for_each_skipped_row(client, supplier):
     assert "НЕТ ТАКОГО СТАТУСА" in error["message"]
 
 
-def test_check_names_the_reason_per_row_before_apply_and_writes_nothing(client, supplier):
+@pytest.fixture
+def queue(monkeypatch):
+    """Фоновая задача записывается, а не уходит в брокер: тест сам запускает её тело (`run_job`) там, где нужен итог."""
+    from ai import tasks
+
+    sent = []
+    monkeypatch.setattr(tasks.run_import_job, "apply_async", lambda args, task_id: sent.append((args, task_id)))
+    return sent
+
+
+def run_job(sent, admin, index=-1):
+    from ai.services import import_jobs
+
+    (kind, import_id, _user), _task = sent[index]
+    return import_jobs.run(kind, uuid.UUID(import_id), admin)
+
+
+def start(client, kind):
+    response = client.post(url("jobs/"), {"kind": kind}, format="json")
+    assert response.status_code == 202, response.content
+    return response.json()["task_id"]
+
+
+def test_check_names_the_reason_per_row_before_apply_and_writes_nothing(client, admin, supplier, queue):
     """Gap 5: «Проверить» называет причину по строке окна (id строки), годные строки не блокирует; ни карточек, ни цен, ни
     состояния черновика (мутация: убрать `dry_run=True` — карточки появятся, тест краснеет)."""
     draft = make_draft(row(mpn="S-1"), row(mpn="S-2", **{"Наличие": "нет такого статуса"}))
     client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
 
-    response = client.post(url("check/"))
+    start(client, "check")
+    outcome = run_job(queue, admin)
 
-    assert response.status_code == 200, response.content
-    body = response.json()
+    assert outcome["status"] == "success" and outcome["kind"] == "check"
+    body = outcome["payload"]
     bad = draft.rows.get(position=2)
     [found] = body["rows"]
     assert found["row_id"] == str(bad.pk) and found["errors"][0].startswith("UNKNOWN_STOCK_STATUS:")
@@ -215,12 +239,111 @@ def test_check_names_the_reason_per_row_before_apply_and_writes_nothing(client, 
     assert Product.objects.count() == 0 and SupplierOffer.objects.count() == 0
     draft.refresh_from_db()
     assert draft.state == ImportDraft.STATE_REVIEW
-    assert client.post(url("apply/")).json()["result"]["created"] == 1  # годная применяется, ошибочная пропущена
+    start(client, "apply")
+    assert run_job(queue, admin)["payload"]["result"]["created"] == 1  # годная применяется, ошибочная пропущена
 
 
-def test_check_needs_a_supplier_and_a_price_list(client):
+def test_check_needs_a_supplier_and_a_price_list(client, admin, queue):
     make_draft(row())
-    assert client.post(url("check/")).json()["detail"] == "SUPPLIER_REQUIRED"
+    start(client, "check")
+    assert run_job(queue, admin) == {"status": "error", "kind": "check", "message": "SUPPLIER_REQUIRED"}
+
+
+def test_job_answers_at_once_and_refuses_what_is_not_a_price_list(client, queue):
+    make_draft(row(), type_code="request")
+    response = client.post(url("jobs/"), {"kind": "check"}, format="json")
+    assert response.status_code == 422 and queue == []
+    assert client.post(url("jobs/"), {"kind": "nonsense"}, format="json").status_code == 422
+
+
+def test_long_price_applies_in_the_background_as_the_synchronous_path_would(client, admin, supplier, queue):
+    """Прайс в 300+ строк: задача доходит до итога и пишет то же, что синхронный `review.apply`; проверка до этого
+    ничего не пишет."""
+    make_draft(*[row(name=f"Реле {n}", mpn=f"S-{n}") for n in range(320)])
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    start(client, "check")
+    checked = run_job(queue, admin)["payload"]
+    assert checked["report"]["created"] == 320 and checked["rows"] == []
+    assert Product.objects.count() == 0
+
+    start(client, "apply")
+    applied = run_job(queue, admin)
+    assert applied["status"] == "success" and applied["payload"]["state"] == "applied"
+    assert applied["payload"]["result"]["created"] == 320
+    assert Product.objects.count() == 320 and SupplierOffer.objects.count() == 320
+
+
+def test_failed_apply_writes_nothing_and_can_be_started_again(client, admin, supplier, queue, monkeypatch):
+    """Отказ даёт причину и ничего не записывает; после него запуск возможен снова, итог тот же."""
+    make_draft(row(mpn="S-1"))
+    start(client, "apply")
+    assert run_job(queue, admin)["message"] == "SUPPLIER_REQUIRED"
+    assert Product.objects.count() == 0 and SupplierOffer.objects.count() == 0
+
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    monkeypatch.setattr("ai.services.import_jobs.AsyncResult", lambda task_id: FakeResult(ready=True, error=True))
+    start(client, "apply")
+    assert len(queue) == 2  # после отказа повтор ставится заново
+    assert run_job(queue, admin)["payload"]["result"]["created"] == 1
+
+
+class FakeResult:
+    def __init__(self, ready, error=False, value=None):
+        self._ready, self._error, self.result = ready, error, value or ({"status": "error"} if error else None)
+
+    def ready(self):
+        return self._ready
+
+    def failed(self):
+        return False
+
+    def revoke(self):
+        FakeResult.revoked = getattr(FakeResult, "revoked", 0) + 1
+
+
+def test_second_apply_while_the_first_runs_queues_nothing_more(client, queue, monkeypatch):
+    """Повторное «Создать», пока первое идёт, возвращает ту же задачу и второй записи не создаёт (мутация: убрать
+    ранний возврат в `enqueue` — в очереди окажутся две задачи, тест краснеет)."""
+    make_draft(row())
+    monkeypatch.setattr("ai.services.import_jobs.AsyncResult", lambda task_id: FakeResult(ready=False))
+
+    first = start(client, "apply")
+    second = start(client, "apply")
+
+    assert first == second and len(queue) == 1
+
+
+def test_newest_check_wins_and_the_older_is_revoked(client, queue, monkeypatch):
+    make_draft(row())
+    FakeResult.revoked = 0
+    monkeypatch.setattr("ai.services.import_jobs.AsyncResult", lambda task_id: FakeResult(ready=False))
+
+    first = start(client, "check")
+    second = start(client, "check")
+
+    assert first != second and len(queue) == 2 and FakeResult.revoked == 1
+
+
+def test_job_status_is_read_through_the_import_status_route(client, admin, supplier, queue, monkeypatch):
+    """Опрос — прежний `sourcing/import-status`: владелец — тот, кто запустил; чужой получает 403."""
+    make_draft(row())
+    task_id = start(client, "check")
+    monkeypatch.setattr(
+        "sourcing.views_imports.AsyncResult",
+        lambda _id: type(
+            "R",
+            (),
+            {
+                "status": "SUCCESS",
+                "ready": lambda self: True,
+                "failed": lambda self: False,
+                "result": {"status": "success", "kind": "check", "payload": {"rows": []}},
+            },
+        )(),
+    )
+    body = client.get(f"/api/v1/sourcing/import-status/{task_id}/").json()
+    assert body["result"]["kind"] == "check" and body["result"]["payload"] == {"rows": []}
 
 
 def test_apply_needs_a_supplier(client):

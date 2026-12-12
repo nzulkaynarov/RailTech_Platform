@@ -163,28 +163,45 @@ function SupplierField({ review }: { review: ImportReview }) {
   const givenName = given?.name;
   useEffect(() => {
     if (!needsGiven || givenId === undefined) return;
-    save.mutate(
-      {
-        id: review.import_id,
-        data: {
-          supplier_company_id: Number(givenId),
-          valid_from: header.valid_from ?? null,
-          valid_until: header.valid_until ?? null,
+    const company: PickedCompany = {
+      id: givenId,
+      name: givenName ?? "",
+      inn: null,
+      pendingRole: "supplier",
+    };
+    // Как при выборе вручную: сначала роль «поставщик», потом шапка; поле показывает поставщика, только когда шапка
+    // записана, а при отказе остаётся пустым и называет причину рядом.
+    void applyRole(company).then((refused) => {
+      if (refused) {
+        setProblem(refused);
+        return;
+      }
+      save.mutate(
+        {
+          id: review.import_id,
+          data: {
+            supplier_company_id: Number(givenId),
+            valid_from: header.valid_from ?? null,
+            valid_until: header.valid_until ?? null,
+          },
         },
-      },
-      {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({
-            queryKey: getGetImportReviewQueryKey(review.import_id),
-          });
+        {
+          onSuccess: () => {
+            setPicked({ id: company.id, name: company.name, inn: null });
+            void queryClient.invalidateQueries({
+              queryKey: getGetImportReviewQueryKey(review.import_id),
+            });
+          },
+          onError: (error) => {
+            setProblem(actionReason(t, error, "imports"));
+          },
         },
-      },
-    );
+      );
+    });
     // подстановка один раз на открытие окна: дальше шапка принадлежит человеку
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needsGiven, givenId]);
-  const shown =
-    picked ?? (givenId !== undefined ? { id: givenId, name: givenName ?? "", inn: null } : null);
+  const shown = picked;
 
   return (
     <>

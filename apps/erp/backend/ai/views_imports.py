@@ -24,14 +24,13 @@ from .models import ImportDraft
 from .serializers_imports import (
     ImportAcceptedSerializer,
     ImportAppliedSerializer,
-    ImportCheckSerializer,
     ImportCompareSerializer,
     ImportErrorSerializer,
     ImportReviewSerializer,
     ProductProvenanceSerializer,
     ReviewRowSerializer,
 )
-from .services import review
+from .services import import_jobs, review
 from .services.review import ReviewError
 
 TAGS = ["Imports"]
@@ -220,11 +219,7 @@ class ImportManualView(_ImportView):
 
 
 def _supplier_options(user, supplier_company_id):
-    """Проверка поставщика тем же правилом, что у загрузки прайса: `(options, error_response)`."""
-    from sourcing.views_imports import _resolve_supplier
-
-    shim = SimpleNamespace(user=user, data={"supplier_company_id": str(supplier_company_id or "")}, query_params={})
-    return _resolve_supplier(shim)
+    return import_jobs.supplier_options(user, supplier_company_id)
 
 
 def _date(value):
@@ -323,27 +318,30 @@ class ImportApplyView(_ImportView):
         return self.handle(request, import_id, run, applying=True)
 
 
-class ImportCheckView(_ImportView):
+class ImportJobView(_ImportView):
     @extend_schema(
-        operation_id="ai_import_check",
-        request=None,
-        responses={200: ImportCheckSerializer, **ERRORS},
-        summary="Проверить строки прайса до применения: причины по строкам, ничего не пишется",
+        operation_id="ai_import_job",
+        request=inline_serializer("ImportJobIn", {"kind": serializers.ChoiceField(choices=list(import_jobs.KINDS))}),
+        responses={
+            202: inline_serializer("ImportJobStarted", {"task_id": serializers.CharField()}),
+            **ERRORS,
+        },
+        summary="Запустить проверку или применение прайса фоном: отвечает сразу, итог — sourcing/import-status",
         tags=TAGS,
     )
     def post(self, request, import_id: uuid.UUID):
+        kind = request.data.get("kind")
+        if kind not in import_jobs.KINDS:
+            return _refuse("job_kind_invalid", status.HTTP_422_UNPROCESSABLE_ENTITY)
+
         def run(draft):
-            def resolve_supplier(header: dict) -> dict:
-                if not header.get("supplier_company_id"):
-                    raise ReviewError("SUPPLIER_REQUIRED", 422)
-                options, error = _supplier_options(request.user, header.get("supplier_company_id"))
-                if error is not None:
-                    raise ReviewError(error.data["detail"], error.status_code)
-                return options
+            if review.effective_type(draft) != review.PRICE_LIST_TYPE:
+                raise ReviewError("check_not_supported" if kind == "check" else "apply_not_supported", 422)
+            if kind == "check":
+                review._need_open(draft)
+            return {"task_id": import_jobs.enqueue(kind, import_id, request.user)}
 
-            return review.check(import_id, request.user, resolve_supplier=resolve_supplier)
-
-        return self.handle(request, import_id, run, applying=True)
+        return self.handle(request, import_id, run, status_code=status.HTTP_202_ACCEPTED, applying=True)
 
 
 class ImportCancelView(_ImportView):

@@ -35,6 +35,8 @@ test.describe("ИМП-6: прайс каталога через общее ок�
       await settledScreenshot(page, "window");
       await pickFiles(dialog.getByLabel("Выбрать файл"), PRICE_FILE);
       await expect(dialog.getByText(/Импорт IMP-\d{4}-\d{4}/)).toBeVisible();
+      await page.evaluate("window.__rtMockSettleImports?.()");
+      await expect(dialog.getByRole("link", { name: "Открыть проверку" })).toBeVisible();
       await settledScreenshot(page, "window-done");
 
       // проверка до записи: поставщик выбран, цена одной строки испорчена
@@ -47,9 +49,14 @@ test.describe("ИМП-6: прайс каталога через общее ок�
         });
       }, AWAITING);
       await spaGoto(page, `/eds/imports?review=${AWAITING}`);
+      // длинный прайс проверяется фоном: пока идёт — «Проверяю…», затем итог
+      await page.evaluate("window.__rtMockDelayImportJobs?.(2)");
       const price = page.getByLabel(/^Цена, строка 2/);
       await price.fill("abc");
       await price.blur();
+      await expect(page.getByText("Проверяю…")).toBeVisible();
+      await page.getByText("Проверяю…").scrollIntoViewIfNeeded();
+      await settledScreenshot(page, "checking");
       await expect(page.getByTestId("price-report-check")).toContainText(
         "пропустим из-за ошибок: 1",
       );
@@ -58,7 +65,8 @@ test.describe("ИМП-6: прайс каталога через общее ок�
       await page.getByTestId("price-report-check").scrollIntoViewIfNeeded();
       await settledScreenshot(page, "check");
 
-      await page.getByRole("button", { name: "Создать карточки и цены" }).click();
+      await page.getByRole("button", { name: /Создать карточки и цены$/ }).click();
+      await expect(page.getByText("Идёт запись…")).toBeVisible();
       await expect(page.getByTestId("price-report-done")).toContainText("создано карточек: 1");
       await expectNoViolations(page, `итог ${String(width)}`);
       await page.getByTestId("price-report-done").scrollIntoViewIfNeeded();

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LINKS_POLL_LIMIT, LINKS_POLL_MS, nextLinksPoll } from "./reviewModel";
 import { resetImports } from "../../../../mocks/edsImports";
-import { resetImportReviewMock } from "../../../../mocks/erpImportReview";
+import { delayImportJobs, resetImportReviewMock } from "../../../../mocks/erpImportReview";
 import { renderAt, setupEdsTests, signIn } from "../../../../test/edsKit";
 import { server } from "../../../../test/server";
 import { setViewportWidth } from "../../../../test/viewport";
@@ -19,6 +19,31 @@ const AWAITING = "c0000000-0000-4000-8000-000000000144";
 const REQUEST_DONE = "c0000000-0000-4000-8000-000000000141";
 const REQUEST_PENDING = "c0000000-0000-4000-8000-000000000145";
 const PRICE_DONE = "c0000000-0000-4000-8000-000000000131";
+
+/** Итог фонового создания прайса: опрос работы «создание» отдаёт готовый итог, остальное — обычные заглушки. */
+function applyJobDone(result: Record<string, unknown>, seen?: () => void) {
+  return http.get("*/erp/import-jobs/:job", ({ params }) => {
+    if (!String(params["job"]).startsWith("import-apply-")) return undefined;
+    seen?.();
+    return HttpResponse.json({
+      state: "done",
+      kind: "apply",
+      checked: null,
+      applied: { state: "applied", result },
+      error: null,
+    });
+  });
+}
+
+/** Поставщик уже выбран в шапке: создание и проверка идут только с ним. */
+async function withSupplier() {
+  signIn("registrar@demo.example");
+  await fetch(`http://localhost/api/v1/erp/imports/${AWAITING}/header`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ supplier_company_id: 5, valid_from: null, valid_until: null }),
+  });
+}
 
 async function openReview(id = AWAITING) {
   signIn("registrar@demo.example");
@@ -117,24 +142,20 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     await openReview();
     fireEvent.click(screen.getByRole("button", { name: "Создать карточки и цены" }));
     expect(await screen.findByText("Выберите поставщика.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Создать карточки и цены" })).toBeVisible();
+    // значок загрузки уходит с анимацией (в jsdom она не кончается): имя кнопки — с ним или без
+    expect(await screen.findByRole("button", { name: /Создать карточки и цены$/ })).toBeVisible();
   });
 
   it("пропущенные строки названы с причиной из ответа ERP, а не общим советом (G5)", async () => {
     server.use(
-      http.post("*/erp/imports/:id/apply", () =>
-        HttpResponse.json({
-          state: "applied",
-          result: {
-            created: 1,
-            skipped: 2,
-            errors: [
-              { row: 3, message: "UNKNOWN_STOCK_STATUS:НЕТ ТАКОГО" },
-              { row: 5, message: "PRICE_NOT_POSITIVE" },
-            ],
-          },
-        }),
-      ),
+      applyJobDone({
+        created: 1,
+        skipped: 2,
+        errors: [
+          { row: 3, message: "UNKNOWN_STOCK_STATUS:НЕТ ТАКОГО" },
+          { row: 5, message: "PRICE_NOT_POSITIVE" },
+        ],
+      }),
     );
     await openReview();
     fireEvent.click(screen.getByRole("button", { name: "Создать карточки и цены" }));
@@ -149,21 +170,58 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
 
   it("ничего не пропущено — плашки нет", async () => {
     const applied = vi.fn();
-    server.use(
-      http.post("*/erp/imports/:id/apply", () => {
-        applied();
-        return HttpResponse.json({
-          state: "applied",
-          result: { created: 3, skipped: 0, errors: [] },
-        });
-      }),
-    );
+    server.use(applyJobDone({ created: 3, skipped: 0, errors: [] }, applied));
     await openReview();
     fireEvent.click(screen.getByRole("button", { name: "Создать карточки и цены" }));
     await waitFor(() => {
       expect(applied).toHaveBeenCalledTimes(1);
     });
     expect(screen.queryByText(/Пропущено строк/)).toBeNull();
+  });
+
+  it("создание идёт фоном: «Идёт запись…», затем итог; повторное нажатие не запускает вторую запись", async () => {
+    await withSupplier();
+    delayImportJobs(1);
+    const started = vi.fn();
+    server.use(
+      http.post("*/erp/imports/:id/jobs", async ({ request }) => {
+        const body = (await request.clone().json()) as { kind: string };
+        if (body.kind === "apply") started();
+        return undefined;
+      }),
+    );
+    await openReview();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Создать карточки и цены" })).toBeEnabled();
+    });
+    const button = screen.getByRole("button", { name: "Создать карточки и цены" });
+    fireEvent.click(button);
+    expect(await screen.findByText("Идёт запись…")).toBeVisible();
+    fireEvent.click(button);
+    expect(
+      await screen.findByTestId("price-report-done", undefined, { timeout: 4000 }),
+    ).toBeVisible();
+    expect(started).toHaveBeenCalledTimes(1);
+  });
+
+  it("создание не удалось: причина названа словами, ничего не показано как созданное", async () => {
+    server.use(
+      http.get("*/erp/import-jobs/:job", ({ params }) => {
+        if (!String(params["job"]).startsWith("import-apply-")) return undefined;
+        return HttpResponse.json({
+          state: "failed",
+          kind: "apply",
+          checked: null,
+          applied: null,
+          error: "IMPORT_FAILED",
+        });
+      }),
+    );
+    await withSupplier();
+    await openReview();
+    fireEvent.click(await screen.findByRole("button", { name: "Создать карточки и цены" }));
+    expect(await screen.findByText("Не получилось выполнить. Повторите.")).toBeVisible();
+    expect(screen.queryByTestId("price-report-done")).toBeNull();
   });
 
   it("завершённый импорт — только просмотр: полей, добавления и кнопок действия нет", async () => {

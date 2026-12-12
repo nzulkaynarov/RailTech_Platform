@@ -198,7 +198,8 @@
     "counterparty_required": "Choose the request company.",
     "unit_required": "Every row needs a unit from the dictionary.",
     "proposals_unaccepted": "Accept the proposed rows.",
-    "apply_not_supported": "Creating from this document type is not available yet."
+    "apply_not_supported": "Creating from this document type is not available yet.",
+    "IMPORT_FAILED": "Could not finish. Try again."
   },
   "types": {
     "supplier_quote": "Supplier quote",
@@ -458,6 +459,7 @@
     "rowWarningLabel": "Note",
     "check": "Check",
     "checking": "Checking…",
+    "applying": "Saving…",
     "checkFailed": "Could not check the rows."
   }
 }

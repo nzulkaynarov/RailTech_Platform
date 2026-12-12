@@ -287,6 +287,8 @@ import type {
   ImportDetail,
   ImportDuplicate,
   ImportFile,
+  ImportJob,
+  ImportJobStarted,
   ImportPage,
   ImportReview,
   ImportReviewRow,
@@ -59391,19 +59393,50 @@ export const getSetImportHeaderResponseMock = (
 export const getDownloadImportPriceTemplateResponseMock = (): Blob =>
   new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]);
 
-export const getCheckImportResponseMock = (
-  overrideResponse: Partial<Extract<ImportChecked, object>> = {},
+export const getStartImportJobResponseMock = (
+  overrideResponse: Partial<Extract<ImportJobStarted, object>> = {},
+): ImportJobStarted => ({
+  job_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  kind: faker.helpers.arrayElement(["check", "apply"] as const),
+  ...overrideResponse,
+});
+
+export const getGetImportJobResponseImportCheckedMock = (
+  overrideResponse: Partial<ImportChecked> = {},
 ): ImportChecked => ({
-  report: {},
-  rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-    row_id: faker.string.uuid(),
-    errors: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...{
+    report: {},
+    rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        row_id: faker.string.uuid(),
+        errors: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+        ),
+        warnings: Array.from(
+          { length: faker.number.int({ min: 1, max: 10 }) },
+          (_, i) => i + 1,
+        ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+      }),
     ),
-    warnings: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-      () => faker.string.alpha({ length: { min: 10, max: 20 } }),
-    ),
-  })),
+  },
+  ...overrideResponse,
+});
+
+export const getGetImportJobResponseImportAppliedMock = (
+  overrideResponse: Partial<ImportApplied> = {},
+): ImportApplied => ({
+  ...{ state: faker.helpers.arrayElement(["applied"] as const), result: {} },
+  ...overrideResponse,
+});
+
+export const getGetImportJobResponseMock = (
+  overrideResponse: Partial<Extract<ImportJob, object>> = {},
+): ImportJob => ({
+  state: faker.helpers.arrayElement(["running", "done", "failed"] as const),
+  kind: faker.helpers.arrayElement([faker.helpers.arrayElement(["check", "apply"] as const), null]),
+  checked: faker.helpers.arrayElement([{ ...getGetImportJobResponseImportCheckedMock() }, null]),
+  applied: faker.helpers.arrayElement([{ ...getGetImportJobResponseImportAppliedMock() }, null]),
+  error: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 });
 
@@ -74335,23 +74368,45 @@ export const getDownloadImportPriceTemplateMockHandler = (
   );
 };
 
-export const getCheckImportMockHandler = (
+export const getStartImportJobMockHandler = (
   overrideResponse?:
-    | ImportChecked
+    | ImportJobStarted
     | ((
         info: Parameters<Parameters<typeof http.post>[1]>[0],
-      ) => Promise<ImportChecked> | ImportChecked),
+      ) => Promise<ImportJobStarted> | ImportJobStarted),
   options?: RequestHandlerOptions,
 ) => {
   return http.post(
-    "*/erp/imports/:id/check",
+    "*/erp/imports/:id/jobs",
     async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
-          : getCheckImportResponseMock(),
+          : getStartImportJobResponseMock(),
+        { status: 202 },
+      );
+    },
+    options,
+  );
+};
+
+export const getGetImportJobMockHandler = (
+  overrideResponse?:
+    | ImportJob
+    | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ImportJob> | ImportJob),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/erp/import-jobs/:job",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetImportJobResponseMock(),
         { status: 200 },
       );
     },
@@ -75558,7 +75613,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getStartManualImportMockHandler(),
   getSetImportHeaderMockHandler(),
   getDownloadImportPriceTemplateMockHandler(),
-  getCheckImportMockHandler(),
+  getStartImportJobMockHandler(),
+  getGetImportJobMockHandler(),
   getApplyImportMockHandler(),
   getCancelImportCreatedMockHandler(),
   getGetCatalogItemProvenanceMockHandler(),

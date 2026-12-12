@@ -1,9 +1,11 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { HttpResponse, http } from "msw";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetImports } from "../../../../mocks/edsImports";
 import { resetImportReviewMock } from "../../../../mocks/erpImportReview";
 import { renderAt, setupEdsTests, signIn } from "../../../../test/edsKit";
+import { server } from "../../../../test/server";
 
 setupEdsTests();
 beforeEach(() => {
@@ -58,6 +60,10 @@ describe("Прайс: проверка до записи (ИМП-6, прежни
     expect(document.querySelector('[data-check="error"]')).toHaveTextContent(
       "Не попадёт в каталог: цена не число",
     );
+    // та же причина у строки названа один раз: прежняя «цена не число или не больше нуля» под ней не повторяется
+    await waitFor(() => {
+      expect(within(bad).getAllByText(/цена не число/)).toHaveLength(1);
+    });
     // кнопка создания не заблокирована ошибкой одной строки: годные идут, ошибочная пропускается
     expect(screen.getByRole("button", { name: "Создать карточки и цены" })).toBeEnabled();
   });
@@ -70,5 +76,43 @@ describe("Прайс: проверка до записи (ИМП-6, прежни
     expect(done).toHaveTextContent("создано карточек: 2");
     expect(done).toHaveTextContent("новых цен: 2");
     expect(done).toHaveTextContent("Опубликовать сейчас нельзя карточек: 2");
+  });
+});
+
+/** Открыть окно проверки так, как это делает карточка партнёра: поставщик едет в состоянии перехода. */
+async function openFromPartner() {
+  signIn("supply@demo.example");
+  const { router } = renderAt("/eds/imports");
+  await router.navigate(`/eds/imports?review=${AWAITING}`, {
+    state: { supplier: { id: "5", name: "Werk Nordlicht" } },
+  });
+  await screen.findByRole("table");
+}
+
+describe("Поставщик из карточки партнёра в шапке проверки", () => {
+  it("роль «поставщик» ставится тем же путём, что при выборе вручную, и поле показывает записанное", async () => {
+    const roles = vi.fn();
+    server.use(
+      http.post("*/people/counterparties/:id/roles", async ({ params, request }) => {
+        roles(params["id"], await request.clone().json());
+        return undefined;
+      }),
+    );
+    await openFromPartner();
+    await waitFor(() => {
+      expect(roles).toHaveBeenCalledWith("5", { role: "supplier", on: true });
+    });
+    expect(await screen.findByTitle("Werk Nordlicht")).toBeVisible();
+  });
+
+  it("ERP отказала записать шапку: поле пустое, причина рядом — экран не говорит неправду", async () => {
+    server.use(
+      http.put("*/erp/imports/:id/header", () =>
+        HttpResponse.json({ code: "FORBIDDEN", message: "Нет доступа." }, { status: 403 }),
+      ),
+    );
+    await openFromPartner();
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.queryByTitle("Werk Nordlicht")).toBeNull();
   });
 });

@@ -167,17 +167,6 @@ class ImportAppliedSerializer(serializers.Serializer):
     result = serializers.DictField()
 
 
-class ImportCheckRowSerializer(serializers.Serializer):
-    row_id = serializers.UUIDField()
-    errors = serializers.ListField(child=serializers.CharField())
-    warnings = serializers.ListField(child=serializers.CharField())
-
-
-class ImportCheckSerializer(serializers.Serializer):
-    report = serializers.DictField()
-    rows = ImportCheckRowSerializer(many=True)
-
-
 class ImportUsageSerializer(serializers.Serializer):
     kind = serializers.ChoiceField(choices=["quote_line", "supplier_order_line", "published_card", "card_link"])
     price_id = serializers.IntegerField(required=False)

@@ -161,6 +161,17 @@ function UnitCell({
   );
 }
 
+/** Причина строки, которую проверка до записи уже назвала своими словами, второй раз не повторяется. */
+const COVERED_BY: Record<string, string> = {
+  price_invalid: "PRICE_",
+  quantity_invalid: "QUANTITY_",
+  name_missing: "NAME_",
+};
+function coveredByCheck(code: string, errors: readonly string[]): boolean {
+  const prefix = COVERED_BY[code];
+  return prefix !== undefined && errors.some((message) => message.startsWith(prefix));
+}
+
 function Marks({
   row,
   onAccept,
@@ -209,11 +220,13 @@ function Marks({
       {row.origin === "manual" ? (
         <span className="pf-rv-note">{t("review.marks.manual")}</span>
       ) : null}
-      {row.problems.map((code) => (
-        <span className="pf-rv-note pf-rv-problem" key={code} data-problem={code}>
-          {t(`review.problems.${code}`, { defaultValue: t("review.problems.unknown") })}
-        </span>
-      ))}
+      {row.problems
+        .filter((code) => !coveredByCheck(code, note?.errors ?? []))
+        .map((code) => (
+          <span className="pf-rv-note pf-rv-problem" key={code} data-problem={code}>
+            {t(`review.problems.${code}`, { defaultValue: t("review.problems.unknown") })}
+          </span>
+        ))}
     </>
   );
 }
