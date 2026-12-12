@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Me } from "../shared/api/generated/model";
-import { canEdit, canEditSystem, canSee, levelForRule } from "./access";
+import { canEdit, canEditSystem, canSee, homePath, landingPath, levelForRule } from "./access";
 
 const me = {
   resources: { "crm.clients": "read", "crm.leads": "full", admin: "read" },
@@ -42,5 +42,53 @@ describe("страницы раздела admin.system", () => {
     expect(canEditSystem(noSystem)).toBe(false);
     expect(canEditSystem(systemRead)).toBe(false);
     expect(canEditSystem(adminRead)).toBe(false);
+  });
+});
+
+function meWith(resources: Record<string, "read" | "full">): Me {
+  return { resources, modules: [] } as unknown as Me;
+}
+
+describe("стартовый адрес сотрудника (homePath)", () => {
+  it("есть «Главная» — её «Моя очередь», как раньше", () => {
+    expect(homePath(meWith({ "dashboard.queue": "full", "crm.leads": "full" }))).toBe(
+      "/dashboard/queue",
+    );
+  });
+
+  it("нет «Главной», есть другие разделы — первый пункт меню, а не «Нет доступа»", () => {
+    const only = meWith({ "crm.leads": "read", "eds.drafts": "read" });
+    expect(homePath(only)).toBe("/crm/leads");
+    expect(homePath(meWith({ "eds.drafts": "read" }))).not.toBe("/dashboard/queue");
+  });
+
+  it("ничего нет — «Нет доступа» по прежнему адресу", () => {
+    expect(homePath(meWith({}))).toBe("/dashboard/queue");
+  });
+});
+
+describe("адрес после входа (landingPath)", () => {
+  const leadsOnly = meWith({ "crm.leads": "read" });
+
+  it("без сохранённого адреса — «домой»", () => {
+    expect(landingPath(leadsOnly, null)).toBe("/crm/leads");
+  });
+
+  it("сохранённый адрес доступного раздела уважается", () => {
+    expect(landingPath(leadsOnly, "/crm/leads?lead=L-1")).toBe("/crm/leads?lead=L-1");
+  });
+
+  it("сохранённый адрес недоступного раздела — «домой»", () => {
+    expect(landingPath(leadsOnly, "/dashboard/queue")).toBe("/crm/leads");
+    expect(landingPath(leadsOnly, "/eds/projects")).toBe("/crm/leads");
+  });
+
+  it("якорь в адресе доступ не обходит", () => {
+    expect(landingPath(leadsOnly, "/dashboard/queue#x")).toBe("/crm/leads");
+  });
+
+  it("адрес не из разделов (профиль) и чужой адрес — как раньше", () => {
+    expect(landingPath(leadsOnly, "/me")).toBe("/me");
+    expect(landingPath(leadsOnly, "//evil.example")).toBe("/crm/leads");
   });
 });

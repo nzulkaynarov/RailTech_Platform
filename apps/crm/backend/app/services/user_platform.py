@@ -22,7 +22,13 @@ from app.domain.errors import (
     RolesRequiredError,
     ValidationFailedError,
 )
-from app.domain.platform_roles import RoleGrant, derive_access, exceeding, normalize_position
+from app.domain.platform_roles import (
+    RoleGrant,
+    derive_access,
+    exceeding,
+    handles_leads,
+    normalize_position,
+)
 from app.domain.platform_roles_generated import (
     ROLE_ACCESS,
     ROLE_RESTRICTED_FIELDS,
@@ -61,6 +67,15 @@ def _matrix(role: PlatformRole) -> tuple[dict[str, str], tuple[str, ...]]:
     if role.is_system and role.code in SYSTEM_ROLE_CODES:
         return dict(ROLE_ACCESS[role.code]), tuple(ROLE_RESTRICTED_FIELDS[role.code])
     return dict(role.access), tuple(role.restricted_fields)
+
+
+def leads_handled(platform: Sequence[PlatformRole] | None, base_roles: Iterable[str]) -> bool:
+    """Ведёт ли сотрудник лиды (получает сигнал о запросах с сайта): по матрицам ролей Платформы
+    (`handles_leads`), без них (старые записи) — по базовой роли `manager`. Одно определение:
+    им считают и аудиторию сигнала (`staff_notifier._staff`), и признак в профиле."""
+    if platform is None:
+        return "manager" in base_roles
+    return handles_leads(grants_of(platform))
 
 
 def role_refs(roles: Iterable[PlatformRole]) -> list[RoleRef]:
