@@ -32,9 +32,11 @@ export function LegacyImportLink({
   );
 }
 
-/** Откуда в архиве: прежние входы («legacy:price», «legacy:request») названы словами, прочие ключи — как есть. */
+/** Откуда в архиве: прежние входы («legacy:price», «legacy:request») и окно «Импорт» («section:<тип>») названы словами,
+ *  прочие ключи — как есть. */
 export function sourceRefText(ref: string | null, t: (key: string) => string): string | null {
   if (ref === "legacy:price") return t("legacy.price");
   if (ref === "legacy:request") return t("legacy.request");
+  if (ref?.startsWith("section:")) return t(`legacy.section.${ref.slice("section:".length)}`);
   return ref;
 }

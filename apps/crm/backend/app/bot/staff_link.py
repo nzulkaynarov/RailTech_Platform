@@ -7,10 +7,11 @@
 
 from typing import Any
 
-from aiogram import F, Router
+from aiogram import Bot, F, Router
 from aiogram.filters import CommandObject, CommandStart
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from app.bot.commands import publish_staff_menu
 from app.domain import staff_telegram as rules
 from app.services.staff_channel import StaffChannelService
 from app.services.staff_telegram_link import StaffTelegramLinkService
@@ -35,6 +36,7 @@ async def on_staff_start(
     staff_code: str,
     staff_link: StaffTelegramLinkService,
     staff_channel: StaffChannelService | None = None,
+    bot: Bot | None = None,
 ) -> None:
     sender = message.from_user
     if sender is None:  # отфильтровано F.from_user, проверка для типов
@@ -43,6 +45,9 @@ async def on_staff_start(
     language = outcome.language or (sender.language_code or "")[:2] or None
     table = {"linked": rules.LINKED, "taken": rules.TAKEN}.get(outcome.status, rules.INVALID)
     await message.answer(rules.text(table, language))
+    if outcome.status == "linked" and bot is not None:
+        # Личный чат: chat_id == tg_user_id. Клиентское меню заменяется меню сотрудника.
+        await publish_staff_menu(bot, sender.id, language)
     if outcome.status == "linked" and staff_channel is not None:
         url = await staff_channel.invite_url(sender.id)
         if url is not None:  # join-request link: the bot approves a linked employee

@@ -3472,6 +3472,16 @@ paths:
           type: string
           pattern: ^[^/]+$
         required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        description: Сколько строк отдавать (до 5000); по умолчанию 100
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: С какой строки (по порядку) отдавать страницу; по умолчанию 0
       tags:
       - Imports
       security:
@@ -37127,7 +37137,10 @@ components:
       properties:
         task_id:
           type: string
+        joined:
+          type: boolean
       required:
+      - joined
       - task_id
     ImportJobStatus:
       type: object
@@ -37164,6 +37177,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReviewRow'
+          description: 'Страница строк: `offset`, `limit`; итоги по всем строкам — в counts'
+        offset:
+          type: integer
+          description: С какой строки начинается страница
+        revision:
+          type: string
+          description: Меняется, когда меняются значения строк или их принятие
         counts:
           $ref: '#/components/schemas/ReviewCounts'
         editable:
@@ -37193,10 +37213,12 @@ components:
       - header
       - import_id
       - number
+      - offset
       - reason
       - recognized_header
       - request
       - result
+      - revision
       - rows
       - state
       - type
@@ -46814,12 +46836,24 @@ components:
           type: integer
         similar:
           type: integer
+        accepted:
+          type: integer
+          description: 'Строки, которые попадут в базу: из документа, внесённые и принятые'
+        units_missing:
+          type: integer
+          description: 'Заявка: принятые строки без единицы справочника'
+        matched:
+          type: integer
+          description: 'Прайс: у скольких строк подбор «Похоже»/«уже есть» уже посчитан (фоном); меньше строк — ещё считается'
       required:
+      - accepted
       - exists
+      - matched
       - problems
       - proposed
       - rows
       - similar
+      - units_missing
     ReviewHeader:
       type: object
       properties:

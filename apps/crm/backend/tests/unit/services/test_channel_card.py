@@ -41,7 +41,7 @@ CARD = CardData(
 def test_render_matches_spec_layout() -> None:
     text = render(CARD)
     assert text.splitlines()[0].startswith(
-        "🔥 <b>Лид #124</b> · Азиз &lt;script&gt; · RU · Оценка 75 · Квалифицирован"
+        "🔥 <b>Лид L-0124</b> · Азиз &lt;script&gt; · RU · Оценка 75 · Квалифицирован"
     )
     assert "Интерес: pos-integration · Срок: до 3 мес. · Роль: ЛПР" in text
     assert "Почему: Цена/условия — нет в базе; Просит звонок" in text
@@ -134,3 +134,12 @@ def test_silent_and_sla_rules() -> None:
     assert not is_silent([])
     assert (needs_sla("hot"), needs_sla("warm"), needs_sla("info")) == (True, True, False)
     assert products(["a", "company"], None) == ["a"]
+
+
+def test_channel_reminder_link_names_the_lead_by_its_number() -> None:
+    from app.domain.platform_links import LinkBase
+    from app.services.notification_data import lead_link
+
+    link = lead_link(LinkBase("https://platform.example", "https://crm.example"), 68)
+    assert ">лид L-0068</a>" in link
+    assert "#68" not in link

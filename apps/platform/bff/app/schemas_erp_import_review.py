@@ -135,6 +135,13 @@ class ImportReviewCounts(Strict):
     problems: int
     exists: int
     similar: int
+    accepted: int = Field(
+        description="Строки, которые попадут в базу: из документа, внесённые, принятые"
+    )
+    units_missing: int = Field(description="Заявка: принятые строки без единицы справочника")
+    matched: int = Field(
+        description="Прайс: у скольких строк подбор «Похоже» уже посчитан; меньше строк — считается"
+    )
 
 
 class ImportReview(Strict):
@@ -149,7 +156,11 @@ class ImportReview(Strict):
         description="Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с "
         "причиной, лицо, номера, даты; у прайса пусто"
     )
-    rows: list[ImportReviewRow]
+    rows: list[ImportReviewRow] = Field(
+        description="Страница строк (`offset`, `limit`); итоги по всем строкам — в `counts`"
+    )
+    offset: int = Field(description="С какой строки начинается страница")
+    revision: str = Field(description="Меняется, когда меняются значения строк или их принятие")
     counts: ImportReviewCounts
     editable: bool
     can_apply: bool
@@ -257,6 +268,9 @@ class ImportJobBody(Strict):
 class ImportJobStarted(Strict):
     job_id: str
     kind: Literal["check", "apply"]
+    joined: bool = Field(
+        default=False, description="Запись уже шла (её запустили раньше): вы присоединились к ней"
+    )
 
 
 class ImportJob(Strict):
@@ -268,6 +282,11 @@ class ImportJob(Strict):
     checked: ImportChecked | None
     applied: ImportApplied | None
     error: str | None
+    done: int | None = Field(default=None, description="Пока идёт: сколько строк обработано")
+    total: int | None = Field(default=None, description="Пока идёт: сколько строк всего")
+    restarted: bool = Field(
+        default=False, description="Работа потерялась и запущена снова: «Продолжаю…»"
+    )
 
 
 def to_import_job(data: Any) -> ImportJob:
@@ -279,7 +298,19 @@ def to_import_job(data: Any) -> ImportJob:
     if not isinstance(result, dict):
         if str(data.get("status", "")).upper() in ("FAILURE", "REVOKED"):
             return failed
-        return ImportJob(state="running", kind=None, checked=None, applied=None, error=None)
+        progress = data.get("progress")
+        done = progress.get("done") if isinstance(progress, dict) else None
+        total = progress.get("total") if isinstance(progress, dict) else None
+        return ImportJob(
+            state="running",
+            kind=None,
+            checked=None,
+            applied=None,
+            error=None,
+            done=done if isinstance(done, int) else None,
+            total=total if isinstance(total, int) else None,
+            restarted=data.get("restarted") is True,
+        )
     kind = result.get("kind") if result.get("kind") in ("check", "apply") else None
     if result.get("status") != "success" or not isinstance(result.get("payload"), dict):
         message = str(result.get("message") or "")

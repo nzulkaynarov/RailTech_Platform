@@ -7,7 +7,7 @@ import { pushMockNotification } from "./feedHandlers";
 import { readProjects, writeProject } from "./fixtures/projects";
 import { handlers } from "./handlers";
 import { markLeftover } from "./notClient";
-import { delayImportJobs } from "./erpImportReview";
+import { delayImportJobs, restartImportJobs } from "./erpImportReview";
 import { settleParsingImports } from "./edsImports";
 
 export const worker = setupWorker(...handlers);
@@ -28,6 +28,7 @@ declare global {
     __rtMockClientLeftover?: (companyId: string) => void;
     /** Только моки: сколько опросов проверка и создание прайса остаются «идёт» (e2e IMPORT-PRICE-PARITY). */
     __rtMockDelayImportJobs?: (polls: number) => void;
+    __rtMockRestartImportJobs?: (on: boolean) => void;
     /** Только моки: «Разбирающиеся» файлы прочитаны — импорт ждёт проверки (e2e IMPORT-PRICE-PARITY). */
     __rtMockSettleImports?: () => void;
     /** Только моки: сколько потоков подсказок сейчас открыто. */
@@ -45,6 +46,7 @@ window.__rtMockCloseNotifications = (number) => {
 };
 window.__rtMockDropStreams = dropMockStreams;
 window.__rtMockDelayImportJobs = delayImportJobs;
+window.__rtMockRestartImportJobs = restartImportJobs;
 window.__rtMockSettleImports = settleParsingImports;
 window.__rtMockStreamCount = mockStreamCount;
 window.__rtMockClientLeftover = markLeftover;
