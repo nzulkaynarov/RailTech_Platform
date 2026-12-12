@@ -13,6 +13,13 @@ function moduleNames(t: (key: string) => string, role: Role): string {
     .join(", ");
 }
 
+/**
+ * Сервер подсказывает: набор выше вашего уровня (`can_grant = false`, ADR-0033 п. 6) — выдать его нельзя. Уже выданный
+ * остаётся доступным, чтобы его можно было снять. Подсказки нет — выбор открыт, решает сервер при записи.
+ */
+const beyondYou = (role: Role, value: readonly string[]) =>
+  role.can_grant === false && !value.includes(role.id);
+
 export interface RoleCheckboxesProps {
   /** Роли компании (`GET /admin/roles`) */
   roles: readonly Role[];
@@ -65,7 +72,7 @@ export function RoleCheckboxes({
             <li key={role.id}>
               <Checkbox
                 checked={value.includes(role.id)}
-                disabled={disabled}
+                disabled={disabled || beyondYou(role, value)}
                 onChange={(event) => {
                   const next = event.target.checked
                     ? [...value, role.id]
@@ -82,6 +89,9 @@ export function RoleCheckboxes({
                 <span className="pf-role-modules">
                   {moduleNames(t, role) || t("modules:admin.roles.noModules")}
                 </span>
+                {beyondYou(role, value) ? (
+                  <span className="pf-role-modules">{t("modules:admin.org.card.above")}</span>
+                ) : null}
               </Checkbox>
             </li>
           ))}

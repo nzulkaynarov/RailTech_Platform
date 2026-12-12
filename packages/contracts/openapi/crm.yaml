@@ -7365,6 +7365,11 @@ components:
           - type: integer
           - type: 'null'
           title: Avatar Version
+        can_manage:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Can Manage
         deputy_from:
           anyOf:
           - format: date
@@ -8478,6 +8483,11 @@ components:
             type: string
           title: Access
           type: object
+        can_grant:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Can Grant
         code:
           anyOf:
           - type: string
@@ -11847,6 +11857,11 @@ components:
           - type: integer
           - type: 'null'
           title: Avatar Version
+        can_manage:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Can Manage
         deputy_from:
           anyOf:
           - format: date

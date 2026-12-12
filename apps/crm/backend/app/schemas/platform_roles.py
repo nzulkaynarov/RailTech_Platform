@@ -26,6 +26,9 @@ class PlatformRoleOut(BaseModel):
     updated_by: int | None
     created_at: datetime
     updated_at: datetime
+    # Подсказка экрану (ADR-0033 п. 6): читающий может выдать набор. Только в списке; отказ при
+    # записи решает сервер.
+    can_grant: bool | None = None
 
 
 class PlatformRoleCreate(BaseModel):

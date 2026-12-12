@@ -1,13 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Checkbox } from "antd";
+import { Alert, Checkbox } from "antd";
 import { useTranslation } from "react-i18next";
 
+import { employeeErrorText } from "../../entities/employee/errors";
 import type { Employee } from "../../shared/api/generated/model";
 import {
   getGetCapabilityMatrixQueryKey,
   getListEmployeesQueryKey,
   useUpdateEmployee,
 } from "../../shared/api/generated/platform-bff";
+import { accountAboveId, isAboveYou } from "./aboveYou";
 
 /**
  * «Служебная учётная запись — не показывать в команде» (ДОСТ-1п): тестовый или технический вход. В списке сотрудников она
@@ -25,15 +27,22 @@ export function ServiceAccountToggle({ employee }: { employee: Employee }) {
         ]),
     },
   });
+  const above = isAboveYou(employee);
   return (
-    <Checkbox
-      checked={employee.is_service === true}
-      disabled={update.isPending}
-      onChange={(event) => {
-        update.mutate({ id: employee.id, data: { is_service: event.target.checked } });
-      }}
-    >
-      {t("admin.org.service.label")}
-    </Checkbox>
+    <div className="pf-panel-stack">
+      <Checkbox
+        checked={employee.is_service === true}
+        disabled={update.isPending || above}
+        aria-describedby={above ? accountAboveId(employee) : undefined}
+        onChange={(event) => {
+          update.mutate({ id: employee.id, data: { is_service: event.target.checked } });
+        }}
+      >
+        {t("admin.org.service.label")}
+      </Checkbox>
+      {update.isError ? (
+        <Alert type="error" showIcon role="alert" message={employeeErrorText(t, update.error)} />
+      ) : null}
+    </div>
   );
 }

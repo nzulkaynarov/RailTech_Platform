@@ -107,6 +107,7 @@ def crm_error(response: httpx.Response) -> PlatformError:
         details = _details(response)
         sections = [str(x) for x in details.get("sections") or []]
         fields = [str(x) for x in details.get("fields") or []]
+        levels = details.get("levels")
         kind = details.get("kind")
         message = {"target": GRANT_TARGET_MESSAGE, "holder": GRANT_HOLDER_MESSAGE}.get(
             str(kind), GRANT_EXCEEDS_MESSAGE
@@ -119,6 +120,7 @@ def crm_error(response: httpx.Response) -> PlatformError:
             kind=str(kind or "grant"),
             sections=sections,
             fields=fields,
+            levels={str(k): str(v) for k, v in levels.items()} if isinstance(levels, dict) else {},
         )
     if status == 422 and code == "roles_required":
         fields = ["role_ids"]
