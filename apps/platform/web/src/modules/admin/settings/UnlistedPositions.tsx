@@ -16,6 +16,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { EmptyState } from "../../../shared/ui/EmptyState";
+import "../../../shared/ui/ui.css";
 import { RegistryTable } from "../../../shared/ui/RegistryTable";
 import { localName } from "../../eds/dictionaries";
 
@@ -63,7 +64,7 @@ export function UnlistedPositions({ readOnly }: { readOnly: boolean }) {
     <Card
       size="small"
       title={t("admin.dictionaries.positions.title")}
-      style={{ marginTop: 16 }}
+      className="pf-unlisted"
       data-testid="unlisted-positions"
     >
       <RegistryTable<UnlistedPosition>
@@ -131,7 +132,7 @@ export function UnlistedPositions({ readOnly }: { readOnly: boolean }) {
             headerHidden: true,
             width: 400,
             cell: (row) => (
-              <span style={{ display: "inline-flex", gap: 8 }}>
+              <span className="pf-unlisted-actions">
                 <Button
                   size="small"
                   disabled={readOnly || busy || !valid(codeOf(row))}
@@ -146,7 +147,6 @@ export function UnlistedPositions({ readOnly }: { readOnly: boolean }) {
                   size="small"
                   showSearch
                   optionFilterProp="label"
-                  style={{ width: 180 }}
                   disabled={readOnly || busy}
                   value={null}
                   placeholder={t("admin.dictionaries.positions.isThis")}

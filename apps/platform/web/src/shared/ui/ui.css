@@ -939,3 +939,27 @@ tr > td.pf-col-num {
 .pf-alerts-unreachable {
   margin-bottom: 16px;
 }
+
+/* Должности сотрудников (DM-POSITIONS-1): выбор должности и очередь «Не из справочника» под списком */
+.pf-position-select {
+  width: 100%;
+}
+
+.pf-position-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.pf-unlisted {
+  margin-top: 1rem;
+}
+
+.pf-unlisted-actions {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.pf-unlisted-actions .ant-select {
+  width: 11.25rem;
+}

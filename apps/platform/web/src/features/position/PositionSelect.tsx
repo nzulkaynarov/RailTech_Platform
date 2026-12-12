@@ -5,6 +5,7 @@ import { Link } from "react-router";
 
 import { localName } from "../../modules/eds/dictionaries";
 import { useListDictionaryItems } from "../../shared/api/generated/platform-bff";
+import "../../shared/ui/ui.css";
 
 /** Адрес списка должностей в «Настройки · Справочники»: куда вести, если справочник пуст. */
 export const POSITIONS_DICTIONARY_PATH = "/admin/dictionaries?list=doc%3Astaff-positions";
@@ -59,7 +60,7 @@ export function PositionSelect({ id, value, legacyText, onChange, disabled }: Po
   }
   if (dictionary.isSuccess && !offered && !value) {
     return (
-      <div className="pf-panel-stack" data-testid="position-empty">
+      <div className="pf-position-empty" data-testid="position-empty">
         {legacy ? <span id={id}>{legacy}</span> : null}
         <span className="pf-hint">
           {t("admin.org.position.empty")}{" "}
@@ -73,7 +74,7 @@ export function PositionSelect({ id, value, legacyText, onChange, disabled }: Po
       id={id}
       showSearch
       optionFilterProp="label"
-      style={{ width: "100%" }}
+      className="pf-position-select"
       loading={dictionary.isPending}
       disabled={disabled}
       allowClear={Boolean(value)}

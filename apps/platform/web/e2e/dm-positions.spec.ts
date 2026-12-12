@@ -49,7 +49,9 @@ test.describe("DM-POSITIONS · должности сотрудников", () =>
     await expect(page.getByText("Менеджер по продажам", { exact: true }).first()).toBeVisible();
     const queue = page.getByTestId("unlisted-positions");
     await expect(queue.getByText("Не из справочника")).toBeVisible();
-    await shoot(page, "positions-queue");
+    await shoot(page, "positions-queue", async () => {
+      await queue.scrollIntoViewIfNeeded();
+    });
 
     // «Добавить в справочник»: создаёт должность и привязывает всех с этим текстом
     const first = queue.getByRole("row").nth(1);
