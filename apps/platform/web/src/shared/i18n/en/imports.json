@@ -213,7 +213,11 @@
     "link": "Import {{number}}",
     "open": "Open import {{number}} in the archive",
     "price": "Price list upload",
-    "request": "Request parsing"
+    "request": "Request parsing",
+    "section": {
+      "price_list": "Price list",
+      "request": "Request"
+    }
   },
   "review": {
     "title": "Import review",
@@ -426,7 +430,9 @@
       "HS_CODE_TOO_LONG": "HS code is too long",
       "HS_CODE_NOT_IN_CLASSIFIER": "HS code is not in the classifier",
       "HS_CODE_RETIRED": "HS code is retired",
-      "UNIT_NOT_RECOGNIZED": "unit “{{value}}” is not recognised"
+      "UNIT_NOT_RECOGNIZED": "unit “{{value}}” is not recognised",
+      "DUPLICATE_ROW": "repeat of row {{value}}: the write merges them into one card",
+      "NO_PRICE": "no price: the card is created without a price"
     },
     "acceptOne": "Accept",
     "acceptOneRow": "Accept suggestion, row {{n}}",
@@ -462,6 +468,13 @@
     "check": "Check",
     "checking": "Checking…",
     "applying": "Saving…",
-    "checkFailed": "Could not check the rows."
+    "checkFailed": "Could not check the rows.",
+    "checkingProgress": "Checking… {{done}} of {{total}} done",
+    "applyingProgress": "Writing… {{done}} of {{total}} done",
+    "resuming": "Resuming…",
+    "applyJoined": "A write is already running — showing its progress.",
+    "runAgain": "Run again",
+    "matching": "Matching similar cards: {{done}} of {{total}}",
+    "priceValue": "Price: {{value}}"
   }
 }

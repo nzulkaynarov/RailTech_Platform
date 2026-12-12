@@ -204,6 +204,9 @@ def test_review_row_shows_maker_and_article_under_the_file_own_headers_and_exist
         },
     )
 
+    from ai.services import review
+
+    review.fill_matches(IMPORT_ID)  # подбор считается фоном, окно его читает
     (item,) = api.get(url("review/")).json()["rows"]
 
     assert (item["values"]["Бренд"], item["values"]["Артикул производителя"]) == (

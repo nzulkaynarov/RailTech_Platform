@@ -7,4 +7,6 @@ import type { ImportJobStartedKind } from "./importJobStartedKind";
 export interface ImportJobStarted {
   job_id: string;
   kind: ImportJobStartedKind;
+  /** Запись уже шла (её запустили раньше): вы присоединились к ней, второй записи нет */
+  joined?: boolean;
 }

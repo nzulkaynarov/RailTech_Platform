@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Select, Skeleton, Tabs } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,7 +36,7 @@ import { CompareSheet } from "./CompareSheet";
 import { OriginalPane } from "./OriginalPane";
 import { ReviewHeader } from "./ReviewHeader";
 import { ReviewRows } from "./ReviewRows";
-import { LINKS_POLL_LIMIT, PRICE_LIST, REQUEST, isAccepted, nextLinksPoll } from "./reviewModel";
+import { LINKS_POLL_LIMIT, PRICE_LIST, REQUEST, nextLinksPoll } from "./reviewModel";
 
 import "./review.css";
 
@@ -197,7 +197,17 @@ function SkippedNotice({ report }: { report: SkippedReport }) {
   );
 }
 
-function ReviewBody({ review }: { review: ImportReview }) {
+/** Сколько строк окно просит у ERP сразу и добавляет по «Ещё»: страница, а не весь прайс */
+export const ROWS_PAGE = 100;
+
+function ReviewBody({
+  review,
+  onMoreRows,
+}: {
+  review: ImportReview;
+  /** показать больше строк: `count` — сколько всего; число выше итога — все */
+  onMoreRows: (count: number) => void;
+}) {
   const { t } = useTranslation("imports");
   const { me } = useAuth();
   const reasonText = useUnreadReason();
@@ -238,17 +248,20 @@ function ReviewBody({ review }: { review: ImportReview }) {
 
   // «Проверить» до записи: ERP гоняет принятые строки тестовым прогоном и называет причину по каждой строке. Идёт сама,
   // когда есть поставщик и строки, и заново после любой правки; ошибочные строки при создании пропускаются, остальные идут.
-  const checkable = review.editable && type === PRICE_LIST && canWrite && review.can_apply;
+  // во время записи проверка не запускается: одна работа на действие, а запись называет свой ход сама
+  const checkable =
+    review.editable && type === PRICE_LIST && canWrite && review.can_apply && !apply.running;
   const supplierId = review.header.supplier_company_id ?? null;
+  // строки приходят страницей: об изменении значений говорит `revision` ERP, а не содержимое страницы
   const signature = useMemo(
     () =>
       JSON.stringify([
         supplierId,
         review.header.valid_from,
         review.header.valid_until,
-        review.rows.map((row) => [row.id, row.accepted, row.values]),
+        review.revision,
       ]),
-    [supplierId, review.header.valid_from, review.header.valid_until, review.rows],
+    [supplierId, review.header.valid_from, review.header.valid_until, review.revision],
   );
   const runCheck = check.run;
   const importId = review.import_id;
@@ -332,6 +345,7 @@ function ReviewBody({ review }: { review: ImportReview }) {
       <CheckNotes.Provider value={notes}>
         <ReviewRows
           review={view}
+          onMore={onMoreRows}
           onCompare={(row, productId) => {
             setCompare({ row, productId });
           }}
@@ -388,13 +402,13 @@ function ReviewBody({ review }: { review: ImportReview }) {
       {review.editable &&
       type === REQUEST &&
       review.request?.company != null &&
-      review.rows.some((row) => isAccepted(row) && row.unit == null) ? (
+      review.counts.units_missing > 0 ? (
         <p className="pf-hint">{t("review.requestNeedUnits")}</p>
       ) : null}
       {review.editable &&
       type === PRICE_LIST &&
       !review.can_apply &&
-      !review.rows.some(isAccepted) ? (
+      review.counts.accepted === 0 ? (
         <p className="pf-hint">{t("review.nothingToApply")}</p>
       ) : null}
       {state === "applied" && requestNumber ? (
@@ -413,14 +427,28 @@ function ReviewBody({ review }: { review: ImportReview }) {
         />
       ) : null}
       {checked ? <PriceReport report={checked.report} mode="check" /> : null}
-      {check.running && checking ? (
-        <p className="pf-hint" role="status">
-          {t("review.checking")}
+      {review.editable && type === PRICE_LIST && review.counts.matched < review.counts.rows ? (
+        <p className="pf-hint" role="status" data-testid="review-matching">
+          {t("review.matching", { done: review.counts.matched, total: review.counts.rows })}
+        </p>
+      ) : null}
+      {check.running && checking && !apply.running ? (
+        <p className="pf-hint" role="status" data-testid="review-checking">
+          {check.resuming
+            ? t("review.resuming")
+            : check.progress
+              ? t("review.checkingProgress", check.progress)
+              : t("review.checking")}
         </p>
       ) : null}
       {apply.running ? (
-        <p className="pf-hint" role="status">
-          {t("review.applying")}
+        <p className="pf-hint" role="status" data-testid="review-applying">
+          {apply.resuming
+            ? t("review.resuming")
+            : apply.progress
+              ? t("review.applyingProgress", apply.progress)
+              : t("review.applying")}
+          {apply.joined ? ` ${t("review.applyJoined")}` : ""}
         </p>
       ) : null}
       {check.failed !== null && checking ? (
@@ -441,6 +469,15 @@ function ReviewBody({ review }: { review: ImportReview }) {
               ? actionReason(t, apply.startError, "imports")
               : t(`errors.${applyFailure}`, { defaultValue: t("errors.IMPORT_FAILED") })
           }
+          {...(apply.failed !== null && canWrite && review.editable
+            ? {
+                action: (
+                  <Button size="small" onClick={doApply}>
+                    {t("review.runAgain")}
+                  </Button>
+                ),
+              }
+            : {})}
           role="alert"
         />
       ) : null}
@@ -574,12 +611,26 @@ function ReviewBody({ review }: { review: ImportReview }) {
 export function ImportReviewPage({ id, onClose }: { id: string; onClose: () => void }) {
   const { t } = useTranslation("imports");
   useDocumentTitle(t("review.title"));
-  const query = useGetImportReview(id, {
-    query: {
-      // пока ERP читает файл или создаёт записи, окно подхватывает итог само
-      refetchInterval: (q) => (q.state.data?.state === "parsing" ? 3000 : false),
+  const [rowsLimit, setRowsLimit] = useState(ROWS_PAGE);
+  const query = useGetImportReview(
+    id,
+    { offset: 0, limit: rowsLimit },
+    {
+      query: {
+        // страница строк растёт по «Ещё»: прежняя остаётся на экране, пока приходит следующая
+        placeholderData: keepPreviousData,
+        // пока ERP читает файл или считает подбор «Похоже», окно подхватывает итог само
+        refetchInterval: (q) => {
+          const data = q.state.data;
+          const matching =
+            data?.state === "awaiting_review" &&
+            data.type.code === PRICE_LIST &&
+            data.counts.matched < data.counts.rows;
+          return data?.state === "parsing" || matching ? 3000 : false;
+        },
+      },
     },
-  });
+  );
   const labels = {
     retry: t("retry"),
     loadError: { title: t("review.loadError.title"), text: t("loadError.text") },
@@ -622,7 +673,15 @@ export function ImportReviewPage({ id, onClose }: { id: string; onClose: () => v
           <EmptyState title={labels.forbidden.title} text={labels.forbidden.text} />
         ) : (
           <QueryState query={query} labels={labels}>
-            {(data) => <ReviewBody key={data.import_id} review={data} />}
+            {(data) => (
+              <ReviewBody
+                key={data.import_id}
+                review={data}
+                onMoreRows={(count) => {
+                  setRowsLimit(Math.max(count, ROWS_PAGE));
+                }}
+              />
+            )}
           </QueryState>
         )}
       </div>

@@ -9,7 +9,7 @@
 
 import uuid
 
-from drf_spectacular.utils import extend_schema, inline_serializer
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -101,15 +101,41 @@ class ImportAccessView(_ImportView):
         return Response({"can_review": _gate(request.user, draft) is None})
 
 
+def _page(request) -> tuple[int, int]:
+    """`offset` и `limit` строк окна; неверное значение — значение по умолчанию, а не отказ."""
+
+    def number(name: str, default: int, top: int) -> int:
+        raw = request.query_params.get(name, "")
+        return min(int(raw), top) if raw.isdigit() else default
+
+    return number("offset", 0, review.MAX_ROWS), max(1, number("limit", review.PAGE_DEFAULT, review.MAX_ROWS))
+
+
 class ImportReviewView(_ImportView):
     @extend_schema(
         operation_id="ai_import_review",
+        parameters=[
+            OpenApiParameter(
+                "offset", int, description="С какой строки (по порядку) отдавать страницу; по умолчанию 0"
+            ),
+            OpenApiParameter("limit", int, description="Сколько строк отдавать (до 5000); по умолчанию 100"),
+        ],
         responses={200: ImportReviewSerializer, **ERRORS},
         summary="Окно проверки импорта: шапка, строки, отметки",
         tags=TAGS,
     )
     def get(self, request, import_id: uuid.UUID):
-        return self.handle(request, import_id, review.read)
+        offset, limit = _page(request)
+
+        def run(draft):
+            data = review.read(draft, offset=offset, limit=limit)
+            counts = data["counts"]
+            if draft.state == ImportDraft.STATE_REVIEW and data["type"]["code"] == review.PRICE_LIST_TYPE:
+                if counts["matched"] < counts["rows"]:
+                    import_jobs.ensure_matches(import_id)  # подбор считается фоном; окно перечитает, когда он готов
+            return data
+
+        return self.handle(request, import_id, run)
 
 
 class ImportRowsView(_ImportView):
@@ -325,7 +351,9 @@ class ImportJobView(_ImportView):
         operation_id="ai_import_job",
         request=inline_serializer("ImportJobIn", {"kind": serializers.ChoiceField(choices=list(import_jobs.KINDS))}),
         responses={
-            202: inline_serializer("ImportJobStarted", {"task_id": serializers.CharField()}),
+            202: inline_serializer(
+                "ImportJobStarted", {"task_id": serializers.CharField(), "joined": serializers.BooleanField()}
+            ),
             **ERRORS,
         },
         summary="Запустить проверку или применение прайса фоном: отвечает сразу, итог — sourcing/import-status",
@@ -341,7 +369,8 @@ class ImportJobView(_ImportView):
                 raise ReviewError("check_not_supported" if kind == "check" else "apply_not_supported", 422)
             if kind == "check":
                 review._need_open(draft)
-            return {"task_id": import_jobs.enqueue(kind, import_id, request.user)}
+            joined = kind == "apply" and import_jobs.apply_in_progress(import_id)  # запись уже идёт: присоединяемся
+            return {"task_id": import_jobs.enqueue(kind, import_id, request.user), "joined": joined}
 
         return self.handle(request, import_id, run, status_code=status.HTTP_202_ACCEPTED, applying=True)
 

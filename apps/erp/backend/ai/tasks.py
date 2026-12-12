@@ -54,15 +54,25 @@ def run_import_job(self, kind: str, import_id: str, user_id: int) -> dict:
 
     def pulse() -> None:
         while not stop.wait(import_jobs.BEAT_EVERY):
-            import_jobs.beat(self, task_id)
+            import_jobs.beat(self, task_id, tally)
 
+    tally = import_jobs.Progress()
     import_jobs.beat(self, task_id)
     pulser = threading.Thread(target=pulse, name="import-job-pulse", daemon=True)
     pulser.start()
     try:
         user = get_user_model().objects.get(pk=user_id)
-        return import_jobs.run(kind, uuid.UUID(import_id), user, task=self)
+        return import_jobs.run(kind, uuid.UUID(import_id), user, task=self, tally=tally)
     finally:
         # Поток остановлен до возврата итога: последняя отметка не ляжет поверх SUCCESS/FAILURE.
         stop.set()
         pulser.join(timeout=import_jobs.BEAT_EVERY)
+
+
+@shared_task(name="ai.import_matches", time_limit=900)
+def import_matches(import_id: str) -> int:
+    """Досчитать у строк прайса подбор «Похоже» и «уже есть» (`ai.services.review.fill_matches`): окно проверки его не
+    считает, а только читает — импорт, разобранный до этого механизма, получает подбор отсюда."""
+    from ai.services import review
+
+    return review.fill_matches(uuid.UUID(import_id))

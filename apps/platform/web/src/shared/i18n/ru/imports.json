@@ -213,7 +213,11 @@
     "link": "Импорт {{number}}",
     "open": "Открыть импорт {{number}} в архиве",
     "price": "Загрузка прайса",
-    "request": "Разбор заявки"
+    "request": "Разбор заявки",
+    "section": {
+      "price_list": "Прайс",
+      "request": "Заявка"
+    }
   },
   "review": {
     "title": "Проверка импорта",
@@ -426,7 +430,9 @@
       "HS_CODE_TOO_LONG": "код ТН ВЭД длиннее положенного",
       "HS_CODE_NOT_IN_CLASSIFIER": "кода ТН ВЭД нет в справочнике",
       "HS_CODE_RETIRED": "код ТН ВЭД устарел",
-      "UNIT_NOT_RECOGNIZED": "единица «{{value}}» не распознана"
+      "UNIT_NOT_RECOGNIZED": "единица «{{value}}» не распознана",
+      "DUPLICATE_ROW": "повтор строки {{value}}: запись сольёт их в одну карточку",
+      "NO_PRICE": "нет цены: карточка будет создана без цены"
     },
     "acceptOne": "Принять",
     "acceptOneRow": "Принять предложенное, строка {{n}}",
@@ -462,6 +468,13 @@
     "check": "Проверить",
     "checking": "Проверяю…",
     "applying": "Идёт запись…",
-    "checkFailed": "Не удалось проверить строки."
+    "checkFailed": "Не удалось проверить строки.",
+    "checkingProgress": "Проверяю… обработано {{done}} из {{total}}",
+    "applyingProgress": "Идёт запись… обработано {{done}} из {{total}}",
+    "resuming": "Продолжаю…",
+    "applyJoined": "Запись уже идёт — показываю её ход.",
+    "runAgain": "Запустить ещё раз",
+    "matching": "Подбираю похожие карточки: {{done}} из {{total}}",
+    "priceValue": "Цена: {{value}}"
   }
 }

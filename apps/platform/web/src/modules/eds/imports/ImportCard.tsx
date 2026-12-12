@@ -59,7 +59,11 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
   });
   // Клиент созданной заявки — из просмотра проверки (только для завершённого импорта заявки)
   const forRequest = query.data?.state === "done" && query.data.type_code === "request";
-  const review = useGetImportReview(id, { query: { enabled: forRequest, retry: false } });
+  const review = useGetImportReview(
+    id,
+    { limit: 1 },
+    { query: { enabled: forRequest, retry: false } },
+  );
   const cancel = useCancelEdsImport();
   const reread = useRereadEdsImport();
   const manual = useStartManualImport();

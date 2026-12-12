@@ -213,7 +213,11 @@
     "link": "Import {{number}}",
     "open": "{{number}} importini arxivda oçiş",
     "price": "Narxnoma yuklaş",
-    "request": "Buyurtmani tahlil qiliş"
+    "request": "Buyurtmani tahlil qiliş",
+    "section": {
+      "price_list": "Narxnoma",
+      "request": "Mijoz sörovi"
+    }
   },
   "review": {
     "title": "Importni tekşiriş",
@@ -426,7 +430,9 @@
       "HS_CODE_TOO_LONG": "TIF TN kodi ortiqça uzun",
       "HS_CODE_NOT_IN_CLASSIFIER": "TIF TN kodi luğatda yöq",
       "HS_CODE_RETIRED": "TIF TN kodi eskirgan",
-      "UNIT_NOT_RECOGNIZED": "“{{value}}” birligi tanilmadi"
+      "UNIT_NOT_RECOGNIZED": "“{{value}}” birligi tanilmadi",
+      "DUPLICATE_ROW": "{{value}}-qatorning takrori: yozuv ularni bitta kartoçkaga birlaştiradi",
+      "NO_PRICE": "narx yoq: kartoçka narxsiz yaratiladi"
     },
     "acceptOne": "Qabul qiliş",
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
@@ -462,6 +468,13 @@
     "check": "Tekşiriş",
     "checking": "Tekşirilmoqda…",
     "applying": "Yozilmoqda…",
-    "checkFailed": "Qatorlarni tekşirib bölmadi."
+    "checkFailed": "Qatorlarni tekşirib bölmadi.",
+    "checkingProgress": "Tekşirilmoqda… {{done}} / {{total}}",
+    "applyingProgress": "Yozilmoqda… {{done}} / {{total}}",
+    "resuming": "Davom ettiryapman…",
+    "applyJoined": "Yozuv allaqaçon ketmoqda — uning borişi körsatilmoqda.",
+    "runAgain": "Yana işga tuşiriş",
+    "matching": "Oxşaş kartoçkalar tanlanmoqda: {{done}} / {{total}}",
+    "priceValue": "Narx: {{value}}"
   }
 }

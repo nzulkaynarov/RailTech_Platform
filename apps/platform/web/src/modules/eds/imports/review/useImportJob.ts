@@ -16,6 +16,12 @@ export interface ImportJobState {
   failed: string | null;
   /** причина отказа самого запуска (нет права, импорт закрыт) — как у обычного действия */
   startError: unknown;
+  /** «обработано N из M», пока идёт; `null` — число ещё не пришло */
+  progress: { done: number; total: number } | null;
+  /** работа потерялась (обработчик перезапущен) и запущена снова: «Продолжаю…» */
+  resuming: boolean;
+  /** запись уже шла (её запустил другой сотрудник или это окно ранее): присоединились к ней */
+  joined: boolean;
   /** запустить; живой считается только последний запуск — итог прежнего не показывается */
   run: (importId: string) => void;
 }
@@ -25,6 +31,7 @@ export interface ImportJobState {
 export function useImportJob(kind: Kind, importId: string): ImportJobState {
   const start = useStartImportJob();
   const [job, setJob] = useState<string | null>(null);
+  const [joined, setJoined] = useState(false);
   const status = useGetImportJob(importId, job ?? "", {
     query: {
       enabled: job !== null,
@@ -50,6 +57,7 @@ export function useImportJob(kind: Kind, importId: string): ImportJobState {
             // тот же идентификатор после отказа: прежний итог в кэше не показываем
             if (started.job_id === current.current) void refetch();
             current.current = started.job_id;
+            setJoined(started.joined === true);
             setJob(started.job_id);
           },
         },
@@ -73,6 +81,12 @@ export function useImportJob(kind: Kind, importId: string): ImportJobState {
           ? "IMPORT_FAILED"
           : null,
     startError: start.error,
+    progress:
+      running && data?.state === "running" && data.total != null && data.total > 0
+        ? { done: data.done ?? 0, total: data.total }
+        : null,
+    resuming: running && data?.state === "running" && data.restarted === true,
+    joined: running && joined,
     run,
   };
 }

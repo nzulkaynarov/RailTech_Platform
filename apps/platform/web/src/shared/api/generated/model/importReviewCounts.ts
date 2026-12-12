@@ -17,4 +17,19 @@ export interface ImportReviewCounts {
   exists: number;
   /** @minimum 0 */
   similar: number;
+  /**
+   * Строки, которые попадут в базу: из документа, внесённые, принятые
+   * @minimum 0
+   */
+  accepted: number;
+  /**
+   * Заявка: принятые строки без единицы справочника
+   * @minimum 0
+   */
+  units_missing: number;
+  /**
+   * Прайс: у скольких строк подбор «Похоже» уже посчитан; меньше строк — ещё считается
+   * @minimum 0
+   */
+  matched: number;
 }

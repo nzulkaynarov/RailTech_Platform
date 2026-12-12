@@ -22,7 +22,15 @@ export interface ImportReview {
   header: ImportReviewHeader;
   /** Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; у прайса пусто */
   recognized_header: ImportReviewRecognizedHeader;
+  /** Страница строк (`offset`, `limit`); итоги по всем строкам — в `counts` */
   rows: ImportReviewRow[];
+  /**
+   * С какой строки начинается страница
+   * @minimum 0
+   */
+  offset: number;
+  /** Меняется, когда меняются значения строк или их принятие */
+  revision: string;
   counts: ImportReviewCounts;
   /** Только «Ждёт проверки»; завершённый и отменённый — для просмотра */
   editable: boolean;
