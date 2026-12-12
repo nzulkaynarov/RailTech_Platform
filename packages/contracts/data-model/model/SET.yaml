@@ -4,19 +4,48 @@ entities:
   - id: SET-01
     area: SET
     code: numbering
-    name: Нумерация
+    name: Настройка нумерации
     kind: setting
     status: exists
-    definition: "Обозначения, шаблоны номеров и счётчики по видам документов; обозначения латиницей, номер одинаков на всех языках, связи не строятся по номеру."
-    system_of_record: unresolved
+    definition: "Обозначения и шаблоны номеров по видам документов, один редактор; обозначения латиницей, номер одинаков на всех языках, связи не строятся по номеру. Счётчики здесь не хранятся: их держит каждый домен (SET-13, SET-14)."
+    system_of_record: erp
     business_owner: "администратор"
-    key: {rule: "(вид документа, период)", status: proposed}
-    decisions: ["DECISIONS 2026-11-13 (номера на латинице)", "DECISIONS 2026-11-19 (выданные номера — латиницей)"]
+    key: {rule: "вид документа", status: proposed}
+    decisions: ["DECISIONS 2026-11-13 (номера на латинице)", "DECISIONS 2026-11-19 (выданные номера — латиницей)", "ORCHESTRATOR §3 п. 14 (прямые вызовы между доменами только на чтение: выдача номера — запись, счётчик домена остаётся у домена)", "ADR-0024 (номер исходящего выдаёт подпись в EDS)"]
     tables:
-      record: [erp.documents_documentnumberingscheme, erp.documents_documentsequence, erp.sales_dealnumbercounter, erp.inventory_documentcounter, eds.number_labels, eds.number_counters]
+      record: [erp.documents_documentnumberingscheme, eds.number_labels]
     since: "0.2.0"
-    open_question: Q-04
-    notes: "Один экран «Настройки · Нумерация», шесть таблиц в двух системах плюс метка обращения в CRM; запись в несколько систем не атомарна; год номера берётся не по поясу компании."
+    notes: "Решено архитектором (Q-04): ERP ведёт только настройку, домены читают её копию по шине. Сегодня обозначения правят и в EDS (number_labels) — расхождение D1; запись в несколько систем не атомарна; год номера берётся не по поясу компании."
+
+  - id: SET-13
+    area: SET
+    code: erp_number_counters
+    name: Счётчики номеров ERP
+    kind: operation
+    status: exists
+    definition: "Последний выданный номер по виду и периоду для документов, проектов и склада ERP; выдача номера — запись в транзакции создания документа."
+    system_of_record: erp
+    business_owner: "администратор"
+    key: {rule: "(вид документа, период)", status: in_code}
+    decisions: ["ORCHESTRATOR §3 п. 14"]
+    tables:
+      record: [erp.documents_documentsequence, erp.sales_dealnumbercounter, erp.inventory_documentcounter]
+    since: "0.2.0"
+
+  - id: SET-14
+    area: SET
+    code: eds_number_counters
+    name: Счётчики номеров EDS
+    kind: operation
+    status: exists
+    definition: "Последний выданный номер письма и документа за год; номер исходящего выдаёт подпись в EDS, откат создания возвращает счётчик."
+    system_of_record: eds
+    business_owner: "администратор"
+    key: {rule: "(вид номера, год)", status: in_code}
+    decisions: ["ADR-0024", "ORCHESTRATOR §3 п. 14"]
+    tables:
+      record: [eds.number_counters]
+    since: "0.2.0"
 
   - id: SET-02
     area: SET

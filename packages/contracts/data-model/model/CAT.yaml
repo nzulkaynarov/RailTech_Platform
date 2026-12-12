@@ -19,6 +19,7 @@ entities:
       schemas: ["erp-portal:CatalogItem", "erp-portal:PartnerProductDetail", "erp-integration:CatalogItem", "erp-portal:ItemRef"]
     attributes:
       - table: erp.catalog_product
+        exposed_as: {uom_id: "erp-portal:PartnerProductDetail.uom", brand_id: "erp-portal:PartnerProductDetail.brand", status_id: "erp-portal:PartnerProductDetail.status", category_id: "erp-portal:CatalogItem.category", country_of_origin_id: "erp-portal:CatalogItem.country_of_origin", warranty_months: "erp-portal:CatalogItem.warranty", manufacturer_id: "erp-portal:CatalogItem.manufacturer"}
         complete: true
         columns:
           id: staff/client,partner
@@ -117,6 +118,7 @@ entities:
       schemas: ["erp-portal:PartnerOffer", "erp-portal:PriceListProposal"]
     attributes:
       - table: erp.catalog_supplieroffer
+        exposed_as: {base_price: "erp-portal:PartnerOffer.price", delivery_basis_id: "erp-portal:PartnerOffer.delivery_basis"}
         complete: true
         columns:
           id: staff/partner

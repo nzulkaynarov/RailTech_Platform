@@ -11,7 +11,7 @@ entities:
     system_of_record: crm
     business_owner: "держатель возможности вести сотрудников"
     key: {rule: "e-mail в нижнем регистре (уникален в базе CRM); решением прямо не закреплён", status: in_code}
-    decisions: ["ADR-0003", "ADR-0033", "DECISIONS 2026-11-25 (права на человека)", "DECISIONS 2026-12-03 (должность — ссылка на справочник, п. 3)"]
+    decisions: ["ADR-0003", "ADR-0033", "DECISIONS 2026-11-25 (права на человека)", "DECISIONS 2026-12-03 (должность — ссылка на справочник, п. 3)", "DECISIONS 2026-12-03 (п. 1: имя, должность, телефон и почта сотрудника идут в подпись каждого письма; клиент видит своего менеджера — erp-portal:ClientRequest.manager_name)"]
     tables:
       record: [crm.users, erp.accounts_customuser]
       copy: [eds.employees]
@@ -27,9 +27,9 @@ entities:
         complete: true
         columns:
           id: staff/none
-          email: staff/none+pd
+          email: staff/client,partner+pd
           password_hash: secret
-          full_name: staff/none+pd
+          full_name: staff/client,partner+pd
           tg_user_id: staff/none+pd
           is_active: staff/none
           must_change_password: staff/none
@@ -45,14 +45,14 @@ entities:
           tg_dm_failed_reason: staff/none
           platform_access: staff/none
           erp_role_codes: staff/none
-          position: staff/none+pd
+          position: staff/client,partner+pd
           is_service: staff/none
           is_platform_owner: staff/none
           applied_set_id: staff/none
           language: staff/none
           erp_sync_error: staff/none
           erp_provisioned_at: staff/none
-          phone: staff/none+pd
+          phone: staff/client,partner+pd
           timezone: staff/none
           email_signature: staff/none+pd
           show_test: staff/none
@@ -101,6 +101,7 @@ entities:
       events: [erp.company.updated.v1, erp.company.client_role_removed.v1]
     attributes:
       - table: erp.parties_company
+        exposed_as: {country_id: "erp-portal:Company.country"}
         complete: true
         columns:
           id: staff/client,partner
@@ -113,7 +114,7 @@ entities:
           consent_version: staff/none
           has_iso9001: staff/none
           trust_score: capability/none
-          country_id: staff/none
+          country_id: staff/client,partner
           legal_address: staff/client,partner
           bank_account: staff/none+bank
           mfo: staff/none+bank
@@ -278,6 +279,7 @@ entities:
       schemas: ["erp-portal:BankAccount", "erp-portal:BankAccountInput"]
     attributes:
       - table: erp.parties_companybankaccount
+        exposed_as: {bank_country_id: "erp-portal:BankAccount.bank_country", currency_id: "erp-portal:BankAccount.currency"}
         complete: true
         columns:
           id: staff/client,partner

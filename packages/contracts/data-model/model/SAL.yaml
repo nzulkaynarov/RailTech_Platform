@@ -21,13 +21,14 @@ entities:
       events: [erp.request.created.v1, erp.deal.stage_changed.v1, erp.deal.won.v1, erp.deal.lost.v1]
     attributes:
       - table: erp.sales_deal
+        exposed_as: {manager_id: "erp-portal:ClientRequest.manager_name", stage_id: "erp-portal:DealRef.stage"}
         complete: true
         columns:
           id: staff/client
           company_id: staff/none
           client_id: staff/none
           contact_id: staff/none
-          manager_id: staff/none
+          manager_id: staff/client
           assigned_to_id: staff/none
           assigned_at: staff/none
           stage_id: staff/client
@@ -136,10 +137,11 @@ entities:
       - {group: "одобрение директора и подпись", owner: eds, columns: [erp.sales_quote.director_decision, erp.sales_quote.director_comment, erp.sales_quote.director_decided_at, erp.sales_quote.outgoing_number, erp.sales_quote.eds_revision, erp.sales_quote.verification_code, erp.sales_quote.signatory_name, erp.sales_quote.signatory_position, erp.sales_quote.signatory_basis, erp.sales_quote.signatory_basis_text, erp.sales_quote.signed_at], via: "события eds.approval.decided и eds.document.signed; в ERP — копия только для чтения"}
     attributes:
       - table: erp.sales_quote
+        exposed_as: {total_incl_vat: "erp-portal:QuoteListItem.total", status_id: "erp-portal:QuoteListItem.status", deal_id: "erp-portal:QuoteListItem.deal"}
         complete: true
         columns:
           id: staff/client
-          deal_id: staff/none
+          deal_id: staff/client
           version: staff/client
           number: staff/client
           status_id: staff/client
@@ -212,6 +214,7 @@ entities:
       schemas: ["erp-portal:QuoteLine"]
     attributes:
       - table: erp.sales_quoteitem
+        exposed_as: {final_price_excl_vat: "erp-portal:QuoteLine.unit_price", position: "erp-portal:QuoteLine.line_no", name_canonical: "erp-portal:QuoteLine.title"}
         complete: true
         columns:
           id: staff/client
@@ -270,10 +273,11 @@ entities:
       - {group: "визы и подпись нашей стороны", owner: eds, columns: [erp.sales_contract.verification_code, erp.sales_contract.signatory_name, erp.sales_contract.signatory_position, erp.sales_contract.signatory_basis, erp.sales_contract.signatory_basis_text, erp.sales_contract.signed_at, erp.sales_contract.manager_signed_at], via: "событие eds.document.signed; в ERP — копия только для чтения"}
     attributes:
       - table: erp.sales_contract
+        exposed_as: {client_signed_at: "erp-portal:Contract.signed_by_client_at", manager_signed_at: "erp-portal:Contract.signed_by_company_at", status_id: "erp-portal:Contract.status", term_rule: "erp-portal:Contract.term", deal_id: "erp-portal:Contract.deal"}
         complete: true
         columns:
           id: staff/client
-          deal_id: staff/none
+          deal_id: staff/client
           quote_id: staff/none
           number: staff/client
           status_id: staff/client

@@ -15,8 +15,8 @@ counts:
     dictionaries_in_several_places: 7
     dictionary_copies_in_code: 13
     erp_tables_without_provenance: 41
-    erp_business_tables_listed_as_service: 27
-    crm_eds_business_tables_without_provenance: 41
+    erp_business_tables_listed_as_service: 30
+    crm_eds_business_tables_without_provenance: 42
     service_tables: 39
     service_tables_with_money_like_columns: 1
     entities_with_unresolved_source: 5
@@ -85,17 +85,13 @@ D1_split_store:
   - erp.core_emaillog
 - entity: SET-01
   code: numbering
-  system_of_record: unresolved
+  system_of_record: erp
   record_in:
   - eds
   - erp
   tables:
-  - eds.number_counters
   - eds.number_labels
   - erp.documents_documentnumberingscheme
-  - erp.documents_documentsequence
-  - erp.inventory_documentcounter
-  - erp.sales_dealnumbercounter
 - entity: AUD-05
   code: ai_call
   system_of_record: external
@@ -313,7 +309,9 @@ D4_no_provenance:
   - erp.core_emaillog
   - erp.core_fieldorigin
   - erp.core_notification
+  - erp.documents_documentsequence
   - erp.integration_commercialsigningrequest
+  - erp.inventory_documentcounter
   - erp.inventory_reservation
   - erp.inventory_stockbalance
   - erp.inventory_stockmovement
@@ -329,6 +327,7 @@ D4_no_provenance:
   - erp.portal_portalsession
   - erp.sales_activitylog
   - erp.sales_aimatchoutcome
+  - erp.sales_dealnumbercounter
   - erp.sales_quoteapprovalstep
   crm_eds_business_tables_without_origin_kind:
   - crm.audit_log
@@ -371,6 +370,7 @@ D4_no_provenance:
   - eds.journal
   - eds.letter_acquaintances
   - eds.letters
+  - eds.number_counters
   - eds.signing_authorities
 D5_source_unresolved:
 - entity: DOC-06
@@ -385,9 +385,9 @@ D5_source_unresolved:
 - entity: REF-08
   code: close_reason
   open_question: Q-07
-- entity: SET-01
-  code: numbering
-  open_question: Q-04
+- entity: AUD-06
+  code: merge_record
+  open_question: Q-11
 D6_contract_forms:
   money_property_forms: 22
   error_response_schemas: 13

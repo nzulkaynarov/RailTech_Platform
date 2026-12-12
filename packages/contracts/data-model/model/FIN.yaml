@@ -22,10 +22,11 @@ entities:
       - {group: "подпись нашей стороны", owner: eds, columns: [erp.finance_invoice.verification_code, erp.finance_invoice.signatory_name, erp.finance_invoice.signatory_position, erp.finance_invoice.signatory_basis, erp.finance_invoice.signatory_basis_text, erp.finance_invoice.signed_at], via: "событие eds.document.signed; в ERP — копия только для чтения"}
     attributes:
       - table: erp.finance_invoice
+        exposed_as: {total_incl_vat: "erp-portal:Invoice.total", status_id: "erp-portal:Invoice.status", amount_paid: "erp-portal:Invoice.paid", deal_id: "erp-portal:Invoice.deal"}
         complete: true
         columns:
           id: staff/client
-          deal_id: staff/none
+          deal_id: staff/client
           contract_id: staff/none
           number: staff/client
           status_id: staff/client
@@ -108,10 +109,11 @@ entities:
       - {group: "подпись нашей стороны", owner: eds, columns: [erp.finance_act.verification_code, erp.finance_act.signatory_name, erp.finance_act.signatory_position, erp.finance_act.signatory_basis, erp.finance_act.signatory_basis_text, erp.finance_act.issuer_signed_at], via: "событие eds.document.signed; в ERP — копия только для чтения"}
     attributes:
       - table: erp.finance_act
+        exposed_as: {status_id: "erp-portal:Act.status", deal_id: "erp-portal:Act.deal", rejection_reason: "erp-portal:Act.returned_reason"}
         complete: true
         columns:
           id: staff/client
-          deal_id: staff/none
+          deal_id: staff/client
           contract_id: staff/none
           invoice_id: staff/none
           number: staff/client

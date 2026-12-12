@@ -265,3 +265,30 @@ def mutate_block(path: Path, entity_id: str, table: str, **fields: object) -> No
     block = next(b for b in entity["attributes"] if b["table"] == table)
     block.update(fields)
     path.write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+
+def test_reviewer_probe_supplier_price_closed_outside_turns_red(ws: Path) -> None:
+    """Проба ревью: base_price уходит через PartnerOffer.price, закрыть её снаружи нельзя."""
+    edit(ws / "model/CAT.yaml", "          base_price: capability/partner", "          base_price: capability/none")
+    found = errors()
+    assert any("base_price" in e and "PartnerOffer.price" in e and "закрыта снаружи" in e for e in found), found
+
+
+def test_reviewer_probe_quote_line_price_closed_outside_turns_red(ws: Path) -> None:
+    edit(
+        ws / "model/SAL.yaml",
+        "          final_price_excl_vat: staff/client",
+        "          final_price_excl_vat: staff/none",
+    )
+    found = errors()
+    assert any("final_price_excl_vat" in e and "QuoteLine.unit_price" in e for e in found), found
+
+
+def test_signature_stamps_and_manager_name_are_bound_to_portal(ws: Path) -> None:
+    edit(ws / "model/SAL.yaml", "          client_signed_at: staff/client", "          client_signed_at: staff/none")
+    assert any("client_signed_at" in e and "signed_by_client_at" in e for e in errors())
+
+
+def test_new_entity_for_merges_needs_owner_question(ws: Path) -> None:
+    mutate(ws / "model/AUD.yaml", "AUD-06", lambda e: e.pop("open_question"))
+    assert any("AUD-06" in e and "open_question" in e for e in errors())
