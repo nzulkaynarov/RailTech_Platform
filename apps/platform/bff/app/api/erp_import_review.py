@@ -13,8 +13,10 @@ from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Depends, Path, Query, Response, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from app.api.eds_documents import FileStream
 from app.api.erp_catalog import show_prices
 from app.clients.erp_company import erp_error
 from app.deps import Authed, require_any
@@ -28,10 +30,14 @@ from app.schemas_erp_import_review import (
     ImportApplied,
     ImportCompare,
     ImportHeaderBody,
+    ImportJob,
+    ImportJobBody,
+    ImportJobStarted,
     ImportReview,
     ImportReviewRow,
     ImportRowValues,
     ImportTypeBody,
+    to_import_job,
 )
 
 router = APIRouter(tags=["imports"])
@@ -68,6 +74,7 @@ async def _shown_for_change(import_id: ImportId, authed: Change) -> Authed:
 Reader = Annotated[Authed, Depends(_shown)]
 Writer = Annotated[Authed, Depends(_shown_for_change)]
 RowId = Annotated[uuid.UUID, Path(alias="row")]
+StockReader = Annotated[Authed, Depends(require_any(("erp.stock", "read")))]
 CardReader = Annotated[Authed, Depends(require_any(("erp.stock", "read"), ("erp.calc", "read")))]
 ItemId = Annotated[str, Path(alias="id", pattern=r"^[0-9]{1,18}$")]
 
@@ -87,6 +94,8 @@ _REFUSALS: dict[str, str] = {
         "Созданную из импорта заявку отменой импорта не убрать: закройте её в самой заявке."
     ),
     "SUPPLIER_REQUIRED": "Выберите поставщика.",
+    "import_applying": "Идёт запись: править можно будет, когда она закончится.",
+    "apply_in_background": "Прайс создаётся фоном: используйте запуск работы.",
 }
 
 
@@ -140,6 +149,31 @@ def _need_prices(authed: Authed) -> None:
 
 def _body(model: BaseModel) -> dict[str, Any]:
     return model.model_dump(mode="json")
+
+
+@router.get(
+    "/erp/imports/price-template",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"application/octet-stream": {}}}},
+    operation_id="downloadImportPriceTemplate",
+)
+async def price_template(authed: StockReader) -> Response:
+    """Шаблон xlsx прайса (колонки, которые движок читает без модели): окно «Импорт» отдаёт его до
+    загрузки."""
+    response = await authed.call("erp", "GET", "/api/v1/sourcing/catalog-template/", stream=True)
+    if response.status_code != 200:
+        try:
+            await response.aread()
+            raise erp_error(response)
+        finally:
+            await response.aclose()
+    headers = {
+        "Content-Disposition": 'attachment; filename="price-template.xlsx"',
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+    }
+    return FileStream(response, headers, "application/octet-stream")
 
 
 @router.get("/erp/imports/{id}/review", response_model=ImportReview, operation_id="getImportReview")
@@ -240,13 +274,52 @@ async def set_header(import_id: ImportId, body: ImportHeaderBody, authed: Writer
     )  # type: ignore[return-value]
 
 
+@router.post(
+    "/erp/imports/{id}/jobs",
+    response_model=ImportJobStarted,
+    status_code=status.HTTP_202_ACCEPTED,
+    operation_id="startImportJob",
+)
+async def start_job(import_id: ImportId, body: ImportJobBody, authed: Writer) -> ImportJobStarted:
+    """Проверка (без записи) или применение прайса фоном: ответ сразу, итог — по `GET …/jobs/{job}`.
+    Повторное применение, пока идёт первое, отдаёт ту же работу."""
+    _need_prices(authed)
+    response = await authed.call(
+        "erp", "POST", f"/api/v1/ai/imports/{import_id}/jobs/", json={"kind": body.kind}
+    )
+    if response.status_code >= 400:
+        raise _fail(response)
+    return ImportJobStarted(job_id=str(response.json()["task_id"]), kind=body.kind)
+
+
+@router.get("/erp/imports/{id}/jobs/{job}", response_model=ImportJob, operation_id="getImportJob")
+async def get_job(
+    import_id: ImportId,
+    job: Annotated[str, Path(pattern=r"^import-(check|apply)-[0-9a-f-]{36}(-[0-9a-f]{8})?$")],
+    authed: Reader,
+) -> ImportJob:
+    """Состояние работы (`JOB_LOST` — потеряна, можно запустить снова); видна, кому виден импорт."""
+    response = await authed.call("erp", "GET", f"/api/v1/ai/imports/{import_id}/jobs/{job}/")
+    if response.status_code >= 400:
+        raise _fail(response)
+    return to_import_job(response.json())
+
+
 @router.post("/erp/imports/{id}/apply", response_model=ImportApplied, operation_id="applyImport")
 async def apply_import(import_id: ImportId, authed: Writer) -> ImportApplied:
-    if not show_prices(authed):
+    review = await _send(authed, ImportReview, "GET", f"ai/imports/{import_id}/review/")
+    kind = review.type.code if review is not None else None
+    if kind != "request":
         # Цены закупки нужны только прайсу: заявку создаёт и тот, кому они закрыты. Тип знает ERP.
-        review = await _send(authed, ImportReview, "GET", f"ai/imports/{import_id}/review/")
-        if review is None or review.type.code != "request":
-            _need_prices(authed)
+        _need_prices(authed)
+    if kind == "price_list":
+        # Только фоном (`POST …/jobs`): длинный прайс не укладывается в таймаут запроса.
+        raise PlatformError(
+            "CONFLICT",
+            _REFUSALS["apply_in_background"],
+            status_code=409,
+            details={"reason": "apply_in_background"},
+        )
     return await _send(authed, ImportApplied, "POST", f"ai/imports/{import_id}/apply/")  # type: ignore[return-value]
 
 

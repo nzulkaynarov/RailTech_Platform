@@ -2,22 +2,25 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Input } from "antd";
 import { type DragEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { useViewport } from "../../../app/shell/useViewport";
 import type { ImportDetail } from "../../../shared/api/generated/model";
 import {
+  getDownloadImportPriceTemplateUrl,
   useGetEdsImport,
   useGetEdsImportCounts,
+  useListEdsImportTypes,
   useRegisterEdsImport,
 } from "../../../shared/api/generated/platform-bff";
 import { actionReason } from "../../../shared/api/actionError";
+import { downloadFile } from "../../../shared/api/download";
 import { ApiError } from "../../../shared/api/errors";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { FilePicker } from "../../../shared/ui/FileField";
 import { ImportStateTag } from "./ImportStateTag";
-import { importPath } from "./importPath";
+import { importPath, reviewPath } from "./importPath";
 
 import "./imports.css";
 
@@ -34,12 +37,30 @@ type Step = { kind: "pick" } | { kind: "paste" } | { kind: "done"; result: Impor
  * После загрузки — номер, файл, состояние, ссылка на строку архива и подсказка о повторе (не запрет). Закрыть можно на
  * любом шаге: загрузка, уже отправленная в EDS, продолжается и попадает в архив.
  */
-export function ImportWindow({ onClose }: { onClose: () => void }) {
+export function ImportWindow({
+  onClose,
+  type,
+  supplier,
+}: {
+  onClose: () => void;
+  /** Тип документа, выбранный заранее экраном-источником (прайс каталога — `price_list`); без него — по таблице */
+  type?: string;
+  /** Поставщик, известный экрану-источнику: окно проверки подставит его в шапку */
+  supplier?: { id: string; name: string };
+}) {
   const { t } = useTranslation("imports");
   const { mobile } = useViewport();
   const queryClient = useQueryClient();
   const register = useRegisterEdsImport();
   const counts = useGetEdsImportCounts();
+  // Типы, которые этому сотруднику можно регистрировать (одна карта на BFF): без «Импорта» тип обязателен
+  const types = useListEdsImportTypes();
+  // Без «Импорта» тип обязателен: берём первый доступный; список ещё не пришёл к моменту загрузки — ждём его
+  const typeFor = async (): Promise<string | undefined> => {
+    if (type) return type;
+    const list = types.data ?? (await types.refetch()).data;
+    return list && !list.any ? list.types[0] : undefined;
+  };
   const [step, setStep] = useState<Step>({ kind: "pick" });
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +70,11 @@ export function ImportWindow({ onClose }: { onClose: () => void }) {
   const send = async (data: { file: File } | { text: string }) => {
     setError(null);
     try {
-      const result = await register.mutateAsync({ data });
+      const chosen = await typeFor();
+      const result = await register.mutateAsync({
+        data,
+        ...(chosen ? { params: { type: chosen } } : {}),
+      });
       void queryClient.invalidateQueries({
         predicate: (query) => String(query.queryKey[0]).startsWith("/api/v1/eds/imports"),
       });
@@ -98,6 +123,7 @@ export function ImportWindow({ onClose }: { onClose: () => void }) {
         {step.kind === "done" ? (
           <ImportDone
             result={step.result}
+            supplier={supplier}
             onAnother={() => {
               setStep({ kind: "pick" });
             }}
@@ -179,6 +205,21 @@ export function ImportWindow({ onClose }: { onClose: () => void }) {
             >
               {t("window.pasteLink")}
             </Button>
+            {type === "price_list" ? (
+              <Button
+                type="link"
+                onClick={() => {
+                  void downloadFile(
+                    getDownloadImportPriceTemplateUrl(),
+                    "price-template.xlsx",
+                  ).catch(() => {
+                    setError(t("window.templateError"));
+                  });
+                }}
+              >
+                {t("window.template")}
+              </Button>
+            ) : null}
           </div>
         )}
         {error ? <Alert type="error" showIcon={false} message={error} role="alert" /> : null}
@@ -197,14 +238,17 @@ export function ImportWindow({ onClose }: { onClose: () => void }) {
 
 function ImportDone({
   result,
+  supplier,
   onAnother,
   onClose,
 }: {
   result: ImportDetail;
+  supplier?: { id: string; name: string } | undefined;
   onAnother: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation("imports");
+  const navigate = useNavigate();
   const duplicate = result.duplicate_of;
   // Состояние в окне не застывает на «Разбирается»: пока ERP читает файл, окно спрашивает реестр, как карточка архива.
   const live = useGetEdsImport(result.id, {
@@ -234,6 +278,19 @@ function ImportDone({
         />
       ) : null}
       <div className="pf-import-actions">
+        {state === "awaiting_review" && live.data?.can_review !== false ? (
+          <Button
+            type="primary"
+            href={reviewPath(result.id)}
+            onClick={(event) => {
+              event.preventDefault();
+              onClose();
+              void navigate(reviewPath(result.id), { state: supplier ? { supplier } : undefined });
+            }}
+          >
+            {t("window.openReview")}
+          </Button>
+        ) : null}
         <Link to={importPath(result.id)} className="pf-focusable" onClick={onClose}>
           {t("window.openRow")}
         </Link>

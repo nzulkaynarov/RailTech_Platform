@@ -128,7 +128,7 @@ export function PartnerCard({ id, embedded = false }: { id: string; embedded?: b
                 ) : null}
                 <Button
                   onClick={() => {
-                    void navigate("/erp/catalog?part=import", {
+                    void navigate("/erp/catalog?import=price", {
                       state: { supplier: { id: card.id, name: card.name } },
                     });
                   }}
