@@ -166,7 +166,10 @@
     "duplicate": "Bu fayl allaqaçon import qilingan: {{number}}",
     "openDuplicate": "Avvalgisini oçiş",
     "one": "Fayllarni birma-bir yükläng.",
-    "waiting": "Tekşiruv kütmoqda: {{count}}"
+    "waiting": "Tekşiruv kütmoqda: {{count}}",
+    "openReview": "Tekşiruvni oçiş",
+    "template": "Xlsx andozasini yüklab olış",
+    "templateError": "Andozani yüklab bölmadi."
   },
   "errors": {
     "not_author": "Importni faqat yüklägan kişi bekor qila oladi.",
@@ -195,7 +198,10 @@
     "counterparty_required": "Ariza kompaniyasını tanlang.",
     "unit_required": "Har bir satrda luğatdan ölçov birligi bölişi kerak.",
     "proposals_unaccepted": "Taklif qilingan satrlarni qabul qiling.",
-    "apply_not_supported": "Bu hujjat turi uçun yaratiş hozirça mavjud emas."
+    "apply_not_supported": "Bu hujjat turi uçun yaratiş hozirça mavjud emas.",
+    "IMPORT_FAILED": "Bajarib bölmadi. Qaytadan işga tuşiring.",
+    "JOB_LOST": "Bajarib bölmadi. Qaytadan işga tuşiring.",
+    "import_applying": "Yozilmoqda: yozuv tugagaç tahrirlaş mümkin."
   },
   "types": {
     "supplier_quote": "Yetkazib beruvçi TT",
@@ -416,7 +422,11 @@
       "UNKNOWN_STOCK_STATUS": "nomaʼlum mavjudlik «{{value}}»",
       "VALID_DATE_INVALID": "narx muddati: tugaş boşlanişdan oldin",
       "NAME_COLUMN_NOT_FOUND": "nomi yöq",
-      "ROW_FAILED": "qatorni saqlab bölmadi"
+      "ROW_FAILED": "qatorni saqlab bölmadi",
+      "HS_CODE_TOO_LONG": "TIF TN kodi ortiqça uzun",
+      "HS_CODE_NOT_IN_CLASSIFIER": "TIF TN kodi luğatda yöq",
+      "HS_CODE_RETIRED": "TIF TN kodi eskirgan",
+      "UNIT_NOT_RECOGNIZED": "“{{value}}” birligi tanilmadi"
     },
     "acceptOne": "Qabul qiliş",
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
@@ -426,6 +436,32 @@
     "openRequest": "{{n}} arizani oçiş",
     "unitInDocument": "hujjatda: {{text}}",
     "unitPick": "Birlik",
-    "requestNeedUnits": "Har bir satrda luğatdan ölçov birligi bölişi kerak: «Birlik» ustunida tanlang."
+    "requestNeedUnits": "Har bir satrda luğatdan ölçov birligi bölişi kerak: «Birlik» ustunida tanlang.",
+    "report": {
+      "check": {
+        "title": "Tekşiruv — heç nima yozilmadi",
+        "created": "yaratiladigan kartalar: {{count}}",
+        "updated": "yangilanadi: {{count}}",
+        "skipped": "xato sababli ötkazib yuboriladi: {{count}}"
+      },
+      "done": {
+        "title": "Natija",
+        "created": "yaratilgan kartalar: {{count}}",
+        "updated": "yangilangan: {{count}}",
+        "skipped": "ötkazib yuborilgan: {{count}}"
+      },
+      "offersCreated": "yangi narxlar: {{count}}",
+      "offersUpdated": "yangilangan narxlar: {{count}}",
+      "proposals": "kartalardan farqlar: {{count}}",
+      "warnings": "izohlar: {{count}}",
+      "proposalsHint": "Boşqa kompaniyalar va naşr etilgan kartalardan farqlar kartani özgartirmaydi: ularni kartaning özida tasdiqlang.",
+      "unpublishable": "Hozirça naşr etib bölmaydigan kartalar: {{count}}. Yetişmaydi:"
+    },
+    "rowErrorLabel": "Katalogga tüşmaydi",
+    "rowWarningLabel": "Izoh",
+    "check": "Tekşiriş",
+    "checking": "Tekşirilmoqda…",
+    "applying": "Yozilmoqda…",
+    "checkFailed": "Qatorlarni tekşirib bölmadi."
   }
 }

@@ -7,6 +7,8 @@ import { pushMockNotification } from "./feedHandlers";
 import { readProjects, writeProject } from "./fixtures/projects";
 import { handlers } from "./handlers";
 import { markLeftover } from "./notClient";
+import { delayImportJobs } from "./erpImportReview";
+import { settleParsingImports } from "./edsImports";
 
 export const worker = setupWorker(...handlers);
 
@@ -24,6 +26,10 @@ declare global {
     __rtMockContractUnreachable?: (projectId: number) => void;
     /** Только моки: у компании роль «Клиент» уже выключена, а открытая клиентская заявка осталась (e2e NOT-CLIENT-TAIL). */
     __rtMockClientLeftover?: (companyId: string) => void;
+    /** Только моки: сколько опросов проверка и создание прайса остаются «идёт» (e2e IMPORT-PRICE-PARITY). */
+    __rtMockDelayImportJobs?: (polls: number) => void;
+    /** Только моки: «Разбирающиеся» файлы прочитаны — импорт ждёт проверки (e2e IMPORT-PRICE-PARITY). */
+    __rtMockSettleImports?: () => void;
     /** Только моки: сколько потоков подсказок сейчас открыто. */
     __rtMockStreamCount?: () => number;
   }
@@ -38,6 +44,8 @@ window.__rtMockCloseNotifications = (number) => {
   emitMockHint({ topics: ["notifications", "counters"], reason: "e2e.notification" });
 };
 window.__rtMockDropStreams = dropMockStreams;
+window.__rtMockDelayImportJobs = delayImportJobs;
+window.__rtMockSettleImports = settleParsingImports;
 window.__rtMockStreamCount = mockStreamCount;
 window.__rtMockClientLeftover = markLeftover;
 window.__rtMockContractUnreachable = (projectId) => {

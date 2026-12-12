@@ -21,7 +21,7 @@ from app.api.eds_imports import BASE, _outgoing, _parse_form
 from app.deps import Authed
 from app.eds_documents import EdsProxy
 from app.errors import PlatformError
-from app.rbac import allows
+from app.import_types import PRICE_LIST, REQUEST, may_register
 from app.schemas_eds_imports import LegacyImportRef
 
 log = structlog.get_logger()
@@ -29,15 +29,15 @@ log = structlog.get_logger()
 LegacyEntry = Literal["price", "request"]
 MAX_LEGACY_BYTES = 25 * 1024 * 1024
 _REF_PREFIX = "legacy:"
-# IMP-OWN: номер своего импорта получает тот, кто ведёт прежний вход, «Импорт» не нужен —
-# EDS принимает от любого сотрудника только ключи `legacy:price` и `legacy:request`.
-_ENTRY_CAPABILITY: dict[LegacyEntry, str] = {"price": "erp.stock", "request": "erp.calc"}
+# IMP-OWN: номер своего импорта получает тот, кто ведёт прежний вход, «Импорт» не нужен — право
+# берётся из общей карты
+# `import_types.TYPE_CAPABILITY`; EDS принимает от любого сотрудника только ключи `legacy:price` и
+# `legacy:request`.
+_ENTRY_TYPE: dict[LegacyEntry, str] = {"price": PRICE_LIST, "request": REQUEST}
 
 
 def _may_register(authed: Authed, entry: LegacyEntry) -> bool:
-    return allows(authed.access, _ENTRY_CAPABILITY[entry], "full") or allows(
-        authed.access, "eds.inbox.register", "full"
-    )
+    return may_register(authed, _ENTRY_TYPE[entry])
 
 
 async def register_legacy(

@@ -454,14 +454,14 @@
         "stage": 21,
         "stage_code": 8,
         "stage_name": 2,
-        "state": 50,
+        "state": 51,
         "status": 228,
         "status_code": 9,
         "status_name": 12,
         "stock_status": 10,
         "to_stage": 1
       },
-      "occurrences": 396,
+      "occurrences": 397,
       "pattern": "(.*_)?(status|state|stage)(_.*)?"
     },
     "unit": {
@@ -508,10 +508,10 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 132,
     "openapi_files": 6,
-    "openapi_schemas": 2626,
-    "operations": 1735,
-    "operations_with_operation_id": 1735,
-    "properties_all_nested": 14570,
+    "openapi_schemas": 2636,
+    "operations": 1741,
+    "operations_with_operation_id": 1741,
+    "properties_all_nested": 14588,
     "properties_all_nested_events": 751,
     "properties_with_description": 4810,
     "properties_with_extension": 19,
@@ -521,7 +521,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 920,
+      "lower": 925,
       "mixed": 10,
       "other": 5
     },
@@ -540,7 +540,7 @@
       },
       "erp-internal": {
         "UPPER": 12,
-        "lower": 133,
+        "lower": 134,
         "other": 1
       },
       "erp-portal": {
@@ -553,7 +553,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 413,
+        "lower": 417,
         "mixed": 10,
         "other": 1
       }
@@ -561,23 +561,23 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3545,
+      "lower": 3556,
       "other": 59
     }
   },
   "forms": {
     "error": {
       "error_response_schemas": {
-        "BadRequest": 275,
+        "BadRequest": 276,
         "CalcError": 63,
         "ContractConflict": 16,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3688,
-        "ErrorDetail": 1525,
+        "Error": 3702,
+        "ErrorDetail": 1527,
         "ErrorOut": 276,
         "Health": 2,
-        "ImportError": 52,
+        "ImportError": 60,
         "ReadyResponse": 1,
         "StockError": 90,
         "SystemSettingsPatchError": 1
@@ -767,11 +767,11 @@
     "erp-internal": {
       "extensions": 8,
       "openapi": "3.0.3",
-      "operations": 598,
-      "operations_with_operation_id": 598,
-      "properties_all_nested": 4296,
-      "properties_top_level": 4296,
-      "schemas": 783
+      "operations": 600,
+      "operations_with_operation_id": 600,
+      "properties_all_nested": 4299,
+      "properties_top_level": 4299,
+      "schemas": 787
     },
     "erp-portal": {
       "extensions": 5,
@@ -785,11 +785,11 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 628,
-      "operations_with_operation_id": 628,
-      "properties_all_nested": 5413,
-      "properties_top_level": 5271,
-      "schemas": 1062
+      "operations": 632,
+      "operations_with_operation_id": 632,
+      "properties_all_nested": 5428,
+      "properties_top_level": 5286,
+      "schemas": 1068
     }
   }
 }

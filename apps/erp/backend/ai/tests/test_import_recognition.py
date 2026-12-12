@@ -757,3 +757,15 @@ def test_refused_reread_through_the_bus_is_acknowledged_without_a_retry(enqueued
     envelope["data"]["import_id"] = str(IMPORT_ID)
     assert signed_post(envelope, secret="e" * 64, publisher="eds").json()["status"] == "received"
     assert ImportDraft.objects.get().state == ImportDraft.STATE_CANCELLED
+
+
+def test_table_limit_is_twenty_megabytes_while_a_scan_keeps_the_ai_limit():
+    """Прайс-таблица читается кодом без модели — предел 20 МБ, как у прежнего входа; скан и документ идут в модель и
+    ограничены `AI_IMPORT_MAX_BYTES` (10 МБ). Мутация: вернуть таблице общий предел — первая проверка краснеет."""
+    from ai.services.recognition import recognize
+
+    fifteen, twenty_one = b"0" * (15 * 1024 * 1024), b"0" * (21 * 1024 * 1024)
+    table = recognize(fifteen, "price.xlsx", type_hint="price_list", policy="strict")
+    assert table.reason != "file_too_large"  # дальше чтение упёрлось в содержимое, но не в размер
+    assert recognize(twenty_one, "price.xlsx", type_hint="price_list", policy="strict").reason == "file_too_large"
+    assert recognize(fifteen, "scan.pdf", type_hint="price_list", policy="strict").reason == "file_too_large"

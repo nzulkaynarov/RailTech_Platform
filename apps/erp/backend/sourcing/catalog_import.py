@@ -803,7 +803,10 @@ def _build_context(supplier, dry_run: bool, hs_status: dict = None, **extra) -> 
 
 def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, progress_callback) -> None:
     total = len(data_frame)
-    for index, row in data_frame.iterrows():
+    for seen, (index, row) in enumerate(data_frame.iterrows(), start=1):
+        # Ход — по просмотренным строкам, включая ошибочные: прайс с множеством ошибок тоже отмечает, что жив.
+        if progress_callback and seen % 500 == 0:
+            progress_callback(seen, total)
         row_number = index + 2  # +1 for header, +1 for 1-based display
         try:
             with transaction.atomic():
@@ -838,10 +841,6 @@ def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, pr
         if not _hidden_from_contact(ctx, outcome["product"]):
             # Полноту чужой неопубликованной карточки в отчёт партнёра не считаем (PART-2)
             ctx.touched_products[outcome["product"].pk] = outcome["product"]
-
-        processed = result.created + result.updated + result.skipped
-        if progress_callback and processed % 500 == 0:
-            progress_callback(processed, total)
 
 
 def _note_applied(ctx: _Ctx, outcome: dict) -> None:

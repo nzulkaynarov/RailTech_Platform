@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Select, Skeleton, Tabs } from "antd";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -11,10 +11,10 @@ import { actionReason } from "../../../../shared/api/actionError";
 import { ApiError } from "../../../../shared/api/errors";
 import type { ImportReview, ImportReviewRow } from "../../../../shared/api/generated/model";
 import {
+  useApplyImport,
   getGetEdsImportQueryKey,
   getGetImportReviewQueryKey,
   useAcceptImportProposals,
-  useApplyImport,
   useCancelImportCreated,
   useConfirmImportType,
   useGetEdsImport,
@@ -27,6 +27,8 @@ import { QueryState } from "../../../../shared/ui/FormParts";
 import { PageFrame } from "../../../../shared/ui/PageFrame";
 import { PageHeader } from "../../../../shared/ui/PageHeader";
 import { CreatedList } from "../CreatedList";
+import { CheckNotes, PriceReport, useReasonText } from "./CheckNotes";
+import { useImportJob } from "./useImportJob";
 import { importPath } from "../importPath";
 import { useUnreadReason } from "../useUnreadReason";
 import { typeLabel } from "../params";
@@ -42,6 +44,8 @@ import "./review.css";
 const NARROW_QUERY = "(max-width: 1100px)";
 //: через сколько ещё раз перечитать архив после отмены: событие ERP доходит до реестра не мгновенно.
 const REGISTRY_LAG_MS = 3000;
+/** Правки идут одна за другой: проверку прайса запускаем, когда они стихли. */
+const CHECK_DEBOUNCE_MS = 1800;
 
 type Used = { kind?: string; product_id?: number; count?: number };
 
@@ -169,26 +173,9 @@ function skippedOf(result: Record<string, unknown>): SkippedReport | null {
   return { count, rows };
 }
 
-const REASON_CODES = new Set([
-  "PRICE_NOT_A_NUMBER",
-  "PRICE_NOT_POSITIVE",
-  "UNKNOWN_CATEGORY",
-  "UNKNOWN_DOMAIN",
-  "UNKNOWN_CURRENCY",
-  "UNKNOWN_STOCK_STATUS",
-  "VALID_DATE_INVALID",
-  "NAME_COLUMN_NOT_FOUND",
-  "ROW_FAILED",
-]);
-
 function SkippedNotice({ report }: { report: SkippedReport }) {
   const { t } = useTranslation("imports");
-  const reason = (message: string) => {
-    const [code = "", ...rest] = message.split(":");
-    return REASON_CODES.has(code)
-      ? t(`review.skipReason.${code}`, { value: rest.join(":").trim() })
-      : message;
-  };
+  const reason = useReasonText();
   return (
     <Alert
       type="info"
@@ -217,12 +204,13 @@ function ReviewBody({ review }: { review: ImportReview }) {
   const queryClient = useQueryClient();
   const confirmType = useConfirmImportType();
   const acceptAll = useAcceptImportProposals();
-  const apply = useApplyImport();
+  const apply = useImportJob("apply", review.import_id);
+  // заявка создаётся сразу (одна запись, без таймаута); фоном идёт только прайс
+  const applyRequest = useApplyImport();
+  const check = useImportJob("check", review.import_id);
   const cancelCreated = useCancelImportCreated();
   const [compare, setCompare] = useState<{ row: ImportReviewRow; productId: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  // сколько строк ERP пропустила при создании (G5): без этой строки экран говорил бы «создано», умолчав о пропущенных
-  const [skipped, setSkipped] = useState<SkippedReport | null>(null);
   const [used, setUsed] = useState<readonly Used[]>([]);
   const [asking, setAsking] = useState(false);
   const type = review.type.code;
@@ -248,19 +236,59 @@ function ReviewBody({ review }: { review: ImportReview }) {
     );
   };
 
+  // «Проверить» до записи: ERP гоняет принятые строки тестовым прогоном и называет причину по каждой строке. Идёт сама,
+  // когда есть поставщик и строки, и заново после любой правки; ошибочные строки при создании пропускаются, остальные идут.
+  const checkable = review.editable && type === PRICE_LIST && canWrite && review.can_apply;
+  const supplierId = review.header.supplier_company_id ?? null;
+  const signature = useMemo(
+    () =>
+      JSON.stringify([
+        supplierId,
+        review.header.valid_from,
+        review.header.valid_until,
+        review.rows.map((row) => [row.id, row.accepted, row.values]),
+      ]),
+    [supplierId, review.header.valid_from, review.header.valid_until, review.rows],
+  );
+  const runCheck = check.run;
+  const importId = review.import_id;
+  // правки идут одна за другой: проверку запускаем, когда они стихли; ERP держит живой только последнюю
+  useEffect(() => {
+    if (!checkable || supplierId === null) return undefined;
+    const timer = window.setTimeout(() => {
+      runCheck(importId);
+    }, CHECK_DEBOUNCE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [checkable, supplierId, signature, importId, runCheck]);
+  const checking = checkable && supplierId !== null;
+  const checked = checking ? (check.done?.checked ?? undefined) : undefined;
+  const notes = useMemo(
+    () => new Map((checked?.rows ?? []).map((row) => [row.row_id, row])),
+    [checked],
+  );
+
+  // сколько строк ERP пропустила при создании (G5): без этой строки экран говорил бы «создано», умолчав о пропущенных
+  const skipped = apply.done?.applied ? skippedOf(apply.done.applied.result) : null;
+  const applyFailure = apply.failed ?? (apply.startError ? "start" : null);
+  const doneApplied = apply.done !== null;
+  useEffect(() => {
+    if (doneApplied) void refresh();
+    // refresh — замыкание над стабильными зависимостями; перечитываем один раз на итог
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doneApplied]);
+
   const doApply = () => {
     setProblem(null);
-    setSkipped(null);
-    apply.mutate(
-      { id: review.import_id },
-      {
-        onSuccess: (done) => {
-          setSkipped(skippedOf(done.result));
-          void refresh();
-        },
-        onError: fail,
-      },
-    );
+    if (type === REQUEST) {
+      applyRequest.mutate(
+        { id: review.import_id },
+        { onSuccess: () => void refresh(), onError: fail },
+      );
+      return;
+    }
+    apply.run(review.import_id);
   };
   const doCancel = () => {
     setProblem(null);
@@ -296,21 +324,26 @@ function ReviewBody({ review }: { review: ImportReview }) {
   const requestNumber = typeof requestRef?.number === "string" ? requestRef.number : null;
   const narrow = useMediaQuery(NARROW_QUERY);
 
+  // Пока идёт запись, окно не правят: ERP отвечает на правку отказом сразу, а экран не даёт её начать
+  const view = apply.running && review.editable ? { ...review, editable: false } : review;
   const main = (
     <div className="pf-rv-main">
-      <ReviewHeader review={review} />
-      <ReviewRows
-        review={review}
-        onCompare={(row, productId) => {
-          setCompare({ row, productId });
-        }}
-      />
+      <ReviewHeader review={view} />
+      <CheckNotes.Provider value={notes}>
+        <ReviewRows
+          review={view}
+          onCompare={(row, productId) => {
+            setCompare({ row, productId });
+          }}
+        />
+      </CheckNotes.Provider>
       <div className="pf-rv-foot">
         <Summary review={review} />
         <span className="pf-rv-actions">
           {review.editable && review.counts.proposed > 0 ? (
             <Button
               loading={acceptAll.isPending}
+              disabled={apply.running}
               onClick={() => {
                 setProblem(null);
                 acceptAll.mutate(
@@ -325,7 +358,7 @@ function ReviewBody({ review }: { review: ImportReview }) {
           {review.editable && (type === PRICE_LIST || type === REQUEST) ? (
             <Button
               type="primary"
-              loading={apply.isPending}
+              loading={apply.running || applyRequest.isPending}
               disabled={!review.can_apply || !canWrite}
               onClick={doApply}
             >
@@ -379,7 +412,38 @@ function ReviewBody({ review }: { review: ImportReview }) {
           client={review.request?.company?.name ?? null}
         />
       ) : null}
+      {checked ? <PriceReport report={checked.report} mode="check" /> : null}
+      {check.running && checking ? (
+        <p className="pf-hint" role="status">
+          {t("review.checking")}
+        </p>
+      ) : null}
+      {apply.running ? (
+        <p className="pf-hint" role="status">
+          {t("review.applying")}
+        </p>
+      ) : null}
+      {check.failed !== null && checking ? (
+        <p className="pf-hint" role="status">
+          {t("review.checkFailed")}
+        </p>
+      ) : null}
+      {state === "applied" && type === PRICE_LIST && review.result ? (
+        <PriceReport report={review.result} mode="done" />
+      ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
+      {applyFailure ? (
+        <Alert
+          type="error"
+          showIcon={false}
+          message={
+            apply.startError
+              ? actionReason(t, apply.startError, "imports")
+              : t(`errors.${applyFailure}`, { defaultValue: t("errors.IMPORT_FAILED") })
+          }
+          role="alert"
+        />
+      ) : null}
       {skipped ? <SkippedNotice report={skipped} /> : null}
       {used.length > 0 ? <UsedList used={used} /> : null}
     </div>
@@ -396,6 +460,7 @@ function ReviewBody({ review }: { review: ImportReview }) {
             placeholder={t("review.pickType")}
             options={typeOptions}
             loading={confirmType.isPending}
+            disabled={apply.running}
             onChange={(code) => {
               setProblem(null);
               confirmType.mutate(

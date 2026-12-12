@@ -28,3 +28,41 @@ def parse_import(self, import_id: str) -> bool:
             logger.warning("import %s: EDS file unavailable after retries: %s", import_id, exc)
             return imports.mark_unreadable(key, "file_unavailable")
         raise self.retry(exc=exc, countdown=RETRY_DELAYS_S[self.request.retries]) from exc
+
+
+@shared_task(
+    bind=True,
+    name="ai.import_job",
+    time_limit=1800,
+    soft_time_limit=1700,
+    # Воркер перезапущен посреди работы (каждая выкладка): сообщение не теряется, а выдаётся снова. Применение атомарно и
+    # идемпотентно под блокировкой черновика — повтор вторую запись не создаёт.
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def run_import_job(self, kind: str, import_id: str, user_id: int) -> dict:
+    """Проверка или применение прайса окна импорта вне запроса (`ai.services.import_jobs`): итог читает опрос окна.
+    Ход отмечается сразу и раз в `BEAT_EVERY` секунд — по нему опрос отличает идущую работу от потерянной."""
+    import threading
+
+    from ai.services import import_jobs
+    from django.contrib.auth import get_user_model
+
+    # `request` у Celery свой на поток: идентификатор берём здесь и передаём в поток явно.
+    task_id = self.request.id
+    stop = threading.Event()
+
+    def pulse() -> None:
+        while not stop.wait(import_jobs.BEAT_EVERY):
+            import_jobs.beat(self, task_id)
+
+    import_jobs.beat(self, task_id)
+    pulser = threading.Thread(target=pulse, name="import-job-pulse", daemon=True)
+    pulser.start()
+    try:
+        user = get_user_model().objects.get(pk=user_id)
+        return import_jobs.run(kind, uuid.UUID(import_id), user, task=self)
+    finally:
+        # Поток остановлен до возврата итога: последняя отметка не ляжет поверх SUCCESS/FAILURE.
+        stop.set()
+        pulser.join(timeout=import_jobs.BEAT_EVERY)

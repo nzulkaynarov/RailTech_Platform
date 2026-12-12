@@ -18,7 +18,13 @@ from app.api.eds_documents import FileStream, _read_limited
 from app.deps import Authed, require, require_any
 from app.eds_documents import API, EdsProxy, eds_error
 from app.errors import PlatformError, backend_unavailable
-from app.rbac import allows
+from app.import_types import (
+    SECTION_PREFIX,
+    TYPE_CAPABILITY,
+    can_register_any,
+    may_register,
+    registrable_types,
+)
 from app.schemas_eds_imports import (
     WAITING,
     ImportCounts,
@@ -26,6 +32,7 @@ from app.schemas_eds_imports import (
     ImportPage,
     ImportReread,
     ImportSource,
+    ImportTypes,
     ImportView,
     TypeCode,
     to_detail,
@@ -36,6 +43,18 @@ router = APIRouter(prefix="/eds/imports", tags=["imports"])
 
 # «Импорт» — возможность раздела `eds.inbox.register` (загрузка, отмена); архив — `eds.inbox`.
 Importer = Annotated[Authed, Depends(require("eds.inbox.register", "full"))]
+# Регистрирует и отменяет свой импорт держатель «Импорта» или тот, у кого полный доступ к разделу
+# типа (`import_types`):
+# какой тип — проверяет `register_import`, EDS принимает ключ `section:<тип>` (как `legacy:*`).
+Registrant = Annotated[
+    Authed,
+    Depends(
+        require_any(
+            ("eds.inbox.register", "full"),
+            *((resource, "full") for resource in dict.fromkeys(TYPE_CAPABILITY.values())),
+        )
+    ),
+]
 # Читает архив тот, кому он открыт в меню (`MENU.eds.imports`); что видно — решает EDS: весь архив —
 # читающим письма и реестр, остальные получают только свои импорты (ADR-0034).
 # Загрузка и отмена — по-прежнему `eds.inbox.register`.
@@ -64,7 +83,7 @@ def _proxy(authed: Authed) -> EdsProxy:
 
 
 def _can_register(authed: Authed) -> bool:
-    return allows(authed.access, "eds.inbox.register", "full")
+    return can_register_any(authed)
 
 
 def _me(authed: Authed) -> int:
@@ -126,22 +145,49 @@ def _outgoing(
 
 
 @router.post("", response_model=ImportDetail, status_code=201, operation_id="registerEdsImport")
-async def register_import(request: Request, response: Response, authed: Importer) -> ImportDetail:
+async def register_import(
+    request: Request,
+    response: Response,
+    authed: Registrant,
+    type_code: Annotated[TypeCode | None, Query(alias="type")] = None,
+) -> ImportDetail:
+    if not may_register(authed, type_code):
+        raise PlatformError(
+            "FORBIDDEN",
+            "Этот тип документа вам регистрировать нельзя.",
+            status_code=403,
+            details={"restricted": "import_type"},
+        )
     content_type = request.headers.get("content-type", "")
     if not content_type.lower().startswith("multipart/form-data"):
         raise _bad("file", "multipart_required", "Приложите файл или вставьте текст.")
     file, text = _parse_form(await _read_limited(request), content_type)
-    body, outgoing_type = _outgoing(file, text)
+    fields: dict[str, str] = {"type_hint": type_code} if type_code else {}
+    if type_code and not can_register_any(authed):
+        fields.update(source_kind="platform", source_ref=f"{SECTION_PREFIX}{type_code}")
+    body, outgoing_type = _outgoing(file, text, fields or None)
     upstream = await _proxy(authed).raw("POST", BASE, content=body, content_type=outgoing_type)
     if upstream.status_code not in (200, 201):
         raise eds_error(upstream)
     try:
         raw = upstream.json()
-        detail = to_detail(raw, _me(authed), can_register=_can_register(authed))
+        detail = to_detail(
+            raw,
+            _me(authed),
+            can_register=_can_register(authed),
+            by_section=bool(registrable_types(authed)),
+        )
     except (ValueError, KeyError, TypeError) as exc:
         raise backend_unavailable("eds", "bad_import") from exc
     response.status_code = upstream.status_code
     return detail
+
+
+@router.get("/types", response_model=ImportTypes, operation_id="listEdsImportTypes")
+async def import_types(authed: Registrant) -> ImportTypes:
+    """Какие типы окно «Импорт» предлагает этому сотруднику: `any` — любой (возможность «Импорт»),
+    иначе список."""
+    return ImportTypes(any=can_register_any(authed), types=registrable_types(authed))
 
 
 @router.get("", response_model=ImportPage, operation_id="listEdsImports")
@@ -210,7 +256,12 @@ async def _can_review(authed: Authed, import_id: uuid.UUID) -> bool | None:
 async def _one(authed: Authed, import_id: uuid.UUID) -> ImportDetail:
     raw = await _proxy(authed).request("GET", f"{BASE}/{import_id}")
     try:
-        detail = to_detail(raw, _me(authed), can_register=_can_register(authed))
+        detail = to_detail(
+            raw,
+            _me(authed),
+            can_register=_can_register(authed),
+            by_section=bool(registrable_types(authed)),
+        )
     except (KeyError, TypeError) as exc:
         raise backend_unavailable("eds", "bad_import") from exc
     if detail.state in REVIEW_STATES:
@@ -224,10 +275,15 @@ async def get_import(import_id: ImportId, authed: Reader) -> ImportDetail:
 
 
 @router.post("/{id}/cancel", response_model=ImportDetail, operation_id="cancelEdsImport")
-async def cancel_import(import_id: ImportId, authed: Importer) -> ImportDetail:
+async def cancel_import(import_id: ImportId, authed: Registrant) -> ImportDetail:
     raw = await _proxy(authed).request("PATCH", f"{BASE}/{import_id}", json={"state": "cancelled"})
     try:
-        return to_detail(raw, _me(authed), can_register=_can_register(authed))
+        return to_detail(
+            raw,
+            _me(authed),
+            can_register=_can_register(authed),
+            by_section=bool(registrable_types(authed)),
+        )
     except (KeyError, TypeError) as exc:
         raise backend_unavailable("eds", "bad_import") from exc
 
@@ -239,7 +295,12 @@ async def reread_import(import_id: ImportId, body: ImportReread, authed: Importe
         "POST", f"{BASE}/{import_id}/reread", json=body.model_dump(exclude_none=True)
     )
     try:
-        return to_detail(raw, _me(authed), can_register=_can_register(authed))
+        return to_detail(
+            raw,
+            _me(authed),
+            can_register=_can_register(authed),
+            by_section=bool(registrable_types(authed)),
+        )
     except (KeyError, TypeError) as exc:
         raise backend_unavailable("eds", "bad_import") from exc
 
