@@ -690,6 +690,7 @@ def apply(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
             actor_id=user.pk,
             import_id=str(draft.import_id),
             progress_callback=progress,
+            row_notes=True,
             applied_author_ref=draft.author_ref if draft.author_kind == "employee" else None,
         )
         draft.state, draft.type_code, draft.result = ImportDraft.STATE_APPLIED, PRICE_LIST_TYPE, result
@@ -721,6 +722,7 @@ def check(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
         **supplier,
         dry_run=True,
         progress_callback=progress,
+        row_notes=True,
         valid_from=header.get("valid_from"),
         valid_until=header.get("valid_until"),
         actor_id=user.pk,

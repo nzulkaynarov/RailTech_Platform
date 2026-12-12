@@ -286,6 +286,8 @@ class _Ctx:
     author: object = None
     #: ИМП-1б-2: что создано и обновлено применением импорта реестра (`erp.import.applied`); None — импорта реестра нет.
     applied: object = None
+    #: Окно проверки импорта называет повтор строки и «нет цены» (DUPLICATE_ROW, NO_PRICE); Кабинет партнёра и прочие входы — без них.
+    row_notes: bool = False
 
 
 def _resolve_brand(ctx: _Ctx, name: str):
@@ -845,9 +847,9 @@ def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, pr
             result.add_proposal(row_number, proposal)
         # Предупреждения записываются ТОЛЬКО после успеха строки: у откатанной строки их нет.
         first = ctx.first_row_of.setdefault(outcome["product"].pk, row_number)
-        if first != row_number:
+        if ctx.row_notes and first != row_number:
             outcome["warnings"].append(f"DUPLICATE_ROW:{first}")  # повтор строки: запись сольёт её с первой
-        if ctx.supplier and columns["price"] and outcome["offer"] is None:
+        if ctx.row_notes and ctx.supplier and columns["price"] and outcome["offer"] is None:
             outcome["warnings"].append("NO_PRICE")  # в файле есть цены, а у этой строки нет: карточка будет без цены
         for message in outcome["warnings"]:
             result.add_warning(row_number, message)
@@ -955,6 +957,7 @@ def run_catalog_import_frame(
     owner_company_id=None,
     import_id=None,
     applied_author_ref=None,
+    row_notes=False,
 ) -> dict:
     """Ядро импорта: DataFrame строк → upsert PIM-карточек + офферов загрузившего.
 
@@ -991,6 +994,7 @@ def run_catalog_import_frame(
         origin=origin,
         author=author,
         applied=applied,
+        row_notes=row_notes,
         owner=Company.objects.filter(id=owner_company_id).first() if owner_company_id else supplier,
         valid_from=_as_date(valid_from),
         valid_until=_as_date(valid_until),
