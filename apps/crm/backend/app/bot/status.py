@@ -16,8 +16,10 @@ from app.bot import keyboards
 from app.bot.client_handlers import PhoneForm
 from app.bot.commands import ChatMenus
 from app.bot.middlewares import Handler
+from app.bot.staff_guard import LOOKED_UP
 from app.services.client_bot import ClientBotService
 from app.services.settings import SettingsService
+from app.services.staff_senders import StaffSenders
 
 logger = structlog.get_logger(__name__)
 
@@ -33,8 +35,9 @@ def _private(event: TelegramObject) -> tuple[int, int] | None:
 
 
 class ClientStatusMiddleware(BaseMiddleware):
-    def __init__(self, menus: ChatMenus | None = None) -> None:
+    def __init__(self, menus: ChatMenus | None = None, staff: StaffSenders | None = None) -> None:
         self._menus = menus or ChatMenus()
+        self._staff = staff
 
     async def __call__(self, handler: Handler, event: TelegramObject, data: dict[str, Any]) -> Any:
         target = _private(event)
@@ -50,10 +53,18 @@ class ClientStatusMiddleware(BaseMiddleware):
         if target is None or client_bot is None or settings is None or bot is None:
             return result
         try:
+            # Только что привязавший Telegram сотрудник: клиентское меню ему не ставим.
+            if await self._is_staff(data, target[1]):
+                return result
             await self._refresh(bot, client_bot, settings, state, *target)
         except Exception:
             logger.exception("bot_status_refresh_failed", chat_id=target[0])
         return result
+
+    async def _is_staff(self, data: dict[str, Any], tg_user_id: int) -> bool:
+        if LOOKED_UP in data:  # the guard already looked this sender up
+            return data[LOOKED_UP] is not None
+        return self._staff is not None and await self._staff.find(tg_user_id) is not None
 
     async def _refresh(
         self,
