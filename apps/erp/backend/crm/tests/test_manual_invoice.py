@@ -293,8 +293,17 @@ def test_manual_invoice_from_quote_with_charges_matches_the_quote_projection(sce
     assert invoice.subtotal_excl_vat + invoice.vat_amount == invoice.total_incl_vat
 
 
+@pytest.fixture
+def tashkent_night(monkeypatch):
+    """03:30 Asia/Tashkent on 2026-12-13 = 22:30 UTC on the 12th: the UTC date is «yesterday»."""
+    from datetime import datetime, timezone
+
+    moment = datetime(2026, 12, 12, 22, 30, tzinfo=timezone.utc)
+    monkeypatch.setattr("django.utils.timezone.now", lambda: moment)
+
+
 @pytest.mark.django_db
-def test_manual_invoice_entered_due_days_win_over_seller_default(scenario):
+def test_manual_invoice_entered_due_days_win_over_seller_default(scenario, tashkent_night):
     """STAND21-FIX H1: the term the employee typed survives issuing (was always the seller's 14 days)."""
     invoice, err = create_manual_invoice(
         scenario["solo_deal"].id,
@@ -305,11 +314,13 @@ def test_manual_invoice_entered_due_days_win_over_seller_default(scenario):
     assert err is None
     issued, issue_err = issue_invoice(invoice, scenario["seller_user"])
     assert issue_err is None
+    assert issued.issued_at == date(2026, 12, 13)
+    assert issued.due_date == date(2026, 12, 18)
     assert (issued.due_date - issued.issued_at).days == 5
 
 
 @pytest.mark.django_db
-def test_manual_invoice_empty_due_days_means_seller_default(scenario):
+def test_manual_invoice_empty_due_days_means_seller_default(scenario, tashkent_night):
     """Empty term -> the company default (payment_terms_days, else 14), counted from the issue date."""
     seller = scenario["seller"]
     settings_row = seller.settings
@@ -323,7 +334,41 @@ def test_manual_invoice_empty_due_days_means_seller_default(scenario):
     assert err is None
     issued, issue_err = issue_invoice(invoice, scenario["seller_user"])
     assert issue_err is None
+    assert issued.due_date == date(2026, 12, 22)
     assert (issued.due_date - issued.issued_at).days == 9
+
+
+@pytest.mark.django_db
+def test_manual_invoice_draft_term_is_counted_from_the_company_day(scenario, tashkent_night):
+    """The draft term (typed or default) starts on the company day even before the UTC date rolls over."""
+    typed, err = create_manual_invoice(
+        scenario["solo_deal"].id,
+        scenario["seller_user"],
+        lines=[{"description": "Услуга", "quantity": 1, "unit_price_excl_vat": "500000.00"}],
+        due_days=5,
+    )
+    assert err is None
+    assert typed.due_date == date(2026, 12, 18) and typed.due_date_is_manual
+
+
+@pytest.mark.django_db
+def test_overdue_counter_uses_the_company_day(scenario, tashkent_night):
+    """Due on the 12th is overdue at 03:30 on the 13th in Tashkent although the UTC date is still the 12th."""
+    from core.views.stats import PlatformDashboardView
+
+    invoice, err = create_manual_invoice(
+        scenario["solo_deal"].id,
+        scenario["seller_user"],
+        lines=[{"description": "Услуга", "quantity": 1, "unit_price_excl_vat": "500000.00"}],
+    )
+    assert err is None
+    issued, issue_err = issue_invoice(invoice, scenario["seller_user"])
+    assert issue_err is None
+    Invoice.objects.filter(pk=issued.pk).update(due_date=date(2026, 12, 12))
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 12, 22, 30, tzinfo=timezone.utc)
+    assert PlatformDashboardView._get_attention_counters(now)["overdue_invoices"] == 1
 
 
 def _own_company_without_bank(scenario):

@@ -324,7 +324,7 @@ class PlatformDashboardView(APIView):
             test_companies.hide(Invoice.objects.all(), "deal__company")
             .filter(
                 status__code__in=["ISSUED", "PARTIAL", "OVERDUE"],
-                due_date__lt=now.date(),
+                due_date__lt=timezone.localdate(now),
             )
             .count()
         )

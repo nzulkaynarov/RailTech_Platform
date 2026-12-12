@@ -31,7 +31,18 @@ import re
 
 BACKEND_DIR = pathlib.Path(__file__).resolve().parents[2]
 
-APPS = ("accounts", "catalog", "core", "crm", "master_data", "notifications", "sourcing")
+APPS = (
+    "accounts",
+    "catalog",
+    "core",
+    "crm",
+    "integration",
+    "master_data",
+    "notifications",
+    "portal",
+    "sales",
+    "sourcing",
+)
 
 #: Каталоги, которые не являются продовым кодом: тесты фиксируют СВОИ даты и вправе
 #: строить их как угодно, миграции заморожены и переписывать их нельзя.
@@ -40,10 +51,13 @@ SKIP_PARTS = ("migrations", "tests")
 #: Оба шаблона пишутся через экранирование, чтобы этот файл не срабатывал на самого себя.
 #: 1) дата, снятая с момента UTC; 2) голый `date.today()` / `datetime.date.today()`.
 UTC_DATE_PATTERN = re.compile(r"timezone\.now\(\)\s*\.\s*date\(\)")
+#: Срок «через N дней»: `(timezone.now() + timedelta(...)).date()` — та же дата UTC (INVOICE-DUE-LOCALDATE).
+UTC_SHIFTED_DATE_PATTERN = re.compile(r"\(\s*(?:timezone\.)?now(?:\(\))?\s*[+-][^\n]*\)\s*\.\s*date\(\)")
 NAIVE_TODAY_PATTERN = re.compile(r"(?<!local)\bdate\s*\.\s*today\(\)")
 
 FORBIDDEN = (
     (UTC_DATE_PATTERN, "дата снята с момента UTC"),
+    (UTC_SHIFTED_DATE_PATTERN, "срок «через N дней» посчитан от даты UTC"),
     (NAIVE_TODAY_PATTERN, "голый date.today() — зависит от TZ процесса"),
 )
 

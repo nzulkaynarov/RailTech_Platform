@@ -169,3 +169,13 @@ def test_bus_receiver_projects_the_incoming_letter(monkeypatch, django_capture_o
     assert response.status_code == 200 and response.json()["status"] == "received"
     assert Inbox.objects.get(event_id=env["id"]).status == "processed"
     assert PortalLetter.objects.get(company=company).number == "IN-104/26"
+
+
+def test_outgoing_letter_date_is_the_company_day_not_utc():
+    """INVOICE-DUE-LOCALDATE: registered 2026-11-16 21:30 UTC is 02:30 on the 17th in Tashkent."""
+    company = make_company(inn="300000778")
+    deal = make_deal(company)
+    data = outgoing(deal=deal)
+    data["document"]["registered_at"] = "2026-11-16T21:30:00Z"
+    assert letters.apply_document_registered(data).applied
+    assert str(PortalLetter.objects.get(company=company).date) == "2026-11-17"

@@ -230,7 +230,7 @@ def create_manual_invoice(
         number=_next_invoice_number(seller_company),
         status=_istatus(InvoiceStatusCode.DRAFT),
         issued_at=None,
-        due_date=(timezone.now() + timedelta(days=due_days if due_days else DEFAULT_INVOICE_DUE_DAYS)).date(),
+        due_date=timezone.localdate() + timedelta(days=due_days if due_days else DEFAULT_INVOICE_DUE_DAYS),
         due_date_is_manual=bool(due_days),
         subtotal_excl_vat=subtotal.quantize(_PENNY, rounding=ROUND_HALF_UP),
         vat_amount=vat_amount.quantize(_PENNY, rounding=ROUND_HALF_UP),
