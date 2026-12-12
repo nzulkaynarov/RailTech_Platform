@@ -395,3 +395,21 @@ def test_sample_of_a_supply_template_keeps_supply_frame_and_quote(seller, engine
     call = engine[0]
     assert "Поставщик" in repr(call.body)
     assert any(row.label == "Основание" for row in (call.meta.info or ()))
+
+
+@pytest.mark.parametrize(
+    ("kind", "function", "attr", "days"),
+    [("KP", "quote_pdf", "valid_until", 30), ("INV", "invoice_pdf", "due_date", 10)],
+)
+def test_sample_terms_are_counted_from_the_company_day(seller, monkeypatch, kind, function, attr, days):
+    """INVOICE-DUE-LOCALDATE: at 03:30 Tashkent (22:30 UTC the day before) the blank shows terms from the company day."""
+    import datetime
+
+    company, user = seller
+    monkeypatch.setattr(
+        "django.utils.timezone.now", lambda: datetime.datetime(2026, 12, 12, 22, 30, tzinfo=datetime.timezone.utc)
+    )
+    seen = []
+    monkeypatch.setattr(rt_documents, function, lambda first, *a, **k: seen.append(first) or b"%PDF-spy")
+    sample.render_sample(company, user, kind=kind)
+    assert getattr(seen[0], attr) == datetime.date(2026, 12, 13) + datetime.timedelta(days=days)

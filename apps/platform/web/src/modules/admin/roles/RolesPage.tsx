@@ -5,10 +5,12 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { canEdit } from "../../../app/access";
+import { grantExceedsText } from "../../../entities/employee/errors";
+import { isSystemAdmin } from "../../../entities/role/roles";
 import { useAuth } from "../../../app/auth/useAuth";
 import { PanelPortal } from "../../../app/shell/PanelSlot";
 import { useViewport } from "../../../app/shell/useViewport";
-import type { Role } from "../../../shared/api/generated/model";
+import type { AccessLevel, Role } from "../../../shared/api/generated/model";
 import {
   getGetMeQueryKey,
   getGetSessionQueryKey,
@@ -126,18 +128,44 @@ export function RolesPage() {
   const title = t("modules:admin.roles.title");
   useDocumentTitle(title);
   return (
-    <RolesEditorPage title={title} selfRoleIds={me.roles.map((r) => r.id)} readOnly={readOnly} />
+    <RolesEditorPage
+      title={title}
+      selfRoleIds={me.roles.map((r) => r.id)}
+      readOnly={readOnly}
+      limit={me.roles.some(isSystemAdmin) ? null : me.resources}
+    />
   );
+}
+
+const LEVEL_RANK: Record<string, number> = { hidden: 0, read: 1, full: 2 };
+
+/** Разделы набора, где уровень выше собственного уровня читающего (`Me.resources`). */
+function sectionsAbove(
+  access: Readonly<Record<string, string | undefined>>,
+  limit: Readonly<Record<string, string | undefined>>,
+): string[] {
+  return Object.entries(access)
+    .filter(
+      ([key, level]) =>
+        (LEVEL_RANK[level ?? "hidden"] ?? 0) > (LEVEL_RANK[limit[key] ?? "hidden"] ?? 0),
+    )
+    .map(([key]) => key);
 }
 
 function RolesEditorPage({
   title,
   selfRoleIds,
   readOnly,
+  limit,
 }: {
   title: string;
   selfRoleIds: string[];
   readOnly: boolean;
+  /**
+   * Уровни читающего по разделам (`Me.resources`) — выше них в выборе уровня затенено. `null` — ограничения нет: роль
+   * «Администратор» (владелец платформы) выдаёт любое, а его собственные разделы каталога лидов и т. п. не перечисляют.
+   */
+  limit: Readonly<Record<string, AccessLevel | undefined>> | null;
 }) {
   const { t } = useTranslation(["modules", "shell"]);
   const { message } = App.useApp();
@@ -149,6 +177,22 @@ function RolesEditorPage({
   const roles = useMemo(() => list.data?.items ?? [], [list.data]);
   const selectedId = params.get("role");
   const selected = roles.find((role) => role.id === selectedId) ?? null;
+  // Подсказка сервера: набор держит сотрудник выше вашего уровня (`can_edit = false`) — менять его нельзя до нажатия
+  const locked = selected !== null && !selected.system && selected.can_edit === false;
+  const lockedNoteId = "role-locked-note";
+  // Причина — текст того же отказа сервера: набор сам выше вашего уровня (`grant`) либо его держит сотрудник выше (`holder`)
+  const above =
+    selected !== null && locked && limit !== null ? sectionsAbove(selected.access, limit) : [];
+  const lockedReason = locked
+    ? above.length > 0
+      ? grantExceedsText(
+          t,
+          above,
+          [],
+          Object.fromEntries(above.map((key) => [key, selected.access[key] ?? ""])),
+        )
+      : t("admin.org.errors.GRANT_HOLDER")
+    : undefined;
   const creating = !readOnly && selectedId === NEW_ROLE;
 
   // Черновик выбранной изменяемой роли (или новой): сбрасывается при выборе другой роли. Только просмотр — без черновика.
@@ -322,6 +366,9 @@ function RolesEditorPage({
         onSelect={select}
         draft={current}
         onDraft={setDraft}
+        locked={locked}
+        lockedNoteId={lockedNoteId}
+        limit={limit}
       />
     );
   }
@@ -372,6 +419,9 @@ function RolesEditorPage({
         deleting={remove.isPending}
         deleteError={remove.error}
         holders={<RoleHolders roleId={selected.id} />}
+        locked={locked}
+        lockedNoteId={lockedNoteId}
+        lockedReason={lockedReason}
       />
     );
   } else if (selectedId && !list.isPending) {

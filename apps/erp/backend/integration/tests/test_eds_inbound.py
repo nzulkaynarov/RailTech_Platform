@@ -357,3 +357,30 @@ def test_apply_document_signed_creates_and_updates_projection():
     assert outcome2.applied is True
     assert outcome2.reason == "updated"
     assert PortalDocumentVerification.objects.filter(code="code-xyz-777").count() == 1
+
+
+@pytest.mark.django_db
+def test_signed_document_date_is_the_company_day_not_utc():
+    """INVOICE-DUE-LOCALDATE: signed 2026-11-05 21:30 UTC is 02:30 on the 6th in Tashkent."""
+    from portal.models import PortalDocumentVerification
+
+    data = {
+        "document": {
+            "eds_document_id": str(uuid.uuid4()),
+            "kind": "letter_out",
+            "number": "ИСХ-078/26",
+            "subject": "КП",
+            "author": {"crm_user_id": 10, "name": "Автор А.А."},
+            "signer": {"crm_user_id": 1, "name": "Директоров Д.Д.", "position": "Директор"},
+            "authority_id": str(uuid.uuid4()),
+            "basis": "charter",
+            "basis_text": "на основании Устава",
+            "signed_at": "2026-11-05T21:30:00Z",
+            "verification_code": "code-night-1",
+            "verification_url": "https://cabinet.railtech.uz/v/code-night-1",
+            "pdf_hash": "b" * 64,
+        },
+        "actor": {"crm_user_id": 1, "name": "Директоров Д.Д."},
+    }
+    assert eds_inbound.apply_document_signed(data, event_id=uuid.uuid4()).applied
+    assert str(PortalDocumentVerification.objects.get(code="code-night-1").date) == "2026-11-06"

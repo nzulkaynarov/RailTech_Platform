@@ -25862,6 +25862,7 @@ export const getListRolesResponseMock = (
     employees: faker.number.int({ min: 0 }),
     updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     can_grant: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    can_edit: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   ...overrideResponse,
 });
@@ -25885,6 +25886,7 @@ export const getCreateRoleResponseMock = (
   employees: faker.number.int({ min: 0 }),
   updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   can_grant: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  can_edit: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25950,6 +25952,7 @@ export const getGetRoleResponseMock = (
   employees: faker.number.int({ min: 0 }),
   updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   can_grant: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  can_edit: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25972,6 +25975,7 @@ export const getUpdateRoleResponseMock = (
   employees: faker.number.int({ min: 0 }),
   updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   can_grant: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  can_edit: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 

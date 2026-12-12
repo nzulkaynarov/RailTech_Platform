@@ -39,6 +39,11 @@ def _when(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
+def _local_date(moment: datetime) -> date:
+    """Календарный день момента по местному времени (TIME_ZONE), а не по UTC: он идёт на бланк и в реестр."""
+    return timezone.localtime(moment).date() if timezone.is_aware(moment) else moment.date()
+
+
 def _deal_of(data: dict[str, Any], event: str) -> Optional[Deal]:
     links = data.get("links") or {}
     letter = data.get("letter") or {}
@@ -129,7 +134,7 @@ def apply_document_signed(data: dict[str, Any], event_id: Optional[UUID] = None)
     signer = doc.get("signer") or {}
     signed_at_str = doc.get("signed_at")
     signed_at_dt = _when(signed_at_str) if signed_at_str else None
-    doc_date = signed_at_dt.date() if signed_at_dt else date.today()
+    doc_date = _local_date(signed_at_dt) if signed_at_dt else timezone.localdate()
 
     basis_val = doc.get("basis") or "charter"
     basis_text = doc.get("basis_text") or ("на основании Устава" if basis_val == "charter" else "")
@@ -305,7 +310,7 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
 
         company = own_company()
         # «Выпущено» у КП — день отправки клиенту, подпись его не двигает.
-        issued_date = signed_at.date()
+        issued_date = _local_date(signed_at)
         if kind == "quote" and doc.frozen_at:
             issued_date = timezone.localtime(doc.frozen_at).date()
         # Напечатанный до подписи QR ведёт на прежний код: он остаётся рабочим и показывает ту же подпись.

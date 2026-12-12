@@ -8492,6 +8492,11 @@ components:
             type: string
           title: Access
           type: object
+        can_edit:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Can Edit
         can_grant:
           anyOf:
           - type: boolean

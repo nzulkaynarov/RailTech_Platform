@@ -2,7 +2,7 @@ import { Alert, App, Button } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { employeeErrorText } from "../../entities/employee/errors";
+import { employeeErrorText, grantDeniedText } from "../../entities/employee/errors";
 import { isSystemAdmin } from "../../entities/role/roles";
 import type { Employee } from "../../shared/api/generated/model";
 import { RoleTags } from "../../modules/admin/org/EmployeeCells";
@@ -76,6 +76,20 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
 
   const leads = update.isError && hasActiveLeads(update.error);
 
+  // Отказ «выше вашего уровня»: подсказка в форме устарела — признаки перечитываются, запрещённый набор снимается и затеняется
+  const dropForbidden = () => {
+    void query.refetch().then((result) => {
+      const fresh = result.data?.items ?? [];
+      setDraftRoles((draft) =>
+        draft === null
+          ? draft
+          : draft.filter(
+              (id) => current.includes(id) || fresh.find((r) => r.id === id)?.can_grant !== false,
+            ),
+      );
+    });
+  };
+
   const save = () => {
     update.mutate(
       {
@@ -90,7 +104,12 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
         },
       },
       // Выдача роли требует свежий код второго фактора (ДВ-4б): окно спрашивает код и повторяет сохранение
-      { onError: (error) => stepUp.ask(error, save) },
+      {
+        onError: (error) => {
+          stepUp.ask(error, save);
+          if (grantDeniedText(t, error) !== null) dropForbidden();
+        },
+      },
     );
   };
 

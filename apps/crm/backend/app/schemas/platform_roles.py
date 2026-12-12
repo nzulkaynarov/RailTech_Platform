@@ -29,6 +29,8 @@ class PlatformRoleOut(BaseModel):
     # Подсказка экрану (ADR-0033 п. 6): читающий может выдать набор. Только в списке; отказ при
     # записи решает сервер.
     can_grant: bool | None = None
+    # Подсказка экрану: читающий может менять набор (держатели не выше его уровня). Только в списке.
+    can_edit: bool | None = None
 
 
 class PlatformRoleCreate(BaseModel):

@@ -242,6 +242,7 @@ schemas:
       "employees": {"description": "Сколько сотрудников имеют роль", "minimum": 0, "required": true, "type": "integer"}
       "updated_at": {"format": "date-time", "required": true, "type": "string"}
       "can_grant": {"description": "Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI): читающий может выдать этот набор. `false` — набор выше вашего уровня по какому-либо разделу или даёт права владельца платформы: в форме выдачи он затенён с причиной. Решающая проверка — в CRM (403 `grant_exceeds_own`). Поля нет — не считалось (ответы на запись и одиночное чтение)", "required": false, "type": "boolean"}
+      "can_edit": {"description": "Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI-2): читающий может менять этот набор. `false` — набор держит сотрудник с доступом выше вашего: название, описание и уровни затенены. Считается той же проверкой держателей, что и при записи. Решающая проверка — в CRM (403 `grant_exceeds_own`). Поля нет — не считалось", "required": false, "type": "boolean"}
   "ZoneText":
     used_by: {"request": ["createResponsibilityZone"], "response": ["activateResponsibilityZone", "createResponsibilityZone", "deactivateResponsibilityZone", "getCapabilityMatrix", "getEmployeeCapabilities", "getMyCapabilities", "getResponsibilityZone", "listResponsibilityZones", "updateResponsibilityZone"]}
     meta: {"additionalProperties": false, "type": "object"}

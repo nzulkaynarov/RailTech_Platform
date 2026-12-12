@@ -334,3 +334,20 @@ def can_manage(me: Standing, actor_id: int, target_id: int, target: Standing) ->
 def can_grant(me: Standing, role: PlatformRole) -> bool:
     """Признак «могу выдать» набор: тот же разбор, что у проверки (`grant_denial`)."""
     return grant_denial(me, [role]) is None
+
+
+def can_edit_role(
+    me: Standing,
+    actor_id: int,
+    holders: Iterable[tuple[int, Standing]],
+    access: Mapping[str, str],
+    restricted_fields: Sequence[str],
+) -> bool:
+    """Признак «могу менять набор»: тот же разбор, что у проверки правки. Держатели — как
+    `enforce_target_limit` (`kind=HOLDER`, свою карточку правит любой); сам набор — как
+    `enforce_spec_limit` (`kind=GRANT`): невладелец не правит набор выше своего уровня."""
+    if me.unlimited:
+        return True
+    if _denial(me, access, restricted_fields) is not None:
+        return False
+    return all(can_manage(me, actor_id, user_id, standing) for user_id, standing in holders)
