@@ -44,6 +44,8 @@ CELERY_TASK_DEFAULT_QUEUE = "default"
 CELERY_TASK_ROUTES = {
     "sourcing.tasks.process_excel_import": {"queue": "imports"},
     "sourcing.tasks.process_catalog_import": {"queue": "imports"},
+    # Проверка и создание прайса окна «Импорт» — те же тяжёлые импорты, что прежний вход.
+    "ai.import_job": {"queue": "imports"},
     # Синхронизация ТН ВЭД — получасовая выгрузка с медленного tarif.customs.uz: ей место
     # рядом с bulk-импортами, а не в default-очереди транзакционных задач.
     "master_data.tasks.refresh_tnved_codes": {"queue": "imports"},

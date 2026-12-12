@@ -849,7 +849,7 @@ export const erpImportReviewHandlers = [
     return HttpResponse.json({ job_id: jobId, kind }, { status: 202 });
   }),
 
-  http.get("*/erp/import-jobs/:job", ({ params }) => {
+  http.get("*/erp/imports/:id/jobs/:job", ({ params }) => {
     const job = jobs.get(String(params["job"]));
     if (!job) return failure(403, "FORBIDDEN", "Нет доступа.");
     job.polls += 1;

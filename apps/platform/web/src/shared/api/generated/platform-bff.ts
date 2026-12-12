@@ -76131,7 +76131,7 @@ export const getStartImportJobUrl = (id: string) => {
 };
 
 /**
- * ERP `POST ai/imports/{id}/jobs/`. Длинный прайс не укладывается в таймаут запроса: отвечает сразу (202), итог — по `GET /erp/import-jobs/{job}`. `kind = check` — те же принятые строки через тот же движок в тестовом прогоне с откатом, ничего не записывается; `kind = apply` — «Создать карточки и цены» (одной транзакцией, как `POST …/apply`). Повторный запуск применения, пока первое идёт или уже дало итог, возвращает ту же работу и второй записи не создаёт; новая проверка снимает прежнюю — живой считается последняя. Только прайс (другой тип — 422 `check_not_supported` / `apply_not_supported`). Нужны цены поставщиков (403 `restricted = supplier_prices`). Видимость и права — как у применения.
+ * ERP `POST ai/imports/{id}/jobs/`. Длинный прайс не укладывается в таймаут запроса: отвечает сразу (202), итог — по `GET /erp/imports/{id}/jobs/{job}`. `kind = check` — те же принятые строки через тот же движок в тестовом прогоне с откатом, ничего не записывается; `kind = apply` — «Создать карточки и цены» (одной транзакцией, как `POST …/apply`). Повторный запуск применения, пока первое идёт или уже дало итог, возвращает ту же работу и второй записи не создаёт; новая проверка снимает прежнюю — живой считается последняя. Только прайс (другой тип — 422 `check_not_supported` / `apply_not_supported`). Нужны цены поставщиков (403 `restricted = supplier_prices`). Видимость и права — как у применения.
  * @summary Импорт · Проверить или создать прайс фоном
  */
 export const startImportJob = async (
@@ -76256,32 +76256,34 @@ export const useStartImportJob = <
   return useMutation(getStartImportJobMutationOptions(options), queryClient);
 };
 
-export const getGetImportJobUrl = (job: string) => {
-  return `/api/v1/erp/import-jobs/${job}`;
+export const getGetImportJobUrl = (id: string, job: string) => {
+  return `/api/v1/erp/imports/${id}/jobs/${job}`;
 };
 
 /**
- * ERP `GET sourcing/import-status/{task}/` (опрос прежнего входа прайса). `running` — идёт; `done` — итог в `checked` (проверка: отчёт и причины по строкам) или `applied` (создание); `failed` — `error` с кодом причины (`SUPPLIER_REQUIRED`, `no_rows`, …, иначе `IMPORT_FAILED`): ничего не записано наполовину. Читает тот, кто запустил работу (чужая — 403).
+ * ERP `GET ai/imports/{id}/jobs/{task}/`. `running` — идёт; `done` — итог в `checked` (проверка: отчёт и причины по строкам) или `applied` (создание); `failed` — `error` с кодом причины (`SUPPLIER_REQUIRED`, `no_rows`, …, `JOB_LOST` — работа потеряна (воркер перезапущен), запуск возможен сразу; иначе `IMPORT_FAILED`): ничего не записано наполовину. Читает любой, кому виден импорт (как реестр EDS), а не только запустивший; остальным 403/404.
  * @summary Импорт · Состояние проверки или создания
  */
 export const getImportJob = async (
+  id: string,
   job: string,
   options?: Parameters<typeof http>[1],
 ): Promise<ImportJob> => {
-  return http<ImportJob>(getGetImportJobUrl(job), {
+  return http<ImportJob>(getGetImportJobUrl(id, job), {
     ...options,
     method: "GET",
   });
 };
 
-export const getGetImportJobQueryKey = (job: string) => {
-  return [`/api/v1/erp/import-jobs/${job}`] as const;
+export const getGetImportJobQueryKey = (id: string, job: string) => {
+  return [`/api/v1/erp/imports/${id}/jobs/${job}`] as const;
 };
 
 export const getGetImportJobQueryOptions = <
   TData = Awaited<ReturnType<typeof getImportJob>>,
   TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
 >(
+  id: string,
   job: string,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportJob>>, TError, TData>>;
@@ -76290,15 +76292,15 @@ export const getGetImportJobQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetImportJobQueryKey(job);
+  const queryKey = queryOptions?.queryKey ?? getGetImportJobQueryKey(id, job);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getImportJob>>> = ({ signal }) =>
-    getImportJob(job, { signal, ...requestOptions });
+    getImportJob(id, job, { signal, ...requestOptions });
 
   return {
     queryKey,
     queryFn,
-    enabled: job !== null && job !== undefined,
+    enabled: id !== null && id !== undefined && job !== null && job !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getImportJob>>, TError, TData> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -76314,6 +76316,7 @@ export function useGetImportJob<
   TData = Awaited<ReturnType<typeof getImportJob>>,
   TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
 >(
+  id: string,
   job: string,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportJob>>, TError, TData>> &
@@ -76333,6 +76336,7 @@ export function useGetImportJob<
   TData = Awaited<ReturnType<typeof getImportJob>>,
   TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
 >(
+  id: string,
   job: string,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportJob>>, TError, TData>> &
@@ -76352,6 +76356,7 @@ export function useGetImportJob<
   TData = Awaited<ReturnType<typeof getImportJob>>,
   TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
 >(
+  id: string,
   job: string,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportJob>>, TError, TData>>;
@@ -76367,6 +76372,7 @@ export function useGetImportJob<
   TData = Awaited<ReturnType<typeof getImportJob>>,
   TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
 >(
+  id: string,
   job: string,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportJob>>, TError, TData>>;
@@ -76374,7 +76380,7 @@ export function useGetImportJob<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetImportJobQueryOptions(job, options);
+  const queryOptions = getGetImportJobQueryOptions(id, job, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -76388,7 +76394,7 @@ export const getApplyImportUrl = (id: string) => {
 };
 
 /**
- * ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; в базу идёт только принятое (строки из документа, добавленные и правленные, принятые предложения) — непринятые предложения не сохраняются, нечего применять — 422 `no_rows`; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+ * ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; в базу идёт только принятое (строки из документа, добавленные и правленные, принятые предложения) — непринятые предложения не сохраняются, нечего применять — 422 `no_rows`; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается. Прайс синхронно не создаётся: 409 `apply_in_background` — только фоном, `POST /erp/imports/{id}/jobs`. Пока идёт запись прайса, правки импорта отвечают 409 `import_applying`.
  * @summary Импорт · Создать карточки и цены
  */
 export const applyImport = async (

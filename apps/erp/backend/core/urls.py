@@ -4,6 +4,7 @@ from ai.views_imports import (
     ImportApplyView,
     ImportCancelView,
     ImportHeaderView,
+    ImportJobStatusView,
     ImportJobView,
     ImportManualView,
     ImportReviewView,
@@ -404,6 +405,11 @@ urlpatterns = (
         path("api/v1/ai/imports/<loose_uuid:import_id>/manual/", ImportManualView.as_view(), name="ai-import-manual"),
         path("api/v1/ai/imports/<loose_uuid:import_id>/header/", ImportHeaderView.as_view(), name="ai-import-header"),
         path("api/v1/ai/imports/<loose_uuid:import_id>/jobs/", ImportJobView.as_view(), name="ai-import-job"),
+        path(
+            "api/v1/ai/imports/<loose_uuid:import_id>/jobs/<str:task_id>/",
+            ImportJobStatusView.as_view(),
+            name="ai-import-job-status",
+        ),
         path("api/v1/ai/imports/<loose_uuid:import_id>/apply/", ImportApplyView.as_view(), name="ai-import-apply"),
         path("api/v1/ai/imports/<loose_uuid:import_id>/cancel/", ImportCancelView.as_view(), name="ai-import-cancel"),
         path(

@@ -19,7 +19,7 @@ from accounts.services.permissions import staff_has_permission
 from catalog.desk.access import can_view_supplier_prices
 from core.permissions import SELF_SERVICE, RoleGatedViewMixin
 
-from .models import ImportDraft
+from .models import ImportDraft, ImportTask
 from .serializers_imports import (
     ImportAcceptedSerializer,
     ImportAppliedSerializer,
@@ -75,6 +75,9 @@ class _ImportView(RoleGatedViewMixin, APIView):
             denied = _gate(request.user, draft, applying=applying)
             if denied is not None:
                 return denied
+            # Идёт запись прайса: правка ждала бы блокировку черновика минутами — отказ сразу (окно в это время не правят).
+            if request.method != "GET" and not applying and import_jobs.apply_in_progress(import_id):
+                raise ReviewError("import_applying", 409)
             return Response(action(draft), status=status_code)
         except ReviewError as exc:
             return _fail(exc)
@@ -341,6 +344,23 @@ class ImportJobView(_ImportView):
             return {"task_id": import_jobs.enqueue(kind, import_id, request.user)}
 
         return self.handle(request, import_id, run, status_code=status.HTTP_202_ACCEPTED, applying=True)
+
+
+class ImportJobStatusView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_job_status",
+        responses={200: inline_serializer("ImportJobStatus", {"task_id": serializers.CharField()}), **ERRORS},
+        summary="Состояние фоновой проверки или создания: видит тот, кому виден импорт",
+        tags=TAGS,
+    )
+    def get(self, request, import_id: uuid.UUID, task_id: str):
+        def run(draft):
+            # работа принадлежит этому импорту (идентификатор несёт номер импорта) и поставлена кем-то из сотрудников
+            if str(import_id) not in task_id or not ImportTask.objects.filter(celery_task_id=task_id).exists():
+                raise ReviewError("job_not_found", 404)
+            return import_jobs.status_of(task_id)
+
+        return self.handle(request, import_id, run, applying=True)
 
 
 class ImportCancelView(_ImportView):

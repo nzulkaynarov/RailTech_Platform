@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import time
 import uuid
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -281,16 +283,22 @@ def test_failed_apply_writes_nothing_and_can_be_started_again(client, admin, sup
     assert run_job(queue, admin)["message"] == "SUPPLIER_REQUIRED"
     assert Product.objects.count() == 0 and SupplierOffer.objects.count() == 0
 
+    fake(monkeypatch, ready=True, error=True)  # первая работа завершилась отказом: шапку снова можно править
     client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
-    monkeypatch.setattr("ai.services.import_jobs.AsyncResult", lambda task_id: FakeResult(ready=True, error=True))
     start(client, "apply")
     assert len(queue) == 2  # после отказа повтор ставится заново
     assert run_job(queue, admin)["payload"]["result"]["created"] == 1
 
 
 class FakeResult:
-    def __init__(self, ready, error=False, value=None):
-        self._ready, self._error, self.result = ready, error, value or ({"status": "error"} if error else None)
+    """Состояние задачи в хранилище результатов: `state` — PENDING/PROGRESS/SUCCESS, `info` — метка хода."""
+
+    revoked = 0
+
+    def __init__(self, ready=False, error=False, state="PENDING", info=None, value=None):
+        self._ready, self.state, self.info = ready, state, info
+        self.result = value if value is not None else ({"status": "error"} if error else None)
+        self.status = state
 
     def ready(self):
         return self._ready
@@ -299,14 +307,18 @@ class FakeResult:
         return False
 
     def revoke(self):
-        FakeResult.revoked = getattr(FakeResult, "revoked", 0) + 1
+        FakeResult.revoked += 1
+
+
+def fake(monkeypatch, **kwargs):
+    monkeypatch.setattr("ai.services.import_jobs.AsyncResult", lambda task_id: FakeResult(**kwargs))
 
 
 def test_second_apply_while_the_first_runs_queues_nothing_more(client, queue, monkeypatch):
     """Повторное «Создать», пока первое идёт, возвращает ту же задачу и второй записи не создаёт (мутация: убрать
     ранний возврат в `enqueue` — в очереди окажутся две задачи, тест краснеет)."""
     make_draft(row())
-    monkeypatch.setattr("ai.services.import_jobs.AsyncResult", lambda task_id: FakeResult(ready=False))
+    fake(monkeypatch, ready=False, state="PROGRESS", info={"beat": time.time()})
 
     first = start(client, "apply")
     second = start(client, "apply")
@@ -317,7 +329,7 @@ def test_second_apply_while_the_first_runs_queues_nothing_more(client, queue, mo
 def test_newest_check_wins_and_the_older_is_revoked(client, queue, monkeypatch):
     make_draft(row())
     FakeResult.revoked = 0
-    monkeypatch.setattr("ai.services.import_jobs.AsyncResult", lambda task_id: FakeResult(ready=False))
+    fake(monkeypatch, ready=False, state="PROGRESS", info={"beat": time.time()})
 
     first = start(client, "check")
     second = start(client, "check")
@@ -325,25 +337,113 @@ def test_newest_check_wins_and_the_older_is_revoked(client, queue, monkeypatch):
     assert first != second and len(queue) == 2 and FakeResult.revoked == 1
 
 
-def test_job_status_is_read_through_the_import_status_route(client, admin, supplier, queue, monkeypatch):
-    """Опрос — прежний `sourcing/import-status`: владелец — тот, кто запустил; чужой получает 403."""
+def test_job_status_is_read_by_anyone_who_sees_the_import_not_only_the_one_who_started_it(
+    client, admin, supplier, queue, monkeypatch, user_factory
+):
+    """Второй сотрудник, которому виден импорт, видит ту же работу; посторонний без права — отказ; чужой импорт — 404."""
     make_draft(row())
     task_id = start(client, "check")
-    monkeypatch.setattr(
-        "sourcing.views_imports.AsyncResult",
-        lambda _id: type(
-            "R",
-            (),
-            {
-                "status": "SUCCESS",
-                "ready": lambda self: True,
-                "failed": lambda self: False,
-                "result": {"status": "success", "kind": "check", "payload": {"rows": []}},
-            },
-        )(),
+    done = {"status": "success", "kind": "check", "payload": {"rows": []}}
+    fake(monkeypatch, ready=True, state="SUCCESS", value=done)
+
+    other = APIClient()
+    other.force_authenticate(user_factory(email="second@example.com", username="second", is_superuser=True))
+    body = other.get(url(f"jobs/{task_id}/")).json()
+    assert body["result"] == done
+
+    stranger = APIClient()
+    stranger.force_authenticate(user_factory(email="nobody@example.com", username="nobody"))
+    assert stranger.get(url(f"jobs/{task_id}/")).status_code == 403
+    assert client.get(url("jobs/import-check-ffffffff-0000-4000-8000-000000000000-abcdef01/")).status_code == 404
+
+
+def test_lost_job_is_failed_with_a_reason_and_can_be_started_again(client, queue, monkeypatch):
+    """Задача, что не началась за срок или перестала отмечать ход, — `JOB_LOST`, а не вечное «идёт»; повтор сразу возможен
+    (мутация: убрать проверку срока в `lost` — опрос вечно «идёт», тест краснеет)."""
+    from ai.models import ImportTask
+    from ai.services import import_jobs
+    from django.utils import timezone
+
+    make_draft(row())
+    task_id = start(client, "apply")
+
+    fake(monkeypatch, ready=False, state="PENDING")  # поставлена и ждёт
+    assert client.get(url(f"jobs/{task_id}/")).json()["result"] is None
+    ImportTask.objects.filter(celery_task_id=task_id).update(
+        created_at=timezone.now() - import_jobs.START_GRACE - timedelta(seconds=5)
     )
-    body = client.get(f"/api/v1/sourcing/import-status/{task_id}/").json()
-    assert body["result"]["kind"] == "check" and body["result"]["payload"] == {"rows": []}
+    assert client.get(url(f"jobs/{task_id}/")).json()["result"]["message"] == "JOB_LOST"
+    assert start(client, "apply") == task_id and len(queue) == 2  # потерянную можно запустить снова
+
+    fake(monkeypatch, ready=False, state="PROGRESS", info={"beat": time.time() - import_jobs.BEAT_LOST - 5})
+    assert client.get(url(f"jobs/{task_id}/")).json()["result"]["message"] == "JOB_LOST"  # шла, но замолчала
+    fake(monkeypatch, ready=False, state="PROGRESS", info={"beat": time.time()})
+    assert client.get(url(f"jobs/{task_id}/")).json()["result"] is None  # идёт
+
+
+def test_redelivery_after_a_worker_loss_writes_once(client, admin, supplier, queue):
+    """Воркер потерян посреди работы, сообщение выдано снова: применение под блокировкой, вторая доставка отдаёт прежний
+    итог и ничего не дописывает."""
+    from ai.tasks import run_import_job
+
+    assert run_import_job.acks_late and run_import_job.reject_on_worker_lost
+    make_draft(row(mpn="S-1"), row(mpn="S-2"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    start(client, "apply")
+    first = run_job(queue, admin)
+    again = run_job(queue, admin)
+    assert first["payload"]["result"]["created"] == 2
+    assert again == first
+    assert Product.objects.count() == 2 and SupplierOffer.objects.count() == 2
+
+
+def test_stale_check_leaves_early_and_writes_nothing(client, admin, supplier, queue, monkeypatch):
+    """Устаревшая проверка не доходит до конца: на отметке хода видит, что запущена более поздняя, и выходит с откатом
+    (мутация: не проверять `is_latest_check` в отметке — проверка идёт до конца, тест краснеет)."""
+    from ai.services import import_jobs
+    from django.core.cache import cache
+
+    make_draft(*[row(name=f"Реле {n}", mpn=f"S-{n}") for n in range(1200)])
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    old = start(client, "check")
+    newer = start(client, "check")
+    assert cache.get(f"import-check:{IMPORT_ID}") == newer
+
+    class Task:
+        def __init__(self, task_id):
+            self.request = type("R", (), {"id": task_id})()
+            self.beats = 0
+
+        def update_state(self, **_):
+            self.beats += 1
+
+    stale = Task(old)
+    assert import_jobs.run("check", IMPORT_ID, admin, task=stale)["message"] == "SUPERSEDED"
+    assert stale.beats == 0 and Product.objects.count() == 0  # вышла сразу, ничего не считала
+
+    # отметка хода посреди прогона: сначала «последняя», потом нет — выход на втором же отсчёте, не на 1200 строках
+    answers = iter([True, False])
+    monkeypatch.setattr(import_jobs, "is_latest_check", lambda *_: next(answers, False))
+    middle = Task(old)
+    outcome = import_jobs.run("check", IMPORT_ID, admin, task=middle)
+    assert outcome["message"] == "SUPERSEDED"
+    assert 0 < middle.beats < 3 and Product.objects.count() == 0
+
+
+def test_edit_while_applying_is_refused_at_once_not_after_the_lock(client, queue, monkeypatch):
+    """Пока идёт запись, правка строки и отмена отвечают 409 сразу; чтение и сама запись не страдают."""
+    draft = make_draft(row())
+    start(client, "apply")
+    fake(monkeypatch, ready=False, state="PROGRESS", info={"beat": time.time()})
+    row_id = draft.rows.get().pk
+    refused = client.patch(url(f"rows/{row_id}/"), {"values": {"Цена": "12"}}, format="json")
+    assert (refused.status_code, refused.json()["detail"]) == (409, "import_applying")
+    assert client.post(url("cancel/")).status_code == 409
+    assert client.get(url("review/")).status_code == 200
+    fake(
+        monkeypatch, ready=True, state="SUCCESS", value={"status": "success"}
+    )  # запись кончилась — правка снова возможна
+    assert client.patch(url(f"rows/{row_id}/"), {"values": {"Цена": "12"}}, format="json").status_code == 200
 
 
 def test_apply_needs_a_supplier(client):

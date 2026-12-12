@@ -547,7 +547,7 @@ def set_request_header(import_id: uuid.UUID, changes: dict) -> dict:
 # ───────────────────────────── применение и отмена ─────────────────────────────
 
 
-def apply(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict] | None = None) -> dict:
+def apply(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict] | None = None, progress=None) -> dict:
     """«Создать карточки и цены»: строки черновика → прайс с началом `import`. Повтор отдаёт прежний итог, а не вторые
     карточки. `resolve_supplier(header)` — проверка поставщика вызывающим (`_resolve_supplier` вьюхи); нужна только прайсу,
     заявке поставщик не нужен — у неё свой контрагент."""
@@ -575,6 +575,7 @@ def apply(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
             valid_until=header.get("valid_until"),
             actor_id=user.pk,
             import_id=str(draft.import_id),
+            progress_callback=progress,
             applied_author_ref=draft.author_ref if draft.author_kind == "employee" else None,
         )
         draft.state, draft.type_code, draft.result = ImportDraft.STATE_APPLIED, PRICE_LIST_TYPE, result
@@ -583,7 +584,7 @@ def apply(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
         return result
 
 
-def check(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict]) -> dict:
+def check(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict], progress=None) -> dict:
     """«Проверить» до записи: те же принятые строки через тот же движок в тестовом прогоне (`dry_run`, откат). Итог —
     отчёт движка и причины по строкам окна: `rows[{row_id, errors, warnings}]`; ошибочные строки при применении
     пропускаются, остальные применяются. Ничего не пишет: ни карточек, ни цен, ни состояния черновика."""
@@ -602,6 +603,7 @@ def check(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
         pd.DataFrame([canonical_values(row.data.get("values", {})) for row in accepted], dtype=object).fillna(""),
         **supplier,
         dry_run=True,
+        progress_callback=progress,
         valid_from=header.get("valid_from"),
         valid_until=header.get("valid_until"),
         actor_id=user.pk,

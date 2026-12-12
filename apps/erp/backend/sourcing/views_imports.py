@@ -581,9 +581,6 @@ class ImportStatusView(APIView):
                     "unpublishable": raw_result.get("unpublishable"),
                     "missing_breakdown": raw_result.get("missing_breakdown"),
                     "rows_truncated": raw_result.get("rows_truncated"),
-                    # Окно проверки импорта (ai.services.import_jobs): какая работа и её итог.
-                    "kind": raw_result.get("kind"),
-                    "payload": raw_result.get("payload"),
                 }
             else:
                 result_data = {"status": "completed"}

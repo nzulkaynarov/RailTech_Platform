@@ -199,7 +199,9 @@
     "unit_required": "Every row needs a unit from the dictionary.",
     "proposals_unaccepted": "Accept the proposed rows.",
     "apply_not_supported": "Creating from this document type is not available yet.",
-    "IMPORT_FAILED": "Could not finish. Try again."
+    "IMPORT_FAILED": "Could not finish. Run it again.",
+    "JOB_LOST": "Could not finish. Run it again.",
+    "import_applying": "Saving is in progress: editing is available when it ends."
   },
   "types": {
     "supplier_quote": "Supplier quote",

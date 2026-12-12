@@ -10609,7 +10609,7 @@ export interface paths {
     put?: never;
     /**
      * Импорт · Проверить или создать прайс фоном
-     * @description ERP `POST ai/imports/{id}/jobs/`. Длинный прайс не укладывается в таймаут запроса: отвечает сразу (202), итог — по `GET /erp/import-jobs/{job}`. `kind = check` — те же принятые строки через тот же движок в тестовом прогоне с откатом, ничего не записывается; `kind = apply` — «Создать карточки и цены» (одной транзакцией, как `POST …/apply`). Повторный запуск применения, пока первое идёт или уже дало итог, возвращает ту же работу и второй записи не создаёт; новая проверка снимает прежнюю — живой считается последняя. Только прайс (другой тип — 422 `check_not_supported` / `apply_not_supported`). Нужны цены поставщиков (403 `restricted = supplier_prices`). Видимость и права — как у применения.
+     * @description ERP `POST ai/imports/{id}/jobs/`. Длинный прайс не укладывается в таймаут запроса: отвечает сразу (202), итог — по `GET /erp/imports/{id}/jobs/{job}`. `kind = check` — те же принятые строки через тот же движок в тестовом прогоне с откатом, ничего не записывается; `kind = apply` — «Создать карточки и цены» (одной транзакцией, как `POST …/apply`). Повторный запуск применения, пока первое идёт или уже дало итог, возвращает ту же работу и второй записи не создаёт; новая проверка снимает прежнюю — живой считается последняя. Только прайс (другой тип — 422 `check_not_supported` / `apply_not_supported`). Нужны цены поставщиков (403 `restricted = supplier_prices`). Видимость и права — как у применения.
      */
     post: operations["startImportJob"];
     delete?: never;
@@ -10618,7 +10618,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/erp/import-jobs/{job}": {
+  "/erp/imports/{id}/jobs/{job}": {
     parameters: {
       query?: never;
       header?: never;
@@ -10627,7 +10627,7 @@ export interface paths {
     };
     /**
      * Импорт · Состояние проверки или создания
-     * @description ERP `GET sourcing/import-status/{task}/` (опрос прежнего входа прайса). `running` — идёт; `done` — итог в `checked` (проверка: отчёт и причины по строкам) или `applied` (создание); `failed` — `error` с кодом причины (`SUPPLIER_REQUIRED`, `no_rows`, …, иначе `IMPORT_FAILED`): ничего не записано наполовину. Читает тот, кто запустил работу (чужая — 403).
+     * @description ERP `GET ai/imports/{id}/jobs/{task}/`. `running` — идёт; `done` — итог в `checked` (проверка: отчёт и причины по строкам) или `applied` (создание); `failed` — `error` с кодом причины (`SUPPLIER_REQUIRED`, `no_rows`, …, `JOB_LOST` — работа потеряна (воркер перезапущен), запуск возможен сразу; иначе `IMPORT_FAILED`): ничего не записано наполовину. Читает любой, кому виден импорт (как реестр EDS), а не только запустивший; остальным 403/404.
      */
     get: operations["getImportJob"];
     put?: never;
@@ -10649,7 +10649,7 @@ export interface paths {
     put?: never;
     /**
      * Импорт · Создать карточки и цены
-     * @description ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; в базу идёт только принятое (строки из документа, добавленные и правленные, принятые предложения) — непринятые предложения не сохраняются, нечего применять — 422 `no_rows`; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+     * @description ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; в базу идёт только принятое (строки из документа, добавленные и правленные, принятые предложения) — непринятые предложения не сохраняются, нечего применять — 422 `no_rows`; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается. Прайс синхронно не создаётся: 409 `apply_in_background` — только фоном, `POST /erp/imports/{id}/jobs`. Пока идёт запись прайса, правки импорта отвечают 409 `import_applying`.
      */
     post: operations["applyImport"];
     delete?: never;
@@ -42578,6 +42578,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
+        id: components["parameters"]["ImportId"];
         job: string;
       };
       cookie?: never;

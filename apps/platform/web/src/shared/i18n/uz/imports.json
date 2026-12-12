@@ -199,7 +199,9 @@
     "unit_required": "Har bir satrda luğatdan ölçov birligi bölişi kerak.",
     "proposals_unaccepted": "Taklif qilingan satrlarni qabul qiling.",
     "apply_not_supported": "Bu hujjat turi uçun yaratiş hozirça mavjud emas.",
-    "IMPORT_FAILED": "Bajarib bölmadi. Qaytadan urinib körin."
+    "IMPORT_FAILED": "Bajarib bölmadi. Qaytadan işga tuşiring.",
+    "JOB_LOST": "Bajarib bölmadi. Qaytadan işga tuşiring.",
+    "import_applying": "Yozilmoqda: yozuv tugagaç tahrirlaş mümkin."
   },
   "types": {
     "supplier_quote": "Yetkazib beruvçi TT",

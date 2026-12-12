@@ -74399,7 +74399,7 @@ export const getGetImportJobMockHandler = (
   options?: RequestHandlerOptions,
 ) => {
   return http.get(
-    "*/erp/import-jobs/:job",
+    "*/erp/imports/:id/jobs/:job",
     async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined

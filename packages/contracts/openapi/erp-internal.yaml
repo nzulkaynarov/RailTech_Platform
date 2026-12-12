@@ -3322,6 +3322,67 @@ paths:
           $ref: '#/components/responses/BadRequestResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/ai/imports/{import_id}/jobs/{task_id}/:
+    get:
+      operationId: ai_import_job_status
+      description: |-
+        Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных
+        `permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.
+
+        Объявления на вьюхе:
+          `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
+      summary: 'Состояние фоновой проверки или создания: видит тот, кому виден импорт'
+      parameters:
+      - in: path
+        name: import_id
+        schema:
+          type: string
+          pattern: ^[^/]+$
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Imports
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJobStatus'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportError'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportError'
+          description: ''
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/ai/imports/{import_id}/manual/:
     post:
       operationId: ai_import_manual
@@ -37062,6 +37123,13 @@ components:
       required:
       - kind
     ImportJobStarted:
+      type: object
+      properties:
+        task_id:
+          type: string
+      required:
+      - task_id
+    ImportJobStatus:
       type: object
       properties:
         task_id:

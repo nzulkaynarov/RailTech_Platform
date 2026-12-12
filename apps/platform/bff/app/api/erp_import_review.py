@@ -94,6 +94,8 @@ _REFUSALS: dict[str, str] = {
         "Созданную из импорта заявку отменой импорта не убрать: закройте её в самой заявке."
     ),
     "SUPPLIER_REQUIRED": "Выберите поставщика.",
+    "import_applying": "Идёт запись: править можно будет, когда она закончится.",
+    "apply_in_background": "Прайс создаётся фоном: используйте запуск работы.",
 }
 
 
@@ -279,8 +281,8 @@ async def set_header(import_id: ImportId, body: ImportHeaderBody, authed: Writer
     operation_id="startImportJob",
 )
 async def start_job(import_id: ImportId, body: ImportJobBody, authed: Writer) -> ImportJobStarted:
-    """Проверка (тестовый прогон без записи) или применение прайса фоном: ответ сразу, итог — по
-    `GET /erp/import-jobs/{job}`. Повторное применение, пока идёт первое, отдаёт ту же работу."""
+    """Проверка (без записи) или применение прайса фоном: ответ сразу, итог — по `GET …/jobs/{job}`.
+    Повторное применение, пока идёт первое, отдаёт ту же работу."""
     _need_prices(authed)
     response = await authed.call(
         "erp", "POST", f"/api/v1/ai/imports/{import_id}/jobs/", json={"kind": body.kind}
@@ -290,13 +292,14 @@ async def start_job(import_id: ImportId, body: ImportJobBody, authed: Writer) ->
     return ImportJobStarted(job_id=str(response.json()["task_id"]), kind=body.kind)
 
 
-@router.get("/erp/import-jobs/{job}", response_model=ImportJob, operation_id="getImportJob")
+@router.get("/erp/imports/{id}/jobs/{job}", response_model=ImportJob, operation_id="getImportJob")
 async def get_job(
+    import_id: ImportId,
     job: Annotated[str, Path(pattern=r"^import-(check|apply)-[0-9a-f-]{36}(-[0-9a-f]{8})?$")],
-    authed: Open,
+    authed: Reader,
 ) -> ImportJob:
-    """Состояние работы: идёт, готово (итог) или не получилось (код причины). Читает её владелец."""
-    response = await authed.call("erp", "GET", f"/api/v1/sourcing/import-status/{job}/")
+    """Состояние работы (`JOB_LOST` — потеряна, можно запустить снова); видна, кому виден импорт."""
+    response = await authed.call("erp", "GET", f"/api/v1/ai/imports/{import_id}/jobs/{job}/")
     if response.status_code >= 400:
         raise _fail(response)
     return to_import_job(response.json())
@@ -304,11 +307,19 @@ async def get_job(
 
 @router.post("/erp/imports/{id}/apply", response_model=ImportApplied, operation_id="applyImport")
 async def apply_import(import_id: ImportId, authed: Writer) -> ImportApplied:
-    if not show_prices(authed):
+    review = await _send(authed, ImportReview, "GET", f"ai/imports/{import_id}/review/")
+    kind = review.type.code if review is not None else None
+    if kind != "request":
         # Цены закупки нужны только прайсу: заявку создаёт и тот, кому они закрыты. Тип знает ERP.
-        review = await _send(authed, ImportReview, "GET", f"ai/imports/{import_id}/review/")
-        if review is None or review.type.code != "request":
-            _need_prices(authed)
+        _need_prices(authed)
+    if kind == "price_list":
+        # Только фоном (`POST …/jobs`): длинный прайс не укладывается в таймаут запроса.
+        raise PlatformError(
+            "CONFLICT",
+            _REFUSALS["apply_in_background"],
+            status_code=409,
+            details={"reason": "apply_in_background"},
+        )
     return await _send(authed, ImportApplied, "POST", f"ai/imports/{import_id}/apply/")  # type: ignore[return-value]
 
 

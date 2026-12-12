@@ -45,7 +45,7 @@ const NARROW_QUERY = "(max-width: 1100px)";
 //: через сколько ещё раз перечитать архив после отмены: событие ERP доходит до реестра не мгновенно.
 const REGISTRY_LAG_MS = 3000;
 /** Правки идут одна за другой: проверку прайса запускаем, когда они стихли. */
-const CHECK_DEBOUNCE_MS = 400;
+const CHECK_DEBOUNCE_MS = 1800;
 
 type Used = { kind?: string; product_id?: number; count?: number };
 
@@ -204,10 +204,10 @@ function ReviewBody({ review }: { review: ImportReview }) {
   const queryClient = useQueryClient();
   const confirmType = useConfirmImportType();
   const acceptAll = useAcceptImportProposals();
-  const apply = useImportJob("apply");
+  const apply = useImportJob("apply", review.import_id);
   // заявка создаётся сразу (одна запись, без таймаута); фоном идёт только прайс
   const applyRequest = useApplyImport();
-  const check = useImportJob("check");
+  const check = useImportJob("check", review.import_id);
   const cancelCreated = useCancelImportCreated();
   const [compare, setCompare] = useState<{ row: ImportReviewRow; productId: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -324,12 +324,14 @@ function ReviewBody({ review }: { review: ImportReview }) {
   const requestNumber = typeof requestRef?.number === "string" ? requestRef.number : null;
   const narrow = useMediaQuery(NARROW_QUERY);
 
+  // Пока идёт запись, окно не правят: ERP отвечает на правку отказом сразу, а экран не даёт её начать
+  const view = apply.running && review.editable ? { ...review, editable: false } : review;
   const main = (
     <div className="pf-rv-main">
-      <ReviewHeader review={review} />
+      <ReviewHeader review={view} />
       <CheckNotes.Provider value={notes}>
         <ReviewRows
-          review={review}
+          review={view}
           onCompare={(row, productId) => {
             setCompare({ row, productId });
           }}
@@ -341,6 +343,7 @@ function ReviewBody({ review }: { review: ImportReview }) {
           {review.editable && review.counts.proposed > 0 ? (
             <Button
               loading={acceptAll.isPending}
+              disabled={apply.running}
               onClick={() => {
                 setProblem(null);
                 acceptAll.mutate(
@@ -457,6 +460,7 @@ function ReviewBody({ review }: { review: ImportReview }) {
             placeholder={t("review.pickType")}
             options={typeOptions}
             loading={confirmType.isPending}
+            disabled={apply.running}
             onChange={(code) => {
               setProblem(null);
               confirmType.mutate(
