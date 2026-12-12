@@ -42,6 +42,27 @@ def mutate(path: Path, entity_id: str, change) -> None:
     path.write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
 
 
+def add_column(monkeypatch: pytest.MonkeyPatch, table: str, column: str) -> None:
+    original = check.load_as_is
+
+    def patched() -> dict:
+        as_is = original()
+        as_is["tables"][table]["columns"].append({"name": column, "type": "numeric", "native": "numeric", "null": True})
+        return as_is
+
+    monkeypatch.setattr(check, "load_as_is", patched)
+    monkeypatch.setattr(check, "reconcile_with_summary", lambda _as_is: [])
+
+
+def mutate_service(ws: Path, old_table: str, table: str | None = None, **change: str) -> None:
+    doc = yaml.safe_load((ws / "model.yaml").read_text(encoding="utf-8"))
+    item = next(x for x in doc["service_tables"] if x["table"] == old_table)
+    if table:
+        item["table"] = table
+    item.update(change)
+    (ws / "model.yaml").write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+
 def errors() -> list[str]:
     return check.run_checks()[0]
 
@@ -88,11 +109,7 @@ def test_same_table_in_two_entities_turns_red(ws: Path) -> None:
 
 
 def test_table_both_in_entity_and_service_list_turns_red(ws: Path) -> None:
-    edit(
-        ws / "model.yaml",
-        "  - {table: crm.casbin_rule, category: framework}\n",
-        "  - {table: crm.leads, category: framework}\n",
-    )
+    mutate_service(ws, "crm.casbin_rule", table="crm.leads")
     found = errors()
     assert any("crm.leads" in e and "service_tables" in e for e in found), found
 
@@ -108,30 +125,29 @@ def test_entity_without_source_system_turns_red(ws: Path) -> None:
 
 
 def test_unresolved_source_needs_an_open_question(ws: Path) -> None:
-    edit(ws / "model/PTY.yaml", '    since: "0.2.0"\n    open_question: Q-03\n', '    since: "0.2.0"\n')
-    assert any("PTY-15" in e and "open_question" in e for e in errors())
+    mutate(ws / "model/DOC.yaml", "DOC-16", lambda e: e.pop("open_question"))
+    assert any("DOC-16" in e and "open_question" in e for e in errors())
 
 
 def test_unknown_column_in_attributes_turns_red(ws: Path) -> None:
-    edit(ws / "model/PTY.yaml", "          trust_score: restricted", "          trust_score_v2: restricted")
+    edit(ws / "model/PTY.yaml", "          trust_score: capability/none", "          trust_score_v2: capability/none")
     assert any("parties_company.trust_score_v2" in e and "нет в as-is" in e for e in errors())
 
 
 def test_bad_access_class_turns_red(ws: Path) -> None:
-    edit(ws / "model/PTY.yaml", "          trust_score: restricted", "          trust_score: internal+restricted")
-    assert any("несовместимы" in e for e in errors())
-    edit(ws / "model/PTY.yaml", "          trust_score: internal+restricted", "          trust_score: sensitive")
+    edit(
+        ws / "model/PTY.yaml", "          trust_score: capability/none", "          trust_score: capability/none,client"
+    )
+    assert any("model.schema.json" in e for e in errors())
+    edit(ws / "model/PTY.yaml", "          trust_score: capability/none,client", "          trust_score: sensitive")
     assert any("model.schema.json" in e for e in errors())
 
 
-def test_complete_block_without_default_must_list_every_column(ws: Path) -> None:
-    edit(
-        ws / "model/SAL.yaml",
-        "        default: restricted\n        columns:\n          id: internal\n",
-        "        columns:\n          id: internal\n",
-    )
+def test_new_column_in_described_table_has_no_silent_class(ws: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Проба ревью: в erp.sales_quote появилась purchase_cost — класс по умолчанию её молча не получает."""
+    add_column(monkeypatch, "erp.sales_quote", "purchase_cost")
     found = errors()
-    assert any("complete" in e and "sales_calcline" in e for e in found), found
+    assert any("erp.sales_quote" in e and "purchase_cost" in e and "назови класс атрибута" in e for e in found), found
 
 
 def test_unknown_event_and_schema_turn_red(ws: Path) -> None:
@@ -185,9 +201,67 @@ def test_numbers_match_the_as_is_summary(ws: Path) -> None:
     errs, deviations = check.run_checks()
     assert errs == [] and deviations is not None
     summary = check.json.loads((check.AS_IS / "summary.json").read_text(encoding="utf-8"))["total"]
-    counts = deviations["counts"]
-    assert counts["as_is"]["tables"] == summary["tables"]
-    assert counts["as_is"]["columns"] == summary["columns"]
-    assert counts["model"]["tables_assigned_to_entities"] + counts["model"]["tables_service"] == summary["tables"]
-    assert counts["deviations"]["text_instead_of_ref_db_columns"] == summary["text_record_columns"]
-    assert counts["model"]["tables_unassigned"] == 0
+    report = deviations["_report"]
+    assert report["as_is"]["tables"] == summary["tables"]
+    assert report["as_is"]["columns"] == summary["columns"]
+    assert report["model"]["tables_assigned_to_entities"] + report["model"]["tables_service"] == summary["tables"]
+    assert deviations["counts"]["deviations"]["text_instead_of_ref_db_columns"] == summary["text_record_columns"]
+    assert report["model"]["tables_unassigned"] == 0
+    assert "columns_total" not in (check.DATA_MODEL / "deviations.yaml").read_text(
+        encoding="utf-8"
+    )  # общих счётчиков в файле нет
+
+
+def test_column_given_to_client_by_portal_contract_cannot_be_closed(ws: Path) -> None:
+    """Ось «кто видит»: поле, которое erp-portal отдаёт клиенту, в модели не может быть staff/none."""
+    edit(ws / "model/PTY.yaml", "          legal_address: staff/client,partner", "          legal_address: staff/none")
+    found = errors()
+    assert any("legal_address" in e and "erp-portal:Company" in e and "закрыта снаружи" in e for e in found), found
+
+
+def test_exposed_as_binds_differently_named_column(ws: Path) -> None:
+    edit(
+        ws / "model/SAL.yaml",
+        "          imported_raw_name: staff/none\n",
+        "          imported_raw_name: staff/none\n",
+    )
+    mutate_block(
+        ws / "model/SAL.yaml",
+        "SAL-05",
+        "erp.sales_quoteitem",
+        exposed_as={"landed_cost": "erp-portal:QuoteItem.unit_price"},
+    )
+    found = errors()
+    assert any("landed_cost" in e and ("exposed_as" in e or "закрыта снаружи" in e) for e in found), found
+
+
+def test_inside_and_outside_axes_are_independent(ws: Path) -> None:
+    """«Своя цена видна своему партнёру, внутри — только по возможности» выражается одним классом."""
+    assert errors() == []
+    doc = yaml.safe_load((ws / "model/CAT.yaml").read_text(encoding="utf-8"))
+    entity = next(e for e in doc["entities"] if e["id"] == "CAT-04")
+    columns = entity["attributes"][0]["columns"]
+    assert columns["base_price"] == "capability/partner"
+
+
+def test_service_table_needs_a_reason(ws: Path) -> None:
+    mutate_service(ws, "crm.casbin_rule", why="")
+    assert any("why" in e for e in errors())
+    mutate_service(ws, "crm.casbin_rule", category="money")
+    assert any("model.schema.json" in e or "вне списка" in e for e in errors())
+
+
+def test_moving_a_table_to_service_list_demands_a_changelog_line(ws: Path) -> None:
+    doc = yaml.safe_load((ws / "model/FIN.yaml").read_text(encoding="utf-8"))
+    entity = next(e for e in doc["entities"] if "erp.finance_invoice" in (e.get("tables") or {}).get("record", []))
+    assert entity
+    edit(ws / "CHANGELOG.md", "Служебных таблиц: 39", "Служебных таблиц: 38")
+    assert any("Служебных таблиц: 39" in e for e in errors())
+
+
+def mutate_block(path: Path, entity_id: str, table: str, **fields: object) -> None:
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    entity = next(e for e in doc["entities"] if e["id"] == entity_id)
+    block = next(b for b in entity["attributes"] if b["table"] == table)
+    block.update(fields)
+    path.write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")

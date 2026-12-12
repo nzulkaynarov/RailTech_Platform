@@ -20,8 +20,8 @@
     "table_ref": {"type": "string", "pattern": "^(crm|erp|eds)\\.[a-z0-9_]+$", "description": "система.таблица, как в as-is/*.tables.yaml"},
     "access_spec": {
       "type": "string",
-      "pattern": "^(public|client|partner|internal|restricted|secret)(\\+(public|client|partner|internal|restricted|secret|pd|pd_masked|bank))*$",
-      "description": "Класс атрибута: уровень доступа (public, client, partner, internal, restricted, secret; client и partner совместимы) и метки (pd, pd_masked, bank) через «+»"
+      "pattern": "^(secret|(staff|capability)/(none|public|client|partner|client,partner)(\\+(pd|pd_masked|bank))*)$",
+      "description": "Класс атрибута: «внутри/снаружи» плюс метки. Внутри: staff (всем сотрудникам) или capability (по отдельной возможности). Снаружи: none (никому), public (без входа), client, partner (партнёру — только своё), client,partner. Метки pd, pd_masked, bank через «+». secret — пароль, ключ, токен: никому."
     },
     "area": {
       "type": "object",
@@ -37,11 +37,11 @@
     "service_table": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["table", "category"],
+      "required": ["table", "category", "why"],
       "properties": {
         "table": {"$ref": "#/$defs/table_ref"},
         "category": {"enum": ["bus", "framework", "scheduler", "idempotency", "session", "internal_state"]},
-        "why": {"type": "string"}
+        "why": {"type": "string", "minLength": 15, "description": "Почему в таблице нет бизнес-данных"}
       }
     },
     "key": {
@@ -88,12 +88,13 @@
     "attribute_block": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["table", "columns"],
+      "required": ["table", "complete", "columns"],
       "properties": {
         "table": {"$ref": "#/$defs/table_ref"},
         "complete": {"const": true, "description": "Описаны все колонки таблицы; проверка сверяет с as-is"},
-        "default": {"$ref": "#/$defs/access_spec", "description": "Класс колонок, не названных явно"},
-        "columns": {"type": "object", "additionalProperties": {"$ref": "#/$defs/access_spec"}}
+        "columns": {"type": "object", "additionalProperties": {"$ref": "#/$defs/access_spec"}, "description": "Класс КАЖДОЙ колонки таблицы; новая колонка без класса — красный"},
+        "unreviewed": {"type": "array", "items": {"type": "string"}, "description": "Колонки, чей класс проставлен по прежнему «классу по умолчанию» без отдельного разбора (честный счётчик)"},
+        "exposed_as": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^erp-portal:[A-Za-z0-9_]+\\.[A-Za-z0-9_]+$"}, "description": "Колонка → поле схемы erp-portal, когда имена различаются; такая колонка не может быть none снаружи"}
       }
     },
     "entity": {
@@ -109,6 +110,7 @@
         "status": {"enum": ["exists", "planned", "deprecated"]},
         "definition": {"type": "string", "minLength": 1},
         "system_of_record": {"enum": ["crm", "erp", "eds", "contract", "external", "unresolved"], "description": "Система-источник; contract — значения заданы файлом контракта; external — внешний сервис (шлюз ИИ); unresolved — решения нет (нужен open_question)"},
+        "also_stores": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Z]{3}-\\d{2}$"}, "description": "Сущности, чьи сведения эта запись хранит у себя и правится независимо (расхождение D1, не копия)"},
         "copy_of": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Z]{3}-\\d{2}$"}, "description": "Для вида copy: сущности-источники"},
         "business_owner": {"type": "string", "minLength": 1, "description": "Роль или возможность, а не имя человека; деловой владелец ≠ система-источник"},
         "key": {"$ref": "#/$defs/key"},

@@ -1,68 +1,38 @@
 # Расхождения «цель минус как есть» единой модели данных; вычисляются, руками не правятся.
-# Обновить: make -C packages/contracts data-model-deviations. Счётчики только уменьшаются (docs/PROGRAMS.md, строка DATA-MODEL).
+# Обновить: make -C packages/contracts data-model-deviations.
+# Общих счётчиков (число таблиц, колонок) здесь нет: они меняются от любой новой колонки
+# и давали бы конфликт в параллельных PR; их печатает --report.
+# Рост расхождений эта проверка не ловит (она сверяет «записано = вычислено»);
+# счётчики-храповики по D1–D4 — задача после слияния scripts/ratchets (раздел «не покрыто»).
 generated_from:
   model_version: 0.2.0
   as_is: packages/contracts/data-model/as-is
 counts:
-  as_is:
-    tables: 278
-    views: 1
-    columns: 3537
-    events: 91
-  model:
-    areas: 12
-    entities: 131
-    entities_by_kind:
-      copy: 8
-      document: 14
-      master: 17
-      operation: 54
-      reference: 24
-      setting: 14
-    entities_by_status:
-      deprecated: 1
-      exists: 127
-      planned: 3
-    dictionaries: 12
-    tables_assigned_to_entities: 240
-    tables_service: 38
-    views_service: 1
-    tables_unassigned: 0
-    table_roles:
-      copy: 17
-      journal: 21
-      link: 12
-      record: 165
-      support: 25
-    entities_with_attributes: 19
-    attributes_described: 249
-    attributes_in_described_tables: 609
-    columns_total: 3537
-    events_referenced: 68
-    schemas_referenced: 143
-    attribute_classes:
-      public: 22
-      client: 137
-      partner: 27
-      internal: 400
-      restricted: 42
-      secret: 7
-      pd: 58
-      pd_masked: 0
-      bank: 4
   deviations:
-    split_store_entities: 6
+    split_store_entities: 8
     text_instead_of_ref_db_columns: 55
     text_instead_of_ref_contract_properties: 83
     dictionaries_in_several_places: 7
     dictionary_copies_in_code: 13
     erp_tables_without_provenance: 41
-    crm_eds_business_tables_without_provenance: 40
-    entities_with_unresolved_source: 7
+    erp_business_tables_listed_as_service: 27
+    crm_eds_business_tables_without_provenance: 41
+    service_tables: 39
+    service_tables_with_money_like_columns: 1
+    entities_with_unresolved_source: 5
     contract_money_property_forms: 22
     contract_error_response_schemas: 13
     contract_enums_not_lower_case: 38
 D1_split_store:
+- entity: PTY-01
+  code: employee
+  system_of_record: crm
+  record_in:
+  - crm
+  - erp
+  tables:
+  - crm.users
+  - erp.accounts_customuser
 - entity: PTY-06
   code: contact
   system_of_record: erp
@@ -72,6 +42,15 @@ D1_split_store:
   tables:
   - crm.client_contacts
   - erp.parties_contact
+- entity: PTY-11
+  code: client_in_sales
+  system_of_record: crm
+  record_in:
+  - crm
+  tables:
+  - crm.clients
+  also_stores_data_of:
+  - PTY-02
 - entity: DOC-06
   code: file
   system_of_record: unresolved
@@ -92,7 +71,6 @@ D1_split_store:
   tables:
   - crm.reply_templates
   - eds.letter_templates
-  - eds.resolution_templates
   - erp.core_emailtemplate
   - erp.documents_companywordingvariant
   - erp.documents_documenttemplate
@@ -324,10 +302,39 @@ D4_no_provenance:
   - erp.supply_supplierorder
   - erp.supply_supplierorderline
   - erp.supply_supplierordershipmentnotice
+  erp_business_tables_listed_as_service:
+  - erp.accounts_customuser
+  - erp.ai_aicall
+  - erp.ai_importdraft
+  - erp.ai_importdraftrow
+  - erp.catalog_brigade
+  - erp.catalog_categoryrequest
+  - erp.catalog_productfieldproposal
+  - erp.core_emaillog
+  - erp.core_fieldorigin
+  - erp.core_notification
+  - erp.integration_commercialsigningrequest
+  - erp.inventory_reservation
+  - erp.inventory_stockbalance
+  - erp.inventory_stockmovement
+  - erp.inventory_traceunit
+  - erp.parties_companyrelationship
+  - erp.portal_documentlink
+  - erp.portal_legalacceptance
+  - erp.portal_legaledition
+  - erp.portal_magiclinktoken
+  - erp.portal_portalchatreader
+  - erp.portal_portalknowndevice
+  - erp.portal_portalnotice
+  - erp.portal_portalsession
+  - erp.sales_activitylog
+  - erp.sales_aimatchoutcome
+  - erp.sales_quoteapprovalstep
   crm_eds_business_tables_without_origin_kind:
   - crm.audit_log
   - crm.client_contacts
   - crm.client_notices
+  - crm.clients
   - crm.company_articles
   - crm.conversations
   - crm.documents
@@ -366,9 +373,6 @@ D4_no_provenance:
   - eds.letters
   - eds.signing_authorities
 D5_source_unresolved:
-- entity: PTY-15
-  code: staff_position
-  open_question: Q-03
 - entity: DOC-06
   code: file
   open_question: Q-09
@@ -384,9 +388,6 @@ D5_source_unresolved:
 - entity: SET-01
   code: numbering
   open_question: Q-04
-- entity: AUD-06
-  code: merge_record
-  open_question: Q-11
 D6_contract_forms:
   money_property_forms: 22
   error_response_schemas: 13
@@ -401,3 +402,123 @@ D6_contract_forms:
     currency: 16
     unit: 14
     status: 33
+D7_service_tables:
+- table: crm.bot_runtime
+  category: internal_state
+  why: Рабочее состояние бота Telegram (курсор и режим), переписки и клиентов в таблице нет
+- table: crm.casbin_rule
+  category: framework
+  why: Правила политики доступа Casbin, которые CRM грузит из кода и настройки прав; сами права сотрудников хранятся в ACC-01, ACC-02
+- table: crm.identity_catalog_state
+  category: internal_state
+  why: Маркер состояния сверки каталога идентификаторов, содержимого каталога в таблице нет
+- table: crm.password_reset_tokens
+  category: session
+  why: 'Сессии и одноразовые токены входа: срок жизни минуты и дни, бизнес-данных нет, класс secret'
+- table: crm.refresh_tokens
+  category: session
+  why: 'Сессии и одноразовые токены входа: срок жизни минуты и дни, бизнес-данных нет, класс secret'
+- table: crm.rt_bus_delivery
+  category: bus
+  why: 'Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников'
+- table: crm.rt_bus_inbox
+  category: bus
+  why: 'Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников'
+- table: crm.rt_bus_outbox
+  category: bus
+  why: 'Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников'
+- table: crm.rt_bus_subscriber_state
+  category: bus
+  why: 'Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников'
+- table: crm.sso_replay_tokens
+  category: session
+  why: 'Сессии и одноразовые токены входа: срок жизни минуты и дни, бизнес-данных нет, класс secret'
+- table: crm.tg_updates
+  category: internal_state
+  why: Журнал обработанных обновлений Telegram для защиты от повторной обработки, переписка хранится в COM-02
+- table: eds.idempotency_keys
+  category: idempotency
+  why: 'Ключи повторной отправки запроса: хранят отпечаток запроса и ответ для защиты от дублей, бизнес-данных нет'
+- table: eds.rt_bus_delivery
+  category: bus
+  why: 'Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников'
+- table: eds.rt_bus_inbox
+  category: bus
+  why: 'Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников'
+- table: eds.rt_bus_outbox
+  category: bus
+  why: 'Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников'
+- table: eds.rt_bus_subscriber_state
+  category: bus
+  why: 'Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников'
+- table: eds.sso_jti
+  category: session
+  why: 'Сессии и одноразовые токены входа: срок жизни минуты и дни, бизнес-данных нет, класс secret'
+- table: erp.auth_group
+  category: framework
+  why: 'Таблица каркаса (права Django, журнал админки, типы, история изменений): бизнес-записей нет'
+- table: erp.auth_group_permissions
+  category: framework
+  why: 'Таблица каркаса (права Django, журнал админки, типы, история изменений): бизнес-записей нет'
+- table: erp.auth_permission
+  category: framework
+  why: 'Таблица каркаса (права Django, журнал админки, типы, история изменений): бизнес-записей нет'
+- table: erp.django_admin_log
+  category: framework
+  why: 'Таблица каркаса (права Django, журнал админки, типы, история изменений): бизнес-записей нет'
+- table: erp.django_celery_beat_clockedschedule
+  category: scheduler
+  why: 'Расписание фоновых задач Celery: настройка времени запуска, бизнес-данных нет'
+- table: erp.django_celery_beat_crontabschedule
+  category: scheduler
+  why: 'Расписание фоновых задач Celery: настройка времени запуска, бизнес-данных нет'
+- table: erp.django_celery_beat_intervalschedule
+  category: scheduler
+  why: 'Расписание фоновых задач Celery: настройка времени запуска, бизнес-данных нет'
+- table: erp.django_celery_beat_periodictask
+  category: scheduler
+  why: 'Расписание фоновых задач Celery: настройка времени запуска, бизнес-данных нет'
+  money_like_columns:
+  - total_run_count
+- table: erp.django_celery_beat_periodictasks
+  category: scheduler
+  why: 'Расписание фоновых задач Celery: настройка времени запуска, бизнес-данных нет'
+- table: erp.django_celery_beat_solarschedule
+  category: scheduler
+  why: 'Расписание фоновых задач Celery: настройка времени запуска, бизнес-данных нет'
+- table: erp.django_content_type
+  category: framework
+  why: 'Таблица каркаса (права Django, журнал админки, типы, история изменений): бизнес-записей нет'
+- table: erp.django_session
+  category: session
+  why: 'Сессии и одноразовые токены входа: срок жизни минуты и дни, бизнес-данных нет, класс secret'
+- table: erp.integration_crmprojectionstate
+  category: internal_state
+  why: Маркер состояния проекции данных из CRM в ERP (последнее применённое событие), записей клиентов в таблице нет
+- table: erp.integration_integrationidempotencykey
+  category: idempotency
+  why: 'Ключи повторной отправки запроса: хранят отпечаток запроса и ответ для защиты от дублей, бизнес-данных нет'
+- table: erp.pghistory_context
+  category: framework
+  why: Контекст изменения (кто и откуда) для таблиц истории pghistory, своего содержания не несёт
+- table: erp.pghistory_events
+  category: framework
+  why: Представление над таблицами истории pghistory, объединяющее события для просмотра; своих данных не хранит
+- table: erp.rt_bus_delivery
+  category: bus
+  why: 'Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников'
+- table: erp.rt_bus_inbox
+  category: bus
+  why: 'Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников'
+- table: erp.rt_bus_outbox
+  category: bus
+  why: 'Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников'
+- table: erp.rt_bus_subscriber_state
+  category: bus
+  why: 'Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников'
+- table: erp.token_blacklist_blacklistedtoken
+  category: session
+  why: 'Отозванные токены обновления: хранит ссылку на токен и время отзыва, бизнес-данных нет'
+- table: erp.token_blacklist_outstandingtoken
+  category: session
+  why: 'Сессии и одноразовые токены входа: срок жизни минуты и дни, бизнес-данных нет, класс secret'

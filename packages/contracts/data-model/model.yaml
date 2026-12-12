@@ -33,42 +33,42 @@ areas:
   - {code: SET, name: "Настройки", definition: "Как компания настроила систему: нумерация, правила продаж, календарь, ИИ, почта, внешние сервисы.", business_owner: "администратор; ключи подключений — владелец платформы"}
   - {code: AUD, name: "Происхождение и журнал", definition: "Откуда запись, кто и что менял, расход на ИИ, слияние записей.", business_owner: "владелец компании"}
 service_tables:
-  - {table: crm.rt_bus_delivery, category: bus}
-  - {table: crm.rt_bus_inbox, category: bus}
-  - {table: crm.rt_bus_outbox, category: bus}
-  - {table: crm.rt_bus_subscriber_state, category: bus}
-  - {table: eds.rt_bus_delivery, category: bus}
-  - {table: eds.rt_bus_inbox, category: bus}
-  - {table: eds.rt_bus_outbox, category: bus}
-  - {table: eds.rt_bus_subscriber_state, category: bus}
-  - {table: erp.rt_bus_delivery, category: bus}
-  - {table: erp.rt_bus_inbox, category: bus}
-  - {table: erp.rt_bus_outbox, category: bus}
-  - {table: erp.rt_bus_subscriber_state, category: bus}
-  - {table: erp.auth_group, category: framework}
-  - {table: erp.auth_group_permissions, category: framework}
-  - {table: erp.auth_permission, category: framework}
-  - {table: erp.django_admin_log, category: framework}
-  - {table: erp.django_content_type, category: framework}
-  - {table: crm.casbin_rule, category: framework}
-  - {table: erp.pghistory_context, category: framework}
-  - {table: erp.pghistory_events, category: framework}
-  - {table: erp.django_celery_beat_clockedschedule, category: scheduler}
-  - {table: erp.django_celery_beat_crontabschedule, category: scheduler}
-  - {table: erp.django_celery_beat_intervalschedule, category: scheduler}
-  - {table: erp.django_celery_beat_periodictask, category: scheduler}
-  - {table: erp.django_celery_beat_periodictasks, category: scheduler}
-  - {table: erp.django_celery_beat_solarschedule, category: scheduler}
-  - {table: eds.idempotency_keys, category: idempotency}
-  - {table: erp.integration_integrationidempotencykey, category: idempotency}
-  - {table: crm.refresh_tokens, category: session}
-  - {table: crm.password_reset_tokens, category: session}
-  - {table: crm.sso_replay_tokens, category: session}
-  - {table: eds.sso_jti, category: session}
-  - {table: erp.django_session, category: session}
-  - {table: erp.token_blacklist_blacklistedtoken, category: session}
-  - {table: erp.token_blacklist_outstandingtoken, category: session}
-  - {table: crm.bot_runtime, category: internal_state}
-  - {table: crm.tg_updates, category: internal_state}
-  - {table: crm.identity_catalog_state, category: internal_state}
-  - {table: erp.integration_crmprojectionstate, category: internal_state}
+  - {table: crm.rt_bus_delivery, category: bus, why: "Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников"}
+  - {table: crm.rt_bus_inbox, category: bus, why: "Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников"}
+  - {table: crm.rt_bus_outbox, category: bus, why: "Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников"}
+  - {table: crm.rt_bus_subscriber_state, category: bus, why: "Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников"}
+  - {table: eds.rt_bus_delivery, category: bus, why: "Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников"}
+  - {table: eds.rt_bus_inbox, category: bus, why: "Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников"}
+  - {table: eds.rt_bus_outbox, category: bus, why: "Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников"}
+  - {table: eds.rt_bus_subscriber_state, category: bus, why: "Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников"}
+  - {table: erp.rt_bus_delivery, category: bus, why: "Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников"}
+  - {table: erp.rt_bus_inbox, category: bus, why: "Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников"}
+  - {table: erp.rt_bus_outbox, category: bus, why: "Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников"}
+  - {table: erp.rt_bus_subscriber_state, category: bus, why: "Служебная таблица шины rt_bus (доставка событий между системами): бизнес-записей нет, содержимое событий — копии записей-источников"}
+  - {table: erp.auth_group, category: framework, why: "Таблица каркаса (права Django, журнал админки, типы, история изменений): бизнес-записей нет"}
+  - {table: erp.auth_group_permissions, category: framework, why: "Таблица каркаса (права Django, журнал админки, типы, история изменений): бизнес-записей нет"}
+  - {table: erp.auth_permission, category: framework, why: "Таблица каркаса (права Django, журнал админки, типы, история изменений): бизнес-записей нет"}
+  - {table: erp.django_admin_log, category: framework, why: "Таблица каркаса (права Django, журнал админки, типы, история изменений): бизнес-записей нет"}
+  - {table: erp.django_content_type, category: framework, why: "Таблица каркаса (права Django, журнал админки, типы, история изменений): бизнес-записей нет"}
+  - {table: crm.casbin_rule, category: framework, why: "Правила политики доступа Casbin, которые CRM грузит из кода и настройки прав; сами права сотрудников хранятся в ACC-01, ACC-02"}
+  - {table: erp.pghistory_context, category: framework, why: "Контекст изменения (кто и откуда) для таблиц истории pghistory, своего содержания не несёт"}
+  - {table: erp.pghistory_events, category: framework, why: "Представление над таблицами истории pghistory, объединяющее события для просмотра; своих данных не хранит"}
+  - {table: erp.django_celery_beat_clockedschedule, category: scheduler, why: "Расписание фоновых задач Celery: настройка времени запуска, бизнес-данных нет"}
+  - {table: erp.django_celery_beat_crontabschedule, category: scheduler, why: "Расписание фоновых задач Celery: настройка времени запуска, бизнес-данных нет"}
+  - {table: erp.django_celery_beat_intervalschedule, category: scheduler, why: "Расписание фоновых задач Celery: настройка времени запуска, бизнес-данных нет"}
+  - {table: erp.django_celery_beat_periodictask, category: scheduler, why: "Расписание фоновых задач Celery: настройка времени запуска, бизнес-данных нет"}
+  - {table: erp.django_celery_beat_periodictasks, category: scheduler, why: "Расписание фоновых задач Celery: настройка времени запуска, бизнес-данных нет"}
+  - {table: erp.django_celery_beat_solarschedule, category: scheduler, why: "Расписание фоновых задач Celery: настройка времени запуска, бизнес-данных нет"}
+  - {table: eds.idempotency_keys, category: idempotency, why: "Ключи повторной отправки запроса: хранят отпечаток запроса и ответ для защиты от дублей, бизнес-данных нет"}
+  - {table: erp.integration_integrationidempotencykey, category: idempotency, why: "Ключи повторной отправки запроса: хранят отпечаток запроса и ответ для защиты от дублей, бизнес-данных нет"}
+  - {table: crm.refresh_tokens, category: session, why: "Сессии и одноразовые токены входа: срок жизни минуты и дни, бизнес-данных нет, класс secret"}
+  - {table: crm.password_reset_tokens, category: session, why: "Сессии и одноразовые токены входа: срок жизни минуты и дни, бизнес-данных нет, класс secret"}
+  - {table: crm.sso_replay_tokens, category: session, why: "Сессии и одноразовые токены входа: срок жизни минуты и дни, бизнес-данных нет, класс secret"}
+  - {table: eds.sso_jti, category: session, why: "Сессии и одноразовые токены входа: срок жизни минуты и дни, бизнес-данных нет, класс secret"}
+  - {table: erp.django_session, category: session, why: "Сессии и одноразовые токены входа: срок жизни минуты и дни, бизнес-данных нет, класс secret"}
+  - {table: erp.token_blacklist_blacklistedtoken, category: session, why: "Отозванные токены обновления: хранит ссылку на токен и время отзыва, бизнес-данных нет"}
+  - {table: erp.token_blacklist_outstandingtoken, category: session, why: "Сессии и одноразовые токены входа: срок жизни минуты и дни, бизнес-данных нет, класс secret"}
+  - {table: crm.bot_runtime, category: internal_state, why: "Рабочее состояние бота Telegram (курсор и режим), переписки и клиентов в таблице нет"}
+  - {table: crm.tg_updates, category: internal_state, why: "Журнал обработанных обновлений Telegram для защиты от повторной обработки, переписка хранится в COM-02"}
+  - {table: crm.identity_catalog_state, category: internal_state, why: "Маркер состояния сверки каталога идентификаторов, содержимого каталога в таблице нет"}
+  - {table: erp.integration_crmprojectionstate, category: internal_state, why: "Маркер состояния проекции данных из CRM в ERP (последнее применённое событие), записей клиентов в таблице нет"}

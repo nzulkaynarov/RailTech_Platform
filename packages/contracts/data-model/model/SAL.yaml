@@ -22,23 +22,36 @@ entities:
     attributes:
       - table: erp.sales_deal
         complete: true
-        default: internal
         columns:
-          number: client
-          title: client
-          stage_id: client
-          is_project: client
-          requested_on: client
-          needed_by: client
-          urgency: client
-          origin_kind: restricted
-          origin_ref: restricted
-          notes: internal
-          close_comment: internal
-          close_reason_id: internal
-          closed_from_stage: internal
-          closed_after_quote_sent: internal
-          crm_request_id: internal
+          id: staff/client
+          company_id: staff/none
+          client_id: staff/none
+          contact_id: staff/none
+          manager_id: staff/none
+          assigned_to_id: staff/none
+          assigned_at: staff/none
+          stage_id: staff/client
+          title: staff/client
+          notes: staff/none
+          number: staff/client
+          number_year: staff/none
+          number_seq: staff/none
+          is_project: staff/client
+          process: staff/none
+          origin_kind: capability/none
+          origin_ref: capability/none
+          requested_on: staff/client
+          needed_by: staff/client
+          urgency: staff/client
+          crm_request_id: staff/none
+          close_reason_id: staff/none
+          close_comment: staff/none
+          closed_from_stage: staff/none
+          closed_after_quote_sent: staff/none
+          hidden_in_lists: staff/none
+          created_at: staff/client
+          updated_at: staff/none
+        unreviewed: [id, company_id, client_id, contact_id, manager_id, assigned_to_id, assigned_at, number_year, number_seq, process, hidden_in_lists, created_at, updated_at]
     since: "0.2.0"
     notes: "Два имени одного идентификатора в событиях (erp_deal_id, deal_id) и несколько словарей стадий (DIC-deal_stage). Внешний ключ company_id заявки — ON DELETE CASCADE: удаление организации удалит заявки (правило «архив, не каскад» не выполнено). В перечне проверки происхождения ERP — not_yet_covered (D4)."
 
@@ -78,9 +91,26 @@ entities:
     attributes:
       - table: erp.sales_calcline
         complete: true
-        default: restricted
         columns:
-          id: internal
+          id: staff/none
+          item_id: capability/none
+          kind: capability/none
+          crew_rate: capability/none
+          crew_days: capability/none
+          visa_by_id: capability/none
+          visa_by_name: capability/none
+          visa_zone: capability/none
+          visa_item_version: capability/none
+          visa_at: capability/none
+          price_basis: capability/none
+          margin_percent: capability/none
+          catalog_hint_id: capability/none
+          catalog_hint_dismissed: capability/none
+          partner_priced: capability/none
+          partner_chosen: capability/none
+          lead_manual: capability/none
+          updated_at: capability/none
+        unreviewed: [item_id, kind, crew_rate, crew_days, visa_by_id, visa_by_name, visa_zone, visa_item_version, visa_at, price_basis, margin_percent, catalog_hint_id, catalog_hint_dismissed, partner_priced, partner_chosen, lead_manual, updated_at]
     since: "0.2.0"
     notes: "Всё в расчёте — закупка, расходы, маржа — restricted: клиенту и партнёру не отдаётся, в модель ИИ не уходит (DECISIONS 2026-11-12)."
 
@@ -107,33 +137,60 @@ entities:
     attributes:
       - table: erp.sales_quote
         complete: true
-        default: internal
         columns:
-          number: client
-          version: client
-          status_id: client
-          vat_rate: client
-          subtotal_excl_vat: client
-          vat_amount: client
-          charges_total: client
-          total_incl_vat: client
-          quote_currency_id: client
-          valid_until: client
-          payment_terms: client
-          delivery_lead_time_days: client
-          delivery_note: client
-          pdf_file: client
-          outgoing_number: client
-          signatory_name: client+pd
-          signatory_position: client+pd
-          signatory_basis: client
-          signatory_basis_text: client
-          signed_at: client
-          verification_code: public
-          client_reject_reason: client
-          margin_percent: restricted
-          cost_currency_default_id: restricted
+          id: staff/client
+          deal_id: staff/none
+          version: staff/client
+          number: staff/client
+          status_id: staff/client
+          prepared_by_id: staff/none
+          seller_company_id: staff/none
+          delivery_basis_id: staff/none
+          quote_currency_id: staff/client
+          cost_currency_default_id: capability/none
+          fx_snapshot: staff/none
+          fx_manual: staff/none
+          fx_snapshot_meta: staff/none
+          fx_manual_meta: staff/none
+          fx_fixed_at: staff/none
+          tax_country_id: staff/none
+          vat_rate: staff/client
+          margin_percent: capability/none
+          subtotal_excl_vat: staff/client
+          vat_amount: staff/client
+          charges_total: staff/client
+          total_incl_vat: staff/client
+          valid_until: staff/client
+          payment_terms: staff/client
+          notes: staff/none
+          delivery_lead_time_days: staff/client
+          delivery_note: staff/client
+          pdf_file: staff/client
+          frozen_at: staff/none
           public_access_token: secret
+          public_token_revoked: staff/none
+          public_token_expires_at: staff/none
+          first_viewed_at: staff/none
+          approved_at: staff/none
+          approved_by_id: staff/none
+          eds_revision: staff/none
+          outgoing_number: staff/client
+          director_decision: staff/none
+          director_comment: staff/none
+          director_decided_at: staff/none
+          verification_code: staff/public
+          signatory_name: staff/client+pd
+          signatory_position: staff/client+pd
+          signatory_basis: staff/client
+          signatory_basis_text: staff/client
+          signed_at: staff/client
+          client_reject_reason: staff/client
+          client_decision_meta: staff/none
+          send_channels: staff/none
+          send_report: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [id, deal_id, prepared_by_id, seller_company_id, delivery_basis_id, fx_snapshot, fx_manual, fx_snapshot_meta, fx_manual_meta, fx_fixed_at, tax_country_id, notes, frozen_at, public_token_revoked, public_token_expires_at, first_viewed_at, approved_at, approved_by_id, eds_revision, director_decision, director_comment, director_decided_at, client_decision_meta, send_channels, send_report, created_at, updated_at]
     since: "0.2.0"
     notes: "Себестоимость и маржа в событии «готово к одобрению» уходят подписчикам, которым они не нужны (расхождение К1 черновика: BFF получает все события ERP)."
 
@@ -153,6 +210,42 @@ entities:
       journal: [erp.sales_quoteitemevent, erp.sales_quoteitemhistory]
     contracts:
       schemas: ["erp-portal:QuoteLine"]
+    attributes:
+      - table: erp.sales_quoteitem
+        complete: true
+        columns:
+          id: staff/client
+          quote_id: staff/client
+          display_type: staff/client
+          is_optional: staff/client
+          position: staff/client
+          product_id: staff/client
+          offer_id: capability/none
+          imported_raw_name: staff/none
+          name_canonical: staff/client
+          quantity: staff/client
+          unit: staff/client
+          unit_code: staff/client
+          mpn: staff/client
+          gost_drawing: staff/client
+          hs_code: staff/client
+          note: staff/client
+          assigned_at: staff/none
+          frozen_base_price: capability/none
+          frozen_currency_id: capability/none
+          logistics_cost: capability/none
+          customs_duty: capability/none
+          margin_percent: capability/none
+          discount_percent: staff/client
+          lead_time_days: staff/client
+          landed_cost: capability/none
+          allocated_cost: capability/none
+          allocated_selling_cost: capability/none
+          unit_weight_kg: staff/client
+          final_price_excl_vat: staff/client
+          client_price_fixed: staff/client
+          version: staff/none
+        unreviewed: [id, quote_id, display_type, is_optional, position, product_id, name_canonical, quantity, unit, unit_code, mpn, gost_drawing, hs_code, note, discount_percent, lead_time_days]
     since: "0.2.0"
     notes: "Единица на строке — текст и код (REF-05); НДС один на всё КП."
 
@@ -166,7 +259,7 @@ entities:
     system_of_record: erp
     business_owner: "держатель права «Право»"
     key: {rule: "номер — уникален; договор — по редакции утверждённого шаблона", status: in_code}
-    decisions: ["DECISIONS 2026-11-23 (договор из утверждённых шаблонов)", "ADR-0025", "ADR-0024"]
+    decisions: ["DECISIONS 2026-11-23 (договор из утверждённых шаблонов)", "DECISIONS 2026-11-25 (двусторонний договор — на 1 год или до конца года; поставка — отдельно)", "ADR-0025", "ADR-0024"]
     tables:
       record: [erp.sales_contract]
       journal: [erp.sales_contractevent]
@@ -178,29 +271,57 @@ entities:
     attributes:
       - table: erp.sales_contract
         complete: true
-        default: internal
         columns:
-          number: client
-          status_id: client
-          total_amount: client
-          currency_id: client
-          pdf_file: client
-          signed_file: client
-          valid_from: client
-          valid_until: client
-          term_rule: client
-          renewal_mode: client
-          notice_days: client
-          signatory_name: client+pd
-          signatory_position: client+pd
-          signatory_basis: client
-          signatory_basis_text: client
-          signed_at: client
-          manager_signed_at: client
-          client_signed_at: client
-          verification_code: public
-          wording_selections: client
-          template_edition: internal
+          id: staff/client
+          deal_id: staff/none
+          quote_id: staff/none
+          number: staff/client
+          status_id: staff/client
+          total_amount: staff/client
+          currency_id: staff/client
+          pdf_file: staff/client
+          frozen_template_body: staff/none
+          template_id: staff/none
+          template_edition: staff/none
+          deviation_text: staff/none
+          deviation_requested_by_id: staff/none
+          deviation_requested_at: staff/none
+          deviation_decision: staff/none
+          deviation_decided_by_id: staff/none
+          deviation_decided_at: staff/none
+          wording_selections: staff/client
+          signed_file: staff/client
+          client_signer_id: staff/none
+          client_signed_at: staff/client
+          manager_signer_id: staff/none
+          manager_signed_at: staff/client
+          verification_code: staff/public
+          signatory_name: staff/client+pd
+          signatory_position: staff/client+pd
+          signatory_basis: staff/client
+          signatory_basis_text: staff/client
+          signed_at: staff/client
+          valid_from: staff/client
+          valid_until: staff/client
+          term_rule: staff/client
+          renewal_mode: staff/client
+          notice_days: staff/client
+          last_notice_date: staff/none
+          term_foreign: staff/none
+          renewals_count: staff/none
+          renewal_declined_at: staff/none
+          renewal_declined_by: staff/none
+          renewal_declined_source: staff/none
+          renewal_declined_person: staff/none
+          renewal_declined_occurred_on: staff/none
+          renewal_declined_recorded_by_id: staff/none
+          term_reminders: staff/none
+          supersedes_id: staff/none
+          notes: staff/none
+          created_by_id: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [id, deal_id, quote_id, frozen_template_body, template_id, deviation_text, deviation_requested_by_id, deviation_requested_at, deviation_decision, deviation_decided_by_id, deviation_decided_at, client_signer_id, manager_signer_id, last_notice_date, term_foreign, renewals_count, renewal_declined_at, renewal_declined_by, renewal_declined_source, renewal_declined_person, renewal_declined_occurred_on, renewal_declined_recorded_by_id, term_reminders, supersedes_id, notes, created_by_id, created_at, updated_at]
     since: "0.2.0"
     notes: "Три факта «подписан» — подпись нашей стороны (EDS), согласие контрагента в Cabinet (ERP, не подпись), подписанный оригинал — скан (ERP); в модели это три разных поля (противоречие 10 реестра решений)."
 

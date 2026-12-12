@@ -104,6 +104,31 @@ entities:
     contracts:
       schemas: ["eds:SigningAuthority", "eds:SigningAuthorityIn"]
       events: [eds.signing_authority.expiring.v1]
+    attributes:
+      - table: eds.signing_authorities
+        complete: true
+        columns:
+          id: staff/none
+          crm_user_id: staff/none
+          kinds: staff/none
+          limit_amount: capability/none
+          limit_currency: capability/none
+          basis: capability/none
+          basis_number: capability/none
+          basis_date: capability/none
+          file_id: capability/none
+          vakolat_url: capability/none
+          valid_from: staff/none
+          valid_to: staff/none
+          note: capability/none
+          created_by: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+          revoked_at: staff/none
+          revoked_by: staff/none
+          revoke_reason: capability/none
+          expiry_notified_for: staff/none
+        unreviewed: [id, crm_user_id, kinds, valid_from, valid_to, created_by, created_at, updated_at, revoked_at, revoked_by, expiry_notified_for]
     since: "0.2.0"
     notes: "В ERP подписант на бланке — текст (letterhead), копируется в каждый документ: должен стать проекцией этого реестра (ADR-0024; противоречие 4 реестра решений). Пересечения периодов допускаются."
 

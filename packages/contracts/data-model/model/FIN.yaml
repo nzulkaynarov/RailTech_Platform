@@ -23,25 +23,35 @@ entities:
     attributes:
       - table: erp.finance_invoice
         complete: true
-        default: internal
         columns:
-          number: client
-          status_id: client
-          issued_at: client
-          due_date: client
-          subtotal_excl_vat: client
-          vat_amount: client
-          total_incl_vat: client
-          amount_paid: client
-          currency_id: client
-          pdf_file: client
-          frozen_bank_details: client+bank
-          signatory_name: client+pd
-          signatory_position: client+pd
-          signatory_basis: client
-          signatory_basis_text: client
-          signed_at: client
-          verification_code: public
+          id: staff/client
+          deal_id: staff/none
+          contract_id: staff/none
+          number: staff/client
+          status_id: staff/client
+          issued_at: staff/client
+          due_date: staff/client
+          due_date_is_manual: staff/none
+          payment_reminder_sent_at: staff/none
+          subtotal_excl_vat: staff/client
+          vat_amount: staff/client
+          total_incl_vat: staff/client
+          amount_paid: staff/client
+          currency_id: staff/client
+          pdf_file: staff/client
+          frozen_template_body: staff/none
+          frozen_bank_details: staff/client+bank
+          notes: staff/none
+          verification_code: staff/public
+          signatory_name: staff/client+pd
+          signatory_position: staff/client+pd
+          signatory_basis: staff/client
+          signatory_basis_text: staff/client
+          signed_at: staff/client
+          created_by_id: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [id, deal_id, contract_id, due_date_is_manual, payment_reminder_sent_at, frozen_template_body, notes, created_by_id, created_at, updated_at]
     since: "0.2.0"
     notes: "Событий отмены и частичной оплаты нет; НДС и валюты на строке нет; выпущенный файл перерисовывается (frozen_template_body замораживает текст, но не реквизиты на дату)."
 
@@ -99,25 +109,37 @@ entities:
     attributes:
       - table: erp.finance_act
         complete: true
-        default: internal
         columns:
-          number: client
-          status_id: client
-          issued_at: client
-          signed_at: client
-          total_amount: client
-          pdf_file: client
-          signed_file: client
-          rejection_reason: client
-          cancellation_reason: client
-          wording_selections: client
-          issuer_signed_at: client
-          acceptor_signed_at: client
-          signatory_name: client+pd
-          signatory_position: client+pd
-          signatory_basis: client
-          signatory_basis_text: client
-          verification_code: public
+          id: staff/client
+          deal_id: staff/none
+          contract_id: staff/none
+          invoice_id: staff/none
+          number: staff/client
+          status_id: staff/client
+          issued_at: staff/client
+          signed_at: staff/client
+          total_amount: staff/client
+          issuer_signer_id: staff/none
+          issuer_signed_at: staff/client
+          acceptor_signer_id: staff/none
+          acceptor_signed_at: staff/client
+          rejection_reason: staff/client
+          cancellation_reason: staff/client
+          reminder_sent_at: staff/none
+          pdf_file: staff/client
+          frozen_template_body: staff/none
+          wording_selections: staff/client
+          signed_file: staff/client
+          notes: staff/none
+          verification_code: staff/public
+          signatory_name: staff/client+pd
+          signatory_position: staff/client+pd
+          signatory_basis: staff/client
+          signatory_basis_text: staff/client
+          created_by_id: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [id, deal_id, contract_id, invoice_id, issuer_signer_id, acceptor_signer_id, reminder_sent_at, frozen_template_body, notes, created_by_id, created_at, updated_at]
     since: "0.2.0"
     notes: "Строк и валюты у акта нет; «принят» контрагентом в ERP и «подписан» в зеркале EDS — одно слово у разных фактов."
 
@@ -136,9 +158,18 @@ entities:
     attributes:
       - table: erp.finance_dealpurchaseactual
         complete: true
-        default: restricted
         columns:
-          id: internal
+          id: staff/none
+          deal_id: capability/none
+          currency_id: capability/none
+          amount: capability/none
+          rate_to_uzs: capability/none
+          purchased_on: capability/none
+          note: capability/none
+          entered_by_id: capability/none
+          created_at: capability/none
+          updated_at: capability/none
+        unreviewed: [deal_id, currency_id, amount, rate_to_uzs, purchased_on, note, entered_by_id, created_at, updated_at]
     since: "0.2.0"
     notes: "Та же цена ещё в строке заказа поставщику и в ответе на запрос цены."
 
@@ -158,5 +189,4 @@ entities:
     contracts:
       schemas: ["eds:DocumentPayment"]
     since: "0.2.0"
-    open_question: Q-08
-    notes: "Не связана с заказом поставщику и маржой; оплата поставщику как отдельная запись — вопрос Q-08, сущность не введена."
+    notes: "Не связана с заказом поставщику и маржой; оплата поставщику как отдельная запись не вводится (решено архитектором: новая сущность ждёт закупочного среза)."

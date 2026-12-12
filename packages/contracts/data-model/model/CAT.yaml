@@ -20,44 +20,47 @@ entities:
     attributes:
       - table: erp.catalog_product
         complete: true
-        default: internal
         columns:
-          name: client+partner
-          description: client+partner
-          sku: internal
-          previous_sku: internal
-          name_key: internal
-          manufacturer_part_number: client+partner
-          gost_drawing: client+partner
-          specifications: client+partner
-          warranty_months: client+partner
-          warranty_terms: client+partner
-          list_price: client
-          list_price_currency_id: client
-          vat_rate: client
-          hs_code: internal
-          mxik_code: internal
-          mxik_name: internal
-          mxik_unit: internal
-          mxik_package: internal
-          country_of_origin_id: client+partner
-          category_id: client+partner
-          brand_id: client+partner
-          manufacturer_id: client+partner
-          uom_id: client+partner
-          domain_type_id: internal
-          status_id: partner
-          owner_company_id: internal
-          source_supplier_id: restricted
-          source_deal_id: restricted
-          origin_kind: restricted
-          origin_ref: restricted
-          author_kind: restricted
-          author_ref: restricted
-          fulfillment_policy: internal
-          price_visibility: internal
-          demand_count: restricted
-          last_requested_at: restricted
+          id: staff/client,partner
+          origin_kind: capability/none
+          origin_ref: capability/none
+          author_kind: capability/none
+          author_ref: capability/none
+          name: staff/client,partner
+          name_key: staff/none
+          sku: staff/client,partner
+          previous_sku: staff/none
+          description: staff/client,partner
+          domain_type_id: staff/none
+          status_id: staff/partner
+          category_id: staff/client,partner
+          uom_id: staff/client,partner
+          manufacturer_id: staff/client,partner
+          owner_company_id: staff/none
+          source_supplier_id: capability/none
+          brand_id: staff/client,partner
+          manufacturer_part_number: staff/client,partner
+          gost_drawing: staff/client,partner
+          hs_code: staff/partner
+          mxik_code: staff/none
+          mxik_name: staff/none
+          mxik_unit: staff/none
+          mxik_package: staff/none
+          country_of_origin_id: staff/client,partner
+          warranty_months: staff/client,partner
+          warranty_terms: staff/client,partner
+          specifications: staff/client,partner
+          fulfillment_policy: staff/none
+          price_visibility: staff/none
+          list_price: staff/client
+          list_price_currency_id: staff/client
+          vat_rate: staff/client
+          source_deal_id: capability/none
+          demand_count: capability/none
+          last_requested_at: capability/none
+          created_at: staff/none
+          updated_at: staff/partner
+        unreviewed: [id, created_at, updated_at]
     since: "0.2.0"
     notes: "Четыре пути ввода — четыре ключа (штрихкод в целевом ключе черновика 02.12 в коде не найден, из ключа убран); МХИК не блокирует публикацию (LIST 75). Поставщик, закупочная цена и происхождение — restricted и в Cabinet не отдаются (ORCHESTRATOR §3 п. 5, ADR-0034 §6)."
 
@@ -112,6 +115,39 @@ entities:
       journal: [erp.catalog_supplierofferevent]
     contracts:
       schemas: ["erp-portal:PartnerOffer", "erp-portal:PriceListProposal"]
+    attributes:
+      - table: erp.catalog_supplieroffer
+        complete: true
+        columns:
+          id: staff/partner
+          origin_kind: capability/none
+          origin_ref: capability/none
+          author_kind: capability/none
+          author_ref: capability/none
+          product_id: staff/partner
+          supplier_id: capability/partner
+          supplier_sku: staff/partner
+          base_price: capability/partner
+          currency_id: staff/partner
+          delivery_basis_id: staff/partner
+          stock_status_id: staff/partner
+          delivery_lead_time: staff/partner
+          stock_quantity: staff/partner
+          in_stock_lead_time_days: staff/partner
+          order_lead_time_days: staff/partner
+          min_order_qty: staff/partner
+          valid_from: staff/partner
+          valid_until: staff/partner
+          source: staff/partner
+          is_active: staff/partner
+          supplier_item_name: staff/partner
+          supplier_brand: staff/partner
+          supplier_mpn: staff/partner
+          confirmed_at: staff/partner
+          confirmed_by_contact_id: staff/partner
+          created_at: staff/partner
+          updated_at: staff/partner
+        unreviewed: [delivery_basis_id, stock_status_id, delivery_lead_time, stock_quantity, in_stock_lead_time_days, order_lead_time_days, min_order_qty, valid_from, valid_until, source, is_active, supplier_item_name, supplier_brand, supplier_mpn, confirmed_at, confirmed_by_contact_id, created_at, updated_at]
     since: "0.2.0"
     notes: "Цена и поставщик — restricted (кроме своего партнёра). Валюта необязательна в коде — расхождение с целью (валюта всегда с суммой)."
 
@@ -240,5 +276,4 @@ entities:
     contracts:
       schemas: ["crm:ProductOut"]
     since: "0.2.0"
-    open_question: Q-06
-    notes: "Интерес лида к товару — текст (crm.leads.product_interest): связи с каталогом нет (Q-06)."
+    notes: "Интерес лида к товару — текст (crm.leads.product_interest): связи с каталогом нет — расхождение D2. Решено архитектором: целевая связь — необязательная ссылка на позицию или категорию, при отсутствии — сырое значение (DS-18)."

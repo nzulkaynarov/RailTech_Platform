@@ -68,7 +68,6 @@ dictionaries:
     unknown_value: warn
     decisions: ["ADR-0034 §2 (справочник типов принадлежит ERP)"]
     since: "0.2.0"
-    open_question: Q-13
 
   - id: DIC-stock_status
     name: Статус наличия
@@ -120,4 +119,3 @@ dictionaries:
     unknown_value: raw_and_queue
     decisions: ["DECISIONS 2026-12-03 (п. 3)"]
     since: "0.2.0"
-    open_question: Q-03

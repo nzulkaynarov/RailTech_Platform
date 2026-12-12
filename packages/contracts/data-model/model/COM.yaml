@@ -37,9 +37,18 @@ entities:
     attributes:
       - table: crm.messages
         complete: true
-        default: internal+pd
         columns:
-          id: internal
+          id: staff/none
+          conversation_id: staff/none+pd
+          role: staff/none+pd
+          text: staff/none+pd
+          attachments: staff/none+pd
+          tg_message_id: staff/none+pd
+          sent_by_user_id: staff/none+pd
+          meta: staff/none+pd
+          created_at: staff/none+pd
+          updated_at: staff/none+pd
+        unreviewed: [conversation_id, role, text, attachments, tg_message_id, sent_by_user_id, meta, created_at, updated_at]
     since: "0.2.0"
 
   - id: COM-03

@@ -16,6 +16,25 @@ entities:
       record: [erp.supply_pricerequest, erp.supply_pricerequestline]
     contracts:
       schemas: ["erp-portal:PartnerPriceRequestDetail", "erp-portal:PartnerPriceRequestResponse"]
+    attributes:
+      - table: erp.supply_pricerequestline
+        complete: true
+        columns:
+          id: staff/partner
+          request_id: staff/partner
+          quote_item_id: staff/none
+          order_line_id: staff/none
+          product_id: staff/partner
+          name: staff/partner
+          article: staff/partner
+          quantity: staff/partner
+          unit: staff/partner
+          answer_price: capability/partner
+          answer_lead_days: staff/partner
+          answer_availability: staff/partner
+          answer_analogue: staff/partner
+          answer_no_offer: staff/partner
+        unreviewed: [id, request_id, product_id, name, article, quantity, unit, answer_lead_days, answer_availability, answer_analogue, answer_no_offer]
     since: "0.2.0"
     notes: "Название и артикул в строке — копии; история изменений не ведётся."
 
@@ -35,8 +54,27 @@ entities:
       journal: [erp.supply_supplierorderlog]
     contracts:
       schemas: ["erp-portal:PartnerOrderDetail"]
+    attributes:
+      - table: erp.supply_supplierorderline
+        complete: true
+        columns:
+          id: staff/partner
+          order_id: staff/partner
+          position: staff/partner
+          product_id: staff/partner
+          name: staff/partner
+          name_by_staff: staff/none
+          article: staff/partner
+          unit: staff/partner
+          quantity: staff/partner
+          received_quantity: staff/partner
+          unit_price: capability/partner
+          deal_id: staff/none
+          quote_item_id: staff/none
+          supplier_offer_id: capability/none
+        unreviewed: [id, order_id, position, product_id, name, article, unit, quantity, received_quantity]
     since: "0.2.0"
-    notes: "Валюта заказа необязательна; с оплатой поставщику не связан (Q-08)."
+    notes: "Валюта заказа необязательна; с оплатой поставщику не связан (оплата поставщику не вводится, решено архитектором)."
 
   - id: SUP-03
     area: SUP
@@ -176,19 +214,45 @@ entities:
     attributes:
       - table: erp.sales_fulfillment
         complete: true
-        default: client
         columns:
-          id: internal
-          notes: internal
-          delivery_proof_id: internal
-          pdf_file: client
+          id: staff/client
+          deal_id: staff/client
+          contract_id: staff/client
+          status_id: staff/client
+          shipped_at: staff/client
+          delivered_at: staff/client
+          accepted_at: staff/client
+          expected_delivery_date: staff/client
+          tracking_number: staff/client
+          carrier: staff/client
+          notes: staff/none
+          note_number: staff/client
+          pdf_file: staff/client
+          delivery_proof_id: staff/none
+          created_at: staff/client
+          updated_at: staff/client
+        unreviewed: [deal_id, contract_id, status_id, shipped_at, delivered_at, accepted_at, expected_delivery_date, tracking_number, carrier, note_number, created_at, updated_at]
       - table: erp.sales_deliveryline
         complete: true
-        default: client
         columns:
-          id: internal
-          decision_meta: internal
-          remark: client
-          resolution_note: client
+          id: staff/client
+          deal_id: staff/client
+          quote_item_id: staff/client
+          line_no: staff/client
+          title: staff/client
+          quantity: staff/client
+          unit: staff/client
+          status: staff/client
+          eta: staff/client
+          tracking: staff/client
+          shipped_at: staff/client
+          accepted_at: staff/client
+          remark: staff/client
+          decision_meta: staff/none
+          resolution: staff/client
+          resolution_note: staff/client
+          created_at: staff/client
+          updated_at: staff/client
+        unreviewed: [deal_id, quote_item_id, line_no, title, quantity, unit, status, eta, tracking, shipped_at, accepted_at, resolution, created_at, updated_at]
     since: "0.2.0"
     notes: "Перевозчик и трек — текст; строка поставки ссылается на строку КП (quote_item_id, ON DELETE CASCADE): удаление строки КП удалит строку поставки; название и единица — текст."

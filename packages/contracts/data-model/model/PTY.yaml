@@ -13,8 +13,8 @@ entities:
     key: {rule: "e-mail в нижнем регистре (уникален в базе CRM); решением прямо не закреплён", status: in_code}
     decisions: ["ADR-0003", "ADR-0033", "DECISIONS 2026-11-25 (права на человека)", "DECISIONS 2026-12-03 (должность — ссылка на справочник, п. 3)"]
     tables:
-      record: [crm.users]
-      copy: [erp.accounts_customuser, eds.employees]
+      record: [crm.users, erp.accounts_customuser]
+      copy: [eds.employees]
       link: [erp.integration_crmusermapping, erp.accounts_customuser_groups, erp.accounts_customuser_user_permissions]
       support: [crm.staff_telegram_links]
     contracts:
@@ -25,33 +25,60 @@ entities:
     attributes:
       - table: crm.users
         complete: true
-        default: internal
         columns:
-          email: internal+pd
-          full_name: internal+pd
-          phone: internal+pd
-          position: internal+pd
-          avatar_key: internal+pd
-          avatar_updated_at: internal
-          tg_user_id: internal+pd
-          tg_username: internal+pd
-          tg_linked_at: internal
-          tg_dm_failed_at: internal
-          tg_dm_failed_reason: internal
-          email_signature: internal+pd
+          id: staff/none
+          email: staff/none+pd
           password_hash: secret
+          full_name: staff/none+pd
+          tg_user_id: staff/none+pd
+          is_active: staff/none
+          must_change_password: staff/none
+          ui_mode: staff/none
+          last_login_at: staff/none
+          failed_logins: staff/none
+          locked_until: staff/none
+          notify_system: staff/none
+          notify_leads: staff/none
+          notify_decisions: staff/none
+          notify_tasks: staff/none
+          tg_dm_failed_at: staff/none
+          tg_dm_failed_reason: staff/none
+          platform_access: staff/none
+          erp_role_codes: staff/none
+          position: staff/none+pd
+          is_service: staff/none
+          is_platform_owner: staff/none
+          applied_set_id: staff/none
+          language: staff/none
+          erp_sync_error: staff/none
+          erp_provisioned_at: staff/none
+          phone: staff/none+pd
+          timezone: staff/none
+          email_signature: staff/none+pd
+          show_test: staff/none
+          tg_username: staff/none+pd
+          tg_linked_at: staff/none
+          avatar_key: staff/none+pd
+          avatar_updated_at: staff/none
           totp_secret: secret
           totp_pending_secret: secret
+          totp_enabled_at: staff/none
           totp_last_step: secret
           totp_backup_codes: secret
           calendar_token_hash: secret
-          failed_logins: internal
-          locked_until: internal
-          must_change_password: internal
-          password_changed_at: internal
-          totp_enabled_at: internal
+          calendar_token_at: staff/none
+          deputy_user_id: staff/none
+          deputy_from: staff/none
+          deputy_to: staff/none
+          password_changed_at: staff/none
+          onboarding_done_at: staff/none
+          whats_new_shown: staff/none
+          whats_new_read: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [id, is_active, ui_mode, last_login_at, notify_system, notify_leads, notify_decisions, notify_tasks, platform_access, erp_role_codes, is_service, is_platform_owner, applied_set_id, language, erp_sync_error, erp_provisioned_at, timezone, show_test, calendar_token_at, deputy_user_id, deputy_from, deputy_to, onboarding_done_at, whats_new_shown, whats_new_read, created_at, updated_at]
     since: "0.2.0"
-    notes: "Замещение хранится полями deputy_* самого сотрудника: одно замещение за раз, истории периодов нет (вопрос Q-12). Должность — текст до перехода на справочник должностей (PTY-17)."
+    notes: "Замещение хранится полями deputy_* самого сотрудника: одно замещение за раз, истории периодов нет (история замещений отдельными записями не заводится: решено архитектором, пока не понадобится). Должность — текст до перехода на справочник должностей (PTY-15)."
 
   - id: PTY-02
     area: PTY
@@ -75,29 +102,43 @@ entities:
     attributes:
       - table: erp.parties_company
         complete: true
-        default: internal
         columns:
-          name: internal
-          inn: internal
-          stated_inn: internal
-          registration_number: internal
-          legal_address: internal
-          bank_account: internal+bank
-          mfo: internal+bank
-          bank_details: internal+bank
-          contact_person: internal+pd
-          phone: internal+pd
-          email: internal+pd
-          website: internal
-          logo: internal
-          consent_given_at: internal+pd
-          consent_version: internal
-          trust_score: restricted
-          has_iso9001: internal
-          do_not_work_at: internal
-          do_not_work_by_id: internal
-          do_not_work_reason: internal
-          do_not_work_until: internal
+          id: staff/client,partner
+          name: staff/client,partner
+          inn: staff/client,partner
+          registration_number: staff/client,partner
+          default_currency_id: staff/none
+          stated_inn: staff/none
+          consent_given_at: staff/none+pd
+          consent_version: staff/none
+          has_iso9001: staff/none
+          trust_score: capability/none
+          country_id: staff/none
+          legal_address: staff/client,partner
+          bank_account: staff/none+bank
+          mfo: staff/none+bank
+          bank_details: staff/client,partner+bank
+          language: staff/client,partner
+          contact_person: staff/none+pd
+          phone: staff/none+pd
+          email: staff/none+pd
+          website: staff/none
+          logo: staff/none
+          is_registered: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+          is_active: staff/none
+          archived_at: staff/none
+          archived_by_id: staff/none
+          archived_reason: staff/none
+          do_not_work_at: staff/none
+          do_not_work_by_id: staff/none
+          do_not_work_reason: staff/none
+          do_not_work_until: staff/none
+          is_test: staff/none
+          client_role_removed_at: staff/none
+          client_role_removed_by_id: staff/none
+        unreviewed: [id, default_currency_id, country_id, language, is_registered, created_at, updated_at, is_active, archived_at, archived_by_id, archived_reason, is_test, client_role_removed_at, client_role_removed_by_id]
     since: "0.2.0"
     notes: "Свободные тексты bank_account, mfo, bank_details, contact_person, phone, email — копии, которые ADR-0028 и ADR-0029 велят заменить списками (счета, люди) — расхождение D2."
 
@@ -152,7 +193,7 @@ entities:
     contracts:
       schemas: ["erp-portal:PortalRelationship", "erp-portal:ModuleCode", "erp-portal:PartnerKind"]
     since: "0.2.0"
-    notes: "Основание и срок включения модуля не хранятся (отложено ADR-0022; вопрос Q-14)."
+    notes: "Основание и срок включения модуля не хранятся (отложено ADR-0022; добавочные поля, решено архитектором: «кто включил, когда, до когда»)."
 
   - id: PTY-06
     area: PTY
@@ -176,32 +217,49 @@ entities:
     attributes:
       - table: erp.parties_contact
         complete: true
-        default: internal
         columns:
-          name: internal+pd
-          email: internal+pd
-          phone: internal+pd
-          position: internal+pd
-          photo: internal+pd
-          telegram_user_id: internal+pd
-          telegram_username: internal+pd
-          telegram_name: internal+pd
-          notification_settings: internal
-          last_login_at: internal
-          can_act: internal
-          is_admin: internal
+          id: staff/client,partner
+          company_id: staff/none
+          name: staff/client,partner+pd
+          email: staff/client,partner+pd
+          phone: staff/client,partner+pd
+          position: staff/none+pd
+          is_primary: staff/client,partner
+          created_by_id: staff/none
+          telegram_user_id: staff/none+pd
+          telegram_username: staff/none+pd
+          telegram_name: staff/none+pd
+          language: staff/client,partner
+          preferred_channel: staff/client,partner
+          can_act: staff/client,partner
+          is_admin: staff/client,partner
+          notification_settings: staff/none
+          invited_at: staff/client,partner
+          last_login_at: staff/client,partner
+          archived_at: staff/none
+          photo: staff/none+pd
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [id, company_id, is_primary, created_by_id, language, preferred_channel, invited_at, archived_at, created_at, updated_at]
       - table: crm.client_contacts
         complete: true
-        default: internal
         columns:
-          full_name: internal+pd
-          position: internal+pd
-          phone_e164: internal+pd
-          email: internal+pd
-          note: internal+pd
+          id: staff/none
+          client_id: staff/none
+          full_name: staff/none+pd
+          position: staff/none+pd
+          phone_e164: staff/none+pd
+          email: staff/none+pd
+          telegram_identity_id: staff/none
+          is_primary: staff/none
+          note: staff/none+pd
+          preferred_channel: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [id, client_id, telegram_identity_id, is_primary, preferred_channel, created_at, updated_at]
     since: "0.2.0"
     open_question: Q-01
-    notes: "Рождается в двух системах: в ERP (приглашение в команду, форма сотрудника, заявитель) и в CRM (карточка клиента, «Создать заявку», бот); из ERP в CRM не идёт. Вторая запись (crm.client_contacts) — не объявленная копия: расхождение D1. Где живёт «человек» отдельно от его связи с организацией — Q-01."
+    notes: "Рождается в двух системах: в ERP (приглашение в команду, форма сотрудника, заявитель) и в CRM (карточка клиента, «Создать заявку», бот); из ERP в CRM не идёт. Список людей контрагента — один, в ERP (ADR-0028 п. 2); crm.client_contacts — вторая запись, в которой создают и правят: расхождение D1, не вопрос. Открыт только Q-01: «человек» как отдельная запись от связи с организацией (новая сущность, идея владельца B-DATA-1 от 2026-11-04, docs/history/BACKLOG.md)."
 
   - id: PTY-07
     area: PTY
@@ -218,6 +276,30 @@ entities:
       record: [erp.parties_companybankaccount]
     contracts:
       schemas: ["erp-portal:BankAccount", "erp-portal:BankAccountInput"]
+    attributes:
+      - table: erp.parties_companybankaccount
+        complete: true
+        columns:
+          id: staff/client,partner
+          company_id: staff/client,partner
+          bank_country_id: staff/client,partner+bank
+          holder_name: staff/client,partner+bank
+          holder_name_latin: staff/client,partner+bank
+          bank_name: staff/client,partner+bank
+          bank_address: staff/client,partner+bank
+          mfo: staff/client,partner+bank
+          account: staff/client,partner+bank
+          currency_id: staff/client,partner+bank
+          swift: staff/client,partner+bank
+          intermediary_swift: staff/client,partner+bank
+          intermediary_account: staff/client,partner+bank
+          correspondent_bank: staff/client,partner+bank
+          is_default: staff/client,partner
+          is_active: staff/client,partner
+          order: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [bank_country_id, holder_name, holder_name_latin, bank_name, bank_address, mfo, account, currency_id, swift, intermediary_swift, intermediary_account, correspondent_bank]
     since: "0.2.0"
     notes: "У счёта нет истории и происхождения (журнала правок нет); в журналах номер маскируется (ADR-0029 п. 6)."
 
@@ -248,7 +330,7 @@ entities:
     system_of_record: crm
     business_owner: "ответственный за клиента"
     key: {rule: "открытый лид по телефону E.164 или e-mail; идентификатор Telegram", status: in_code}
-    decisions: ["DECISIONS 2026-11-24 (анонимная форма не дописывает существующий лид)", "DECISIONS 2026-11-30 (один список контактов)"]
+    decisions: ["DECISIONS 2026-11-24 (анонимная форма не дописывает существующий лид)", "DECISIONS 2026-11-30 (один список контактов; канал ответа лиду — e-mail или Telegram по выбору клиента)"]
     tables:
       record: [crm.leads]
       journal: [crm.stage_transitions]
@@ -259,25 +341,56 @@ entities:
     attributes:
       - table: crm.leads
         complete: true
-        default: internal
         columns:
-          display_name: internal+pd
-          phone_e164: internal+pd
-          email: internal+pd
-          company_name: internal
-          reply_to: internal+pd
-          need_summary: internal
-          product_interest: internal
-          qualification: internal
-          score: internal
-          notes_count: internal
-          consent_given_at: internal+pd
-          consent_version: internal
-          consent_method: internal
-          handed_partner_name: internal
-          handed_partner_comment: internal
-          source_utm: internal
-          source_referrer: internal
+          id: staff/none
+          display_name: staff/none+pd
+          language: staff/none
+          language_confirmed: staff/none
+          language_candidate: staff/none
+          stage: staff/none
+          score: staff/none
+          owner_mode: staff/none
+          assigned_user_id: staff/none
+          client_id: staff/none
+          consent_given_at: staff/none+pd
+          consent_version: staff/none
+          consent_method: staff/none
+          erp_request_id: staff/none
+          need_summary: staff/none
+          product_interest: staff/none
+          qualification: staff/none
+          consecutive_fallbacks: staff/none
+          bot_turns_without_progress: staff/none
+          last_lead_msg_at: staff/none
+          last_bot_msg_at: staff/none
+          last_human_msg_at: staff/none
+          snoozed_until: staff/none
+          unresponsive_since: staff/none
+          handoff_notice_sent_at: staff/none
+          manager_notified_at: staff/none
+          first_response_due_at: staff/none
+          first_response_notified_at: staff/none
+          erased_at: staff/none
+          source: staff/none
+          source_form: staff/none
+          source_page: staff/none
+          source_referrer: staff/none
+          source_utm: staff/none
+          source_lang: staff/none
+          reply_to: staff/none+pd
+          notes_count: staff/none
+          discarded_kind: staff/none
+          duplicate_of_lead_id: staff/none
+          partner_application_id: staff/none
+          handed_partner_company_id: staff/none
+          handed_partner_name: staff/none
+          handed_partner_comment: staff/none
+          phone_e164: staff/none+pd
+          email: staff/none+pd
+          company_name: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [id, language, language_confirmed, language_candidate, stage, owner_mode, assigned_user_id, client_id, erp_request_id, consecutive_fallbacks, bot_turns_without_progress, last_lead_msg_at, last_bot_msg_at, last_human_msg_at, snoozed_until, unresponsive_since, handoff_notice_sent_at, manager_notified_at, first_response_due_at, first_response_notified_at, erased_at, source, source_form, source_page, source_lang, discarded_kind, duplicate_of_lead_id, partner_application_id, handed_partner_company_id, created_at, updated_at]
     since: "0.2.0"
     notes: "Слияние лидов удаляет поглощённую запись без следа для отмены (D по AUD-08); интерес к товару и компания — текст."
 
@@ -303,13 +416,13 @@ entities:
     area: PTY
     code: client_in_sales
     name: Клиент в продажах
-    kind: copy
+    kind: master
     status: exists
-    copy_of: [PTY-02]
-    definition: "Организация-клиент глазами продаж: сегмент, ответственный, история общения; название и реквизиты — проекция ERP."
-    system_of_record: erp
+    also_stores: [PTY-02]
+    definition: "Организация-клиент глазами продаж: сегмент, ответственный, история общения. Записи создают и правят в CRM (не копия ERP); сведения об организации в ней дублируют карточку ERP."
+    system_of_record: crm
     business_owner: "ответственный за клиента"
-    key: {rule: "ссылка на организацию ERP; уникального ключа в CRM нет — Q-02", status: proposed}
+    key: {rule: "ссылка на организацию ERP (ADR-0028 п. 6)", status: accepted}
     decisions: ["ADR-0028 п. 6", "DECISIONS 2026-11-17"]
     tables:
       record: [crm.clients]
@@ -320,7 +433,7 @@ entities:
     ownership:
       - {group: "сегмент, ответственный, история общения", owner: crm, columns: [crm.clients.segment, crm.clients.owner_user_id, crm.clients.notes], via: "событие crm.client.updated.v1; ERP берёт только ответственного"}
     since: "0.2.0"
-    open_question: Q-02
+    notes: "Расхождение D1, не вопрос: по ADR-0028 п. 6 ключ клиента CRM — ссылка на организацию ERP, а crm.clients сегодня создаётся без неё и хранит название и реквизиты у себя."
 
   - id: PTY-12
     area: PTY
@@ -383,10 +496,9 @@ entities:
     kind: reference
     status: planned
     definition: "Справочник должностей с названиями на трёх языках; у сотрудника — ссылка вместо строки."
-    system_of_record: unresolved
+    system_of_record: erp
     business_owner: "держатель возможности вести сотрудников"
     key: {rule: "код должности", status: proposed}
     decisions: ["DECISIONS 2026-12-03 (п. 3: новая сущность модели данных)"]
     since: "0.2.0"
-    open_question: Q-03
-    notes: "Принято владельцем 2026-12-03 как новая сущность; система-источник и таблицы не выбраны; в коде нет (в черновике 02.12 должность была текстом по решению 2026-11-25)."
+    notes: "Сущность принята владельцем 2026-12-03. Источник — ERP: решено архитектором (рядом с карточкой компании и сотрудников; владельцу — к сведению). Таблиц в коде пока нет; сейчас должность — текст у сотрудника."
