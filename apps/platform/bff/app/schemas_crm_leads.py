@@ -67,6 +67,12 @@ UUID_PATTERN = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0
 # --- лиды -----------------------------------------------------------------------------------------
 
 
+class LostReasonNames(BaseModel):
+    ru: str
+    uz: str
+    en: str
+
+
 class LeadRow(TestTagged):
     lead: str
     name: str
@@ -85,6 +91,8 @@ class LeadRow(TestTagged):
     # Закрытый лид отброшен как спам, тест или дубль: итог в «Закрытых» — по нему, не «Отказ».
     discarded: Literal["spam", "test", "duplicate"] | None = None
     lost_reason: str | None = None
+    lost_reason_code: str | None = None
+    lost_reason_names: LostReasonNames | None = None
 
 
 class LeadViewCounts(BaseModel):
@@ -232,8 +240,11 @@ class LeadCard(TestTagged):
     # LH-1: лид отброшен как спам, тест или дубль (и номер оставшегося лида у дубля)
     discarded: Literal["spam", "test", "duplicate"] | None = None
     duplicate_of: str | None = None
-    # Причина отказа, выбранная при закрытии лида (закрыт отказом, не спамом/тестом/дублем)
+    # Причина отказа, выбранная при закрытии лида (отказом, не спамом/тестом/дублем): текст записи,
+    # код значения справочника ERP и его подписи на трёх языках (нет кода — текст как есть)
     lost_reason: str | None = None
+    lost_reason_code: str | None = None
+    lost_reason_names: LostReasonNames | None = None
     # ЛП-1: лид передан как партнёр — номер заявки кандидата в ERP («Заявки партнёров»)
     partner_application: int | None = None
     # LEAD-CLOSE-2: лид передан партнёру ERP (исход «Передан партнёру»): компания, комментарий

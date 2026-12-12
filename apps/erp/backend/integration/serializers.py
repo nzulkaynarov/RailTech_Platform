@@ -354,6 +354,24 @@ class ExternalSwitchStateSerializer(serializers.Serializer):
     changed_at = serializers.DateTimeField()
 
 
+class CloseReasonNamesSerializer(serializers.Serializer):
+    ru = serializers.CharField(allow_blank=True)
+    uz = serializers.CharField(allow_blank=True)
+    en = serializers.CharField(allow_blank=True)
+
+
+class CloseReasonSerializer(serializers.Serializer):
+    """Значение справочника причин закрытия (REF-08): CRM хранит `code`, подписи берёт отсюда."""
+
+    code = serializers.CharField()
+    name = CloseReasonNamesSerializer()
+    sort_order = serializers.IntegerField()
+    is_active = serializers.BooleanField()
+    applies_to_request = serializers.BooleanField()
+    applies_to_lead = serializers.BooleanField()
+    requires_comment = serializers.BooleanField()
+
+
 class HealthSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=["ok", "degraded"])
     version = serializers.CharField()

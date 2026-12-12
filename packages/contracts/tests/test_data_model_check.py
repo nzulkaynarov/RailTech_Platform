@@ -171,14 +171,52 @@ def test_dictionary_copy_that_moved_turns_red(ws: Path) -> None:
     assert any("DIC-country" in e and "countries-gone.ts" in e for e in errors())
 
 
+def test_copy_renamed_to_cache_without_a_source_turns_red(ws: Path) -> None:
+    """Лазейка: переименовать `copies` в `caches`, чтобы копия не считалась, — без источника красно."""
+    edit(
+        ws / "model/dictionaries.yaml",
+        "    copies:\n      - {where: apps/cabinet/src/lib/bankAccount.ts",
+        "    caches:\n      - {where: apps/cabinet/src/lib/bankAccount.ts",
+    )
+    found = errors()
+    assert any("model.schema.json" in e and "source_operation" in e for e in found)
+    assert any("model.schema.json" in e and "storage" in e for e in found)
+
+
+def test_cache_with_an_operation_that_does_not_exist_turns_red(ws: Path) -> None:
+    edit(
+        ws / "model/dictionaries.yaml",
+        "erp-integration GET /dictionaries/close-reasons",
+        "erp-integration GET /dictionaries/nope",
+    )
+    assert any("DIC-close_reason" in e and "такой операции нет" in e for e in errors())
+
+
+def test_cache_with_an_unknown_contract_turns_red(ws: Path) -> None:
+    edit(
+        ws / "model/dictionaries.yaml",
+        "erp-integration GET /dictionaries/close-reasons",
+        "erp-nothing GET /dictionaries/close-reasons",
+    )
+    assert any("DIC-close_reason" in e and "erp-nothing.yaml нет" in e for e in errors())
+
+
+def test_cache_with_a_valid_source_is_not_counted_as_a_copy(ws: Path) -> None:
+    assert errors() == []
+    built = check.build_deviations(check.load_model(), check.load_as_is())
+    close_reason = [d for d in built["D3_dictionaries_in_several_places"] if d["dictionary"] == "DIC-close_reason"]
+    assert all(d["copies_in_code"] == 0 for d in close_reason)
+
+
 def test_copy_without_source_turns_red(ws: Path) -> None:
     edit(ws / "model/COM.yaml", "    copy_of: [COM-02]\n", "    copy_of: [COM-99]\n")
     assert any("COM-03" in e and "copy_of" in e for e in errors())
 
 
 def test_changelog_must_lead_with_the_model_version(ws: Path) -> None:
-    edit(ws / "model.yaml", 'model_version: "0.3.0"', 'model_version: "0.4.0"')
-    assert any("CHANGELOG.md" in e and "0.4.0" in e for e in errors())
+    current = yaml.safe_load((ws / "model.yaml").read_text(encoding="utf-8"))["model_version"]
+    edit(ws / "model.yaml", f'model_version: "{current}"', 'model_version: "9.9.0"')
+    assert any("CHANGELOG.md" in e and "9.9.0" in e for e in errors())
 
 
 def test_stale_deviations_turn_the_check_red(ws: Path, capsys: pytest.CaptureFixture[str]) -> None:

@@ -1580,6 +1580,7 @@ components:
           - maxLength: 120
             type: string
           - type: 'null'
+          description: Код причины из `reasons` окна «Закрыть»; подпись прежней версии принимается
           title: Lost Reason
         reason:
           anyOf:
@@ -1593,9 +1594,16 @@ components:
       description: 'Что нужно окну «Закрыть» (LH-1): причины отказа из «Настроек» и решает ли итог ERP.'
       properties:
         lost_reasons:
+          description: 'Устарело: русские подписи `reasons`, остаётся для клиентов прежней версии'
           items:
             type: string
           title: Lost Reasons
+          type: array
+        reasons:
+          description: 'Причины отказа: справочник ERP, значения «для лида»'
+          items:
+            $ref: '#/components/schemas/CloseReasonOption'
+          title: Reasons
           type: array
         won_by_erp:
           title: Won By Erp
@@ -1604,6 +1612,23 @@ components:
       - lost_reasons
       - won_by_erp
       title: CloseOptions
+      type: object
+    CloseReasonOption:
+      description: 'Значение для выбора: код хранится в записи, подпись берётся на языке интерфейса.'
+      properties:
+        code:
+          title: Code
+          type: string
+        name:
+          $ref: '#/components/schemas/LocalizedName'
+        requires_comment:
+          default: false
+          title: Requires Comment
+          type: boolean
+      required:
+      - code
+      - name
+      title: CloseReasonOption
       type: object
     ComponentStatusOut:
       properties:
@@ -2148,9 +2173,16 @@ components:
           title: Currency
           type: string
         lost_reasons:
+          description: 'Устарело: русские подписи `reasons`, остаётся для клиентов прежней версии'
           items:
             type: string
           title: Lost Reasons
+          type: array
+        reasons:
+          description: 'Причины отказа: справочник ERP, значения «для лида»'
+          items:
+            $ref: '#/components/schemas/CloseReasonOption'
+          title: Reasons
           type: array
       required:
       - lost_reasons
@@ -2236,6 +2268,11 @@ components:
           - type: string
           - type: 'null'
           title: Lost Reason
+        lost_reason_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lost Reason Code
         owner_name:
           anyOf:
           - type: string
@@ -2302,7 +2339,7 @@ components:
       title: DealOut
       type: object
     DealUpdate:
-      description: Только переданные поля меняются; `stage=lost` без причины → «Другое».
+      description: Только переданные поля меняются; `stage=lost` без причины → код OTHER.
       properties:
         amount:
           anyOf:
@@ -2329,6 +2366,7 @@ components:
           - maxLength: 120
             type: string
           - type: 'null'
+          description: Код причины из справочника ERP (или подпись прежней версии)
           title: Lost Reason
         owner_user_id:
           anyOf:
@@ -6463,6 +6501,15 @@ components:
           - type: string
           - type: 'null'
           title: Lost Reason
+        lost_reason_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lost Reason Code
+        lost_reason_names:
+          anyOf:
+          - $ref: '#/components/schemas/LocalizedName'
+          - type: 'null'
         my_access:
           anyOf:
           - $ref: '#/components/schemas/LeadMyAccess'
@@ -6767,6 +6814,15 @@ components:
           - type: string
           - type: 'null'
           title: Lost Reason
+        lost_reason_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lost Reason Code
+        lost_reason_names:
+          anyOf:
+          - $ref: '#/components/schemas/LocalizedName'
+          - type: 'null'
         need_summary:
           anyOf:
           - type: string

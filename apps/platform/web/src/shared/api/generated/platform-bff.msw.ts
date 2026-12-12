@@ -344,6 +344,7 @@ import type {
   LetterRequest,
   LetterResolution,
   LetterResolutionDraft,
+  LostReasonNames,
   MailLog,
   MailMissedQueued,
   MailQueued,
@@ -38458,6 +38459,18 @@ export const getUnsnoozeCrmLeadResponseMock = (
 export const getGetCrmCloseOptionsResponseMock = (
   overrideResponse: Partial<Extract<CloseOptions, object>> = {},
 ): CloseOptions => ({
+  reasons: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      name: {
+        ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      requires_comment: faker.datatype.boolean(),
+    })),
+    undefined,
+  ]),
   lost_reasons: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
@@ -49436,6 +49449,17 @@ export const getListCrmLeadsResponsePersonRefMock = (
   ...overrideResponse,
 });
 
+export const getListCrmLeadsResponseLostReasonNamesMock = (
+  overrideResponse: Partial<LostReasonNames> = {},
+): LostReasonNames => ({
+  ...{
+    ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getListCrmLeadsResponseMock = (
   overrideResponse: Partial<Extract<LeadPage, object>> = {},
 ): LeadPage => ({
@@ -49466,6 +49490,14 @@ export const getListCrmLeadsResponseMock = (
     ]),
     lost_reason: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    lost_reason_code: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    lost_reason_names: faker.helpers.arrayElement([
+      { ...getListCrmLeadsResponseLostReasonNamesMock() },
       null,
     ]),
   })),
@@ -49669,6 +49701,17 @@ export const getGetCrmLeadResponseLeadOriginMock = (
   ...overrideResponse,
 });
 
+export const getGetCrmLeadResponseLostReasonNamesMock = (
+  overrideResponse: Partial<LostReasonNames> = {},
+): LostReasonNames => ({
+  ...{
+    ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetCrmLeadResponseHandedToPartnerMock = (
   overrideResponse: Partial<HandedToPartner> = {},
 ): HandedToPartner => ({
@@ -49826,6 +49869,14 @@ export const getGetCrmLeadResponseMock = (
   duplicate_of: faker.helpers.arrayElement([faker.helpers.fromRegExp("^L-\\d{4,}$"), null]),
   lost_reason: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  lost_reason_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  lost_reason_names: faker.helpers.arrayElement([
+    { ...getGetCrmLeadResponseLostReasonNamesMock() },
     null,
   ]),
   partner_application: faker.helpers.arrayElement([faker.number.int(), null]),

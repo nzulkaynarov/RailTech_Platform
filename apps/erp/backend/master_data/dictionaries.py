@@ -181,8 +181,10 @@ def _sales_specs() -> tuple["Spec", ...]:
         Spec(
             "request-close-reasons",
             DealCloseReason,
-            ("Причины закрытия заявки", "Ariza yopiliş sabablari", "Request close reasons"),
+            ("Причины закрытия заявки и лида", "Ariza va lid yopiliş sabablari", "Request and lead close reasons"),
             attrs=(
+                Attr("applies_to_request", "boolean", ("Для заявки", "Ariza uçun", "For requests")),
+                Attr("applies_to_lead", "boolean", ("Для лида", "Lid uçun", "For leads")),
                 Attr(
                     "requires_comment",
                     "boolean",

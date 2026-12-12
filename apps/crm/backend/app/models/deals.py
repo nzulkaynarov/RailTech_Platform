@@ -67,6 +67,9 @@ class Deal(TimestampMixin, Base):
     expected_close_date: Mapped[date | None] = mapped_column(Date)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     lost_reason: Mapped[str | None] = mapped_column(String(120))
+    # Код значения справочника причин закрытия ERP (REF-08, DM-CLOSE-REASONS-1); текст выше —
+    # русская подпись-снимок или причина, не совпавшая ни с одним значением (показывается как есть).
+    lost_reason_code: Mapped[str | None] = mapped_column(String(50))
     owner_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     erp_deal_id: Mapped[int | None] = mapped_column(BigInteger)
     external_stage: Mapped[str | None] = mapped_column(String(64))

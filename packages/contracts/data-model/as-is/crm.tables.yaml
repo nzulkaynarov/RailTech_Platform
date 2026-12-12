@@ -2,7 +2,7 @@
 schema_version: 1
 system: crm
 source: "apps/crm/backend/app/models (SQLAlchemy metadata)"
-counts: {"tables": 66, "views": 0, "columns": 791, "foreign_keys": 92, "constraints": 86, "indexes": 86, "soft_delete_tables": 7, "text_record_columns": 2}
+counts: {"tables": 66, "views": 0, "columns": 792, "foreign_keys": 92, "constraints": 86, "indexes": 86, "soft_delete_tables": 7, "text_record_columns": 2}
 tables:
   - name: "audit_log"
     kind: "history"
@@ -210,6 +210,7 @@ tables:
       - {"name": "expected_close_date", "type": "date", "native": "DATE", "null": true}
       - {"name": "closed_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
       - {"name": "lost_reason", "type": "string(120)", "native": "VARCHAR(120)", "null": true}
+      - {"name": "lost_reason_code", "type": "string(50)", "native": "VARCHAR(50)", "null": true}
       - {"name": "owner_user_id", "type": "bigint", "native": "BIGINT", "null": true, "fk": {"table": "users", "column": "id", "on_delete": "SET NULL"}}
       - {"name": "erp_deal_id", "type": "bigint", "native": "BIGINT", "null": true}
       - {"name": "external_stage", "type": "string(64)", "native": "VARCHAR(64)", "null": true}

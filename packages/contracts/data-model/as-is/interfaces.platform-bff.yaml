@@ -6221,7 +6221,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "outcome": {"enum": ["won", "lost"], "required": true, "type": "string"}
-      "lost_reason": {"description": "Причина отказа из `getCrmCloseOptions`; для `lost` обязательна", "max_length": 120, "nullable": true, "required": false, "type": "string"}
+      "lost_reason": {"description": "Код причины отказа из `reasons` ответа `getCrmCloseOptions`; список пуст или поле не передано — отказ без причины, система запишет «Другое» (код OTHER)", "max_length": 120, "nullable": true, "required": false, "type": "string"}
       "reason": {"description": "Комментарий — в заметку команды, клиенту не уходит", "max_length": 1000, "nullable": true, "required": false, "type": "string"}
   "AssignLeadIn":
     used_by: {"request": ["assignCrmLead"], "response": []}
@@ -6261,8 +6261,23 @@ schemas:
     used_by: {"request": [], "response": ["getCrmCloseOptions"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "lost_reasons": {"description": "Справочник причин отказа из «Настроек»", "items": {"type": "string"}, "required": true, "type": "array"}
+      "reasons": {"description": "Причины отказа — единый справочник ERP, значения «для лида» (действующие, по порядку показа)", "items": {"ref": "CloseReasonOption"}, "required": false, "type": "array"}
+      "lost_reasons": {"description": "Устарело — русские подписи `reasons`; остаётся для клиентов прежней версии", "items": {"type": "string"}, "required": true, "type": "array"}
       "won_by_erp": {"description": "Итог «заключена» решает бэк-офис ERP — кнопки «Сделка заключена» нет", "required": true, "type": "boolean"}
+  "LostReasonNames":
+    used_by: {"request": [], "response": ["getCrmCloseOptions", "getCrmLead", "listCrmLeads"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "ru": {"required": true, "type": "string"}
+      "uz": {"required": true, "type": "string"}
+      "en": {"required": true, "type": "string"}
+  "CloseReasonOption":
+    used_by: {"request": [], "response": ["getCrmCloseOptions"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"description": "Код значения справочника ERP — его хранит запись", "required": true, "type": "string"}
+      "name": {"ref": "LostReasonNames", "required": true}
+      "requires_comment": {"default": false, "required": false, "type": "boolean"}
   "LeadContactsIn":
     used_by: {"request": ["updateCrmLead"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}
@@ -7549,7 +7564,9 @@ schemas:
       "client_id": {"description": "Клиент, если лид уже стал клиентом", "nullable": true, "required": true, "type": "integer"}
       "company": {"description": "Компания лида (контрагент): известный контакт или привязанный клиент; в строке — рядом с именем", "nullable": true, "required": false, "type": "string"}
       "discarded": {"description": "Закрытый лид отброшен как «Спам», «Тест» или «Дубль»; статус в «Закрытых» — по нему, не «Отказ»", "enum": ["spam", "test", "duplicate"], "nullable": true, "required": false, "type": "string"}
-      "lost_reason": {"description": "Причина отказа, выбранная при закрытии лида; null — не отказ или спам, тест, дубль", "nullable": true, "required": false, "type": "string"}
+      "lost_reason": {"description": "Причина отказа, выбранная при закрытии лида (текст записи); null — не отказ или спам, тест, дубль", "nullable": true, "required": false, "type": "string"}
+      "lost_reason_code": {"description": "Код значения справочника ERP; null — запись прежняя (только текст)", "nullable": true, "required": false, "type": "string"}
+      "lost_reason_names": {"description": "Подписи значения на трёх языках; null — нет кода или справочник недоступен, показывается `lost_reason`", "nullable": true, "ref": "LostReasonNames", "required": false}
   "PeopleLead":
     used_by: {"request": [], "response": ["listPeopleLeads"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -7684,7 +7701,9 @@ schemas:
       "origin": {"description": "Откуда пришёл лид кроме канала (LID-5): форма, страница, откуда перешли, кампания. `null` — у лидов других каналов и прежних лидов фактов нет.", "nullable": true, "ref": "LeadOrigin", "required": false}
       "discarded": {"description": "Лид отброшен как «Спам», «Тест» или «Дубль» (LH-1): в списках его нет, карточка открывается по номеру.", "enum": ["spam", "test", "duplicate"], "nullable": true, "required": false, "type": "string"}
       "duplicate_of": {"description": "Номер оставшегося лида, если `discarded = duplicate`", "nullable": true, "pattern": "^L-\\d{4,}$", "required": false, "type": "string"}
-      "lost_reason": {"description": "Причина отказа из справочника «Настроек», выбранная при закрытии лида; `null` — лид не закрыт отказом или отброшен как спам, тест или дубль.", "nullable": true, "required": false, "type": "string"}
+      "lost_reason": {"description": "Причина отказа, выбранная при закрытии лида (текст записи); `null` — лид не закрыт отказом или отброшен как спам, тест или дубль.", "nullable": true, "required": false, "type": "string"}
+      "lost_reason_code": {"description": "Код значения справочника ERP; `null` — запись прежняя, показывается текст.", "nullable": true, "required": false, "type": "string"}
+      "lost_reason_names": {"description": "Подписи значения на трёх языках; `null` — нет кода или справочник недоступен.", "nullable": true, "ref": "LostReasonNames", "required": false}
       "partner_application": {"description": "Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в списках его нет, карточка открывается по номеру.", "nullable": true, "required": false, "type": "integer"}
       "handed_to_partner": {"description": "Исход «Передан партнёру» (LEAD-CLOSE-2): компания ERP, которой отдан лид, и комментарий; иначе `null`. Лид закрыт, в списках его нет; в карточке «Передан партнёру: <компания>» со ссылкой на карточку контрагента.", "nullable": true, "ref": "HandedToPartner", "required": false}
       "partner_hint": {"description": "Компания лида (по его почте и названию) уже на пути партнёра (PARTNER-GUARD): `application` — заявка на подключение рассматривается, `partner` — приглашён или действует, `supplier` — наш поставщик; `null` — нет, лид с клиентом или ERP не ответила. Мастер заявки по нему предупреждает и предлагает «Партнёр».", "nullable": true, "ref": "PartnerHint", "required": false}

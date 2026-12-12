@@ -55,6 +55,9 @@ info:
 
     ACCESS-0 (аддитивно, без подъёма версии): `ErpPermission` + `people.read` — чтение людей клиентов и партнёров; CRM
     выдаёт его из разделов лидов.
+
+    DM-CLOSE-REASONS-1 (аддитивно, без подъёма версии): `GET /dictionaries/close-reasons` — справочник причин закрытия
+    заявки и лида (REF-08, DIC-close_reason), только чтение; CRM хранит код значения и берёт подписи отсюда.
   contact:
     name: RailTech Platform — docs/architecture/CONTRACTS.md
 servers:
@@ -72,6 +75,8 @@ tags:
   - name: deals
   - name: documents
   - name: catalog
+  - name: dictionaries
+    description: Справочники ERP, которые читает CRM (только чтение)
   - name: users
     description: Провижининг сотрудников и отзыв сессий (ADR-0003)
   - name: system
@@ -476,6 +481,28 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '422':
           $ref: '#/components/responses/ValidationError'
+
+  /dictionaries/close-reasons:
+    get:
+      tags: [dictionaries]
+      operationId: listCloseReasons
+      summary: Причины закрытия заявки и лида (справочник ERP, только чтение)
+      description: |
+        Все значения справочника, в том числе выключенные (`is_active: false`) — CRM показывает подпись по коду и у
+        прежних записей. Предлагать для выбора — только `is_active` и подходящие по `applies_to_lead`.
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '200':
+          description: Значения справочника по порядку показа
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CloseReason'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /users/provision:
     post:
@@ -1850,6 +1877,34 @@ components:
           type: [string, 'null']
           maxLength: 200
           description: Причина выключения (для журнала ERP); при включении не нужна.
+      additionalProperties: false
+
+    CloseReason:
+      type: object
+      required: [code, name, sort_order, is_active, applies_to_request, applies_to_lead, requires_comment]
+      properties:
+        code:
+          type: string
+          maxLength: 50
+          description: Код значения — его хранит CRM (DIC-close_reason)
+        name:
+          type: object
+          required: [ru, uz, en]
+          properties:
+            ru: {type: string}
+            uz: {type: string}
+            en: {type: string}
+          additionalProperties: false
+        sort_order:
+          type: integer
+        is_active:
+          type: boolean
+        applies_to_request:
+          type: boolean
+        applies_to_lead:
+          type: boolean
+        requires_comment:
+          type: boolean
       additionalProperties: false
 
     ExternalSwitchState:

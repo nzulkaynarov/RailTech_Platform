@@ -45,7 +45,7 @@
     "qualification": "Kvalifikatsiya",
     "notifications": "Jamoa ogohlantirişlari",
     "budget": "Modellar byudjeti",
-    "deals": "Rad etiş sabablari",
+    "deals": "Bitim valyutasi",
     "web_form": "Saytdan «Ariza» formasi",
     "service_alerts": "Xizmat nosozliklari haqida ogohlantirişlar",
     "ai": "SI uçun maʼlumotlar himoyasi"
@@ -60,7 +60,7 @@
     "notifications": "Eslatmalarda kimni tilga oliş va menejerga qançalik tez-tez yoziş.",
     "budget": "AI modellar xarajatlarining kunlik limiti.",
     "service_alerts": "Taşqi xizmat (Telegram, AI modellar, poçta…) işdan çiqqanda va tiklanganda kimga yoziş kerak. Nosozlik haqida bitta xabar va tiklaniş haqida bitta xabar.",
-    "deals": "Bitimni yopiş uçun rad etiş sabablari va yangi bitimlar valyutasi."
+    "deals": "Yangi bitimlar valyutasi."
   },
   "form": {
     "unsaved": "Saqlanmagan özgarişlar bor",
@@ -580,7 +580,6 @@
     "name": "Kompaniya nomi",
     "crm_base_url": "Jamoa kanalidagi havolalar manzili",
     "cabinet_url": "Mijoz kabineti manzili",
-    "lost_reasons": "Rad etiş sabablari",
     "currency": "Standart valyuta (ISO kodi, masalan UZS)",
     "timezone": "Vaqt mintaqasi",
     "start": "Iş kuni boşlanişi",

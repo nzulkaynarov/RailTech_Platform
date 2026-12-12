@@ -364,7 +364,7 @@ entities:
     contracts:
       schemas: ["crm:DealOut"]
     ownership:
-      - {group: "поля воронки", owner: crm, columns: [crm.deals.expected_close_date, crm.deals.lost_reason, crm.deals.owner_user_id, crm.deals.product_key], via: "поля воронки правит только CRM"}
+      - {group: "поля воронки", owner: crm, columns: [crm.deals.expected_close_date, crm.deals.lost_reason, crm.deals.lost_reason_code, crm.deals.owner_user_id, crm.deals.product_key], via: "поля воронки правит только CRM"}
     since: "0.2.0"
     notes: "Номер ERP хранится текстом (erp_number); сумма перетирается событием."
 

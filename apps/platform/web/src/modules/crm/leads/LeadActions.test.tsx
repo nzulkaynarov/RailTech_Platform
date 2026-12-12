@@ -76,10 +76,48 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
     expect(within(element).queryByText(/^Закрыт · /)).toBeNull();
   });
 
+  it("причина с обязательным комментарием: без комментария отказ не уходит, с ним — закрыт", async () => {
+    const element = await panel("manager@demo.example", "L-2050");
+    const dialog = await pick(element, "Отказ");
+    await chooseOption(within(dialog).getByRole("combobox"), "Другое");
+    expect(
+      within(dialog).getByText("Для этой причины комментарий обязателен."),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть лид" }));
+    expect(leadRow("L-2050")?.row.status).toBe("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Комментарий" }), {
+      target: { value: "Передумали" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть лид" }));
+    await waitFor(() => {
+      expect(leadRow("L-2050")?.row.status).toBe("lost");
+    });
+  });
+
+  it("список причин пуст: окно «Отказ» без выбора, лид закрывается без причины", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.get("*/api/v1/crm/lead-close-options", () =>
+        HttpResponse.json({ reasons: [], lost_reasons: [], won_by_erp: false }),
+      ),
+      http.post("*/api/v1/crm/messages/L-2050/close", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ ok: true });
+      }),
+    );
+    const element = await panel("manager@demo.example", "L-2050");
+    const dialog = await pick(element, "Отказ");
+    expect(within(dialog).queryByRole("combobox")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть лид" }));
+    await waitFor(() => {
+      expect(sent).toEqual([{ outcome: "lost", lost_reason: null, reason: null }]);
+    });
+  });
+
   it("итог из учёта: пункта «Заключено» в меню нет, «Отказ» остаётся (Б-2)", async () => {
     server.use(
       http.get("*/api/v1/crm/lead-close-options", () =>
-        HttpResponse.json({ lost_reasons: ["Дорого"], won_by_erp: true }),
+        HttpResponse.json({ reasons: [], lost_reasons: ["Дорого"], won_by_erp: true }),
       ),
     );
     const element = await panel("manager@demo.example", "L-2050");
@@ -196,7 +234,7 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
     server.use(
       http.get("*/api/v1/crm/lead-close-options", () => {
         asked += 1;
-        return HttpResponse.json({ lost_reasons: [], won_by_erp: false });
+        return HttpResponse.json({ reasons: [], lost_reasons: [], won_by_erp: false });
       }),
     );
     const other = await panel("universal@demo.example", "L-2050");
