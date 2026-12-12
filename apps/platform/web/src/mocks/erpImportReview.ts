@@ -159,6 +159,25 @@ const ref = (card: ImportCardRef): ImportCardRef => ({
   mpn: card.mpn,
 });
 
+/** Отчёт движка прайса (как у ERP): создано, цены, предложения по чужим карточкам, замечания, «нельзя опубликовать» */
+function priceReport(total: number, bad: number, dryRun: boolean) {
+  const good = total - bad;
+  return {
+    status: "success",
+    dry_run: dryRun,
+    created: good,
+    updated: 0,
+    offers_created: good,
+    offers_updated: 0,
+    proposal_count: total > 3 ? 1 : 0,
+    skipped: bad,
+    error_count: bad,
+    warning_count: 0,
+    unpublishable: good,
+    missing_breakdown: good > 0 ? [{ code: "images", label: "Фото", count: good }] : [],
+  };
+}
+
 const accepted = (row: Draft["raw"][number]) => row.origin !== "proposed" || row.accepted;
 
 function render(draft: Draft): ImportReview {
@@ -733,6 +752,33 @@ export const erpImportReviewHandlers = [
     return HttpResponse.json(render(draft));
   }),
 
+  // «Проверить» до записи: те же ошибки строк, что у применения, но ничего не создаётся (зеркало ERP `check`)
+  http.post("*/erp/imports/:id/check", ({ params }) => {
+    const draft = editable(String(params["id"]));
+    if (draft instanceof Response) return draft;
+    if (draft.review.type.code !== "price_list") {
+      return failure(409, "CONFLICT", "Проверка недоступна.", { reason: "apply_not_supported" });
+    }
+    if (!draft.review.header.supplier_company_id) {
+      return failure(422, "VALIDATION", "Выберите поставщика.", { reason: "SUPPLIER_REQUIRED" });
+    }
+    const taken = draft.raw.filter(accepted);
+    if (taken.length === 0) return failure(422, "VALIDATION", "Нет строк.", { reason: "no_rows" });
+    const rows = taken.flatMap((row) => {
+      const price = number(text(row.values, PRICE));
+      return price !== null && price > 0
+        ? []
+        : [
+            {
+              row_id: row.id,
+              errors: [price === null ? "PRICE_NOT_A_NUMBER" : "PRICE_NOT_POSITIVE"],
+              warnings: [],
+            },
+          ];
+    });
+    return HttpResponse.json({ report: priceReport(taken.length, rows.length, true), rows });
+  }),
+
   http.post("*/erp/imports/:id/apply", ({ params }) => {
     const draft = editable(String(params["id"]));
     if (draft instanceof Response) return draft;
@@ -757,7 +803,10 @@ export const erpImportReviewHandlers = [
             },
           ];
     });
-    const result = { created: taken.length - errors.length, skipped: errors.length, errors };
+    const result = {
+      ...priceReport(taken.length, errors.length, false),
+      errors,
+    };
     draft.review = {
       ...draft.review,
       state: "applied",

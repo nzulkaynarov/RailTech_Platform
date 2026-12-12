@@ -583,6 +583,42 @@ def apply(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
         return result
 
 
+def check(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict]) -> dict:
+    """«Проверить» до записи: те же принятые строки через тот же движок в тестовом прогоне (`dry_run`, откат). Итог —
+    отчёт движка и причины по строкам окна: `rows[{row_id, errors, warnings}]`; ошибочные строки при применении
+    пропускаются, остальные применяются. Ничего не пишет: ни карточек, ни цен, ни состояния черновика."""
+    from sourcing.catalog_import import run_catalog_import_frame
+
+    draft = load(import_id)
+    _need_open(draft)
+    if effective_type(draft) != PRICE_LIST_TYPE:
+        raise ReviewError("check_not_supported", type=effective_type(draft))
+    supplier = resolve_supplier(draft.header or {})
+    accepted = [row for row in draft.rows.all() if accepted_row(row.data)]
+    if not accepted:
+        raise ReviewError("no_rows", 422)
+    header = draft.header or {}
+    report = run_catalog_import_frame(
+        pd.DataFrame([canonical_values(row.data.get("values", {})) for row in accepted], dtype=object).fillna(""),
+        **supplier,
+        dry_run=True,
+        valid_from=header.get("valid_from"),
+        valid_until=header.get("valid_until"),
+        actor_id=user.pk,
+    )
+    notes: dict[int, dict[str, list[str]]] = {}
+    for kind in ("errors", "warnings"):
+        for item in report.get(kind) or []:
+            index = int(item["row"]) - 2  # номер строки движка: +1 шапка, +1 счёт с единицы
+            if 0 <= index < len(accepted):
+                notes.setdefault(index, {"errors": [], "warnings": []})[kind].append(str(item["message"]))
+    rows = [
+        {"row_id": str(accepted[index].pk), "errors": found["errors"], "warnings": found["warnings"]}
+        for index, found in sorted(notes.items())
+    ]
+    return {"report": report, "rows": rows}
+
+
 def _apply_request(draft: ImportDraft, user) -> dict:
     if any(not accepted_row(row.data) for row in draft.rows.all()):
         raise ReviewError("proposals_unaccepted", 422)

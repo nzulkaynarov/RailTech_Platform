@@ -427,6 +427,38 @@ async def test_author_without_import_right_registers_and_cancels_only_own_legacy
     assert (cancelled.status_code, cancelled.json()["state"]) == (200, "cancelled")
 
 
+async def test_author_without_import_right_registers_a_section_type_and_cancels_only_own(
+    client: httpx.AsyncClient, container: Container
+) -> None:
+    """Регистрация «по разделу»: ключ `section:<тип>` с тем же типом принимается без возможности «Импорт»; другой тип,
+    чужой ключ и источник не платформы закрыты; свой импорт виден в архиве и отменяется (мутация: убрать ветку
+    `SECTION_TYPES` в `ensure_can_register` — тест краснеет)."""
+    author = Person(34, "Закупщик", [])
+    await seed_employee(
+        container, author.id, full_name=author.name, email="u34@example.com", permissions={"eds": author.permissions}
+    )
+    ok: Any = {"source_kind": "platform", "source_ref": "section:price_list", "type_hint": "price_list"}
+    created = await register(client, author, **ok)
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert (body["author"]["ref"], body["source_ref"]) == (34, "section:price_list")
+    listed = await client.get("/api/v1/imports", headers=author.headers)
+    assert [i["import_id"] for i in listed.json()["items"]] == [body["import_id"]]
+
+    wrong = [
+        dict(ok, type_hint="letter_in"),
+        dict(ok, source_ref="section:letter_in", type_hint="letter_in"),
+        dict(ok, source_ref="section:request"),
+        dict(ok, source_kind="cabinet"),
+    ]
+    for index, params in enumerate(wrong):
+        assert (await register(client, author, bytes([50 + index]), **params)).status_code == 403
+    url = f"/api/v1/imports/{body['import_id']}"
+    assert (await client.patch(url, json={"type_code": "request"}, headers=author.headers)).status_code == 403
+    cancelled = await client.patch(url, json={"state": "cancelled"}, headers=author.headers)
+    assert (cancelled.status_code, cancelled.json()["state"]) == (200, "cancelled")
+
+
 async def test_archive_filters_search_paging_and_visibility(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:

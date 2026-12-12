@@ -198,6 +198,31 @@ def test_apply_names_the_reason_for_each_skipped_row(client, supplier):
     assert "НЕТ ТАКОГО СТАТУСА" in error["message"]
 
 
+def test_check_names_the_reason_per_row_before_apply_and_writes_nothing(client, supplier):
+    """Gap 5: «Проверить» называет причину по строке окна (id строки), годные строки не блокирует; ни карточек, ни цен, ни
+    состояния черновика (мутация: убрать `dry_run=True` — карточки появятся, тест краснеет)."""
+    draft = make_draft(row(mpn="S-1"), row(mpn="S-2", **{"Наличие": "нет такого статуса"}))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    response = client.post(url("check/"))
+
+    assert response.status_code == 200, response.content
+    body = response.json()
+    bad = draft.rows.get(position=2)
+    [found] = body["rows"]
+    assert found["row_id"] == str(bad.pk) and found["errors"][0].startswith("UNKNOWN_STOCK_STATUS:")
+    assert body["report"]["dry_run"] is True and body["report"]["created"] == 1 and body["report"]["skipped"] == 1
+    assert Product.objects.count() == 0 and SupplierOffer.objects.count() == 0
+    draft.refresh_from_db()
+    assert draft.state == ImportDraft.STATE_REVIEW
+    assert client.post(url("apply/")).json()["result"]["created"] == 1  # годная применяется, ошибочная пропущена
+
+
+def test_check_needs_a_supplier_and_a_price_list(client):
+    make_draft(row())
+    assert client.post(url("check/")).json()["detail"] == "SUPPLIER_REQUIRED"
+
+
 def test_apply_needs_a_supplier(client):
     make_draft(row())
     # поставщик не выбран: цены без владельца не создаются

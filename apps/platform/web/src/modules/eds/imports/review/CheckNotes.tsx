@@ -1,0 +1,114 @@
+import { Alert } from "antd";
+import { createContext, useContext } from "react";
+import { useTranslation } from "react-i18next";
+
+import type { ImportCheckRow } from "../../../../shared/api/generated/model";
+
+/** Причины по строкам из «Проверить» (тестовый прогон ERP без записи): `id строки → ошибки и замечания`. */
+export const CheckNotes = createContext<ReadonlyMap<string, ImportCheckRow>>(new Map());
+
+export function useCheckNote(rowId: string): ImportCheckRow | undefined {
+  return useContext(CheckNotes).get(rowId);
+}
+
+const REASON_CODES = new Set([
+  "PRICE_NOT_A_NUMBER",
+  "PRICE_NOT_POSITIVE",
+  "UNKNOWN_CATEGORY",
+  "UNKNOWN_DOMAIN",
+  "UNKNOWN_CURRENCY",
+  "UNKNOWN_STOCK_STATUS",
+  "VALID_DATE_INVALID",
+  "NAME_COLUMN_NOT_FOUND",
+  "ROW_FAILED",
+  "HS_CODE_TOO_LONG",
+  "HS_CODE_NOT_IN_CLASSIFIER",
+  "HS_CODE_RETIRED",
+  "UNIT_NOT_RECOGNIZED",
+]);
+
+/** Код причины ERP (`КОД:значение`) словами; незнакомый код — как есть. */
+export function useReasonText(): (message: string) => string {
+  const { t } = useTranslation("imports");
+  return (message) => {
+    const [code = "", ...rest] = message.split(":");
+    return REASON_CODES.has(code)
+      ? t(`review.skipReason.${code}`, { value: rest.join(":").trim() })
+      : message;
+  };
+}
+
+function num(report: Record<string, unknown>, key: string): number {
+  const value = report[key];
+  return typeof value === "number" ? value : 0;
+}
+
+interface Missing {
+  label: string;
+  count: number;
+}
+
+function missingOf(report: Record<string, unknown>): Missing[] {
+  const raw = report["missing_breakdown"];
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item: unknown) => {
+    const entry = item as { label?: unknown; count?: unknown } | null;
+    return entry && typeof entry.label === "string" && typeof entry.count === "number"
+      ? [{ label: entry.label, count: entry.count }]
+      : [];
+  });
+}
+
+/**
+ * Итог прайса одним блоком — и для «Проверить» (ничего не записано), и для «Создать» (записано): создано, обновлено,
+ * новые и обновлённые цены, предложения по чужим карточкам на одобрение, предупреждения, пропущено, «нельзя
+ * опубликовать» с разбивкой по недостающему. Как отчёт прежней загрузки прайса.
+ */
+export function PriceReport({
+  report,
+  mode,
+}: {
+  report: Record<string, unknown>;
+  mode: "check" | "done";
+}) {
+  const { t } = useTranslation("imports");
+  const parts = [
+    t(`review.report.${mode}.created`, { count: num(report, "created") }),
+    t(`review.report.${mode}.updated`, { count: num(report, "updated") }),
+    t("review.report.offersCreated", { count: num(report, "offers_created") }),
+    t("review.report.offersUpdated", { count: num(report, "offers_updated") }),
+  ];
+  if (num(report, "proposal_count") > 0)
+    parts.push(t("review.report.proposals", { count: num(report, "proposal_count") }));
+  if (num(report, "warning_count") > 0)
+    parts.push(t("review.report.warnings", { count: num(report, "warning_count") }));
+  if (num(report, "skipped") > 0)
+    parts.push(t(`review.report.${mode}.skipped`, { count: num(report, "skipped") }));
+  const unpublishable = num(report, "unpublishable");
+  const missing = missingOf(report);
+  return (
+    <Alert
+      type="info"
+      showIcon={false}
+      role="status"
+      data-testid={`price-report-${mode}`}
+      message={t(`review.report.${mode}.title`)}
+      description={
+        <>
+          <p className="pf-rv-report">{parts.join(" · ")}</p>
+          {num(report, "proposal_count") > 0 ? (
+            <p className="pf-hint">{t("review.report.proposalsHint")}</p>
+          ) : null}
+          {unpublishable > 0 ? (
+            <p className="pf-hint">
+              {t("review.report.unpublishable", { count: unpublishable })}
+              {missing.length > 0
+                ? ` ${missing.map((m) => `${m.label} — ${String(m.count)}`).join("; ")}.`
+                : ""}
+            </p>
+          ) : null}
+        </>
+      }
+    />
+  );
+}

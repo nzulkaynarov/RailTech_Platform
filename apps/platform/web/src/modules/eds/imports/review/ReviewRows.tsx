@@ -16,6 +16,7 @@ import {
 import { DataTable, type DataColumn } from "../../../../shared/ui/DataTable/DataTable";
 import { CrossIcon } from "../../../../shared/ui/icons";
 import { StatusTag } from "../../../../shared/ui/StatusTag";
+import { useCheckNote, useReasonText } from "./CheckNotes";
 import {
   COLUMNS,
   PRICE_LIST,
@@ -169,8 +170,20 @@ function Marks({
   onAccept?: (row: ImportReviewRow) => void;
 }) {
   const { t } = useTranslation("imports");
+  const note = useCheckNote(row.id);
+  const reason = useReasonText();
   return (
     <>
+      {note?.errors.map((message) => (
+        <span className="pf-rv-note pf-rv-problem" key={`e-${message}`} data-check="error">
+          {t("review.rowErrorLabel")}: {reason(message)}
+        </span>
+      ))}
+      {note?.warnings.map((message) => (
+        <span className="pf-rv-note" key={`w-${message}`} data-check="warning">
+          {t("review.rowWarningLabel")}: {reason(message)}
+        </span>
+      ))}
       {row.origin === "proposed" && onAccept ? (
         <span className="pf-rv-note">
           <span>

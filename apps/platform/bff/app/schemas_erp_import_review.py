@@ -181,6 +181,23 @@ class ImportApplied(Strict):
     result: dict[str, Any]
 
 
+class ImportCheckRow(Strict):
+    """Причины по строке окна из тестового прогона: ошибки пропускают строку при применении,
+    замечания — нет."""
+
+    row_id: uuid.UUID
+    errors: list[str]
+    warnings: list[str]
+
+
+class ImportChecked(Strict):
+    """«Проверить» до применения: отчёт движка (как у итога применения, ничего не записано) и
+    причины по строкам."""
+
+    report: dict[str, Any]
+    rows: list[ImportCheckRow]
+
+
 class ImportRowValues(Strict):
     values: dict[str, Cell | None] = Field(max_length=40)
 

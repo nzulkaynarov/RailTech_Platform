@@ -78,6 +78,7 @@ ALL = (
     ("POST", f"{BASE}/accept"),
     ("PUT", f"{BASE}/type"),
     ("PUT", f"{BASE}/header"),
+    ("POST", f"{BASE}/check"),
     ("POST", f"{BASE}/apply"),
     ("POST", f"{BASE}/cancel-created"),
     ("GET", "/erp/catalog/items/4/provenance"),
@@ -188,6 +189,47 @@ async def test_type_header_apply_and_cancel_created(
         response = await call(web, method, path, body_for(path))
         assert response.status_code == 200, (path, response.text)
         check(response, template, method.lower())
+
+
+async def test_price_template_streams_from_erp_for_stock_readers(web: Web, be: Any) -> None:
+    mock(be).get(f"{ERP_URL}/api/v1/sourcing/catalog-template/").mock(
+        return_value=httpx.Response(200, content=b"PK\x03\x04")
+    )
+    await web.login(["SUPPLY"])
+    response = await call(web, "GET", "/erp/imports/price-template")
+    assert response.status_code == 200
+    assert response.content == b"PK\x03\x04"
+    assert "attachment" in response.headers["content-disposition"]
+    await web.login(["REGISTRAR"])  # раздела снабжения нет
+    assert (await call(web, "GET", "/erp/imports/price-template")).status_code == 403
+
+
+async def test_check_names_row_reasons_and_needs_supplier_prices(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    checked = {
+        "report": {
+            "dry_run": True,
+            "created": 1,
+            "skipped": 1,
+            "errors": [{"row": 3, "message": "UNKNOWN_STOCK_STATUS:X"}],
+        },
+        "rows": [{"row_id": ROW_ID, "errors": ["UNKNOWN_STOCK_STATUS:X"], "warnings": []}],
+    }
+    router = mock(be)
+    route = router.post(f"{API}/{IMPORT_ID}/check/").mock(
+        return_value=httpx.Response(200, json=checked)
+    )
+    await web.login(["ENGINEER"])  # цен поставщиков не видит: ERP не вызывается
+    refused = await call(web, "POST", f"{BASE}/check")
+    assert refused.status_code == 403
+    assert refused.json()["details"]["restricted"] == "supplier_prices"
+    assert not route.called
+    await web.login(["SUPPLY"])
+    response = await call(web, "POST", f"{BASE}/check")
+    assert response.status_code == 200, response.text
+    assert response.json()["rows"][0]["errors"] == ["UNKNOWN_STOCK_STATUS:X"]
+    check(response, "/erp/imports/{id}/check", "post")
 
 
 async def test_apply_needs_supplier_prices_before_erp(web: Web, be: Any) -> None:

@@ -166,7 +166,10 @@
     "duplicate": "Bu fayl allaqaçon import qilingan: {{number}}",
     "openDuplicate": "Avvalgisini oçiş",
     "one": "Fayllarni birma-bir yükläng.",
-    "waiting": "Tekşiruv kütmoqda: {{count}}"
+    "waiting": "Tekşiruv kütmoqda: {{count}}",
+    "openReview": "Tekşiruvni oçiş",
+    "template": "Xlsx andozasini yüklab olış",
+    "templateError": "Andozani yüklab bölmadi."
   },
   "errors": {
     "not_author": "Importni faqat yüklägan kişi bekor qila oladi.",
@@ -416,7 +419,11 @@
       "UNKNOWN_STOCK_STATUS": "nomaʼlum mavjudlik «{{value}}»",
       "VALID_DATE_INVALID": "narx muddati: tugaş boşlanişdan oldin",
       "NAME_COLUMN_NOT_FOUND": "nomi yöq",
-      "ROW_FAILED": "qatorni saqlab bölmadi"
+      "ROW_FAILED": "qatorni saqlab bölmadi",
+      "HS_CODE_TOO_LONG": "TIF TN kodi ortiqcha uzun",
+      "HS_CODE_NOT_IN_CLASSIFIER": "TIF TN kodi spravoçnikda yoq",
+      "HS_CODE_RETIRED": "TIF TN kodi eskirgan",
+      "UNIT_NOT_RECOGNIZED": "“{{value}}” birligi tanilmadi"
     },
     "acceptOne": "Qabul qiliş",
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
@@ -426,6 +433,31 @@
     "openRequest": "{{n}} arizani oçiş",
     "unitInDocument": "hujjatda: {{text}}",
     "unitPick": "Birlik",
-    "requestNeedUnits": "Har bir satrda luğatdan ölçov birligi bölişi kerak: «Birlik» ustunida tanlang."
+    "requestNeedUnits": "Har bir satrda luğatdan ölçov birligi bölişi kerak: «Birlik» ustunida tanlang.",
+    "report": {
+      "check": {
+        "title": "Tekşiruv — hec nima yozilmadi",
+        "created": "yaratiladigan kartalar: {{count}}",
+        "updated": "yangilanadi: {{count}}",
+        "skipped": "xato sababli ötkazib yuboriladi: {{count}}"
+      },
+      "done": {
+        "title": "Natija",
+        "created": "yaratilgan kartalar: {{count}}",
+        "updated": "yangilangan: {{count}}",
+        "skipped": "ötkazib yuborilgan: {{count}}"
+      },
+      "offersCreated": "yangi narxlar: {{count}}",
+      "offersUpdated": "yangilangan narxlar: {{count}}",
+      "proposals": "kartalardan farqlar: {{count}}",
+      "warnings": "izohlar: {{count}}",
+      "proposalsHint": "Boşqa kompaniyalar va e'lon qilingan kartalardan farqlar kartani öçgartirmaydi: ularni kartaning özida tasdiqlang.",
+      "unpublishable": "Hozircha e'lon qilib bölmaydigan kartalar: {{count}}. Yetişmaydi:"
+    },
+    "rowErrorLabel": "Katalogga tüşmaydi",
+    "rowWarningLabel": "Izoh",
+    "check": "Tekşirish",
+    "checking": "Tekşirilmoqda…",
+    "checkFailed": "Qatorlarni tekşirib bölmadi."
   }
 }

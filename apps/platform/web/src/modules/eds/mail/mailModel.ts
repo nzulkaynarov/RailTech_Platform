@@ -88,8 +88,8 @@ export const MAIL_ACTIONS: readonly InboundMailTypeDefaultAction[] = [
   "suspicious",
 ];
 
-/** Существующая загрузка прайса поставщика (CAT-1): «Расчёт · Номенклатура и поставщики · Загрузка прайса». */
-export const PRICE_UPLOAD_PATH = "/erp/catalog?part=import";
+/** Загрузка прайса поставщика: каталог открывает общее окно «Импорт» с типом «прайс каталога» (ADR-0034). */
+export const PRICE_UPLOAD_PATH = "/erp/catalog?import=price";
 
 /** Дата поступления письма в поясе компании (`YYYY-MM-DD`). */
 export function receivedDate(iso: string): string {

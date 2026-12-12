@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Select } from "antd";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router";
 
 import { actionReason } from "../../../../shared/api/actionError";
 import type { ImportReview } from "../../../../shared/api/generated/model";
@@ -11,7 +12,11 @@ import {
 } from "../../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../../shared/lib/useFormat";
 import { DateField } from "../../../../shared/ui/DateField";
-import { CompanyPicker, type PickedCompany } from "../../../../shared/ui/pickers";
+import {
+  CompanyPicker,
+  useApplyCompanyRole,
+  type PickedCompany,
+} from "../../../../shared/ui/pickers";
 import { headerItems } from "./headerItems";
 import { PRICE_LIST, REQUEST } from "./reviewModel";
 
@@ -119,6 +124,11 @@ function SupplierField({ review }: { review: ImportReview }) {
   const [chosen, setChosen] = useState<PickedCompany | null>(null);
   const editable = review.editable;
 
+  const applyRole = useApplyCompanyRole();
+  // Поставщик, известный экрану-источнику (карточка партнёра): подставляется в пустую шапку один раз
+  const given = (useLocation().state as { supplier?: { id: string; name: string } } | null)
+    ?.supplier;
+
   const send = (next: {
     supplier_company_id?: number | null;
     valid_from?: string | null;
@@ -148,6 +158,34 @@ function SupplierField({ review }: { review: ImportReview }) {
     );
   };
 
+  const needsGiven = editable && given !== undefined && header.supplier_company_id == null;
+  const givenId = given?.id;
+  const givenName = given?.name;
+  useEffect(() => {
+    if (!needsGiven || givenId === undefined) return;
+    save.mutate(
+      {
+        id: review.import_id,
+        data: {
+          supplier_company_id: Number(givenId),
+          valid_from: header.valid_from ?? null,
+          valid_until: header.valid_until ?? null,
+        },
+      },
+      {
+        onSuccess: () => {
+          void queryClient.invalidateQueries({
+            queryKey: getGetImportReviewQueryKey(review.import_id),
+          });
+        },
+      },
+    );
+    // подстановка один раз на открытие окна: дальше шапка принадлежит человеку
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsGiven, givenId]);
+  const shown =
+    picked ?? (givenId !== undefined ? { id: givenId, name: givenName ?? "", inn: null } : null);
+
   return (
     <>
       <div className="pf-rv-field">
@@ -158,11 +196,19 @@ function SupplierField({ review }: { review: ImportReview }) {
           <CompanyPicker
             id={supplierId}
             role="supplier"
-            value={picked}
+            assignRole
+            value={shown}
             onChange={(company) => {
               setPicked(company);
               setChosen(company);
-              send({ supplier_company_id: company ? Number(company.id) : null });
+              // ERP принимает прайс только от компании с ролью «поставщик»: роль ставится при выборе, до записи шапки
+              void applyRole(company).then((refused) => {
+                if (refused) {
+                  setProblem(refused);
+                  return;
+                }
+                send({ supplier_company_id: company ? Number(company.id) : null });
+              });
             }}
           />
         ) : (

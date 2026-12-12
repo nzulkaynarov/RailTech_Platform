@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Select, Skeleton, Tabs } from "antd";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -15,6 +15,7 @@ import {
   getGetImportReviewQueryKey,
   useAcceptImportProposals,
   useApplyImport,
+  useCheckImport,
   useCancelImportCreated,
   useConfirmImportType,
   useGetEdsImport,
@@ -27,6 +28,7 @@ import { QueryState } from "../../../../shared/ui/FormParts";
 import { PageFrame } from "../../../../shared/ui/PageFrame";
 import { PageHeader } from "../../../../shared/ui/PageHeader";
 import { CreatedList } from "../CreatedList";
+import { CheckNotes, PriceReport, useReasonText } from "./CheckNotes";
 import { importPath } from "../importPath";
 import { useUnreadReason } from "../useUnreadReason";
 import { typeLabel } from "../params";
@@ -169,26 +171,9 @@ function skippedOf(result: Record<string, unknown>): SkippedReport | null {
   return { count, rows };
 }
 
-const REASON_CODES = new Set([
-  "PRICE_NOT_A_NUMBER",
-  "PRICE_NOT_POSITIVE",
-  "UNKNOWN_CATEGORY",
-  "UNKNOWN_DOMAIN",
-  "UNKNOWN_CURRENCY",
-  "UNKNOWN_STOCK_STATUS",
-  "VALID_DATE_INVALID",
-  "NAME_COLUMN_NOT_FOUND",
-  "ROW_FAILED",
-]);
-
 function SkippedNotice({ report }: { report: SkippedReport }) {
   const { t } = useTranslation("imports");
-  const reason = (message: string) => {
-    const [code = "", ...rest] = message.split(":");
-    return REASON_CODES.has(code)
-      ? t(`review.skipReason.${code}`, { value: rest.join(":").trim() })
-      : message;
-  };
+  const reason = useReasonText();
   return (
     <Alert
       type="info"
@@ -218,6 +203,7 @@ function ReviewBody({ review }: { review: ImportReview }) {
   const confirmType = useConfirmImportType();
   const acceptAll = useAcceptImportProposals();
   const apply = useApplyImport();
+  const check = useCheckImport();
   const cancelCreated = useCancelImportCreated();
   const [compare, setCompare] = useState<{ row: ImportReviewRow; productId: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -247,6 +233,31 @@ function ReviewBody({ review }: { review: ImportReview }) {
         : [],
     );
   };
+
+  // «Проверить» до записи: ERP гоняет принятые строки тестовым прогоном и называет причину по каждой строке. Идёт сама,
+  // когда есть поставщик и строки, и заново после любой правки; ошибочные строки при создании пропускаются, остальные идут.
+  const checkable = review.editable && type === PRICE_LIST && canWrite && review.can_apply;
+  const supplierId = review.header.supplier_company_id ?? null;
+  const signature = useMemo(
+    () =>
+      JSON.stringify([
+        supplierId,
+        review.header.valid_from,
+        review.header.valid_until,
+        review.rows.map((row) => [row.id, row.accepted, row.values]),
+      ]),
+    [supplierId, review.header.valid_from, review.header.valid_until, review.rows],
+  );
+  const runCheck = check.mutate;
+  const importId = review.import_id;
+  useEffect(() => {
+    if (checkable && supplierId !== null) runCheck({ id: importId });
+  }, [checkable, supplierId, signature, importId, runCheck]);
+  const checked = checkable && supplierId !== null && !check.isError ? check.data : undefined;
+  const notes = useMemo(
+    () => new Map((checked?.rows ?? []).map((row) => [row.row_id, row])),
+    [checked],
+  );
 
   const doApply = () => {
     setProblem(null);
@@ -299,12 +310,14 @@ function ReviewBody({ review }: { review: ImportReview }) {
   const main = (
     <div className="pf-rv-main">
       <ReviewHeader review={review} />
-      <ReviewRows
-        review={review}
-        onCompare={(row, productId) => {
-          setCompare({ row, productId });
-        }}
-      />
+      <CheckNotes.Provider value={notes}>
+        <ReviewRows
+          review={review}
+          onCompare={(row, productId) => {
+            setCompare({ row, productId });
+          }}
+        />
+      </CheckNotes.Provider>
       <div className="pf-rv-foot">
         <Summary review={review} />
         <span className="pf-rv-actions">
@@ -378,6 +391,20 @@ function ReviewBody({ review }: { review: ImportReview }) {
           result={review.result}
           client={review.request?.company?.name ?? null}
         />
+      ) : null}
+      {checked ? <PriceReport report={checked.report} mode="check" /> : null}
+      {check.isPending && checkable && supplierId !== null ? (
+        <p className="pf-hint" role="status">
+          {t("review.checking")}
+        </p>
+      ) : null}
+      {check.isError && checkable ? (
+        <p className="pf-hint" role="status">
+          {t("review.checkFailed")}
+        </p>
+      ) : null}
+      {state === "applied" && type === PRICE_LIST && review.result ? (
+        <PriceReport report={review.result} mode="done" />
       ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
       {skipped ? <SkippedNotice report={skipped} /> : null}

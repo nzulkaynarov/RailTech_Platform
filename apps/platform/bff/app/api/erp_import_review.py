@@ -13,8 +13,10 @@ from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Depends, Path, Query, Response, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from app.api.eds_documents import FileStream
 from app.api.erp_catalog import show_prices
 from app.clients.erp_company import erp_error
 from app.deps import Authed, require_any
@@ -26,6 +28,7 @@ from app.schemas_erp_import_review import (
     ImportAcceptBody,
     ImportAccepted,
     ImportApplied,
+    ImportChecked,
     ImportCompare,
     ImportHeaderBody,
     ImportReview,
@@ -68,6 +71,7 @@ async def _shown_for_change(import_id: ImportId, authed: Change) -> Authed:
 Reader = Annotated[Authed, Depends(_shown)]
 Writer = Annotated[Authed, Depends(_shown_for_change)]
 RowId = Annotated[uuid.UUID, Path(alias="row")]
+StockReader = Annotated[Authed, Depends(require_any(("erp.stock", "read")))]
 CardReader = Annotated[Authed, Depends(require_any(("erp.stock", "read"), ("erp.calc", "read")))]
 ItemId = Annotated[str, Path(alias="id", pattern=r"^[0-9]{1,18}$")]
 
@@ -140,6 +144,31 @@ def _need_prices(authed: Authed) -> None:
 
 def _body(model: BaseModel) -> dict[str, Any]:
     return model.model_dump(mode="json")
+
+
+@router.get(
+    "/erp/imports/price-template",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"application/octet-stream": {}}}},
+    operation_id="downloadImportPriceTemplate",
+)
+async def price_template(authed: StockReader) -> Response:
+    """Шаблон xlsx прайса (колонки, которые движок читает без модели): окно «Импорт» отдаёт его до
+    загрузки."""
+    response = await authed.call("erp", "GET", "/api/v1/sourcing/catalog-template/", stream=True)
+    if response.status_code != 200:
+        try:
+            await response.aread()
+            raise erp_error(response)
+        finally:
+            await response.aclose()
+    headers = {
+        "Content-Disposition": 'attachment; filename="price-template.xlsx"',
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+    }
+    return FileStream(response, headers, "application/octet-stream")
 
 
 @router.get("/erp/imports/{id}/review", response_model=ImportReview, operation_id="getImportReview")
@@ -238,6 +267,13 @@ async def set_header(import_id: ImportId, body: ImportHeaderBody, authed: Writer
         f"ai/imports/{import_id}/header/",
         json=body.model_dump(mode="json", exclude_unset=True),
     )  # type: ignore[return-value]
+
+
+@router.post("/erp/imports/{id}/check", response_model=ImportChecked, operation_id="checkImport")
+async def check_import(import_id: ImportId, authed: Writer) -> ImportChecked:
+    """Тестовый прогон принятых строк прайса без записи: причины по строкам до кнопки «Создать»."""
+    _need_prices(authed)
+    return await _send(authed, ImportChecked, "POST", f"ai/imports/{import_id}/check/")  # type: ignore[return-value]
 
 
 @router.post("/erp/imports/{id}/apply", response_model=ImportApplied, operation_id="applyImport")

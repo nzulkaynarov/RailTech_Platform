@@ -1,6 +1,6 @@
 import { Button } from "antd";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
@@ -10,6 +10,7 @@ import { PageHeader } from "../../../shared/ui/PageHeader";
 import { SectionTabs } from "../../admin/company/SectionTabs";
 import { BrigadesPanel } from "./BrigadesPanel";
 import { ItemsPanel } from "./ItemsPanel";
+import { ImportWindow } from "../../eds/imports/ImportWindow";
 import { PriceImportPanel } from "./PriceImportPanel";
 import { RefsPanel } from "./RefsPanel";
 import { PageFrame } from "../../../shared/ui/PageFrame";
@@ -30,6 +31,17 @@ export function CatalogScreen() {
   useDocumentTitle(t("modules:erp.sections.catalog"));
   const { me } = useAuth();
   const [params, setParams] = useSearchParams();
+  const given = (useLocation().state as { supplier?: { id: string; name: string } } | null)
+    ?.supplier;
+  // Загрузка прайса — общее окно «Импорт» с типом «прайс каталога» (ADR-0034); адрес `?import=price` открывает его с экрана
+  const importing = params.get("import") === "price";
+  const closeImport = () => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete("import");
+      return next;
+    });
+  };
   const requested = params.get("part");
   // Старый адрес вкладки «Запросы на категории» открывает её в справочниках
   const part: Part =
@@ -54,12 +66,19 @@ export function CatalogScreen() {
   };
   return (
     <div className="pf-cat">
+      {importing && canEdit(me, "erp.stock") ? (
+        <ImportWindow
+          type="price_list"
+          {...(given ? { supplier: given } : {})}
+          onClose={closeImport}
+        />
+      ) : null}
       <PageHeader
         title={t("modules:erp.sections.catalog")}
         extra={
           part === "items" && canEdit(me, "erp.stock") ? (
             <div className="pf-fp-row">
-              <LinkButton to="/erp/catalog?part=import">
+              <LinkButton to="/erp/catalog?import=price">
                 {t("catalog:items.uploadPrice")}
               </LinkButton>
               <Button

@@ -24,6 +24,7 @@ from .models import ImportDraft
 from .serializers_imports import (
     ImportAcceptedSerializer,
     ImportAppliedSerializer,
+    ImportCheckSerializer,
     ImportCompareSerializer,
     ImportErrorSerializer,
     ImportReviewSerializer,
@@ -318,6 +319,29 @@ class ImportApplyView(_ImportView):
 
             result = review.apply(import_id, request.user, resolve_supplier=resolve_supplier)
             return {"state": ImportDraft.STATE_APPLIED, "result": result}
+
+        return self.handle(request, import_id, run, applying=True)
+
+
+class ImportCheckView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_check",
+        request=None,
+        responses={200: ImportCheckSerializer, **ERRORS},
+        summary="Проверить строки прайса до применения: причины по строкам, ничего не пишется",
+        tags=TAGS,
+    )
+    def post(self, request, import_id: uuid.UUID):
+        def run(draft):
+            def resolve_supplier(header: dict) -> dict:
+                if not header.get("supplier_company_id"):
+                    raise ReviewError("SUPPLIER_REQUIRED", 422)
+                options, error = _supplier_options(request.user, header.get("supplier_company_id"))
+                if error is not None:
+                    raise ReviewError(error.data["detail"], error.status_code)
+                return options
+
+            return review.check(import_id, request.user, resolve_supplier=resolve_supplier)
 
         return self.handle(request, import_id, run, applying=True)
 
