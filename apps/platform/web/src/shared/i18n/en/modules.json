@@ -585,7 +585,8 @@
         "employee": "Employee",
         "position": "Position",
         "roles": "Roles",
-        "access": "Access and Telegram",
+        "access": "Access",
+        "telegram": "Telegram",
         "status": "Status"
       },
       "status": {
@@ -599,14 +600,27 @@
       },
       "access": {
         "erpPending": "Access being granted",
-        "erpError": "Access not granted",
-        "telegram": "Telegram",
-        "telegramBlocked": "Telegram: not delivered"
+        "erpError": "Access not granted"
       },
       "telegram": {
         "linked": "Linked",
         "notLinked": "Not linked",
-        "blocked": "Linked, but messages do not arrive: the employee needs to press «Start» in the bot or unblock it"
+        "unreachable": "Not delivered",
+        "reason": {
+          "not_started": "bot not started by the employee",
+          "blocked": "employee stopped the bot"
+        },
+        "recheck": "Check again",
+        "filter": "Telegram not delivered · {{count}}",
+        "result": {
+          "delivered": "Message delivered at {{time}}",
+          "checked": "Checked at {{time}}: not delivered",
+          "not_linked": "Telegram is not linked",
+          "bot_off": "The bot is not connected",
+          "setup": "Set up Telegram",
+          "inactive": "Employee is disabled",
+          "temporary": "Could not check — try again later"
+        }
       },
       "open": "Open card: {{name}}",
       "empty": {
@@ -633,7 +647,7 @@
         "email": "Email",
         "position": "Position",
         "roles": "Roles",
-        "telegram": "Telegram for notifications",
+        "telegram": "Telegram",
         "status": "Status",
         "erpPending": "Access is still being granted.",
         "erpReason": {

@@ -585,7 +585,8 @@
         "employee": "Сотрудник",
         "position": "Должность",
         "roles": "Роли",
-        "access": "Доступ и Telegram",
+        "access": "Доступ",
+        "telegram": "Telegram",
         "status": "Статус"
       },
       "status": {
@@ -599,14 +600,27 @@
       },
       "access": {
         "erpPending": "Доступ выдаётся",
-        "erpError": "Доступ не выдан",
-        "telegram": "Telegram",
-        "telegramBlocked": "Telegram: не доходит"
+        "erpError": "Доступ не выдан"
       },
       "telegram": {
         "linked": "Привязан",
         "notLinked": "Не привязан",
-        "blocked": "Привязан, но сообщения не доходят: сотруднику нужно нажать «Старт» в боте или разблокировать его"
+        "unreachable": "Не доходит",
+        "reason": {
+          "not_started": "бот не запущен у сотрудника",
+          "blocked": "сотрудник остановил бота"
+        },
+        "recheck": "Проверить ещё раз",
+        "filter": "Telegram не доходит · {{count}}",
+        "result": {
+          "delivered": "Сообщение доставлено в {{time}}",
+          "checked": "Проверено в {{time}}: не доходит",
+          "not_linked": "Telegram не привязан",
+          "bot_off": "Бот не подключён",
+          "setup": "Настроить Telegram",
+          "inactive": "Сотрудник отключён",
+          "temporary": "Не удалось проверить — повторите позже"
+        }
       },
       "open": "Открыть карточку: {{name}}",
       "empty": {
@@ -633,7 +647,7 @@
         "email": "Электронная почта",
         "position": "Должность",
         "roles": "Роли",
-        "telegram": "Telegram для уведомлений",
+        "telegram": "Telegram",
         "status": "Статус",
         "erpPending": "Доступ ещё выдаётся.",
         "erpReason": {

@@ -483,6 +483,10 @@
     "text": "Saytdan kelgan sörovlar haqidagi signallar hozir sizga poçta va qönğiroqça orqali keladi.",
     "link": "Telegramni ulaş"
   },
+  "telegramSignal": {
+    "text": "Saytdan kelgan yangi sörov signali Telegramda heç bir xodimga yetib bormayapti.",
+    "link": "Xodimlar"
+  },
   "tour": {
     "label": "Platforma bilan tanişuv",
     "progress": "{{current}}-qadam, jami {{total}}",

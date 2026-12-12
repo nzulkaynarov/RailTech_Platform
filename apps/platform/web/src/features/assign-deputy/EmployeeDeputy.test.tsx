@@ -65,28 +65,28 @@ afterEach(() => {
 });
 
 describe("Карточка сотрудника · Telegram", () => {
-  it("в списке три состояния: привязан, не привязан, сообщения не доходят", async () => {
+  it("в списке состояние Telegram — одна колонка словами; метки в «Доступе» нет", async () => {
     signIn("admin@demo.example");
     renderAt("/admin/org?view=list");
 
     const linked = await screen.findByRole("row", { name: /Демо Менеджеров/ });
-    expect(within(linked).getByText("Telegram")).toBeVisible();
+    expect(within(linked).getByText("Привязан")).toBeVisible();
     expect(
-      within(screen.getByRole("row", { name: /Демо Снабженцев/ })).queryByText(/Telegram/),
-    ).toBeNull();
-    expect(
-      within(screen.getByRole("row", { name: /Демо Бухгалтеров/ })).getByText(
-        "Telegram: не доходит",
-      ),
+      within(screen.getByRole("row", { name: /Демо Снабженцев/ })).getByText("Не привязан"),
     ).toBeVisible();
+    expect(
+      within(screen.getByRole("row", { name: /Демо Бухгалтеров/ })).getByText("Не доходит"),
+    ).toBeVisible();
+    expect(screen.queryByText("Telegram: не доходит")).toBeNull();
   });
 
-  it("в карточке — слова: у «не доходит» сказано, что сделать", async () => {
+  it("в карточке — то же слово и причина", async () => {
     signIn("admin@demo.example");
     renderAt("/admin/org/u-demo-accountant");
 
     const panel = await panelEl();
-    expect(await within(panel).findByText(/сообщения не доходят/)).toBeVisible();
+    expect(await within(panel).findByText("Не доходит")).toBeVisible();
+    expect(within(panel).getByText("бот не запущен у сотрудника")).toBeVisible();
   });
 });
 

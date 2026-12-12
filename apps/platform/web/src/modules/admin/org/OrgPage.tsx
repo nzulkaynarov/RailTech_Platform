@@ -1,5 +1,5 @@
 import { Button, Input, Segmented, Select } from "antd";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 
@@ -55,6 +55,7 @@ export function OrgPage() {
     else next.delete(key);
     void navigate(`${PATH}?${next.toString()}`, { replace: true });
   };
+  const failingParam = params.get("telegram") === "failing";
   const setQuery = (value: string) => {
     setParam("q", value);
   };
@@ -73,7 +74,13 @@ export function OrgPage() {
   const legacyId = params.get("employee");
   const inviting = editable && params.get("invite") === "open";
 
-  const filtered = useMemo(() => {
+  // Проверенные в этом посещении остаются в отборе «Telegram не доходит» вместе с итогом, пока отбор не снят
+  const [checkedIds, setCheckedIds] = useState<ReadonlySet<string>>(new Set());
+  const rememberChecked = (id: string) => {
+    setCheckedIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+  };
+  // Строки по поиску и статусу; «Telegram не доходит · N» считает в них то же, что покажет отбор
+  const base = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     return items.filter(
       (employee) =>
@@ -84,6 +91,27 @@ export function OrgPage() {
             .includes(needle)),
     );
   }, [items, query, status]);
+  const failingCount = useMemo(
+    () => base.filter((employee) => employee.telegram === "blocked").length,
+    [base],
+  );
+  const failingOnly = failingParam && failingCount > 0;
+  const filtered = useMemo(
+    () =>
+      failingOnly
+        ? base.filter((employee) => employee.telegram === "blocked" || checkedIds.has(employee.id))
+        : base,
+    [base, failingOnly, checkedIds],
+  );
+  // Таких сотрудников нет: отбор из адреса убирается, а не «включается сам» позже
+  const dropFailing = failingParam && list.isSuccess && failingCount === 0;
+  useEffect(() => {
+    if (!dropFailing) return;
+    const next = new URLSearchParams(params);
+    next.delete("telegram");
+    void navigate(`${PATH}?${next.toString()}`, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- один раз на переход к «нет таких»
+  }, [dropFailing]);
 
   // Список — вид по умолчанию; «Кто что может» (ДОСТ-1) — второй вкладкой, `?view=matrix`.
   const view: "matrix" | "list" = params.get("view") === "matrix" ? "matrix" : "list";
@@ -148,6 +176,7 @@ export function OrgPage() {
               const next = new URLSearchParams(params);
               next.delete("q");
               next.delete("status");
+              next.delete("telegram");
               void navigate(`${PATH}?${next.toString()}`, { replace: true });
             }}
           >
@@ -213,6 +242,8 @@ export function OrgPage() {
             loading={list.isPending}
             error={error}
             empty={empty}
+            canCheckTelegram={editable}
+            onTelegramChecked={rememberChecked}
             toolbar={
               <FilterBar
                 inset
@@ -251,6 +282,18 @@ export function OrgPage() {
                     ]}
                   />
                 </FilterField>
+                {failingCount > 0 ? (
+                  <Button
+                    className="pf-org-chip pf-org-chip--warn"
+                    aria-pressed={failingOnly}
+                    onClick={() => {
+                      setCheckedIds(new Set());
+                      setParam("telegram", failingOnly ? "" : "failing");
+                    }}
+                  >
+                    {t("modules:admin.org.telegram.filter", { count: failingCount })}
+                  </Button>
+                ) : null}
               </FilterBar>
             }
           />

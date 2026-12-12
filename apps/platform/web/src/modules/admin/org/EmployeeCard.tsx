@@ -12,7 +12,8 @@ import { ResendInvite } from "../../../features/invite-employee/ResendInvite";
 import { erpAttention, erpSyncReason } from "../../../entities/employee/status";
 import type { Employee } from "../../../shared/api/generated/model";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
-import { RoleTags, TelegramText } from "./EmployeeCells";
+import { TelegramState } from "../../../features/employee-telegram/TelegramState";
+import { RoleTags } from "./EmployeeCells";
 
 export interface EmployeeCardProps {
   employee: Employee;
@@ -51,7 +52,7 @@ export function EmployeeContacts({
             : [{ label: t("admin.org.card.roles"), value: <RoleTags roles={employee.roles} /> }]),
           {
             label: t("admin.org.card.telegram"),
-            value: <TelegramText state={employee.telegram} />,
+            value: <TelegramState employee={employee} canCheck={canEdit} />,
           },
         ]}
       />

@@ -1,0 +1,33 @@
+/* Состояние Telegram сотрудника: слово с точкой, причина, «Проверить ещё раз» (TG-STAFF-VISIBLE). */
+.pf-tgs {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.pf-tgs-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pf-tgs-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rt-color-text-secondary);
+}
+.pf-tgs[data-state="linked"] .pf-tgs-dot {
+  background: var(--rt-color-success-default);
+}
+.pf-tgs[data-state="blocked"] .pf-tgs-dot {
+  background: var(--rt-color-warning-default);
+}
+.pf-tgs-reason,
+.pf-tgs-result {
+  overflow-wrap: anywhere;
+}
+.pf-tgs-result:empty {
+  display: none;
+}

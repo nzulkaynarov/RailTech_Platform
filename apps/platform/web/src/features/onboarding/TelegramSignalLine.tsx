@@ -1,0 +1,36 @@
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+
+import { levelOf } from "../../app/access";
+import { useAuth } from "../../app/auth/useAuth";
+import { useGetWebLeadSignalState } from "../../shared/api/generated/platform-bff";
+import { WarningIcon } from "../../shared/ui/icons";
+
+import "./telegram-step.css";
+
+/** Отбор списка сотрудников «Telegram не доходит» (адрес и чип списка) */
+export const TELEGRAM_FAILING_HREF = "/admin/org?view=list&telegram=failing";
+
+/**
+ * Жёлтая строка администратору на «Главной» (TG-STAFF-VISIBLE, доска 163): сигнал о новом запросе с сайта не доходит в
+ * Telegram ни одному сотруднику. Видна тому, у кого доступен раздел `admin` (запрос чтения тоже только ему); пока данные
+ * грузятся и при сбое строки нет. Закрыть нельзя: уйдёт сама, когда сигнал дойдёт хотя бы одному.
+ */
+export function TelegramSignalLine() {
+  const { t } = useTranslation("help");
+  const { me } = useAuth();
+  const isAdmin = levelOf(me, "admin") !== undefined;
+  const state = useGetWebLeadSignalState({ query: { enabled: isAdmin, staleTime: 60_000 } });
+  if (!isAdmin || !state.data?.web_lead_reaches_nobody) return null;
+  return (
+    <div className="pf-tg-nudge pf-tg-nudge--warn" role="note">
+      <span className="pf-tg-nudge-icon">
+        <WarningIcon size={16} />
+      </span>
+      <span className="pf-tg-nudge-text">{t("telegramSignal.text")}</span>
+      <Link className="pf-tg-nudge-link" to={TELEGRAM_FAILING_HREF}>
+        {t("telegramSignal.link")}
+      </Link>
+    </div>
+  );
+}

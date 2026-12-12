@@ -17,6 +17,7 @@ import { useDocumentTitle } from "../../shared/lib/useDocumentTitle";
 import { useFormat } from "../../shared/lib/useFormat";
 import { CounterCard, CounterGrid, CounterGridSkeleton } from "../../shared/ui/CounterCard";
 import { TelegramNudge } from "../../features/onboarding/TelegramNudge";
+import { TelegramSignalLine } from "../../features/onboarding/TelegramSignalLine";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { LinkButton } from "../../shared/ui/LinkButton";
 import { PageHeader } from "../../shared/ui/PageHeader";
@@ -262,6 +263,7 @@ export function QueuePage() {
     <div className="pf-queue-page">
       <PageHeader title={title} subtitle={subtitle} />
       <SourceBanner sources={sources} onRetry={retry} messages={partialMessages} />
+      <TelegramSignalLine />
       <TelegramNudge />
       {covering.map((person) => (
         <Alert

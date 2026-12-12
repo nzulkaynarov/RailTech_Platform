@@ -44,29 +44,7 @@ export function ErpTag({ employee }: { employee: Employee }) {
   return null;
 }
 
-/**
- * Telegram для уведомлений сотруднику, три состояния (СОТР-1): привязан — зелёный тег; не привязан — серый «Telegram: нет»;
- * привязан, но сообщения не доходят («Старт» не нажат или бот заблокирован) — серый «Telegram: не доходит» (состояние канала).
- */
-export function TelegramTag({ state }: { state: Employee["telegram"] }) {
-  const { t } = useTranslation("modules");
-  // «не привязан» в каждой строке — шум (§17.8): метка только у привязанного и у «не доходит»; состояние — в карточке
-  if (state === "not_linked") return null;
-  if (state === "blocked") {
-    return (
-      <StatusTag kind="access" status="unreachable">
-        {t("admin.org.access.telegramBlocked")}
-      </StatusTag>
-    );
-  }
-  return (
-    <StatusTag kind="access" status="yes">
-      {t("admin.org.access.telegram")}
-    </StatusTag>
-  );
-}
-
-/** Доступ к учёту (только если выдаётся или не выдан) и Telegram для уведомлений словами в строке списка. */
+/** Доступ к учёту (только если выдаётся или не выдан) словами в строке списка; Telegram — своя колонка (`TelegramState`). */
 export function AccessTags({ employee }: { employee: Employee }) {
   const { t } = useTranslation("modules");
   return (
@@ -75,15 +53,8 @@ export function AccessTags({ employee }: { employee: Employee }) {
         <StatusTag tone="default">{t("admin.org.service.tag")}</StatusTag>
       ) : null}
       <ErpTag employee={employee} />
-      <TelegramTag state={employee.telegram} />
     </span>
   );
-}
-
-export function TelegramText({ state }: { state: Employee["telegram"] }) {
-  const { t } = useTranslation("modules");
-  const key = { linked: "linked", not_linked: "notLinked", blocked: "blocked" }[state];
-  return <>{t(`admin.org.telegram.${key}`)}</>;
 }
 
 export function EmployeeStatusTag({ status }: { status: Employee["status"] }) {
