@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rt://contracts/data-model/model.schema.json",
+  "title": "Единая модель данных Платформы и Cabinet (DATA-MODEL-1)",
+  "description": "Схема объединённого документа модели: model.yaml (указатель, области, служебные таблицы) + главы model/*.yaml (сущности) + model/dictionaries.yaml (справочники). Правила — docs/architecture/data-standard.md; проверка — scripts/data_model_check.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["model_version", "as_of", "status", "areas", "service_tables", "entities", "dictionaries"],
+  "properties": {
+    "model_version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "Версия модели; строка с тем же номером — первая в CHANGELOG.md"},
+    "as_of": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "status": {"enum": ["draft", "approved"], "description": "approved ставит только решение владельца (ADR-0036)"},
+    "areas": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/area"}},
+    "service_tables": {"type": "array", "items": {"$ref": "#/$defs/service_table"}},
+    "entities": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/entity"}},
+    "dictionaries": {"type": "array", "items": {"$ref": "#/$defs/dictionary"}}
+  },
+  "$defs": {
+    "system": {"enum": ["crm", "erp", "eds"]},
+    "table_ref": {"type": "string", "pattern": "^(crm|erp|eds)\\.[a-z0-9_]+$", "description": "система.таблица, как в as-is/*.tables.yaml"},
+    "access_spec": {
+      "type": "string",
+      "pattern": "^(secret|(staff|capability)/(none|public|client|partner|client,partner)(\\+(pd|pd_masked|bank))*)$",
+      "description": "Класс атрибута: «внутри/снаружи» плюс метки. Внутри: staff (всем сотрудникам) или capability (по отдельной возможности). Снаружи: none (никому), public (без входа), client, partner (партнёру — только своё), client,partner. Метки pd, pd_masked, bank через «+». secret — пароль, ключ, токен: никому."
+    },
+    "area": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "name", "definition", "business_owner"],
+      "properties": {
+        "code": {"type": "string", "pattern": "^[A-Z]{3}$"},
+        "name": {"type": "string", "minLength": 1},
+        "definition": {"type": "string", "minLength": 1},
+        "business_owner": {"type": "string", "minLength": 1, "description": "Роль или возможность, а не имя человека"}
+      }
+    },
+    "service_table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["table", "category", "why"],
+      "properties": {
+        "table": {"$ref": "#/$defs/table_ref"},
+        "category": {"enum": ["bus", "framework", "scheduler", "idempotency", "session", "internal_state"]},
+        "why": {"type": "string", "minLength": 15, "description": "Почему в таблице нет бизнес-данных"}
+      }
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "status"],
+      "properties": {
+        "rule": {"type": "string", "minLength": 1, "description": "Ключ тождества и его нормализация; для записей без делового ключа — «id (суррогатный)»"},
+        "status": {"enum": ["accepted", "in_code", "proposed", "surrogate"], "description": "accepted — решение владельца или принятый ADR; in_code — действует в коде без решения; proposed — цель, решения нет; surrogate — делового ключа нет"}
+      }
+    },
+    "tables": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "record": {"type": "array", "items": {"$ref": "#/$defs/table_ref"}, "uniqueItems": true, "description": "Где запись живёт; вне системы-источника — расхождение «в нескольких хранилищах»"},
+        "copy": {"type": "array", "items": {"$ref": "#/$defs/table_ref"}, "uniqueItems": true, "description": "Объявленная копия или проекция в другой базе: только для чтения, обновляется событием"},
+        "link": {"type": "array", "items": {"$ref": "#/$defs/table_ref"}, "uniqueItems": true, "description": "Связующие таблицы и таблицы соответствий"},
+        "journal": {"type": "array", "items": {"$ref": "#/$defs/table_ref"}, "uniqueItems": true, "description": "История и журналы сущности"},
+        "support": {"type": "array", "items": {"$ref": "#/$defs/table_ref"}, "uniqueItems": true, "description": "Счётчики, токены, очереди и прочее, что существует ради сущности"},
+        "shared": {"type": "array", "items": {"$ref": "#/$defs/table_ref"}, "uniqueItems": true, "description": "Таблица принадлежит другой сущности, но часть её строк или колонок — эта сущность; в счёт покрытия не идёт"}
+      }
+    },
+    "contracts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemas": {"type": "array", "items": {"type": "string", "pattern": "^[a-z-]+:[A-Za-z0-9_]+$"}, "uniqueItems": true, "description": "файл-контракта:схема, как в as-is/interfaces.*.yaml"},
+        "events": {"type": "array", "items": {"type": "string", "pattern": "^(crm|erp|eds|identity|platform)\\.[a-z_]+\\.[a-z_]+\\.v\\d+$"}, "uniqueItems": true, "description": "Тип события без префикса uz.railtech., как в as-is/events.yaml"},
+        "files": {"type": "array", "items": {"type": "string"}, "uniqueItems": true, "description": "Файлы packages/contracts, которые сами и есть единый источник (возможности, словари статусов)"}
+      }
+    },
+    "ownership_group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["group", "owner", "columns"],
+      "properties": {
+        "group": {"type": "string", "minLength": 1},
+        "owner": {"enum": ["crm", "erp", "eds"]},
+        "columns": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^(crm|erp|eds)\\.[a-z0-9_]+\\.[a-z0-9_]+$"}, "description": "система.таблица.колонка: колонки, которые в этой таблице лишь копия, а меняет их владелец группы"},
+        "via": {"type": "string", "description": "Как попадает к другим: событие или вызов"}
+      }
+    },
+    "attribute_block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["table", "complete", "columns"],
+      "properties": {
+        "table": {"$ref": "#/$defs/table_ref"},
+        "complete": {"const": true, "description": "Описаны все колонки таблицы; проверка сверяет с as-is"},
+        "columns": {"type": "object", "additionalProperties": {"$ref": "#/$defs/access_spec"}, "description": "Класс КАЖДОЙ колонки таблицы; новая колонка без класса — красный"},
+        "unreviewed": {"type": "array", "items": {"type": "string"}, "description": "Колонки, чей класс проставлен по прежнему «классу по умолчанию» без отдельного разбора (честный счётчик)"},
+        "exposed_as": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^erp-portal:[A-Za-z0-9_]+\\.[A-Za-z0-9_]+$"}, "description": "Колонка → поле схемы erp-portal, когда имена различаются; такая колонка не может быть none снаружи"}
+      }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "area", "code", "name", "kind", "status", "definition", "system_of_record", "business_owner", "key", "since"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Z]{3}-\\d{2}$", "description": "Постоянный код: область и номер; не переиспользуется"},
+        "area": {"type": "string", "pattern": "^[A-Z]{3}$"},
+        "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "name": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["master", "reference", "operation", "document", "setting", "copy"], "description": "основная / справочная / операция / документ / настройка / копия"},
+        "status": {"enum": ["exists", "planned", "deprecated"]},
+        "definition": {"type": "string", "minLength": 1},
+        "system_of_record": {"enum": ["crm", "erp", "eds", "contract", "external", "unresolved"], "description": "Система-источник; contract — значения заданы файлом контракта; external — внешний сервис (шлюз ИИ); unresolved — решения нет (нужен open_question)"},
+        "also_stores": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Z]{3}-\\d{2}$"}, "description": "Сущности, чьи сведения эта запись хранит у себя и правится независимо (расхождение D1, не копия)"},
+        "copy_of": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Z]{3}-\\d{2}$"}, "description": "Для вида copy: сущности-источники"},
+        "business_owner": {"type": "string", "minLength": 1, "description": "Роль или возможность, а не имя человека; деловой владелец ≠ система-источник"},
+        "key": {"$ref": "#/$defs/key"},
+        "decisions": {"type": "array", "items": {"type": "string"}, "uniqueItems": true, "description": "ADR и строки DECISIONS, на которых держится описание"},
+        "tables": {"$ref": "#/$defs/tables"},
+        "contracts": {"$ref": "#/$defs/contracts"},
+        "ownership": {"type": "array", "items": {"$ref": "#/$defs/ownership_group"}, "description": "Владение по атрибутам, если сущность живёт в двух системах"},
+        "attributes": {"type": "array", "items": {"$ref": "#/$defs/attribute_block"}},
+        "since": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "С какой версии модели сущность есть"},
+        "replaced_by": {"type": "string", "pattern": "^[A-Z]{3}-\\d{2}$"},
+        "open_question": {"type": "string", "pattern": "^Q-\\d{2}$", "description": "Номер вопроса в docs/architecture/data-model-open-questions.md"},
+        "notes": {"type": "string"}
+      }
+    },
+    "dictionary_copy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["where", "what"],
+      "properties": {
+        "where": {"type": "string", "description": "Путь от корня репозитория"},
+        "what": {"type": "string", "minLength": 1}
+      }
+    },
+    "dictionary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind", "source", "unknown_value", "since"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^DIC-[a-z0-9_]+$"},
+        "name": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["closed", "managed"], "description": "closed — значения задаёт контракт или выпуск; managed — правит распорядитель, ключ — код, использованное выключают"},
+        "source": {"type": "string", "description": "Единый источник: идентификатор сущности (PTY-04) или файл контракта (contract:...)"},
+        "tables": {"type": "array", "items": {"$ref": "#/$defs/table_ref"}, "uniqueItems": true, "description": "Все таблицы, где сегодня лежат значения списка"},
+        "copies": {"type": "array", "items": {"$ref": "#/$defs/dictionary_copy"}, "description": "Копии списка в коде и интерфейсах (проверено по репозиторию)"},
+        "unknown_value": {"enum": ["raw_and_queue", "warn", "reject", "not_applicable"], "description": "Что делает система с неизвестным значением извне: хранит сырое и ставит в очередь, предупреждает, отклоняет"},
+        "decisions": {"type": "array", "items": {"type": "string"}},
+        "since": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+        "replaced_by": {"type": "string", "pattern": "^DIC-[a-z0-9_]+$"},
+        "open_question": {"type": "string", "pattern": "^Q-\\d{2}$"}
+      }
+    }
+  }
+}

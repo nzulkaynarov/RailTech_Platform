@@ -1,0 +1,119 @@
+# Глава AUD — происхождение и журнал. Часть единой модели (../model.yaml).
+area: AUD
+entities:
+  - id: AUD-01
+    area: AUD
+    code: field_origin
+    name: Происхождение поля
+    kind: operation
+    status: exists
+    definition: "Откуда значение поля карточки или цены и кто его утвердил; прежние значения не затираются."
+    system_of_record: erp
+    business_owner: "владелец компании"
+    key: {rule: "(запись, поле, момент)", status: accepted}
+    decisions: ["ADR-0034 §5"]
+    tables:
+      record: [erp.core_fieldorigin]
+    since: "0.2.0"
+    open_question: Q-11
+    notes: "Слияние карточек обходит журнал."
+
+  - id: AUD-02
+    area: AUD
+    code: change_log_crm
+    name: Журнал правок CRM
+    kind: operation
+    status: exists
+    definition: "Одна таблица на систему: что, было, стало, кто, когда (ADR-0034 §5); секреты и токены не пишутся."
+    system_of_record: crm
+    business_owner: "владелец компании"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["ADR-0034 §5"]
+    tables:
+      record: [crm.audit_log]
+    contracts:
+      schemas: ["crm:AuditItem"]
+    since: "0.2.0"
+
+  - id: AUD-03
+    area: AUD
+    code: change_log_eds
+    name: Журнал правок EDS
+    kind: operation
+    status: exists
+    definition: "Строка журнала документооборота; секреты и токены сюда не попадают."
+    system_of_record: eds
+    business_owner: "владелец компании"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["ADR-0034 §5"]
+    tables:
+      record: [eds.journal]
+    contracts:
+      schemas: ["eds:JournalEntry"]
+    since: "0.2.0"
+
+  - id: AUD-04
+    area: AUD
+    code: change_log_erp
+    name: Журнал действий ERP
+    kind: operation
+    status: exists
+    definition: "Журнал системных событий и действий менеджеров; история каждой модели — таблицы pghistory рядом с самой моделью."
+    system_of_record: erp
+    business_owner: "владелец компании"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["ADR-0034 §5"]
+    tables:
+      record: [erp.sales_activitylog]
+    since: "0.2.0"
+    notes: "У людей, банковских счетов и заявок партнёра истории изменений нет."
+
+  - id: AUD-05
+    area: AUD
+    code: ai_call
+    name: Вызов модели ИИ
+    kind: operation
+    status: exists
+    definition: "Паспорт каждого вызова модели: система, функция, алиас, промпт, автор, запись, политика; журнал один, правило исполняет шлюз."
+    system_of_record: external
+    business_owner: "владелец платформы"
+    key: {rule: "идентификатор вызова", status: accepted}
+    decisions: ["ADR-0035", "DECISIONS 2026-12-02"]
+    tables:
+      record: [crm.llm_usage, erp.ai_aicall, eds.ai_suggestions]
+      support: [erp.ai_aijob]
+    contracts:
+      schemas: ["crm:AiSpendReport", "erp-integration:AiUsageRow"]
+    since: "0.2.0"
+    notes: "Три местных журнала использования рядом с журналом шлюза: срезы ИИ-1…ИИ-4 ADR-0035 сводят их к одному."
+
+  - id: AUD-06
+    area: AUD
+    code: merge_record
+    name: Слияние записей
+    kind: operation
+    status: planned
+    definition: "Запись об объединении двух записей с отменой в течение 30 дней: всё переносится, оба начала уходят в историю результата."
+    system_of_record: unresolved
+    business_owner: "ответственный за контрагента"
+    key: {rule: "(вид, оставшаяся запись, поглощённая запись)", status: proposed}
+    decisions: ["DECISIONS 2026-11-24 (поиск дублей: «Объединить» отменяется в течение 30 дней)"]
+    since: "0.2.0"
+    open_question: Q-11
+    notes: "Запись нужна для ВСЕХ слияний (организации, люди, лиды, позиции каталога): без неё отменить слияние нельзя. Сегодня слияние карточек позиций и лидов следа для отмены не оставляет. Новая сущность — ждёт «да» владельца (Q-11); где живёт запись, решается вместе с ним. Перенос происхождения при слиянии — «не решено» в ADR-0034."
+
+  - id: AUD-07
+    area: AUD
+    code: bus_event
+    name: Событие шины
+    kind: operation
+    status: exists
+    definition: "Сообщение одной системы другим об изменении; тип uz.railtech.<домен>.<сущность>.<действие>.vN, снимок, публикуется в той же транзакции."
+    system_of_record: contract
+    business_owner: "владелец платформы"
+    key: {rule: "идентификатор события (UUID); дедупликация inbox", status: accepted}
+    decisions: ["ADR-0014", "ADR-0016"]
+    contracts:
+      files: [events/envelope.v1.json, bus/subscriptions.yaml]
+    since: "0.2.0"
+    notes: "Автор в событиях ERP — имя без идентификатора; общего повтора для нового подписчика нет."
