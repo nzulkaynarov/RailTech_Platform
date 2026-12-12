@@ -166,6 +166,8 @@ OWN_OR_BACKEND_DECIDES = {
     "/eds/letters",
     "/eds/instructions",
     "/eds/letter-assist",
+    # свои уведомления: отметка «прочитано» у самого сотрудника, строки чужих лент бэкенды не отдают
+    "/notifications/",
     # обращение сотрудника в поддержку
     "/tickets",
 }

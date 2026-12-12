@@ -1243,7 +1243,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Центр уведомлений (CRM и ERP вместе) */
+    /**
+     * Центр уведомлений (CRM и ERP вместе)
+     * @description Только строки, адресованные самому сотруднику. Нужен хотя бы один раздел каталога; «Моя очередь» (`dashboard.queue`) не нужна — роль без неё получает свои уведомления (сигнал о запросе с сайта).
+     */
     get: operations["listNotifications"];
     put?: never;
     post?: never;
@@ -11598,7 +11601,7 @@ export interface components {
     };
     /** @description Личные уведомления сотрудника от бота (профиль) */
     NotificationSettings: {
-      /** @description Telegram привязан; без него подписки не работают и пробное сообщение не отправить */
+      /** @description Telegram привязан; без него не работают подписки только на Telegram и пробное сообщение, сигналы о лидах идут письмом и в колокольчик */
       telegram_linked: boolean;
       /** @description Сообщать боту, когда лид ждёт сотрудника */
       notify_leads: boolean;

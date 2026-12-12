@@ -8866,6 +8866,7 @@ export const getListNotificationsUrl = (params?: ListNotificationsParams) => {
 };
 
 /**
+ * Только строки, адресованные самому сотруднику. Нужен хотя бы один раздел каталога; «Моя очередь» (`dashboard.queue`) не нужна — роль без неё получает свои уведомления (сигнал о запросе с сайта).
  * @summary Центр уведомлений (CRM и ERP вместе)
  */
 export const listNotifications = async (

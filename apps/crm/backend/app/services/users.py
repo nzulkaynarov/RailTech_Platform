@@ -45,6 +45,8 @@ from app.services.user_parts import check_roles, normalize_email
 from app.services.user_platform import (
     ADMIN_CODE,
     checked_position,
+    enforce_grant_limit,
+    enforce_target_limit,
     grants_of,
     guard_system_holders,
     resolve_patch,
@@ -119,6 +121,12 @@ class UserService:
         password = temporary_password()
         async with self._sessions() as session, session.begin():
             platform = await resolve_requested(session, platform_role_ids)
+            await enforce_grant_limit(
+                session,
+                actor,
+                requested=platform,
+                base_roles=None if platform else roles,
+            )
             derived = derive_access(grants_of(platform)) if platform else None
             roles = [derived.crm_role] if derived else list(roles)
             check_roles(roles)
@@ -159,6 +167,11 @@ class UserService:
             await self._sync_erp("provision", view.id)
         return view, password
 
+    async def ensure_manageable(self, actor: Actor, user_id: int) -> None:
+        """Невладелец не трогает сотрудника выше своего (приглашение, сброс пароля и фактора)."""
+        async with self._sessions() as session:
+            await enforce_target_limit(session, actor, user_id)
+
     async def adds_roles(self, user_id: int, patch: UserPatch) -> bool:
         """Выдаёт ли правка роль, которой у сотрудника нет (платформенную или базовую CRM): выдача
         требует свежий код второго фактора (ДВ-4б); снятие и прочие правки — нет."""
@@ -187,6 +200,18 @@ class UserService:
             fields_before = snapshots.user_fields(user, held)
             erp_before = access_state_of(before)
             requested = await resolve_requested(session, patch.platform_role_ids)
+            await enforce_target_limit(session, actor, user_id)
+            await enforce_grant_limit(
+                session,
+                actor,
+                requested=requested,
+                base_roles=patch.roles if requested is None else None,
+                sets_less_access=(
+                    requested is None
+                    and not held
+                    and (patch.platform_access is not None or patch.erp_role_codes is not None)
+                ),
+            )
             await guard_system_holders(
                 session,
                 user_id=user_id,

@@ -162,7 +162,6 @@
  "L|platform|apps/platform/web/src/shared/i18n/ru/audit.json|audit:entities.product|ru|terms|продукт",
  "L|platform|apps/platform/web/src/shared/i18n/ru/audit.json|audit:profile.decisionsHint|ru|promise|всегда",
  "L|platform|apps/platform/web/src/shared/i18n/ru/audit.json|audit:profile.errors.NOT_CONFIGURED|ru|jobtitle|администратор",
- "L|platform|apps/platform/web/src/shared/i18n/ru/audit.json|audit:profile.leadsHint|ru|jobtitle|менеджеру",
  "L|platform|apps/platform/web/src/shared/i18n/ru/audit.json|audit:profile.testHint|ru|terms|доставка",
  "L|platform|apps/platform/web/src/shared/i18n/ru/audit.json|audit:resetPassword.errors.FORBIDDEN|ru|jobtitle|администратор",
  "L|platform|apps/platform/web/src/shared/i18n/ru/audit.json|audit:resetPassword.step1|ru|promise|получит",

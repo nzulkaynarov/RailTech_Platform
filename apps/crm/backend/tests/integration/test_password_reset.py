@@ -452,5 +452,5 @@ async def test_unused_set_password_links_die_with_the_old_password_or_the_accoun
 
     blocked, _ = await make_user(sessions, "sanjar@railtech.uz", ["manager"])
     await admin_link(sessions, blocked.id)
-    await users.update(Actor(user_id=1), blocked.id, UserPatch(is_active=False))
+    await users.update(Actor.system(), blocked.id, UserPatch(is_active=False))
     assert await open_links(blocked.id) == 0

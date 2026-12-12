@@ -431,3 +431,31 @@ async def test_quote_not_sent_notification_opens_the_quote_card(
         "number": "КП-2026-00001",
         "path": "/eds/drafts/%D0%9A%D0%9F-2026-00001",
     }
+
+
+async def test_employee_without_queue_reads_only_own_notifications(
+    web: Web, fb: FeedBackends, check: ContractChecker
+) -> None:
+    """Роль с лидами без «Моей очереди» видит адресованные ей строки (запрос с сайта)."""
+    fb.state["crm_notifications"] = {
+        "items": [crm_note(9, "lead_new", fb.m.ago(minutes=3), title="Запрос с сайта")],
+        "unread_count": 1,
+    }
+    await web.login([custom(32, "Лиды и Органайзер", {"crm.leads": "full", "organizer": "full"})])
+
+    response = await web.client.get("/api/v1/notifications")
+
+    assert response.status_code == 200, response.text
+    check(response, "/notifications", "get")
+    assert [n["id"] for n in response.json()["items"]] == ["crm:9"]
+    # Права на чужое не расширены: раздел «Моя очередь» по-прежнему закрыт.
+    queue = await web.client.get("/api/v1/queue")
+    assert queue.status_code == 403
+
+
+async def test_employee_without_any_section_gets_no_notifications(web: Web) -> None:
+    await web.login([custom(33, "Пустая", {})])
+
+    response = await web.client.get("/api/v1/notifications")
+
+    assert response.status_code == 403

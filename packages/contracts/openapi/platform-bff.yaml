@@ -2608,6 +2608,9 @@ paths:
       tags: [notifications]
       operationId: listNotifications
       summary: Центр уведомлений (CRM и ERP вместе)
+      description: >-
+        Только строки, адресованные самому сотруднику. Нужен хотя бы один раздел каталога; «Моя очередь»
+        (`dashboard.queue`) не нужна — роль без неё получает свои уведомления (сигнал о запросе с сайта).
       parameters:
         - name: tab
           in: query
@@ -21497,7 +21500,7 @@ components:
       properties:
         telegram_linked:
           type: boolean
-          description: Telegram привязан; без него подписки не работают и пробное сообщение не отправить
+          description: Telegram привязан; без него не работают подписки только на Telegram и пробное сообщение, сигналы о лидах идут письмом и в колокольчик
         notify_leads:
           type: boolean
           description: Сообщать боту, когда лид ждёт сотрудника
