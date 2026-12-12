@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
+from app.domain.close_reasons import OTHER_REASON, LostReason
+
 
 class DealStage(StrEnum):
     OPEN = "open"
@@ -16,8 +18,7 @@ class DealStage(StrEnum):
     LOST = "lost"
 
 
-# Причина «Другое» — всегда допустима: ею помечается отказ без причины из справочника.
-OTHER_REASON: Final = "Другое"
+__all__ = ["OTHER_REASON"]
 
 
 def may_transition(current: DealStage, target: DealStage, *, is_admin: bool) -> bool:
@@ -49,12 +50,6 @@ def deal_title(
     return (f"{who} — {product}" if product else who)[:TITLE_MAX]
 
 
-def lost_reason(code: str | None, dictionary: list[str]) -> str:
-    """Причина отказа: значение из справочника «Настроек», иначе «Другое»."""
-    value = (code or "").strip()
-    return value if value in dictionary else OTHER_REASON
-
-
 @dataclass(frozen=True, slots=True)
 class OutcomePlan:
     """Что сделать со сделкой лида при закрытии лида (ADR-0019 «Связь с лидом»)."""
@@ -62,19 +57,20 @@ class OutcomePlan:
     create: bool
     stage: DealStage
     lost_reason: str | None
+    lost_reason_code: str | None = None
 
 
-def plan_lead_outcome(
-    outcome: str, has_open_deal: bool, reason_code: str | None, dictionary: list[str]
-) -> OutcomePlan:
+def plan_lead_outcome(outcome: str, has_open_deal: bool, reason: LostReason | None) -> OutcomePlan:
     """Выигрыш: закрыть открытую сделку или создать выигранную. Отказ: закрыть открытую
     или создать проигранную с причиной (Q-021) — иначе аналитика отказов пуста."""
     if outcome == DealStage.WON:
         return OutcomePlan(create=not has_open_deal, stage=DealStage.WON, lost_reason=None)
+    chosen = reason or LostReason(code=None, text=OTHER_REASON)
     return OutcomePlan(
         create=not has_open_deal,
         stage=DealStage.LOST,
-        lost_reason=lost_reason(reason_code, dictionary),
+        lost_reason=chosen.text,
+        lost_reason_code=chosen.code,
     )
 
 

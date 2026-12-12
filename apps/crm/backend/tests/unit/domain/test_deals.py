@@ -2,13 +2,13 @@
 
 import pytest
 
+from app.domain.close_reasons import LostReason
 from app.domain.deals import (
     OTHER_REASON,
     DealStage,
     ErpOutcome,
     OutcomePlan,
     deal_title,
-    lost_reason,
     may_edit,
     may_transition,
     plan_erp_outcome,
@@ -16,7 +16,6 @@ from app.domain.deals import (
 )
 
 OP, W, L = DealStage.OPEN, DealStage.WON, DealStage.LOST
-REASONS = ["Дорого", "Нет бюджета", OTHER_REASON]
 
 
 @pytest.mark.parametrize(
@@ -40,36 +39,29 @@ def test_may_transition(
     assert may_transition(current, target, is_admin=is_admin) is allowed
 
 
-@pytest.mark.parametrize(
-    ("code", "expected"),
-    [
-        ("Дорого", "Дорого"),
-        (" Нет бюджета ", "Нет бюджета"),
-        ("не знаю", OTHER_REASON),
-        (None, OTHER_REASON),
-        ("", OTHER_REASON),
-    ],
-)
-def test_lost_reason(code: str | None, expected: str) -> None:
-    assert lost_reason(code, REASONS) == expected
+PRICE = LostReason(code="PRICE", text="Дорого")
 
 
 @pytest.mark.parametrize(
-    ("outcome", "has_open", "code", "expected"),
+    ("outcome", "has_open", "reason", "expected"),
     [
         ("won", True, None, OutcomePlan(create=False, stage=W, lost_reason=None)),
         ("won", False, None, OutcomePlan(create=True, stage=W, lost_reason=None)),
-        ("lost", True, "Дорого", OutcomePlan(create=False, stage=L, lost_reason="Дорого")),
-        ("lost", True, "Клиент передумал", OutcomePlan(False, L, OTHER_REASON)),
+        ("lost", True, PRICE, OutcomePlan(False, L, "Дорого", "PRICE")),
         # Q-021: отказ без открытой сделки — проигранная сделка с причиной.
-        ("lost", False, "Дорого", OutcomePlan(create=True, stage=L, lost_reason="Дорого")),
+        (
+            "lost",
+            False,
+            PRICE,
+            OutcomePlan(create=True, stage=L, lost_reason="Дорого", lost_reason_code="PRICE"),
+        ),
         ("lost", False, None, OutcomePlan(create=True, stage=L, lost_reason=OTHER_REASON)),
     ],
 )
 def test_plan_lead_outcome(
-    outcome: str, has_open: bool, code: str | None, expected: OutcomePlan | None
+    outcome: str, has_open: bool, reason: LostReason | None, expected: OutcomePlan | None
 ) -> None:
-    assert plan_lead_outcome(outcome, has_open, code, REASONS) == expected
+    assert plan_lead_outcome(outcome, has_open, reason) == expected
 
 
 @pytest.mark.parametrize(

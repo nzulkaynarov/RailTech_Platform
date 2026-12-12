@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from app.services.client_notices import ClientNoticeService
     from app.services.client_requests import ClientRequestService
     from app.services.clients import ClientService
+    from app.services.close_reasons import CloseReasonSource
     from app.services.company_articles import CompanyArticleService
     from app.services.contact_security_notice import SecurityNoticeDelivery
     from app.services.contact_telegram import ContactTelegramService
@@ -179,6 +180,18 @@ class Container:
 
         return HttpxErpSwitchClient(
             self.secrets_store, self.settings, self.settings_service, http=self.erp_http
+        )
+
+    @cached_property
+    def close_reasons(self) -> "CloseReasonSource":
+        """Справочник причин закрытия из ERP (DM-CLOSE-REASONS-1): чтение по API, кэш в памяти."""
+        from app.integrations.erp_dictionaries import HttpxErpDictionaryClient
+        from app.services.close_reasons import CloseReasonsService
+
+        return CloseReasonsService(
+            HttpxErpDictionaryClient(
+                self.secrets_store, self.settings, self.settings_service, http=self.erp_http
+            )
         )
 
     @cached_property
@@ -377,6 +390,7 @@ class Container:
             erase_attachments=self._erase_attachment_files,
             forget_agent=self._forget_agent_state,
             mail=self.mail_service,
+            close_reasons=self.close_reasons,
         )
 
     async def _forget_agent_state(self, lead_id: int) -> None:

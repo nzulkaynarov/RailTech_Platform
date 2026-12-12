@@ -7326,7 +7326,7 @@ export interface paths {
     put?: never;
     /**
      * Закрыть лид: «Сделка заключена» или «Отказ» с причиной
-     * @description CRM `POST /leads/{id}/actions/close_won` и `close_lost` (LH-1). Раздел `crm.leads` полный; закрывает тот, кто ведёт лида (или администратор). `outcome = lost` — `lost_reason` обязательна и берётся из `getCrmCloseOptions`; `reason` — комментарий в заметку команды. Лид не забран — 409 `CONFLICT` (`take_first`), лид у другого — 403 (`not_lead_owner`), с коннектором ERP итог «заключена» решает бэк-офис — 409 (`won_decided_by_erp`). После закрытия бот снова ведёт диалог; у клиента лид остаётся клиентом.
+     * @description CRM `POST /leads/{id}/actions/close_won` и `close_lost` (LH-1). Раздел `crm.leads` полный; закрывает тот, кто ведёт лида (или администратор). `outcome = lost` — `lost_reason` обязательна: это код причины из `reasons` ответа `getCrmCloseOptions` (справочник ERP); `reason` — комментарий в заметку команды. Лид не забран — 409 `CONFLICT` (`take_first`), лид у другого — 403 (`not_lead_owner`), с коннектором ERP итог «заключена» решает бэк-офис — 409 (`won_decided_by_erp`). После закрытия бот снова ведёт диалог; у клиента лид остаётся клиентом.
      */
     post: operations["closeCrmLead"];
     delete?: never;
@@ -18956,7 +18956,7 @@ export interface components {
     CloseLeadIn: {
       /** @enum {string} */
       outcome: "won" | "lost";
-      /** @description Причина отказа из `getCrmCloseOptions`; для `lost` обязательна */
+      /** @description Код причины отказа из `reasons` ответа `getCrmCloseOptions`; для `lost` обязательна */
       lost_reason?: string | null;
       /** @description Комментарий — в заметку команды, клиенту не уходит */
       reason?: string | null;
@@ -18999,10 +18999,27 @@ export interface components {
       period: "hour" | "day" | "three_days";
     };
     CloseOptions: {
-      /** @description Справочник причин отказа из «Настроек» */
+      /** @description Причины отказа — единый справочник ERP, значения «для лида» (действующие, по порядку показа) */
+      reasons?: components["schemas"]["CloseReasonOption"][];
+      /**
+       * @deprecated
+       * @description Устарело — русские подписи `reasons`; остаётся для клиентов прежней версии
+       */
       lost_reasons: string[];
       /** @description Итог «заключена» решает бэк-офис ERP — кнопки «Сделка заключена» нет */
       won_by_erp: boolean;
+    };
+    LostReasonNames: {
+      ru: string;
+      uz: string;
+      en: string;
+    };
+    CloseReasonOption: {
+      /** @description Код значения справочника ERP — его хранит запись */
+      code: string;
+      name: components["schemas"]["LostReasonNames"];
+      /** @default false */
+      requires_comment: boolean;
     };
     LeadContactsIn: {
       name?: string;
@@ -20708,8 +20725,12 @@ export interface components {
       company?: string | null;
       /** @description Закрытый лид отброшен как «Спам», «Тест» или «Дубль»; статус в «Закрытых» — по нему, не «Отказ» */
       discarded?: ("spam" | "test" | "duplicate") | null;
-      /** @description Причина отказа, выбранная при закрытии лида; null — не отказ или спам, тест, дубль */
+      /** @description Причина отказа, выбранная при закрытии лида (текст записи); null — не отказ или спам, тест, дубль */
       lost_reason?: string | null;
+      /** @description Код значения справочника ERP; null — запись прежняя (только текст) */
+      lost_reason_code?: string | null;
+      /** @description Подписи значения на трёх языках; null — нет кода или справочник недоступен, показывается `lost_reason` */
+      lost_reason_names?: components["schemas"]["LostReasonNames"] | null;
     };
     PeopleLead: {
       lead: string;
@@ -20890,8 +20911,12 @@ export interface components {
       discarded?: ("spam" | "test" | "duplicate") | null;
       /** @description Номер оставшегося лида, если `discarded = duplicate` */
       duplicate_of?: string | null;
-      /** @description Причина отказа из справочника «Настроек», выбранная при закрытии лида; `null` — лид не закрыт отказом или отброшен как спам, тест или дубль. */
+      /** @description Причина отказа, выбранная при закрытии лида (текст записи); `null` — лид не закрыт отказом или отброшен как спам, тест или дубль. */
       lost_reason?: string | null;
+      /** @description Код значения справочника ERP; `null` — запись прежняя, показывается текст. */
+      lost_reason_code?: string | null;
+      /** @description Подписи значения на трёх языках; `null` — нет кода или справочник недоступен. */
+      lost_reason_names?: components["schemas"]["LostReasonNames"] | null;
       /** @description Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в списках его нет, карточка открывается по номеру. */
       partner_application?: number | null;
       /** @description Исход «Передан партнёру» (LEAD-CLOSE-2): компания ERP, которой отдан лид, и комментарий; иначе `null`. Лид закрыт, в списках его нет; в карточке «Передан партнёру: <компания>» со ссылкой на карточку контрагента. */

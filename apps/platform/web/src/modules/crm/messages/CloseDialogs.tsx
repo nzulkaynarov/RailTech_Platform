@@ -14,6 +14,7 @@ import { Dialog } from "../../../shared/ui/Dialog";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { CompanyPicker, type PickedCompany } from "../../../shared/ui/pickers";
 import { useRefreshMessages } from "./actions";
+import { useReasonName } from "../common/lostReason";
 import { actionError } from "./labels";
 
 import "./messages.css";
@@ -22,8 +23,8 @@ export type DiscardKind = "spam" | "test" | "duplicate";
 export type CloseKind = "won" | "lost" | "partner" | DiscardKind;
 
 /**
- * «Заключено» и «Отказ» (LH-1): одно окно с одним подтверждением. Отказ без причины из справочника «Настроек» не
- * уходит; комментарий — в заметку команды. Итог показывает сам экран после обновления, не всплывающее сообщение.
+ * «Заключено» и «Отказ» (LH-1): одно окно с одним подтверждением. Отказ без причины из общего справочника ERP не
+ * уходит (в записи — код причины, подпись на языке интерфейса); комментарий — в заметку команды. Итог показывает сам экран после обновления, не всплывающее сообщение.
  */
 export function OutcomeDialog({
   lead,
@@ -38,6 +39,7 @@ export function OutcomeDialog({
   const refresh = useRefreshMessages();
   const ids = { reason: useId(), comment: useId() };
   const options = useGetCrmCloseOptions();
+  const nameOf = useReasonName();
   const [reason, setReason] = useState<string | null>(null);
   const [comment, setComment] = useState("");
   const [touched, setTouched] = useState(false);
@@ -98,7 +100,10 @@ export function OutcomeDialog({
               onChange={(value: string) => {
                 setReason(value);
               }}
-              options={(options.data?.lost_reasons ?? []).map((value) => ({ value, label: value }))}
+              options={(options.data?.reasons ?? []).map((r) => ({
+                value: r.code,
+                label: nameOf(r.name),
+              }))}
               style={{ width: "100%" }}
             />
           </FormField>

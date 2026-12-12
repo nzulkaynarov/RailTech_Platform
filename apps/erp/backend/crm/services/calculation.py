@@ -871,7 +871,10 @@ def _waiting_deals(*, mine: bool, state: str, needle: str):
     из импорта и закрытая — вкладка «Закрытые»; остальные — «В работе»."""
     deals = test_companies.hide(
         Deal.objects.filter(
-            calc_tasks__isnull=True, portal_lines__isnull=False, is_project=False, hidden_in_lists=False
+            calc_tasks__isnull=True,
+            portal_lines__isnull=False,
+            is_project=False,
+            hidden_in_lists=False,
         ),
         "company",
     )
@@ -1588,7 +1591,13 @@ def add_lines(deal_id: int, user, rows: list[LineInput], import_id=None) -> dict
         calc.save()
         created.append(item.id)
         if applied is not None:
-            applied.add("request_line", item.id, item.imported_raw_name, "created", parent_ref=deal.number or None)
+            applied.add(
+                "request_line",
+                item.id,
+                item.imported_raw_name,
+                "created",
+                parent_ref=deal.number or None,
+            )
     if applied is not None:
         applied.publish(import_id, REQUEST_TYPE, author_ref=crm_user_id_of(user))
     _link_catalog(quote)
@@ -2391,7 +2400,9 @@ def close_reasons(user) -> list[dict]:
             "allowed_after_quote_sent": row.allowed_after_quote_sent,
             "preselect_after_client_rejection": row.preselect_after_client_rejection,
         }
-        for row in DealCloseReason.objects.filter(is_active=True).order_by("sort_order", "name")
+        for row in DealCloseReason.objects.filter(is_active=True, applies_to_request=True).order_by(
+            "sort_order", "name"
+        )
     ]
 
 
@@ -2411,7 +2422,9 @@ def close_request(deal_id: int, user, reason_code: str, comment: str = "") -> di
     stage = deal.stage.code if deal.stage_id else DealStageCode.DRAFT
     if stage not in CLOSABLE_STAGES or deal.is_project:
         raise CalcError("REQUEST_NOT_CLOSABLE", 409)
-    reason = DealCloseReason.objects.filter(code=(reason_code or "").strip(), is_active=True).first()
+    reason = DealCloseReason.objects.filter(
+        code=(reason_code or "").strip(), is_active=True, applies_to_request=True
+    ).first()
     if reason is None:
         raise CalcError("REASON_UNKNOWN", 400)
     comment = (comment or "").strip()

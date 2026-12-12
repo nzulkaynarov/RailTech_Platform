@@ -90,10 +90,10 @@ async def test_lost_lead_marks_open_deal_lost_with_reason(
         await deals.ensure_open_deal(session, lead)  # Q-021: идемпотентно, одна открытая
         await deals.ensure_open_deal(session, lead)
     await leads.take(who, lead_id)
-    await leads.close(who, lead_id, "lost", "клиент передумал", lost_reason="Дорого")
+    await leads.close(who, lead_id, "lost", "клиент передумал", lost_reason="PRICE")
 
     [deal] = await all_deals(sessions)
-    assert (deal.stage, deal.lost_reason) == ("lost", "Дорого")
+    assert (deal.stage, deal.lost_reason, deal.lost_reason_code) == ("lost", "Дорого", "PRICE")
     # сводка дашборда группирует отказы по причине (регрессия: GroupingError в PostgreSQL)
     async with sessions() as session:
         report = await deals.summary(session, 30, datetime.now(UTC))
@@ -162,6 +162,11 @@ async def test_lost_lead_without_open_deal_creates_lost_deal(
     await leads.take(who, lead_id)
     async with sessions() as session, session.begin():
         await session.execute(delete(Deal))  # квалификация могла открыть сделку
-    await leads.close(who, lead_id, "lost", None, lost_reason="Дорого")
+    await leads.close(who, lead_id, "lost", None, lost_reason="NO_BUDGET")
     [deal] = await all_deals(sessions)
-    assert (deal.stage, deal.lost_reason, deal.lead_id) == ("lost", "Дорого", lead_id)
+    assert (deal.stage, deal.lost_reason, deal.lost_reason_code, deal.lead_id) == (
+        "lost",
+        "Нет бюджета",
+        "NO_BUDGET",
+        lead_id,
+    )

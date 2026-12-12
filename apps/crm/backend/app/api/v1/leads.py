@@ -6,6 +6,7 @@
 """
 
 import asyncio
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -19,6 +20,7 @@ from app.api.dialog_access import dialog
 from app.container import Container
 from app.domain.backoffice import may_close_locally
 from app.domain.client_requests import platform_status
+from app.domain.close_reasons import CloseReason, LostReason, find_by_code, lead_choices
 from app.domain.company_conversation import is_company_conversation
 from app.domain.errors import NotFoundError
 from app.domain.reply_channel import ReplyVia
@@ -31,6 +33,7 @@ from app.repositories import crm, lead_status, lead_views, service_requests
 from app.repositories import decisions as repo
 from app.repositories import inbound_mail as inbound_mail_repo
 from app.repositories import leads as leads_repo
+from app.schemas.close_reasons import LocalizedName, name_of, option_of
 from app.schemas.decisions import (
     DecisionsResponse,
     QualifierRunItem,
@@ -170,6 +173,12 @@ def company_of(lead: Lead) -> str | None:
     return raw.strip() or None if isinstance(raw, str) else None
 
 
+def _lost_names(lost: LostReason | None, reasons: Sequence[CloseReason]) -> LocalizedName | None:
+    """Подписи значения по коду записи; нет кода или значения в справочнике — пусто."""
+    found = find_by_code(lost.code, reasons) if lost is not None else None
+    return name_of(found) if found is not None else None
+
+
 def lead_out(
     lead: Lead,
     escalation: Escalation | None,
@@ -179,7 +188,8 @@ def lead_out(
     via: ReplyVia | None = None,
     bot_channel: bool | None = None,
     test_clients: frozenset[int] = frozenset(),
-    lost_reason: str | None = None,
+    lost_reason: LostReason | None = None,
+    reasons: Sequence[CloseReason] = (),
 ) -> LeadOut:
     owner = lead.assigned_user_id
     tg = identities or crm.IdentityFlags()
@@ -194,7 +204,9 @@ def lead_out(
         assigned_user_name=(names or {}).get(owner) if owner is not None else None,
         client_id=lead.client_id,
         is_test=lead.client_id in test_clients,
-        lost_reason=lost_reason,
+        lost_reason=lost_reason.text if lost_reason is not None else None,
+        lost_reason_code=lost_reason.code if lost_reason is not None else None,
+        lost_reason_names=_lost_names(lost_reason, reasons),
         discarded_kind=None
         if lead.discarded_kind in ("partner", "handed_partner")
         else lead.discarded_kind,
@@ -341,7 +353,8 @@ async def list_leads(
         names = await crm.user_names(session, rows, _handed_by(escalations))
         flags = await crm.identity_flags(session, [r.id for r in rows])
         tests = await crm.test_client_ids(session, rows)
-        reasons = await deals_service.lead_lost_reasons(session, rows)
+        lost = await deals_service.lead_lost_reasons(session, rows)
+    reasons = await container.close_reasons.get_or_empty() if lost else []
     return LeadPage(
         items=[
             lead_out(
@@ -351,7 +364,8 @@ async def list_leads(
                 None,
                 flags.get(r.id),
                 test_clients=tests,
-                lost_reason=reasons.get(r.id),
+                lost_reason=lost.get(r.id),
+                reasons=reasons,
             )
             for r in rows
         ],
@@ -452,10 +466,12 @@ async def handover_targets(_: Triager, container: ContainerDep) -> list[TeamMemb
 @router.get("/leads/close_options", response_model=CloseOptions)
 async def close_options(_: Worker, container: ContainerDep) -> CloseOptions:
     """Причины отказа и режим итога — для окна «Закрыть» (LH-1); право — как у закрытия."""
-    cfg = (await container.settings_service.get()).deals
     mode = await container.backoffice_mode()
+    choices = lead_choices(await container.close_reasons.get())
     return CloseOptions(
-        lost_reasons=cfg.lost_reasons, won_by_erp=not may_close_locally(mode, "won")
+        reasons=[option_of(r) for r in choices],
+        lost_reasons=[r.name_ru for r in choices],
+        won_by_erp=not may_close_locally(mode, "won"),
     )
 
 
@@ -497,7 +513,7 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         flags = await crm.identity_flags(session, [lead_id])
         tests = await crm.test_client_ids(session, [lead])
         access = await lead_close_access.my_access(session, lead, who)
-        lost_reason = (await deals_service.lead_lost_reasons(session, [lead])).get(lead_id)
+        lost = (await deals_service.lead_lost_reasons(session, [lead])).get(lead_id)
         letter = await inbound_mail_repo.letter_of_lead(session, lead_id)
         phone_asked_at = await phone_request.requested_at(session, lead_id)
     base = lead_out(
@@ -509,7 +525,8 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         via,
         bot_channel,
         tests,
-        lost_reason,
+        lost,
+        await container.close_reasons.get_or_empty() if lost is not None else [],
     )
     mode = await container.backoffice_mode()
     now = datetime.now(UTC)

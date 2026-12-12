@@ -173,8 +173,9 @@ def test_copy_without_source_turns_red(ws: Path) -> None:
 
 
 def test_changelog_must_lead_with_the_model_version(ws: Path) -> None:
-    edit(ws / "model.yaml", 'model_version: "0.3.0"', 'model_version: "0.4.0"')
-    assert any("CHANGELOG.md" in e and "0.4.0" in e for e in errors())
+    current = yaml.safe_load((ws / "model.yaml").read_text(encoding="utf-8"))["model_version"]
+    edit(ws / "model.yaml", f'model_version: "{current}"', 'model_version: "9.9.0"')
+    assert any("CHANGELOG.md" in e and "9.9.0" in e for e in errors())
 
 
 def test_stale_deviations_turn_the_check_red(ws: Path, capsys: pytest.CaptureFixture[str]) -> None:

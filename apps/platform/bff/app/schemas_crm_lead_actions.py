@@ -11,7 +11,7 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.schemas_crm_leads import LEAD_PATTERN
+from app.schemas_crm_leads import LEAD_PATTERN, LostReasonNames
 
 DiscardKind = Literal["spam", "test", "duplicate"]
 SnoozePeriod = Literal["hour", "day", "three_days"]
@@ -21,6 +21,7 @@ class CloseLeadIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     outcome: Literal["won", "lost"]
+    # Код причины из `reasons` окна «Закрыть» (справочник ERP)
     lost_reason: str | None = Field(default=None, max_length=120)
     reason: str | None = Field(default=None, max_length=1000)
 
@@ -76,8 +77,18 @@ class SnoozeLeadIn(BaseModel):
     period: SnoozePeriod
 
 
+class CloseReasonOption(BaseModel):
+    """Причина отказа из справочника ERP: код хранится в записи, подпись — на языке интерфейса."""
+
+    code: str
+    name: LostReasonNames
+    requires_comment: bool = False
+
+
 class CloseOptions(BaseModel):
-    lost_reasons: list[str]
+    reasons: list[CloseReasonOption] = Field(default_factory=list)
+    # Устарело: русские подписи `reasons`; поле остаётся для клиентов прежней версии
+    lost_reasons: list[str] = Field()
     won_by_erp: bool
 
 

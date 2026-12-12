@@ -146,13 +146,13 @@
         "partner_note": 7,
         "remark": 9,
         "remarks_by_staff": 3,
-        "requires_comment": 2,
+        "requires_comment": 5,
         "resolution_note": 3,
         "return_comment": 2,
         "review_notes": 2,
         "signed_note": 5
       },
-      "occurrences": 266,
+      "occurrences": 269,
       "pattern": "(.*_)?(comment|comments|note|notes|remark|remarks|memo)(_.*)?"
     },
     "company_ref": {
@@ -508,14 +508,14 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 132,
     "openapi_files": 6,
-    "openapi_schemas": 2626,
-    "operations": 1735,
-    "operations_with_operation_id": 1735,
-    "properties_all_nested": 14565,
+    "openapi_schemas": 2630,
+    "operations": 1736,
+    "operations_with_operation_id": 1736,
+    "properties_all_nested": 14596,
     "properties_all_nested_events": 751,
-    "properties_with_description": 4808,
+    "properties_with_description": 4821,
     "properties_with_extension": 19,
-    "properties_with_max_length": 1431,
+    "properties_with_max_length": 1432,
     "properties_with_pattern": 414
   },
   "enum_case": {
@@ -573,7 +573,7 @@
         "ContractConflict": 16,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3688,
+        "Error": 3690,
         "ErrorDetail": 1525,
         "ErrorOut": 276,
         "Health": 2,
@@ -742,9 +742,9 @@
       "openapi": "3.1.0",
       "operations": 275,
       "operations_with_operation_id": 275,
-      "properties_all_nested": 1876,
-      "properties_top_level": 1876,
-      "schemas": 342
+      "properties_all_nested": 1886,
+      "properties_top_level": 1886,
+      "schemas": 343
     },
     "eds": {
       "extensions": 107,
@@ -758,11 +758,11 @@
     "erp-integration": {
       "extensions": 0,
       "openapi": "3.1.0",
-      "operations": 18,
-      "operations_with_operation_id": 18,
-      "properties_all_nested": 213,
-      "properties_top_level": 180,
-      "schemas": 54
+      "operations": 19,
+      "operations_with_operation_id": 19,
+      "properties_all_nested": 223,
+      "properties_top_level": 187,
+      "schemas": 55
     },
     "erp-internal": {
       "extensions": 8,
@@ -787,9 +787,9 @@
       "openapi": "3.1.0",
       "operations": 628,
       "operations_with_operation_id": 628,
-      "properties_all_nested": 5411,
-      "properties_top_level": 5269,
-      "schemas": 1062
+      "properties_all_nested": 5422,
+      "properties_top_level": 5280,
+      "schemas": 1064
     }
   }
 }

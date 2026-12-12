@@ -446,14 +446,22 @@ schemas:
     meta: {"type": "object"}
     properties:
       "amount": {"anyOf": [{"minimum": 0.0, "type": "number"}, {"pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)", "type": "string"}], "nullable": true, "required": false}
-      "lost_reason": {"max_length": 120, "nullable": true, "required": false, "type": "string"}
+      "lost_reason": {"description": "Код причины из `reasons` окна «Закрыть»; подпись прежней версии принимается", "max_length": 120, "nullable": true, "required": false, "type": "string"}
       "reason": {"max_length": 1000, "nullable": true, "required": false, "type": "string"}
   "CloseOptions":
     used_by: {"request": [], "response": ["close_options"]}
     meta: {"description": "Что нужно окну «Закрыть» (LH-1): причины отказа из «Настроек» и решает ли итог ERP.", "type": "object"}
     properties:
-      "lost_reasons": {"items": {"type": "string"}, "required": true, "type": "array"}
+      "lost_reasons": {"description": "Устарело: русские подписи `reasons`, остаётся для клиентов прежней версии", "items": {"type": "string"}, "required": true, "type": "array"}
+      "reasons": {"description": "Причины отказа: справочник ERP, значения «для лида»", "items": {"ref": "CloseReasonOption"}, "required": false, "type": "array"}
       "won_by_erp": {"required": true, "type": "boolean"}
+  "CloseReasonOption":
+    used_by: {"request": [], "response": ["close_options", "deal_options"]}
+    meta: {"description": "Значение для выбора: код хранится в записи, подпись берётся на языке интерфейса.", "type": "object"}
+    properties:
+      "code": {"required": true, "type": "string"}
+      "name": {"ref": "LocalizedName", "required": true}
+      "requires_comment": {"default": false, "required": false, "type": "boolean"}
   "ComponentStatusOut":
     used_by: {"request": [], "response": ["system_status"]}
     meta: {"type": "object"}
@@ -612,7 +620,8 @@ schemas:
     meta: {"description": "Справочник для форм: причины отказа и валюта по умолчанию из настройки `deals`.", "type": "object"}
     properties:
       "currency": {"required": true, "type": "string"}
-      "lost_reasons": {"items": {"type": "string"}, "required": true, "type": "array"}
+      "lost_reasons": {"description": "Устарело: русские подписи `reasons`, остаётся для клиентов прежней версии", "items": {"type": "string"}, "required": true, "type": "array"}
+      "reasons": {"description": "Причины отказа: справочник ERP, значения «для лида»", "items": {"ref": "CloseReasonOption"}, "required": false, "type": "array"}
   "DealOut":
     used_by: {"request": [], "response": ["get_deal", "list_deals"]}
     meta: {"type": "object"}
@@ -632,6 +641,7 @@ schemas:
       "id": {"required": true, "type": "integer"}
       "lead_id": {"nullable": true, "required": true, "type": "integer"}
       "lost_reason": {"nullable": true, "required": true, "type": "string"}
+      "lost_reason_code": {"nullable": true, "required": false, "type": "string"}
       "owner_name": {"nullable": true, "required": false, "type": "string"}
       "owner_user_id": {"nullable": true, "required": true, "type": "integer"}
       "product_key": {"nullable": true, "required": true, "type": "string"}
@@ -648,7 +658,7 @@ schemas:
       "amount": {"anyOf": [{"minimum": 0.0, "type": "number"}, {"pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)", "type": "string"}], "nullable": true, "required": false}
       "currency": {"nullable": true, "pattern": "^[A-Z]{3}$", "required": false, "type": "string"}
       "expected_close_date": {"format": "date", "nullable": true, "required": false, "type": "string"}
-      "lost_reason": {"max_length": 120, "nullable": true, "required": false, "type": "string"}
+      "lost_reason": {"description": "Код причины из справочника ERP (или подпись прежней версии)", "max_length": 120, "nullable": true, "required": false, "type": "string"}
       "owner_user_id": {"nullable": true, "required": false, "type": "integer"}
       "product_key": {"max_length": 64, "nullable": true, "required": false, "type": "string"}
       "stage": {"enum": ["open", "won", "lost"], "nullable": true, "required": false, "type": "string"}
@@ -1726,6 +1736,8 @@ schemas:
       "last_lead_msg_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "letter": {"nullable": true, "ref": "LeadLetterOut", "required": false}
       "lost_reason": {"nullable": true, "required": false, "type": "string"}
+      "lost_reason_code": {"nullable": true, "required": false, "type": "string"}
+      "lost_reason_names": {"nullable": true, "ref": "LocalizedName", "required": false}
       "my_access": {"nullable": true, "ref": "LeadMyAccess", "required": false}
       "need_summary": {"nullable": true, "required": true, "type": "string"}
       "notes_count": {"required": true, "type": "integer"}
@@ -1795,6 +1807,8 @@ schemas:
       "language": {"required": true, "type": "string"}
       "last_lead_msg_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "lost_reason": {"nullable": true, "required": false, "type": "string"}
+      "lost_reason_code": {"nullable": true, "required": false, "type": "string"}
+      "lost_reason_names": {"nullable": true, "ref": "LocalizedName", "required": false}
       "need_summary": {"nullable": true, "required": true, "type": "string"}
       "owner_mode": {"required": true, "type": "string"}
       "platform_status": {"enum": ["new", "dialog", "wants_quote", "no_answer", "client", "lost", "handed_partner"], "nullable": true, "required": false, "type": "string"}
@@ -1851,7 +1865,7 @@ schemas:
       "ru": {"max_length": 120, "min_length": 1, "required": true, "type": "string"}
       "uz": {"max_length": 120, "min_length": 1, "required": true, "type": "string"}
   "LocalizedName":
-    used_by: {"request": [], "response": ["create_dictionary_item", "get_inbound_mail", "list_dictionaries", "list_dictionary_items", "list_inbound_mail", "reorder_dictionary_items", "update_dictionary_item"]}
+    used_by: {"request": [], "response": ["close_options", "create_dictionary_item", "deal_options", "get_inbound_mail", "get_lead", "inbox", "list_dictionaries", "list_dictionary_items", "list_inbound_mail", "list_leads", "reorder_dictionary_items", "update_dictionary_item"]}
     meta: {"type": "object"}
     properties:
       "en": {"required": true, "type": "string"}

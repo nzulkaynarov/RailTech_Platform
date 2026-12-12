@@ -7,6 +7,7 @@ import type {
   CatalogItem,
   ClientRequestIn,
   ClientRequestOut,
+  CloseReason,
   CompanySummary,
   Contact,
   ContactIn,
@@ -425,6 +426,27 @@ export const searchCatalog = async (
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
   const data: CatalogItem[] = body ? JSON.parse(body) : {};
+  return data;
+};
+
+export const getListCloseReasonsUrl = () => {
+  return `/dictionaries/close-reasons`;
+};
+
+/**
+ * Все значения справочника, в том числе выключенные (`is_active: false`) — CRM показывает подпись по коду и у
+ * прежних записей. Предлагать для выбора — только `is_active` и подходящие по `applies_to_lead`.
+ * @summary Причины закрытия заявки и лида (справочник ERP, только чтение)
+ */
+export const listCloseReasons = async (options?: RequestInit): Promise<CloseReason[]> => {
+  const res = await fetch(getListCloseReasonsUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: CloseReason[] = body ? JSON.parse(body) : {};
   return data;
 };
 

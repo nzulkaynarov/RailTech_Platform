@@ -96,13 +96,32 @@ async def test_close_options_come_from_crm(
     crm.answer(
         "GET",
         "leads/close_options",
-        body={"lost_reasons": ["Дорого", "Выбрал другого"], "won_by_erp": True},
+        body={
+            "reasons": [
+                {
+                    "code": "PRICE",
+                    "name": {"ru": "Дорого", "uz": "Qimmat", "en": "Too expensive"},
+                    "requires_comment": False,
+                },
+                {
+                    "code": "OTHER",
+                    "name": {"ru": "Другое", "uz": "Boşqa", "en": "Other"},
+                    "requires_comment": True,
+                },
+            ],
+            "lost_reasons": ["Дорого", "Другое"],
+            "won_by_erp": True,
+        },
     )
     await web.login(["MANAGER"])
     response = check(
         await web.client.get("/api/v1/crm/lead-close-options"), "/crm/lead-close-options", "get"
     )
-    assert response.json() == {"lost_reasons": ["Дорого", "Выбрал другого"], "won_by_erp": True}
+    body = response.json()
+    assert [r["code"] for r in body["reasons"]] == ["PRICE", "OTHER"]
+    assert body["reasons"][0]["name"] == {"ru": "Дорого", "uz": "Qimmat", "en": "Too expensive"}
+    assert body["reasons"][1]["requires_comment"] is True
+    assert (body["lost_reasons"], body["won_by_erp"]) == (["Дорого", "Другое"], True)
 
 
 async def test_assign_to_a_colleague_and_the_list_skips_myself(
@@ -499,6 +518,40 @@ async def test_card_shows_the_lost_reason(
     await web.login(["MANAGER"])
     card = check(await web.client.get(f"{LEAD}/L-2041"), "/crm/leads/{lead}", "get")
     assert (card.json()["lost_reason"], card.json()["discarded"]) == ("Нет бюджета", None)
+    # прежняя запись без кода: подписей нет — экран покажет текст как есть
+    assert (card.json()["lost_reason_code"], card.json()["lost_reason_names"]) == (None, None)
+
+
+async def test_card_and_list_carry_the_reason_code_and_its_labels(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    names = {"ru": "Нет бюджета", "uz": "Byudjet yoq", "en": "No budget"}
+    crm.answer(
+        "GET",
+        "leads/2041",
+        body=lead_detail(
+            2041,
+            stage="lost",
+            lost_reason="Нет бюджета",
+            lost_reason_code="NO_BUDGET",
+            lost_reason_names=names,
+            company_name=None,
+            email=None,
+        ),
+    )
+    await web.login(["MANAGER"])
+    card = check(await web.client.get(f"{LEAD}/L-2041"), "/crm/leads/{lead}", "get")
+    assert card.json()["lost_reason_code"] == "NO_BUDGET"
+    assert card.json()["lost_reason_names"] == names
+
+
+async def test_close_passes_the_reason_code_to_crm(web: Web, crm: CrmMessagesFake) -> None:
+    await web.login(["MANAGER"])
+    done = await web.send(
+        "POST", f"{BASE}/L-2041/close", json={"outcome": "lost", "lost_reason": "PRICE"}
+    )
+    assert done.status_code == 200
+    assert crm.body("POST", "leads/2041/actions/close_lost")["lost_reason"] == "PRICE"
 
 
 async def test_request_phone_passes_the_crm_answer_and_the_card_shows_the_choice(

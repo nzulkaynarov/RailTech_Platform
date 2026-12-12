@@ -51989,7 +51989,7 @@ export const getCloseCrmLeadUrl = (lead: string) => {
 };
 
 /**
- * CRM `POST /leads/{id}/actions/close_won` и `close_lost` (LH-1). Раздел `crm.leads` полный; закрывает тот, кто ведёт лида (или администратор). `outcome = lost` — `lost_reason` обязательна и берётся из `getCrmCloseOptions`; `reason` — комментарий в заметку команды. Лид не забран — 409 `CONFLICT` (`take_first`), лид у другого — 403 (`not_lead_owner`), с коннектором ERP итог «заключена» решает бэк-офис — 409 (`won_decided_by_erp`). После закрытия бот снова ведёт диалог; у клиента лид остаётся клиентом.
+ * CRM `POST /leads/{id}/actions/close_won` и `close_lost` (LH-1). Раздел `crm.leads` полный; закрывает тот, кто ведёт лида (или администратор). `outcome = lost` — `lost_reason` обязательна: это код причины из `reasons` ответа `getCrmCloseOptions` (справочник ERP); `reason` — комментарий в заметку команды. Лид не забран — 409 `CONFLICT` (`take_first`), лид у другого — 403 (`not_lead_owner`), с коннектором ERP итог «заключена» решает бэк-офис — 409 (`won_decided_by_erp`). После закрытия бот снова ведёт диалог; у клиента лид остаётся клиентом.
  * @summary Закрыть лид: «Сделка заключена» или «Отказ» с причиной
  */
 export const closeCrmLead = async (

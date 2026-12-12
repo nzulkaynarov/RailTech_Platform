@@ -79,7 +79,7 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
   it("итог из учёта: пункта «Заключено» в меню нет, «Отказ» остаётся (Б-2)", async () => {
     server.use(
       http.get("*/api/v1/crm/lead-close-options", () =>
-        HttpResponse.json({ lost_reasons: ["Дорого"], won_by_erp: true }),
+        HttpResponse.json({ reasons: [], lost_reasons: ["Дорого"], won_by_erp: true }),
       ),
     );
     const element = await panel("manager@demo.example", "L-2050");
@@ -196,7 +196,7 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
     server.use(
       http.get("*/api/v1/crm/lead-close-options", () => {
         asked += 1;
-        return HttpResponse.json({ lost_reasons: [], won_by_erp: false });
+        return HttpResponse.json({ reasons: [], lost_reasons: [], won_by_erp: false });
       }),
     );
     const other = await panel("universal@demo.example", "L-2050");

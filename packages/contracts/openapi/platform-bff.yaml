@@ -13626,7 +13626,7 @@ paths:
       summary: 'Закрыть лид: «Сделка заключена» или «Отказ» с причиной'
       description: >-
         CRM `POST /leads/{id}/actions/close_won` и `close_lost` (LH-1). Раздел `crm.leads` полный; закрывает тот, кто ведёт лида (или
-        администратор). `outcome = lost` — `lost_reason` обязательна и берётся из `getCrmCloseOptions`; `reason` — комментарий
+        администратор). `outcome = lost` — `lost_reason` обязательна: это код причины из `reasons` ответа `getCrmCloseOptions` (справочник ERP); `reason` — комментарий
         в заметку команды. Лид не забран — 409 `CONFLICT` (`take_first`), лид у другого — 403 (`not_lead_owner`), с коннектором ERP
         итог «заключена» решает бэк-офис — 409 (`won_decided_by_erp`). После закрытия бот снова ведёт диалог; у клиента лид
         остаётся клиентом.
@@ -32187,7 +32187,7 @@ components:
         lost_reason:
           type: [string, 'null']
           maxLength: 120
-          description: Причина отказа из `getCrmCloseOptions`; для `lost` обязательна
+          description: Код причины отказа из `reasons` ответа `getCrmCloseOptions`; для `lost` обязательна
         reason:
           type: [string, 'null']
           maxLength: 1000
@@ -32266,13 +32266,35 @@ components:
       additionalProperties: false
       required: [lost_reasons, won_by_erp]
       properties:
+        reasons:
+          type: array
+          items: {$ref: '#/components/schemas/CloseReasonOption'}
+          description: Причины отказа — единый справочник ERP, значения «для лида» (действующие, по порядку показа)
         lost_reasons:
           type: array
           items: {type: string}
-          description: Справочник причин отказа из «Настроек»
+          description: Устарело — русские подписи `reasons`; остаётся для клиентов прежней версии
         won_by_erp:
           type: boolean
           description: Итог «заключена» решает бэк-офис ERP — кнопки «Сделка заключена» нет
+
+    LostReasonNames:
+      type: object
+      additionalProperties: false
+      required: [ru, uz, en]
+      properties:
+        ru: {type: string}
+        uz: {type: string}
+        en: {type: string}
+
+    CloseReasonOption:
+      type: object
+      additionalProperties: false
+      required: [code, name]
+      properties:
+        code: {type: string, description: Код значения справочника ERP — его хранит запись}
+        name: {$ref: '#/components/schemas/LostReasonNames'}
+        requires_comment: {type: boolean, default: false}
 
     LeadContactsIn:
       type: object
@@ -34591,7 +34613,15 @@ components:
             - type: 'null'
         lost_reason:
           type: [string, 'null']
-          description: 'Причина отказа, выбранная при закрытии лида; null — не отказ или спам, тест, дубль'
+          description: 'Причина отказа, выбранная при закрытии лида (текст записи); null — не отказ или спам, тест, дубль'
+        lost_reason_code:
+          type: [string, 'null']
+          description: Код значения справочника ERP; null — запись прежняя (только текст)
+        lost_reason_names:
+          description: Подписи значения на трёх языках; null — нет кода или справочник недоступен, показывается `lost_reason`
+          oneOf:
+            - {$ref: '#/components/schemas/LostReasonNames'}
+            - type: 'null'
 
     PeopleLead:
       type: object
@@ -34846,9 +34876,17 @@ components:
             - type: 'null'
         lost_reason:
           description: >-
-            Причина отказа из справочника «Настроек», выбранная при закрытии лида; `null` — лид не закрыт отказом или
+            Причина отказа, выбранная при закрытии лида (текст записи); `null` — лид не закрыт отказом или
             отброшен как спам, тест или дубль.
           type: [string, 'null']
+        lost_reason_code:
+          description: Код значения справочника ERP; `null` — запись прежняя, показывается текст.
+          type: [string, 'null']
+        lost_reason_names:
+          description: Подписи значения на трёх языках; `null` — нет кода или справочник недоступен.
+          oneOf:
+            - {$ref: '#/components/schemas/LostReasonNames'}
+            - type: 'null'
         partner_application:
           description: >-
             Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в

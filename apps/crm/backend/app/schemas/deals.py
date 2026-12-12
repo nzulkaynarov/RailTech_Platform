@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.close_reasons import CloseReasonOption
+
 DealStageName = Literal["open", "won", "lost"]
 
 
@@ -23,6 +25,7 @@ class DealOut(BaseModel):
     expected_close_date: date | None
     closed_at: datetime | None
     lost_reason: str | None
+    lost_reason_code: str | None = None
     owner_user_id: int | None
     owner_name: str | None = None
     created_at: datetime
@@ -58,7 +61,11 @@ class DealUpdate(BaseModel):
     currency: str | None = Field(default=None, pattern="^[A-Z]{3}$")
     stage: DealStageName | None = None
     expected_close_date: date | None = None
-    lost_reason: str | None = Field(default=None, max_length=120)
+    lost_reason: str | None = Field(
+        default=None,
+        max_length=120,
+        description="Код причины из справочника ERP (или подпись прежней версии)",
+    )
     owner_user_id: int | None = None
 
 
@@ -98,5 +105,10 @@ class DealsSummary(BaseModel):
 class DealOptions(BaseModel):
     """Справочник для форм: причины отказа и валюта по умолчанию из настройки `deals`."""
 
-    lost_reasons: list[str]
+    reasons: list[CloseReasonOption] = Field(
+        default_factory=list, description="Причины отказа: справочник ERP, значения «для лида»"
+    )
+    lost_reasons: list[str] = Field(
+        description="Устарело: русские подписи `reasons`, остаётся для клиентов прежней версии",
+    )
     currency: str

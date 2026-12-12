@@ -1,6 +1,7 @@
 """LH-1: ручки лида — закрыть с причиной, переназначить, «Спам/Тест/Дубль», правка контактов."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -10,13 +11,22 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import events as bus_events
 from app.config import Settings
+from app.domain.close_reasons import CloseReason
+from app.domain.errors import Reason, UpstreamUnavailableError
 from app.main import create_app
 from app.models.auth import AuditLog
 from app.models.deals import Deal
 from app.models.leads import Lead, LeadNote, Message
 from app.models.qualification import Escalation
 from app.services.lead_messenger import LeadMessenger
-from tests.integration.crm_helpers import FakeSender, escalated_lead, login, make_user
+from tests.integration.crm_helpers import (
+    ERP_CLOSE_REASONS,
+    FakeCloseReasons,
+    FakeSender,
+    escalated_lead,
+    login,
+    make_user,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -34,6 +44,7 @@ def client(
     with TestClient(app) as test_client:
         container = app.state.container
         container.__dict__["lead_messenger"] = LeadMessenger(sessions, sender)
+        container.__dict__["close_reasons"] = FakeCloseReasons()
         container.__dict__.pop("lead_service", None)
         yield test_client
 
@@ -63,9 +74,17 @@ async def test_close_lost_with_reason_and_options(
     headers = login(client, manager.email, password)
     options = client.get("/api/v1/leads/close_options", headers=headers)
     assert options.status_code == 200
-    assert options.json()["lost_reasons"]
     assert options.json()["won_by_erp"] is False
-    reason = options.json()["lost_reasons"][0]
+    # справочник ERP: действующие значения «для лида» по порядку показа, с подписями на трёх языках
+    codes = [r["code"] for r in options.json()["reasons"]]
+    assert codes == ["OTHER", "PRICE", "COMPETITOR", "NO_BUDGET", "NOT_RELEVANT", "NO_CONTACT"]
+    assert options.json()["reasons"][1]["name"] == {
+        "ru": "Дорого",
+        "uz": "Qimmat",
+        "en": "Too expensive",
+    }
+    assert options.json()["lost_reasons"][1] == "Дорого"  # устаревшее поле — подписи ru
+    reason = "PRICE"
     assert client.post(url(lead_id, "actions/take"), headers=headers).status_code == 200
     lost = client.post(
         url(lead_id, "actions/close_lost"),
@@ -76,7 +95,7 @@ async def test_close_lost_with_reason_and_options(
     assert (await lead_row(sessions, lead_id)).stage == "lost"
     async with sessions() as session:
         deal = (await session.scalars(select(Deal).where(Deal.lead_id == lead_id))).one()
-    assert (deal.stage, deal.lost_reason) == ("lost", reason)
+    assert (deal.stage, deal.lost_reason, deal.lost_reason_code) == ("lost", "Дорого", "PRICE")
     assert len(await audited(sessions, "lead.close_lost")) == 1
 
 
@@ -370,7 +389,7 @@ async def test_closed_lead_view_carries_reason_and_discard_kind(
     lead_id = await escalated_lead(sessions)
     manager, password = await make_user(sessions, "reasonview@railtech.uz", ["manager"])
     headers = login(client, manager.email, password)
-    reason = client.get("/api/v1/leads/close_options", headers=headers).json()["lost_reasons"][0]
+    reason = "NO_BUDGET"
     assert client.get(f"/api/v1/leads/{lead_id}", headers=headers).json()["lost_reason"] is None
     assert client.post(url(lead_id, "actions/take"), headers=headers).status_code == 200
     body = {"lost_reason": reason}
@@ -379,11 +398,21 @@ async def test_closed_lead_view_carries_reason_and_discard_kind(
         == 200
     )
     card = client.get(f"/api/v1/leads/{lead_id}", headers=headers).json()
-    assert (card["lost_reason"], card["discarded_kind"]) == (reason, None)
+    assert (card["lost_reason"], card["lost_reason_code"], card["discarded_kind"]) == (
+        "Нет бюджета",
+        "NO_BUDGET",
+        None,
+    )
+    assert card["lost_reason_names"] == {
+        "ru": "Нет бюджета",
+        "uz": "Byudjet yoq",
+        "en": "No budget",
+    }
     listed = client.get("/api/v1/leads", params={"view": "closed"}, headers=headers).json()
-    assert [(i["id"], i["discarded_kind"], i["lost_reason"]) for i in listed["items"]] == [
-        (lead_id, None, reason)
+    assert [(i["id"], i["discarded_kind"], i["lost_reason_code"]) for i in listed["items"]] == [
+        (lead_id, None, "NO_BUDGET")
     ]
+    assert listed["items"][0]["lost_reason_names"]["en"] == "No budget"
 
 
 async def test_spam_in_closed_view_has_kind_and_no_reason(
@@ -422,3 +451,100 @@ async def test_reopen_tells_the_client_only_if_it_was_a_real_lead(
     assert client.post(url(lead_id, "actions/take"), headers=headers).status_code == 200
     assert len(sender.sent) == joined
     assert (await lead_row(sessions, lead_id)).discarded_kind is None
+
+
+async def _close_lost(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], email: str, value: str | None
+) -> Deal:
+    lead_id = await escalated_lead(sessions)
+    manager, password = await make_user(sessions, email, ["manager"])
+    headers = login(client, manager.email, password)
+    assert client.post(url(lead_id, "actions/take"), headers=headers).status_code == 200
+    body = {"lost_reason": value} if value is not None else {}
+    res = client.post(url(lead_id, "actions/close_lost"), json=body, headers=headers)
+    assert res.status_code == 200, res.text
+    async with sessions() as session:
+        return (await session.scalars(select(Deal).where(Deal.lead_id == lead_id))).one()
+
+
+@pytest.mark.parametrize(
+    ("value", "text", "code"),
+    [
+        ("COMPETITOR", "Выбрали конкурента", "COMPETITOR"),
+        ("competitor", "Выбрали конкурента", "COMPETITOR"),
+        (
+            "Выбрали конкурента",
+            "Выбрали конкурента",
+            "COMPETITOR",
+        ),  # подпись прежней версии клиента
+        ("Chose a competitor", "Выбрали конкурента", "COMPETITOR"),
+        ("ERROR", "Другое — комментарий", "OTHER"),  # значение только для заявки лиду не подходит
+        ("что-то своё", "Другое — комментарий", "OTHER"),
+        (None, "Другое", None),  # причина не выбрана: справочник не читается, код не ставится
+    ],
+)
+async def test_close_lost_stores_the_code_and_only_lead_values_are_accepted(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    value: str | None,
+    text: str,
+    code: str | None,
+) -> None:
+    deal = await _close_lost(client, sessions, f"code-{abs(hash(value))}@railtech.uz", value)
+    assert (deal.lost_reason, deal.lost_reason_code) == (text, code)
+
+
+async def test_old_text_reason_is_shown_as_is_and_a_deactivated_value_keeps_its_label(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Старая запись без кода — текст как есть; выключенное в ERP значение подписано по коду."""
+    lead_id = await escalated_lead(sessions)
+    manager, password = await make_user(sessions, "legacy@railtech.uz", ["manager"])
+    headers = login(client, manager.email, password)
+    assert client.post(url(lead_id, "actions/take"), headers=headers).status_code == 200
+    assert (
+        client.post(
+            url(lead_id, "actions/close_lost"), json={"lost_reason": "PRICE"}, headers=headers
+        ).status_code
+        == 200
+    )
+    async with sessions() as session, session.begin():
+        deal = (await session.scalars(select(Deal).where(Deal.lead_id == lead_id))).one()
+        deal.lost_reason, deal.lost_reason_code = "Выбрал другого поставщика", None
+    card = client.get(f"/api/v1/leads/{lead_id}", headers=headers).json()
+    assert (card["lost_reason"], card["lost_reason_code"], card["lost_reason_names"]) == (
+        "Выбрал другого поставщика",
+        None,
+        None,
+    )
+    async with sessions() as session, session.begin():
+        deal = (await session.scalars(select(Deal).where(Deal.lead_id == lead_id))).one()
+        deal.lost_reason, deal.lost_reason_code = "Дорого", "PRICE"
+    client.app.state.container.__dict__["close_reasons"] = FakeCloseReasons(  # type: ignore[attr-defined]
+        [r for r in ERP_CLOSE_REASONS if r.code != "PRICE"]
+        + [replace(next(r for r in ERP_CLOSE_REASONS if r.code == "PRICE"), is_active=False)]
+    )
+    card = client.get(f"/api/v1/leads/{lead_id}", headers=headers).json()
+    assert card["lost_reason_names"]["en"] == "Too expensive"
+    options = client.get("/api/v1/leads/close_options", headers=headers).json()
+    assert "PRICE" not in [r["code"] for r in options["reasons"]]
+
+
+async def test_close_lost_answers_502_when_the_dictionary_is_unavailable_and_changes_nothing(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    class Down(FakeCloseReasons):
+        async def get(self) -> list[CloseReason]:
+            raise UpstreamUnavailableError("down", reason=Reason.ERP_UNAVAILABLE)
+
+    lead_id = await escalated_lead(sessions)
+    manager, password = await make_user(sessions, "erpdown@railtech.uz", ["manager"])
+    headers = login(client, manager.email, password)
+    assert client.post(url(lead_id, "actions/take"), headers=headers).status_code == 200
+    client.app.state.container.__dict__["close_reasons"] = Down()  # type: ignore[attr-defined]
+    client.app.state.container.__dict__.pop("lead_service", None)  # type: ignore[attr-defined]
+    res = client.post(
+        url(lead_id, "actions/close_lost"), json={"lost_reason": "PRICE"}, headers=headers
+    )
+    assert res.status_code == 502, res.text
+    assert (await lead_row(sessions, lead_id)).stage != "lost"

@@ -64,7 +64,7 @@ __all__ = [
 
 
 class DealCloseReason(LocalizedNames, AbstractLookup):
-    """Причины «Закрыть заявку» (ЛХ-2): справочник как данные, правится в «Настройки · Справочники».
+    """Причины закрытия заявки (ЛХ-2) и лида: один справочник как данные, правится в «Настройки · Справочники».
 
     Флаги — правила причины, а не код: `requires_comment` — без комментария не закрыть; `allowed_after_quote_sent` —
     причина допустима, когда КП уже у клиента; `hide_when_unsent` — заявка без отправленных клиенту документов
@@ -80,6 +80,10 @@ class DealCloseReason(LocalizedNames, AbstractLookup):
     preselect_after_client_rejection = models.BooleanField(
         default=False, verbose_name=_("Выбрана заранее после отказа клиента от КП")
     )
+
+    # Где причина предлагается (DM-CLOSE-REASONS-1): один список на заявку и лид, применимость — данные.
+    applies_to_request = models.BooleanField(default=True, verbose_name=_("Для заявки"))
+    applies_to_lead = models.BooleanField(default=False, verbose_name=_("Для лида"))
 
     class Meta(AbstractLookup.Meta):
         verbose_name = _("Причина закрытия заявки")
