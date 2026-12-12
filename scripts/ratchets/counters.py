@@ -124,57 +124,57 @@ def _allowlist(path: str) -> Result:
     return len(json.loads(read(path))), None
 
 
-_RECORDS_NOT_TEXT = "packages/contracts/scripts/records_not_text.py"
+_DEVIATIONS = "packages/contracts/data-model/deviations.yaml"
 
 
-def _guard_patterns() -> tuple[list[str], tuple[str, ...]]:
-    """Шаблоны имён сторожа «запись, а не текст» и суффиксы пары — из исходника сторожа (ast, без yaml)."""
-    import ast
-
-    tree = ast.parse(read(_RECORDS_NOT_TEXT))
-    names: list[str] = []
-    suffixes: tuple[str, ...] = ()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "Pattern" and node.args:
-            if isinstance(node.args[0], ast.Constant):
-                names.append(node.args[0].value)
-        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "_SUFFIXES" for t in node.targets):
-            suffixes = tuple(ast.literal_eval(node.value))
-    return names, suffixes
+def _deviations_section(name: str) -> list[str]:
+    """Строки верхнеуровневого раздела deviations.yaml (до следующего ключа в первой колонке); пусто, если раздела нет."""
+    out: list[str] = []
+    inside = False
+    for line in read(_DEVIATIONS).splitlines():
+        if re.match(r"^[A-Za-z_]", line):
+            inside = line.startswith(f"{name}:")
+            continue
+        if inside:
+            out.append(line)
+    return out
 
 
-def _text_record_columns(system: str) -> Result:
-    """Колонки «таблица.колонка» as-is-выгрузки: строка или текст без внешнего ключа, имя названо сторожем, пары `_id`/`_ref` нет."""
-    names, suffixes = _guard_patterns()
-    patterns = [re.compile(n) for n in names]
+def _deviation_count(key: str) -> int:
+    """Число из `counts.deviations.<key>`. Файл вычисляет и сверяет `data-model-check` («записано = вычислено»),
+    поэтому рост без перегенерации краснит его, а перегенерированный — этот счётчик; своего подсчёта здесь нет."""
+    for line in _deviations_section("counts"):
+        m = re.match(rf"^    {re.escape(key)}:\s*(\d+)\s*$", line)
+        if m:
+            return int(m.group(1))
+    raise KeyError(f"{_DEVIATIONS}: нет counts.deviations.{key}")
+
+
+def _deviation_items(section: str, rx: str, under: str | None = None) -> dict[str, int]:
+    """Места расхождения (id сущности, таблица, колонка) из списка раздела: по ним новый путь краснит при том же числе."""
     items: dict[str, int] = {}
-    table, cols = "", []
+    inside = under is None
+    for line in _deviations_section(section):
+        if under is not None and re.match(r"^  [A-Za-z_]", line):
+            inside = line.strip().startswith(f"{under}:")
+            continue
+        m = re.match(rx, line)
+        if inside and m:
+            items[m.group(1).strip("'\"")] = 1
+    return items
 
-    def flush() -> None:
-        siblings = {c["name"] for c in cols}
-        for c in cols:
-            if c.get("fk") or c["type"].split("(")[0] not in ("string", "text"):
-                continue
-            if not any(p.fullmatch(c["name"]) for p in patterns):
-                continue
-            bases = {c["name"]} | {c["name"][: -len(x)] for x in suffixes if c["name"].endswith(x)}
-            if any(f"{b}{t}" in siblings for b in bases for t in ("_id", "_ref")):
-                continue
-            items[f"{table}.{c['name']}"] = 1
 
-    in_cols = False
-    for line in read(f"packages/contracts/data-model/as-is/{system}.tables.yaml").splitlines():
-        if line.startswith("  - name:"):
-            flush()
-            table, cols, in_cols = json.loads(line.split(":", 1)[1].strip()), [], False
-        elif line.startswith("    columns:"):
-            in_cols = True
-        elif line.startswith("    ") and not line.startswith("      "):
-            in_cols = False
-        elif in_cols and line.startswith("      - {"):
-            cols.append(json.loads(line.strip()[2:]))
-    flush()
-    return len(items), items
+def _dm(key: str, section: str | None = None, rx: str = "", under: str | None = None) -> Callable[[], Result]:
+    def compute() -> Result:
+        value = _deviation_count(key)
+        if section is None:
+            return value, None
+        items = _deviation_items(section, rx, under)
+        if len(items) != value:  # список в файле и число в counts разошлись: файл правили руками
+            raise ValueError(f"{_DEVIATIONS}: {key} = {value}, а в разделе {section} {len(items)} мест — перегенерируйте файл")
+        return value, items
+
+    return compute
 
 
 def _ceiling(path: str) -> Result:
@@ -342,15 +342,39 @@ COUNTERS: tuple[Counter, ...] = (
     Counter("allowlist-screens", "DATA-MODEL", "записей в apps/platform/web/ui-guards/records-allowlist.json",
             "ввод текста вместо записи на экране не вносится в список исключений: выбирайте запись",
             lambda: _allowlist("apps/platform/web/ui-guards/records-allowlist.json"), "исключений сторожа на экранах"),
-    Counter("text-record-columns-crm", "DATA-MODEL", "`text_record_columns` CRM в data-model/as-is/summary.json",
-            "колонка с текстом вместо ссылки на запись: сначала запись в модели данных (_id или справочник)", lambda: _text_record_columns("crm"),
-            "колонок текста вместо записи в CRM"),
-    Counter("text-record-columns-erp", "DATA-MODEL", "`text_record_columns` ERP в as-is/summary.json",
-            "колонка с текстом вместо ссылки на запись: сначала запись в модели данных (_id или справочник)", lambda: _text_record_columns("erp"),
-            "колонок текста вместо записи в ERP"),
-    Counter("text-record-columns-eds", "DATA-MODEL", "`text_record_columns` EDS в as-is/summary.json",
-            "колонка с текстом вместо ссылки на запись: сначала запись в модели данных (_id или справочник)", lambda: _text_record_columns("eds"),
-            "колонок текста вместо записи в EDS"),
+    Counter("dm-split-store-entities", "DATA-MODEL", "сущности, чья запись лежит в нескольких системах (D1): `counts.deviations.split_store_entities` в data-model/deviations.yaml",
+            "перенесите запись в систему-источник («расширить → перенести → сузить»), второе хранилище не заводится", _dm("split_store_entities", "D1_split_store", r"^- entity: (\S+)$"),
+            "сущностей в нескольких хранилищах"),
+    Counter("dm-text-instead-of-ref-db-columns", "DATA-MODEL", "колонки БД с текстом вместо ссылки на запись (D2, правило сторожа «запись, а не текст»): `counts.deviations.text_instead_of_ref_db_columns`",
+            "колонка с текстом вместо ссылки на запись: сначала запись в модели данных (_id или справочник)",
+            _dm("text_instead_of_ref_db_columns", "D2_text_instead_of_ref", r"^    - (\S+)$", "db_columns_by_entity"), "колонок текста вместо записи"),
+    Counter("dm-text-instead-of-ref-contract-properties", "DATA-MODEL", "свойства контрактов с текстом вместо ссылки на запись (D2, исключения сторожа): `counts.deviations.text_instead_of_ref_contract_properties`",
+            "свойство контракта — ссылка на запись (`*_id`) или список, а не текст", _dm("text_instead_of_ref_contract_properties"), "свойств контрактов с текстом вместо записи"),
+    Counter("dm-dictionaries-in-several-places", "DATA-MODEL", "справочники, живущие в нескольких системах (D3): `counts.deviations.dictionaries_in_several_places`",
+            "справочник один, в системе-источнике; остальные читают его по шине или API", _dm("dictionaries_in_several_places", "D3_dictionaries_in_several_places", r"^- dictionary: (\S+)$"),
+            "справочников в нескольких местах"),
+    Counter("dm-dictionary-copies-in-code", "DATA-MODEL", "копии справочников в коде приложений (D3): `counts.deviations.dictionary_copies_in_code`",
+            "значения справочника не копируются в код: читайте единый справочник", _dm("dictionary_copies_in_code"), "копий справочников в коде"),
+    Counter("dm-erp-tables-without-provenance", "DATA-MODEL", "таблицы ERP без происхождения записи (D4): `counts.deviations.erp_tables_without_provenance`",
+            "новая таблица ERP — сразу с происхождением (кто, когда, откуда запись) и описанием в модели", _dm("erp_tables_without_provenance", "D4_no_provenance", r"^  - (\S+)$", "erp_not_yet_covered"),
+            "таблиц ERP без происхождения"),
+    Counter("dm-crm-eds-tables-without-provenance", "DATA-MODEL", "деловые таблицы CRM и EDS без вида происхождения (D4): `counts.deviations.crm_eds_business_tables_without_provenance`",
+            "новая таблица CRM или EDS — сразу с видом происхождения записи (`origin_kind`) в модели",
+            _dm("crm_eds_business_tables_without_provenance", "D4_no_provenance", r"^  - (\S+)$", "crm_eds_business_tables_without_origin_kind"), "таблиц CRM и EDS без происхождения"),
+    Counter("dm-erp-business-tables-as-service", "DATA-MODEL", "деловые таблицы ERP, записанные в служебные (D4): `counts.deviations.erp_business_tables_listed_as_service`",
+            "деловая таблица не прячется в список служебных: отнесите её к сущности модели",
+            _dm("erp_business_tables_listed_as_service", "D4_no_provenance", r"^  - (\S+)$", "erp_business_tables_listed_as_service"), "деловых таблиц ERP среди служебных"),
+    Counter("dm-service-tables-with-money-columns", "DATA-MODEL", "служебные таблицы с денежными колонками (D7): `counts.deviations.service_tables_with_money_like_columns`",
+            "таблица с суммами — деловая: отнесите её к сущности, а не к служебным", _dm("service_tables_with_money_like_columns"), "служебных таблиц с денежными колонками"),
+    Counter("dm-entities-unresolved-source", "DATA-MODEL", "сущности без решённой системы-источника (D5): `counts.deviations.entities_with_unresolved_source`",
+            "у сущности должна быть система-источник; нерешённое — открытым вопросом, новых не добавляется", _dm("entities_with_unresolved_source", "D5_source_unresolved", r"^- entity: (\S+)$"),
+            "сущностей без решённого источника"),
+    Counter("dm-contract-money-forms", "DATA-MODEL", "формы записи денег в свойствах контрактов (D6): `counts.deviations.contract_money_property_forms`",
+            "деньги в контракте — одной формой (сумма и валюта), новая форма не вводится", _dm("contract_money_property_forms"), "форм записи денег в контрактах"),
+    Counter("dm-contract-error-schemas", "DATA-MODEL", "схемы ответа с ошибкой в контрактах (D6): `counts.deviations.contract_error_response_schemas`",
+            "ошибка в контракте — общая схема, своя не вводится", _dm("contract_error_response_schemas"), "схем ошибок в контрактах"),
+    Counter("dm-contract-enums-not-lower-case", "DATA-MODEL", "перечисления контрактов со значениями не в нижнем регистре (D6): `counts.deviations.contract_enums_not_lower_case`",
+            "значения перечисления — в нижнем регистре (стандарт данных)", _dm("contract_enums_not_lower_case"), "перечислений не в нижнем регистре"),
     Counter("tables-as-is", "DATA-MODEL", "таблиц во всех трёх базах в as-is/summary.json (`total.tables`)",
             "новая таблица до утверждения модели данных — только с решением владельца (строка DECISIONS, `raised_because`); когда в main появится packages/contracts/data-model/model.yaml, этот счётчик заменяется проверкой модели", lambda: _as_is("tables"), "таблиц во всех базах"),
     Counter("access-settings-pages", "ACCESS", "записи `group: \"people\"` в admin/settingsRegistry.ts",
