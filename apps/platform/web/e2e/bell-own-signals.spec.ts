@@ -14,7 +14,7 @@ test.describe("Свои сигналы без «Моей очереди» и б�
   for (const width of WIDTHS) {
     test(`колокольчик и профиль, ${String(width)}`, async ({ page }) => {
       // Роль «Лиды + Органайзер»: лиды есть, «Моей очереди» нет (хранилище ролей мока: id шаблона — 7).
-      const access = { ...accessOf("REGISTRAR"), "crm.leads": "full" };
+      const access: Record<string, string> = { ...accessOf("REGISTRAR"), "crm.leads": "full" };
       delete access["dashboard.queue"];
       const roles = [
         {

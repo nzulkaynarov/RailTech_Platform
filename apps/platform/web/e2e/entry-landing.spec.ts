@@ -9,7 +9,7 @@ import { accessOf } from "./support/rbac";
 const WIDTHS = [1440, 390] as const;
 
 async function seedRoleWithoutHome(page: import("@playwright/test").Page) {
-  const access = { ...accessOf("REGISTRAR"), "crm.leads": "read" };
+  const access: Record<string, string> = { ...accessOf("REGISTRAR"), "crm.leads": "read" };
   delete access["dashboard.queue"];
   delete access["eds.projects"]; // «Проекты» — пункт «Главной»: без него «Главной» в меню нет вовсе
   const roles = [
