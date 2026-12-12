@@ -16,12 +16,13 @@ from typing import TYPE_CHECKING
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.errors import (
+    GrantExceedsError,
     LastAdminError,
     LastDirectorError,
     RolesRequiredError,
     ValidationFailedError,
 )
-from app.domain.platform_roles import RoleGrant, derive_access, normalize_position
+from app.domain.platform_roles import RoleGrant, derive_access, exceeding, normalize_position
 from app.domain.platform_roles_generated import (
     ROLE_ACCESS,
     ROLE_RESTRICTED_FIELDS,
@@ -30,6 +31,7 @@ from app.domain.platform_roles_generated import (
 from app.models.platform_roles import PlatformRole
 from app.repositories import platform_roles as repo
 from app.repositories import users as users_repo
+from app.security.audit import Actor
 
 if TYPE_CHECKING:
     from app.services.users import UserPatch
@@ -148,3 +150,102 @@ async def guard_system_holders(
             and await repo.count_active_holders(session, role.id, excluding=user_id) == 0
         ):
             raise LastDirectorError("the last active director cannot lose the DIRECTOR role")
+
+
+OWNER_KEY = "owner"  # в `details.sections` отказа: пометка «владелец платформы»
+
+
+@dataclass(frozen=True, slots=True)
+class Standing:
+    """Уровень сотрудника для правила выдачи: матрица и поля его наборов (ADR-0033 п. 6).
+
+    `unlimited` — владелец платформы (пометка) или администратор CRM без ролей Платформы (у него
+    и так `*:*`): выдаёт и правит любое."""
+
+    access: Mapping[str, str]
+    fields: tuple[str, ...]
+    is_owner: bool
+    unlimited: bool
+
+
+async def standing_of(session: AsyncSession, user_id: int) -> Standing:
+    user = await users_repo.get(session, user_id)
+    sets = await repo.sets_of_user(session, user_id)
+    access, fields = repo.sets_matrix(sets)
+    owner = bool(user is not None and user.is_platform_owner)
+    legacy_admin = not sets and "admin" in await users_repo.roles_of(session, user_id)
+    return Standing(access, tuple(fields), owner, owner or legacy_admin)
+
+
+def _deny(sections: Sequence[str], fields: Sequence[str] = ()) -> GrantExceedsError:
+    return GrantExceedsError(
+        "you cannot grant or change more than you have yourself: "
+        + ", ".join([*sections, *fields]),
+        sections=list(sections),
+        fields=list(fields),
+    )
+
+
+async def enforce_grant_limit(
+    session: AsyncSession,
+    actor: Actor,
+    *,
+    requested: Sequence[PlatformRole] | None,
+    base_roles: Sequence[str] | None = None,
+) -> None:
+    """Правило выдачи ролей (ADR-0033 п. 6): никто не выдаёт выше своего уровня по любому разделу.
+
+    Один вход для создания, правки и приглашения сотрудника. `requested` — наборы Платформы, что
+    будут выданы (`None` — не меняются); `base_roles` — базовые роли CRM, когда наборов нет.
+    Владелец платформы выдаёт любое; системный актор (CLI, мастер) не
+    ограничен. Нарушение — 403 `grant_exceeds_own` с `details.sections` / `details.fields`."""
+    if actor.type != "user" or actor.user_id is None:
+        return
+    me = await standing_of(session, actor.user_id)
+    if requested is not None:
+        want_access, want_fields = repo.sets_matrix(requested)
+        gives_owner = any(r.is_system and r.code == ADMIN_CODE for r in requested)
+        if me.unlimited:
+            return  # владелец платформы и админ CRM без наборов выдают любое
+        sections, fields = exceeding(me.access, me.fields, want_access, want_fields)
+        if gives_owner and not me.is_owner:
+            sections = [OWNER_KEY, *sections]
+        if sections or fields:
+            raise _deny(sections, fields)
+    elif base_roles and "admin" in base_roles and not me.unlimited:
+        raise _deny([OWNER_KEY])  # старый путь: базовая роль CRM `admin` без наборов Платформы
+
+
+async def enforce_target_limit(session: AsyncSession, actor: Actor, target_id: int) -> None:
+    """Невладелец не правит сотрудника с уровнем выше своего и владельца платформы (ADR-0033 п. 6).
+
+    Касается правки, приглашения, сброса пароля и второго фактора. Свою карточку правит любой."""
+    if actor.type != "user" or actor.user_id is None or actor.user_id == target_id:
+        return
+    me = await standing_of(session, actor.user_id)
+    if me.unlimited:
+        return
+    target = await standing_of(session, target_id)
+    if target.unlimited:
+        raise _deny([OWNER_KEY])
+    sections, fields = exceeding(me.access, me.fields, target.access, target.fields)
+    if sections or fields:
+        raise _deny(sections, fields)
+
+
+async def enforce_spec_limit(
+    session: AsyncSession,
+    actor: Actor,
+    access: Mapping[str, str],
+    restricted_fields: Sequence[str],
+) -> None:
+    """Набор, который создаёт или правит невладелец, не даёт выше его собственного уровня: иначе
+    правка набора была бы обходом правила выдачи (держатели пересчитываются сразу)."""
+    if actor.type != "user" or actor.user_id is None:
+        return
+    me = await standing_of(session, actor.user_id)
+    if me.unlimited:
+        return
+    sections, fields = exceeding(me.access, me.fields, access, restricted_fields)
+    if sections or fields:
+        raise _deny(sections, fields)

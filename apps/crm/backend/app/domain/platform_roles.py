@@ -65,6 +65,7 @@ __all__ = [
     "erp_access_for",
     "erp_catalog_fingerprint",
     "erp_permissions_for",
+    "exceeding",
     "legacy_code",
     "merge_access",
     "normalize_position",
@@ -188,6 +189,26 @@ def merge_access(grants: Iterable[RoleGrant]) -> dict[str, str]:
             if _LEVEL_RANK.get(level, 0) > _LEVEL_RANK.get(merged.get(resource, ""), 0):
                 merged[resource] = level
     return {key: merged[key] for key in RESOURCE_KEYS if key in merged}
+
+
+def exceeding(
+    have: Mapping[str, str],
+    have_fields: Iterable[str],
+    want: Mapping[str, str],
+    want_fields: Iterable[str],
+) -> tuple[list[str], list[str]]:
+    """Что в желаемом доступе выше имеющегося: (разделы, поля с ограничением), порядок каталога.
+
+    Шкала `нет < read < full` (`_LEVEL_RANK`); раздел выше, если его уровень в `want` старше, чем в
+    `have`; поле — если оно есть в `want_fields` и нет в `have_fields`."""
+    sections = [
+        key
+        for key in RESOURCE_KEYS
+        if _LEVEL_RANK.get(want.get(key, ""), 0) > _LEVEL_RANK.get(have.get(key, ""), 0)
+    ]
+    held = set(have_fields)
+    fields = [name for name in dict.fromkeys(want_fields) if name not in held]
+    return sections, fields
 
 
 def _merge_fields(grants: Iterable[RoleGrant]) -> tuple[str, ...]:

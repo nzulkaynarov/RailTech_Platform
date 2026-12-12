@@ -38,7 +38,7 @@ from app.security import audit
 from app.security.audit import Actor
 from app.services.erp_enqueue import ErpSyncEnqueue, enqueue_sync
 from app.services.platform_policies import write_role_policies
-from app.services.user_platform import grants_of
+from app.services.user_platform import enforce_spec_limit, grants_of
 
 NAME_MAX_LEN = 120
 
@@ -163,6 +163,7 @@ class PlatformRoleService:
         async with self._sessions() as session, session.begin():
             if await repo.name_taken(session, title):
                 raise ConflictError("role name is taken", field="name")
+            await enforce_spec_limit(session, actor, spec_access, spec_fields)
             role = PlatformRole(
                 code=None,
                 name=title,
@@ -197,6 +198,8 @@ class PlatformRoleService:
             holders = await repo.user_ids_of_role(session, role_id)
             published_before = await _published_of(session, holders)
             await self._apply(session, role, patch, actor)
+            if patch.access is not None or patch.restricted_fields is not None:
+                await enforce_spec_limit(session, actor, role.access, role.restricted_fields)
             after = role_snapshot(role)
             access_changed = (before["access"], before["restricted_fields"]) != (
                 after["access"],

@@ -13,6 +13,17 @@ describe("employeeErrorText", () => {
     expect(employeeErrorText(t, error)).toMatch(/последнего администратора/);
   });
 
+  it("FORBIDDEN grant_exceeds_own — выдача выше своего уровня, разделы названы", () => {
+    const error = new ApiError(403, "FORBIDDEN", "x", "crm", {
+      reason: "grant_exceeds_own",
+      sections: ["owner", "crm.clients"],
+      fields: [],
+    });
+    const text = employeeErrorText(t, error);
+    expect(text).toMatch(/^Вы не можете выдать больше, чем имеете сами: владелец платформы, /);
+    expect(text).not.toMatch(/crm\.clients/);
+  });
+
   it("ROLES_REQUIRED (BFF 0.6.0) — хотя бы одна роль, закрыть доступ — отключить", () => {
     const error = new ApiError(422, "ROLES_REQUIRED", "x", "bff", { fields: ["role_ids"] });
     expect(employeeErrorText(t, error)).toBe(

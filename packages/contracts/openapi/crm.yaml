@@ -21147,7 +21147,9 @@ paths:
       tags:
       - users
     post:
-      description: 'Новый сотрудник. Роль при создании — выдача роли: нужен свежий код (`X-Step-Up-Token`).'
+      description: 'Новый сотрудник. Роль при создании — выдача роли: нужен свежий код (`X-Step-Up-Token`);
+
+        роль выше своего уровня — 403 `grant_exceeds_own` (ADR-0033 п. 6).'
       operationId: create_user
       parameters:
       - in: header
@@ -21239,7 +21241,11 @@ paths:
 
         422 `roles_required` (R3-D-1: закрыть доступ — `is_active = false`); снять последнего
 
-        администратора или директора — 409 `last_admin` / `last_director`. Выдача роли (появилась роль,
+        администратора или директора — 409 `last_admin` / `last_director`. Выдать выше своего уровня по
+
+        любому разделу или править сотрудника выше своего (невладелец) нельзя — 403 `grant_exceeds_own`
+
+        с `details.sections` / `details.fields` (ADR-0033 п. 6). Выдача роли (появилась роль,
 
         которой не было) требует свежий код второго фактора в `X-Step-Up-Token` (ДВ-4б), иначе 403
 

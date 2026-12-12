@@ -37,6 +37,8 @@ ROLE_IN_USE_MESSAGE = (
 ROLE_SYSTEM_MESSAGE = "Системную роль нельзя изменить или удалить."
 NAME_TAKEN_MESSAGE = "Роль с таким названием уже есть."
 ROLE_VERSION_MESSAGE = "Роль изменена другим пользователем — обновите страницу."
+GRANT_EXCEEDS_MESSAGE = "Вы не можете выдать больше, чем имеете сами: {sections}."
+GRANT_EXCEEDS_REASON = "grant_exceeds_own"
 ROLES_REQUIRED_MESSAGE = "Нужна хотя бы одна роль. Чтобы закрыть сотруднику доступ, отключите его."
 # Поля CRM -> поля контракта BFF (`details.fields`).
 _FIELDS = {
@@ -98,6 +100,20 @@ def crm_error(response: httpx.Response) -> PlatformError:
             return _replace(base, "CONFLICT", NAME_TAKEN_MESSAGE, reason="name_taken")
         if code is not None:
             base.body.details = {**(base.body.details or {}), "reason": reason or code}
+    if status == 403 and code == GRANT_EXCEEDS_REASON:
+        # ADR-0033 п. 6: выдача выше своего уровня; разделы и поля — для текста на экране (ru/uz/en)
+        details = _details(response)
+        sections = [str(x) for x in details.get("sections") or []]
+        fields = [str(x) for x in details.get("fields") or []]
+        message = GRANT_EXCEEDS_MESSAGE.format(sections=", ".join([*sections, *fields]))
+        return _replace(
+            base,
+            "FORBIDDEN",
+            message,
+            reason=GRANT_EXCEEDS_REASON,
+            sections=sections,
+            fields=fields,
+        )
     if status == 422 and code == "roles_required":
         fields = ["role_ids"]
         return _replace(base, "ROLES_REQUIRED", ROLES_REQUIRED_MESSAGE, reason=code, fields=fields)
