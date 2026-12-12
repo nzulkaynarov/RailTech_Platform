@@ -420,7 +420,7 @@
       "VALID_DATE_INVALID": "narx muddati: tugaş boşlanişdan oldin",
       "NAME_COLUMN_NOT_FOUND": "nomi yöq",
       "ROW_FAILED": "qatorni saqlab bölmadi",
-      "HS_CODE_TOO_LONG": "TIF TN kodi ortiqcha uzun",
+      "HS_CODE_TOO_LONG": "TIF TN kodi ortiqça uzun",
       "HS_CODE_NOT_IN_CLASSIFIER": "TIF TN kodi spravoçnikda yoq",
       "HS_CODE_RETIRED": "TIF TN kodi eskirgan",
       "UNIT_NOT_RECOGNIZED": "“{{value}}” birligi tanilmadi"
@@ -451,12 +451,12 @@
       "offersUpdated": "yangilangan narxlar: {{count}}",
       "proposals": "kartalardan farqlar: {{count}}",
       "warnings": "izohlar: {{count}}",
-      "proposalsHint": "Boşqa kompaniyalar va e'lon qilingan kartalardan farqlar kartani öçgartirmaydi: ularni kartaning özida tasdiqlang.",
-      "unpublishable": "Hozircha e'lon qilib bölmaydigan kartalar: {{count}}. Yetişmaydi:"
+      "proposalsHint": "Boşqa kompaniyalar va nashr etilgan kartalardan farqlar kartani öçgartirmaydi: ularni kartaning özida tasdiqlang.",
+      "unpublishable": "Hozirça nashr etib bölmaydigan kartalar: {{count}}. Yetişmaydi:"
     },
     "rowErrorLabel": "Katalogga tüşmaydi",
     "rowWarningLabel": "Izoh",
-    "check": "Tekşirish",
+    "check": "Tekşiriş",
     "checking": "Tekşirilmoqda…",
     "checkFailed": "Qatorlarni tekşirib bölmadi."
   }

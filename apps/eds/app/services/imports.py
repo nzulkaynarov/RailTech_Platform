@@ -75,11 +75,7 @@ def ensure_can_register(employee: Employee, *, source_kind: str, source_ref: str
         return
     if source_kind == "platform" and source_ref in LEGACY_REFS and type_hint is None:
         return
-    if (
-        source_kind == "platform"
-        and type_hint in SECTION_TYPES
-        and source_ref == f"{SECTION_PREFIX}{type_hint}"
-    ):
+    if source_kind == "platform" and type_hint in SECTION_TYPES and source_ref == f"{SECTION_PREFIX}{type_hint}":
         return
     raise forbidden_reason("imports_manage_required", "Нужна возможность «Импорт».")
 

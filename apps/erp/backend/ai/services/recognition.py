@@ -125,7 +125,9 @@ def recognize(content: bytes, filename: str, *, type_hint: str | None, policy: s
         return _unreadable("file_empty")
     if extension not in SUPPORTED_EXTENSIONS:
         return _unreadable("file_unsupported")
-    limit = TABLE_MAX_BYTES if extension in TABLE_EXTENSIONS else getattr(settings, "AI_IMPORT_MAX_BYTES", 10 * 1024 * 1024)
+    limit = (
+        TABLE_MAX_BYTES if extension in TABLE_EXTENSIONS else getattr(settings, "AI_IMPORT_MAX_BYTES", 10 * 1024 * 1024)
+    )
     if len(content) > limit:
         return _unreadable("file_too_large")
 
