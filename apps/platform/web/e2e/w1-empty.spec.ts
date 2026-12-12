@@ -18,7 +18,6 @@ test.describe("Пустое — «—»", () => {
       ).toBeVisible();
       await expect(page.getByText("не указана")).toHaveCount(0);
       await expect(page.getByText("Нет ролей")).toHaveCount(0);
-      await expect(page.getByText("Telegram: нет")).toHaveCount(0);
       await settledScreenshot(page, "org");
       await expectNoViolations(page, `org ${String(width)}`);
     });

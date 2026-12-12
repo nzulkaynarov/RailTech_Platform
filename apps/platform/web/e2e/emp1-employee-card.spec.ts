@@ -21,9 +21,10 @@ test.describe("Карточка сотрудника: Telegram и замещен
       await spaGoto(page, "/admin/org?view=list");
       await expect(page.getByRole("heading", { level: 1, name: "Сотрудники" })).toBeVisible();
 
-      // Список: привязан / не привязан / привязан, но не доходит (на 390 строки — карточки, поэтому поиск по странице)
-      await expect(page.getByText("Telegram: нет")).toHaveCount(0);
-      await expect(page.getByText("Telegram: не доходит").first()).toBeVisible();
+      // Список: «Привязан» / «Не привязан» / «Не доходит» (колонка «Telegram») (на 390 строки — карточки, поэтому поиск по странице)
+      await expect(page.getByText("Привязан", { exact: true }).first()).toBeVisible();
+      await expect(page.getByText("Не привязан", { exact: true }).first()).toBeVisible();
+      await expect(page.getByText("Не доходит", { exact: true }).first()).toBeVisible();
       await expectNoViolations(page, `список, ${String(width)} px`);
 
       // Карточка сотрудника, у которого сообщения не доходят
@@ -32,7 +33,8 @@ test.describe("Карточка сотрудника: Telegram и замещен
       await expect(
         panel.getByRole("heading", { level: 1, name: "Демо Бухгалтеров" }),
       ).toBeVisible();
-      await expect(panel.getByText(/сообщения не доходят/)).toBeVisible();
+      await expect(panel.getByText("Не доходит", { exact: true })).toBeVisible();
+      await expect(panel.getByText("бот не запущен у сотрудника")).toBeVisible();
 
       const shots = process.env["E2E_SCREENSHOT_DIR"];
       if (shots) await page.screenshot({ path: `${shots}/employee-telegram-${String(width)}.png` });

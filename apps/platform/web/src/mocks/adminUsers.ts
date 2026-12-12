@@ -130,6 +130,15 @@ export const adminUsersHandlers = [
     if (employee.telegram === "not_linked") {
       return HttpResponse.json({ delivered: false, reason: "not_linked", checked_at });
     }
+    if (employee.telegram === "blocked" && employee.telegram_reason === "other") {
+      // Временный отказ: повторное сообщение дошло, CRM снимает метку «не доходит»
+      const cleared: Partial<typeof employee> = { ...employee, telegram: "linked" };
+      delete cleared.telegram_reason;
+      writeEmployees(
+        readEmployees().map((e) => (e.id === employee.id ? (cleared as typeof employee) : e)),
+      );
+      return HttpResponse.json({ delivered: true, checked_at });
+    }
     if (employee.telegram === "blocked") {
       return HttpResponse.json({
         delivered: false,

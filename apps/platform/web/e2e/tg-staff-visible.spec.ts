@@ -83,17 +83,23 @@ test.describe("Telegram сотрудника: что видит админист
       await expect(page.getByText("бот не запущен у сотрудника").first()).toBeVisible();
     });
 
-    // «Проверить ещё раз» у привязанного: итог рядом (на узком экране строки — список, результат нажимают заново)
+    // «Проверить ещё раз» у «Не доходит»: строка станет «Привязан», под ней остаётся итог. Итог живёт до ухода со
+    // страницы, поэтому на каждой ширине состояние возвращается и список открывается заново.
     const done = page.getByText(/Сообщение доставлено в \d{2}:\d{2}/);
-    await sized(page, "staff-check", async () => {
-      if ((await done.count()) === 0) {
-        const where = page
-          .getByRole("row", { name: /Демо Инженеров/ })
-          .or(page.getByRole("listitem").filter({ hasText: "Демо Инженеров" }));
-        await where.getByRole("button", { name: "Проверить ещё раз" }).click();
-      }
+    for (const width of WIDTHS) {
+      await setTelegram(page, { "u-demo-accountant": ["blocked", "other"] });
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await page.goto("/admin/org?view=list");
+      const where = page
+        .getByRole("row", { name: /Демо Бухгалтеров/ })
+        .or(page.getByRole("listitem").filter({ hasText: "Демо Бухгалтеров" }));
+      await where.getByRole("button", { name: "Проверить ещё раз" }).click();
       await expect(done).toBeVisible();
-    });
+      await expect(where.getByText("Привязан", { exact: true })).toBeVisible();
+      await expect(where.getByRole("button", { name: "Проверить ещё раз" })).toHaveCount(0);
+      await expectNoViolations(page, `staff-check ${String(width)}`);
+      await settledScreenshot(page, "staff-check");
+    }
   });
 
   test("карточка сотрудника: состояние, причина и проверка", async ({ page }) => {
@@ -102,6 +108,7 @@ test.describe("Telegram сотрудника: что видит админист
     await page.goto("/admin/org/u-demo-accountant");
     await expect(page.getByText("сотрудник остановил бота")).toBeVisible();
     await sized(page, "card", async () => {
+      await page.getByRole("button", { name: "Проверить ещё раз" }).scrollIntoViewIfNeeded();
       await expect(page.getByRole("button", { name: "Проверить ещё раз" })).toBeVisible();
     });
   });

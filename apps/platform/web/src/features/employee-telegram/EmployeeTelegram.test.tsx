@@ -59,13 +59,13 @@ async function list(path = "/admin/org?view=list") {
 const row = (name: RegExp) => screen.getByRole("row", { name });
 
 describe("Колонка «Telegram» списка сотрудников", () => {
-  it("три состояния словами; у «Не привязан» действия нет", async () => {
+  it("три состояния словами; «Проверить ещё раз» только у «Не доходит»", async () => {
     setStates({ [MANAGER]: ["linked"], [SUPPLY]: ["not_linked"], [ACCOUNTANT]: ["blocked"] });
     await list();
     expect(screen.getByRole("columnheader", { name: "Telegram" })).toBeVisible();
     const linked = row(/Демо Менеджеров/);
     expect(within(linked).getByText("Привязан")).toBeVisible();
-    expect(within(linked).getByRole("button", { name: "Проверить ещё раз" })).toBeVisible();
+    expect(within(linked).queryByRole("button", { name: "Проверить ещё раз" })).toBeNull();
     const none = row(/Демо Снабженцев/);
     expect(within(none).getByText("Не привязан")).toBeVisible();
     expect(within(none).queryByRole("button", { name: "Проверить ещё раз" })).toBeNull();
@@ -161,14 +161,23 @@ describe("«Проверить ещё раз»", () => {
     );
   };
 
-  it("доставлено — «Сообщение доставлено в ЧЧ:ММ» по времени проверки", async () => {
-    setStates({ [MANAGER]: ["linked"] });
+  it("доставлено — строка «Привязан» без кнопки, под ней «Сообщение доставлено в ЧЧ:ММ»", async () => {
+    setStates({ [ACCOUNTANT]: ["blocked", "not_started"] });
     await list();
-    answer({ delivered: true });
-    press(/Демо Менеджеров/);
-    expect(
-      await within(row(/Демо Менеджеров/)).findByText("Сообщение доставлено в 10:42"),
-    ).toBeVisible();
+    server.use(
+      http.post("*/admin/users/:id/telegram-check", () => {
+        setStates({ [ACCOUNTANT]: ["linked"] }); // CRM снимает метку
+        return HttpResponse.json({ delivered: true, checked_at: "2026-12-11T05:42:00Z" });
+      }),
+    );
+    press(/Демо Бухгалтеров/);
+    const inRow = within(row(/Демо Бухгалтеров/));
+    expect(await inRow.findByText("Сообщение доставлено в 10:42")).toBeVisible();
+    await waitFor(() => {
+      expect(inRow.getByText("Привязан")).toBeVisible();
+    });
+    expect(inRow.queryByRole("button", { name: "Проверить ещё раз" })).toBeNull();
+    expect(inRow.getByText("Сообщение доставлено в 10:42")).toBeVisible();
   });
 
   it.each([
@@ -176,19 +185,19 @@ describe("«Проверить ещё раз»", () => {
     ["inactive", "Сотрудник отключён"],
     ["temporary", "Не удалось проверить — повторите позже"],
   ])("причина %s — «%s»", async (reason, words) => {
-    setStates({ [MANAGER]: ["linked"] });
+    setStates({ [ACCOUNTANT]: ["blocked", "not_started"] });
     await list();
     answer({ delivered: false, reason });
-    press(/Демо Менеджеров/);
-    expect(await within(row(/Демо Менеджеров/)).findByText(words)).toBeVisible();
+    press(/Демо Бухгалтеров/);
+    expect(await within(row(/Демо Бухгалтеров/)).findByText(words)).toBeVisible();
   });
 
   it("бот не подключён — сообщение и ссылка на настройку Telegram", async () => {
-    setStates({ [MANAGER]: ["linked"] });
+    setStates({ [ACCOUNTANT]: ["blocked", "not_started"] });
     await list();
     answer({ delivered: false, reason: "bot_off" });
-    press(/Демо Менеджеров/);
-    const inRow = within(row(/Демо Менеджеров/));
+    press(/Демо Бухгалтеров/);
+    const inRow = within(row(/Демо Бухгалтеров/));
     expect(await inRow.findByText(/Бот не подключён/)).toBeVisible();
     expect(inRow.getByRole("link", { name: "Настроить Telegram" })).toHaveAttribute(
       "href",
@@ -200,13 +209,13 @@ describe("«Проверить ещё раз»", () => {
     ["not_started", "бот не запущен у сотрудника"],
     ["blocked", "сотрудник остановил бота"],
     ["other", null],
-  ] as const)("отказ %s — строка становится «Не доходит» с причиной", async (reason, words) => {
-    setStates({ [MANAGER]: ["linked"] });
+  ] as const)("отказ %s — строка «Не доходит» с обновлённой причиной", async (reason, words) => {
+    setStates({ [ACCOUNTANT]: ["blocked", reason === "blocked" ? "other" : "blocked"] });
     await list();
-    // CRM ставит метку, список перечитывается и показывает её
+    // CRM обновляет метку, список перечитывается и показывает новую причину
     server.use(
       http.post("*/admin/users/:id/telegram-check", () => {
-        setStates({ [MANAGER]: ["blocked", reason] });
+        setStates({ [ACCOUNTANT]: ["blocked", reason] });
         return HttpResponse.json({
           delivered: false,
           reason,
@@ -214,11 +223,14 @@ describe("«Проверить ещё раз»", () => {
         });
       }),
     );
-    press(/Демо Менеджеров/);
-    const inRow = within(row(/Демо Менеджеров/));
-    expect(await inRow.findByText("Не доходит")).toBeVisible();
-    if (words) expect(inRow.getByText(words)).toBeVisible();
-    else expect(row(/Демо Менеджеров/).querySelector(".pf-tgs-reason")).toBeNull();
+    press(/Демо Бухгалтеров/);
+    const inRow = within(row(/Демо Бухгалтеров/));
+    if (words) expect(await inRow.findByText(words)).toBeVisible();
+    else
+      await waitFor(() => {
+        expect(row(/Демо Бухгалтеров/).querySelector(".pf-tgs-reason")).toBeNull();
+      });
+    expect(inRow.getByText("Не доходит")).toBeVisible();
   });
 
   it.each([
@@ -228,12 +240,12 @@ describe("«Проверить ещё раз»", () => {
     ],
     ["обрыв сети", () => HttpResponse.error()],
   ])("%s — понятное сообщение, кнопка снова доступна", async (_name, response) => {
-    setStates({ [MANAGER]: ["linked"] });
+    setStates({ [ACCOUNTANT]: ["blocked", "not_started"] });
     await list();
     server.use(http.post("*/admin/users/:id/telegram-check", response));
-    const button = press(/Демо Менеджеров/);
+    const button = press(/Демо Бухгалтеров/);
     expect(
-      await within(row(/Демо Менеджеров/)).findByText("Не удалось проверить — повторите позже"),
+      await within(row(/Демо Бухгалтеров/)).findByText("Не удалось проверить — повторите позже"),
     ).toBeVisible();
     await waitFor(() => {
       expect(button).toBeEnabled();
@@ -242,7 +254,7 @@ describe("«Проверить ещё раз»", () => {
   });
 
   it("пока идёт проверка — кнопка в загрузке, второе нажатие запроса не шлёт", async () => {
-    setStates({ [MANAGER]: ["linked"] });
+    setStates({ [ACCOUNTANT]: ["blocked", "not_started"] });
     await list();
     let calls = 0;
     server.use(
@@ -252,18 +264,18 @@ describe("«Проверить ещё раз»", () => {
         return HttpResponse.json({ delivered: true, checked_at: "2026-12-11T05:42:00Z" });
       }),
     );
-    const button = press(/Демо Менеджеров/);
+    const button = press(/Демо Бухгалтеров/);
     await waitFor(() => {
       expect(button).toHaveClass("ant-btn-loading");
     });
     fireEvent.click(button);
     fireEvent.click(button);
-    expect(await within(row(/Демо Менеджеров/)).findByText(/Сообщение доставлено/)).toBeVisible();
+    expect(await within(row(/Демо Бухгалтеров/)).findByText(/Сообщение доставлено/)).toBeVisible();
     expect(calls).toBe(1);
   });
 
   it("после ответа перечитываются список, карточка и состояние сигнала", async () => {
-    setStates({ [MANAGER]: ["linked"] });
+    setStates({ [ACCOUNTANT]: ["blocked", "not_started"] });
     const { queryClient } = await list();
     let reads = 0;
     server.use(
@@ -277,15 +289,17 @@ describe("«Проверить ещё раз»", () => {
       recipients: 1,
       in_telegram: 1,
     });
-    queryClient.setQueryData(getGetEmployeeQueryKey(MANAGER), { id: MANAGER });
-    expect(queryClient.getQueryState(getGetEmployeeQueryKey(MANAGER))?.isInvalidated).toBe(false);
+    queryClient.setQueryData(getGetEmployeeQueryKey(ACCOUNTANT), { id: ACCOUNTANT });
+    expect(queryClient.getQueryState(getGetEmployeeQueryKey(ACCOUNTANT))?.isInvalidated).toBe(
+      false,
+    );
     answer({ delivered: true });
-    press(/Демо Менеджеров/);
+    press(/Демо Бухгалтеров/);
     await waitFor(() => {
       expect(reads).toBeGreaterThan(0);
     });
     expect(queryClient.getQueryState(getGetWebLeadSignalStateQueryKey())?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(getGetEmployeeQueryKey(MANAGER))?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(getGetEmployeeQueryKey(ACCOUNTANT))?.isInvalidated).toBe(true);
   });
 });
 
@@ -308,6 +322,13 @@ describe("Карточка сотрудника", () => {
     );
     fireEvent.click(page.getByRole("button", { name: "Проверить ещё раз" }));
     expect(await page.findByText("Сообщение доставлено в 10:42")).toBeVisible();
+  });
+
+  it("у «Привязан» кнопки нет", async () => {
+    setStates({ [MANAGER]: ["linked"] });
+    const page = await card(MANAGER);
+    expect(await page.findByText("Привязан")).toBeVisible();
+    expect(page.queryByRole("button", { name: "Проверить ещё раз" })).toBeNull();
   });
 
   it("у «Не привязан» проверять нечего", async () => {

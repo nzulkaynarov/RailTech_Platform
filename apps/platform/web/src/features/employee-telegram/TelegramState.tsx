@@ -1,7 +1,17 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "antd";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
-import type { Employee } from "../../shared/api/generated/model";
-import { RecheckTelegram } from "./RecheckTelegram";
+import type { Employee, TelegramCheckResult } from "../../shared/api/generated/model";
+import {
+  getGetEmployeeQueryKey,
+  getGetWebLeadSignalStateQueryKey,
+  getListEmployeesQueryKey,
+  useCheckEmployeeTelegram,
+} from "../../shared/api/generated/platform-bff";
+import { useFormat } from "../../shared/lib/useFormat";
 
 import "./employee-telegram.css";
 
@@ -14,11 +24,37 @@ function reasonWord(employee: Pick<Employee, "telegram" | "telegram_reason">) {
 
 /**
  * Состояние Telegram сотрудника словами (TG-STAFF-VISIBLE, доски 163–164): «Привязан» / «Не привязан» / «Не доходит» с
- * причиной и «Проверить ещё раз» (администратору; у «Не привязан» проверять нечего). Один компонент для строки списка и
- * для блока «Сведения» карточки: одна сущность — одно место.
+ * причиной; у «Не доходит» администратору — «Проверить ещё раз». Один компонент для строки списка и для блока «Сведения»
+ * карточки: одна сущность — одно место. Итог проверки живёт здесь, а не в кнопке: после доставки строка становится
+ * «Привязан», кнопка уходит, а «Сообщение доставлено в ЧЧ:ММ» остаётся под состоянием.
  */
 export function TelegramState({ employee, canCheck }: { employee: Employee; canCheck: boolean }) {
   const { t } = useTranslation("modules");
+  const format = useFormat();
+  const queryClient = useQueryClient();
+  const [result, setResult] = useState<TelegramCheckResult | "failed" | null>(null);
+  const check = useCheckEmployeeTelegram({
+    mutation: {
+      onMutate: () => {
+        setResult(null);
+      },
+      onSuccess: (data) => {
+        setResult(data);
+      },
+      onError: () => {
+        setResult("failed");
+      },
+      // Метка в списке и карточке и строка администратора на «Главной» зависят от итога
+      onSettled: async () => {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: getListEmployeesQueryKey() }),
+          queryClient.invalidateQueries({ queryKey: getGetEmployeeQueryKey(employee.id) }),
+          queryClient.invalidateQueries({ queryKey: getGetWebLeadSignalStateQueryKey() }),
+        ]);
+      },
+    },
+  });
+
   const state = employee.telegram;
   const reason = reasonWord(employee);
   const word =
@@ -36,7 +72,49 @@ export function TelegramState({ employee, canCheck }: { employee: Employee; canC
       {reason ? (
         <span className="pf-hint pf-tgs-reason">{t(`admin.org.telegram.reason.${reason}`)}</span>
       ) : null}
-      {canCheck && state !== "not_linked" ? <RecheckTelegram employeeId={employee.id} /> : null}
+      {canCheck && state === "blocked" ? (
+        <Button
+          size="small"
+          loading={check.isPending}
+          onClick={() => {
+            if (!check.isPending) check.mutate({ id: employee.id });
+          }}
+        >
+          {t("admin.org.telegram.recheck")}
+        </Button>
+      ) : null}
+      <span className="pf-hint pf-tgs-result" role="status" aria-live="polite">
+        {result ? <CheckResult result={result} time={(iso) => format.date(iso, "time")} /> : null}
+      </span>
     </span>
   );
+}
+
+function CheckResult({
+  result,
+  time,
+}: {
+  result: TelegramCheckResult | "failed";
+  time: (iso: string) => string;
+}) {
+  const { t } = useTranslation("modules");
+  if (result === "failed") return <>{t("admin.org.telegram.result.temporary")}</>;
+  if (result.delivered) {
+    return <>{t("admin.org.telegram.result.delivered", { time: time(result.checked_at) })}</>;
+  }
+  switch (result.reason) {
+    case "not_linked":
+    case "inactive":
+    case "temporary":
+      return <>{t(`admin.org.telegram.result.${result.reason}`)}</>;
+    case "bot_off":
+      return (
+        <>
+          {t("admin.org.telegram.result.bot_off")}{" "}
+          <Link to="/admin/telegram">{t("admin.org.telegram.result.setup")}</Link>
+        </>
+      );
+    default:
+      return null;
+  }
 }
