@@ -409,6 +409,7 @@ async def suggest(
         record=RecordRef("letter", str(file_id)),
         session_id=str(suggestion_id),
         pii_policy=policy,
+        keep_masked=frozenset({"summary"}),  # «суть письма» — без персональных данных: метки в ней не раскрываются
     )
     fields = (
         clean(

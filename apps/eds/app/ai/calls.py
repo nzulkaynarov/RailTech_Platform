@@ -71,6 +71,7 @@ async def call_json(
     record: RecordRef,
     session_id: str,
     pii_policy: PiiPolicyName,
+    keep_masked: frozenset[str] = frozenset(),
 ) -> Result:
     """Один структурный вызов шлюза ключом EDS с полным паспортом; сотрудник — автор вызова."""
     passport = Passport(
@@ -87,8 +88,14 @@ async def call_json(
     config = GatewayConfig(
         base_url=settings.litellm_base_url,
         api_key=settings.litellm_api_key.get_secret_value(),
-        timeout_s=settings.ai_timeout_s,
+        timeout_s=settings.ai_timeout_s,  # весь вызов: BFF ждёт EDS 90 с, а `ai_timeout_s` не больше 80 с
+        retries=0,  # шлюз сам повторяет (`num_retries: 1`); вторая очередь повторов растянула бы вызов за ожидание BFF
     )
     return await GatewayClient(config, transport=TRANSPORT).call_json(
-        passport, system=prompt.text, user_content=user_content, schema=schema, max_tokens=max_tokens
+        passport,
+        system=prompt.text,
+        user_content=user_content,
+        schema=schema,
+        max_tokens=max_tokens,
+        keep_masked=keep_masked,
     )

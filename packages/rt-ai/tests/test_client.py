@@ -1,6 +1,7 @@
 """Клиент шлюза: паспорт в теле, ретраи, маска с возвратом значений, разбор ответа (ADR-0035, срез ИИ-2)."""
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -197,3 +198,69 @@ def test_sync_client_interprets_gateway_answers(response: httpx.Response, status
         passport(), system="S", user_content="t", schema={}, max_tokens=5
     )
     assert (result.status, result.error_code) == (status, code)
+
+
+async def test_all_attempts_fit_into_the_single_time_limit() -> None:
+    """503 при `timeout_s=1`: повторы только в остаток времени; без повторов — ровно одна попытка."""
+    calls: list[float] = []
+
+    def busy(request: httpx.Request) -> httpx.Response:
+        calls.append(time.monotonic())
+        return httpx.Response(503, json={"error": {"type": "overloaded"}})
+
+    def make(retries: int) -> GatewayClient:
+        config = GatewayConfig("http://gw:4000", "k", timeout_s=1, retries=retries, retry_backoff_s=0.4)
+        return GatewayClient(config, transport=httpx.MockTransport(busy))
+
+    started = time.monotonic()
+    one = await make(0).call_json(passport(), system="S", user_content="t", schema={}, max_tokens=5)
+    assert (one.error_code, len(calls)) == ("http_503", 1)
+    calls.clear()
+    many = await make(5).call_json(passport(), system="S", user_content="t", schema={}, max_tokens=5)
+    assert many.error_code == "http_503"  # итог — последний ответ шлюза, а не «недоступен»
+    assert 1 < len(calls) < 6
+    assert time.monotonic() - started < 1.0 + 0.2
+
+
+@pytest.mark.parametrize("variant", ["[passport-1]", "[Passport-1]", "[PASSPORT_1]", "[passport_01]", "[ passport-1 ]"])
+async def test_distorted_tokens_still_come_back(variant: str) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return reply(json.dumps({"subject": f"{variant}/КЦ", "other": ["x", {"deep": variant}]}))
+
+    result = await client(handler).call_json(
+        passport(), system="S", user_content="Исх. № KC1234567/КЦ", schema={}, max_tokens=5
+    )
+    assert result.data == {"subject": "KC1234567/КЦ", "other": ["x", {"deep": "KC1234567"}]}
+
+
+async def test_unknown_tokens_stay_as_written() -> None:
+    result = await client(lambda r: reply('{"subject": "[passport-7] [x_1]"}')).call_json(
+        passport(), system="S", user_content="AA1234567", schema={}, max_tokens=5
+    )
+    assert result.data == {"subject": "[passport-7] [x_1]"}
+
+
+async def test_literal_token_in_the_source_is_not_replaced_by_a_real_value() -> None:
+    sent: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return reply('{"subject": "[passport-1] и [passport-2]"}')
+
+    result = await client(handler).call_json(
+        passport(), system="S", user_content="В письме метка [passport-1], паспорт AA1234567", schema={}, max_tokens=5
+    )
+    assert "[passport-2]" in sent[0]["messages"][1]["content"]  # номер выдан не занятый текстом
+    assert result.data == {"subject": "[passport-1] и AA1234567"}  # литерал остался, настоящее значение вернулось
+
+
+async def test_keep_masked_fields_do_not_reveal_values() -> None:
+    result = await client(lambda r: reply('{"summary": "пишет [email-1]", "subject": "[email-1]"}')).call_json(
+        passport(pii_policy="strict"),
+        system="S",
+        user_content="a@b.org",
+        schema={},
+        max_tokens=5,
+        keep_masked=frozenset({"summary"}),
+    )
+    assert result.data == {"summary": "пишет [email-1]", "subject": "a@b.org"}

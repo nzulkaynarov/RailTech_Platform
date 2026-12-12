@@ -4,7 +4,9 @@
 паспорта — SDK провайдеров и имён моделей в коде нет. Паспорт вызова уходит в `metadata.passport` тела запроса: именно
 там его читает обработчик шлюза (`infra/ai/litellm/rt_ai_gateway/handler.py`), из паспорта он собирает трейс, сессию,
 метки и автора журнала. Что клиент делает сам: применяет политику защиты данных до модели (обратимые токены `[вид-N]`,
-значения возвращаются в ответе локально), ретраит сбой соединения и 502/503/504, разбирает ответ, расход и отказ шлюза.
+значения возвращаются в ответе локально), при необходимости повторяет вызов (сбой соединения и 502/503/504; таймаут
+чтения не повторяется) и держит **общий предел времени** `timeout_s` на все попытки вместе, разбирает ответ, расход и
+отказ шлюза.
 Промпты, схемы ответа и решения остаются в доменах («код решает, модель предлагает»).
 
 Ошибка — результат со статусом (`error`, `refusal`, `invalid`, `budget`), исключений наружу нет; исключение — только
@@ -15,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -23,7 +26,7 @@ from typing import Any, Final
 
 import httpx
 
-from rt_ai.masking import TokenMap, mask_for_model_reversible, restore
+from rt_ai.masking import TokenMap, mask_for_model_reversible
 from rt_ai.passport import Passport
 
 CHAT_PATH: Final = "/v1/chat/completions"
@@ -35,8 +38,10 @@ RETRY_STATUSES: Final = frozenset({502, 503, 504})
 class GatewayConfig:
     base_url: str
     api_key: str
-    timeout_s: float = 60.0
-    retries: int = 1  # повторов после первой попытки; ретраится только то, что точно не дошло до модели
+    timeout_s: float = 60.0  # общий предел на вызов: все попытки вместе, включая паузы между ними
+    retries: int = (
+        1  # повторов после первой попытки; повтор — только в остаток `timeout_s` (вызов потребителя ждёт его)
+    )
     retry_backoff_s: float = 0.5
 
 
@@ -53,6 +58,47 @@ class Result:
     data: dict[str, Any] | None = None
     error_code: str = ""
     usage: Usage = field(default_factory=Usage)
+
+
+_LOOSE_TOKEN = re.compile(r"\[\s*([A-Za-z]+)\s*[-_]\s*0*(\d+)\s*\]")
+
+
+def _norm(match: re.Match[str]) -> str:
+    return f"[{match.group(1).lower()}-{int(match.group(2))}]"
+
+
+class CallTokens(TokenMap):
+    """Токены одного вызова. Метки, которые уже стояли в исходном тексте, не выдаются заново: литерал не подменяется."""
+
+    def __init__(self, reserved: frozenset[str] = frozenset()) -> None:
+        super().__init__()
+        self._reserved = reserved
+
+    def hide(self, kind: str, value: str) -> str:
+        known = self._by_value.get((kind, value))
+        if known is not None:
+            return known
+        while True:
+            self._counters[kind] = self._counters.get(kind, 0) + 1
+            token = f"[{kind}-{self._counters[kind]}]"
+            if token not in self._reserved:
+                break
+        self._by_value[(kind, value)] = token
+        self[token] = value
+        return token
+
+
+def literal_tokens(content: str | Sequence[Mapping[str, Any]]) -> frozenset[str]:
+    """Метки вида `[вид-N]`, уже написанные в исходном тексте (в любом написании)."""
+    texts = [content] if isinstance(content, str) else [p["text"] for p in content if isinstance(p.get("text"), str)]
+    return frozenset(_norm(m) for text in texts for m in _LOOSE_TOKEN.finditer(text))
+
+
+def restore_loose(text: str, tokens: Mapping[str, str]) -> str:
+    """Токены вызова — обратно в значения; терпимо к искажениям модели: регистр, `_` вместо `-`, нули, пробелы."""
+    if not tokens:
+        return text
+    return _LOOSE_TOKEN.sub(lambda m: tokens.get(_norm(m), m.group(0)), text)
 
 
 def _mask_part(part: Any, policy: str, tokens: TokenMap) -> Any:
@@ -118,7 +164,7 @@ def _strip_fences(text: str) -> str:
 
 def _restore_value(value: Any, tokens: Mapping[str, str]) -> Any:
     if isinstance(value, str):
-        return restore(value, tokens)
+        return restore_loose(value, tokens)
     if isinstance(value, list):
         return [_restore_value(v, tokens) for v in value]
     if isinstance(value, dict):
@@ -126,8 +172,13 @@ def _restore_value(value: Any, tokens: Mapping[str, str]) -> Any:
     return value
 
 
-def interpret(response: httpx.Response, tokens: Mapping[str, str] | None = None) -> Result:
-    """Ответ шлюза → результат; токены маски в строках ответа заменяются исходными значениями. Без исключений."""
+def interpret(
+    response: httpx.Response, tokens: Mapping[str, str] | None = None, keep_masked: frozenset[str] = frozenset()
+) -> Result:
+    """Ответ шлюза → результат; токены маски в строках ответа заменяются исходными значениями. Без исключений.
+
+    `keep_masked` — поля верхнего уровня, где метки не раскрываются (по смыслу в них нет персональных данных).
+    """
     try:
         payload = response.json()
     except ValueError:
@@ -153,7 +204,9 @@ def interpret(response: httpx.Response, tokens: Mapping[str, str] | None = None)
         return Result("invalid", error_code="not_json", usage=usage)
     if not isinstance(data, dict):
         return Result("invalid", error_code="not_object", usage=usage)
-    return Result("ok", data=_restore_value(data, tokens) if tokens else data, usage=usage)
+    if tokens:
+        data = {k: v if k in keep_masked else _restore_value(v, tokens) for k, v in data.items()}
+    return Result("ok", data=data, usage=usage)
 
 
 class GatewayClient:
@@ -186,7 +239,7 @@ class GatewayClient:
         schema: Mapping[str, Any],
         max_tokens: int,
     ) -> tuple[dict[str, Any], TokenMap]:
-        tokens = TokenMap()
+        tokens = CallTokens(literal_tokens(user_content))
         return build_body(
             passport, system=system, user_content=user_content, schema=schema, max_tokens=max_tokens, tokens=tokens
         ), tokens
@@ -199,25 +252,37 @@ class GatewayClient:
         user_content: str | Sequence[Mapping[str, Any]],
         schema: Mapping[str, Any],
         max_tokens: int,
+        keep_masked: frozenset[str] = frozenset(),
     ) -> Result:
-        """Один структурный вызов (`response_format: json_schema`). Сеть недоступна — `error`, исключений нет."""
+        """Один структурный вызов (`response_format: json_schema`). Сеть недоступна — `error`, исключений нет.
+
+        Все попытки и паузы между ними укладываются в `config.timeout_s`: повтор делается только в остаток времени.
+        """
         body, tokens = self._prepare(passport, system, user_content, schema, max_tokens)
+        deadline = time.monotonic() + self.config.timeout_s
         attempts = self.config.retries + 1
-        async with httpx.AsyncClient(transport=self._transport, timeout=self.config.timeout_s) as client:
-            for attempt in range(attempts):
-                last = attempt == attempts - 1
-                try:
+        held: httpx.Response | None = None  # последний ответ 5xx: если на повтор нет времени — он и есть итог
+        for attempt in range(attempts):
+            left = deadline - time.monotonic()
+            if left <= 0:
+                break
+            last = attempt == attempts - 1
+            try:
+                async with httpx.AsyncClient(transport=self._transport, timeout=left) as client:
                     response = await client.post(self.url, json=body, headers=self.headers)
-                except (httpx.ConnectError, httpx.ConnectTimeout):
-                    if last:
-                        return Result("error", error_code="unavailable")
-                except httpx.HTTPError:
-                    return Result("error", error_code="unavailable")  # ответ мог начаться — повтор удвоил бы расход
-                else:
-                    if response.status_code not in RETRY_STATUSES or last:
-                        return interpret(response, tokens)
-                await asyncio.sleep(self.config.retry_backoff_s * (attempt + 1))
-        return Result("error", error_code="unavailable")  # pragma: no cover
+            except (httpx.ConnectError, httpx.ConnectTimeout):
+                pass
+            except httpx.HTTPError:
+                return Result("error", error_code="unavailable")  # ответ мог начаться — повтор удвоил бы расход
+            else:
+                if response.status_code not in RETRY_STATUSES or last:
+                    return interpret(response, tokens, keep_masked)
+                held = response
+            pause = self.config.retry_backoff_s * (attempt + 1)
+            if last or deadline - time.monotonic() <= pause:
+                break
+            await asyncio.sleep(pause)
+        return interpret(held, tokens, keep_masked) if held is not None else Result("error", error_code="unavailable")
 
     def call_json_sync(
         self,
@@ -227,22 +292,31 @@ class GatewayClient:
         user_content: str | Sequence[Mapping[str, Any]],
         schema: Mapping[str, Any],
         max_tokens: int,
+        keep_masked: frozenset[str] = frozenset(),
     ) -> Result:
         """То же для синхронного кода (задачи, команды)."""
         body, tokens = self._prepare(passport, system, user_content, schema, max_tokens)
+        deadline = time.monotonic() + self.config.timeout_s
         attempts = self.config.retries + 1
-        with httpx.Client(transport=self._sync_transport, timeout=self.config.timeout_s) as client:
-            for attempt in range(attempts):
-                last = attempt == attempts - 1
-                try:
+        held: httpx.Response | None = None  # последний ответ 5xx: если на повтор нет времени — он и есть итог
+        for attempt in range(attempts):
+            left = deadline - time.monotonic()
+            if left <= 0:
+                break
+            last = attempt == attempts - 1
+            try:
+                with httpx.Client(transport=self._sync_transport, timeout=left) as client:
                     response = client.post(self.url, json=body, headers=self.headers)
-                except (httpx.ConnectError, httpx.ConnectTimeout):
-                    if last:
-                        return Result("error", error_code="unavailable")
-                except httpx.HTTPError:
-                    return Result("error", error_code="unavailable")
-                else:
-                    if response.status_code not in RETRY_STATUSES or last:
-                        return interpret(response, tokens)
-                time.sleep(self.config.retry_backoff_s * (attempt + 1))
-        return Result("error", error_code="unavailable")  # pragma: no cover
+            except (httpx.ConnectError, httpx.ConnectTimeout):
+                pass
+            except httpx.HTTPError:
+                return Result("error", error_code="unavailable")
+            else:
+                if response.status_code not in RETRY_STATUSES or last:
+                    return interpret(response, tokens, keep_masked)
+                held = response
+            pause = self.config.retry_backoff_s * (attempt + 1)
+            if last or deadline - time.monotonic() <= pause:
+                break
+            time.sleep(pause)
+        return interpret(held, tokens, keep_masked) if held is not None else Result("error", error_code="unavailable")

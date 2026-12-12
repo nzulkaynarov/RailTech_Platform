@@ -86,6 +86,8 @@ class FakeModel:
         self.bodies.append(json.loads(request.content))
         if self.failure == "timeout":
             raise httpx.ReadTimeout("model is silent", request=request)
+        if self.failure == "503":
+            return httpx.Response(503, json={"error": {"type": "overloaded"}})
         if self.failure == "500":
             return httpx.Response(500, text="upstream exploded")
         if self.failure == "junk":
@@ -595,7 +597,7 @@ def test_due_is_counted_from_the_receipt_date_when_there_is_one() -> None:
     assert cleaned.document_due == date(2026, 11, 27)
 
 
-@pytest.mark.parametrize("failure", ["500", "timeout", "junk"])
+@pytest.mark.parametrize("failure", ["500", "503", "timeout", "junk"])
 async def test_real_model_failure_still_gives_the_due_date_by_rules(
     client: httpx.AsyncClient, staff: dict[str, Person], model: FakeModel, failure: str
 ) -> None:
@@ -606,7 +608,7 @@ async def test_real_model_failure_still_gives_the_due_date_by_rules(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["alias"] == "rules" and body["by_code"] == ["document_due"]
-    assert model.bodies  # модель звали, она не ответила
+    assert len(model.bodies) == 1  # модель звали один раз, она не ответила; второй очереди повторов в EDS нет
 
 
 async def test_by_code_marks_what_the_code_computed_next_to_the_model_answer(
@@ -677,3 +679,37 @@ async def test_receipt_date_boundaries_follow_the_company_day(
     assert response.status_code == status, response.text
     if reason is not None:
         assert [f["message"] for f in response.json()["details"]["fields"]] == [reason]
+
+
+@pytest.mark.parametrize("policy", ["business", "strict"])
+@pytest.mark.parametrize("answered", ["[passport-1]/KC", "[Passport_01]/KC", "[PASSPORT-1]/KC"])
+async def test_reference_number_that_looks_like_a_passport_comes_back_into_the_field(
+    client: httpx.AsyncClient,
+    staff: dict[str, Person],
+    model: FakeModel,
+    container: Container,
+    policy: str,
+    answered: str,
+) -> None:
+    """«Исх. № KC1234567/КЦ»: модель видит метку, а в поле карточки сотрудник получает исходящий номер, даже если
+    модель исказила метку (регистр, `_`, ведущие нули)."""
+    assert await deliver_policy(client, container, policy) == "processed"
+    model.answer = {**ANSWER, "sender_ref_number": answered}
+    lines = ["Tax Committee of Demo District", "Ref. No KC1234567/KC dated 2026-10-20", "Please explain the VAT gap."]
+    response = await intake(client, staff["registrar"], make_pdf(lines), name="letter.pdf")
+    assert response.status_code == 200, response.text
+    assert response.json()["fields"]["sender_ref_number"] == "KC1234567/KC"
+    assert "KC1234567" not in json.dumps(model.bodies[0], ensure_ascii=False)
+
+
+async def test_summary_never_reveals_masked_values_but_other_fields_get_them_back(
+    client: httpx.AsyncClient, staff: dict[str, Person], model: FakeModel, container: Container
+) -> None:
+    """«Строгая»: e-mail письма не попадает в «суть письма» (там нет ПД); остальные поля получают значения."""
+    assert await deliver_policy(client, container, "strict") == "processed"
+    model.answer = {**ANSWER, "summary": "Writes from [email-1], asks to explain.", "sender_name": "[email-1]"}
+    response = await intake(client, staff["registrar"], make_pdf(LETTER_LINES), name="letter.pdf")
+    assert response.status_code == 200, response.text
+    fields = response.json()["fields"]
+    assert "inspector@example.uz" not in fields["summary"]
+    assert fields["sender_name"] == "inspector@example.uz"
