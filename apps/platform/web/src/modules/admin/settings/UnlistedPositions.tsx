@@ -155,7 +155,10 @@ export function UnlistedPositions({ readOnly }: { readOnly: boolean }) {
                     }}
                   >
                     {t("admin.dictionaries.positions.isThisName", {
-                      name: localName(sameName(row)?.name ?? { ru: "" }, i18n.language),
+                      name: localName(
+                        sameName(row)?.name ?? { ru: "", uz: "", en: "" },
+                        i18n.language,
+                      ),
                     })}
                   </Button>
                 ) : (
