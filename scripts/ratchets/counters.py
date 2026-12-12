@@ -65,6 +65,41 @@ def existing(paths: list[str]) -> Result:
     return len(have), have
 
 
+def by_signature(scope: str, signature: str, flags: int = re.M) -> Result:
+    """Файлы области `scope`, где есть признак `signature`: значение — число файлов, элементы — «путь -> вхождений».
+
+    Счёт идёт по признаку в содержимом, а не по списку имён: переименованный или скопированный файл с тем же
+    нарушением считается и, как новый путь, краснит проверку.
+    """
+    rx = re.compile(signature, flags)
+    items: dict[str, int] = {}
+    for p in files(scope):
+        n = len(rx.findall(read(p)))
+        if n:
+            items[p] = n
+    return len(items), items
+
+
+def by_all_signatures(scope: str, *signatures: str) -> Result:
+    """Файлы, где есть ВСЕ признаки (например, компонент и хук сохранения шаблона)."""
+    rxs = [re.compile(sig, re.M) for sig in signatures]
+    items = {}
+    for p in files(scope):
+        text = read(p)
+        if all(rx.search(text) for rx in rxs):
+            items[p] = 1
+    return len(items), items
+
+
+def union(*parts: Result) -> Result:
+    """Файл, найденный любым из признаков, считается один раз."""
+    items: dict[str, int] = {}
+    for _, part in parts:
+        for p, n in (part or {}).items():
+            items[p] = items.get(p, 0) + n
+    return len(items), items
+
+
 # ---------------------------------------------------------------- DATA-MODEL
 def _free_text() -> Result:
     # Пометки в схемах `x-free-text: <почему>`: OpenAPI и схемы событий (не as-is-выгрузка и не generated).
@@ -74,6 +109,64 @@ def _free_text() -> Result:
 
 def _allowlist(path: str) -> Result:
     return len(json.loads(read(path))), None
+
+
+_RECORDS_NOT_TEXT = "packages/contracts/scripts/records_not_text.py"
+
+
+def _guard_patterns() -> tuple[list[str], tuple[str, ...]]:
+    """Шаблоны имён сторожа «запись, а не текст» и суффиксы пары — из исходника сторожа (ast, без yaml)."""
+    import ast
+
+    tree = ast.parse(read(_RECORDS_NOT_TEXT))
+    names: list[str] = []
+    suffixes: tuple[str, ...] = ()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "Pattern" and node.args:
+            if isinstance(node.args[0], ast.Constant):
+                names.append(node.args[0].value)
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "_SUFFIXES" for t in node.targets):
+            suffixes = tuple(ast.literal_eval(node.value))
+    return names, suffixes
+
+
+def _text_record_columns(system: str) -> Result:
+    """Колонки «таблица.колонка» as-is-выгрузки: строка или текст без внешнего ключа, имя названо сторожем, пары `_id`/`_ref` нет."""
+    names, suffixes = _guard_patterns()
+    patterns = [re.compile(n) for n in names]
+    items: dict[str, int] = {}
+    table, cols = "", []
+
+    def flush() -> None:
+        siblings = {c["name"] for c in cols}
+        for c in cols:
+            if c.get("fk") or c["type"].split("(")[0] not in ("string", "text"):
+                continue
+            if not any(p.fullmatch(c["name"]) for p in patterns):
+                continue
+            bases = {c["name"]} | {c["name"][: -len(x)] for x in suffixes if c["name"].endswith(x)}
+            if any(f"{b}{t}" in siblings for b in bases for t in ("_id", "_ref")):
+                continue
+            items[f"{table}.{c['name']}"] = 1
+
+    in_cols = False
+    for line in read(f"packages/contracts/data-model/as-is/{system}.tables.yaml").splitlines():
+        if line.startswith("  - name:"):
+            flush()
+            table, cols, in_cols = json.loads(line.split(":", 1)[1].strip()), [], False
+        elif line.startswith("    columns:"):
+            in_cols = True
+        elif line.startswith("    ") and not line.startswith("      "):
+            in_cols = False
+        elif in_cols and line.startswith("      - {"):
+            cols.append(json.loads(line.strip()[2:]))
+    flush()
+    return len(items), items
+
+
+def _ceiling(path: str) -> Result:
+    m = re.search(r"^BASELINE_CEILING = (\d+)", read(path), re.M)
+    return int(m.group(1)), None
 
 
 def _as_is(key: str, system: str | None = None) -> Result:
@@ -100,56 +193,59 @@ def _admin_role_checks() -> Result:
 
 
 # ---------------------------------------------------------------- IMPORT
-# Входы распознавания и разбора файлов вне общего окна «Импорт» (ADR-0034, ИМП-6). Новый вход — красный;
-# вход удалён вместе с файлом — число падает. Файл с двумя входами считается один раз.
-IMPORT_ENTRIES = [
-    "apps/erp/backend/sourcing/views_imports.py",  # прайс каталога: Excel и «Любой» (ExcelImport, CatalogImport, ImportCatalogAi)
-    "apps/erp/backend/sourcing/views_ai.py",  # «Разобрать заявку», «Заполнить из файла» (QuoteParseRequestText, DocumentExtract, QuoteImportFile)
-    "apps/erp/backend/crm/views/calc.py",  # разбор файла в расчёте (CalcParse)
-    "apps/erp/backend/portal/services/partner_price_list.py",  # прайс партнёра
-    "apps/platform/bff/app/api/erp_price_import.py",  # вход прайса в BFF
-    "apps/platform/bff/app/api/eds_letter_intake.py",  # «Подсказать» по письму и вложению (ИИ-разбор письма в EDS)
-    "apps/platform/web/src/modules/eds/register/AiFillBar.tsx",  # «Заполнить из файла» в реестре писем
-]
+# Входы распознавания и разбора файлов вне общего окна «Импорт» (ADR-0034, ИМП-6): по признаку — классу или маршруту входа,
+# функции постановки разбора — во всех приложениях. Копия или переименование файла с тем же входом считается новым путём.
+_PY_TS = r"^apps/.*\.(py|tsx?)$"
+_IMPORT_ENTRY = (
+    r"class (?:ExcelImportView|DocumentExtractView|QuoteImportFileView|CatalogImportView|ImportCatalogAiView"
+    r"|QuoteParseRequestTextView|CalcParseView)\b"  # прайс каталога (Excel, «Любой»), заявка, «Заполнить из файла», расчёт
+    r"|[\"'](?:/erp/catalog/price-import|/calc/\{number\}/parse-file|/letter-intake)[\"']"  # входы BFF: прайс, расчёт, «Подсказать» по письму
+    r"|operation_id=[\"']suggestLetterFromFile[\"']"
+    r"|^def enqueue_price_list\b"  # прайс партнёра
+    r"|(?:function|const) AiFillBar\b"  # «Заполнить из файла» в реестре писем
+    r"|[\"'][^\"'\n]*/(?:parse-request-text|import-deal|extract-document|import-quote-lines|import-catalog(?:-ai)?)/?[\"']"
+    r"|^class RowPlan\b|^from app import dictionary_files\b"  # справочники из файла (ИМП-6)
+)
 
 # ---------------------------------------------------------------- AI-CLIENT (вне packages/rt-ai)
-AI_CLIENTS = [
-    "apps/crm/backend/app/integrations/litellm.py",
-    "apps/eds/app/ai/gateway.py",
-    "apps/erp/backend/ai/services/gateway.py",
-]
-PII_MASKS = [
-    "apps/crm/backend/app/security/pii.py",
-    "apps/eds/app/security/pii.py",
-    "apps/erp/backend/ai/services/pii.py",
-    "infra/ai/litellm/rt_ai/masking.py",  # копия маски у шлюза
-]
+_AI_SCOPE = r"^(?:apps/(?:crm/backend/app|eds/app|erp/backend|platform/bff/app)|infra/ai|packages/(?!rt-ai/)).*\.py$"
+_AI_CLIENT = r"[\"']/v1/chat/completions[\"']|\bAsyncOpenAI\(|\bOpenAI\(|/v1/embeddings"
+_PII_MASK = r"^(?:async )?def (?:mask_for_model|mask_text|mask_numbered|mask_business|mask_pii\w*)\b"
 
 # ---------------------------------------------------------------- TEMPLATES
-TEMPLATE_EDITORS = [
-    "apps/platform/web/src/modules/admin/company/tabs/ContractTemplates.tsx",
-    "apps/platform/web/src/modules/admin/company/tabs/DocumentTemplates.tsx",
-    "apps/platform/web/src/modules/admin/company/tabs/EmailTemplates.tsx",
-    "apps/platform/web/src/modules/admin/company/tabs/LetterTemplates.tsx",
-    "apps/platform/web/src/modules/admin/bot/TemplatesView.tsx",
-    "apps/platform/web/src/modules/admin/docflow/TemplatesTab.tsx",
-]
-SUBSTITUTION_SYNTAXES = [
-    "apps/erp/backend/crm/services/document_placeholders.py",  # {{ключ}} в документах
-    "apps/erp/backend/portal/services/legal.py",  # {{company.*}} в правовых текстах
-    "apps/crm/backend/app/schemas/reply_templates.py",  # {name}, {manager} в быстрых ответах
-    "apps/platform/bff/app/feeds/notification_text.py",  # {поле} в тексте уведомлений
-    "apps/erp/backend/templates/emails/base.html",  # шаблоны Django писем
-]
+_WEB_MODULES = r"^apps/platform/web/src/modules/.*\.tsx$"
+
+
+def _template_editors() -> Result:
+    return union(
+        by_signature(_WEB_MODULES, r"\buse(?:Create|Update|Save|Patch)(?!Charge)\w*Template\w*\("),
+        by_all_signatures(_WEB_MODULES, r"<BodyEditor\b", r"\buse\w*Templates?\w*\("),
+    )
+
+
+def _syntaxes() -> Result:
+    return union(
+        # регулярное выражение подстановки `{…}` / `{{…}}` в модулях, говорящих о шаблонах и подстановках
+        by_all_signatures(r"^apps/(?:crm/backend/app|eds/app|erp/backend|platform/bff/app)/.*\.py$",
+                          r"re\.(?:compile|sub|findall)\(.*\\\{", r"placeholder|PLACEHOLDER|подстанов"),
+        by_signature(r"^apps/crm/backend/app/.*\.py$", r"допустимы только \{"),  # {name}, {manager} в быстрых ответах
+        by_signature(r"^apps/.*\.py$", r"\bfrom string import Template\b|\bstring\.Template\b"),  # $имя в письмах CRM
+        by_signature(r"^apps/[^/]+/.*templates/emails?/base\.html$", r"."),  # язык шаблонов Django в письмах ERP
+    )
+
+
+def _email_files() -> Result:
+    # Письма файлами в каталогах templates бэкендов: ERP (.txt, .html) и CRM (.md).
+    return by_signature(r"^apps/[^/]+/(?:backend/)?(?:app/)?templates/emails?/.*\.(?:txt|html|md)$", r"(?s).")
+
 
 # ---------------------------------------------------------------- SIMILAR
-SIMILAR_BLOCKS = [
-    "apps/platform/web/src/modules/crm/leads/LeadSimilar.tsx",
-    "apps/platform/web/src/modules/eds/inbox/SimilarLetters.tsx",
-    "apps/platform/web/src/modules/eds/inbox/MarkDuplicate.tsx",
-    "apps/platform/web/src/modules/eds/register/DuplicateCheck.tsx",
-    "apps/erp/backend/crm/services/quotes/duplicate.py",
-]
+def _similar_blocks() -> Result:
+    return by_signature(
+        r"^apps/platform/web/src/(?:modules|features|shared)/.*\.tsx?$",
+        r"\buse\w*(?:Similar|Duplicate)\w*\(|(?:function|const) [A-Z]\w*(?:Similar|Duplicate)\w*\b"
+        r"|from [\"'][^\"']*/duplicates[\"']",
+    )
 
 
 # ---------------------------------------------------------------- DOC-REGISTRY
@@ -204,14 +300,6 @@ def _process_additions() -> Result:
     return len(files(r"^docs/research/2026-11-21-processes-as-data/additions/[^/]+$")), None
 
 
-def _eml(paths: list[str]) -> Result:
-    return len(paths), None
-
-
-def _email_files() -> Result:
-    return _eml(files(r"^apps/[^/]+/(backend/)?(app/)?templates/emails/.*\.(txt|html)$"))
-
-
 @dataclass(frozen=True)
 class Counter:
     name: str
@@ -233,36 +321,36 @@ COUNTERS: tuple[Counter, ...] = (
             "ввод текста вместо записи на экране не вносится в список исключений: выбирайте запись",
             lambda: _allowlist("apps/platform/web/ui-guards/records-allowlist.json"), "исключений сторожа на экранах"),
     Counter("text-record-columns-crm", "DATA-MODEL", "`text_record_columns` CRM в data-model/as-is/summary.json",
-            "колонка с текстом вместо ссылки на запись: сначала запись в модели данных", lambda: _as_is("text_record_columns", "crm"),
+            "колонка с текстом вместо ссылки на запись: сначала запись в модели данных (_id или справочник)", lambda: _text_record_columns("crm"),
             "колонок текста вместо записи в CRM"),
     Counter("text-record-columns-erp", "DATA-MODEL", "`text_record_columns` ERP в as-is/summary.json",
-            "колонка с текстом вместо ссылки на запись: сначала запись в модели данных", lambda: _as_is("text_record_columns", "erp"),
+            "колонка с текстом вместо ссылки на запись: сначала запись в модели данных (_id или справочник)", lambda: _text_record_columns("erp"),
             "колонок текста вместо записи в ERP"),
     Counter("text-record-columns-eds", "DATA-MODEL", "`text_record_columns` EDS в as-is/summary.json",
-            "колонка с текстом вместо ссылки на запись: сначала запись в модели данных", lambda: _as_is("text_record_columns", "eds"),
+            "колонка с текстом вместо ссылки на запись: сначала запись в модели данных (_id или справочник)", lambda: _text_record_columns("eds"),
             "колонок текста вместо записи в EDS"),
     Counter("tables-as-is", "DATA-MODEL", "таблиц во всех трёх базах в as-is/summary.json (`total.tables`)",
-            "новая таблица: сначала запись в модели данных (docs/PROGRAMS.md, DATA-MODEL)", lambda: _as_is("tables"), "таблиц во всех базах"),
+            "новая таблица до утверждения модели данных — только с решением владельца (строка DECISIONS, `raised_because`); когда в main появится packages/contracts/data-model/model.yaml, этот счётчик заменяется проверкой модели", lambda: _as_is("tables"), "таблиц во всех базах"),
     Counter("access-settings-pages", "ACCESS", "записи `group: \"people\"` в admin/settingsRegistry.ts",
             "новая страница «Люди и доступ» не добавляется: всё идёт в один пункт «Сотрудники» (ADR-0033)", _settings_people_pages,
             "страниц «Люди и доступ»"),
     Counter("access-admin-role-checks", "ACCESS", "проверки роли по коду ADMIN (`== \"ADMIN\"`, `code=\"ADMIN\"`) в коде приложений, без тестов, моков, seed и миграций",
             "доступ решает возможность человека, а не код роли ADMIN (ADR-0033)", _admin_role_checks, "мест проверки роли ADMIN"),
-    Counter("import-entries", "IMPORT", "существующие файлы списка IMPORT_ENTRIES (counters.py): входы распознавания вне общего окна",
-            "разбор файла идёт через общее окно «Импорт» (ADR-0034), новый вход не добавляется", lambda: existing(IMPORT_ENTRIES),
+    Counter("import-entries", "IMPORT", "файлы приложений с входом разбора файла вне окна «Импорт»: классы и маршруты прайса, заявки, расчёта, письма, справочников (признак _IMPORT_ENTRY)",
+            "разбор файла идёт через общее окно «Импорт» (ADR-0034), новый вход не добавляется", lambda: by_signature(_PY_TS, _IMPORT_ENTRY),
             "входов распознавания вне общего окна"),
-    Counter("ai-clients", "AI-CLIENT", "существующие файлы списка AI_CLIENTS: клиенты шлюза моделей вне packages/rt-ai",
-            "вызывайте модель через пакет packages/rt-ai (ADR-0035)", lambda: existing(AI_CLIENTS), "клиентов ИИ"),
-    Counter("pii-masks", "AI-CLIENT", "существующие файлы списка PII_MASKS: реализации маски данных вне packages/rt-ai",
-            "маска персональных данных одна — в packages/rt-ai (ADR-0035)", lambda: existing(PII_MASKS), "масок данных"),
-    Counter("template-editors", "TEMPLATES", "существующие файлы списка TEMPLATE_EDITORS: редакторы шаблонов в Платформе",
-            "тексты правятся в едином редакторе службы шаблонов, второй не заводится", lambda: existing(TEMPLATE_EDITORS), "редакторов"),
-    Counter("mail-template-files", "TEMPLATES", "файлы .txt и .html в каталогах templates/emails бэкендов",
+    Counter("ai-clients", "AI-CLIENT", "файлы вне packages/rt-ai, обращающиеся к адресу шлюза моделей (`/v1/chat/completions`, `/v1/embeddings`, клиент OpenAI)",
+            "вызывайте модель через пакет packages/rt-ai (ADR-0035)", lambda: by_signature(_AI_SCOPE, _AI_CLIENT), "клиентов ИИ"),
+    Counter("pii-masks", "AI-CLIENT", "файлы вне packages/rt-ai с функцией маски персональных данных (`mask_for_model`, `mask_text`, `mask_numbered`…)",
+            "маска персональных данных одна — в packages/rt-ai (ADR-0035)", lambda: by_signature(_AI_SCOPE, _PII_MASK), "масок данных"),
+    Counter("template-editors", "TEMPLATES", "экраны Платформы, сохраняющие шаблон (`useCreate/Update…Template`) или правящие его в `<BodyEditor>`",
+            "тексты правятся в едином редакторе службы шаблонов, второй не заводится", _template_editors, "редакторов"),
+    Counter("mail-template-files", "TEMPLATES", "файлы .txt, .html (ERP) и .md (CRM) в каталогах templates/emails бэкендов",
             "письмо хранится в службе шаблонов, а не файлом в коде", _email_files, "писем файлами в коде"),
-    Counter("substitution-syntaxes", "TEMPLATES", "существующие файлы списка SUBSTITUTION_SYNTAXES: модули со своим синтаксисом подстановок",
-            "подстановки — единым синтаксисом службы шаблонов, свой не вводится", lambda: existing(SUBSTITUTION_SYNTAXES), "синтаксисов подстановок"),
-    Counter("similar-blocks", "SIMILAR", "существующие файлы списка SIMILAR_BLOCKS: блоки похожести вне общего",
-            "похожие записи показывает один общий блок «Похоже на», отдельный не заводится", lambda: existing(SIMILAR_BLOCKS),
+    Counter("substitution-syntaxes", "TEMPLATES", "модули со своим синтаксисом подстановок: регулярные выражения `{…}`/`{{…}}`, `string.Template`, язык шаблонов Django писем",
+            "подстановки — единым синтаксисом службы шаблонов, свой не вводится", _syntaxes, "синтаксисов подстановок"),
+    Counter("similar-blocks", "SIMILAR", "экраны Платформы с хуком или компонентом «Similar/Duplicate» и функции поиска дублей КП в ERP",
+            "похожие записи показывает один общий блок «Похоже на», отдельный не заводится", _similar_blocks,
             "блоков похожести вне общего"),
     Counter("old-pdf-render", "DOC-REGISTRY", "`from weasyprint import` в коде приложений (печать PDF мимо общего генератора)",
             "PDF печатает общий генератор документов (packages/rt-docs), не прямой вызов weasyprint", _old_pdf_render,
@@ -277,6 +365,12 @@ COUNTERS: tuple[Counter, ...] = (
             "сообщения — через useNotify() из shared/notify", _antd_message_imports, "импортов message мимо слоя сообщений"),
     Counter("cabinet-text-sizes", "UI-STANDARD", "классы `text-[…]`, `text-4xl` и крупнее, `font-size:` в apps/cabinet/src",
             "размер текста — из шкалы (text-xs … text-4xl)", _cabinet_text_sizes, "классов размера текста вне шкалы"),
+    Counter("copy-ceiling-platform", "UI-STANDARD", "потолок BASELINE_CEILING в scripts/tests/test_copy_guard_platform.py (сторож текстов)",
+            "тексты Платформы — по правилам сторожа текстов, потолок не растёт", lambda: _ceiling("scripts/tests/test_copy_guard_platform.py"),
+            "потолок сторожа текстов Платформы"),
+    Counter("copy-ceiling-cabinet", "UI-STANDARD", "потолок BASELINE_CEILING в scripts/tests/test_copy_guard_cabinet.py (сторож текстов)",
+            "тексты Кабинета — по правилам сторожа текстов, потолок не растёт", lambda: _ceiling("scripts/tests/test_copy_guard_cabinet.py"),
+            "потолок сторожа текстов Кабинета"),
     Counter("process-additions", "PROCESSES", "файлы в docs/research/2026-11-21-processes-as-data/additions/",
             "зашитое правило переносится в данные процесса, а не описывается новым дополнением", _process_additions,
             "дополнений"),

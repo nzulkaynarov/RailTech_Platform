@@ -36,6 +36,12 @@
     "cabinet-text-sizes": {
       "value": 1
     },
+    "copy-ceiling-cabinet": {
+      "value": 92
+    },
+    "copy-ceiling-platform": {
+      "value": 765
+    },
     "css-lines-outside-shared": {
       "value": 8713
     },
@@ -43,14 +49,19 @@
       "value": 15
     },
     "import-entries": {
-      "value": 7,
+      "value": 12,
       "items": {
+        "apps/eds/app/api/v1/ai.py": 2,
+        "apps/erp/backend/core/urls.py": 5,
         "apps/erp/backend/crm/views/calc.py": 1,
         "apps/erp/backend/portal/services/partner_price_list.py": 1,
-        "apps/erp/backend/sourcing/views_ai.py": 1,
-        "apps/erp/backend/sourcing/views_imports.py": 1,
-        "apps/platform/bff/app/api/eds_letter_intake.py": 1,
-        "apps/platform/bff/app/api/erp_price_import.py": 1,
+        "apps/erp/backend/sourcing/views_ai.py": 3,
+        "apps/erp/backend/sourcing/views_imports.py": 3,
+        "apps/platform/bff/app/api/dictionaries.py": 1,
+        "apps/platform/bff/app/api/eds_letter_intake.py": 3,
+        "apps/platform/bff/app/api/erp_calc.py": 1,
+        "apps/platform/bff/app/api/erp_price_import.py": 3,
+        "apps/platform/bff/app/dictionary_files.py": 1,
         "apps/platform/web/src/modules/eds/register/AiFillBar.tsx": 1
       }
     },
@@ -58,7 +69,96 @@
       "value": 575
     },
     "mail-template-files": {
-      "value": 64
+      "value": 87,
+      "items": {
+        "apps/crm/backend/templates/email/invite.en.md": 441,
+        "apps/crm/backend/templates/email/invite.ru.md": 442,
+        "apps/crm/backend/templates/email/invite.uz.md": 460,
+        "apps/crm/backend/templates/email/password_reset.en.md": 430,
+        "apps/crm/backend/templates/email/password_reset.ru.md": 423,
+        "apps/crm/backend/templates/email/password_reset.uz.md": 469,
+        "apps/crm/backend/templates/email/password_reset_link.en.md": 390,
+        "apps/crm/backend/templates/email/password_reset_link.ru.md": 387,
+        "apps/crm/backend/templates/email/password_reset_link.uz.md": 435,
+        "apps/crm/backend/templates/email/service_alert.ru.md": 195,
+        "apps/crm/backend/templates/email/telegram_linked.en.md": 313,
+        "apps/crm/backend/templates/email/telegram_linked.ru.md": 306,
+        "apps/crm/backend/templates/email/telegram_linked.uz.md": 331,
+        "apps/crm/backend/templates/email/test.ru.md": 277,
+        "apps/crm/backend/templates/email/web_lead.en.md": 111,
+        "apps/crm/backend/templates/email/web_lead.ru.md": 115,
+        "apps/crm/backend/templates/email/web_lead.uz.md": 116,
+        "apps/crm/backend/templates/email/web_lead_overdue.en.md": 169,
+        "apps/crm/backend/templates/email/web_lead_overdue.ru.md": 159,
+        "apps/crm/backend/templates/email/web_lead_overdue.uz.md": 194,
+        "apps/crm/backend/templates/email/web_lead_repeat.en.md": 122,
+        "apps/crm/backend/templates/email/web_lead_repeat.ru.md": 133,
+        "apps/crm/backend/templates/email/web_lead_repeat.uz.md": 129,
+        "apps/erp/backend/templates/emails/_portal_notice_body.txt": 4190,
+        "apps/erp/backend/templates/emails/_portal_notice_title.txt": 2850,
+        "apps/erp/backend/templates/emails/_telegram_footer.txt": 209,
+        "apps/erp/backend/templates/emails/account_created_by_operator.html": 1292,
+        "apps/erp/backend/templates/emails/account_created_by_operator.txt": 393,
+        "apps/erp/backend/templates/emails/account_created_by_operator_subject.txt": 55,
+        "apps/erp/backend/templates/emails/base.html": 3272,
+        "apps/erp/backend/templates/emails/document_link_code.html": 1517,
+        "apps/erp/backend/templates/emails/document_link_code.txt": 586,
+        "apps/erp/backend/templates/emails/document_link_code_subject.txt": 99,
+        "apps/erp/backend/templates/emails/document_link_sent.html": 3437,
+        "apps/erp/backend/templates/emails/document_link_sent.txt": 1472,
+        "apps/erp/backend/templates/emails/document_link_sent_subject.txt": 510,
+        "apps/erp/backend/templates/emails/generated_document.html": 1501,
+        "apps/erp/backend/templates/emails/generated_document.txt": 530,
+        "apps/erp/backend/templates/emails/generated_document_subject.txt": 103,
+        "apps/erp/backend/templates/emails/invite_member.html": 1433,
+        "apps/erp/backend/templates/emails/invite_member.txt": 358,
+        "apps/erp/backend/templates/emails/invite_member_subject.txt": 99,
+        "apps/erp/backend/templates/emails/new_rfq_seller.html": 1616,
+        "apps/erp/backend/templates/emails/new_rfq_seller.txt": 561,
+        "apps/erp/backend/templates/emails/new_rfq_seller_subject.txt": 170,
+        "apps/erp/backend/templates/emails/partner_card_published.html": 1367,
+        "apps/erp/backend/templates/emails/partner_card_published.txt": 347,
+        "apps/erp/backend/templates/emails/partner_card_published_subject.txt": 116,
+        "apps/erp/backend/templates/emails/partner_card_returned.html": 1943,
+        "apps/erp/backend/templates/emails/partner_card_returned.txt": 535,
+        "apps/erp/backend/templates/emails/partner_card_returned_subject.txt": 127,
+        "apps/erp/backend/templates/emails/partner_document_sent.html": 2830,
+        "apps/erp/backend/templates/emails/partner_document_sent.txt": 1239,
+        "apps/erp/backend/templates/emails/partner_document_sent_subject.txt": 294,
+        "apps/erp/backend/templates/emails/payment_received.html": 1876,
+        "apps/erp/backend/templates/emails/payment_received.txt": 686,
+        "apps/erp/backend/templates/emails/payment_received_subject.txt": 104,
+        "apps/erp/backend/templates/emails/portal_invitation.html": 3000,
+        "apps/erp/backend/templates/emails/portal_invitation.txt": 1056,
+        "apps/erp/backend/templates/emails/portal_invitation_subject.txt": 122,
+        "apps/erp/backend/templates/emails/portal_magic_link.html": 2440,
+        "apps/erp/backend/templates/emails/portal_magic_link.txt": 735,
+        "apps/erp/backend/templates/emails/portal_magic_link_subject.txt": 55,
+        "apps/erp/backend/templates/emails/portal_notice.html": 1661,
+        "apps/erp/backend/templates/emails/portal_notice.txt": 537,
+        "apps/erp/backend/templates/emails/portal_notice_subject.txt": 48,
+        "apps/erp/backend/templates/emails/price_request.html": 2155,
+        "apps/erp/backend/templates/emails/price_request.txt": 733,
+        "apps/erp/backend/templates/emails/price_request_subject.txt": 105,
+        "apps/erp/backend/templates/emails/quote_acceptance_code.html": 1273,
+        "apps/erp/backend/templates/emails/quote_acceptance_code.txt": 550,
+        "apps/erp/backend/templates/emails/quote_acceptance_code_subject.txt": 97,
+        "apps/erp/backend/templates/emails/quote_accepted_contact.html": 1853,
+        "apps/erp/backend/templates/emails/quote_accepted_contact.txt": 927,
+        "apps/erp/backend/templates/emails/quote_accepted_contact_subject.txt": 115,
+        "apps/erp/backend/templates/emails/quote_sent.html": 2174,
+        "apps/erp/backend/templates/emails/quote_sent.txt": 802,
+        "apps/erp/backend/templates/emails/quote_sent_subject.txt": 241,
+        "apps/erp/backend/templates/emails/reset_password.html": 1455,
+        "apps/erp/backend/templates/emails/reset_password.txt": 438,
+        "apps/erp/backend/templates/emails/reset_password_subject.txt": 46,
+        "apps/erp/backend/templates/emails/setup_password.html": 1425,
+        "apps/erp/backend/templates/emails/setup_password.txt": 347,
+        "apps/erp/backend/templates/emails/setup_password_subject.txt": 55,
+        "apps/erp/backend/templates/emails/supplier_order.html": 2765,
+        "apps/erp/backend/templates/emails/supplier_order.txt": 941,
+        "apps/erp/backend/templates/emails/supplier_order_subject.txt": 88
+      }
     },
     "old-pdf-render": {
       "value": 9,
@@ -75,10 +175,10 @@
     "pii-masks": {
       "value": 4,
       "items": {
-        "apps/crm/backend/app/security/pii.py": 1,
-        "apps/eds/app/security/pii.py": 1,
+        "apps/crm/backend/app/security/pii.py": 3,
+        "apps/eds/app/security/pii.py": 2,
         "apps/erp/backend/ai/services/pii.py": 1,
-        "infra/ai/litellm/rt_ai/masking.py": 1
+        "infra/ai/litellm/rt_ai/masking.py": 3
       }
     },
     "process-additions": {
@@ -88,22 +188,28 @@
       "value": 2624
     },
     "similar-blocks": {
-      "value": 5,
+      "value": 7,
       "items": {
-        "apps/erp/backend/crm/services/quotes/duplicate.py": 1,
         "apps/platform/web/src/modules/crm/leads/LeadSimilar.tsx": 1,
-        "apps/platform/web/src/modules/eds/inbox/MarkDuplicate.tsx": 1,
+        "apps/platform/web/src/modules/eds/inbox/MarkDuplicate.tsx": 3,
         "apps/platform/web/src/modules/eds/inbox/SimilarLetters.tsx": 1,
-        "apps/platform/web/src/modules/eds/register/DuplicateCheck.tsx": 1
+        "apps/platform/web/src/modules/eds/inbox/useMarkDuplicate.ts": 1,
+        "apps/platform/web/src/modules/eds/register/DuplicateCheck.tsx": 1,
+        "apps/platform/web/src/modules/eds/register/RegisterLetterPage.tsx": 2,
+        "apps/platform/web/src/modules/eds/register/duplicates.ts": 2
       }
     },
     "substitution-syntaxes": {
-      "value": 5,
+      "value": 9,
       "items": {
+        "apps/crm/backend/app/agents/prompts.py": 2,
         "apps/crm/backend/app/schemas/reply_templates.py": 1,
+        "apps/crm/backend/app/services/mail_templates.py": 2,
+        "apps/erp/backend/ai/services/prompts.py": 1,
         "apps/erp/backend/crm/services/document_placeholders.py": 1,
+        "apps/erp/backend/crm/services/template_word.py": 1,
         "apps/erp/backend/portal/services/legal.py": 1,
-        "apps/erp/backend/templates/emails/base.html": 1,
+        "apps/erp/backend/templates/emails/base.html": 3214,
         "apps/platform/bff/app/feeds/notification_text.py": 1
       }
     },
@@ -111,24 +217,87 @@
       "value": 278
     },
     "template-editors": {
-      "value": 6,
+      "value": 8,
       "items": {
-        "apps/platform/web/src/modules/admin/bot/TemplatesView.tsx": 1,
+        "apps/platform/web/src/modules/admin/bot/TemplatesView.tsx": 2,
         "apps/platform/web/src/modules/admin/company/tabs/ContractTemplates.tsx": 1,
-        "apps/platform/web/src/modules/admin/company/tabs/DocumentTemplates.tsx": 1,
-        "apps/platform/web/src/modules/admin/company/tabs/EmailTemplates.tsx": 1,
+        "apps/platform/web/src/modules/admin/company/tabs/DocumentTemplates.tsx": 2,
+        "apps/platform/web/src/modules/admin/company/tabs/EmailTemplates.tsx": 2,
         "apps/platform/web/src/modules/admin/company/tabs/LetterTemplates.tsx": 1,
-        "apps/platform/web/src/modules/admin/docflow/TemplatesTab.tsx": 1
+        "apps/platform/web/src/modules/admin/docflow/TemplatesTab.tsx": 2,
+        "apps/platform/web/src/modules/crm/messages/Composer.tsx": 1,
+        "apps/platform/web/src/modules/eds/inbox/ResolutionTemplatePicker.tsx": 1
       }
     },
     "text-record-columns-crm": {
-      "value": 2
+      "value": 2,
+      "items": {
+        "deals.currency": 1,
+        "email_log.to_email": 1
+      }
     },
     "text-record-columns-eds": {
-      "value": 11
+      "value": 11,
+      "items": {
+        "approval_routes.outgoing_number": 1,
+        "document_payments.currency": 1,
+        "documents.currency": 1,
+        "documents.recipient_attention": 1,
+        "documents.recipient_email": 1,
+        "documents.recipient_name": 1,
+        "documents.signatory_name": 1,
+        "documents.signatory_position": 1,
+        "letterhead.signatory_name": 1,
+        "letterhead.signatory_position": 1,
+        "project_documents.currency": 1
+      }
     },
     "text-record-columns-erp": {
-      "value": 42
+      "value": 42,
+      "items": {
+        "finance_act.signatory_name": 1,
+        "finance_act.signatory_position": 1,
+        "finance_actevent.signatory_name": 1,
+        "finance_actevent.signatory_position": 1,
+        "finance_invoice.signatory_name": 1,
+        "finance_invoice.signatory_position": 1,
+        "finance_invoiceevent.signatory_name": 1,
+        "finance_invoiceevent.signatory_position": 1,
+        "finance_invoiceitem.unit": 1,
+        "integration_commercialsigningrequest.signer_name": 1,
+        "parties_company.contact_person": 1,
+        "parties_companydocumentprofile.signatory_name": 1,
+        "parties_companydocumentprofile.signatory_position": 1,
+        "parties_companyevent.contact_person": 1,
+        "parties_partnerapplication.contact_name": 1,
+        "parties_partnerapplication.remarks_person": 1,
+        "portal_bankdetailschangerequest.source_person": 1,
+        "portal_documentlink.recipient_email": 1,
+        "portal_portaldocumentverification.signatory_name": 1,
+        "portal_portaldocumentverification.signatory_position": 1,
+        "portal_portalrequestline.unit": 1,
+        "sales_contract.renewal_declined_person": 1,
+        "sales_contract.signatory_name": 1,
+        "sales_contract.signatory_position": 1,
+        "sales_contractevent.renewal_declined_person": 1,
+        "sales_contractevent.signatory_name": 1,
+        "sales_contractevent.signatory_position": 1,
+        "sales_contractremark.source_person": 1,
+        "sales_deliveryline.unit": 1,
+        "sales_quote.outgoing_number": 1,
+        "sales_quote.signatory_name": 1,
+        "sales_quote.signatory_position": 1,
+        "sales_quoteevent.outgoing_number": 1,
+        "sales_quoteevent.signatory_name": 1,
+        "sales_quoteevent.signatory_position": 1,
+        "sales_quoteitem.unit": 1,
+        "sales_quoteitemevent.unit": 1,
+        "supply_pricerequest.to_email": 1,
+        "supply_pricerequestline.unit": 1,
+        "supply_supplierorder.confirm_person": 1,
+        "supply_supplierorderline.unit": 1,
+        "supply_supplierordershipmentnotice.source_person": 1
+      }
     }
   }
 }

@@ -45,15 +45,20 @@ def decision_dates() -> set[str]:
     return set(re.findall(r"^\|\s*(\d{4}-\d{2}-\d{2})\s*\|", text, re.M))
 
 
+REASON_KEYS = ("raised_because", "redefined_because")
+
+
 def validate_reasons(base: dict, dates: set[str]) -> list[str]:
-    """Каждая `raised_because` ссылается на строку DECISIONS, которая есть в журнале."""
+    """Каждая `raised_because` / `redefined_because` (и причина удаления счётчика) ссылается на строку DECISIONS из журнала."""
     bad = []
-    for name, entry in base["counters"].items():
-        if "raised_because" not in entry:
-            continue
-        m = REASON_RX.search(str(entry["raised_because"]))
-        if not m or m.group(1) not in dates:
-            bad.append(f"{name}: raised_because без ссылки на строку DECISIONS «DECISIONS ГГГГ-ММ-ДД: …», которая есть в журнале")
+    entries = {**base["counters"], **{f"{n} (удалён)": {"raised_because": r} for n, r in base.get("removed", {}).items()}}
+    for name, entry in entries.items():
+        for key in REASON_KEYS:
+            if key not in entry:
+                continue
+            m = REASON_RX.search(str(entry[key]))
+            if not m or m.group(1) not in dates:
+                bad.append(f"{name}: {key} без ссылки на строку DECISIONS «DECISIONS ГГГГ-ММ-ДД: …», которая есть в журнале")
     return bad
 
 
@@ -68,17 +73,15 @@ def compare(current: dict[str, C.Result], base: dict) -> tuple[list[str], list[s
             red.append(f"{name}: нет базового значения — {UPDATE_CMD} заведёт его при добавлении счётчика")
             continue
         old = entry["value"]
+        known = entry.get("items") or {}
+        fresh = sorted(p for p, n in (items or {}).items() if p not in known or n > known[p])
+        where = f" (новые места: {', '.join(fresh)})" if fresh else ""
         if value > old:
-            red.append(f"{name} вырос с {old} до {value}: {c.fix}; уменьшение — обнови базу командой {UPDATE_CMD}")
-        elif value < old:
+            red.append(f"{name} вырос с {old} до {value}{where}: {c.fix}")
+        elif fresh:
+            red.append(f"{name}: новые места {', '.join(fresh)}: {c.fix}")
+        if value < old:
             notes.append(f"{name} уменьшился с {old} до {value}: обнови базу командой {UPDATE_CMD}")
-        if items is not None:
-            known = entry.get("items") or {}
-            fresh = sorted(p for p, n in items.items() if p not in known or n > known[p])
-            if fresh and value <= old:
-                red.append(f"{name}: новые места {', '.join(fresh)}: {c.fix}")
-            elif fresh:
-                red.append(f"{name}: новые места {', '.join(fresh)}")
     for name in base["counters"]:
         if name not in current:
             red.append(f"{name}: есть в базе, но счётчика нет в counters.py — удалите запись из baseline.json")
@@ -99,6 +102,69 @@ def raised_without_reason(base: dict, ref_base: dict | None) -> list[str]:
     return out
 
 
+def removed_without_reason(base: dict, ref_base: dict | None) -> list[str]:
+    """Счётчик есть в базе базовой ветки, а в базе PR его нет — удаление счётчика считается ослаблением."""
+    if ref_base is None:
+        return []
+    return [
+        f"{name}: счётчик удалён из baseline.json без причины — строка `removed` с `DECISIONS ГГГГ-ММ-ДД: …` (удаление счётчика — ослабление меры)"
+        for name in ref_base["counters"]
+        if name not in base["counters"] and name not in base.get("removed", {})
+    ]
+
+
+def _ref_counters(ref: str):
+    """Модуль counters.py из базовой ветки (None, если файла там нет или он не отличается от текущего)."""
+    rel = (Path(__file__).resolve().parent / "counters.py").relative_to(ROOT).as_posix()
+    r = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:{rel}"], capture_output=True, text=True)
+    if r.returncode != 0 or not r.stdout.strip() or r.stdout == (ROOT / rel).read_text(encoding="utf-8"):
+        return None
+    import importlib.util
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "counters_ref.py"
+        path.write_text(r.stdout, encoding="utf-8")
+        spec = importlib.util.spec_from_file_location("counters_ref", path)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["counters_ref"] = mod
+        spec.loader.exec_module(mod)
+        mod.ROOT = C.ROOT
+        mod.tracked.cache_clear()
+        return mod
+
+
+def weakened_counters(base: dict, ref_base: dict | None, ref: str, ref_mod=None) -> list[str]:
+    """PR меняет counters.py: дерево PR считается ещё и старым способом (версия из базовой ветки).
+
+    Рост по старому способу — красный; база PR ниже старого подсчёта без `redefined_because` — тоже (способ подсчёта
+    ослаблен: исключили каталог, сузили признак)."""
+    if ref_base is None:
+        return []
+    mod = ref_mod if ref_mod is not None else _ref_counters(ref)
+    if mod is None:
+        return []
+    out = []
+    for c in mod.COUNTERS:
+        old_base = ref_base["counters"].get(c.name)
+        if old_base is None:
+            continue
+        try:
+            old_value, _ = c.compute()
+        except Exception as exc:  # старый способ мог опираться на файлы, которых больше нет
+            out.append(f"{c.name}: прежний способ подсчёта не отработал ({exc!r})")
+            continue
+        if old_value > old_base["value"]:
+            out.append(f"{c.name} вырос с {old_base['value']} до {old_value} по прежнему способу подсчёта (counters.py из {ref}): {c.fix}")
+        entry = base["counters"].get(c.name)
+        if entry is not None and entry["value"] < old_value and "redefined_because" not in entry:
+            out.append(
+                f"{c.name}: способ подсчёта изменён так, что считает меньше (прежний способ даёт {old_value}, база PR {entry['value']}) — "
+                f"изменение счётчика допустимо только с `redefined_because` («DECISIONS ГГГГ-ММ-ДД: …»)"
+            )
+    return out
+
+
 def update(current: dict[str, C.Result], base: dict) -> tuple[dict, list[str]]:
     """Понижает базу; повысить не умеет. Новый счётчик заводится на сегодняшнем значении."""
     refused = []
@@ -111,7 +177,8 @@ def update(current: dict[str, C.Result], base: dict) -> tuple[dict, list[str]]:
         if value > entry["value"] or (items is not None and any(p not in known or n > known[p] for p, n in items.items())):
             refused.append(f"{name}: рост базу не повышает — исправьте код или правьте baseline.json вручную с raised_because")
             continue
-        base["counters"][name] = {**_entry(value, items), **({"raised_because": entry["raised_because"]} if "raised_because" in entry and value == entry["value"] else {})}
+        kept = {k: entry[k] for k in REASON_KEYS if k in entry and (k == "redefined_because" or value == entry["value"])}
+        base["counters"][name] = {**_entry(value, items), **kept}
     return base, refused
 
 
@@ -129,7 +196,10 @@ def run(base_ref: str | None = "origin/main") -> tuple[list[str], list[str]]:
     red, notes = compare(C.compute_all(), base)
     red += validate_reasons(base, decision_dates())
     if base_ref:
-        red += raised_without_reason(base, baseline_at_ref(base_ref))
+        ref_base = baseline_at_ref(base_ref)
+        red += raised_without_reason(base, ref_base)
+        red += removed_without_reason(base, ref_base)
+        red += weakened_counters(base, ref_base, base_ref)
     return red, notes
 
 

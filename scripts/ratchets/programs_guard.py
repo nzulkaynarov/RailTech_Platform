@@ -21,6 +21,7 @@ ROOT = C.ROOT
 COLUMNS = ["Порядок", "Код", "Программа (решение)", "Что должно появиться", "Сделано", "Осталось", "Счётчик", "Состояние", "Срок (оценка)"]
 STATES = ("в работе", "ждёт владельца", "стоит", "закрыта")
 ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
+MANUAL = "(вручную, сверяется по пятницам)"
 DECISIONS_REF = re.compile(r"DECISIONS\s+\d{4}-\d{2}-\d{2}")
 
 
@@ -91,6 +92,17 @@ def check_table(programs: str, decisions: str, baseline: dict, registry: dict[st
             problems.append(
                 f"PROGRAMS: «{c.registry}» в {c.program} — {m.group(1)}, в базе счётчиков {entry['value']} ({c.name}): обнови PROGRAMS.md"
             )
+    # каждое число колонки «Счётчик» — либо счётчик (подпись и число совпали выше), либо пометка «вручную»
+    labels = {c.program: [] for c in C.COUNTERS}
+    for c in C.COUNTERS:
+        if c.registry:
+            labels[c.program].append(c.registry)
+    for code, row in seen.items():
+        for seg in (x.strip() for x in row[6].split(";")):
+            if re.search(r"\d", seg) and MANUAL not in seg and not any(seg.startswith(lab) for lab in labels.get(code, [])):
+                problems.append(
+                    f"PROGRAMS: строка {code}: число «{seg}» в колонке «Счётчик» не считается машиной: заведи счётчик или пометь «{MANUAL}»"
+                )
     return problems
 
 
