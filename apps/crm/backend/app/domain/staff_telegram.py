@@ -101,6 +101,21 @@ JOIN_CHANNEL: Final = {
 JOIN_BUTTON: Final = {"ru": "Вступить в канал", "uz": "Kanalga qöşiliş", "en": "Join the channel"}
 
 
+# Личное сообщение боту от привязанного сотрудника: клиентского разговора нет, бот только
+# подсказывает, куда идти (TG-STAFF-DM-1). Не чаще раза в `DM_NOTICE_WINDOW`.
+DM_NOTICE_WINDOW: Final = timedelta(hours=1)
+DM_NOTICE: Final = {
+    "ru": "Сюда приходят ваши уведомления. Работа — в Платформе.",
+    "uz": "Bu yerga sizning bildirişnomalaringiz keladi. Iş — Platformada.",
+    "en": "Your notifications arrive here. Work happens in the Platform.",
+}
+DM_BUTTON: Final = {
+    "ru": "Открыть Платформу",
+    "uz": "Platformani oçiş",
+    "en": "Open the Platform",
+}
+
+
 def text(table: dict[str, str], language: str | None) -> str:
     return table.get(language or "ru", table["ru"])
 
