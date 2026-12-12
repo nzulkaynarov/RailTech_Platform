@@ -5,7 +5,7 @@
 # Эта проверка сверяет «записано = вычислено»; рост расхождений ловят счётчики-храповики `dm-…`
 # в scripts/ratchets (читают counts.deviations отсюда): python scripts/ratchets/check.py.
 generated_from:
-  model_version: 0.3.0
+  model_version: 0.3.1
   as_is: packages/contracts/data-model/as-is
 counts:
   deviations:
@@ -13,7 +13,7 @@ counts:
     text_instead_of_ref_db_columns: 55
     text_instead_of_ref_contract_properties: 83
     dictionaries_in_several_places: 7
-    dictionary_copies_in_code: 13
+    dictionary_copies_in_code: 12
     erp_tables_without_provenance: 41
     erp_business_tables_listed_as_service: 30
     crm_eds_business_tables_without_provenance: 42
@@ -245,7 +245,7 @@ D3_dictionaries_in_several_places:
   systems:
   - eds
   - erp
-  copies_in_code: 1
+  copies_in_code: 0
 - dictionary: DIC-document_kind
   source: contract:openapi/erp-portal.yaml
   systems: []

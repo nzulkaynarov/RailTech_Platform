@@ -25,6 +25,7 @@ from app.schemas_crm_lead_actions import (
     AssignLeadIn,
     CloseLeadIn,
     CloseOptions,
+    CloseReasonOption,
     DiscardLeadIn,
     HandedLeadRow,
     HandedLeadRows,
@@ -35,7 +36,7 @@ from app.schemas_crm_lead_actions import (
     SnoozeLeadIn,
     SnoozePeriod,
 )
-from app.schemas_crm_leads import LeadBotLink, PhoneRequestResult
+from app.schemas_crm_leads import LeadBotLink, LostReasonNames, PhoneRequestResult
 from app.schemas_crm_messages import LeadManagerList
 from app.schemas_erp_catalog import rows_of
 from app.schemas_integrations import ActionOk
@@ -58,7 +59,18 @@ OK = ActionOk(id=None, ok=True)
 async def close_options(authed: Worker) -> CloseOptions:
     raw = await _Crm(authed).json("GET", f"{API}/leads/close_options")
     options = crm.CloseOptions.model_validate(raw)
-    return CloseOptions(lost_reasons=options.lost_reasons, won_by_erp=options.won_by_erp)
+    return CloseOptions(
+        reasons=[
+            CloseReasonOption(
+                code=r.code,
+                name=LostReasonNames(ru=r.name.ru, uz=r.name.uz, en=r.name.en),
+                requires_comment=r.requires_comment,
+            )
+            for r in options.reasons or []
+        ],
+        lost_reasons=[r.name.ru for r in options.reasons or []],
+        won_by_erp=options.won_by_erp,
+    )
 
 
 @router.get(

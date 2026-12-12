@@ -56,6 +56,7 @@ from app.services import (
     stages,
 )
 from app.services import team as team_service
+from app.services.close_reasons import CloseReasonSource
 from app.services.escalation import OPEN_STATUSES, open_escalation
 from app.services.lead_erase import LeadErasure, erase_in_session, forget_after_commit
 from app.services.lead_messenger import DeliveryError, LeadMessenger
@@ -111,8 +112,11 @@ class LeadService:
         erase_attachments: Callable[[list[str]], Awaitable[None]] | None = None,
         forget_agent: Callable[[int], Awaitable[None]] | None = None,
         mail: MailService | None = None,
+        close_reasons: CloseReasonSource | None = None,
     ) -> None:
         self._sessions = sessions
+        # Справочник причин из ERP (DM-CLOSE-REASONS-1); без него отказ получает код OTHER.
+        self._close_reasons = close_reasons
         self._mail = mail  # ответ лиду письмом (CH-1)
         # Режим жизненного цикла (ADR-0022): без провайдера — `local`, как до ансамбля.
         self._backoffice_mode = backoffice_mode
@@ -464,6 +468,12 @@ class LeadService:
     ) -> None:
         cfg = await self._settings.get()
         mode = await self._backoffice_mode() if self._backoffice_mode else BackofficeMode.LOCAL
+        # Справочник — до транзакции: сеть к ERP не держит соединение с базой.
+        reasons = (
+            await self._close_reasons.get()
+            if outcome == "lost" and self._close_reasons is not None
+            else []
+        )
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
             access = await lead_close_access.require_closer(session, lead, who)
@@ -491,7 +501,14 @@ class LeadService:
             await _move(session, lead, target, who, reason or outcome)
             # Сделка лида закрывается в той же транзакции (ADR-0019).
             await deals.apply_lead_outcome(
-                session, who, lead, outcome, cfg.deals, reason_code=lost_reason, amount=amount
+                session,
+                who,
+                lead,
+                outcome,
+                cfg.deals,
+                reasons,
+                reason_code=lost_reason,
+                amount=amount,
             )
             # Итог зафиксирован — диалог снова ведёт бот, иначе лид пишет в тишину.
             # Владелец остаётся: он ответственный за клиента после сделки.

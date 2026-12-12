@@ -82,6 +82,18 @@ def load_model() -> dict[str, Any]:
     return pointer
 
 
+def cache_source_errors(did: str, operation: str) -> list[str]:
+    """Операция-источник кэша справочника («файл метод путь») должна быть в OpenAPI контракта."""
+    file_name, method, path = operation.split(" ", 2)
+    spec_file = CONTRACTS / "openapi" / f"{file_name}.yaml"
+    if not spec_file.exists():
+        return [f"{did}: источник кэша «{operation}» — контракта {file_name}.yaml нет"]
+    paths = (_read_yaml(spec_file) or {}).get("paths", {})
+    if method.lower() not in (paths.get(path) or {}):
+        return [f"{did}: источник кэша «{operation}» — такой операции нет в {file_name}.yaml"]
+    return []
+
+
 def load_as_is() -> dict[str, Any]:
     tables: dict[str, dict[str, Any]] = {}
     for system in SYSTEMS:
@@ -305,6 +317,10 @@ def validate(model: dict[str, Any], as_is: dict[str, Any]) -> list[str]:
                 errors.append(
                     f"{did}: копия списка {copy['where']} — файла нет (перенесён или удалён: поправьте справочник)"
                 )
+        for cache in dic.get("caches", []):
+            if not (REPO / cache["where"]).exists():
+                errors.append(f"{did}: кэш списка {cache['where']} — файла нет (перенесён или удалён)")
+            errors.extend(cache_source_errors(did, cache["source_operation"]))
         if dic.get("replaced_by") and dic["replaced_by"] not in {d["id"] for d in model["dictionaries"]}:
             errors.append(f"{did}: replaced_by {dic['replaced_by']} — такого справочника нет")
     dids = [d["id"] for d in model["dictionaries"]]

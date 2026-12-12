@@ -22,6 +22,7 @@ import type { LeadNotice } from "./leadNotice";
 import type { LeadOrigin } from "./leadOrigin";
 import type { LeadPlatformStatus } from "./leadPlatformStatus";
 import type { LeadRequest } from "./leadRequest";
+import type { LostReasonNames } from "./lostReasonNames";
 import type { MessageChannel } from "./messageChannel";
 import type { PartnerHint } from "./partnerHint";
 import type { PersonRef } from "./personRef";
@@ -84,10 +85,17 @@ export interface LeadCard {
   /** Номер оставшегося лида, если `discarded = duplicate` */
   duplicate_of?: string | null;
   /**
-   * Причина отказа из справочника «Настроек», выбранная при закрытии лида; `null` — лид не закрыт отказом или отброшен как спам, тест или дубль.
+   * Причина отказа, выбранная при закрытии лида (текст записи); `null` — лид не закрыт отказом или отброшен как спам, тест или дубль.
    * @nullable
    */
   lost_reason?: string | null;
+  /**
+   * Код значения справочника ERP; `null` — запись прежняя, показывается текст.
+   * @nullable
+   */
+  lost_reason_code?: string | null;
+  /** Подписи значения на трёх языках; `null` — нет кода или справочник недоступен. */
+  lost_reason_names?: LostReasonNames | null;
   /** Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в списках его нет, карточка открывается по номеру. */
   partner_application?: number | null;
   /** Исход «Передан партнёру» (LEAD-CLOSE-2): компания ERP, которой отдан лид, и комментарий; иначе `null`. Лид закрыт, в списках его нет; в карточке «Передан партнёру: <компания>» со ссылкой на карточку контрагента. */

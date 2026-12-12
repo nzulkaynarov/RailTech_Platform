@@ -16,6 +16,7 @@ import { calcPath } from "../../erp/calc/api";
 import { canOpenClient } from "../common/access";
 import { ClosedNote } from "../common/ClosedNote";
 import { isClosedLead, leadActionRules } from "../common/leadActions";
+import { useLostReasonText } from "../common/lostReason";
 import { clientPath } from "../common/params";
 import { channelLabel, factRows } from "../messages/labels";
 import { ContactsBlock } from "./ContactsBlock";
@@ -98,6 +99,7 @@ export function LeadHead({ card }: { card: LeadCard }) {
   const { t } = useTranslation(["leads", "messages"]);
   const { me } = useAuth();
   const closed = isClosedLead(card.status);
+  const lostReasonText = useLostReasonText()(card);
   const fmt = useFormat();
   // Настоящий канал ответа — решение CRM (`reply_via`); выбор клиента (`reply_to`) — только пояснение, если они разошлись
   const replyTo = card.reply_to
@@ -119,7 +121,7 @@ export function LeadHead({ card }: { card: LeadCard }) {
               status={card.status}
               partner={card.handed_to_partner}
               discarded={card.discarded}
-              lostReason={card.lost_reason}
+              lostReason={lostReasonText}
               duplicateOf={card.duplicate_of}
               partnerApplication={card.partner_application}
               linkable={

@@ -297,6 +297,8 @@
     "reason": "Reason",
     "reasonPlaceholder": "Choose a reason",
     "reasonRequired": "Choose why the lead was lost",
+    "commentLabelRequired": "Comment",
+    "commentRequired": "A comment is required for this reason.",
     "comment": "Comment (optional)",
     "wonByErp": "The won outcome comes from the accounting system and cannot be set by a button.",
     "optionsFailed": "The reasons did not load. Try again",

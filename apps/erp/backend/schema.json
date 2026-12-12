@@ -223,6 +223,20 @@
                 }
             }
         },
+        "/api/integration/v1/dictionaries/close-reasons": {
+            "get": {
+                "operationId": "api_integration_v1_dictionaries_close_reasons_retrieve",
+                "description": "GET /api/integration/v1/dictionaries/close-reasons (DM-CLOSE-REASONS-1): справочник причин закрытия — только чтение.",
+                "tags": [
+                    "api"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/integration/v1/documents/{erp_document_id}/link": {
             "get": {
                 "operationId": "api_integration_v1_documents_link_retrieve",

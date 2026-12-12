@@ -14,6 +14,7 @@ import { Dialog } from "../../../shared/ui/Dialog";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { CompanyPicker, type PickedCompany } from "../../../shared/ui/pickers";
 import { useRefreshMessages } from "./actions";
+import { useReasonName } from "../common/lostReason";
 import { actionError } from "./labels";
 
 import "./messages.css";
@@ -22,8 +23,8 @@ export type DiscardKind = "spam" | "test" | "duplicate";
 export type CloseKind = "won" | "lost" | "partner" | DiscardKind;
 
 /**
- * «Заключено» и «Отказ» (LH-1): одно окно с одним подтверждением. Отказ без причины из справочника «Настроек» не
- * уходит; комментарий — в заметку команды. Итог показывает сам экран после обновления, не всплывающее сообщение.
+ * «Заключено» и «Отказ» (LH-1): одно окно с одним подтверждением. Отказ без причины из общего справочника ERP не
+ * уходит (в записи — код причины, подпись на языке интерфейса); комментарий — в заметку команды. Итог показывает сам экран после обновления, не всплывающее сообщение.
  */
 export function OutcomeDialog({
   lead,
@@ -38,6 +39,7 @@ export function OutcomeDialog({
   const refresh = useRefreshMessages();
   const ids = { reason: useId(), comment: useId() };
   const options = useGetCrmCloseOptions();
+  const nameOf = useReasonName();
   const [reason, setReason] = useState<string | null>(null);
   const [comment, setComment] = useState("");
   const [touched, setTouched] = useState(false);
@@ -54,11 +56,17 @@ export function OutcomeDialog({
     },
   });
   const lost = outcome === "lost";
-  const reasonMissing = lost && !reason;
+  const reasons = options.data?.reasons ?? [];
+  // Список причин пуст (нет значений «для лида»): выбирать нечего — отказ уходит без причины
+  const hasReasons = lost && reasons.length > 0;
+  const reasonMissing = hasReasons && !reason;
+  const chosen = reasons.find((r) => r.code === reason);
+  const commentRequired = lost && chosen?.requires_comment === true;
+  const commentMissing = commentRequired && comment.trim() === "";
   const wonByErp = outcome === "won" && options.data?.won_by_erp === true;
   const submit = () => {
     setTouched(true);
-    if (reasonMissing || wonByErp) return;
+    if (reasonMissing || commentMissing || wonByErp) return;
     setFailure(null);
     close.mutate({
       lead,
@@ -70,14 +78,14 @@ export function OutcomeDialog({
       open
       title={t(lost ? "close.lostTitle" : "close.wonTitle")}
       okLabel={t(lost ? "close.lostSubmit" : "close.wonSubmit")}
-      okDisabled={wonByErp}
+      okDisabled={wonByErp || (lost && options.isPending)}
       loading={close.isPending}
       onOk={submit}
       onCancel={onClose}
     >
       <div className="pf-msg-handover">
         {wonByErp ? <p className="pf-hint">{t("close.wonByErp")}</p> : null}
-        {lost ? (
+        {hasReasons ? (
           <FormField
             id={ids.reason}
             label={t("close.reason")}
@@ -98,16 +106,25 @@ export function OutcomeDialog({
               onChange={(value: string) => {
                 setReason(value);
               }}
-              options={(options.data?.lost_reasons ?? []).map((value) => ({ value, label: value }))}
+              options={reasons.map((r) => ({
+                value: r.code,
+                label: nameOf(r.name),
+              }))}
               style={{ width: "100%" }}
             />
           </FormField>
         ) : null}
-        <FormField id={ids.comment} label={t("close.comment")}>
+        <FormField
+          id={ids.comment}
+          label={t(commentRequired ? "close.commentLabelRequired" : "close.comment")}
+          hint={commentRequired ? t("close.commentRequired") : undefined}
+        >
           <Input.TextArea
             id={ids.comment}
             rows={3}
             maxLength={1000}
+            status={touched && commentMissing ? "error" : undefined}
+            aria-required={commentRequired}
             value={comment}
             onChange={(event) => {
               setComment(event.target.value);

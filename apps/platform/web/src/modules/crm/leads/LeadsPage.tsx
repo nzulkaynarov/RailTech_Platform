@@ -32,6 +32,7 @@ import { actionError, channelLabel } from "../messages/labels";
 import { durationParts, useNow } from "../messages/sla";
 import { canCreateFromLead, canOpenClient } from "../common/access";
 import { closedOutcome } from "../common/closedOutcome";
+import { useLostReasonText } from "../common/lostReason";
 import { canTakeRow } from "../common/leadActions";
 import { Sheet } from "../../../shared/ui/Sheet";
 import {
@@ -59,6 +60,7 @@ const isLostOrHanded = (status: string) => status === "lost" || status === "hand
 /** Статус строки: у отброшенного как спам, тест или дубль — тот же итог, что в «Закрыт · …», у отказа — причина под ним */
 function ListStatus({ row }: { row: LeadRow }) {
   const { t } = useTranslation("leads");
+  const lostText = useLostReasonText()(row);
   return (
     <>
       <StatusTag kind="lead" status={row.status}>
@@ -66,9 +68,9 @@ function ListStatus({ row }: { row: LeadRow }) {
           ? closedOutcome(t, { status: row.status, discarded: row.discarded })
           : undefined}
       </StatusTag>
-      {row.lost_reason && !row.discarded ? (
+      {lostText && !row.discarded ? (
         <div className="pf-hint" data-testid="lead-lost-reason">
-          {row.lost_reason}
+          {lostText}
         </div>
       ) : null}
     </>

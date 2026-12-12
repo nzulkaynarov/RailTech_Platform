@@ -147,6 +147,9 @@ def _outcome(env: ErpEvent, deal: Deal | None, deal_title: str) -> str:
             deal.currency = currency
         else:
             deal.lost_reason = plan.lost_reason
+            deal.lost_reason_code = (
+                None  # причину пишет ERP текстом: код придёт вместе с событием позже
+            )
     if won:
         return f"Сделка «{deal_title}» успешно закрыта на сумму {amount} {currency}."
     reason = payload.lost_reason or "не указана"

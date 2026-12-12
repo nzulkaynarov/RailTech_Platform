@@ -124,6 +124,7 @@ GET_CASES = {
     "/deals/{erp_deal_id}/documents": lambda w: [f"/deals/{deal.pk}/documents" for deal in all_deals(w)],
     "/documents/{erp_document_id}/link": lambda w: [f"/documents/{i}/link" for i in link_ids(w)],
     "/catalog/search": lambda w: ["/catalog/search?q=Рельс&mode=lead", "/catalog/search?q=Рельс&mode=client"],
+    "/dictionaries/close-reasons": lambda w: ["/dictionaries/close-reasons"],
     "/ai-usage": lambda w: ["/ai-usage?date_from=2026-01-01&date_to=2026-12-31"],
     "/health": lambda w: ["/health"],
 }
@@ -394,6 +395,7 @@ THROTTLE_CASES = {
     ("GET", "/deals/{erp_deal_id}/documents"): ("/deals/999999/documents", None),
     ("GET", "/documents/{erp_document_id}/link"): ("/documents/999999/link", None),
     ("GET", "/catalog/search"): ("/catalog/search?q=рельс&mode=lead", None),
+    ("GET", "/dictionaries/close-reasons"): ("/dictionaries/close-reasons", None),
     ("GET", "/ai-usage"): ("/ai-usage?date_from=2026-01-01&date_to=2026-12-31", None),
     ("GET", "/health"): ("/health", None),
     ("POST", "/clients/handoff"): ("/clients/handoff", handoff_body(8301, "830100001")),
@@ -641,7 +643,7 @@ def exercised(client, world, catalog_product, monkeypatch):
 
 def test_every_operation_has_a_throttle_case():
     assert set(THROTTLE_CASES) == set(contract_operations()), "каждой операции контракта нужен вызов на 429"
-    assert len(THROTTLE_CASES) == 18
+    assert len(THROTTLE_CASES) == 19
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(THROTTLE_CASES), ids=lambda value: str(value))

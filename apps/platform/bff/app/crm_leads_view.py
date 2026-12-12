@@ -30,6 +30,7 @@ from app.schemas_crm_leads import (
     LeadRow,
     LeadScope,
     LeadTab,
+    LostReasonNames,
 )
 from app.schemas_crm_messages import Author, ConversationContacts, LeadLetter
 from app.schemas_do_not_work import DoNotWork
@@ -125,6 +126,8 @@ def lead_row(
         is_test=bool(lead.is_test),
         discarded=_discarded(lead.discarded_kind),
         lost_reason=lead.lost_reason,
+        lost_reason_code=lead.lost_reason_code,
+        lost_reason_names=_lost_names(lead.lost_reason_names),
     )
 
 
@@ -185,6 +188,10 @@ def preview(message: crm.MessageOut) -> LeadMessagePreview:
     )
 
 
+def _lost_names(names: Any) -> LostReasonNames | None:
+    return LostReasonNames(ru=names.ru, uz=names.uz, en=names.en) if names is not None else None
+
+
 def _letter(lead: crm.LeadDetail) -> LeadLetter | None:
     found = lead.letter
     return LeadLetter(id=found.inbound_mail_id, subject=found.subject) if found else None
@@ -235,6 +242,8 @@ def lead_card(
         is_test=bool(lead.is_test),
         discarded=_discarded(lead.discarded_kind),
         lost_reason=lead.lost_reason,
+        lost_reason_code=lead.lost_reason_code,
+        lost_reason_names=_lost_names(lead.lost_reason_names),
         duplicate_of=lead_number(lead.duplicate_of_lead_id) if lead.duplicate_of_lead_id else None,
         partner_application=lead.partner_application_id,
         handed_to_partner=_handed_to_partner(lead.handed_to_partner),

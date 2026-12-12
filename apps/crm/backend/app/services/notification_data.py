@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.platform_links import LinkBase
+from app.domain.stages import lead_number
 from app.models.auth import Role, User, UserRole
 from app.models.kb import Product
 from app.models.leads import Conversation, Lead, Message, TelegramIdentity
@@ -22,7 +23,9 @@ MENTION_CAP: Final = 5
 
 
 def lead_link(links: LinkBase, lead_id: int) -> str:
-    return tx.LEAD_LINK.format(url=escape(links.lead(lead_id), quote=True), lead_id=lead_id)
+    return tx.LEAD_LINK.format(
+        url=escape(links.lead(lead_id), quote=True), number=lead_number(lead_id)
+    )
 
 
 async def load_card(

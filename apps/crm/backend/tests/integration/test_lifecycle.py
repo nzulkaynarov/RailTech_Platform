@@ -16,7 +16,7 @@ from app.services.conversation import ConversationService, Incoming
 from app.services.lead_messenger import LeadMessenger
 from app.services.leads import LeadService
 from app.services.settings import SettingsService
-from tests.integration.crm_helpers import FakeSender, make_user
+from tests.integration.crm_helpers import FakeCloseReasons, FakeSender, make_user
 from tests.integration.test_customer import USER, msg, service
 from tests.unit.agents.fakes import ReplayModel, reply
 
@@ -43,7 +43,10 @@ async def manager(sessions: async_sessionmaker[AsyncSession]) -> tuple[Principal
     account, _ = await make_user(sessions, "dilshod@railtech.uz", ["manager"])
     who = Principal(account.id, "Дилшод Рахимов", ("manager",))
     leads = LeadService(
-        sessions, SettingsService(sessions, ttl_s=0), LeadMessenger(sessions, FakeSender())
+        sessions,
+        SettingsService(sessions, ttl_s=0),
+        LeadMessenger(sessions, FakeSender()),
+        close_reasons=FakeCloseReasons(),
     )
     return who, leads
 

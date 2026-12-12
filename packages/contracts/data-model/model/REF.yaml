@@ -119,12 +119,12 @@ entities:
     definition: "Почему заявка, лид или письмо закрыты без результата; сегодня три списка в трёх системах."
     system_of_record: erp
     business_owner: "администратор справочников"
-    key: {rule: "код; в CRM причина приходит русским текстом, не кодом", status: accepted}
+    key: {rule: "код; CRM хранит код значения (crm.deals.lost_reason_code), подпись берёт у ERP", status: accepted}
     decisions: ["DECISIONS 2026-11-11 (справочник как данные)", "DECISIONS 2026-12-12 (единая модель данных утверждена): один управляемый список в ERP, CRM хранит код (Q-07)"]
     tables:
       record: [erp.sales_dealclosereason]
     since: "0.2.0"
-    notes: "Решено владельцем 2026-12-12: один список в ERP; CRM хранит в crm.deals.lost_reason код значения (поле остаётся за CRM, SAL-08). Расхождения до переноса — два других списка: eds.dictionary_items (код close-reasons) и настройка CRM lost_reasons (crm.settings); см. DIC-close_reason."
+    notes: "Решено владельцем 2026-12-12: один список в ERP; CRM хранит в crm.deals.lost_reason_code код значения (поле за CRM, SAL-08), текст crm.deals.lost_reason — снимок подписи и несопоставленные старые причины. Применимость к заявке и к лиду — признаки значения (applies_to_request, applies_to_lead). Настройка CRM lost_reasons убрана (DM-CLOSE-REASONS-1). CRM читает список из ERP (GET /api/integration/v1/dictionaries/close-reasons, кэш в памяти 60 с, нигде не хранит). Остаётся другой список: eds.dictionary_items (код close-reasons) — причины закрытия письма, другой предмет; см. DIC-close_reason."
 
   - id: REF-09
     area: REF

@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.schemas.close_reasons import CloseReasonOption, LocalizedName
 from app.schemas.inbound_mail import InboundMailReplyBody
 from app.schemas.notices import EmailUndeliverableOut, InvitationOut, NoticeOut
 
@@ -65,9 +66,13 @@ class LeadOut(BaseModel):
     assigned_user_name: str | None = None
     client_id: int | None = None
     # ТЕСТ-2: лид тестовой компании; `true` только при `?test=all`, без него таких лидов нет.
-    # Причина отказа из справочника «Настроек», которую выбрал закрывший лид (закрыт отказом,
-    # не спамом/тестом/дублем); берётся из сделки лида, без новой колонки.
+    # Причина отказа, которую выбрал закрывший лид (отказом, не спамом/тестом/дублем); берётся из
+    # сделки лида. `lost_reason` — текст записи (подпись-снимок или прежний текст),
+    # `lost_reason_code` — код значения справочника ERP, `lost_reason_names` — его подписи на трёх
+    # языках (нет кода или справочник недоступен — пусто: показывается текст как есть).
     lost_reason: str | None = None
+    lost_reason_code: str | None = None
+    lost_reason_names: LocalizedName | None = None
     is_test: bool = False
     # «Спам» | «тест» | «дубль» (LH-1): отброшенный лид в «Закрытых» — итог не «Отказ».
     discarded_kind: Literal["spam", "test", "duplicate"] | None = None
@@ -319,7 +324,11 @@ class Close(BaseModel):
     reason: str | None = Field(default=None, max_length=1000)
     # Сделка лида (ADR-0019): сумма — необязательно; причина отказа — из справочника «Настроек».
     amount: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
-    lost_reason: str | None = Field(default=None, max_length=120)
+    lost_reason: str | None = Field(
+        default=None,
+        max_length=120,
+        description="Код причины из `reasons` окна «Закрыть»; подпись прежней версии принимается",
+    )
 
 
 class NoteCreate(BaseModel):
@@ -426,5 +435,10 @@ class ContactsResult(ActionResult):
 class CloseOptions(BaseModel):
     """Что нужно окну «Закрыть» (LH-1): причины отказа из «Настроек» и решает ли итог ERP."""
 
-    lost_reasons: list[str]
+    reasons: list[CloseReasonOption] = Field(
+        default_factory=list, description="Причины отказа: справочник ERP, значения «для лида»"
+    )
+    lost_reasons: list[str] = Field(
+        description="Устарело: русские подписи `reasons`, остаётся для клиентов прежней версии",
+    )
     won_by_erp: bool
