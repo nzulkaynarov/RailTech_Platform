@@ -118,7 +118,8 @@ async def create_user(
     rbac: Annotated[Rbac, Depends(get_rbac)],
     x_step_up_token: StepUpHeader = None,
 ) -> UserCreated:
-    """Новый сотрудник. Роль при создании — выдача роли: нужен свежий код (`X-Step-Up-Token`)."""
+    """Новый сотрудник. Роль при создании — выдача роли: нужен свежий код (`X-Step-Up-Token`);
+    роль выше своего уровня — 403 `grant_exceeds_own` (ADR-0033 п. 6)."""
     if body.platform_role_ids or body.roles:
         await container.second_factor_service.require_step_up(who.user_id, x_step_up_token)
     view, password = await container.user_service.create(
@@ -150,7 +151,9 @@ async def update_user(
 ) -> UserOut:
     """Изменить пользователя. Роли Платформы — полный набор `platform_role_ids`; пустой набор —
     422 `roles_required` (R3-D-1: закрыть доступ — `is_active = false`); снять последнего
-    администратора или директора — 409 `last_admin` / `last_director`. Выдача роли (появилась роль,
+    администратора или директора — 409 `last_admin` / `last_director`. Выдать выше своего уровня по
+    любому разделу или править сотрудника выше своего (невладелец) нельзя — 403 `grant_exceeds_own`
+    с `details.sections` / `details.fields` (ADR-0033 п. 6). Выдача роли (появилась роль,
     которой не было) требует свежий код второго фактора в `X-Step-Up-Token` (ДВ-4б), иначе 403
     `step_up_required`."""
     patch = UserPatch(
@@ -170,18 +173,25 @@ async def update_user(
     if await container.user_service.adds_roles(user_id, patch):
         await container.second_factor_service.require_step_up(who.user_id, x_step_up_token)
     # Замещение — те же правила и журнал (`user.deputy_set` / `user.deputy_cleared`), что у профиля,
-    # но от имени администратора: сотрудник болен или не вошёл, а его задачи стоят.
+    # но от имени администратора: сотрудник болен или не вошёл, а его задачи стоят. Заместитель
+    # действует от имени сотрудника: чужую карточку выше своего уровня невладелец не правит, и
+    # проверка идёт до любой записи (замещение пишется отдельной транзакцией).
+    sets_deputy = bool(body.deputy_user_id is not None and body.deputy_from and body.deputy_to)
+    if body.clear_deputy or sets_deputy:
+        await container.user_service.ensure_manageable(who.actor, user_id)
+    out: UserOut | None = None
+    if patch != UserPatch():
+        out = to_out(await container.user_service.update(who.actor, user_id, patch))
+        if patch.platform_role_ids is not None:
+            await rbac.safe_reload()  # правила личной строки перезаписаны (как у роли)
     if body.clear_deputy:
         await container.staff_deputy.clear(who.actor, user_id)
-    elif body.deputy_user_id is not None and body.deputy_from and body.deputy_to:
+    elif sets_deputy and body.deputy_user_id and body.deputy_from and body.deputy_to:
         await container.staff_deputy.set(
             who.actor, user_id, body.deputy_user_id, body.deputy_from, body.deputy_to
         )
-    if patch == UserPatch():
-        return to_out(await container.user_service.get(user_id))
-    out = to_out(await container.user_service.update(who.actor, user_id, patch))
-    if patch.platform_role_ids is not None:
-        await rbac.safe_reload()  # правила личной строки перезаписаны (как у роли)
+    if out is None or body.clear_deputy or sets_deputy:
+        out = to_out(await container.user_service.get(user_id))
     return out
 
 
@@ -215,6 +225,7 @@ async def erp_sync(user_id: int, who: Writer, container: ContainerDep) -> UserOu
 
 @router.post("/{user_id}/reset-password", response_model=PasswordReset)
 async def reset_password(user_id: int, who: Writer, container: ContainerDep) -> PasswordReset:
+    await container.user_service.ensure_manageable(who.actor, user_id)
     password = await container.user_service.reset_password(who.actor, user_id)
     return PasswordReset(temporary_password=password)
 
@@ -228,6 +239,7 @@ async def invite_user(user_id: int, who: Writer, container: ContainerDep) -> Ema
     `SECRETS_KEY` — 409 `secrets_key_missing`; больше 3 ссылок в час на сотрудника — 429.
     Итог доставки — в журнале писем.
     """
+    await container.user_service.ensure_manageable(who.actor, user_id)
     return queued_out(await container.user_invites.invite(who.actor, user_id))
 
 
@@ -240,6 +252,7 @@ async def reset_password_by_email(
     Прежний пароль закрывается, сессии завершаются. Без коннектора — 409 `smtp_not_configured`,
     пароль не меняется; больше 3 ссылок в час на сотрудника — 429.
     """
+    await container.user_service.ensure_manageable(who.actor, user_id)
     return queued_out(await container.user_invites.reset_password_email(who.actor, user_id))
 
 
@@ -250,5 +263,6 @@ async def reset_second_factor(
     """Сбросить второй фактор сотруднику (потерян телефон; ДВ-4б): причина — в журнал, его сессии
     закрываются, при следующем входе он настраивает фактор заново. Себе — 409
     `second_factor_self_reset`; фактор не включён — 422 `second_factor_not_enabled`."""
+    await container.user_service.ensure_manageable(who.actor, user_id)
     await container.second_factor_service.reset(who.actor, user_id, body.reason)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

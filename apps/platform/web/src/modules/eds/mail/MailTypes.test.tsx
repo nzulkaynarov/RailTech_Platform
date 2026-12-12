@@ -87,7 +87,7 @@ describe("Типы входящих писем: тег, фильтр, основ
     fireEvent.click(primary);
     expect(screen.getByRole("link", { name: "Открыть загрузку прайса" })).toHaveAttribute(
       "href",
-      "/erp/catalog?part=import",
+      "/erp/catalog?import=price",
     );
     fireEvent.click(screen.getByRole("button", { name: "Прайс загружен — убрать из очереди" }));
     expect(await screen.findByText("Письмо разобрано: прайс загружен")).toBeVisible();
@@ -121,7 +121,7 @@ describe("Типы входящих писем: тег, фильтр, основ
     await heading("Коммерческое предложение на скрепления КБ-65");
     expect(screen.getByRole("link", { name: "Открыть загрузку прайса" })).toHaveAttribute(
       "href",
-      "/erp/catalog?part=import",
+      "/erp/catalog?import=price",
     );
     fireEvent.click(screen.getByRole("button", { name: "Прайс загружен — убрать из очереди" }));
     expect(await screen.findByText("Письмо разобрано: прайс загружен")).toBeVisible();

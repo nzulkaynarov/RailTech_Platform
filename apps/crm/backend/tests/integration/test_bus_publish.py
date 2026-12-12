@@ -437,7 +437,12 @@ async def test_handoff_publishes_the_company_mapping_the_request_and_the_primary
 async def test_user_created_updated_deactivated(
     sessions: async_sessionmaker[AsyncSession], bus: Any
 ) -> None:
-    admin = Actor(1, "user")
+    # Создаёт и правит настоящий администратор (правило выдачи, ACCESS-GRANT-LIMIT): его собственные
+    # события в шине в проверку не входят.
+    account, _ = await make_user(sessions, "event-admin@railtech.uz", ["admin"])
+    async with sessions() as session, session.begin():
+        await session.execute(text("DELETE FROM rt_bus_outbox"))
+    admin = Actor(account.id, "user")
     service = UserService(sessions)
 
     view, _ = await service.create(
@@ -472,7 +477,7 @@ async def test_user_created_updated_deactivated(
     assert deactivated["type"] == "uz.railtech.identity.user.deactivated.v1"
     assert deactivated["envelope"]["data"] == {
         "crm_user_id": view.id,
-        "actor": {"type": "staff", "crm_user_id": 1},
+        "actor": {"type": "staff", "crm_user_id": account.id},
     }
 
 

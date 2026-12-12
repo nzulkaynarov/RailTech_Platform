@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 
+import { employeeErrorText } from "../../../entities/employee/errors";
 import { ApiError } from "../../../shared/api/errors";
 
 /** Роль изменена после того, как её прочитала страница (BFF 0.4.0: 409 `CONFLICT`, `role_version_conflict`). */
@@ -15,6 +16,10 @@ export function isVersionConflict(error: unknown): boolean {
 export function roleErrorText(t: TFunction, error: unknown): string {
   if (!(error instanceof ApiError)) return t("admin.roles.errors.DEFAULT");
   if (isVersionConflict(error)) return t("admin.roles.errors.ROLE_VERSION_CONFLICT");
+  // Выдача выше своего уровня (ADR-0033 п. 6): тот же понятный текст, что у карточки сотрудника
+  if (error.code === "FORBIDDEN" && error.details["reason"] === "grant_exceeds_own") {
+    return employeeErrorText(t, error);
+  }
   if (error.code === "ROLE_IN_USE") {
     const count = Number(error.details["employees"] ?? 0);
     return t("admin.roles.errors.ROLE_IN_USE", { count });

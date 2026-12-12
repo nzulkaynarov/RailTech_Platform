@@ -74,13 +74,95 @@ class GrowthTurnsRed(unittest.TestCase):
         data["total"]["tables"] += 1
         self.assertRed(grow("tables-as-is", read={path: json.dumps(data)}))
 
-    def test_text_record_columns(self) -> None:
-        for system in ("crm", "erp", "eds"):
-            path = f"packages/contracts/data-model/as-is/{system}.tables.yaml"
-            extra = '  - name: "zz_probe"\n    columns:\n      - {"name": "contact_name", "type": "string(64)", "null": true}\n'
-            red = grow(f"text-record-columns-{system}", read={path: REAL_READ(path) + extra})
+    # DATA-MODEL: расхождения модели (counts.deviations из deviations.yaml)
+    DEVIATIONS = "packages/contracts/data-model/deviations.yaml"
+    NEUTRAL = {"service_tables"}  # число служебных таблиц — не расхождение: растёт и убывает по делу (решение в PR)
+    # ключ -> (счётчик, строка-якорь в файле, вставка перечня мест); без вставки счётчик — только число
+    DM = {
+        "split_store_entities": ("dm-split-store-entities", "D1_split_store:", "- entity: ZZ-99"),
+        "text_instead_of_ref_db_columns": ("dm-text-instead-of-ref-db-columns", "    columns:", "    - erp.zz_probe.contact_name"),
+        "text_instead_of_ref_contract_properties": ("dm-text-instead-of-ref-contract-properties", None, None),
+        "dictionaries_in_several_places": ("dm-dictionaries-in-several-places", "D3_dictionaries_in_several_places:", "- dictionary: DIC-zz"),
+        "dictionary_copies_in_code": ("dm-dictionary-copies-in-code", None, None),
+        "erp_tables_without_provenance": ("dm-erp-tables-without-provenance", "  erp_not_yet_covered:", "  - erp.zz_probe"),
+        "erp_business_tables_listed_as_service": ("dm-erp-business-tables-as-service", "  erp_business_tables_listed_as_service:", "  - erp.zz_probe"),
+        "crm_eds_business_tables_without_provenance": ("dm-crm-eds-tables-without-provenance", "  crm_eds_business_tables_without_origin_kind:", "  - crm.zz_probe"),
+        "service_tables_with_money_like_columns": ("dm-service-tables-with-money-columns", None, None),
+        "entities_with_unresolved_source": ("dm-entities-unresolved-source", "D5_source_unresolved:", "- entity: ZZ-99"),
+        "contract_money_property_forms": ("dm-contract-money-forms", None, None),
+        "contract_error_response_schemas": ("dm-contract-error-schemas", None, None),
+        "contract_enums_not_lower_case": ("dm-contract-enums-not-lower-case", None, None),
+    }
+
+    def bumped(self, key: str) -> str:
+        """deviations.yaml с выросшим на 1 числом `key` и (если у счётчика есть перечень мест) новым местом в списке."""
+        _, anchor, line = self.DM[key]
+        out, done = [], False
+        for ln in REAL_READ(self.DEVIATIONS).splitlines():
+            m = re.match(rf"^(    {key}:\s*)(\d+)$", ln)
+            out.append(f"{m.group(1)}{int(m.group(2)) + 1}" if m else ln)
+            if anchor and not done and ln == anchor:
+                out.append(line)
+                done = True
+        self.assertTrue(done or not anchor, msg=f"{key}: нет якоря {anchor!r}")
+        return "\n".join(out) + "\n"
+
+    def test_every_deviation_key_has_a_ratchet_or_is_neutral(self) -> None:
+        # новый ключ counts.deviations без счётчика и без записи «нейтральное» — красный (мутация: убрать счётчик из COUNTERS)
+        keys = set(re.findall(r"^    (\w+):\s*\d+\s*$", REAL_READ(self.DEVIATIONS).split("D1_split_store:")[0], re.M))
+        self.assertEqual(keys, set(self.DM) | self.NEUTRAL)
+        names = {c.name for c in C.COUNTERS}
+        for key, (name, _, _) in self.DM.items():
+            self.assertIn(name, names, msg=f"{key}: счётчика {name} нет в counters.py")
+
+    def test_deviation_growth_turns_red_with_a_plain_text(self) -> None:
+        for key, (name, _, _) in self.DM.items():
+            red = grow(name, read={self.DEVIATIONS: self.bumped(key)}) if self.DM[key][1] is not None else None
+            if red is None:  # у счётчика-числа список мест не нужен: растёт только число
+                text = re.sub(rf"^(    {key}:\s*)(\d+)$", lambda m: f"{m.group(1)}{int(m.group(2)) + 1}", REAL_READ(self.DEVIATIONS), flags=re.M)
+                red = grow(name, read={self.DEVIATIONS: text})
             self.assertRed(red)
-            self.assertIn("zz_probe.contact_name", red[0])
+            self.assertIn(f"{BASE['counters'][name]['value']} до {BASE['counters'][name]['value'] + 1}", red[0], msg=name)
+
+    def test_new_place_is_red_even_if_the_number_is_the_same(self) -> None:
+        # таблицу заменили другой: число то же, место новое — красный (счётчики с перечнем мест)
+        name = "dm-erp-tables-without-provenance"
+        items = dict(BASE["counters"][name]["items"])
+        old = next(iter(items))
+        moved = {("erp.zz_other" if k == old else k): v for k, v in items.items()}
+        red, _ = check.compare({name: (BASE["counters"][name]["value"], moved)}, {"counters": {name: BASE["counters"][name]}})
+        self.assertTrue(any("новые места" in r and "erp.zz_other" in r for r in red), msg=red)
+
+    def test_deviation_decrease_is_accepted_by_update(self) -> None:
+        key, name = "split_store_entities", "dm-split-store-entities"
+        text = re.sub(rf"^(    {key}:\s*)(\d+)$", lambda m: f"{m.group(1)}{int(m.group(2)) - 1}", REAL_READ(self.DEVIATIONS), flags=re.M)
+        text = text.replace("- entity: PTY-01\n", "- entity: PTY-01-gone\n", 1)  # число и перечень разошлись — подсчёт падает громко
+        with mock.patch.object(C, "read", lambda p: text if p == self.DEVIATIONS else REAL_READ(p)):
+            with self.assertRaisesRegex(ValueError, "перегенерируйте"):
+                next(c for c in C.COUNTERS if c.name == name).compute()
+        # честное уменьшение: убрали запись о сущности целиком
+        lines = REAL_READ(self.DEVIATIONS).splitlines()
+        i = lines.index("- entity: PTY-01")
+        j = next(k for k in range(i + 1, len(lines)) if lines[k].startswith("- entity:"))
+        honest = "\n".join(lines[:i] + lines[j:]) + "\n"
+        honest = re.sub(rf"^(    {key}:\s*)(\d+)$", lambda m: f"{m.group(1)}{int(m.group(2)) - 1}", honest, flags=re.M)
+        with mock.patch.object(C, "read", lambda p: honest if p == self.DEVIATIONS else REAL_READ(p)):
+            value, items = next(c for c in C.COUNTERS if c.name == name).compute()
+            base = {"counters": {name: copy.deepcopy(BASE["counters"][name])}}
+            red, notes = check.compare({name: (value, items)}, base)
+            self.assertEqual(red, [])
+            self.assertTrue(any("уменьшился" in n and "--update" in n for n in notes))
+            new, refused = check.update({name: (value, items)}, base)
+        self.assertEqual(refused, [])
+        self.assertEqual(new["counters"][name]["value"], BASE["counters"][name]["value"] - 1)
+        self.assertNotIn("PTY-01", new["counters"][name]["items"])
+
+    def test_text_record_columns_moved_into_the_model_counter(self) -> None:
+        # прежние text-record-columns-{crm,erp,eds} = колонки модели (2 + 42 + 11 = 55) — один счётчик, снятые — через `removed`
+        self.assertEqual(BASE["counters"]["dm-text-instead-of-ref-db-columns"]["value"], 55)
+        for system in ("crm", "erp", "eds"):
+            self.assertNotIn(f"text-record-columns-{system}", BASE["counters"])
+            self.assertRegex(BASE["removed"][f"text-record-columns-{system}"], r"DECISIONS 2026-12-12: ")
 
     # ACCESS
     def test_access_pages_and_admin_checks(self) -> None:
@@ -103,7 +185,7 @@ class GrowthTurnsRed(unittest.TestCase):
         probes = {
             "import-entries": "apps/erp/backend/sourcing/views_import_files.py",  # git mv views_imports.py -> views_import_files.py
             "ai-clients": "apps/erp/backend/ai/services/gateway_v2.py",  # копия gateway.py
-            "pii-masks": "apps/eds/app/security/pii_v2.py",
+            "pii-masks": "apps/crm/backend/app/security/pii_v2.py",
             "template-editors": "apps/platform/web/src/modules/admin/company/tabs/EmailTplEditor.tsx",
             "substitution-syntaxes": "apps/erp/backend/crm/services/placeholders_v2.py",
             "similar-blocks": "apps/platform/web/src/modules/crm/leads/LeadLookalike.tsx",
@@ -111,7 +193,7 @@ class GrowthTurnsRed(unittest.TestCase):
         sources = {
             "import-entries": "apps/erp/backend/sourcing/views_imports.py",
             "ai-clients": "apps/erp/backend/ai/services/gateway.py",
-            "pii-masks": "apps/eds/app/security/pii.py",
+            "pii-masks": "apps/crm/backend/app/security/pii.py",
             "template-editors": "apps/platform/web/src/modules/admin/company/tabs/EmailTemplates.tsx",
             "substitution-syntaxes": "apps/erp/backend/crm/services/document_placeholders.py",
             "similar-blocks": "apps/platform/web/src/modules/crm/leads/LeadSimilar.tsx",
@@ -140,18 +222,6 @@ class GrowthTurnsRed(unittest.TestCase):
         self.assertEqual(C.by_path(r"^apps/crm/backend/templates/email/.*\.md$")[0], len(mails))
         self.assertIn("apps/platform/bff/app/dictionary_files.py", BASE["counters"]["import-entries"]["items"])
         self.assertIn("apps/crm/backend/app/services/mail_templates.py", BASE["counters"]["substitution-syntaxes"]["items"])
-
-    def test_text_record_columns_by_name_match_summary(self) -> None:
-        summary = json.loads(REAL_READ("packages/contracts/data-model/as-is/summary.json"))["systems"]
-        for system in ("crm", "erp", "eds"):
-            value, items = C._text_record_columns(system)
-            self.assertEqual(value, summary[system]["text_record_columns"], msg=system)
-            self.assertTrue(all("." in k for k in items))
-        red, _ = check.compare(
-            {"text-record-columns-crm": (3, {**BASE["counters"]["text-record-columns-crm"]["items"], "leads.contact_name": 1})},
-            {"counters": {"text-record-columns-crm": BASE["counters"]["text-record-columns-crm"]}},
-        )
-        self.assertTrue(any("leads.contact_name" in r for r in red), msg=red)
 
     def test_mail_template_files(self) -> None:
         self.assertRed(grow("mail-template-files", {"apps/erp/backend/templates/emails/zz_probe.txt": "x"}))

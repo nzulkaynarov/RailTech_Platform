@@ -11,19 +11,19 @@ import type {
   NotificationPage,
 } from "../../shared/api/generated/model";
 import { usePollQuery } from "../../shared/api/polling";
-import { canSee } from "../../app/access";
 import { useAuth } from "../../app/auth/useAuth";
 
 /** Одна страница на все места показа (колокольчик, popover, боковое окно): один запрос, один счётчик непрочитанных. */
 export const NOTIFICATION_PARAMS = { limit: 50 } as const;
 
 /**
- * Уведомления открыты разделом «Моя очередь» (BFF: `require("dashboard.queue")`): у роли без него (ADR-0012 — например,
- * «Менеджер и бухгалтер» без Dashboard) запрос не уходит, колокольчик пуст, ошибки «Нет доступа» на экране нет.
+ * Уведомления сотрудника — его личные: ленты ERP и CRM отдают только адресованные ему строки, поэтому они читаются без
+ * раздела «Моя очередь» (BFF: `require_any_section`) — роль «Лиды и Органайзер» получает сигнал о запросе с сайта в
+ * колокольчик. Запрос не уходит только у сотрудника без единого раздела: сервер ответил бы 403.
  */
 export function useNotifications() {
   const { me } = useAuth();
-  const enabled = canSee(me, { resource: "dashboard.queue" });
+  const enabled = Object.keys(me.resources).length > 0;
   const poll = usePollQuery();
   const query = useListNotifications(NOTIFICATION_PARAMS, { query: { ...poll, enabled } });
   return { query, enabled };

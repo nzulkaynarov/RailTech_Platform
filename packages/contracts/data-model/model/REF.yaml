@@ -1,0 +1,204 @@
+# Глава REF — справочники: значения живут в сущностях этой главы; где списки дублируются — model/dictionaries.yaml.
+area: REF
+entities:
+  - id: REF-01
+    area: REF
+    code: currency
+    name: Валюта
+    kind: reference
+    status: exists
+    definition: "Денежная единица по ISO 4217; список, названия и цифровой код ведёт ЦБ; пропавшая валюта помечается, не удаляется."
+    system_of_record: erp
+    business_owner: "администратор справочников"
+    key: {rule: "код ISO 4217; ручная правка главнее загруженной", status: accepted}
+    decisions: ["DECISIONS 2026-11-11 (справочники)", "CONTRACTS §0"]
+    tables:
+      record: [erp.core_currency]
+    contracts:
+      schemas: ["erp-portal:Currency", "erp-integration:Currency", "eds:Currency"]
+    since: "0.2.0"
+
+  - id: REF-02
+    area: REF
+    code: exchange_rate
+    name: Курс валюты
+    kind: reference
+    status: exists
+    definition: "Курс валюты к UZS на дату: автоматически из ЦБ или ручной; документ замораживает применённые курсы."
+    system_of_record: erp
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "(валюта, дата, источник)", status: in_code}
+    decisions: ["DECISIONS 2026-11-11"]
+    tables:
+      record: [erp.core_exchangerate]
+    since: "0.2.0"
+
+  - id: REF-03
+    area: REF
+    code: country
+    name: Страна
+    kind: reference
+    status: exists
+    definition: "Страна ISO 3166-1 с правилом налогового номера, маской телефона и ставкой налога."
+    system_of_record: erp
+    business_owner: "администратор справочников"
+    key: {rule: "код ISO alpha-2", status: accepted}
+    tables:
+      record: [erp.core_country]
+    contracts:
+      schemas: ["erp-portal:PortalCountry"]
+    since: "0.2.0"
+
+  - id: REF-04
+    area: REF
+    code: bank
+    name: Банк
+    kind: reference
+    status: exists
+    definition: "Банк с кодом (МФО) для проверки счёта; список ведёт файл ЦБ."
+    system_of_record: erp
+    business_owner: "администратор справочников"
+    key: {rule: "код банка (МФО)", status: accepted}
+    decisions: ["ADR-0029 п. 3"]
+    tables:
+      record: [erp.core_bank]
+    contracts:
+      schemas: ["erp-portal:BankDirectoryEntry"]
+    since: "0.2.0"
+
+  - id: REF-05
+    area: REF
+    code: unit
+    name: Единица измерения
+    kind: reference
+    status: exists
+    definition: "Единица количества по UN/ECE Rec 20; строка документа хранит код и подпись."
+    system_of_record: erp
+    business_owner: "администратор справочников"
+    key: {rule: "код единицы; синонимы написания — данные справочника", status: accepted}
+    decisions: ["ADR-0027 п. 9–10"]
+    tables:
+      record: [erp.core_unitofmeasure]
+    since: "0.2.0"
+    notes: "На строках документов единица — текст и код; синонимы написаний лежат в коде (apps/erp/backend/core/units.py), не в данных справочника."
+
+  - id: REF-06
+    area: REF
+    code: delivery_basis
+    name: Базис поставки
+    kind: reference
+    status: exists
+    definition: "Условие поставки Incoterms."
+    system_of_record: erp
+    business_owner: "администратор справочников"
+    key: {rule: "код", status: in_code}
+    tables:
+      record: [erp.core_deliverybasis]
+    since: "0.2.0"
+
+  - id: REF-07
+    area: REF
+    code: charge_type
+    name: Статья расхода КП
+    kind: reference
+    status: exists
+    definition: "Статья расхода уровня КП (фрахт, оплата труда…); вне единого механизма справочников."
+    system_of_record: erp
+    business_owner: "администратор справочников"
+    key: {rule: "код", status: in_code}
+    tables:
+      record: [erp.sales_chargetype]
+    since: "0.2.0"
+
+  - id: REF-08
+    area: REF
+    code: close_reason
+    name: Причина закрытия или отказа
+    kind: reference
+    status: exists
+    definition: "Почему заявка, лид или письмо закрыты без результата; сегодня три списка в трёх системах."
+    system_of_record: erp
+    business_owner: "администратор справочников"
+    key: {rule: "код; в CRM причина приходит русским текстом, не кодом", status: accepted}
+    decisions: ["DECISIONS 2026-11-11 (справочник как данные)", "DECISIONS 2026-12-12 (единая модель данных утверждена): один управляемый список в ERP, CRM хранит код (Q-07)"]
+    tables:
+      record: [erp.sales_dealclosereason]
+    since: "0.2.0"
+    notes: "Решено владельцем 2026-12-12: один список в ERP; CRM хранит в crm.deals.lost_reason код значения (поле остаётся за CRM, SAL-08). Расхождения до переноса — два других списка: eds.dictionary_items (код close-reasons) и настройка CRM lost_reasons (crm.settings); см. DIC-close_reason."
+
+  - id: REF-09
+    area: REF
+    code: status_list
+    name: Стадии и статусы объектов
+    kind: reference
+    status: exists
+    definition: "Закрытый список состояний объекта с подписями; статусы с юридическим, денежным и клиентским смыслом остаются в коде (ADR-0031 п. 11)."
+    system_of_record: erp
+    business_owner: "владелец платформы"
+    key: {rule: "(объект, код)", status: accepted}
+    decisions: ["ADR-0031", "status-dictionary.md (колонка «Предлагаем» — предложение)"]
+    tables:
+      record: [erp.sales_dealstage, erp.sales_quotestatus, erp.sales_contractstatus, erp.finance_invoicestatus, erp.finance_actstatus, erp.sales_fulfillmentstatus, erp.documents_generateddocumentstatus, erp.catalog_productstatus, erp.catalog_stockstatus]
+    since: "0.2.0"
+    notes: "Записано только то, что лежит в таблицах ERP; статусы CRM и EDS — проверочные ограничения в их таблицах, перечни — в as-is (constraints)."
+
+  - id: REF-10
+    area: REF
+    code: docflow_dictionary
+    name: Справочники документооборота
+    kind: reference
+    status: exists
+    definition: "Вид письма, способ получения, вид резолюции, вид подписания, причины закрытия; (вид справочника, код)."
+    system_of_record: eds
+    business_owner: "делопроизводитель"
+    key: {rule: "(вид справочника, код)", status: in_code}
+    tables:
+      record: [eds.dictionary_items]
+    contracts:
+      schemas: ["eds:Dictionary", "eds:DictionaryItem"]
+    since: "0.2.0"
+
+  - id: REF-11
+    area: REF
+    code: mail_type
+    name: Тип входящей почты
+    kind: reference
+    status: exists
+    definition: "Категория входящей почты."
+    system_of_record: crm
+    business_owner: "администратор справочников"
+    key: {rule: "код", status: in_code}
+    tables:
+      record: [crm.mail_types]
+    contracts:
+      schemas: ["crm:InboundMailType"]
+    since: "0.2.0"
+
+  - id: REF-12
+    area: REF
+    code: notification_type
+    name: Тип уведомления
+    kind: reference
+    status: exists
+    definition: "Типы системных уведомлений ERP."
+    system_of_record: erp
+    business_owner: "владелец платформы"
+    key: {rule: "код", status: in_code}
+    tables:
+      record: [erp.core_notificationtype]
+    since: "0.2.0"
+
+  - id: REF-13
+    area: REF
+    code: language
+    name: Язык
+    kind: reference
+    status: exists
+    definition: "ru, uz, en; для узбекского — только новая латиница."
+    system_of_record: contract
+    business_owner: "владелец платформы"
+    key: {rule: "код ru | uz | en", status: accepted}
+    decisions: ["DECISIONS 2026-11-10", "DECISIONS 2026-11-17 (узбекская латиница)"]
+    contracts:
+      schemas: ["erp-portal:Language", "erp-integration:Language"]
+    since: "0.2.0"

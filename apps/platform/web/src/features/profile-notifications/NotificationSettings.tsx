@@ -57,7 +57,7 @@ function Row({
 }
 
 /**
- * Профиль → «Уведомления» (W13-A6): личные сообщения бота в Telegram — подписки и «Тестовое уведомление». Доступно каждому
+ * Профиль → «Уведомления» (W13-A6): сигналы о лидах (колокольчик, письмо, Telegram), подписки бота в Telegram и «Тестовое уведомление». Доступно каждому
  * вошедшему сотруднику (BFF `/me/notification-settings`, `/me/test-notification`); системные оповещения предлагаются тем,
  * у кого есть раздел Admin. Заголовок блока даёт страница `/me`; Telegram сотрудник привязывает там же, выше (W15-H6).
  */
@@ -163,10 +163,18 @@ export function NotificationSettings({ me }: { me: Me }) {
   } else {
     const data = settings.data;
     const linked = data.telegram_linked;
+    // Переключатели, которые касаются одного Telegram: без него заблокированы, причина рядом.
+    const telegramOnly = (hint: string) => (linked ? hint : `${hint} ${t("profile.telegramOnly")}`);
     const errorKey = test.isError ? testErrorKey(test.error) : null;
     body = (
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {!linked ? <Alert type="info" showIcon message={t("profile.linkHint")} /> : null}
+        {!linked ? (
+          <Alert
+            type="info"
+            showIcon
+            message={t(data.handles_leads ? "profile.linkHint" : "profile.linkHintPlain")}
+          />
+        ) : null}
         {linked && data.delivery_failed_at ? (
           <Alert
             type="error"
@@ -179,9 +187,13 @@ export function NotificationSettings({ me }: { me: Me }) {
         <Row
           id={`${base}-leads`}
           label={t("profile.leads")}
-          hint={t("profile.leadsHint")}
-          checked={data.notify_leads}
-          disabled={!linked}
+          hint={
+            data.handles_leads
+              ? t(linked ? "profile.leadsHint" : "profile.leadsHintNoTelegram")
+              : t("profile.leadsNotYours")
+          }
+          checked={data.handles_leads && data.notify_leads}
+          disabled={!data.handles_leads}
           loading={update.isPending}
           onChange={(value) => {
             update.mutate({ data: { notify_leads: value } });
@@ -190,7 +202,7 @@ export function NotificationSettings({ me }: { me: Me }) {
         <Row
           id={`${base}-decisions`}
           label={t("profile.decisions")}
-          hint={t("profile.decisionsHint")}
+          hint={telegramOnly(t("profile.decisionsHint"))}
           checked={data.notify_decisions ?? true}
           disabled={!linked}
           loading={update.isPending}
@@ -201,7 +213,7 @@ export function NotificationSettings({ me }: { me: Me }) {
         <Row
           id={`${base}-tasks`}
           label={t("profile.tasks")}
-          hint={t("profile.tasksHint")}
+          hint={telegramOnly(t("profile.tasksHint"))}
           checked={data.notify_tasks ?? false}
           disabled={!linked}
           loading={update.isPending}
@@ -213,7 +225,7 @@ export function NotificationSettings({ me }: { me: Me }) {
           <Row
             id={`${base}-system`}
             label={t("profile.system")}
-            hint={t("profile.systemHint")}
+            hint={telegramOnly(t("profile.systemHint"))}
             checked={data.notify_system}
             disabled={!linked}
             loading={update.isPending}
@@ -232,7 +244,7 @@ export function NotificationSettings({ me }: { me: Me }) {
           >
             {t("profile.test")}
           </Button>
-          <div className="pf-hint">{t("profile.testHint")}</div>
+          <div className="pf-hint">{telegramOnly(t("profile.testHint"))}</div>
         </div>
         {errorKey ? (
           <Alert type="error" showIcon role="alert" message={t(`profile.errors.${errorKey}`)} />

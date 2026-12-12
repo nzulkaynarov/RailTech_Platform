@@ -165,7 +165,7 @@ for (const width of WIDTHS) {
     await page.getByRole("button", { name: "Загрузить прайс", exact: true }).click();
     await expect(page.getByRole("link", { name: "Открыть загрузку прайса" })).toHaveAttribute(
       "href",
-      "/erp/catalog?part=import",
+      "/erp/catalog?import=price",
     );
     await settledScreenshot(page, "mail-types-price-step", "Тип письма");
     await page.getByRole("button", { name: "Прайс загружен — убрать из очереди" }).click();

@@ -161,7 +161,9 @@ def to_row(raw: dict[str, Any], me: int) -> ImportRow:
     )
 
 
-def to_detail(raw: dict[str, Any], me: int, *, can_register: bool) -> ImportDetail:
+def to_detail(
+    raw: dict[str, Any], me: int, *, can_register: bool, by_section: bool = False
+) -> ImportDetail:
     row = to_row(raw, me)
     duplicate = raw.get("duplicate_of")
     parts = [
@@ -180,8 +182,10 @@ def to_detail(raw: dict[str, Any], me: int, *, can_register: bool) -> ImportDeta
         and not row.links
         and not source_ref.startswith("legacy:"),
         parts=parts,
-        # отмена — тем же правом, что и маршрут (`eds.inbox.register`): без него кнопки нет
-        can_cancel=can_register and open_unused,
+        # отмена — тем же правом, что и маршрут: «Импорт» либо раздел типа (`by_section`) для
+        # своего импорта «по разделу»
+        can_cancel=(can_register or (by_section and source_ref.startswith("section:")))
+        and open_unused,
         duplicate_of=(
             ImportDuplicate(id=duplicate["import_id"], number=duplicate["number"])
             if isinstance(duplicate, dict)
@@ -194,3 +198,12 @@ def to_page(raw: dict[str, Any], me: int) -> ImportPage:
     return ImportPage(
         items=[to_row(item, me) for item in raw["items"]], next_cursor=raw.get("next_cursor")
     )
+
+
+class ImportTypes(BaseModel):
+    """Типы, которые окно «Импорт» предлагает сотруднику (`import_types`): `any` — любой тип, иначе
+    только `types`."""
+
+    model_config = ConfigDict(extra="forbid")
+    any: bool
+    types: list[TypeCode]

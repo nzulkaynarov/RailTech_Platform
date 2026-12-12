@@ -8,7 +8,6 @@
 """
 
 import uuid
-from types import SimpleNamespace
 
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
@@ -20,7 +19,7 @@ from accounts.services.permissions import staff_has_permission
 from catalog.desk.access import can_view_supplier_prices
 from core.permissions import SELF_SERVICE, RoleGatedViewMixin
 
-from .models import ImportDraft
+from .models import ImportDraft, ImportTask
 from .serializers_imports import (
     ImportAcceptedSerializer,
     ImportAppliedSerializer,
@@ -30,7 +29,7 @@ from .serializers_imports import (
     ProductProvenanceSerializer,
     ReviewRowSerializer,
 )
-from .services import review
+from .services import import_jobs, review
 from .services.review import ReviewError
 
 TAGS = ["Imports"]
@@ -76,6 +75,9 @@ class _ImportView(RoleGatedViewMixin, APIView):
             denied = _gate(request.user, draft, applying=applying)
             if denied is not None:
                 return denied
+            # Идёт запись прайса: правка ждала бы блокировку черновика минутами — отказ сразу (окно в это время не правят).
+            if request.method != "GET" and not applying and import_jobs.apply_in_progress(import_id):
+                raise ReviewError("import_applying", 409)
             return Response(action(draft), status=status_code)
         except ReviewError as exc:
             return _fail(exc)
@@ -219,11 +221,7 @@ class ImportManualView(_ImportView):
 
 
 def _supplier_options(user, supplier_company_id):
-    """Проверка поставщика тем же правилом, что у загрузки прайса: `(options, error_response)`."""
-    from sourcing.views_imports import _resolve_supplier
-
-    shim = SimpleNamespace(user=user, data={"supplier_company_id": str(supplier_company_id or "")}, query_params={})
-    return _resolve_supplier(shim)
+    return import_jobs.supplier_options(user, supplier_company_id)
 
 
 def _date(value):
@@ -318,6 +316,49 @@ class ImportApplyView(_ImportView):
 
             result = review.apply(import_id, request.user, resolve_supplier=resolve_supplier)
             return {"state": ImportDraft.STATE_APPLIED, "result": result}
+
+        return self.handle(request, import_id, run, applying=True)
+
+
+class ImportJobView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_job",
+        request=inline_serializer("ImportJobIn", {"kind": serializers.ChoiceField(choices=list(import_jobs.KINDS))}),
+        responses={
+            202: inline_serializer("ImportJobStarted", {"task_id": serializers.CharField()}),
+            **ERRORS,
+        },
+        summary="Запустить проверку или применение прайса фоном: отвечает сразу, итог — sourcing/import-status",
+        tags=TAGS,
+    )
+    def post(self, request, import_id: uuid.UUID):
+        kind = request.data.get("kind")
+        if kind not in import_jobs.KINDS:
+            return _refuse("job_kind_invalid", status.HTTP_422_UNPROCESSABLE_ENTITY)
+
+        def run(draft):
+            if review.effective_type(draft) != review.PRICE_LIST_TYPE:
+                raise ReviewError("check_not_supported" if kind == "check" else "apply_not_supported", 422)
+            if kind == "check":
+                review._need_open(draft)
+            return {"task_id": import_jobs.enqueue(kind, import_id, request.user)}
+
+        return self.handle(request, import_id, run, status_code=status.HTTP_202_ACCEPTED, applying=True)
+
+
+class ImportJobStatusView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_job_status",
+        responses={200: inline_serializer("ImportJobStatus", {"task_id": serializers.CharField()}), **ERRORS},
+        summary="Состояние фоновой проверки или создания: видит тот, кому виден импорт",
+        tags=TAGS,
+    )
+    def get(self, request, import_id: uuid.UUID, task_id: str):
+        def run(draft):
+            # работа принадлежит этому импорту (идентификатор несёт номер импорта) и поставлена кем-то из сотрудников
+            if str(import_id) not in task_id or not ImportTask.objects.filter(celery_task_id=task_id).exists():
+                raise ReviewError("job_not_found", 404)
+            return import_jobs.status_of(task_id)
 
         return self.handle(request, import_id, run, applying=True)
 

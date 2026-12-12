@@ -62,7 +62,7 @@ const yamlPath = resolve(
 const catalog = parse(readFileSync(yamlPath, "utf8")) as Catalog;
 
 /** Матрица предустановки (системной роли или шаблона) — роли из MSW создаются по ней (id 1–6). */
-function accessOf(role: Role): Partial<Record<string, Level>> {
+export function accessOf(role: Role): Partial<Record<string, Level>> {
   return (catalog.system_roles[role] ?? catalog.templates[role])?.access ?? {};
 }
 
