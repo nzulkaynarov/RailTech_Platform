@@ -134,16 +134,19 @@ def _ref_counters(ref: str):
         return mod
 
 
-def weakened_counters(base: dict, ref_base: dict | None, ref: str, ref_mod=None) -> list[str]:
-    """PR меняет counters.py: дерево PR считается ещё и старым способом (версия из базовой ветки).
+def weakened_counters(base: dict, ref_base: dict | None, ref: str, ref_mod=None, current: dict | None = None) -> list[str]:
+    """PR меняет counters.py: дерево PR считается и прежним способом (версия из базовой ветки), и новым.
 
-    Рост по старому способу — красный; база PR ниже старого подсчёта без `redefined_because` — тоже (способ подсчёта
-    ослаблен: исключили каталог, сузили признак)."""
+    Красное: рост по прежнему способу; новый способ на том же дереве даёт меньше прежнего без НОВОЙ причины
+    `redefined_because` (признак сузили, каталог исключили). Сравнение идёт между способами подсчёта, а не с базой:
+    ослабление не проходит, даже если базу понизят отдельным, следующим PR. Причина, которая уже стоит в базовой
+    ветке, не считается: каждое изменение способа подсчёта объясняется заново."""
     if ref_base is None:
         return []
     mod = ref_mod if ref_mod is not None else _ref_counters(ref)
     if mod is None:
         return []
+    now = current if current is not None else C.compute_all()
     out = []
     for c in mod.COUNTERS:
         old_base = ref_base["counters"].get(c.name)
@@ -156,11 +159,16 @@ def weakened_counters(base: dict, ref_base: dict | None, ref: str, ref_mod=None)
             continue
         if old_value > old_base["value"]:
             out.append(f"{c.name} вырос с {old_base['value']} до {old_value} по прежнему способу подсчёта (counters.py из {ref}): {c.fix}")
-        entry = base["counters"].get(c.name)
-        if entry is not None and entry["value"] < old_value and "redefined_because" not in entry:
+        if c.name not in now:
+            continue  # удаление счётчика ловит removed_without_reason
+        new_value = now[c.name][0]
+        entry = base["counters"].get(c.name) or {}
+        reason = entry.get("redefined_because")
+        fresh_reason = bool(reason) and reason != old_base.get("redefined_because")
+        if new_value < old_value and not fresh_reason:
             out.append(
-                f"{c.name}: способ подсчёта изменён так, что считает меньше (прежний способ даёт {old_value}, база PR {entry['value']}) — "
-                f"изменение счётчика допустимо только с `redefined_because` («DECISIONS ГГГГ-ММ-ДД: …»)"
+                f"{c.name}: способ подсчёта изменён так, что считает меньше (прежний способ даёт {old_value}, новый — {new_value}) — "
+                f"изменение счётчика допустимо только с новой строкой `redefined_because` («DECISIONS ГГГГ-ММ-ДД: …») в baseline.json"
             )
     return out
 
@@ -193,13 +201,14 @@ def dump(base: dict) -> str:
 
 def run(base_ref: str | None = "origin/main") -> tuple[list[str], list[str]]:
     base = load_baseline()
-    red, notes = compare(C.compute_all(), base)
+    current = C.compute_all()
+    red, notes = compare(current, base)
     red += validate_reasons(base, decision_dates())
     if base_ref:
         ref_base = baseline_at_ref(base_ref)
         red += raised_without_reason(base, ref_base)
         red += removed_without_reason(base, ref_base)
-        red += weakened_counters(base, ref_base, base_ref)
+        red += weakened_counters(base, ref_base, base_ref, current=current)
     return red, notes
 
 

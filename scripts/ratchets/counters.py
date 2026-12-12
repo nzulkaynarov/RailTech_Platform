@@ -65,18 +65,31 @@ def existing(paths: list[str]) -> Result:
     return len(have), have
 
 
-def by_signature(scope: str, signature: str, flags: int = re.M) -> Result:
+def by_signature(scope: str, signature: str, flags: int = re.M, per_file: bool = False) -> Result:
     """Файлы области `scope`, где есть признак `signature`: значение — число файлов, элементы — «путь -> вхождений».
 
     Счёт идёт по признаку в содержимом, а не по списку имён: переименованный или скопированный файл с тем же
-    нарушением считается и, как новый путь, краснит проверку.
+    нарушением считается и, как новый путь, краснит проверку. `per_file` — элемент равен 1 на файл: считается сам
+    файл, а не то, сколько раз признак в нём встретился (правка текста внутри уже учтённого файла счётчик не трогает).
     """
     rx = re.compile(signature, flags)
     items: dict[str, int] = {}
     for p in files(scope):
         n = len(rx.findall(read(p)))
         if n:
-            items[p] = n
+            items[p] = 1 if per_file else n
+    return len(items), items
+
+
+def by_path(scope: str) -> Result:
+    """Файлы области `scope` как таковые: элемент — 1 на файл, содержимое не читается."""
+    items = {p: 1 for p in files(scope)}
+    return len(items), items
+
+
+def without(result: Result, *paths: str) -> Result:
+    """Убрать из счёта места, которые и есть общее решение программы (их перечень — рядом со счётчиком, с причиной)."""
+    items = {p: n for p, n in (result[1] or {}).items() if p not in paths}
     return len(items), items
 
 
@@ -92,11 +105,11 @@ def by_all_signatures(scope: str, *signatures: str) -> Result:
 
 
 def union(*parts: Result) -> Result:
-    """Файл, найденный любым из признаков, считается один раз."""
+    """Файл, найденный любым из признаков, считается один раз (элемент — 1 на файл)."""
     items: dict[str, int] = {}
     for _, part in parts:
-        for p, n in (part or {}).items():
-            items[p] = items.get(p, 0) + n
+        for p in part or {}:
+            items[p] = 1
     return len(items), items
 
 
@@ -219,32 +232,41 @@ _WEB_MODULES = r"^apps/platform/web/src/modules/.*\.tsx$"
 def _template_editors() -> Result:
     return union(
         by_signature(_WEB_MODULES, r"\buse(?:Create|Update|Save|Patch)(?!Charge)\w*Template\w*\("),
-        by_all_signatures(_WEB_MODULES, r"<BodyEditor\b", r"\buse\w*Templates?\w*\("),
+        # `useList…Templates` — потребитель (выбирает готовый шаблон), а не редактор
+        by_all_signatures(_WEB_MODULES, r"<BodyEditor\b", r"\buse(?!List)\w*Templates?\w*\("),
     )
+
+
+# Общее решение программы TEMPLATES — служба шаблонов документов ERP: её разбор подстановок `{{…}}` не нарушение.
+_TEMPLATE_SERVICE = ("apps/erp/backend/crm/services/template_word.py",)
+# Промпты моделей (ADR-0005) — не тексты службы шаблонов: в счёт не входят.
+_SYNTAX_SCOPE = r"^apps/(?:crm/backend/app|eds/app|erp/backend|platform/bff/app)/(?!.*(?:/|^)prompts\.py$).*\.py$"
 
 
 def _syntaxes() -> Result:
-    return union(
+    found = union(
         # регулярное выражение подстановки `{…}` / `{{…}}` в модулях, говорящих о шаблонах и подстановках
-        by_all_signatures(r"^apps/(?:crm/backend/app|eds/app|erp/backend|platform/bff/app)/.*\.py$",
-                          r"re\.(?:compile|sub|findall)\(.*\\\{", r"placeholder|PLACEHOLDER|подстанов"),
+        by_all_signatures(_SYNTAX_SCOPE, r"re\.(?:compile|sub|findall)\(.*\\\{", r"placeholder|PLACEHOLDER|подстанов"),
         by_signature(r"^apps/crm/backend/app/.*\.py$", r"допустимы только \{"),  # {name}, {manager} в быстрых ответах
-        by_signature(r"^apps/.*\.py$", r"\bfrom string import Template\b|\bstring\.Template\b"),  # $имя в письмах CRM
-        by_signature(r"^apps/[^/]+/.*templates/emails?/base\.html$", r"."),  # язык шаблонов Django в письмах ERP
+        by_signature(_SYNTAX_SCOPE, r"\bfrom string import Template\b|\bstring\.Template\b"),  # $имя в письмах CRM
+        by_path(r"^apps/[^/]+/.*templates/emails?/base\.html$"),  # язык шаблонов Django в письмах ERP
     )
+    return without(found, *_TEMPLATE_SERVICE)
 
 
 def _email_files() -> Result:
     # Письма файлами в каталогах templates бэкендов: ERP (.txt, .html) и CRM (.md).
-    return by_signature(r"^apps/[^/]+/(?:backend/)?(?:app/)?templates/emails?/.*\.(?:txt|html|md)$", r"(?s).")
+    return by_path(r"^apps/[^/]+/(?:backend/)?(?:app/)?templates/emails?/.*\.(?:txt|html|md)$")
 
 
 # ---------------------------------------------------------------- SIMILAR
 def _similar_blocks() -> Result:
+    # Считаются ОПРЕДЕЛЕНИЯ блоков и их хуков в модулях, а не вызовы: экран, который показывает блок, — потребитель.
+    # Общий слой `shared/` в счёт не входит: там и должен жить единственный блок «Похоже на».
     return by_signature(
-        r"^apps/platform/web/src/(?:modules|features|shared)/.*\.tsx?$",
-        r"\buse\w*(?:Similar|Duplicate)\w*\(|(?:function|const) [A-Z]\w*(?:Similar|Duplicate)\w*\b"
-        r"|from [\"'][^\"']*/duplicates[\"']",
+        r"^apps/platform/web/src/(?:modules|features)/.*\.tsx?$",
+        r"^(?:export )?(?:default )?(?:async )?(?:function|const) (?:use)?(?=[A-Z])[A-Za-z]*(?:Similar|Duplicate)\w*\b",
+        per_file=True,
     )
 
 
@@ -338,20 +360,20 @@ COUNTERS: tuple[Counter, ...] = (
             "доступ решает возможность человека, а не код роли ADMIN (ADR-0033)", _admin_role_checks, "мест проверки роли ADMIN"),
     Counter("import-entries", "IMPORT", "файлы приложений с входом разбора файла вне окна «Импорт»: классы и маршруты прайса, заявки, расчёта, письма, справочников (признак _IMPORT_ENTRY)",
             "разбор файла идёт через общее окно «Импорт» (ADR-0034), новый вход не добавляется", lambda: by_signature(_PY_TS, _IMPORT_ENTRY),
-            "входов распознавания вне общего окна"),
+            "файлов с входом распознавания вне общего окна"),
     Counter("ai-clients", "AI-CLIENT", "файлы вне packages/rt-ai, обращающиеся к адресу шлюза моделей (`/v1/chat/completions`, `/v1/embeddings`, клиент OpenAI)",
             "вызывайте модель через пакет packages/rt-ai (ADR-0035)", lambda: by_signature(_AI_SCOPE, _AI_CLIENT), "клиентов ИИ"),
     Counter("pii-masks", "AI-CLIENT", "файлы вне packages/rt-ai с функцией маски персональных данных (`mask_for_model`, `mask_text`, `mask_numbered`…)",
             "маска персональных данных одна — в packages/rt-ai (ADR-0035)", lambda: by_signature(_AI_SCOPE, _PII_MASK), "масок данных"),
-    Counter("template-editors", "TEMPLATES", "экраны Платформы, сохраняющие шаблон (`useCreate/Update…Template`) или правящие его в `<BodyEditor>`",
-            "тексты правятся в едином редакторе службы шаблонов, второй не заводится", _template_editors, "редакторов"),
+    Counter("template-editors", "TEMPLATES", "экраны Платформы, сохраняющие шаблон (`useCreate/Update…Template`) или правящие его в `<BodyEditor>` (выбор готового шаблона не считается)",
+            "тексты правятся в едином редакторе службы шаблонов, второй не заводится", _template_editors, "экранов-редакторов шаблонов"),
     Counter("mail-template-files", "TEMPLATES", "файлы .txt, .html (ERP) и .md (CRM) в каталогах templates/emails бэкендов",
             "письмо хранится в службе шаблонов, а не файлом в коде", _email_files, "писем файлами в коде"),
-    Counter("substitution-syntaxes", "TEMPLATES", "модули со своим синтаксисом подстановок: регулярные выражения `{…}`/`{{…}}`, `string.Template`, язык шаблонов Django писем",
-            "подстановки — единым синтаксисом службы шаблонов, свой не вводится", _syntaxes, "синтаксисов подстановок"),
-    Counter("similar-blocks", "SIMILAR", "экраны Платформы с хуком или компонентом «Similar/Duplicate» и функции поиска дублей КП в ERP",
+    Counter("substitution-syntaxes", "TEMPLATES", "модули со своим разбором подстановок вне службы шаблонов: регулярные выражения `{…}`/`{{…}}`, `string.Template`, язык шаблонов Django писем (промпты моделей не считаются)",
+            "подстановки — единым синтаксисом службы шаблонов, свой разбор не вводится", _syntaxes, "модулей со своим разбором подстановок"),
+    Counter("similar-blocks", "SIMILAR", "файлы модулей Платформы, где определён блок или хук «Similar/Duplicate» (вызовы и общий слой shared не считаются)",
             "похожие записи показывает один общий блок «Похоже на», отдельный не заводится", _similar_blocks,
-            "блоков похожести вне общего"),
+            "файлов с блоком похожести вне общего"),
     Counter("old-pdf-render", "DOC-REGISTRY", "`from weasyprint import` в коде приложений (печать PDF мимо общего генератора)",
             "PDF печатает общий генератор документов (packages/rt-docs), не прямой вызов weasyprint", _old_pdf_render,
             "мест печати PDF старым рендером"),

@@ -137,7 +137,7 @@ class GrowthTurnsRed(unittest.TestCase):
         self.assertIn("apps/crm/backend/templates/email", " ".join(BASE["counters"]["mail-template-files"].get("items", {})) or "apps/crm/backend/templates/email")
         mails = [p for p in REAL_TRACKED if p.startswith("apps/crm/backend/templates/email/")]
         self.assertTrue(mails)
-        self.assertEqual(C.by_signature(r"^apps/crm/backend/templates/email/.*\.md$", r"(?s).")[0], len(mails))
+        self.assertEqual(C.by_path(r"^apps/crm/backend/templates/email/.*\.md$")[0], len(mails))
         self.assertIn("apps/platform/bff/app/dictionary_files.py", BASE["counters"]["import-entries"]["items"])
         self.assertIn("apps/crm/backend/app/services/mail_templates.py", BASE["counters"]["substitution-syntaxes"]["items"])
 
@@ -155,6 +155,36 @@ class GrowthTurnsRed(unittest.TestCase):
 
     def test_mail_template_files(self) -> None:
         self.assertRed(grow("mail-template-files", {"apps/erp/backend/templates/emails/zz_probe.txt": "x"}))
+
+    def test_editing_a_counted_mail_or_base_template_is_not_growth(self) -> None:
+        # правка текста уже учтённого письма — обычная работа: считается файл, а не его длина
+        mail = next(iter(BASE["counters"]["mail-template-files"]["items"]))
+        base_html = "apps/erp/backend/templates/emails/base.html"
+        longer = {mail: REAL_READ(mail) + "\nещё строка\n", base_html: REAL_READ(base_html) + "\n<!-- x -->\n"}
+        self.assertEqual(grow("mail-template-files", read=longer), [])
+        self.assertEqual(grow("substitution-syntaxes", read=longer), [])
+
+    def test_common_solutions_and_consumers_are_not_counted(self) -> None:
+        web = "apps/platform/web/src/"
+        # общий блок «Похоже на» в shared и экран, который его вызывает, — не нарушение
+        self.assertEqual(grow("similar-blocks", {
+            web + "shared/similar/SimilarBlock.tsx": "export function SimilarBlock() { return null; }\n",
+            web + "modules/erp/zz_probe/Page.tsx": "const rows = useSimilarRecords(id);\nimport { x } from '../register/duplicates';\n",
+        }), [])
+        # свой блок в модуле — нарушение
+        self.assertRed(grow("similar-blocks", {web + "modules/erp/zz_probe/DuplicateHint.tsx": "export function DuplicateHint() { return null; }\n"}))
+        # выбор готового шаблона — потребитель, сохранение шаблона — редактор
+        self.assertEqual(grow("template-editors", {
+            web + "modules/crm/zz_probe/Composer.tsx": "const t = useListCrmReplyTemplates();\n<BodyEditor />\n"}), [])
+        self.assertRed(grow("template-editors", {
+            web + "modules/crm/zz_probe/Editor.tsx": "const save = useUpdateCrmReplyTemplate();\n"}))
+        # служба шаблонов и промпты моделей — не «свой разбор подстановок»
+        items = BASE["counters"]["substitution-syntaxes"]["items"]
+        self.assertNotIn("apps/erp/backend/crm/services/template_word.py", items)
+        self.assertFalse([p for p in items if p.endswith("/prompts.py")])
+        own = 'import re\nRX = re.compile(r"\\{(\\w+)\\}")  # placeholder\n'
+        self.assertEqual(grow("substitution-syntaxes", {"apps/erp/backend/ai/zz_probe/prompts.py": own}), [])
+        self.assertRed(grow("substitution-syntaxes", {"apps/erp/backend/crm/zz_probe/render.py": own}))
 
     # DOC-REGISTRY
     def test_old_pdf_render(self) -> None:
@@ -237,20 +267,48 @@ class BaselineRules(unittest.TestCase):
 
 
 class WeakeningIsRed(unittest.TestCase):
-    def test_weakened_counting_is_red(self) -> None:
-        # PR исключил каталог из подсчёта и понизил базу: прежний способ даёт больше, чем база PR
-        ref_base = copy.deepcopy(BASE)
-        weaker = copy.deepcopy(BASE)
-        weaker["counters"]["px-literals"]["value"] -= 100
-        red = check.weakened_counters(weaker, ref_base, "origin/main", ref_mod=C)
+    """`ref_mod=C` — прежний способ подсчёта (как в базовой ветке); `current` — что даёт способ из PR."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.real = C.compute_all()
+        value, items = cls.real["px-literals"]
+        cls.weaker = {**cls.real, "px-literals": (value - 100, items)}  # PR исключил каталог из подсчёта
+
+    def weakened(self, base: dict, ref_base: dict) -> list[str]:
+        return check.weakened_counters(base, ref_base, "origin/main", ref_mod=C, current=self.weaker)
+
+    def test_weakened_counting_is_red_even_when_the_baseline_is_untouched(self) -> None:
+        # первый из двух PR: признак сужен, базу не трогали (её понизят следующим PR) — красный уже здесь
+        red = self.weakened(copy.deepcopy(BASE), copy.deepcopy(BASE))
         self.assertTrue(any(r.startswith("px-literals") and "считает меньше" in r for r in red), msg=red)
-        weaker["counters"]["px-literals"]["redefined_because"] = "DECISIONS 2026-12-12: граница выборки"
-        self.assertEqual(check.weakened_counters(weaker, ref_base, "origin/main", ref_mod=C), [])
+
+    def test_weakened_counting_with_lowered_baseline_is_red(self) -> None:
+        lowered = copy.deepcopy(BASE)
+        lowered["counters"]["px-literals"]["value"] -= 100
+        red = self.weakened(lowered, copy.deepcopy(BASE))
+        self.assertTrue(any(r.startswith("px-literals") and "считает меньше" in r for r in red), msg=red)
+
+    def test_fresh_reason_allows_the_new_counting(self) -> None:
+        explained = copy.deepcopy(BASE)
+        explained["counters"]["px-literals"]["redefined_because"] = "DECISIONS 2026-12-12: граница выборки"
+        self.assertEqual(self.weakened(explained, copy.deepcopy(BASE)), [])
+
+    def test_reason_already_in_the_base_branch_does_not_cover_a_new_weakening(self) -> None:
+        old_reason = copy.deepcopy(BASE)
+        old_reason["counters"]["px-literals"]["redefined_because"] = "DECISIONS 2026-12-12: граница выборки"
+        red = self.weakened(copy.deepcopy(old_reason), old_reason)
+        self.assertTrue(any(r.startswith("px-literals") and "считает меньше" in r for r in red), msg=red)
+
+    def test_same_counting_is_quiet(self) -> None:
+        self.assertEqual(
+            check.weakened_counters(copy.deepcopy(BASE), copy.deepcopy(BASE), "origin/main", ref_mod=C, current=self.real), []
+        )
 
     def test_growth_by_old_counting_is_red(self) -> None:
         ref_base = copy.deepcopy(BASE)
         ref_base["counters"]["px-literals"]["value"] -= 5  # по прежнему способу дерево PR выше базы базовой ветки
-        red = check.weakened_counters(copy.deepcopy(BASE), ref_base, "origin/main", ref_mod=C)
+        red = check.weakened_counters(copy.deepcopy(BASE), ref_base, "origin/main", ref_mod=C, current=self.real)
         self.assertTrue(any(r.startswith("px-literals вырос") for r in red), msg=red)
 
 
