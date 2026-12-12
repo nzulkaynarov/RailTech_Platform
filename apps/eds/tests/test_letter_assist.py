@@ -6,11 +6,13 @@ from typing import Any
 import httpx
 import pytest
 from pydantic import SecretStr
+from rt_ai.client import COST_HEADER
 from rt_docs import validate_body
 
-from app.ai import gateway
+from app.ai import calls as ai_calls
 from app.config import Settings
 from tests.domain import Person
+from tests.helpers import assert_full_passport
 from tests.test_api_auth import assert_error
 
 pytestmark = pytest.mark.pg
@@ -32,14 +34,14 @@ class FakeModel:
                 "choices": [{"message": {"content": json.dumps(self.answer)}, "finish_reason": "stop"}],
                 "usage": {"prompt_tokens": 300, "completion_tokens": 200},
             },
-            headers={gateway.COST_HEADER: "0.0002"},
+            headers={COST_HEADER: "0.0002"},
         )
 
 
 @pytest.fixture
 def model(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> FakeModel:
     fake = FakeModel()
-    monkeypatch.setattr(gateway, "TRANSPORT", httpx.MockTransport(fake))
+    monkeypatch.setattr(ai_calls, "TRANSPORT", httpx.MockTransport(fake))
     monkeypatch.setattr(settings, "litellm_api_key", SecretStr("sk-test-eds-key"))
     return fake
 
@@ -60,7 +62,7 @@ async def test_draft_becomes_a_valid_body(
     assert [b["type"] for b in body["doc"]["content"]] == ["paragraph", "paragraph"]
     assert response.json()["back_translation"] is None
     sent = model.bodies[0]
-    assert sent["model"] == "draft-model"
+    assert_full_passport(sent, "letter_draft", "draft-model", "letter", str(staff["manager"].id))
     text = sent["messages"][1]["content"][0]["text"]
     assert "<brief>\nПопросить подтвердить поставку\n</brief>" in text and "<lang>ru</lang>" in text
 
@@ -82,6 +84,7 @@ async def test_translation_comes_with_a_back_translation(
     assert response.json()["body"]["lang"] == "en"
     assert response.json()["body"]["doc"]["content"][0]["content"][0]["text"] == "Please confirm the delivery."
     assert response.json()["back_translation"] == "Просим подтвердить поставку."
+    assert_full_passport(model.bodies[0], "letter_translate", "draft-model", "letter", str(staff["manager"].id))
     assert "<letter>\nПросим подтвердить поставку.\n</letter>" in model.bodies[0]["messages"][1]["content"][0]["text"]
 
 
@@ -126,7 +129,7 @@ async def test_incoming_letter_reaches_the_model_masked(
     assert "<incoming>\nПросим ответить." in text
     for secret in ("client@example.org", "AA1234567", "20208000900123456001"):
         assert secret not in text
-    assert "[email]" in text and "[number_1]" in text
+    assert "[email-1]" in text and "[number-1]" in text
 
 
 async def test_without_incoming_text_the_prompt_is_as_before(

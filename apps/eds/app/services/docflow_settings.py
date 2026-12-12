@@ -14,14 +14,14 @@
 from datetime import datetime
 from typing import Final
 
+from rt_ai.masking import DEFAULT_POLICY, PiiPolicy
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
-from app.ai import gateway
+from app.ai import calls
 from app.config import Settings
 from app.models import DocflowSettings
 from app.schemas.ai import DocflowSettings as SettingsOut
-from app.security.pii import DEFAULT_POLICY, PiiPolicy
 from app.services import journal
 
 ROW_ID = 1
@@ -60,7 +60,7 @@ async def read(session: AsyncSession, settings: Settings) -> SettingsOut:
     return SettingsOut(
         recognize_scans=await recognize_scans(session),
         pii_policy=await pii_policy(session),
-        ai_available=gateway.available(settings),
+        ai_available=calls.available(settings),
         author_may_sign_own_letter=await author_may_sign_own_letter(session),
     )
 
@@ -94,7 +94,7 @@ async def update(
     return SettingsOut(
         recognize_scans=bool(row.recognize_scans),
         pii_policy=_policy(row),
-        ai_available=gateway.available(settings),
+        ai_available=calls.available(settings),
         author_may_sign_own_letter=bool(row.author_may_sign_own_letter),
     )
 

@@ -2,10 +2,10 @@
 `docs/research/2026-11-02-flexibility/5-ai-assist.md` §4; правила юриста — DECISIONS 2026-11-02).
 
 * Только по кнопке: сервис вызывается из `POST /letter-intake`, ничего не пишет в письмо — предлагает поля.
-* PDF с текстовым слоем: текст извлекает EDS (`pypdf`), персональные данные маскирует код (`security/pii.py`) по
-  политике защиты данных для ИИ (PD-BIZ, DECISIONS 2026-11-03; «Деловая» по умолчанию — паспорт, ПИНФЛ, карты,
+* PDF с текстовым слоем: текст извлекает EDS (`pypdf`), персональные данные маскирует клиент шлюза (`rt_ai`, ADR-0035)
+  по политике защиты данных для ИИ (PD-BIZ, DECISIONS 2026-11-03; «Деловая» по умолчанию — паспорт, ПИНФЛ, карты,
   даты рождения; «Строгая» — ещё телефоны, почта, ИНН, счета). В модель уходит только маскированный текст;
-  метки `[number_N]` в ответе код возвращает локально. Политику каждый вызов читает из `docflow_settings`:
+  метки `[вид-N]` в ответе клиент возвращает локально. Политику каждый вызов читает из `docflow_settings`:
   смена в CRM действует сразу.
 * Скан или фото без текста — модель с изображением: при «Деловой» и включённой настройке `recognize_scans` (по умолчанию
   включена, переключатель — «Расходы на ИИ» Платформы, подпись «паспорта и личные документы не загружайте»); при
@@ -29,16 +29,16 @@ from typing import Any, Final
 import structlog
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
+from rt_ai.passport import RecordRef
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
-from app.ai import gateway
+from app.ai import calls
 from app.config import Settings
 from app.errors import conflict, invalid_fields, not_found
 from app.models import AiSuggestion, Employee, Letterhead
 from app.schemas.ai import AiDecision, IntakeSource, LetterIntakeFields, LetterIntakeSuggestion
-from app.security.pii import Masked, mask_numbered
 from app.services import dictionaries, docflow_settings, files, instructions
 from app.services.storage import ObjectStorage
 
@@ -164,10 +164,10 @@ def _date(value: Any) -> date | None:
         return None
 
 
-def _text(value: Any, masked: Masked | None, limit: int) -> str | None:
+def _text(value: Any, limit: int) -> str | None:
     if not isinstance(value, str):
         return None
-    cleaned = " ".join((masked.unmask(value) if masked else value).split())
+    cleaned = " ".join(value.split())
     return cleaned[:limit] or None
 
 
@@ -222,7 +222,6 @@ def _due_from_text(raw: str, today: date) -> date | None:
 def clean(
     data: dict[str, Any],
     *,
-    masked: Masked | None,
     kinds: set[str],
     raw: str,
     today: date,
@@ -235,12 +234,12 @@ def clean(
     due = _date(data.get("document_due")) or due_from_text(raw, base or today)
     kind = data.get("kind")
     return LetterIntakeFields(
-        sender_name=_text(data.get("sender_name"), masked, LIMITS["sender_name"]),
+        sender_name=_text(data.get("sender_name"), LIMITS["sender_name"]),
         sender_inn=find_inn(raw, own_inn) if raw else None,
-        sender_ref_number=_text(data.get("sender_ref_number"), masked, LIMITS["sender_ref_number"]),
+        sender_ref_number=_text(data.get("sender_ref_number"), LIMITS["sender_ref_number"]),
         sender_ref_date=ref_date if ref_date and ref_date <= today + timedelta(days=1) else None,
-        subject=_text(data.get("subject"), masked, LIMITS["subject"]),
-        summary=_text(data.get("summary"), masked, LIMITS["summary"]),
+        subject=_text(data.get("subject"), LIMITS["subject"]),
+        summary=_text(data.get("summary"), LIMITS["summary"]),
         kind=kind if isinstance(kind, str) and kind in kinds else None,
         document_due=due if due and today - DUE_PAST <= due <= today + DUE_AHEAD else None,
     )
@@ -362,7 +361,7 @@ async def suggest(
     budget = Decimal(str(settings.ai_daily_budget_usd))
     if rules_only:  # «Пересчитать срок»: модель не зовём совсем
         blocked = ("nothing_recognized", "В тексте письма срока не нашлось — введите его сами.")
-    elif not gateway.available(settings):
+    elif not calls.available(settings):
         blocked = ("ai_unavailable", "Помощник не настроен — заполните вручную.")
     elif budget > 0 and spent >= budget:  # 0 — без лимита (как у ERP)
         blocked = ("ai_budget_exceeded", "Дневной лимит помощника исчерпан — заполните вручную.")
@@ -389,31 +388,31 @@ async def suggest(
     if source is IntakeSource.IMAGE and len(data) > MAX_IMAGE_BYTES:
         raise conflict("file_too_large", _too_large(MAX_IMAGE_BYTES))
 
-    masked = mask_numbered(raw, policy) if source is IntakeSource.TEXT else None
-    if masked is not None:
-        letter: dict[str, Any] = {"type": "text", "text": f"<letter>\n{masked.text}\n</letter>"}
+    if source is IntakeSource.TEXT:
+        letter: dict[str, Any] = {"type": "text", "text": f"<letter>\n{raw}\n</letter>"}
     elif version.content_type == PDF:
         encoded = base64.b64encode(data).decode("ascii")
         letter = {"type": "file", "file": {"file_data": f"data:{PDF};base64,{encoded}"}}
     else:
         encoded = base64.b64encode(data).decode("ascii")
         letter = {"type": "image_url", "image_url": {"url": f"data:{version.content_type};base64,{encoded}"}}
-    prompt = gateway.load_prompt(FUNCTION)
+    prompt = calls.load_prompt(FUNCTION)
     suggestion_id = uuid.uuid4()
-    body = gateway.body_for(
+    result = await calls.call_json(
+        settings,
         function=FUNCTION,
         prompt=prompt,
         user_content=[{"type": "text", "text": _kinds_block(kinds)}, letter],
         schema=SCHEMA,
         max_tokens=MAX_TOKENS,
-        user_id=employee.crm_user_id,
+        employee_id=employee.crm_user_id,
+        record=RecordRef("letter", str(file_id)),
         session_id=str(suggestion_id),
+        pii_policy=policy,
     )
-    result = await gateway.call_json(settings, body)
     fields = (
         clean(
             result.data,
-            masked=masked,
             kinds={c for c, _ in kinds},
             raw=raw,
             today=today,
@@ -430,7 +429,7 @@ async def suggest(
             AiSuggestion(
                 id=suggestion_id,
                 function=FUNCTION,
-                alias=gateway.FUNCTION_ALIASES[FUNCTION],
+                alias=calls.FUNCTION_ALIASES[FUNCTION],
                 prompt_version=prompt.version,
                 source=source.value,
                 status=status,
@@ -455,7 +454,7 @@ async def suggest(
         suggestion_id=suggestion_id,
         source=source,
         fields=fields,
-        alias=gateway.FUNCTION_ALIASES[FUNCTION],
+        alias=calls.FUNCTION_ALIASES[FUNCTION],
         prompt_version=prompt.version,
         by_code=by_code_fields(result.data, fields),
     )

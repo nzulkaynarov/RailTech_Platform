@@ -5,9 +5,9 @@
 #
 # Шина событий (ADR-0014, решение L14): пакеты `packages/rt-bus` и `packages/contracts` лежат вне контекста сборки
 # (`apps/eds`) и приходят именованными контекстами `rtbus` и `contracts`; документы на бланке (P4, ADR-0020) —
-# пакет `packages/rt-docs` контекстом `rtdocs`:
+# пакет `packages/rt-docs` контекстом `rtdocs`, клиент шлюза ИИ (ADR-0035) `packages/rt-ai` — контекстом `rtai`:
 #   docker build --build-context rtbus=packages/rt-bus --build-context contracts=packages/contracts \
-#     --build-context rtdocs=packages/rt-docs …
+#     --build-context rtdocs=packages/rt-docs --build-context rtai=packages/rt-ai …
 # (в compose — `additional_contexts`, в Actions — `build-contexts`). Пути path-зависимостей в pyproject.toml/uv.lock
 # относительные (`../../packages/…`), поэтому `uv sync` идёт в дереве как в репозитории (/repo/apps/eds); код — в /app.
 
@@ -38,6 +38,7 @@ RUN groupadd --system app && useradd --system --gid app --home-dir /app app
 FROM base AS deps
 COPY --from=rtbus . /repo/packages/rt-bus
 COPY --from=rtdocs . /repo/packages/rt-docs
+COPY --from=rtai . /repo/packages/rt-ai
 COPY --from=contracts generated/python /repo/packages/contracts/generated/python
 COPY --from=contracts events /opt/rt/contracts/events
 COPY --from=contracts bus /opt/rt/contracts/bus
