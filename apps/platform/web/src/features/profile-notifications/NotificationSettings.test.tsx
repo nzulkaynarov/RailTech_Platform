@@ -82,7 +82,7 @@ describe("Профиль /me → Уведомления", () => {
     const dialog = await openProfile();
 
     expect(
-      await within(dialog).findByText(/сигналы о лидах приходят письмом и в колокольчик/),
+      await within(dialog).findByText(/сигналы о лидах идут письмом и в колокольчик/),
     ).toBeInTheDocument();
     expect(within(dialog).queryByText(/подписки не работают/)).toBeNull();
 

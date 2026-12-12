@@ -59,9 +59,7 @@ test.describe("Свои сигналы без «Моей очереди» и б�
 
       await page.goto("/me");
       const section = page.getByRole("region", { name: "Уведомления" });
-      await expect(
-        section.getByText(/сигналы о лидах приходят письмом и в колокольчик/),
-      ).toBeVisible();
+      await expect(section.getByText(/сигналы о лидах идут письмом и в колокольчик/)).toBeVisible();
       await expect(section.getByRole("switch", { name: "Лиды, которые ждут меня" })).toBeEnabled();
       await expect(section.getByRole("switch", { name: /^Решения:/ })).toBeDisabled();
       await expectNoViolations(page, "профиль без Telegram");
