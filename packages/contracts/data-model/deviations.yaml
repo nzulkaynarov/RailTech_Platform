@@ -5,7 +5,7 @@
 # Рост расхождений эта проверка не ловит (она сверяет «записано = вычислено»);
 # счётчики-храповики по D1–D4 — задача после слияния scripts/ratchets (раздел «не покрыто»).
 generated_from:
-  model_version: 0.2.0
+  model_version: 0.3.0
   as_is: packages/contracts/data-model/as-is
 counts:
   deviations:
@@ -19,7 +19,7 @@ counts:
     crm_eds_business_tables_without_provenance: 42
     service_tables: 39
     service_tables_with_money_like_columns: 1
-    entities_with_unresolved_source: 5
+    entities_with_unresolved_source: 3
     contract_money_property_forms: 22
     contract_error_response_schemas: 13
     contract_enums_not_lower_case: 38
@@ -382,12 +382,6 @@ D5_source_unresolved:
 - entity: DOC-16
   code: document_registry
   open_question: Q-10
-- entity: REF-08
-  code: close_reason
-  open_question: Q-07
-- entity: AUD-06
-  code: merge_record
-  open_question: Q-11
 D6_contract_forms:
   money_property_forms: 22
   error_response_schemas: 13

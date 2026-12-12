@@ -55,7 +55,7 @@ dictionaries:
       - {where: apps/crm/backend/app/api/v1/deals.py, what: "lost_reasons из настройки CRM (cfg.lost_reasons): причина приходит русским текстом"}
     unknown_value: raw_and_queue
     since: "0.2.0"
-    open_question: Q-07
+    decisions: ["DECISIONS 2026-12-12 (единая модель данных утверждена): источник — ERP (REF-08), CRM хранит код"]
 
   - id: DIC-document_kind
     name: Виды документов
