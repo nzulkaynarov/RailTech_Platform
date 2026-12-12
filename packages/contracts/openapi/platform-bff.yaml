@@ -32377,7 +32377,7 @@ components:
         lost_reason:
           type: [string, 'null']
           maxLength: 120
-          description: Код причины отказа из `reasons` ответа `getCrmCloseOptions`; для `lost` обязательна
+          description: Код причины отказа из `reasons` ответа `getCrmCloseOptions`; список пуст или поле не передано — отказ без причины, система запишет «Другое» (код OTHER)
         reason:
           type: [string, 'null']
           maxLength: 1000

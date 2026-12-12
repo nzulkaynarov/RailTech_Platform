@@ -94,6 +94,26 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
     });
   });
 
+  it("список причин пуст: окно «Отказ» без выбора, лид закрывается без причины", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.get("*/api/v1/crm/lead-close-options", () =>
+        HttpResponse.json({ reasons: [], lost_reasons: [], won_by_erp: false }),
+      ),
+      http.post("*/api/v1/crm/messages/L-2050/close", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ ok: true });
+      }),
+    );
+    const element = await panel("manager@demo.example", "L-2050");
+    const dialog = await pick(element, "Отказ");
+    expect(within(dialog).queryByRole("combobox")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть лид" }));
+    await waitFor(() => {
+      expect(sent).toEqual([{ outcome: "lost", lost_reason: null, reason: null }]);
+    });
+  });
+
   it("итог из учёта: пункта «Заключено» в меню нет, «Отказ» остаётся (Б-2)", async () => {
     server.use(
       http.get("*/api/v1/crm/lead-close-options", () =>

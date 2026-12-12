@@ -7,7 +7,7 @@ import type { CloseLeadInOutcome } from "./closeLeadInOutcome";
 export interface CloseLeadIn {
   outcome: CloseLeadInOutcome;
   /**
-   * Код причины отказа из `reasons` ответа `getCrmCloseOptions`; для `lost` обязательна
+   * Код причины отказа из `reasons` ответа `getCrmCloseOptions`; список пуст или поле не передано — отказ без причины, система запишет «Другое» (код OTHER)
    * @maxLength 120
    * @nullable
    */

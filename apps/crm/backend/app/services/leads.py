@@ -115,7 +115,7 @@ class LeadService:
         close_reasons: CloseReasonSource | None = None,
     ) -> None:
         self._sessions = sessions
-        # Справочник причин из ERP (DM-CLOSE-REASONS-1); без него отказ получает причину «Другое».
+        # Справочник причин из ERP (DM-CLOSE-REASONS-1); без него отказ получает код OTHER.
         self._close_reasons = close_reasons
         self._mail = mail  # ответ лиду письмом (CH-1)
         # Режим жизненного цикла (ADR-0022): без провайдера — `local`, как до ансамбля.

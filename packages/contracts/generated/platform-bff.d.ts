@@ -19075,7 +19075,7 @@ export interface components {
     CloseLeadIn: {
       /** @enum {string} */
       outcome: "won" | "lost";
-      /** @description Код причины отказа из `reasons` ответа `getCrmCloseOptions`; для `lost` обязательна */
+      /** @description Код причины отказа из `reasons` ответа `getCrmCloseOptions`; список пуст или поле не передано — отказ без причины, система запишет «Другое» (код OTHER) */
       lost_reason?: string | null;
       /** @description Комментарий — в заметку команды, клиенту не уходит */
       reason?: string | null;

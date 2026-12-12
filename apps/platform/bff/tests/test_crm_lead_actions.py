@@ -81,13 +81,18 @@ async def test_close_won_goes_to_close_won_and_erp_conflict_is_translated(
     )
 
 
-async def test_close_lost_without_a_reason_is_rejected_before_crm(
-    web: Web, crm: CrmMessagesFake
+async def test_close_lost_without_a_reason_goes_to_crm_which_writes_other(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
 ) -> None:
+    """Список причин пуст: отказ без `lost_reason` проходит (CRM сам пишет OTHER)."""
     await web.login(["MANAGER"])
-    bare = await web.send("POST", f"{BASE}/L-2041/close", json={"outcome": "lost"})
-    assert bare.status_code == 422
-    assert crm.to("leads/2041/actions/close_lost") == []
+    done = await web.send("POST", f"{BASE}/L-2041/close", json={"outcome": "lost"})
+    check(done, "/crm/messages/{lead}/close", "post")
+    assert done.status_code == 200
+    assert crm.body("POST", "leads/2041/actions/close_lost") == {
+        "reason": None,
+        "lost_reason": None,
+    }
 
 
 async def test_close_options_come_from_crm(

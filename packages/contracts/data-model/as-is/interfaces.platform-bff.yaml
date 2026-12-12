@@ -6219,7 +6219,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "outcome": {"enum": ["won", "lost"], "required": true, "type": "string"}
-      "lost_reason": {"description": "Код причины отказа из `reasons` ответа `getCrmCloseOptions`; для `lost` обязательна", "max_length": 120, "nullable": true, "required": false, "type": "string"}
+      "lost_reason": {"description": "Код причины отказа из `reasons` ответа `getCrmCloseOptions`; список пуст или поле не передано — отказ без причины, система запишет «Другое» (код OTHER)", "max_length": 120, "nullable": true, "required": false, "type": "string"}
       "reason": {"description": "Комментарий — в заметку команды, клиенту не уходит", "max_length": 1000, "nullable": true, "required": false, "type": "string"}
   "AssignLeadIn":
     used_by: {"request": ["assignCrmLead"], "response": []}

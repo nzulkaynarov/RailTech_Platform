@@ -653,7 +653,7 @@ schemas:
       "title": {"required": true, "type": "string"}
   "DealUpdate":
     used_by: {"request": ["update_deal"], "response": []}
-    meta: {"description": "Только переданные поля меняются; `stage=lost` без причины → «Другое».", "type": "object"}
+    meta: {"description": "Только переданные поля меняются; `stage=lost` без причины → код OTHER.", "type": "object"}
     properties:
       "amount": {"anyOf": [{"minimum": 0.0, "type": "number"}, {"pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)", "type": "string"}], "nullable": true, "required": false}
       "currency": {"nullable": true, "pattern": "^[A-Z]{3}$", "required": false, "type": "string"}

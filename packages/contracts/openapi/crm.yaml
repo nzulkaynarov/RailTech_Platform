@@ -2339,7 +2339,7 @@ components:
       title: DealOut
       type: object
     DealUpdate:
-      description: Только переданные поля меняются; `stage=lost` без причины → «Другое».
+      description: Только переданные поля меняются; `stage=lost` без причины → код OTHER.
       properties:
         amount:
           anyOf:

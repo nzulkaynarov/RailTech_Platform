@@ -53,7 +53,7 @@ class DealCreate(BaseModel):
 
 
 class DealUpdate(BaseModel):
-    """Только переданные поля меняются; `stage=lost` без причины → «Другое»."""
+    """Только переданные поля меняются; `stage=lost` без причины → код OTHER."""
 
     title: str | None = Field(default=None, min_length=1, max_length=255)
     product_key: str | None = Field(default=None, max_length=64)

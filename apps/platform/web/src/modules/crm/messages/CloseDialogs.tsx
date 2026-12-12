@@ -56,8 +56,11 @@ export function OutcomeDialog({
     },
   });
   const lost = outcome === "lost";
-  const reasonMissing = lost && !reason;
-  const chosen = (options.data?.reasons ?? []).find((r) => r.code === reason);
+  const reasons = options.data?.reasons ?? [];
+  // Список причин пуст (нет значений «для лида»): выбирать нечего — отказ уходит без причины
+  const hasReasons = lost && reasons.length > 0;
+  const reasonMissing = hasReasons && !reason;
+  const chosen = reasons.find((r) => r.code === reason);
   const commentRequired = lost && chosen?.requires_comment === true;
   const commentMissing = commentRequired && comment.trim() === "";
   const wonByErp = outcome === "won" && options.data?.won_by_erp === true;
@@ -75,14 +78,14 @@ export function OutcomeDialog({
       open
       title={t(lost ? "close.lostTitle" : "close.wonTitle")}
       okLabel={t(lost ? "close.lostSubmit" : "close.wonSubmit")}
-      okDisabled={wonByErp}
+      okDisabled={wonByErp || (lost && options.isPending)}
       loading={close.isPending}
       onOk={submit}
       onCancel={onClose}
     >
       <div className="pf-msg-handover">
         {wonByErp ? <p className="pf-hint">{t("close.wonByErp")}</p> : null}
-        {lost ? (
+        {hasReasons ? (
           <FormField
             id={ids.reason}
             label={t("close.reason")}
@@ -103,7 +106,7 @@ export function OutcomeDialog({
               onChange={(value: string) => {
                 setReason(value);
               }}
-              options={(options.data?.reasons ?? []).map((r) => ({
+              options={reasons.map((r) => ({
                 value: r.code,
                 label: nameOf(r.name),
               }))}

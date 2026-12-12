@@ -57,7 +57,7 @@ def find_by_code(code: str | None, reasons: Iterable[CloseReason]) -> CloseReaso
 
 def pick_lead_reason(value: str | None, reasons: Sequence[CloseReason]) -> LostReason:
     """Причина отказа лида: код из справочника (или подпись на любом из трёх языков — её присылают
-    клиенты прежней версии), иначе «Другое». Выбор — только из действующих значений «для лида»."""
+    клиенты прежней версии), иначе код OTHER. Выбор — только из действующих значений «для лида»."""
     allowed = lead_choices(reasons)
     text = (value or "").strip()
     match = find_by_code(text, allowed)

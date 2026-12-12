@@ -21,15 +21,9 @@ class CloseLeadIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     outcome: Literal["won", "lost"]
-    # Код причины из `reasons` окна «Закрыть» (справочник ERP)
+    # Код причины из `reasons` окна «Закрыть»; списка нет — без причины (CRM: OTHER)
     lost_reason: str | None = Field(default=None, max_length=120)
     reason: str | None = Field(default=None, max_length=1000)
-
-    @model_validator(mode="after")
-    def _lost_needs_a_reason(self) -> Self:
-        if self.outcome == "lost" and not (self.lost_reason or "").strip():
-            raise ValueError("lost_reason is required for an outcome of lost")
-        return self
 
 
 class AssignLeadIn(BaseModel):
