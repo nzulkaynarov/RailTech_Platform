@@ -57,6 +57,9 @@ class UserView:
     # «Что нового» (W-REL): до какой записи показано окно и открыт раздел; None — ничего.
     whats_new_shown: str | None = None
     whats_new_read: str | None = None
+    # Подсказка экрану: может ли читающий менять этого сотрудника (правило ADR-0033 п. 6); `None` —
+    # не считалось. Решает сервер при записи, признак его не заменяет.
+    can_manage: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)

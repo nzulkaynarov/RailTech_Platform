@@ -1,6 +1,6 @@
 import { Alert, Button, Input, Radio } from "antd";
 import type { TFunction } from "i18next";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { TEMPLATES } from "../../../app/rbac.generated";
@@ -116,6 +116,8 @@ export interface RoleEditorProps {
   onDelete: () => void;
   deleting: boolean;
   deleteError: unknown;
+  /** Кому выдана роль: ссылки на карточки; показываются, пока удалить роль нельзя */
+  holders?: ReactNode;
 }
 
 /**
@@ -136,6 +138,7 @@ export function RoleEditor({
   onDelete,
   deleting,
   deleteError,
+  holders,
 }: RoleEditorProps) {
   const { t, i18n } = useTranslation("modules");
   const nameId = useId();
@@ -147,7 +150,6 @@ export function RoleEditor({
   const changes = changesOf(base, draft);
   const isNew = role === null;
   const nameMissing = draft.name.trim() === "";
-  const access = rolesAccess([{ access: draft.access, system: false }]);
 
   // «Что произойдёт» для существующей роли: предпросмотр CRM по черновику матрицы (после паузы ввода).
   const preview = usePreviewRole();
@@ -179,7 +181,6 @@ export function RoleEditor({
   if (isNew) {
     items.push(t("admin.roles.new.created"));
     items.push(t("admin.roles.modules", { modules: modulesLine(t, draft.access) || "—" }));
-    if (access.adminWithoutSystem) items.push(t("admin.roles.adminNote"));
     items.push(t("admin.roles.new.assign"));
   } else {
     if (changes.name) {
@@ -190,7 +191,6 @@ export function RoleEditor({
       else if (preview.isError) items.push(t("admin.roles.preview.failed"));
       else if (preview.data) items.push(...previewLines(t, i18n.language, preview.data));
       items.push(t("admin.roles.modules", { modules: modulesLine(t, draft.access) || "—" }));
-      if (access.adminWithoutSystem) items.push(t("admin.roles.adminNote"));
       items.push(t("admin.roles.applied"));
     }
     if (!changes.name && !matrixChanged && changes.description) {
@@ -279,9 +279,6 @@ export function RoleEditor({
       <p className="pf-hint" style={{ margin: 0 }}>
         {t("admin.roles.matrixHint")}
       </p>
-      {access.adminWithoutSystem ? (
-        <Alert type="info" showIcon message={t("admin.roles.adminNote")} />
-      ) : null}
       {saveError ? (
         <Alert
           type="error"
@@ -320,6 +317,7 @@ export function RoleEditor({
               {t("admin.roles.deleteBlocked", { count: role.employees })}
             </p>
           ) : null}
+          {inUse ? holders : null}
           {confirmDelete && !inUse ? (
             <div
               className="pf-panel-stack"

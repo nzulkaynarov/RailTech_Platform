@@ -2,7 +2,8 @@ import type { TFunction } from "i18next";
 
 import { ApiError } from "../../shared/api/errors";
 import i18n from "../../shared/i18n";
-import { fieldLabel, sectionFullLabel } from "../role/roles";
+import { RESOURCES, type ResourceKey } from "../../app/rbac.generated";
+import { fieldLabel, lang, sectionLabel } from "../role/roles";
 
 /**
  * Текст ошибки операций над сотрудником для сотрудника-админа. Коды — контракт BFF (`LAST_ADMIN`, `LAST_DIRECTOR`,
@@ -16,20 +17,8 @@ export function employeeErrorText(t: TFunction, error: unknown): string {
   if (error.code === "CONFLICT" && reason === "user_has_active_leads") {
     return t(`${base}ACTIVE_LEADS`);
   }
-  // Выдача выше своего уровня (ADR-0033 п. 6): CRM называет разделы и поля, по которым не хватает уровня
-  if (error.code === "FORBIDDEN" && reason === "grant_exceeds_own") {
-    const kind = error.details["kind"];
-    if (kind === "target") return t(`${base}GRANT_TARGET`);
-    if (kind === "holder") return t(`${base}GRANT_HOLDER`);
-    const strings = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
-    const list = [
-      ...strings(error.details["sections"]).map((key) =>
-        key === "owner" ? t(`${base}GRANT_OWNER`) : sectionFullLabel(key, i18n.language),
-      ),
-      ...strings(error.details["fields"]).map((name) => fieldLabel(name, i18n.language)),
-    ].join(", ");
-    return t(`${base}GRANT_EXCEEDS`, { list });
-  }
+  const denied = grantDeniedText(t, error);
+  if (denied) return denied;
   if (error.code === "CONFLICT" && reason === "own_account") return t(`${base}OWN_ACCOUNT`);
   // Замещение за сотрудника (СОТР-1): причина от CRM — «себя нельзя», «период в прошлом»…
   if (typeof reason === "string" && reason.startsWith("deputy_")) {
@@ -50,4 +39,56 @@ export function employeeErrorText(t: TFunction, error: unknown): string {
     return t(`${base}${error.code}`);
   }
   return t(`${base}DEFAULT`);
+}
+
+/** Сколько разделов отказ называет поимённо; остальные — «и ещё N». */
+const GRANT_LIST_LIMIT = 3;
+const GRANT_BASE = "modules:admin.org.errors.";
+
+const strings = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
+
+/** «Контакты · Лиды — полный доступ»: группа — название модуля, подпись раздела — та же, что в матрице ролей. */
+function sectionWithLevel(t: TFunction, key: string, level: string | undefined): string {
+  if (!(key in RESOURCES)) return key;
+  const resource = key as ResourceKey;
+  const name = `${t(`modules:${RESOURCES[resource].module}.title`)} · ${sectionLabel(resource, lang(i18n.language))}`;
+  return level === "full" || level === "read"
+    ? `${name} — ${t(`${GRANT_BASE}GRANT_LEVEL_${level}`)}`
+    : name;
+}
+
+/**
+ * Отказ правила «выдавать не выше своего уровня» (ADR-0033 п. 6, 403 `grant_exceeds_own`) словами сервера: что именно нельзя
+ * и по какому разделу не хватает уровня. Права владельца названы отдельно, поимённо — не больше трёх разделов, дальше
+ * «и ещё N». Не этот отказ — `null`: вызывающий берёт свой текст. Единый разбор для всех действий над сотрудником и
+ * наборами: свой общий текст («Не получилось») на этот отказ не показывается нигде.
+ */
+export function grantDeniedText(t: TFunction, error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.code !== "FORBIDDEN") return null;
+  const reason = error.details["reason"] ?? error.details["backend_code"];
+  if (reason !== "grant_exceeds_own") return null;
+  const kind = error.details["kind"];
+  if (kind === "target") return t(`${GRANT_BASE}GRANT_TARGET`);
+  if (kind === "holder") return t(`${GRANT_BASE}GRANT_HOLDER`);
+  const rawLevels = error.details["levels"];
+  const levels =
+    typeof rawLevels === "object" && rawLevels !== null
+      ? (rawLevels as Record<string, string>)
+      : {};
+  const sections = strings(error.details["sections"]);
+  const named = [
+    ...sections
+      .filter((key) => key !== "owner")
+      .map((key) => sectionWithLevel(t, key, levels[key])),
+    ...strings(error.details["fields"]).map((name) => fieldLabel(name, i18n.language)),
+  ];
+  const shown = named.slice(0, GRANT_LIST_LIMIT);
+  const list = [
+    ...(sections.includes("owner") ? [t(`${GRANT_BASE}GRANT_OWNER`)] : []),
+    ...shown,
+    ...(named.length > shown.length
+      ? [t(`${GRANT_BASE}GRANT_MORE`, { count: named.length - shown.length })]
+      : []),
+  ].join("; ");
+  return t(`${GRANT_BASE}GRANT_EXCEEDS`, { list });
 }

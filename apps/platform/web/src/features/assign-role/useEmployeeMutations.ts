@@ -24,7 +24,12 @@ export function useEmployeeUpdate(selfId: string, onSaved?: (employee: Employee)
           list
             ? {
                 ...list,
-                items: list.items.map((item) => (item.id === employee.id ? employee : item)),
+                // Ответ на запись подсказки «могу менять» не несёт: остаётся прочитанная в списке
+                items: list.items.map((item) =>
+                  item.id === employee.id
+                    ? { ...employee, can_manage: employee.can_manage ?? item.can_manage }
+                    : item,
+                ),
               }
             : list,
         );

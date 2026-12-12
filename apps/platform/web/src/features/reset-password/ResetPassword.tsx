@@ -9,7 +9,8 @@ import {
   getListEmployeesQueryKey,
   useResetEmployeePasswordByEmail,
 } from "../../shared/api/generated/platform-bff";
-import { employeeErrorText } from "../../entities/employee/errors";
+import { employeeErrorText, grantDeniedText } from "../../entities/employee/errors";
+import { accountAboveId, isAboveYou } from "../assign-role/aboveYou";
 import { TemporaryPasswordCard } from "../temporary-password/TemporaryPasswordCard";
 import { useIssueTemporaryPasswordAction } from "../temporary-password/useTemporaryPassword";
 import { resetErrorKey } from "./errors";
@@ -33,6 +34,7 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState<Method>("email");
   const own = employee.id === selfId;
+  const above = isAboveYou(employee);
   const [issued, setIssued] = useState<string | null>(null);
   const issue = useIssueTemporaryPasswordAction();
   const reset = useResetEmployeePasswordByEmail({
@@ -64,8 +66,8 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
       <div className="pf-panel-stack" style={{ gap: 8 }}>
         <Button
           block
-          disabled={own}
-          aria-describedby={own ? hintId : undefined}
+          disabled={own || above}
+          aria-describedby={own ? hintId : above ? accountAboveId(employee) : undefined}
           onClick={() => {
             setOpen(true);
           }}
@@ -108,7 +110,7 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
           type="error"
           showIcon
           role="alert"
-          message={t(`resetPassword.errors.${errorKey}`)}
+          message={grantDeniedText(tm, reset.error) ?? t(`resetPassword.errors.${errorKey}`)}
           description={
             errorKey === "NOT_CONFIGURED" ? (
               <Link to="/admin/integrations">{t("resetPassword.integrations")}</Link>

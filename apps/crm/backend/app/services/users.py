@@ -44,6 +44,7 @@ from app.services.user_handover import hand_over_work
 from app.services.user_parts import check_roles, normalize_email
 from app.services.user_platform import (
     ADMIN_CODE,
+    can_manage,
     checked_position,
     enforce_grant_limit,
     enforce_target_limit,
@@ -51,6 +52,8 @@ from app.services.user_platform import (
     guard_system_holders,
     resolve_patch,
     resolve_requested,
+    standing_from,
+    standing_of,
 )
 from app.services.user_views import (
     UserPatch,
@@ -85,23 +88,56 @@ class UserService:
         self._erp_sync = erp_sync
         self._on_telegram_released = on_telegram_released
 
-    async def list_all(self) -> list[UserView]:
+    async def list_all(self, actor: Actor | None = None) -> list[UserView]:
+        """Все сотрудники; с `actor` — и признак «могу менять» по каждому: уровень читающего
+        считается один раз, уровни сотрудников — из уже прочитанных наборов (без запросов на
+        каждого)."""
         async with self._sessions() as session:
             users = await repo.list_users(session)
             roles = await repo.roles_by_user(session)
             platform = await prepo.sets_by_user(session)
             pending = await repo.erp_sync_pending_ids(session)
-        return [
+            me = (
+                await standing_of(session, actor.user_id)
+                if actor is not None and actor.type == "user" and actor.user_id is not None
+                else None
+            )
+        views = [
             view_of(u, roles.get(u.id, []), platform.get(u.id, []), erp_pending=u.id in pending)
             for u in users
         ]
+        if me is None or actor is None or actor.user_id is None:
+            return views
+        by_id = {u.id: u for u in users}
+        actor_id = actor.user_id
+        return [
+            replace(
+                v,
+                can_manage=can_manage(
+                    me,
+                    actor_id,
+                    v.id,
+                    standing_from(
+                        is_owner=by_id[v.id].is_platform_owner,
+                        sets=platform.get(v.id, []),
+                        base_roles=roles.get(v.id, []),
+                    ),
+                ),
+            )
+            for v in views
+        ]
 
-    async def get(self, user_id: int) -> UserView:
+    async def get(self, user_id: int, actor: Actor | None = None) -> UserView:
         async with self._sessions() as session:
             user = await repo.get(session, user_id)
             if user is None:
                 raise NotFoundError("user not found")
-            return await _loaded_view(session, user)
+            view = await _loaded_view(session, user)
+            if actor is None or actor.type != "user" or actor.user_id is None:
+                return view
+            me = await standing_of(session, actor.user_id)
+            target = await standing_of(session, user_id)
+            return replace(view, can_manage=can_manage(me, actor.user_id, user_id, target))
 
     async def create(
         self,

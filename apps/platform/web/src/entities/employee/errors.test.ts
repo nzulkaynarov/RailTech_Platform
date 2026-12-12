@@ -13,15 +13,64 @@ describe("employeeErrorText", () => {
     expect(employeeErrorText(t, error)).toMatch(/последнего администратора/);
   });
 
-  it("FORBIDDEN grant_exceeds_own — выдача выше своего уровня, разделы названы", () => {
+  it("grant_exceeds_own — права владельца отдельно, не больше трёх разделов с уровнем, затем «и ещё N»", () => {
     const error = new ApiError(403, "FORBIDDEN", "x", "crm", {
       reason: "grant_exceeds_own",
-      sections: ["owner", "crm.clients"],
-      fields: [],
+      sections: ["owner", "crm.leads", "crm.clients", "eds.projects", "eds.payments", "admin"],
+      fields: ["cost_margin"],
+      levels: {
+        "crm.leads": "full",
+        "crm.clients": "read",
+        "eds.projects": "full",
+        "eds.payments": "full",
+        admin: "full",
+      },
     });
     const text = employeeErrorText(t, error);
-    expect(text).toMatch(/^Вы не можете выдать больше, чем имеете сами: владелец платформы, /);
-    expect(text).not.toMatch(/crm\.clients/);
+    expect(text).toBe(
+      "Вы не можете выдать больше, чем имеете сами: права владельца платформы; " +
+        "Контакты · Лиды, Ждут ответа, База знаний — полный доступ; " +
+        "Контакты · Контрагенты, создать заявку — только чтение; " +
+        "Документы · Проекты: договор, счёт, акт, сканы — полный доступ; и ещё 3.",
+    );
+    expect(text).not.toMatch(/Главная · Проекты/); // группа — модуль раздела, а не префикс подписи каталога
+    expect(text).not.toMatch(/crm\.clients|owner/);
+  });
+
+  it("grant_exceeds_own — один владелец без разделов и разделы без уровня", () => {
+    const owner = new ApiError(403, "FORBIDDEN", "x", "crm", {
+      reason: "grant_exceeds_own",
+      sections: ["owner"],
+      fields: [],
+    });
+    expect(employeeErrorText(t, owner)).toBe(
+      "Вы не можете выдать больше, чем имеете сами: права владельца платформы.",
+    );
+    const bare = new ApiError(403, "FORBIDDEN", "x", "crm", {
+      reason: "grant_exceeds_own",
+      sections: ["crm.leads"],
+    });
+    expect(employeeErrorText(t, bare)).toMatch(/: Контакты · Лиды, Ждут ответа, База знаний\.$/);
+  });
+
+  it("grant_exceeds_own на трёх языках, без «и ещё» при трёх и меньше", async () => {
+    const error = new ApiError(403, "FORBIDDEN", "x", "crm", {
+      reason: "grant_exceeds_own",
+      sections: ["owner", "crm.leads"],
+      levels: { "crm.leads": "full" },
+    });
+    try {
+      await i18n.changeLanguage("uz");
+      const uz = employeeErrorText(t, error);
+      expect(uz).toMatch(/platforma egasining huquqlari; Kontaktlar · .* — töliq kiriş\.$/);
+      expect(uz).not.toMatch(/\b(hec|yoq)\b|[Oo]ʻ|[Gg]ʻ/); // новая азбука: Ö Ğ Ş Ç
+      await i18n.changeLanguage("en");
+      expect(employeeErrorText(t, error)).toMatch(
+        /platform owner rights; Contacts · .* — full access\.$/,
+      );
+    } finally {
+      await i18n.changeLanguage("ru");
+    }
   });
 
   it("grant_exceeds_own для чужой карточки и набора — что именно нельзя, без разделов", () => {

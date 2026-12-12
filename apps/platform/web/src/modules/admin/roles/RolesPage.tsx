@@ -36,6 +36,35 @@ import "./roles.css";
 
 const PATH = "/admin/roles";
 
+/** Сколько держателей роли называется ссылками; остальные — «и ещё N». */
+const HOLDERS_SHOWN = 8;
+
+/** Кому выдана роль: ссылки на карточки (роли там меняются, в том числе у отключённых) — путь «сначала назначьте им другие». */
+function RoleHolders({ roleId }: { roleId: string }) {
+  const { t } = useTranslation("modules");
+  const staff = useListEmployees();
+  const holders = (staff.data?.items ?? []).filter((e) => e.roles.some((r) => r.id === roleId));
+  if (holders.length === 0) return null;
+  const shown = holders.slice(0, HOLDERS_SHOWN);
+  return (
+    <ul className="pf-role-employees" aria-label={t("admin.roles.holders")}>
+      {shown.map((e) => (
+        <li key={e.id}>
+          <Link to={`/admin/org/${e.id}`}>{e.name}</Link>
+          {e.status === "disabled" ? (
+            <span className="pf-hint"> · {t("admin.org.status.disabled").toLocaleLowerCase()}</span>
+          ) : null}
+        </li>
+      ))}
+      {holders.length > shown.length ? (
+        <li className="pf-hint">
+          {t("admin.roles.holdersMore", { count: holders.length - shown.length })}
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
 /**
  * Сотрудники выбранной роли (вкладка «Сотрудники» бокового окна): ссылки на карточки в Оргструктуре. Администратор правит там
  * роли — ссылка «Изменить»; директор (`admin` — чтение) видит карточку только для чтения — ссылка «Открыть», не «Изменить».
@@ -342,6 +371,7 @@ function RolesEditorPage({
         }}
         deleting={remove.isPending}
         deleteError={remove.error}
+        holders={<RoleHolders roleId={selected.id} />}
       />
     );
   } else if (selectedId && !list.isPending) {

@@ -202,6 +202,9 @@ class UserOut(BaseModel):
     deputy_to: date | None = None
     # Приветствие и тур первого входа уже показаны («Пропустить» / «Больше не показывать», W15-H7).
     onboarding_done: bool = True
+    # Подсказка экрану (ADR-0033 п. 6): читающий может менять этого сотрудника. Только в
+    # `GET /users` и `GET /users/{id}`; в остальных ответах `null`. Отказ при записи решает сервер.
+    can_manage: bool | None = None
 
 
 class PlatformRoleGrantRef(PlatformRoleRef):
