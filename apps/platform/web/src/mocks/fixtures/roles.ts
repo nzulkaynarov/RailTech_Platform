@@ -56,6 +56,8 @@ export interface MockRole {
   demo?: PresetCode;
   /** Подсказка CRM «могу выдать» (ADR-0033 п. 6): для экранов с затенёнными наборами; нет — не считалась */
   can_grant?: boolean;
+  /** Подсказка CRM «могу менять набор» (держатель выше уровня — `false`); нет — не считалась */
+  can_edit?: boolean;
 }
 
 const KEY = "rt-pf-mock-roles";
@@ -167,6 +169,9 @@ export function toRole(role: MockRole, employees: number): Role {
     ...(role.can_grant === undefined && !readLimits().cannotGrant.includes(role.id)
       ? {}
       : { can_grant: role.can_grant ?? false }),
+    ...(role.can_edit === undefined && !readLimits().cannotEdit.includes(role.id)
+      ? {}
+      : { can_edit: role.can_edit ?? false }),
   };
 }
 

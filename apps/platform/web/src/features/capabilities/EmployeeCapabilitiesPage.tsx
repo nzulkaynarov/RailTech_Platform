@@ -112,20 +112,25 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
                 <EmployeeContacts employee={employee} canEdit={canEdit} />
               </div>
             ) : null}
-            <div className="pf-cap-box">
-              <ZonesBlock
-                title={t("card.responsibleTitle")}
-                known={data.zones_known}
-                items={data.zones}
-              />
-            </div>
-            <div className="pf-cap-box">
-              <SigningBlock
-                title={t("card.signingTitle")}
-                known={data.signing_known}
-                items={data.signing}
-              />
-            </div>
+            {data.zones_known ? (
+              <div className="pf-cap-box">
+                <ZonesBlock
+                  title={t("card.responsibleTitle")}
+                  known={data.zones_known}
+                  items={data.zones}
+                />
+              </div>
+            ) : null}
+            {/* Реестр подписей не прочитался — блока нет, и рамки вокруг пустоты тоже */}
+            {data.signing_known ? (
+              <div className="pf-cap-box">
+                <SigningBlock
+                  title={t("card.signingTitle")}
+                  known={data.signing_known}
+                  items={data.signing}
+                />
+              </div>
+            ) : null}
             <div className="pf-cap-box">
               {employee && editing ? (
                 <EmployeeDeputyEdit employee={employee} selfId={me.id} />

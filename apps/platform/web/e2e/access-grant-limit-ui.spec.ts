@@ -11,7 +11,12 @@ const ABOVE = "Доступ выше вашего";
 
 async function setLimits(
   page: Page,
-  limits: { cannotManage: string[]; cannotGrant: string[] } | null,
+  limits: {
+    cannotManage: string[];
+    cannotGrant: string[];
+    cannotEdit?: string[];
+    readerResources?: Record<string, string>;
+  } | null,
 ): Promise<void> {
   await page.evaluate(
     `(() => {
@@ -89,6 +94,61 @@ for (const width of WIDTHS) {
       expect(((await alert.textContent()) ?? "").split(";").length).toBeLessThanOrEqual(5);
       await expectNoViolations(page, `denial ${String(width)}`);
       await settledScreenshot(page, "grant-denial-short");
+    });
+
+    test("список сотрудников: у строки выше уровня одна пометка", async ({ page }) => {
+      await setLimits(page, { cannotManage: ["u-demo-director"], cannotGrant: [] });
+      await spaGoto(page, "/admin/org");
+      await expect(page.getByText("Сотрудников: 11")).toBeVisible();
+      await expect(page.getByText(ABOVE)).toHaveCount(1);
+      // строка с пометкой — в кадре снимка (на 390 список длиннее экрана)
+      await page.getByText(ABOVE).scrollIntoViewIfNeeded();
+      await expect(page.getByText(ABOVE)).toBeInViewport();
+      await expectNoViolations(page, `list ${String(width)}`);
+      await settledScreenshot(page, "grant-list-above");
+    });
+
+    test("«Роли и права»: набор, который держит человек выше уровня, затенён до нажатия", async ({
+      page,
+    }) => {
+      await setLimits(page, { cannotManage: [], cannotGrant: [], cannotEdit: ["4"] });
+      await spaGoto(page, "/admin/roles?role=4&panel=open&tab=role");
+      const side = page.locator("#pf-context-panel");
+      await expect(side.getByLabel("Название")).toBeDisabled();
+      await expect(side.getByRole("button", { name: "Сохранить роль" })).toBeDisabled();
+      await expect(
+        side.getByText("Эту роль держит сотрудник с доступом выше вашего: менять её нельзя."),
+      ).toBeVisible();
+      await expectNoViolations(page, `role locked ${String(width)}`);
+      await settledScreenshot(page, "role-locked");
+    });
+
+    test("«Роли и права»: набор сам выше вашего уровня затенён, причина — отказ выдачи", async ({
+      page,
+    }) => {
+      await setLimits(page, {
+        cannotManage: [],
+        cannotGrant: [],
+        cannotEdit: ["4"],
+        readerResources: { admin: "full" },
+      });
+      await page.reload(); // профиль читается при загрузке страницы
+      await spaGoto(page, "/admin/roles?role=4&panel=open&tab=role");
+      const side = page.locator("#pf-context-panel");
+      await expect(side.getByLabel("Название")).toBeDisabled();
+      await expect(side.getByRole("button", { name: "Сохранить роль" })).toBeDisabled();
+      await expect(side.getByText(/^Вы не можете выдать больше, чем имеете сами: /)).toBeVisible();
+      await expectNoViolations(page, `role above own ${String(width)}`);
+      await settledScreenshot(page, "role-above-own");
+    });
+
+    test("владелец платформы: набор в «Роли и права» доступен", async ({ page }) => {
+      await setLimits(page, null);
+      await spaGoto(page, "/admin/roles?role=4&panel=open&tab=role");
+      const side = page.locator("#pf-context-panel");
+      await expect(side.getByLabel("Название")).toBeEnabled();
+      await expectNoViolations(page, `role owner ${String(width)}`);
+      await settledScreenshot(page, "role-owner");
     });
 
     test("владелец платформы: всё доступно, причин нет", async ({ page }) => {

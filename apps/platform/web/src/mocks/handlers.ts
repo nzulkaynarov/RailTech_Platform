@@ -7,6 +7,7 @@ import {
 import type {
   ChangePasswordIn,
   LoginIn,
+  Me,
   MeUpdate,
   EnrollIn,
   SecondFactorLoginIn,
@@ -20,6 +21,7 @@ import {
   needsSecondFactor,
   secondFactorHandlers,
 } from "./secondFactor";
+import { readLimits } from "./fixtures/limits";
 import { aboutHandlers } from "./aboutHandlers";
 import { adminAuditHandlers } from "./adminAudit";
 import { adminBusHandlers } from "./adminBus";
@@ -230,6 +232,15 @@ export const handlers = [
   http.get("*/me", () => {
     const session = readSession();
     const me = session ? buildMe(session) : undefined;
+    const reader = readLimits().readerResources;
+    if (me && reader) {
+      // Сценарий невладельца (`rt-pf-mock-limits`): без роли «Администратор», уровни — из списка
+      return HttpResponse.json({
+        ...me,
+        roles: me.roles.filter((role) => role.code !== "ADMIN"),
+        resources: reader as Me["resources"],
+      });
+    }
     return me ? HttpResponse.json(me) : sessionExpired();
   }),
 

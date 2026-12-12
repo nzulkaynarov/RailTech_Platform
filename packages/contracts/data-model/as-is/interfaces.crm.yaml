@@ -2235,6 +2235,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "access": {"additionalProperties": {"enum": ["full", "read"], "type": "string"}, "required": true, "type": "object"}
+      "can_edit": {"nullable": true, "required": false, "type": "boolean"}
       "can_grant": {"nullable": true, "required": false, "type": "boolean"}
       "code": {"nullable": true, "required": true, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
