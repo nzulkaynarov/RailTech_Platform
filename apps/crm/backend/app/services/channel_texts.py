@@ -97,6 +97,9 @@ HANDOVER_DM: Final = "👤 Вам передан лид #{lead_id} {name} — {l
 NEW_WEB_LEAD_DM: Final = (
     "🆕 Новый запрос с сайта #{lead_id}: {who} — {need}. Ответить нужно за {minutes} мин — {link}"
 )
+REPEAT_WEB_LEAD_DM: Final = (
+    "💬 Новое сообщение по запросу с сайта #{lead_id}: {who} — {need} — {link}"
+)
 WEB_LEAD_OVERDUE_DM: Final = (
     "⏰ Запрос с сайта #{lead_id} ({who}) ждёт ответа дольше {minutes} мин — никто не взял. {link}"
 )

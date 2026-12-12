@@ -601,27 +601,34 @@ async def test_erasing_the_lead_removes_the_confirmation_and_its_letter(
         ).all() == []
 
 
-async def test_repeat_request_of_an_unowned_lead_notifies_nobody_and_quotes_the_new_text(
+async def test_repeat_request_goes_to_the_audience_if_untaken_and_to_the_owner_if_taken(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],
     live_settings: Settings,
 ) -> None:
     lead_id = post_web(client, live_settings)
     manager_a, _ = await make_user(sessions, "ua@railtech.uz", ["manager"])
+    manager_b, _ = await make_user(sessions, "ub@railtech.uz", ["manager"])
     async with sessions() as session, session.begin():
         await session.execute(update(User).where(User.id == manager_a.id).values(tg_user_id=8301))
+        await session.execute(update(User).where(User.id == manager_b.id).values(tg_user_id=8302))
     post_web(client, live_settings, text="Ещё вопрос")
     bot = FakeSender()
     notifier = StaffNotifier(sessions, bot)
 
-    assert await notifier.web_lead(lead_id, OLD_CRM, 15, repeat=True) == 0
-    assert bot.sent == []
+    # Невзятый лид: повторный запрос идёт всей аудитории, с текстом нового сообщения.
+    assert await notifier.web_lead(lead_id, OLD_CRM, 15, repeat=True) == 2
+    assert sorted(chat for chat, _ in bot.sent) == [8301, 8302]
+    assert all("Ещё вопрос" in text for _, text in bot.sent)
 
+    # Взятый лид: только ответственному.
+    bot.sent.clear()
     async with sessions() as session, session.begin():
         await session.execute(
             update(Lead).where(Lead.id == lead_id).values(assigned_user_id=manager_a.id)
         )
     assert await notifier.web_lead(lead_id, OLD_CRM, 15, repeat=True) == 1
+    assert [chat for chat, _ in bot.sent] == [8301]
     assert "Ещё вопрос" in bot.sent[0][1], "повторный запрос — его текст, а не первый"
 
 

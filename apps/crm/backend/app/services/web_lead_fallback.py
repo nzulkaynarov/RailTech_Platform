@@ -38,13 +38,20 @@ KIND_OVERDUE: Final = "web_lead_overdue"
 BELL_KINDS: Final = (KIND_NEW, KIND_OVERDUE)
 PREVIEW_CHARS: Final = 120
 
+#: Заголовок строки колокольчика по виду сигнала. Строка повторного запроса хранится видом
+#: `web_lead` (под тот же уникальный индекс), отличается только заголовком.
 _BELL_TITLE: Final = {
-    KIND_NEW: {
+    "new": {
         "ru": "Новый запрос с сайта {number}",
         "uz": "Saytdan yangi sörov {number}",
         "en": "New web request {number}",
     },
-    KIND_OVERDUE: {
+    "repeat": {
+        "ru": "Новое сообщение по запросу с сайта {number}",
+        "uz": "Saytdan sörov {number} böyiça yangi xabar",
+        "en": "New message on web request {number}",
+    },
+    "overdue": {
         "ru": "Запрос с сайта {number} ждёт ответа",
         "uz": "Saytdan sörov {number} javob kutmoqda",
         "en": "Web request {number} is waiting for a reply",
@@ -173,7 +180,7 @@ class WebLeadFallback:
                     [user_id],
                     kind=kind,
                     tab="decisions",
-                    title=_BELL_TITLE[kind][lang].format(number=number),
+                    title=_BELL_TITLE[signal.kind][lang].format(number=number),
                     subtitle=" · ".join(part for part in (who, need) if part) or None,
                     object_kind="lead",
                     object_id=str(signal.lead_id),
@@ -216,7 +223,9 @@ class WebLeadFallback:
         *,
         verify_unsent: bool,
     ) -> None:
-        template = "web_lead_overdue" if signal.kind == "overdue" else "web_lead"
+        template = {"new": "web_lead", "repeat": "web_lead_repeat", "overdue": "web_lead_overdue"}[
+            signal.kind
+        ]
         # Связь письма с событием и получателем: журнал писем — вторая защита от повтора.
         ref = ("web_lead", f"{signal_key(signal)}:{user.id}"[:64])
         try:

@@ -56,18 +56,27 @@ class StaffTelegramLinkService:
         clock: Callable[[], datetime] = _utcnow,
         on_linked: OnLinked | None = None,
         on_released: OnReleased | None = None,
+        token_present: Callable[[], Awaitable[bool]] | None = None,
     ) -> None:
         self._sessions = sessions
         self._bot_state = bot_state
         self._clock = clock
         self._on_linked = on_linked
         self._on_released = on_released
+        self._token_present = token_present
 
     async def begin(self, user_id: int) -> LinkTicket:
         """Новая ссылка привязки; прежние неиспользованные коды сотрудника гасятся."""
         snapshot = await self._bot_state.snapshot()
         if snapshot is None or not snapshot.alive or not snapshot.username:
-            reason = Reason.BOT_NOT_RUNNING if snapshot is not None else Reason.BOT_NOT_CONFIGURED
+            # Токена нет — бот не подключён вовсе (`bot_not_configured`); токен есть, а бот не
+            # отвечает — `bot_not_running`. Без проверки токена: нет строки
+            # состояния — не подключён.
+            if self._token_present is not None:
+                configured = await self._token_present()
+            else:
+                configured = snapshot is not None
+            reason = Reason.BOT_NOT_RUNNING if configured else Reason.BOT_NOT_CONFIGURED
             raise ConflictError("the bot is not available", reason=reason)
         code = rules.new_code()
         expires = self._clock() + rules.CODE_TTL
