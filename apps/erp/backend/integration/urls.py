@@ -23,6 +23,7 @@ from .views import (
     PairingAcceptView,
     PairingRotateView,
     PartnerApplicationView,
+    StaffPositionsView,
     UserProvisionView,
     UserSessionsRevokeView,
 )
@@ -40,6 +41,7 @@ urlpatterns = [
     path("documents/<int:erp_document_id>/link", DocumentLinkView.as_view(), name="integration-document-link"),
     path("catalog/search", CatalogSearchView.as_view(), name="integration-catalog-search"),
     path("dictionaries/close-reasons", CloseReasonsView.as_view(), name="integration-close-reasons"),
+    path("dictionaries/staff-positions", StaffPositionsView.as_view(), name="integration-staff-positions"),
     path("users/provision", UserProvisionView.as_view(), name="integration-user-provision"),
     path("users/<int:crm_user_id>/sessions", UserSessionsRevokeView.as_view(), name="integration-user-sessions-revoke"),
     path("ai-usage", AiUsageView.as_view(), name="integration-ai-usage"),

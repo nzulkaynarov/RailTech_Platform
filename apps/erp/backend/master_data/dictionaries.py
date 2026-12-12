@@ -11,6 +11,7 @@
 """
 
 import functools
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -20,7 +21,7 @@ from django.db import IntegrityError, models, transaction
 from django.db.models import ProtectedError
 
 from .country_names import fill_missing_names
-from .models import Bank, Country, Currency, DeliveryBasis, UnitOfMeasure
+from .models import Bank, Country, Currency, DeliveryBasis, StaffPosition, UnitOfMeasure
 
 AttrType = Literal["boolean", "text", "decimal", "choice"]
 CODE_MAX = 50
@@ -59,6 +60,10 @@ class Spec:
     #: ERP (категории и производители каталога, план 3.8).
     codes: Literal["given", "generated"] = "given"
     related: tuple[str, ...] = ()
+    #: Допустимый вид кода (проверяется при создании); None — любой без пробелов.
+    code_pattern: Optional[re.Pattern[str]] = None
+    #: Строку не удаляют, а только выключают: на неё ссылаются записи других систем (должности — сотрудники CRM).
+    no_delete: bool = False
 
 
 def _category_parent(row: models.Model) -> str:
@@ -218,6 +223,9 @@ def _sales_specs() -> tuple["Spec", ...]:
     )
 
 
+#: Код должности: латиница в нижнем регистре, цифры, `_` и `-`; начинается с буквы (DS-17).
+POSITION_CODE = re.compile(r"^[a-z][a-z0-9_-]*$")
+
 SPECS: dict[str, Spec] = {
     spec.kind: spec
     for spec in (
@@ -240,6 +248,15 @@ SPECS: dict[str, Spec] = {
                 Attr("iso_numeric", "text", ("Цифровой код ISO", "ISO raqamli kodi", "ISO numeric"), 3),
             ),
             source="cbu",
+        ),
+        # DM-POSITIONS-1: должности сотрудников (PTY-15); код не меняется, строку только выключают
+        Spec(
+            "staff-positions",
+            StaffPosition,
+            ("Должности", "Lavozimlar", "Positions"),
+            code_upper=False,
+            code_pattern=POSITION_CODE,
+            no_delete=True,
         ),
         Spec("units", UnitOfMeasure, ("Единицы измерения", "O‘lchov birliklari", "Units"), code_upper=False),
         # План 2.9: код — МФО (5 цифр), список — файлом ЦБ; SWIFT — для валютных счетов
@@ -454,6 +471,8 @@ def _code(spec: Spec, raw: Any) -> str:
     code = code.upper() if spec.code_upper else code
     if not code or len(code) > CODE_MAX or any(ch.isspace() for ch in code):
         raise _invalid({"code": "required" if not code else "invalid"})
+    if spec.code_pattern is not None and not spec.code_pattern.fullmatch(code):
+        raise _invalid({"code": "invalid"})
     return code
 
 
@@ -553,6 +572,10 @@ def reorder(kind: str, codes: list[str]) -> dict[str, Any]:
 def delete(kind: str, code: str) -> None:
     spec = spec_of(kind)
     row = _get(spec, code)
+    if spec.no_delete:
+        raise DictionaryError(
+            409, "CONFLICT", "Значение уже используется — его можно только скрыть.", {"reason": "value_in_use"}
+        )
     try:
         with transaction.atomic():
             row.delete()

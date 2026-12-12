@@ -372,6 +372,15 @@ class CloseReasonSerializer(serializers.Serializer):
     requires_comment = serializers.BooleanField()
 
 
+class StaffPositionSerializer(serializers.Serializer):
+    """Должность сотрудника (PTY-15): CRM хранит `code`, названия берёт отсюда."""
+
+    code = serializers.CharField()
+    name = CloseReasonNamesSerializer()
+    sort_order = serializers.IntegerField()
+    is_active = serializers.BooleanField()
+
+
 class HealthSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=["ok", "degraded"])
     version = serializers.CharField()

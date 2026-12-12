@@ -261,6 +261,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/dictionaries/staff-positions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Должности сотрудников (справочник ERP, только чтение)
+     * @description Все значения справочника, в том числе выключенные (`is_active: false`): выключенная должность остаётся у тех,
+     *     у кого выбрана, но новым не предлагается. Названия — на трёх языках; пустое `uz` или `en` — показывать `ru`.
+     */
+    get: operations["listStaffPositions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/users/provision": {
     parameters: {
       query?: never;
@@ -1041,6 +1062,17 @@ export interface components {
       applies_to_lead: boolean;
       requires_comment: boolean;
     };
+    StaffPosition: {
+      /** @description Код должности (латиница, не меняется) — его хранит CRM у сотрудника (DIC-staff_position) */
+      code: string;
+      name: {
+        ru: string;
+        uz: string;
+        en: string;
+      };
+      sort_order: number;
+      is_active: boolean;
+    };
     ExternalSwitchState: {
       code: components["schemas"]["ExternalServiceCode"];
       enabled: boolean;
@@ -1530,6 +1562,28 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CloseReason"][];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      429: components["responses"]["TooManyRequests"];
+    };
+  };
+  listStaffPositions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Значения справочника по порядку показа */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPosition"][];
         };
       };
       401: components["responses"]["Unauthorized"];
