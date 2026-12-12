@@ -19001,10 +19001,7 @@ export interface components {
     CloseOptions: {
       /** @description Причины отказа — единый справочник ERP, значения «для лида» (действующие, по порядку показа) */
       reasons?: components["schemas"]["CloseReasonOption"][];
-      /**
-       * @deprecated
-       * @description Устарело — русские подписи `reasons`; остаётся для клиентов прежней версии
-       */
+      /** @description Устарело — русские подписи `reasons`; остаётся для клиентов прежней версии */
       lost_reasons: string[];
       /** @description Итог «заключена» решает бэк-офис ERP — кнопки «Сделка заключена» нет */
       won_by_erp: boolean;
