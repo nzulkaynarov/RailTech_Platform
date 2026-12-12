@@ -1243,7 +1243,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Центр уведомлений (CRM и ERP вместе) */
+    /**
+     * Центр уведомлений (CRM и ERP вместе)
+     * @description Только строки, адресованные самому сотруднику. Нужен хотя бы один раздел каталога; «Моя очередь» (`dashboard.queue`) не нужна — роль без неё получает свои уведомления (сигнал о запросе с сайта).
+     */
     get: operations["listNotifications"];
     put?: never;
     post?: never;

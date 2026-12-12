@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.deps import Authed, require
+from app.deps import Authed, require_any_section
 from app.errors import PlatformError, from_backend
 from app.feeds import notifications as service
 from app.feeds.feed import Feed
@@ -15,8 +15,9 @@ from app.feeds.view import roles_of_view
 
 router = APIRouter(tags=["notifications"])
 
-# Уведомления нужны каждому сотруднику: раздел `dashboard.queue` открыт всем ролям.
-NotifyAuthed = Annotated[Authed, Depends(require("dashboard.queue", "read"))]
+# Уведомления нужны каждому сотруднику, у которого есть хоть один раздел: ленты ERP и CRM отдают
+# только адресованные ему строки (у каждой свой получатель); «Моя очередь» не нужна.
+NotifyAuthed = Annotated[Authed, Depends(require_any_section)]
 _ID = re.compile(r"^(crm|erp):([0-9]+)$")
 
 

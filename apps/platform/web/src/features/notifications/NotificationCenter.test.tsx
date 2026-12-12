@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../app/shell/panelsStore";
 import { closeMockNotifications } from "../../mocks/bellClosed";
+import { readRoles, writeRoles } from "../../mocks/fixtures/roles";
 import { pushMockNotification, resetFeedMocks } from "../../mocks/feedHandlers";
 import { endSession } from "../../mocks/mockSession";
 import i18n from "../../shared/i18n";
@@ -261,6 +262,35 @@ describe("Центр уведомлений", () => {
     expect(
       within(center).getByRole("button", { name: "Отметить все прочитанными" }),
     ).toBeDisabled();
+  });
+
+  it("сотрудник без «Моей очереди» видит в колокольчике адресованные ему уведомления", async () => {
+    // роль «Лиды + Органайзер»: лиды есть, раздела «Моя очередь» нет
+    writeRoles(
+      readRoles().map((role) => {
+        if (role.code !== "tpl:REGISTRAR") return role;
+        const access = Object.fromEntries(
+          Object.entries(role.access).filter(([resource]) => resource !== "dashboard.queue"),
+        );
+        return { ...role, access };
+      }),
+    );
+    pushMockNotification({
+      tab: "clients",
+      title: "Новый запрос с сайта",
+      object: { kind: "lead", number: "L-2050", path: "/crm/leads?lead=L-2050" },
+    });
+    let asked = 0;
+    server.events.on("request:start", ({ request }) => {
+      if (new URL(request.url).pathname.endsWith("/notifications")) asked += 1;
+    });
+    signInAs("registrar@demo.example");
+    renderApp("/crm/leads");
+    const center = await openBell(/^Центр уведомлений, 1 нов/);
+
+    expect(asked).toBeGreaterThan(0);
+    expect(await within(center).findByText(/Новый запрос с сайта/)).toBeInTheDocument();
+    expect(within(center).queryByText("Новых уведомлений нет")).toBeNull();
   });
 
   it("нет уведомлений — пустое состояние словами", async () => {

@@ -63,13 +63,52 @@ describe("Профиль /me → Уведомления", () => {
     });
   });
 
-  it("Telegram не привязан: подписки и тест недоступны, подсказка словами", async () => {
+  it("Telegram не привязан: правдивая плашка, сигнал о лидах включается и выключается, «только Telegram» заблокированы с причиной", async () => {
     signInAs("engineer@demo.example");
+    const bodies: unknown[] = [];
+    server.use(
+      http.patch("*/me/notification-settings", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        bodies.push(body);
+        return HttpResponse.json({
+          telegram_linked: false,
+          notify_system: false,
+          notify_leads: body.notify_leads ?? true,
+          notify_decisions: true,
+          notify_tasks: false,
+        });
+      }),
+    );
     const dialog = await openProfile();
 
-    expect(await within(dialog).findByText(/Привяжите Telegram в блоке/)).toBeInTheDocument();
-    expect(within(dialog).getByRole("switch", { name: "Лиды, которые ждут меня" })).toBeDisabled();
+    expect(
+      await within(dialog).findByText(/сигналы о лидах приходят письмом и в колокольчик/),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(/подписки не работают/)).toBeNull();
+
+    const leads = within(dialog).getByRole("switch", { name: "Лиды, которые ждут меня" });
+    expect(leads).toBeEnabled();
+    expect(within(dialog).getByText(/Запрос с сайта: письмом и в колокольчик/)).toBeInTheDocument();
+    fireEvent.click(leads);
+    await waitFor(() => {
+      expect(bodies).toEqual([{ notify_leads: false }]);
+    });
+    await waitFor(() => {
+      expect(
+        within(dialog).getByRole("switch", { name: "Лиды, которые ждут меня" }),
+      ).not.toBeChecked();
+    });
+    fireEvent.click(within(dialog).getByRole("switch", { name: "Лиды, которые ждут меня" }));
+    await waitFor(() => {
+      expect(bodies).toEqual([{ notify_leads: false }, { notify_leads: true }]);
+    });
+
+    // Переключатели одного Telegram — заблокированы, причина рядом.
+    for (const name of [/^Решения:/, /^Прочие задачи:/]) {
+      expect(within(dialog).getByRole("switch", { name })).toBeDisabled();
+    }
     expect(within(dialog).getByRole("button", { name: "Тестовое уведомление" })).toBeDisabled();
+    expect(within(dialog).getAllByText(/Работает только с Telegram/).length).toBeGreaterThan(0);
   });
 
   it("доставка не удалась: предупреждение со временем; тест снимает его", async () => {

@@ -2608,6 +2608,9 @@ paths:
       tags: [notifications]
       operationId: listNotifications
       summary: Центр уведомлений (CRM и ERP вместе)
+      description: >-
+        Только строки, адресованные самому сотруднику. Нужен хотя бы один раздел каталога; «Моя очередь»
+        (`dashboard.queue`) не нужна — роль без неё получает свои уведомления (сигнал о запросе с сайта).
       parameters:
         - name: tab
           in: query
