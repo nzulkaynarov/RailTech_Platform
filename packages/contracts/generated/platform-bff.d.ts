@@ -6902,9 +6902,29 @@ export interface paths {
     put?: never;
     /**
      * Импорт · Загрузить файл или вставить текст
-     * @description EDS `POST /imports` (возможность «Импорт»). `multipart/form-data`: ровно одно из `file` и `text`; остальные поля BFF отбрасывает (источник «Платформа» и `import_id` задаёт он сам). Файл до 25 МБ; 413 и 415 — как у файлов EDS. 201 — новый импорт с номером; `duplicate_of` — тот же файл от того же источника уже импортирован (подсказка, не запрет).
+     * @description EDS `POST /imports` (возможность «Импорт» либо полный доступ к разделу типа: прайс — `erp.stock`, заявка — `erp.calc`). `multipart/form-data`: ровно одно из `file` и `text`; остальные поля BFF отбрасывает (источник «Платформа» и `import_id` задаёт он сам). `type` — тип документа, который окно выбрало заранее (подсказка чтения); без возможности «Импорт» он обязателен и должен быть из списка `GET /eds/imports/types`, иначе 403 (`restricted = import_type`). Файл до 25 МБ; 413 и 415 — как у файлов EDS. 201 — новый импорт с номером; `duplicate_of` — тот же файл от того же источника уже импортирован (подсказка, не запрет).
      */
     post: operations["registerEdsImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/imports/types": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Импорт · Какие типы документов окно предлагает сотруднику
+     * @description Одна карта «тип документа → возможность раздела» (BFF `import_types`): держатель «Импорт» (`eds.inbox.register`) — `any = true`, любой тип; остальные — только типы, чей раздел им полностью открыт (`price_list` — `erp.stock`, `request` — `erp.calc`). Нет ни того, ни другого — 403.
+     */
+    get: operations["listEdsImportTypes"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -10549,6 +10569,46 @@ export interface paths {
      */
     put: operations["setImportHeader"];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/imports/price-template": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Импорт · Скачать шаблон xlsx прайса
+     * @description ERP `GET sourcing/catalog-template/`: колонки прайса, которые движок читает без модели. Поток без кэша; раздел `erp.stock`, `erp.calc` или возможность «Импорт» (чтение).
+     */
+    get: operations["downloadImportPriceTemplate"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/imports/{id}/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Импорт · Проверить строки прайса до применения
+     * @description ERP `POST ai/imports/{id}/check/`. Те же принятые строки через тот же движок в тестовом прогоне с откатом: ничего не записывается. `rows` — причины по строкам окна (ошибка пропускает строку при применении, замечание — нет); `report` — отчёт движка (создано, обновлено, предложения карточек, замечания, «нельзя опубликовать»). Без поставщика — 422 `SUPPLIER_REQUIRED`; нужны цены поставщиков (403 `restricted = supplier_prices`). Видимость и права — как у применения.
+     */
+    post: operations["checkImport"];
     delete?: never;
     options?: never;
     head?: never;
@@ -17811,6 +17871,22 @@ export interface components {
     };
     ImportAccepted: {
       accepted: number;
+    };
+    ImportTypes: {
+      any: boolean;
+      types: string[];
+    };
+    ImportCheckRow: {
+      /** Format: uuid */
+      row_id: string;
+      errors: string[];
+      warnings: string[];
+    };
+    ImportChecked: {
+      report: {
+        [key: string]: unknown;
+      };
+      rows: components["schemas"]["ImportCheckRow"][];
     };
     ImportApplied: {
       /** @enum {string} */
@@ -35890,7 +35966,9 @@ export interface operations {
   };
   registerEdsImport: {
     parameters: {
-      query?: never;
+      query?: {
+        type?: string;
+      };
       header: {
         /** @description Значение cookie `rt_pf_csrf` */
         "X-CSRF-Token": components["parameters"]["CsrfToken"];
@@ -35928,6 +36006,28 @@ export interface operations {
       415: components["responses"]["EdsUnsupportedMedia"];
       422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listEdsImportTypes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Доступные типы */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportTypes"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
     };
   };
   getEdsImportCounts: {
@@ -42364,6 +42464,60 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ImportReview"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportReviewConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  downloadImportPriceTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Файл шаблона */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  checkImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Итог проверки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportChecked"];
         };
       };
       401: components["responses"]["SessionExpired"];
