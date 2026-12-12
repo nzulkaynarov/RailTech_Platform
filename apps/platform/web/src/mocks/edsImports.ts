@@ -244,6 +244,15 @@ export function handOverImport(importId: string): void {
   write(rows);
 }
 
+/** Только e2e: файлы, что ещё «Разбираются», прочитаны — импорт ждёт проверки (в жизни это делает фоновое чтение ERP). */
+export function settleParsingImports(): void {
+  const rows = read();
+  for (const item of rows) {
+    if (item.state === "parsing") item.state = "awaiting_review";
+  }
+  write(rows);
+}
+
 /** «Ввести строки вручную» (ERP `…/manual`): EDS принимает `erp.import.parsed` — «Не прочитан» становится «Ждёт проверки». */
 export function reopenImportForReview(importId: string, typeCode: string): void {
   const rows = read();
@@ -313,6 +322,11 @@ function who() {
     importer: allows(me.resources, "eds.inbox.register", "full"),
     // IMP-OWN: загружающий прайс или разбирающий заявку видит свои импорты и без прав на архив (как в BFF).
     author: allows(me.resources, "erp.stock", "full") || allows(me.resources, "erp.calc", "full"),
+    // Типы «по разделу» (зеркало BFF `import_types`): прайс — снабжение, заявка — расчёт
+    types: [
+      ...(allows(me.resources, "erp.stock", "full") ? ["price_list"] : []),
+      ...(allows(me.resources, "erp.calc", "full") ? ["request"] : []),
+    ],
     // Зеркало ERP `_gate` для окна проверки: чужой импорт — читающему снабжение или расчёт, прайс — ещё и цены поставщиков
     reviewer: allows(me.resources, "erp.stock", "read") || allows(me.resources, "erp.calc", "read"),
     prices: allows(me.resources, "erp.stock", "read"),
@@ -446,6 +460,13 @@ async function parseForm(
 }
 
 export const edsImportsHandlers = [
+  http.get("*/eds/imports/types", () => {
+    const me = who();
+    if (!me) return expired();
+    if (!me.importer && me.types.length === 0) return forbidden();
+    return HttpResponse.json({ any: me.importer, types: me.importer ? [] : me.types });
+  }),
+
   http.get("*/eds/imports/counts", () => {
     const me = who();
     if (!me) return expired();
@@ -498,7 +519,8 @@ export const edsImportsHandlers = [
   http.post("*/eds/imports", async ({ request }) => {
     const me = who();
     if (!me) return expired();
-    if (!me.importer) return forbidden();
+    const asked = new URL(request.url).searchParams.get("type");
+    if (!me.importer && !(asked && me.types.includes(asked))) return forbidden();
     const { fields, file } = await parseForm(request);
     const text = fields["text"];
     if ((file !== null) === (text !== undefined)) {
@@ -525,11 +547,11 @@ export const edsImportsHandlers = [
       number: `IMP-${String(year)}-${String(next).padStart(4, "0")}`,
       fileName: name,
       size,
-      typeCode: null,
+      typeCode: asked,
       state: "parsing",
       unreadReason: null,
       source: "platform",
-      sourceRef: null,
+      sourceRef: !me.importer && asked ? `section:${asked}` : null,
       authorId: "me",
       createdAt: new Date().toISOString(),
       links: [],

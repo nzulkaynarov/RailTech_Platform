@@ -45,6 +45,9 @@ ORIGIN_PROPOSED = "proposed"  # предложено моделью
 
 TABLE_EXTENSIONS = {"xlsx", "xls", "csv", "tsv"}
 SCAN_EXTENSIONS = {"pdf", *IMAGE_TYPES}
+#: Таблица читается кодом без модели — предел как у прежнего входа прайса (20 МБ); скан и документ идут в модель и
+#: ограничены `AI_IMPORT_MAX_BYTES`.
+TABLE_MAX_BYTES = 20 * 1024 * 1024
 SUPPORTED_EXTENSIONS = TABLE_EXTENSIONS | SCAN_EXTENSIONS | set(WORD_TYPES) | {"txt"}
 
 
@@ -122,7 +125,10 @@ def recognize(content: bytes, filename: str, *, type_hint: str | None, policy: s
         return _unreadable("file_empty")
     if extension not in SUPPORTED_EXTENSIONS:
         return _unreadable("file_unsupported")
-    if len(content) > getattr(settings, "AI_IMPORT_MAX_BYTES", 10 * 1024 * 1024):
+    limit = (
+        TABLE_MAX_BYTES if extension in TABLE_EXTENSIONS else getattr(settings, "AI_IMPORT_MAX_BYTES", 10 * 1024 * 1024)
+    )
+    if len(content) > limit:
         return _unreadable("file_too_large")
 
     if type_hint == TYPE_LETTER:

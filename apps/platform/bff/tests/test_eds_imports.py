@@ -104,10 +104,9 @@ async def test_upload_needs_the_import_capability_and_reading_needs_the_archive(
     web: Web, eds: EdsFake
 ) -> None:
     body, content_type = form(("file", "a.xlsx", b"x", "application/octet-stream"))
-    for code in ("MANAGER", "ADMIN", "SUPPLY"):
+    for code in ("MANAGER", "ADMIN"):
         assert (await web.login([code])).status_code == 200
         assert (await upload(web, body, content_type)).status_code == 403, code
-        assert (await web.send("POST", f"{BASE}/{IMPORT_ID}/cancel")).status_code == 403, code
     assert (await web.login(["ADMIN"])).status_code == 200
     for path in ("", "/counts", f"/{IMPORT_ID}", f"/{IMPORT_ID}/source"):
         assert (await web.client.get(BASE + path)).status_code == 403, path
@@ -126,22 +125,88 @@ async def test_author_without_the_import_capability_reads_own_imports_but_still_
     for path in ("", "/counts", f"/{IMPORT_ID}", f"/{IMPORT_ID}/source"):
         assert (await web.client.get(BASE + path)).status_code != 403, path
     body, content_type = form(("file", "a.xlsx", b"x", "application/octet-stream"))
-    assert (await upload(web, body, content_type)).status_code == 403
-    assert (await web.send("POST", f"{BASE}/{IMPORT_ID}/cancel")).status_code == 403
+    assert (
+        await upload(web, body, content_type)
+    ).status_code == 403  # без типа — «любой»: только «Импорт»
     assert eds.made("POST", "imports") == []
+
+
+async def test_buyer_registers_a_price_list_by_section_but_not_other_types(
+    web: Web, eds: EdsFake
+) -> None:
+    """Закупщик (`erp.stock`, без `eds.inbox.register`) регистрирует прайс через общее окно и
+    получает номер; тип чужого
+    раздела (заявка — `erp.calc`) и любой тип без указания закрыты. Ключ источника ставит BFF, не
+    браузер (мутация:
+    вернуть `Importer` вместо `Registrant` или убрать `may_register` — тест краснеет)."""
+    assert (await web.login(["SUPPLY"])).status_code == 200
+    body, content_type = form(
+        ("source_ref", "", b"legacy:price", None),
+        ("file", "a.xlsx", b"x", "application/octet-stream"),
+    )
+
+    async def go(kind: str) -> httpx.Response:
+        return await web.client.post(
+            f"{BASE}?type={kind}",
+            content=body,
+            headers={"content-type": content_type, CSRF_HEADER: web.csrf},
+        )
+
+    assert (await go("letter_in")).status_code == 403
+    assert (await go("unknown_type")).status_code == 403
+    assert (
+        await web.login(["MANAGER"])
+    ).status_code == 200  # `erp.stock` только чтение: прайс — не его раздел
+    assert (await go("price_list")).status_code == 403
+    assert (await web.client.get(f"{BASE}/types")).json() == {"any": False, "types": ["request"]}
+    assert (await web.login(["SUPPLY"])).status_code == 200
+    assert eds.made("POST", "imports") == []
+    ok = await go("price_list")
+    assert ok.status_code == 201, ok.text
+    assert ok.json()["number"] == "IMP-2026-0144"
+    [sent] = eds.made("POST", "imports")
+    out = sent.read()
+    assert b'name="type_hint"' in out
+    assert b"price_list" in out
+    assert b"section:price_list" in out
+    assert b"legacy:price" not in out
+    types = (await web.client.get(f"{BASE}/types")).json()
+    assert types == {"any": False, "types": ["price_list", "request"]}
+    assert (await web.send("POST", f"{BASE}/{IMPORT_ID}/cancel")).status_code != 403
+
+
+async def test_import_holder_gets_any_type_without_section_key(web: Web, eds: EdsFake) -> None:
+    assert (await web.login(["REGISTRAR"])).status_code == 200
+    assert (await web.client.get(f"{BASE}/types")).json()["any"] is True
+    body, content_type = form(("file", "a.xlsx", b"x", "application/octet-stream"))
+    response = await web.client.post(
+        f"{BASE}?type=price_list",
+        content=body,
+        headers={"content-type": content_type, CSRF_HEADER: web.csrf},
+    )
+    assert response.status_code == 201
+    out = eds.made("POST", "imports")[0].read()
+    assert b"price_list" in out
+    assert b"section:" not in out
 
 
 async def test_author_without_the_import_capability_gets_no_cancel_button(
     web: Web, eds: EdsFake
 ) -> None:
-    """Кнопка отмены — только тому, кому открыт маршрут отмены: у автора без «Импорт» её нет."""
+    """Кнопка отмены: автору без «Импорт» — только у импорта «по разделу»; у прочих её нет."""
     assert (await web.login(["SUPPLY"])).status_code == 200
     mine = {**EDS_IMPORT, "author": {"kind": "employee", "ref": 7, "person": None}}
     eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json=mine))
     card = (await web.client.get(f"{BASE}/{IMPORT_ID}")).json()
     assert (card["mine"], card["can_cancel"]) == (True, False)
-    assert (await web.send("POST", f"{BASE}/{IMPORT_ID}/cancel")).status_code == 403
-    assert eds.made("PATCH", f"imports/{IMPORT_ID}") == []
+    # импорт «по разделу» своего типа отменяется: кнопка есть (отказ чужому — за EDS)
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        httpx.Response(200, json={**mine, "source_ref": "section:price_list"}),
+    )
+    card = (await web.client.get(f"{BASE}/{IMPORT_ID}")).json()
+    assert (card["mine"], card["can_cancel"]) == (True, True)
 
 
 async def test_upload_forwards_only_file_or_text_and_never_the_source_fields(

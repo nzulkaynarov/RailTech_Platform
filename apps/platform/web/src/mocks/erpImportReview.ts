@@ -159,6 +159,25 @@ const ref = (card: ImportCardRef): ImportCardRef => ({
   mpn: card.mpn,
 });
 
+/** Отчёт движка прайса (как у ERP): создано, цены, предложения по чужим карточкам, замечания, «нельзя опубликовать» */
+function priceReport(total: number, bad: number, dryRun: boolean) {
+  const good = total - bad;
+  return {
+    status: "success",
+    dry_run: dryRun,
+    created: good,
+    updated: 0,
+    offers_created: good,
+    offers_updated: 0,
+    proposal_count: total > 3 ? 1 : 0,
+    skipped: bad,
+    error_count: bad,
+    warning_count: 0,
+    unpublishable: good,
+    missing_breakdown: good > 0 ? [{ code: "images", label: "Фото", count: good }] : [],
+  };
+}
+
 const accepted = (row: Draft["raw"][number]) => row.origin !== "proposed" || row.accepted;
 
 function render(draft: Draft): ImportReview {
@@ -507,6 +526,9 @@ function seed(): Map<string, Draft> {
 
 let drafts = seed();
 export function resetImportReviewMock(): void {
+  jobs.clear();
+  jobSeq = 0;
+  jobDelay = 0;
   drafts = seed();
 }
 
@@ -583,6 +605,82 @@ function applyRequest(draft: Draft): Response {
 const rowOf = (draft: Draft, id: string) => draft.raw.find((r) => r.id === id);
 const bodyOf = async (request: Request): Promise<Values> =>
   ((await request.json()) as { values: Values }).values;
+
+const jobs = new Map<string, { kind: "check" | "apply"; importId: string; polls: number }>();
+let jobSeq = 0;
+let jobDelay = 0;
+
+/** Сколько опросов работа остаётся «идёт» (для проверки состояния «идёт запись»); по умолчанию — итог сразу. */
+export function delayImportJobs(polls: number): void {
+  jobDelay = polls;
+}
+
+function jobIdFor(kind: "check" | "apply", importId: string): string {
+  jobSeq += 1;
+  return kind === "apply"
+    ? `import-apply-${importId}`
+    : `import-check-${importId}-${String(jobSeq).padStart(8, "0")}`;
+}
+
+type JobDone =
+  | { error: string }
+  | { checked: { report: Record<string, unknown>; rows: unknown[] } }
+  | { applied: { state: "applied"; result: Record<string, unknown> } };
+
+/** «Проверить» до записи: те же ошибки строк, что у применения, но ничего не создаётся (зеркало ERP `check`). */
+function checkJob(draft: Draft): JobDone {
+  if (!draft.review.header.supplier_company_id) return { error: "SUPPLIER_REQUIRED" };
+  const taken = draft.raw.filter(accepted);
+  if (taken.length === 0) return { error: "no_rows" };
+  const rows = taken.flatMap((row) => {
+    const price = number(text(row.values, PRICE));
+    return price !== null && price > 0
+      ? []
+      : [
+          {
+            row_id: row.id,
+            errors: [price === null ? "PRICE_NOT_A_NUMBER" : "PRICE_NOT_POSITIVE"],
+            warnings: [],
+          },
+        ];
+  });
+  return { checked: { report: priceReport(taken.length, rows.length, true), rows } };
+}
+
+/** «Создать»: повтор после применения отдаёт прежний итог, а не вторые карточки. */
+function applyJob(draft: Draft): JobDone {
+  if (draft.review.state === "applied" && draft.review.result) {
+    return { applied: { state: "applied", result: draft.review.result } };
+  }
+  if (!draft.review.header.supplier_company_id) return { error: "SUPPLIER_REQUIRED" };
+  const taken = draft.raw.filter(accepted);
+  if (taken.length === 0) return { error: "no_rows" };
+  // как ERP: строка с ценой не больше нуля пропускается, причина — в `errors` (номер строки и код)
+  const errors = taken.flatMap((row, index) => {
+    const price = number(text(row.values, PRICE));
+    return price !== null && price > 0
+      ? []
+      : [{ row: index + 1, message: price === null ? "PRICE_NOT_A_NUMBER" : "PRICE_NOT_POSITIVE" }];
+  });
+  const result = { ...priceReport(taken.length, errors.length, false), errors };
+  draft.review = {
+    ...draft.review,
+    state: "applied",
+    applied_at: new Date().toISOString(),
+    result,
+  };
+  applyReviewedImport(
+    draft.review.import_id,
+    taken.map((row, index) => ({
+      domain: "erp",
+      record_type: "catalog_item",
+      record_id: String(900 + index),
+      count: 1,
+      label: String(row.values[NAME] ?? ""),
+    })),
+  );
+  return { applied: { state: "applied", result } };
+}
 
 export const erpImportReviewHandlers = [
   http.get("*/erp/imports/:id/review", ({ params }) => {
@@ -733,6 +831,49 @@ export const erpImportReviewHandlers = [
     return HttpResponse.json(render(draft));
   }),
 
+  // Проверка и создание прайса идут фоном (ERP `ai/imports/{id}/jobs`): ответ сразу, первый опрос — «идёт», второй — итог.
+  http.post("*/erp/imports/:id/jobs", async ({ params, request }) => {
+    const draft = editable(String(params["id"]));
+    if (draft instanceof Response) return draft;
+    const { kind } = (await request.json()) as { kind: "check" | "apply" };
+    if (draft.review.type.code !== "price_list") {
+      return failure(422, "VALIDATION", "Для этого типа недоступно.", {
+        reason: kind === "check" ? "check_not_supported" : "apply_not_supported",
+      });
+    }
+    // одно применение на импорт: повтор, пока идёт, возвращает ту же работу
+    const id = String(params["id"]);
+    const existing = kind === "apply" ? jobs.get(`import-apply-${id}`) : undefined;
+    const jobId = existing ? `import-apply-${id}` : jobIdFor(kind, id);
+    if (!existing) jobs.set(jobId, { kind, importId: id, polls: 0 });
+    return HttpResponse.json({ job_id: jobId, kind }, { status: 202 });
+  }),
+
+  http.get("*/erp/imports/:id/jobs/:job", ({ params }) => {
+    const job = jobs.get(String(params["job"]));
+    if (!job) return failure(403, "FORBIDDEN", "Нет доступа.");
+    job.polls += 1;
+    if (job.polls <= jobDelay) {
+      return HttpResponse.json({
+        state: "running",
+        kind: null,
+        checked: null,
+        applied: null,
+        error: null,
+      });
+    }
+    const draft = editable(job.importId);
+    if (draft instanceof Response) return draft;
+    const done = job.kind === "check" ? checkJob(draft) : applyJob(draft);
+    return HttpResponse.json({
+      state: "error" in done ? "failed" : "done",
+      kind: job.kind,
+      checked: "checked" in done ? done.checked : null,
+      applied: "applied" in done ? done.applied : null,
+      error: "error" in done ? done.error : null,
+    });
+  }),
+
   http.post("*/erp/imports/:id/apply", ({ params }) => {
     const draft = editable(String(params["id"]));
     if (draft instanceof Response) return draft;
@@ -757,7 +898,10 @@ export const erpImportReviewHandlers = [
             },
           ];
     });
-    const result = { created: taken.length - errors.length, skipped: errors.length, errors };
+    const result = {
+      ...priceReport(taken.length, errors.length, false),
+      errors,
+    };
     draft.review = {
       ...draft.review,
       state: "applied",

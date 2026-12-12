@@ -181,6 +181,23 @@ class ImportApplied(Strict):
     result: dict[str, Any]
 
 
+class ImportCheckRow(Strict):
+    """Причины по строке окна из тестового прогона: ошибки пропускают строку при применении,
+    замечания — нет."""
+
+    row_id: uuid.UUID
+    errors: list[str]
+    warnings: list[str]
+
+
+class ImportChecked(Strict):
+    """«Проверить» до применения: отчёт движка (как у итога применения, ничего не записано) и
+    причины по строкам."""
+
+    report: dict[str, Any]
+    rows: list[ImportCheckRow]
+
+
 class ImportRowValues(Strict):
     values: dict[str, Cell | None] = Field(max_length=40)
 
@@ -231,3 +248,56 @@ class ProvenancePrice(ProvenanceTrail):
 
 class CardProvenance(ProvenanceTrail):
     prices: list[ProvenancePrice] | None
+
+
+class ImportJobBody(Strict):
+    kind: Literal["check", "apply"]
+
+
+class ImportJobStarted(Strict):
+    job_id: str
+    kind: Literal["check", "apply"]
+
+
+class ImportJob(Strict):
+    """Состояние фоновой проверки или применения прайса: `checked` — итог проверки, `applied` — итог
+    применения, `error` — код причины, когда не получилось (ничего не записано наполовину)."""
+
+    state: Literal["running", "done", "failed"]
+    kind: Literal["check", "apply"] | None
+    checked: ImportChecked | None
+    applied: ImportApplied | None
+    error: str | None
+
+
+def to_import_job(data: Any) -> ImportJob:
+    """Ответ ERP `import-status` → состояние работы окна."""
+    failed = ImportJob(state="failed", kind=None, checked=None, applied=None, error="IMPORT_FAILED")
+    if not isinstance(data, dict):
+        return failed
+    result = data.get("result")
+    if not isinstance(result, dict):
+        if str(data.get("status", "")).upper() in ("FAILURE", "REVOKED"):
+            return failed
+        return ImportJob(state="running", kind=None, checked=None, applied=None, error=None)
+    kind = result.get("kind") if result.get("kind") in ("check", "apply") else None
+    if result.get("status") != "success" or not isinstance(result.get("payload"), dict):
+        message = str(result.get("message") or "")
+        code = message if message and message.replace("_", "").isalnum() else "IMPORT_FAILED"
+        return ImportJob(state="failed", kind=kind, checked=None, applied=None, error=code)
+    payload = result["payload"]
+    if kind == "check":
+        return ImportJob(
+            state="done",
+            kind=kind,
+            checked=ImportChecked.model_validate(payload),
+            applied=None,
+            error=None,
+        )
+    return ImportJob(
+        state="done",
+        kind=kind,
+        checked=None,
+        applied=ImportApplied.model_validate(payload),
+        error=None,
+    )

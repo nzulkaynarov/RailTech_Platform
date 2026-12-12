@@ -32,7 +32,7 @@ ROW = {
     "match": {"status": "exists", "product": CARD, "similar": []},
     "unit": None,
 }
-REVIEW = {
+REVIEW: dict[str, Any] = {
     "import_id": IMPORT_ID,
     "number": "IMP-2026-0007",
     "state": "awaiting_review",
@@ -78,6 +78,7 @@ ALL = (
     ("POST", f"{BASE}/accept"),
     ("PUT", f"{BASE}/type"),
     ("PUT", f"{BASE}/header"),
+    ("POST", f"{BASE}/jobs"),
     ("POST", f"{BASE}/apply"),
     ("POST", f"{BASE}/cancel-created"),
     ("GET", "/erp/catalog/items/4/provenance"),
@@ -86,6 +87,7 @@ BODIES: dict[str, Any] = {
     "rows": {"values": {"Цена": "12"}},
     "type": {"type_code": "request"},
     "header": {"supplier_company_id": 12},
+    "jobs": {"kind": "check"},
 }
 
 
@@ -170,6 +172,11 @@ async def test_type_header_apply_and_cancel_created(
     router.put(f"{API}/{IMPORT_ID}/type/").mock(return_value=httpx.Response(200, json=REVIEW))
     router.put(f"{API}/{IMPORT_ID}/header/").mock(return_value=httpx.Response(200, json=REVIEW))
     router.post(f"{API}/{IMPORT_ID}/apply/").mock(return_value=httpx.Response(200, json=applied))
+    as_request = {
+        **REVIEW,
+        "type": {**REVIEW["type"], "code": "request"},
+    }  # прайс синхронно не создаётся
+    router.get(f"{API}/{IMPORT_ID}/review/").mock(return_value=httpx.Response(200, json=as_request))
     router.post(f"{API}/{IMPORT_ID}/cancel/").mock(
         return_value=httpx.Response(200, json={**REVIEW, "state": "cancelled", "editable": False})
     )
@@ -188,6 +195,95 @@ async def test_type_header_apply_and_cancel_created(
         response = await call(web, method, path, body_for(path))
         assert response.status_code == 200, (path, response.text)
         check(response, template, method.lower())
+
+
+async def test_price_template_streams_from_erp_for_stock_readers(web: Web, be: Any) -> None:
+    mock(be).get(f"{ERP_URL}/api/v1/sourcing/catalog-template/").mock(
+        return_value=httpx.Response(200, content=b"PK\x03\x04")
+    )
+    await web.login(["SUPPLY"])
+    response = await call(web, "GET", "/erp/imports/price-template")
+    assert response.status_code == 200
+    assert response.content == b"PK\x03\x04"
+    assert "attachment" in response.headers["content-disposition"]
+    await web.login(["REGISTRAR"])  # раздела снабжения нет
+    assert (await call(web, "GET", "/erp/imports/price-template")).status_code == 403
+
+
+JOB = f"import-apply-{IMPORT_ID}"
+STATUS = f"{API}/{IMPORT_ID}/jobs"
+
+
+async def test_job_starts_at_once_and_needs_supplier_prices(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    """Проверка и применение прайса идут фоном: ответ 202 сразу; без цен ERP не зовётся."""
+    route = (
+        mock(be)
+        .post(f"{API}/{IMPORT_ID}/jobs/")
+        .mock(return_value=httpx.Response(202, json={"task_id": JOB}))
+    )
+    await web.login(["ENGINEER"])  # цен поставщиков не видит: ERP не вызывается
+    refused = await call(web, "POST", f"{BASE}/jobs", {"kind": "check"})
+    assert refused.status_code == 403
+    assert refused.json()["details"]["restricted"] == "supplier_prices"
+    assert not route.called
+    await web.login(["SUPPLY"])
+    response = await call(web, "POST", f"{BASE}/jobs", {"kind": "apply"})
+    assert response.status_code == 202, response.text
+    assert response.json() == {"job_id": JOB, "kind": "apply"}
+    check(response, "/erp/imports/{id}/jobs", "post")
+
+
+async def test_job_state_running_done_and_failed(web: Web, be: Any, check: ContractChecker) -> None:
+    """Опрос: идёт, итог проверки с причинами по строкам, итог применения, отказ с кодом."""
+    router = mock(be)
+    route = router.get(f"{STATUS}/{JOB}/")
+    await web.login(["SUPPLY"])
+    path = f"{BASE}/jobs/{JOB}"
+
+    route.mock(
+        return_value=httpx.Response(200, json={"task_id": JOB, "status": "STARTED", "result": None})
+    )
+    running = await call(web, "GET", path)
+    assert running.json().get("state") == "running", running.text
+    check(running, "/erp/imports/{id}/jobs/{job}", "get")
+
+    checked = {
+        "report": {"dry_run": True, "created": 1, "skipped": 1},
+        "rows": [{"row_id": ROW_ID, "errors": ["UNKNOWN_STOCK_STATUS:X"], "warnings": []}],
+    }
+    result = {"status": "success", "kind": "check", "payload": checked}
+    route.mock(return_value=httpx.Response(200, json={"status": "SUCCESS", "result": result}))
+    done = (await call(web, "GET", path)).json()
+    assert done["state"] == "done"
+    assert done["kind"] == "check"
+    assert done["checked"]["rows"][0]["errors"] == ["UNKNOWN_STOCK_STATUS:X"]
+
+    applied = {
+        "status": "success",
+        "kind": "apply",
+        "payload": {"state": "applied", "result": {"created": 2}},
+    }
+    route.mock(return_value=httpx.Response(200, json={"status": "SUCCESS", "result": applied}))
+    done = (await call(web, "GET", path)).json()
+    assert done["applied"]["result"] == {"created": 2}
+
+    refusal = {"status": "error", "kind": "apply", "message": "SUPPLIER_REQUIRED"}
+    route.mock(return_value=httpx.Response(200, json={"status": "SUCCESS", "result": refusal}))
+    failed = (await call(web, "GET", path)).json()
+    assert (failed["state"], failed["error"]) == ("failed", "SUPPLIER_REQUIRED")
+
+    route.mock(return_value=httpx.Response(200, json={"status": "FAILURE", "result": None}))
+    assert (await call(web, "GET", path)).json()["error"] == "IMPORT_FAILED"
+
+    lost = {"status": "error", "kind": "apply", "message": "JOB_LOST"}
+    route.mock(return_value=httpx.Response(200, json={"status": "FAILURE", "result": lost}))
+    assert (await call(web, "GET", path)).json()["error"] == "JOB_LOST"
+
+    route.mock(return_value=httpx.Response(403, json={"detail": "ROLE_NOT_PERMITTED"}))
+    assert (await call(web, "GET", path)).status_code == 403
+    assert (await call(web, "GET", f"{BASE}/jobs/not-a-job")).status_code == 422
 
 
 async def test_apply_needs_supplier_prices_before_erp(web: Web, be: Any) -> None:
@@ -234,9 +330,6 @@ async def test_erp_refusals_keep_the_reason_and_the_places_of_use(web: Web, be: 
     router.patch(f"{API}/{IMPORT_ID}/rows/{ROW_ID}/").mock(
         return_value=httpx.Response(409, json={"detail": "import_closed", "state": "applied"})
     )
-    router.post(f"{API}/{IMPORT_ID}/apply/").mock(
-        return_value=httpx.Response(422, json={"detail": "SUPPLIER_REQUIRED"})
-    )
     await web.login(["SUPPLY"])
 
     cancel = await call(web, "POST", f"{BASE}/cancel-created")
@@ -246,9 +339,6 @@ async def test_erp_refusals_keep_the_reason_and_the_places_of_use(web: Web, be: 
     closed = await call(web, "PATCH", f"{BASE}/rows/{ROW_ID}", {"values": {"Цена": "1"}})
     assert closed.status_code == 409
     assert closed.json()["details"]["reason"] == "import_closed"
-    unset = await call(web, "POST", f"{BASE}/apply")
-    assert unset.status_code == 422
-    assert unset.json()["details"]["reason"] == "SUPPLIER_REQUIRED"
 
 
 async def test_erp_import_not_found_keeps_the_reason_for_the_screen(web: Web, be: Any) -> None:
@@ -307,3 +397,40 @@ async def test_an_import_the_registry_hides_is_not_opened_from_erp(
     assert changed.status_code == 403
     assert not route.called
     assert erp_data_calls(be.router) == []
+
+
+async def test_job_state_is_read_by_anyone_who_sees_the_import(web: Web, be: Any) -> None:
+    """Состояние видит любой, кому виден импорт, не только запустивший."""
+    body = {"task_id": JOB, "status": "STARTED", "result": None}
+    mock(be).get(f"{STATUS}/{JOB}/").mock(return_value=httpx.Response(200, json=body))
+    await web.login(["SUPPLY"])
+    assert (await call(web, "GET", f"{BASE}/jobs/{JOB}")).status_code == 200
+
+
+async def test_job_state_is_closed_when_the_registry_hides_the_import(
+    web: Web, be: Any, eds: EdsFake
+) -> None:
+    """Реестр скрыл импорт — до ERP не доходит."""
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        httpx.Response(403, json=eds_error_body("forbidden", "Нет доступа к импорту.")),
+    )
+    body = {"task_id": JOB, "status": "STARTED", "result": None}
+    route = mock(be).get(f"{STATUS}/{JOB}/").mock(return_value=httpx.Response(200, json=body))
+    await web.login(["SUPPLY"])
+    assert (await call(web, "GET", f"{BASE}/jobs/{JOB}")).status_code == 403
+    assert not route.called
+
+
+async def test_price_list_is_never_applied_synchronously(web: Web, be: Any) -> None:
+    """Для прайса синхронного пути нет: 409 `apply_in_background`, запись в ERP не зовётся."""
+    router = mock(be)
+    price = {**REVIEW, "type": {**REVIEW["type"], "code": "price_list"}}
+    router.get(f"{API}/{IMPORT_ID}/review/").mock(return_value=httpx.Response(200, json=price))
+    route = router.post(f"{API}/{IMPORT_ID}/apply/").mock(return_value=httpx.Response(200, json={}))
+    await web.login(["SUPPLY"])
+    response = await call(web, "POST", f"{BASE}/apply")
+    assert response.status_code == 409
+    assert response.json()["details"]["reason"] == "apply_in_background"
+    assert not route.called
