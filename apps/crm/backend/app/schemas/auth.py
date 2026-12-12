@@ -229,6 +229,8 @@ class MeOut(UserOut):
     # последней открытой записи; None — ещё ничего не видел. Только в `/me`: это отметка о себе.
     whats_new_shown: str | None = None
     whats_new_read: str | None = None
+    # Ведёт лиды: `user_platform.leads_handled`, как аудитория сигнала о запросах с сайта.
+    handles_leads: bool = False
 
 
 class MePatch(BaseModel):

@@ -7,7 +7,7 @@ from datetime import date, datetime
 from app.domain.erp_sync import AccessState, erp_sync_status
 from app.models.auth import User
 from app.models.platform_roles import PlatformRole
-from app.services.user_platform import RoleRef, role_refs
+from app.services.user_platform import RoleRef, leads_handled, role_refs
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +35,8 @@ class UserView:
     position: str | None = None
     is_service: bool = False
     language: str = "ru"
+    # Ведёт лиды (`user_platform.leads_handled`); отдаётся только в `/me`.
+    handles_leads: bool = False
     erp_sync: str = "not_applicable"
     erp_sync_error: str | None = None
     # Факт выдачи доступа в ERP (`users.erp_provisioned_at` не пуст) — основание статуса «ок».
@@ -106,6 +108,7 @@ def view_of(
         position=user.position,
         is_service=user.is_service,
         language=user.language,
+        handles_leads=leads_handled(platform or None, roles),
         erp_sync=erp_sync_status(
             has_erp="erp" in access,
             is_active=user.is_active,

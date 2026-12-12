@@ -16,10 +16,9 @@ import {
 import { AuthLayout } from "./AuthLayout";
 import { EnrollmentStep } from "./EnrollmentStep";
 import { authErrorText } from "./errors";
-import { homePath } from "../access";
+import { landingPath } from "../access";
 import type { Me, Session } from "../../shared/api/generated/model";
 import { ApiError } from "../../shared/api/errors";
-import { safeNext } from "./redirect";
 
 interface LoginValues {
   email: string;
@@ -39,9 +38,8 @@ export function LoginPage() {
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const asked = params.get("next");
-  const next = safeNext(asked);
-  // Без явного адреса возврата — «домой» по ролям: у роли без Dashboard это её первый раздел.
-  const target = (me: Me) => (asked ? next : homePath(me));
+  // Сохранённый адрес — если раздел доступен; иначе «домой» по ролям: у роли без Dashboard это её первый раздел.
+  const target = (me: Me) => landingPath(me, asked);
   const expired = params.get("reason") === "expired";
   // Пароль только что сменён по ссылке из письма (`/reset-password`): подсказываем войти с новым.
   const resetDone = params.get("reset") === "done";
