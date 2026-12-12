@@ -451,8 +451,8 @@
       "offersUpdated": "yangilangan narxlar: {{count}}",
       "proposals": "kartalardan farqlar: {{count}}",
       "warnings": "izohlar: {{count}}",
-      "proposalsHint": "Boşqa kompaniyalar va nashr etilgan kartalardan farqlar kartani öçgartirmaydi: ularni kartaning özida tasdiqlang.",
-      "unpublishable": "Hozirça nashr etib bölmaydigan kartalar: {{count}}. Yetişmaydi:"
+      "proposalsHint": "Boşqa kompaniyalar va naşr etilgan kartalardan farqlar kartani öçgartirmaydi: ularni kartaning özida tasdiqlang.",
+      "unpublishable": "Hozirça naşr etib bölmaydigan kartalar: {{count}}. Yetişmaydi:"
     },
     "rowErrorLabel": "Katalogga tüşmaydi",
     "rowWarningLabel": "Izoh",
