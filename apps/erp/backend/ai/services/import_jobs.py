@@ -9,8 +9,10 @@
 * проверка — по идентификатору на каждый запуск, но живой считается последняя: прежняя снимается с очереди, а начатая
   сама выходит при следующей отметке хода (откат пробного прогона), окно показывает только итог последней;
 * потерянная задача (воркер перезапущен, очередь не дошла) не висит вечно: задача отмечает ход в хранилище результатов
-  Celery (`PROGRESS` с отметкой времени), а опрос считает «потерянной» ту, что не началась за `START_GRACE` или не давала
-  хода дольше `BEAT_LOST`; окно получает отказ `JOB_LOST` и повтор возможен сразу.
+  Celery (`PROGRESS`: отметка времени и «обработано N из M»), а опрос считает «потерянной» ту, что не началась за
+  `START_GRACE` или не давала хода дольше `BEAT_LOST`. Потерянная задача **один раз** ставится в очередь снова с тем же
+  идентификатором (окно видит `restarted` — «Продолжаю…»); вторая потеря подряд — отказ `JOB_LOST`, повтор вручную.
+  Двойной записи нет: применение идемпотентно под блокировкой черновика, проверка выходит, если появилась более поздняя.
 """
 
 from __future__ import annotations
@@ -32,8 +34,10 @@ KINDS = ("check", "apply")
 #: Задача стоит в очереди, но не началась: дольше — считается потерянной.
 START_GRACE = timedelta(minutes=5)
 #: Ход отмечается раз в `BEAT_EVERY` секунд; без отметки дольше `BEAT_LOST` секунд задача считается потерянной.
-BEAT_EVERY = 15
-BEAT_LOST = 90
+BEAT_EVERY = 5
+BEAT_LOST = 25
+#: Автоперезапуск потерянной задачи: один раз на запуск; второй опрос в эти секунды ещё видит прежнюю потерю.
+RESTART_SETTLE = 10
 LOST = "JOB_LOST"
 SUPERSEDED = "SUPERSEDED"
 
@@ -58,8 +62,39 @@ def lost(task_id: str) -> bool:
     return row is None or timezone.now() - row.created_at > START_GRACE
 
 
+def _progress_of(result) -> dict | None:
+    info = result.info if result.state == "PROGRESS" and isinstance(result.info, dict) else {}
+    done, total = info.get("done"), info.get("total")
+    if isinstance(done, int) and isinstance(total, int) and total > 0:
+        return {"done": min(done, total), "total": total}
+    return None
+
+
+def restart_if_lost(task_id: str) -> bool | None:
+    """Потерянную задачу — в очередь снова, один раз. `True` — перезапущена только что или идёт перезапуск; `False` —
+    уже перезапускалась и снова потеряна (отказ); `None` — работа не потеряна."""
+    if not lost(task_id):
+        return None
+    key = f"import-restart:{task_id}"
+    now = time.time()
+    if not cache.add(key, now, timeout=3600):
+        started = cache.get(key)
+        return bool(started and now - float(started) < RESTART_SETTLE)
+    row = ImportTask.objects.filter(celery_task_id=task_id).select_related("owner").first()
+    if row is None or row.owner_id is None:
+        return False
+    import_id = uuid.UUID(task_id.removeprefix("import-apply-").removeprefix("import-check-")[:36])
+    AsyncResult(task_id).forget()  # прежняя отметка хода не должна снова показать потерю
+    ImportTask.objects.filter(pk=row.pk).update(created_at=timezone.now())
+    from ai.tasks import run_import_job
+
+    run_import_job.apply_async(args=[kind_of(task_id), str(import_id), row.owner_id], task_id=task_id)
+    return True
+
+
 def status_of(task_id: str) -> dict:
-    """Состояние работы для опроса окна: как `import-status`, плюс отказ `JOB_LOST` для потерянной задачи."""
+    """Состояние работы для опроса окна: как `import-status`, плюс `progress` («обработано N из M»), `restarted`
+    (потерянная задача запущена снова) и отказ `JOB_LOST`, если потеряна и после перезапуска."""
     result = AsyncResult(task_id)
     kind = kind_of(task_id)
     if result.ready():
@@ -71,10 +106,19 @@ def status_of(task_id: str) -> dict:
         else:
             answer = raw
         return {"task_id": task_id, "status": result.status, "result": answer}
-    if lost(task_id):
+    restarted = restart_if_lost(task_id)
+    if restarted is False:
         answer = {"status": "error", "kind": kind, "message": LOST}
         return {"task_id": task_id, "status": "FAILURE", "result": answer}
-    return {"task_id": task_id, "status": result.status, "result": None}
+    if restarted:
+        return {"task_id": task_id, "status": "PENDING", "result": None, "progress": None, "restarted": True}
+    return {
+        "task_id": task_id,
+        "status": result.status,
+        "result": None,
+        "progress": _progress_of(result),
+        "restarted": bool(cache.get(f"import-restart:{task_id}")),
+    }
 
 
 def apply_in_progress(import_id: uuid.UUID) -> bool:
@@ -93,10 +137,24 @@ def is_latest_check(import_id: uuid.UUID, task_id: str) -> bool:
     return latest is None or latest == task_id
 
 
-def beat(task, task_id: str | None = None) -> None:
+class Progress:
+    """«Обработано N из M» работы: пишет тело задачи, читает отметка хода (в том числе из потока-метронома)."""
+
+    def __init__(self) -> None:
+        self.done: int | None = None
+        self.total: int | None = None
+
+    def set(self, done: int, total: int) -> None:
+        self.done, self.total = done, total
+
+
+def beat(task, task_id: str | None = None, progress: Progress | None = None) -> None:
     """Отметка хода в хранилище результатов. `task_id` обязателен из чужого потока: у Celery `request` свой на поток, в
     новом потоке `request.id` пуст и отметка легла бы в «никуда»."""
-    task.update_state(task_id=task_id or task.request.id, state="PROGRESS", meta={"beat": time.time()})
+    meta: dict = {"beat": time.time()}
+    if progress is not None and progress.total:
+        meta.update(done=progress.done, total=progress.total)
+    task.update_state(task_id=task_id or task.request.id, state="PROGRESS", meta=meta)
 
 
 def supplier_options(user, supplier_company_id):
@@ -121,15 +179,17 @@ def _resolver(user):
     return resolve_supplier
 
 
-def run(kind: str, import_id: uuid.UUID, user, *, task=None) -> dict:
+def run(kind: str, import_id: uuid.UUID, user, *, task=None, tally: Progress | None = None) -> dict:
     """Тело задачи: итог для опроса. Отказ по правилам — `{"status": "error", "message": код}`: ничего не записано
     (применение атомарно), неожиданный сбой остаётся сбоем задачи. `task` — задача Celery: у неё ход и «я ещё последняя».
     """
     task_id = getattr(getattr(task, "request", None), "id", None)
+    tally = tally if tally is not None else Progress()
 
     def progress(done, total):
+        tally.set(done, total)
         if task is not None:
-            beat(task, task_id)
+            beat(task, task_id, tally)
         if kind == "check" and task_id and not is_latest_check(import_id, task_id):
             raise Superseded
 
@@ -171,6 +231,7 @@ def enqueue(kind: str, import_id: uuid.UUID, user) -> str:
                 ImportTask.objects.filter(pk=row.pk).update(owner=user)
                 return task_id
             ImportTask.objects.filter(pk=row.pk).update(owner=user, created_at=timezone.now())
+            cache.delete(f"import-restart:{task_id}")  # запуск вручную после отказа: автоперезапуск снова один
     else:
         task_id = f"import-check-{import_id}-{uuid.uuid4().hex[:8]}"
         ImportTask.objects.create(celery_task_id=task_id, owner=user, task_type="CATALOG_IMPORT")
@@ -181,3 +242,14 @@ def enqueue(kind: str, import_id: uuid.UUID, user) -> str:
             AsyncResult(previous).revoke()  # не начатую снимает; начатая выходит сама (`is_latest_check`)
     run_import_job.apply_async(args=[kind, str(import_id), user.pk], task_id=task_id)
     return task_id
+
+
+def ensure_matches(import_id: uuid.UUID) -> None:
+    """Поставить в очередь подбор «Похоже» для прайса, у строк которого его нет; не чаще раза в несколько минут на импорт."""
+    from ai.tasks import import_matches
+
+    if cache.add(f"import-matches:{import_id}", 1, timeout=300):
+        try:
+            import_matches.delay(str(import_id))
+        except Exception:  # noqa: BLE001 — очередь недоступна: окно читается и без подбора
+            cache.delete(f"import-matches:{import_id}")

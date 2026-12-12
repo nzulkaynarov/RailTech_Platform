@@ -18813,9 +18813,19 @@ paths:
       operationId: getImportReview
       summary: 'Импорт · Окно проверки'
       description: >-
-        ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+        ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Строки приходят **страницей** (`offset`, `limit`; по умолчанию первые 100), итоги — по всем строкам в `counts`, `revision` меняется, когда меняются значения или принятие строк. Подбор «Похоже» и «уже есть» считает ERP фоном при разборе и проверке и хранит у строки: чтение окна его не считает и не зависит от размера прайса и каталога; пока `counts.matched` меньше `counts.rows`, у части строк `match = null`. Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
       parameters:
         - $ref: '#/components/parameters/ImportId'
+        - name: offset
+          in: query
+          required: false
+          description: 'С какой строки отдавать страницу (по порядку); по умолчанию 0'
+          schema: {type: integer, minimum: 0, maximum: 5000, default: 0}
+        - name: limit
+          in: query
+          required: false
+          description: 'Сколько строк отдавать; по умолчанию 100, не больше 5000'
+          schema: {type: integer, minimum: 1, maximum: 5000, default: 100}
       responses:
         '200':
           description: Окно проверки
@@ -30764,17 +30774,20 @@ components:
     ImportReviewCounts:
       type: object
       additionalProperties: false
-      required: [rows, proposed, problems, exists, similar]
+      required: [rows, proposed, problems, exists, similar, accepted, units_missing, matched]
       properties:
         rows: {type: integer, minimum: 0}
         proposed: {type: integer, minimum: 0, description: 'Предложения модели, ещё не принятые'}
         problems: {type: integer, minimum: 0}
         exists: {type: integer, minimum: 0}
         similar: {type: integer, minimum: 0}
+        accepted: {type: integer, minimum: 0, description: 'Строки, которые попадут в базу: из документа, внесённые, принятые'}
+        units_missing: {type: integer, minimum: 0, description: 'Заявка: принятые строки без единицы справочника'}
+        matched: {type: integer, minimum: 0, description: 'Прайс: у скольких строк подбор «Похоже» уже посчитан; меньше строк — ещё считается'}
     ImportReview:
       type: object
       additionalProperties: false
-      required: [import_id, number, state, reason, file_name, type, header, recognized_header, rows, counts, editable, can_apply, applied_at, result]
+      required: [import_id, number, state, reason, file_name, type, header, recognized_header, rows, offset, revision, counts, editable, can_apply, applied_at, result]
       properties:
         import_id: {type: string, format: uuid}
         number: {type: string}
@@ -30789,7 +30802,10 @@ components:
           description: 'Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; у прайса пусто'
         rows:
           type: array
+          description: 'Страница строк (`offset`, `limit`); итоги по всем строкам — в `counts`'
           items: {$ref: '#/components/schemas/ImportReviewRow'}
+        offset: {type: integer, minimum: 0, description: 'С какой строки начинается страница'}
+        revision: {type: string, description: 'Меняется, когда меняются значения строк или их принятие'}
         counts: {$ref: '#/components/schemas/ImportReviewCounts'}
         editable: {type: boolean, description: 'Только «Ждёт проверки»; завершённый и отменённый — для просмотра'}
         can_apply: {type: boolean}
@@ -30881,6 +30897,7 @@ components:
       properties:
         job_id: {type: string}
         kind: {type: string, enum: [check, apply]}
+        joined: {type: boolean, default: false, description: 'Запись уже шла (её запустили раньше): вы присоединились к ней, второй записи нет'}
     ImportJob:
       type: object
       additionalProperties: false
@@ -30899,6 +30916,12 @@ components:
             - $ref: '#/components/schemas/ImportApplied'
             - type: 'null'
         error: {type: [string, 'null']}
+        done: {type: [integer, 'null'], minimum: 0, description: 'Пока идёт: сколько строк обработано'}
+        total: {type: [integer, 'null'], minimum: 0, description: 'Пока идёт: сколько строк всего'}
+        restarted:
+          type: boolean
+          default: false
+          description: 'Работа потерялась (обработчик перезапущен) и запущена снова один раз: на экране «Продолжаю…». Вторая потеря подряд — `error = JOB_LOST`'
     ImportRowValues:
       type: object
       additionalProperties: false

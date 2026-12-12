@@ -10423,7 +10423,7 @@ export interface paths {
     };
     /**
      * Импорт · Окно проверки
-     * @description ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+     * @description ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Строки приходят **страницей** (`offset`, `limit`; по умолчанию первые 100), итоги — по всем строкам в `counts`, `revision` меняется, когда меняются значения или принятие строк. Подбор «Похоже» и «уже есть» считает ERP фоном при разборе и проверке и хранит у строки: чтение окна его не считает и не зависит от размера прайса и каталога; пока `counts.matched` меньше `counts.rows`, у части строк `match = null`. Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
      */
     get: operations["getImportReview"];
     put?: never;
@@ -17860,6 +17860,12 @@ export interface components {
       problems: number;
       exists: number;
       similar: number;
+      /** @description Строки, которые попадут в базу: из документа, внесённые, принятые */
+      accepted: number;
+      /** @description Заявка: принятые строки без единицы справочника */
+      units_missing: number;
+      /** @description Прайс: у скольких строк подбор «Похоже» уже посчитан; меньше строк — ещё считается */
+      matched: number;
     };
     ImportReview: {
       /** Format: uuid */
@@ -17875,7 +17881,12 @@ export interface components {
       recognized_header: {
         [key: string]: unknown;
       };
+      /** @description Страница строк (`offset`, `limit`); итоги по всем строкам — в `counts` */
       rows: components["schemas"]["ImportReviewRow"][];
+      /** @description С какой строки начинается страница */
+      offset: number;
+      /** @description Меняется, когда меняются значения строк или их принятие */
+      revision: string;
       counts: components["schemas"]["ImportReviewCounts"];
       /** @description Только «Ждёт проверки»; завершённый и отменённый — для просмотра */
       editable: boolean;
@@ -17932,6 +17943,11 @@ export interface components {
       job_id: string;
       /** @enum {string} */
       kind: "check" | "apply";
+      /**
+       * @description Запись уже шла (её запустили раньше): вы присоединились к ней, второй записи нет
+       * @default false
+       */
+      joined: boolean;
     };
     ImportJob: {
       /** @enum {string} */
@@ -17941,6 +17957,15 @@ export interface components {
       checked: components["schemas"]["ImportChecked"] | null;
       applied: components["schemas"]["ImportApplied"] | null;
       error: string | null;
+      /** @description Пока идёт: сколько строк обработано */
+      done?: number | null;
+      /** @description Пока идёт: сколько строк всего */
+      total?: number | null;
+      /**
+       * @description Работа потерялась (обработчик перезапущен) и запущена снова один раз: на экране «Продолжаю…». Вторая потеря подряд — `error = JOB_LOST`
+       * @default false
+       */
+      restarted: boolean;
     };
     ImportRowValues: {
       values: {
@@ -42228,7 +42253,12 @@ export interface operations {
   };
   getImportReview: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description С какой строки отдавать страницу (по порядку); по умолчанию 0 */
+        offset?: number;
+        /** @description Сколько строк отдавать; по умолчанию 100, не больше 5000 */
+        limit?: number;
+      };
       header?: never;
       path: {
         id: components["parameters"]["ImportId"];

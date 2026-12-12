@@ -960,7 +960,9 @@
       "HS_CODE_TOO_LONG": "TIF TN kodi 10 raqamdan uzun — yozilmadi: {{value}}",
       "HS_CODE_NOT_IN_CLASSIFIER": "TIF TN kodi maʼlumotnomada yöq: {{value}}",
       "HS_CODE_RETIRED": "TIF TN kodi endi amal qilmaydi: {{value}}",
-      "UNIT_NOT_RECOGNIZED": "Ölçov birligi tanilmadi, kartada yöq: {{value}}"
+      "UNIT_NOT_RECOGNIZED": "Ölçov birligi tanilmadi, kartada yöq: {{value}}",
+      "DUPLICATE_ROW": "{{value}}-qatorning takrori: bitta kartoçkaga birlaştiriladi",
+      "NO_PRICE": "Narx yoq: kartoçka narxsiz"
     },
     "fileErrors": {
       "IMPORT_FAILED": "Fayl yuklanmadi. Tekşirib, qayta urinib köring.",

@@ -123,6 +123,11 @@ class ReviewCountsSerializer(serializers.Serializer):
     problems = serializers.IntegerField()
     exists = serializers.IntegerField()
     similar = serializers.IntegerField()
+    accepted = serializers.IntegerField(help_text="Строки, которые попадут в базу: из документа, внесённые и принятые")
+    units_missing = serializers.IntegerField(help_text="Заявка: принятые строки без единицы справочника")
+    matched = serializers.IntegerField(
+        help_text="Прайс: у скольких строк подбор «Похоже»/«уже есть» уже посчитан (фоном); меньше строк — ещё считается"
+    )
 
 
 class ImportReviewSerializer(serializers.Serializer):
@@ -137,7 +142,11 @@ class ImportReviewSerializer(serializers.Serializer):
         help_text="Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; "
         "у прайса пусто"
     )
-    rows = ReviewRowSerializer(many=True)
+    rows = ReviewRowSerializer(
+        many=True, help_text="Страница строк: `offset`, `limit`; итоги по всем строкам — в counts"
+    )
+    offset = serializers.IntegerField(help_text="С какой строки начинается страница")
+    revision = serializers.CharField(help_text="Меняется, когда меняются значения строк или их принятие")
     counts = ReviewCountsSerializer()
     editable = serializers.BooleanField(help_text="Только «Ждёт проверки»; завершённый и отменённый — для просмотра")
     can_apply = serializers.BooleanField()

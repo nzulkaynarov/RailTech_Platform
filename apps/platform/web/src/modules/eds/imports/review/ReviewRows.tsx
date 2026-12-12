@@ -27,8 +27,8 @@ import {
   problemField,
 } from "./reviewModel";
 
-/** Сколько строк показываем сразу; остальные — «Ещё N» (в импорте их до 5000) */
-const PAGE = 25;
+/** Сколько строк добавляет «Ещё N»: ERP отдаёт строки страницами (в импорте их до 5000) */
+const PAGE = 100;
 
 /**
  * Поле значения строки: правится на месте и сохраняется при уходе из поля или Enter, если значение изменилось.
@@ -75,6 +75,7 @@ function CellInput({
     key: `${row.id}:${field}:${text}`,
     className: `pf-rv-input pf-rv-${mark}`,
     defaultValue: text,
+    title: text, // длинное значение читается целиком, не только в пределах поля
     "aria-label": `${label}, ${t("review.rowN", { n: row.position })}`,
   };
   const onBlur = (event: { target: { value: string } }) => {
@@ -290,16 +291,18 @@ function MatchCell({
 export function ReviewRows({
   review,
   onCompare,
+  onMore,
 }: {
   review: ImportReview;
   onCompare: (row: ImportReviewRow, productId: number) => void;
+  /** Попросить у ERP больше строк: `count` — сколько всего показать */
+  onMore: (count: number) => void;
 }) {
   const { t } = useTranslation("imports");
   const queryClient = useQueryClient();
   const add = useAddImportRow();
   const accept = useAcceptImportProposals();
   const remove = useDeleteImportRow();
-  const [shown, setShown] = useState(PAGE);
   const [problem, setProblem] = useState<string | null>(null);
   const type = review.type.code;
   const columns = COLUMNS[type ?? ""];
@@ -349,7 +352,7 @@ export function ReviewRows({
       `review.columns.${type ?? ""}.${column.key}Header`,
       `review.columns.${type ?? ""}.${column.key}`,
     ]),
-    width: column.key === "name" ? null : column.numeric ? 110 : 190,
+    width: column.key === "name" ? null : column.key === "price" ? 150 : column.numeric ? 110 : 190,
     ...(column.key === "name" ? { minWidth: 220 } : {}),
     ...(column.numeric ? { numeric: true } : {}),
     cell: (row: ImportReviewRow) => (
@@ -371,6 +374,12 @@ export function ReviewRows({
                 field,
                 t(`review.columns.${type ?? ""}.${column.key}${index > 0 ? "Second" : ""}`),
               )}
+              {column.key === "price" && row.problems.includes("price_invalid") ? (
+                // значение, которое не число («договорная»), видно целиком и с причиной, а не обрезанным в поле
+                <span className="pf-rv-note pf-rv-problem" data-testid="price-value-note">
+                  {t("review.priceValue", { value: cellText(row, field) })}
+                </span>
+              ) : null}
             </div>
           ))
         )}
@@ -416,11 +425,11 @@ export function ReviewRows({
     });
   }
 
-  const rows = review.rows.slice(0, shown);
-  const rest = review.rows.length - rows.length;
+  const rows = review.rows;
+  const rest = review.counts.rows - rows.length;
   return (
     <section className="pf-rv-rows" aria-label={t("review.rowsLabel")}>
-      {review.rows.length === 0 ? (
+      {review.counts.rows === 0 ? (
         <p className="pf-hint">{t("review.noRows")}</p>
       ) : (
         <DataTable
@@ -437,7 +446,7 @@ export function ReviewRows({
         <Button
           type="link"
           onClick={() => {
-            setShown((value) => value + PAGE);
+            onMore(rows.length + PAGE);
           }}
         >
           {t("review.more", { count: rest })}
@@ -451,7 +460,7 @@ export function ReviewRows({
               { id: review.import_id, data: { values: newRowValues(type) } },
               {
                 onSuccess: () => {
-                  setShown(Number.MAX_SAFE_INTEGER);
+                  onMore(review.counts.rows + 1);
                   refresh();
                 },
                 onError: (error) => {

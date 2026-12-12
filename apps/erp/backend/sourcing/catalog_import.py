@@ -267,6 +267,8 @@ class _Ctx:
     #: Затронутые карточки по pk (одна и та же строка может встретиться дважды) — по ним
     #: считается сводка публикуемости.
     touched_products: dict
+    #: Карточка → номер первой строки файла, что к ней привела: повтор строки называется предупреждением.
+    first_row_of: dict
     dry_run: bool
     #: Единица текстом → единица справочника (`core.units`); те же написания, что в КП.
     unit_match: object = None
@@ -289,8 +291,9 @@ class _Ctx:
 def _resolve_brand(ctx: _Ctx, name: str):
     """Find a Brand by name, creating it on demand (catalog grows from uploads).
 
-    In dry-run we never create — an unseen brand resolves to None, which only
-    softens product de-dup for the preview.
+    A dry-run creates it too: the whole run is rolled back, and without the brand a
+    repeat of the same article inside the file would count as "new" in the preview
+    while the real run merges it (preview must equal the outcome).
     """
     if not name:
         return None
@@ -298,7 +301,7 @@ def _resolve_brand(ctx: _Ctx, name: str):
     if key in ctx.brand_cache:
         return ctx.brand_cache[key]
     brand = ctx.Manufacturer.objects.filter(name__iexact=name).first()
-    if not brand and not ctx.dry_run:
+    if not brand:
         # Тот же нормализатор, что у формы карточки (catalog.services.find_or_create_manufacturer).
         from catalog.services import find_or_create_manufacturer
 
@@ -795,27 +798,34 @@ def _build_context(supplier, dry_run: bool, hs_status: dict = None, **extra) -> 
         brand_cache={},
         unit_match=unit_resolver(),
         touched_products={},
+        first_row_of={},
         dry_run=dry_run,
         Proposal=ProductFieldProposal,
         **extra,
     )
 
 
+#: Ход отмечается по просмотренным строкам: так часто, чтобы экран показывал «обработано N из M» без пауз.
+PROGRESS_EVERY = 25
+
+
 def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, progress_callback) -> None:
     total = len(data_frame)
     for seen, (index, row) in enumerate(data_frame.iterrows(), start=1):
         # Ход — по просмотренным строкам, включая ошибочные: прайс с множеством ошибок тоже отмечает, что жив.
-        if progress_callback and seen % 500 == 0:
+        if progress_callback and seen % PROGRESS_EVERY == 0:
             progress_callback(seen, total)
         row_number = index + 2  # +1 for header, +1 for 1-based display
         try:
             with transaction.atomic():
                 outcome = _process_one_row(ctx, row, columns)
         except ValueError as exc:
+            ctx.brand_cache.clear()  # изготовитель, созданный откатанной строкой, не должен остаться в кэше
             result.add_error(row_number, str(exc))
             continue
         except Exception:  # noqa: BLE001 — isolate one row, keep importing
             logger.exception("Catalog import row %s failed", row_number)
+            ctx.brand_cache.clear()
             result.add_error(row_number, "ROW_FAILED")
             continue
 
@@ -834,6 +844,11 @@ def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, pr
         for proposal in outcome["proposals"]:
             result.add_proposal(row_number, proposal)
         # Предупреждения записываются ТОЛЬКО после успеха строки: у откатанной строки их нет.
+        first = ctx.first_row_of.setdefault(outcome["product"].pk, row_number)
+        if first != row_number:
+            outcome["warnings"].append(f"DUPLICATE_ROW:{first}")  # повтор строки: запись сольёт её с первой
+        if ctx.supplier and columns["price"] and outcome["offer"] is None:
+            outcome["warnings"].append("NO_PRICE")  # в файле есть цены, а у этой строки нет: карточка будет без цены
         for message in outcome["warnings"]:
             result.add_warning(row_number, message)
         if ctx.applied is not None:

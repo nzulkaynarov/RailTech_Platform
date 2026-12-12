@@ -47,7 +47,18 @@ REVIEW: dict[str, Any] = {
     "header": {"supplier_company_id": 12, "valid_from": None, "valid_until": "2027-01-31"},
     "recognized_header": {},
     "rows": [ROW],
-    "counts": {"rows": 1, "proposed": 1, "problems": 1, "exists": 1, "similar": 0},
+    "offset": 0,
+    "revision": "0" * 32,
+    "counts": {
+        "rows": 1,
+        "proposed": 1,
+        "problems": 1,
+        "exists": 1,
+        "similar": 0,
+        "accepted": 1,
+        "units_missing": 0,
+        "matched": 1,
+    },
     "editable": True,
     "can_apply": True,
     "applied_at": None,
@@ -129,7 +140,9 @@ async def test_review_and_row_edits_follow_the_contract(
     web: Web, be: Any, check: ContractChecker
 ) -> None:
     router = mock(be)
-    router.get(f"{API}/{IMPORT_ID}/review/").mock(return_value=httpx.Response(200, json=REVIEW))
+    review_route = router.get(f"{API}/{IMPORT_ID}/review/").mock(
+        return_value=httpx.Response(200, json=REVIEW)
+    )
     router.post(f"{API}/{IMPORT_ID}/rows/").mock(return_value=httpx.Response(201, json=ROW))
     patch = router.patch(f"{API}/{IMPORT_ID}/rows/{ROW_ID}/").mock(
         return_value=httpx.Response(200, json=ROW)
@@ -150,6 +163,11 @@ async def test_review_and_row_edits_follow_the_contract(
     await web.login(["SUPPLY"])
 
     check(await call(web, "GET", f"{BASE}/review"), "/erp/imports/{id}/review", "get")
+    assert dict(review_route.calls.last.request.url.params) == {"offset": "0", "limit": "100"}
+    paged = await call(web, "GET", f"{BASE}/review?offset=200&limit=50")
+    assert paged.status_code == 200
+    assert dict(review_route.calls.last.request.url.params) == {"offset": "200", "limit": "50"}
+    assert (await call(web, "GET", f"{BASE}/review?limit=0")).status_code == 422
     added = await call(web, "POST", f"{BASE}/rows", {"values": {"Наименование": "Контактор"}})
     assert added.status_code == 201
     check(added, "/erp/imports/{id}/rows", "post")
@@ -221,7 +239,7 @@ async def test_job_starts_at_once_and_needs_supplier_prices(
     route = (
         mock(be)
         .post(f"{API}/{IMPORT_ID}/jobs/")
-        .mock(return_value=httpx.Response(202, json={"task_id": JOB}))
+        .mock(return_value=httpx.Response(202, json={"task_id": JOB, "joined": False}))
     )
     await web.login(["ENGINEER"])  # цен поставщиков не видит: ERP не вызывается
     refused = await call(web, "POST", f"{BASE}/jobs", {"kind": "check"})
@@ -231,7 +249,7 @@ async def test_job_starts_at_once_and_needs_supplier_prices(
     await web.login(["SUPPLY"])
     response = await call(web, "POST", f"{BASE}/jobs", {"kind": "apply"})
     assert response.status_code == 202, response.text
-    assert response.json() == {"job_id": JOB, "kind": "apply"}
+    assert response.json() == {"job_id": JOB, "kind": "apply", "joined": False}
     check(response, "/erp/imports/{id}/jobs", "post")
 
 
@@ -248,6 +266,36 @@ async def test_job_state_running_done_and_failed(web: Web, be: Any, check: Contr
     running = await call(web, "GET", path)
     assert running.json().get("state") == "running", running.text
     check(running, "/erp/imports/{id}/jobs/{job}", "get")
+
+    # ход: «обработано N из M»; потерянная и запущенная снова — «Продолжаю…»
+    route.mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "task_id": JOB,
+                "status": "PROGRESS",
+                "result": None,
+                "progress": {"done": 40, "total": 300},
+                "restarted": False,
+            },
+        )
+    )
+    progress = (await call(web, "GET", path)).json()
+    assert (progress["state"], progress["done"], progress["total"]) == ("running", 40, 300)
+    route.mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "task_id": JOB,
+                "status": "PENDING",
+                "result": None,
+                "progress": None,
+                "restarted": True,
+            },
+        )
+    )
+    again = (await call(web, "GET", path)).json()
+    assert (again["state"], again["restarted"], again["done"]) == ("running", True, None)
 
     checked = {
         "report": {"dry_run": True, "created": 1, "skipped": 1},

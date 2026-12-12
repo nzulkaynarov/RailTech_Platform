@@ -34,6 +34,15 @@ def _lookups():
     UnitOfMeasure.objects.get_or_create(code="PCS", defaults={"name": "шт"})
 
 
+@pytest.fixture(autouse=True)
+def _clean_cache():
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
+
+
 @pytest.fixture
 def admin(user_factory):
     return user_factory(email="boss@example.com", username="boss", is_superuser=True)
@@ -105,7 +114,16 @@ def test_review_marks_origin_and_failed_checks(client):
     assert body["editable"] is True and body["can_apply"] is True
     assert [r["problems"] for r in body["rows"]] == [[], ["name_missing"], ["price_invalid"], ["sum_mismatch"]]
     assert [r["origin"] for r in body["rows"]][:3] == ["document", "document", "proposed"]
-    assert body["counts"] == {"rows": 4, "proposed": 1, "problems": 3, "exists": 0, "similar": 0}
+    assert body["counts"] == {
+        "rows": 4,
+        "proposed": 1,
+        "problems": 3,
+        "exists": 0,
+        "similar": 0,
+        "accepted": 3,
+        "units_missing": 0,
+        "matched": 0,
+    }
 
 
 def test_exists_only_on_exact_manufacturer_and_article_pair(client):
@@ -116,6 +134,10 @@ def test_exists_only_on_exact_manufacturer_and_article_pair(client):
         row(name="Реле Siemens", mpn="S-1"), row(name="Реле Siemens", mpn="S-9"), row(name="Реле Siemens", mpn="")
     )
 
+    assert [r["match"] for r in client.get(url("review/")).json()["rows"]] == [
+        None
+    ] * 3  # чтение окна подбор не считает
+    review.fill_matches(IMPORT_ID)
     rows = client.get(url("review/")).json()["rows"]
 
     assert rows[0]["match"]["status"] == "exists" and rows[0]["match"]["product"]["id"] == found.pk
@@ -309,6 +331,9 @@ class FakeResult:
     def revoke(self):
         FakeResult.revoked += 1
 
+    def forget(self):
+        pass
+
 
 def fake(monkeypatch, **kwargs):
     monkeypatch.setattr("ai.services.import_jobs.AsyncResult", lambda task_id: FakeResult(**kwargs))
@@ -369,14 +394,16 @@ def test_lost_job_is_failed_with_a_reason_and_can_be_started_again(client, queue
 
     fake(monkeypatch, ready=False, state="PENDING")  # поставлена и ждёт
     assert client.get(url(f"jobs/{task_id}/")).json()["result"] is None
-    ImportTask.objects.filter(celery_task_id=task_id).update(
-        created_at=timezone.now() - import_jobs.START_GRACE - timedelta(seconds=5)
-    )
-    assert client.get(url(f"jobs/{task_id}/")).json()["result"]["message"] == "JOB_LOST"
-    assert start(client, "apply") == task_id and len(queue) == 2  # потерянную можно запустить снова
+    lost_at = timezone.now() - import_jobs.START_GRACE - timedelta(seconds=5)
+    ImportTask.objects.filter(celery_task_id=task_id).update(created_at=lost_at)
+    assert client.get(url(f"jobs/{task_id}/")).json()["restarted"] is True  # первая потеря — один автоперезапуск
+    assert len(queue) == 2
+    monkeypatch.setattr(import_jobs, "RESTART_SETTLE", 0)
+    ImportTask.objects.filter(celery_task_id=task_id).update(created_at=lost_at)
+    assert client.get(url(f"jobs/{task_id}/")).json()["result"]["message"] == "JOB_LOST"  # вторая подряд — отказ
+    assert len(queue) == 2
+    assert start(client, "apply") == task_id and len(queue) == 3  # потерянную можно запустить снова
 
-    fake(monkeypatch, ready=False, state="PROGRESS", info={"beat": time.time() - import_jobs.BEAT_LOST - 5})
-    assert client.get(url(f"jobs/{task_id}/")).json()["result"]["message"] == "JOB_LOST"  # шла, но замолчала
     fake(monkeypatch, ready=False, state="PROGRESS", info={"beat": time.time()})
     assert client.get(url(f"jobs/{task_id}/")).json()["result"] is None  # идёт
 
@@ -823,7 +850,7 @@ def test_pulse_from_the_wrapper_thread_reaches_the_task_and_never_lands_over_the
     task_id = f"import-apply-pulse-{uuid.uuid4()}"  # свежий id: в Redis от прошлых прогонов ничего не остаётся
     seen = {}
 
-    def slow(kind, import_id, user, task=None):
+    def slow(kind, import_id, user, task=None, tally=None):
         result = run_import_job.AsyncResult(task_id)
         seen["first"] = result.info["beat"]
         time.sleep(0.5)
@@ -853,11 +880,15 @@ def test_progress_counts_rows_looked_at_including_failed_ones(client, admin, sup
     class Task:
         request = type("R", (), {"id": "import-check-x"})()
         beats = 0
+        last: dict = {}
 
         def update_state(self, **kwargs):
             Task.beats += 1
+            Task.last = kwargs["meta"]
             assert kwargs["task_id"] == "import-check-x"
 
     outcome = import_jobs.run("check", IMPORT_ID, admin, task=Task())
     assert outcome["payload"]["report"]["error_count"] == 1100
-    assert Task.beats == 2  # на 500-й и 1000-й просмотренной строке, хотя успешных нет
+    # ход идёт по просмотренным строкам, хотя успешных нет: подбор и тестовый прогон по 1100 // 25 отметок, с числами «N из M»
+    assert Task.beats == 2 * (1100 // 25)
+    assert Task.last["total"] == 1100 and Task.last["done"] % 25 == 0

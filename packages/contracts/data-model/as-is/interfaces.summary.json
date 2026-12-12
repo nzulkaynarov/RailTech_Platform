@@ -103,7 +103,7 @@
         "tax_label": 1,
         "tax_placeholder": 1,
         "tax_regex": 1,
-        "total": 67,
+        "total": 68,
         "total_amount": 7,
         "total_incl_vat": 6,
         "total_landed_cost": 1,
@@ -121,7 +121,7 @@
         "won_without_amount": 1,
         "zones_total": 2
       },
-      "occurrences": 499,
+      "occurrences": 500,
       "pattern": "(.*_)?(amount|sum|total|price|cost|summa|margin|balance|fee|tax|vat|debt|paid)(_.*)?"
     },
     "comment": {
@@ -465,7 +465,7 @@
       "pattern": "(.*_)?(status|state|stage)(_.*)?"
     },
     "unit": {
-      "distinct_names": 14,
+      "distinct_names": 15,
       "names": {
         "extra_unit_name": 6,
         "mxik_unit": 3,
@@ -479,10 +479,11 @@
         "unit_price_excl_vat": 3,
         "unit_weight_kg": 3,
         "units": 13,
+        "units_missing": 2,
         "uom": 5,
         "uom_data": 2
       },
-      "occurrences": 134,
+      "occurrences": 136,
       "pattern": "(.*_)?(unit|uom|units)(_.*)?"
     },
     "updated": {
@@ -511,9 +512,9 @@
     "openapi_schemas": 2636,
     "operations": 1741,
     "operations_with_operation_id": 1741,
-    "properties_all_nested": 14590,
+    "properties_all_nested": 14605,
     "properties_all_nested_events": 751,
-    "properties_with_description": 4811,
+    "properties_with_description": 4827,
     "properties_with_extension": 19,
     "properties_with_max_length": 1431,
     "properties_with_pattern": 414
@@ -607,7 +608,7 @@
         "allOf": 21,
         "anyOf": 3,
         "boolean": 9,
-        "integer": 53,
+        "integer": 54,
         "number": 18,
         "number/double": 1,
         "oneOf": 4,
@@ -652,7 +653,7 @@
         "before+limit": 4,
         "cursor+limit": 16,
         "limit": 16,
-        "limit+offset": 18,
+        "limit+offset": 20,
         "limit+page+page_size": 1,
         "page+page_size": 53,
         "size": 6
@@ -769,8 +770,8 @@
       "openapi": "3.0.3",
       "operations": 600,
       "operations_with_operation_id": 600,
-      "properties_all_nested": 4299,
-      "properties_top_level": 4299,
+      "properties_all_nested": 4305,
+      "properties_top_level": 4305,
       "schemas": 787
     },
     "erp-portal": {
@@ -787,8 +788,8 @@
       "openapi": "3.1.0",
       "operations": 632,
       "operations_with_operation_id": 632,
-      "properties_all_nested": 5429,
-      "properties_top_level": 5287,
+      "properties_all_nested": 5438,
+      "properties_top_level": 5296,
       "schemas": 1068
     }
   }

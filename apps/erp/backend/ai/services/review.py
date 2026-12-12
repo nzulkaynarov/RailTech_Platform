@@ -23,6 +23,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import uuid
 from collections.abc import Callable
 from datetime import date
@@ -185,7 +187,8 @@ def problems_of(kind: str | None, values: dict, resolve_unit=None) -> list[str]:
 
 
 def match_of(kind: str | None, values: dict) -> dict:
-    """`exists` — только точная пара «изготовитель + артикул»; иначе `new`, а похожие по названию — отдельным списком."""
+    """`exists` — только точная пара «изготовитель + артикул»; иначе `new`, а похожие по названию — отдельным списком.
+    Один вопрос к базе на строку: для одной строки (правка, добавление); таблицу считает `fill_matches` пачкой."""
     if kind != PRICE_LIST_TYPE:
         return {"status": "new", "product": None, "similar": []}
     from catalog.models import Product
@@ -200,6 +203,70 @@ def match_of(kind: str | None, values: dict) -> dict:
         if exact is not None:
             return {"status": "exists", "product": _product_ref(exact), "similar": []}
     return {"status": "new", "product": None, "similar": similar_to(_text(values, PRICE_FIELDS["name"]))}
+
+
+def _match_key(values: dict) -> tuple[str, str, str]:
+    brand, mpn = maker_of(values)
+    return brand.lower(), mpn.lower(), _text(values, PRICE_FIELDS["name"]).lower()
+
+
+def compute_matches(rows: list[ImportDraftRow], progress=None) -> dict[uuid.UUID, dict]:
+    """Сопоставление строк прайса с каталогом пачкой: точные пары «изготовитель + артикул» — одним запросом на весь прайс,
+    похожие по названию — по одному запросу на разное название (повтор названия в файле не считается дважды).
+    Идёт в фоновой задаче, не в запросе чтения окна."""
+    from django.db.models.functions import Lower
+
+    from catalog.models import Product
+
+    keyed = {row.pk: _match_key(canonical_values(row.data.get("values", {}))) for row in rows}
+    mpns = {key[1] for key in keyed.values() if key[0] and key[1]}
+    exact: dict[tuple[str, str], dict] = {}
+    if mpns:
+        found = (
+            Product.objects.annotate(_mpn=Lower("manufacturer_part_number"))
+            .filter(_mpn__in=mpns, brand__isnull=False)
+            .select_related("brand")
+            .order_by("-pk")
+        )
+        for product in found:
+            exact[(product.brand.name.lower(), product.manufacturer_part_number.lower())] = _product_ref(product)
+    similar_by_name: dict[str, list[dict]] = {}
+    result: dict[uuid.UUID, dict] = {}
+    for done, row in enumerate(rows, start=1):
+        brand, mpn, name = keyed[row.pk]
+        product = exact.get((brand, mpn)) if brand and mpn else None
+        if product is not None:
+            result[row.pk] = {"status": "exists", "product": product, "similar": []}
+        else:
+            if name not in similar_by_name:
+                similar_by_name[name] = similar_to(name)
+            result[row.pk] = {"status": "new", "product": None, "similar": similar_by_name[name]}
+        if progress is not None and done % 25 == 0:
+            progress(done, len(rows))
+    return result
+
+
+def fill_matches(import_id: uuid.UUID, *, only_missing: bool = True, progress=None) -> int:
+    """Посчитать и сохранить у строк прайса «уже есть» и «Похоже» (в `data["match"]`); `only_missing` — только тем, у
+    кого подбора ещё нет. Строки сохраняются короткими пачками под блокировкой: правка строки в это время не теряется.
+    """
+    draft = ImportDraft.objects.filter(import_id=import_id).first()
+    if draft is None or effective_type(draft) != PRICE_LIST_TYPE:
+        return 0
+    rows = [row for row in draft.rows.all() if not (only_missing and "match" in row.data)]
+    keys = {row.pk: _match_key(canonical_values(row.data.get("values", {}))) for row in rows}
+    matches = compute_matches(rows, progress)
+    saved = 0
+    for start in range(0, len(rows), 200):
+        chunk = [row.pk for row in rows[start : start + 200]]
+        with transaction.atomic():
+            locked = list(ImportDraftRow.objects.select_for_update().filter(pk__in=chunk))
+            locked = [row for row in locked if _match_key(canonical_values(row.data.get("values", {}))) == keys[row.pk]]
+            for row in locked:  # строку, которую правили, пока шёл подбор, пересчитала сама правка
+                row.data = {**row.data, "match": matches[row.pk]}
+            ImportDraftRow.objects.bulk_update(locked, ["data"])
+            saved += len(locked)
+    return saved
 
 
 def _product_ref(product) -> dict:
@@ -277,11 +344,17 @@ def _row_view(kind: str | None, row: ImportDraftRow, *, with_match: bool, resolv
         "problems": problems_of(kind, values, resolve_unit),
         "unit": request_apply.unit_of(values, resolve_unit) if resolve_unit is not None else None,
     }
-    view["match"] = match_of(kind, values) if with_match else None
+    if kind != PRICE_LIST_TYPE or not with_match:
+        view["match"] = None
+    elif "match" in data:
+        view["match"] = data["match"]  # посчитан фоном при разборе или проверке, чтение окна его не пересчитывает
+    else:
+        view["match"] = None
     return view
 
 
 def _can_apply(draft: ImportDraft, kind: str | None, rows: list[dict]) -> bool:
+    """`rows` — отметки всех строк (`origin`, `accepted`, у заявки ещё `unit`): окно читается страницей, а решение — по всем."""
     if kind not in (PRICE_LIST_TYPE, REQUEST_TYPE):
         return False
     if not any(accepted_row({"origin": row["origin"], "accepted": row["accepted"]}) for row in rows):
@@ -311,11 +384,40 @@ def _header_view(header: dict) -> dict:
     return view
 
 
-def read(draft: ImportDraft) -> dict:
-    """Всё окно проверки одним ответом: шапка, строки с отметками и сопоставлением, итоги, что можно делать."""
+#: Сколько строк отдаёт чтение окна, если не просили иначе; предел — столько же, сколько строк в импорте.
+PAGE_DEFAULT = 100
+
+
+def read(draft: ImportDraft, *, offset: int = 0, limit: int = PAGE_DEFAULT) -> dict:
+    """Окно проверки: шапка, **страница** строк с отметками и сопоставлением, итоги по всем строкам, что можно делать.
+    Время не зависит от размера каталога: подбор «Похоже» и «уже есть» хранится у строки (`fill_matches`), чтение его не
+    считает; строки идут страницей (`offset`, `limit`), итоги — по всем строкам из их же данных, без запросов на строку.
+    """
     kind = effective_type(draft)
     resolve_unit = unit_resolver() if kind == REQUEST_TYPE else None
-    rows = [_row_view(kind, row, with_match=True, resolve_unit=resolve_unit) for row in draft.rows.all()]
+    all_rows = list(draft.rows.all())
+    page = all_rows[offset : offset + limit]
+    rows = [_row_view(kind, row, with_match=True, resolve_unit=resolve_unit) for row in page]
+    marks = [
+        {"origin": row.data.get("origin", ORIGIN_DOCUMENT), "accepted": bool(row.data.get("accepted"))}
+        for row in all_rows
+    ]
+    problems = exists = similar = matched = units_missing = 0
+    digest = hashlib.md5(usedforsecurity=False)
+    for row, mark in zip(all_rows, marks, strict=True):
+        values = row.data.get("values", {})
+        if problems_of(kind, values, resolve_unit):
+            problems += 1
+        match = row.data.get("match")
+        if match is not None:
+            matched += 1
+            exists += match["status"] == "exists"
+            similar += bool(match["similar"])
+        if kind == REQUEST_TYPE and accepted_row(mark):
+            unit = request_apply.unit_of(values, resolve_unit)
+            mark["unit"] = unit
+            units_missing += unit is None
+        digest.update(f"{row.pk}|{mark['accepted']}|{json.dumps(values, sort_keys=True, ensure_ascii=False)}".encode())
     is_open = draft.state == ImportDraft.STATE_REVIEW
     return {
         "import_id": str(draft.import_id),
@@ -332,15 +434,20 @@ def read(draft: ImportDraft) -> dict:
         "header": _header_view(draft.header or {}),
         "recognized_header": draft.recognized_header or {},
         "rows": rows,
+        "offset": offset,
+        "revision": digest.hexdigest(),
         "counts": {
-            "rows": len(rows),
-            "proposed": sum(1 for row in rows if row["origin"] == ORIGIN_PROPOSED and not row["accepted"]),
-            "problems": sum(1 for row in rows if row["problems"]),
-            "exists": sum(1 for row in rows if row["match"]["status"] == "exists"),
-            "similar": sum(1 for row in rows if row["match"]["similar"]),
+            "rows": len(all_rows),
+            "proposed": sum(1 for mark in marks if mark["origin"] == ORIGIN_PROPOSED and not mark["accepted"]),
+            "problems": problems,
+            "exists": exists,
+            "similar": similar,
+            "accepted": sum(1 for mark in marks if accepted_row(mark)),
+            "units_missing": units_missing,
+            "matched": matched,
         },
         "editable": is_open,
-        "can_apply": is_open and _can_apply(draft, kind, rows),
+        "can_apply": is_open and _can_apply(draft, kind, marks),
         "request": request_apply.target(draft) if kind == REQUEST_TYPE else None,
         "applied_at": draft.applied_at,
         "result": draft.result or None,
@@ -378,6 +485,7 @@ def edit_row(import_id: uuid.UUID, row_id: uuid.UUID, values: dict) -> dict:
         _need_open(draft)
         row = _row(draft, row_id)
         current = dict(row.data.get("values", {}))
+        before = dict(current)
         changed = [key for key, value in cleaned.items() if current.get(key) != value]
         current.update(cleaned)
         edited = sorted(set(row.data.get("edited", [])) | set(changed))
@@ -387,6 +495,11 @@ def edit_row(import_id: uuid.UUID, row_id: uuid.UUID, values: dict) -> dict:
             "edited": edited,
             "accepted": row.data.get("accepted") or bool(changed),
         }
+        kind = effective_type(draft)
+        if kind == PRICE_LIST_TYPE and (
+            "match" not in row.data or _match_key(canonical_values(current)) != _match_key(canonical_values(before))
+        ):
+            row.data["match"] = match_of(kind, canonical_values(current))
         row.save(update_fields=["data"])
         return _row_view(effective_type(draft), row, with_match=True)
 
@@ -399,9 +512,10 @@ def add_row(import_id: uuid.UUID, values: dict) -> dict:
         last = draft.rows.order_by("-position").values_list("position", flat=True).first() or 0
         if last >= MAX_ROWS:
             raise ReviewError("too_many_rows", 422, limit=MAX_ROWS)
-        row = ImportDraftRow.objects.create(
-            draft=draft, position=last + 1, data={"origin": ORIGIN_MANUAL, "values": cleaned, "accepted": True}
-        )
+        data = {"origin": ORIGIN_MANUAL, "values": cleaned, "accepted": True}
+        if effective_type(draft) == PRICE_LIST_TYPE:
+            data["match"] = match_of(PRICE_LIST_TYPE, canonical_values(cleaned))
+        row = ImportDraftRow.objects.create(draft=draft, position=last + 1, data=data)
         _recount(draft)
         return _row_view(effective_type(draft), row, with_match=True)
 
@@ -595,6 +709,9 @@ def check(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
     if effective_type(draft) != PRICE_LIST_TYPE:
         raise ReviewError("check_not_supported", type=effective_type(draft))
     supplier = resolve_supplier(draft.header or {})
+    fill_matches(
+        import_id, progress=progress
+    )  # подбор «Похоже» у строк, где его ещё нет (старые импорты, строки без него)
     accepted = [row for row in draft.rows.all() if accepted_row(row.data)]
     if not accepted:
         raise ReviewError("no_rows", 422)
@@ -613,12 +730,22 @@ def check(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
         for item in report.get(kind) or []:
             index = int(item["row"]) - 2  # номер строки движка: +1 шапка, +1 счёт с единицы
             if 0 <= index < len(accepted):
-                notes.setdefault(index, {"errors": [], "warnings": []})[kind].append(str(item["message"]))
+                notes.setdefault(index, {"errors": [], "warnings": []})[kind].append(
+                    _window_row_note(str(item["message"]), accepted)
+                )
     rows = [
         {"row_id": str(accepted[index].pk), "errors": found["errors"], "warnings": found["warnings"]}
         for index, found in sorted(notes.items())
     ]
     return {"report": report, "rows": rows}
+
+
+def _window_row_note(message: str, accepted: list[ImportDraftRow]) -> str:
+    """«Повтор строки» называет строку окна (её номер на экране), а не номер строки файла движка."""
+    code, _, first = message.partition(":")
+    if code == "DUPLICATE_ROW" and first.isdigit() and 0 <= int(first) - 2 < len(accepted):
+        return f"{code}:{accepted[int(first) - 2].position}"
+    return message
 
 
 def _apply_request(draft: ImportDraft, user) -> dict:

@@ -215,7 +215,21 @@ def run_parse(import_id: uuid.UUID) -> bool:
     except Exception:  # noqa: BLE001 — любой сбой чтения не должен оставлять импорт «Разбирается» навсегда
         logger.exception("import %s: read failed", import_id)
         result = Recognition(STATE_UNREADABLE, reason="read_failed")
-    return finish(import_id, result, hint=hint)
+    finished = finish(import_id, result, hint=hint)
+    if finished and result.state == STATE_REVIEW:
+        fill_matches_safely(import_id)
+    return finished
+
+
+def fill_matches_safely(import_id: uuid.UUID) -> None:
+    """Подбор «Похоже» и «уже есть» для строк прайса — сразу после разбора, в фоне; сбой подбора окно не ломает: подбор
+    досчитает проверка или повторный запуск (`ai.import_matches`)."""
+    from . import review
+
+    try:
+        review.fill_matches(import_id)
+    except Exception:  # noqa: BLE001 — окно открывается и без подбора
+        logger.exception("import %s: matching failed", import_id)
 
 
 def cached_result(import_id: uuid.UUID, sha256: str, type_code: str | None) -> Recognition | None:
