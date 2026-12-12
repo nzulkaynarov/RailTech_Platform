@@ -41,7 +41,7 @@ CARD = CardData(
 def test_render_matches_spec_layout() -> None:
     text = render(CARD)
     assert text.splitlines()[0].startswith(
-        "🔥 <b>Лид #124</b> · Азиз &lt;script&gt; · RU · Оценка 75 · Квалифицирован"
+        "🔥 <b>Лид L-0124</b> · Азиз &lt;script&gt; · RU · Оценка 75 · Квалифицирован"
     )
     assert "Интерес: pos-integration · Срок: до 3 мес. · Роль: ЛПР" in text
     assert "Почему: Цена/условия — нет в базе; Просит звонок" in text

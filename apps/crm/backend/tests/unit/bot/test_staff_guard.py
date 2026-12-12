@@ -43,9 +43,14 @@ class Bot:
         self.sent: list[tuple[int, str, Any]] = []
         self.fail = False
         self.username = "our_bot"
+        self.menus: list[tuple[list[str], int]] = []
 
     async def me(self) -> Any:
         return SimpleNamespace(username=self.username)
+
+    async def set_my_commands(self, commands: list[Any], scope: Any = None) -> bool:
+        self.menus.append(([c.command for c in commands], scope.chat_id))
+        return True
 
     async def send_message(self, chat_id: int, text: str, reply_markup: Any = None) -> None:
         if self.fail:
@@ -225,3 +230,40 @@ async def test_lookup_result_is_passed_on_for_the_status_middleware() -> None:
     assert data[LOOKED_UP] is None
     await guard(Reached(), message(), data)
     assert data[LOOKED_UP] == StaffSender(1, "ru")
+
+
+async def test_first_message_sets_the_employee_menu_once_per_chat() -> None:
+    guard, bot, _, data = make()
+    for _ in range(3):
+        await guard(Reached(), message(), data)
+    assert bot.menus == [(["platform"], STAFF_ID)]
+
+
+async def test_ordinary_sender_gets_no_employee_menu() -> None:
+    guard, bot, _, data = make()
+    await guard(Reached(), message(user_id=999), data)
+    assert bot.menus == []
+
+
+@pytest.mark.parametrize("text", ["/platform", "/platform@our_bot"])
+async def test_menu_command_is_answered_every_time(text: str) -> None:
+    guard, bot, _, data = make()
+    reached = Reached()
+    for _ in range(3):
+        assert await guard(reached, message(text), data) is None
+    assert reached.count == 0
+    assert len(bot.sent) == 3
+
+
+async def test_menu_command_of_another_bot_is_not_a_menu_command() -> None:
+    guard, bot, _, data = make()
+    for _ in range(3):
+        await guard(Reached(), message("/platform@other_bot"), data)
+    assert len(bot.sent) == 1
+
+
+async def test_menu_command_of_an_ordinary_sender_is_a_client_message() -> None:
+    guard, bot, _, data = make()
+    reached = Reached()
+    assert await guard(reached, message("/platform", user_id=999), data) == "handled"
+    assert bot.sent == []

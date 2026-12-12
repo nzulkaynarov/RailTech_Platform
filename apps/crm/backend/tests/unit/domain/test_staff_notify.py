@@ -17,6 +17,7 @@ from app.domain.staff_notify import (
     web_lead_dm_text,
     web_lead_signal_reaches_nobody,
 )
+from app.services import channel_texts as tx
 
 NOW = datetime(2026, 10, 12, 9, 0, tzinfo=UTC)
 WINDOW = timedelta(minutes=5)
@@ -97,7 +98,7 @@ def test_lead_dm_text_has_preview_and_link() -> None:
     url = "https://platform.example.com/crm/leads?lead=L-0042&panel=open&tab=card"
     text = lead_dm_text("Иван", "Когда  будет\nпоставка?", url, 42)
     assert text == (
-        "💬 Новое сообщение от лида #42 Иван: «Когда будет поставка?» — "
+        "💬 Новое сообщение от лида L-0042 Иван: «Когда будет поставка?» — "
         f'<a href="{url.replace("&", "&amp;")}">открыть</a>'
     )
 
@@ -110,7 +111,7 @@ def test_lead_dm_text_escapes_html() -> None:
 
 def test_lead_dm_text_truncates_and_names_unnamed() -> None:
     text = lead_dm_text("", "a" * 500, "http://localhost", 5)
-    assert "лида #5:" in text
+    assert "лида L-0005:" in text
     preview = text.split("«", 1)[1].split("»", 1)[0]
     assert len(preview) == PREVIEW_CHARS
     assert preview.endswith("…")
@@ -201,7 +202,7 @@ def test_refusal_reason(message: str, reason: str) -> None:
 
 def test_web_lead_text_escapes_the_form_input_and_links_to_the_card() -> None:
     text = web_lead_dm_text(
-        "{who}|{need}|{minutes}|{link}|{lead_id}",
+        "{who}|{need}|{minutes}|{link}|{number}",
         name="<b>Али</b>",
         company="ООО & Ко",
         need="Нужен <script>расчёт</script>",
@@ -223,7 +224,7 @@ def test_web_lead_text_without_name_and_need() -> None:
     text = web_lead_dm_text(
         "{who}|{need}", name="", company=None, need=None, minutes=5, lead_url="https://c", lead_id=9
     )
-    assert text == "#9|без описания"
+    assert text == "L-0009|без описания"
 
 
 def test_handles_leads_follows_the_role_matrices_not_the_base_role() -> None:
@@ -256,3 +257,30 @@ def test_leads_handled_is_the_one_definition_for_the_signal_and_the_profile() ->
     assert leads_handled([reader], ["manager"]) is False  # матрицы решают, а не базовая роль
     assert leads_handled(None, ["manager"]) is True  # старая запись без ролей Платформы
     assert leads_handled(None, ["viewer"]) is False
+
+
+@pytest.mark.parametrize(
+    "template",
+    [tx.NEW_WEB_LEAD_DM, tx.REPEAT_WEB_LEAD_DM, tx.WEB_LEAD_OVERDUE_DM],
+    ids=["new", "repeat", "overdue"],
+)
+def test_web_lead_signals_name_the_lead_by_its_number_not_the_id(template: str) -> None:
+    text = web_lead_dm_text(
+        template,
+        name="Али",
+        company=None,
+        need="расчёт",
+        minutes=15,
+        lead_url="https://platform.example.com/x",
+        lead_id=68,
+    )
+    assert "L-0068" in text
+    assert "#68" not in text
+
+
+def test_handover_signal_and_card_links_use_the_lead_number() -> None:
+    assert "#" not in tx.HANDOVER_DM.format(number="L-0068", name="n", link="l")
+    assert "L-0068" in tx.HANDOVER_DM.format(number="L-0068", name="n", link="l")
+    assert tx.LEAD_TITLE.format(number="L-0068") == "Лид L-0068"
+    assert tx.LEAD_LINK.format(url="u", number="L-0068") == '<a href="u">лид L-0068</a>'
+    assert "{lead_id}" not in tx.LEAD_LINK + tx.LEAD_TITLE + tx.HANDOVER_DM

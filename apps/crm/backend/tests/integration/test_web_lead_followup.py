@@ -528,6 +528,8 @@ async def test_new_web_lead_is_sent_to_subscribed_managers_in_telegram(
     assert "ООО &lt;Рельс&gt;" in text
     assert f"https://crm.example.com/leads/{lead_id}" in text
     assert "15 мин" in text
+    assert f"Новый запрос с сайта L-{lead_id:04d}:" in text
+    assert f"#{lead_id}" not in text
 
 
 async def test_overdue_reminder_goes_to_everyone_subscribed(

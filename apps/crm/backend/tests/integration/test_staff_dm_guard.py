@@ -184,6 +184,15 @@ async def counts(sessions: async_sessionmaker[AsyncSession]) -> list[int]:
         ]
 
 
+def _menus(bot: FakeBot) -> list[tuple[int, list[str]]]:
+    """(chat, commands) of every chat-scoped SetMyCommands call."""
+    return [
+        (d["scope"]["chat_id"], [c["command"] for c in d["commands"]])
+        for n, d in bot.calls
+        if n == "SetMyCommands"
+    ]
+
+
 async def feed(dp: Any, bot: FakeBot, **fields: Any) -> None:
     await dp.feed_update(bot, Update.model_validate({"update_id": next(_ids), **fields}))
 
@@ -199,8 +208,8 @@ async def test_employee_input_never_reaches_the_client_path(
     await feed(dp, bot, **INPUTS[name](STAFF_TG))
     assert spy.touched == []
     assert await counts(sessions) == before
-    names = [n for n, _ in bot.calls]
-    assert "SetMyCommands" not in names
+    # the chat gets the employee menu (one command), never the client one
+    assert _menus(bot) == [(STAFF_TG, ["platform"])]
     sent = bot.sent()
     assert len(sent) == 1
     assert sent[0]["text"] == "Your notifications arrive here. Work happens in the Platform."
@@ -318,3 +327,108 @@ async def test_menu_task_still_sets_the_menu_for_a_disabled_employee(
     bot = FakeBot()
     assert await _run_menu_task(monkeypatch, sessions, bot) is True
     assert "SetMyCommands" in [n for n, _ in bot.calls]
+
+
+async def test_employee_menu_is_one_command_with_a_short_label_in_his_language(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    await staff_user(sessions, language="uz")
+    bot = FakeBot()
+    dp = dispatcher(sessions, Spy())
+    await feed(dp, bot, **INPUTS["text"](STAFF_TG))
+    await feed(dp, bot, **INPUTS["help"](STAFF_TG))
+    [(_, data)] = [(n, d) for n, d in bot.calls if n == "SetMyCommands"]  # once per chat
+    assert data["commands"] == [{"command": "platform", "description": "Platforma"}]
+    assert data["scope"] == {"type": "chat", "chat_id": STAFF_TG}
+
+
+async def test_menu_command_is_always_answered_even_inside_the_quiet_window(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    await staff_user(sessions)
+    spy, bot = Spy(), FakeBot()
+    dp = dispatcher(sessions, spy)
+    before = await counts(sessions)
+    await feed(dp, bot, **INPUTS["text"](STAFF_TG))
+    for _ in range(2):
+        await feed(dp, bot, **_command("/platform")(STAFF_TG))
+    assert [m["text"] for m in bot.sent()] == [
+        "Сюда приходят ваши уведомления. Работа — в Платформе."
+    ] * 3
+    assert bot.sent()[-1]["reply_markup"]["inline_keyboard"][0][0]["text"] == "Открыть Платформу"
+    assert spy.touched == []
+    assert await counts(sessions) == before  # no lead, no conversation
+
+
+async def test_menu_command_of_a_stranger_is_an_ordinary_client_message(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    await staff_user(sessions)
+    spy, bot = Spy(), FakeBot()
+    dp = dispatcher(sessions, spy)
+    await feed(dp, bot, **_command("/platform")(STRANGER_TG))
+    assert not any("Сюда приходят" in m["text"] for m in bot.sent())
+    assert _menus(bot) == [] or all(chat == STRANGER_TG for chat, _ in _menus(bot))
+    assert all(commands != ["platform"] for _, commands in _menus(bot))
+
+
+class MenuRefusingBot(FakeBot):
+    async def __call__(
+        self, method: TelegramMethod[Any], request_timeout: int | None = None
+    ) -> Any:
+        if type(method).__name__ in ("SetMyCommands", "DeleteMyCommands"):
+            raise RuntimeError("Forbidden: bot was blocked by the user")
+        return await super().__call__(method, request_timeout)
+
+
+async def test_menu_telegram_failure_does_not_break_the_update(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    await staff_user(sessions)
+    bot = MenuRefusingBot()
+    dp = dispatcher(sessions, Spy())
+    await feed(dp, bot, **INPUTS["text"](STAFF_TG))
+    assert len(bot.sent()) == 1  # the notice still goes out
+
+
+async def _run_removal_task(
+    monkeypatch: pytest.MonkeyPatch, sessions: async_sessionmaker[AsyncSession], bot: FakeBot
+) -> bool:
+    from app.tasks import staff_chat
+
+    container = SimpleNamespace(
+        session_factory=sessions, settings=SimpleNamespace(telegram_dry_run=False)
+    )
+
+    async def telegram_bot() -> FakeBot:
+        return bot
+
+    container.telegram_bot = telegram_bot
+    monkeypatch.setattr(staff_chat, "get_container", lambda: container)
+    return bool(await staff_chat.staff_menu_removal(STAFF_TG))
+
+
+async def test_unlinked_chat_returns_to_the_common_menu(
+    sessions: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await staff_user(sessions, tg_user_id=None)  # already unlinked when the task runs
+    bot = FakeBot()
+    assert await _run_removal_task(monkeypatch, sessions, bot) is True
+    [(_, data)] = [(n, d) for n, d in bot.calls if n == "DeleteMyCommands"]
+    assert data["scope"] == {"type": "chat", "chat_id": STAFF_TG}
+
+
+async def test_removal_keeps_the_menu_if_the_account_is_linked_again(
+    sessions: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await staff_user(sessions)
+    bot = FakeBot()
+    assert await _run_removal_task(monkeypatch, sessions, bot) is False
+    assert "DeleteMyCommands" not in [n for n, _ in bot.calls]
+
+
+async def test_removal_failure_is_logged_not_raised(
+    sessions: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await staff_user(sessions, tg_user_id=None)
+    assert await _run_removal_task(monkeypatch, sessions, MenuRefusingBot()) is False

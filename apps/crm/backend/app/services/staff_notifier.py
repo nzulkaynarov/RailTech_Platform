@@ -37,6 +37,7 @@ from app.domain.staff_notify import (
     web_lead_dm_text,
     web_lead_signal_reaches_nobody,
 )
+from app.domain.stages import lead_number
 from app.models.auth import Role, User, UserRole
 from app.models.leads import Conversation, Lead, Message
 from app.repositories import platform_roles as platform_roles_repo
@@ -182,7 +183,7 @@ class StaffNotifier:
             return False
         url = escape(links.lead(lead_id), quote=True)
         body = tx.HANDOVER_DM.format(
-            lead_id=lead_id,
+            number=lead_number(lead_id),
             name=escape(lead.display_name or tx.NO_NAME),
             link=tx.CRM_OPEN.format(url=url),
         )
