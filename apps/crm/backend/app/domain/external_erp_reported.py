@@ -82,6 +82,14 @@ def erp_code(key: str) -> str:
     return key.removeprefix(ERP_SERVICE_PREFIX)
 
 
+def _mid_sentence(text: str) -> str:
+    """Tail of a sentence: only the first letter goes lower case, abbreviations stay."""
+    first = text.split(" ", 1)[0]
+    if len(first) > 1 and first.isupper():
+        return text
+    return text[:1].lower() + text[1:]
+
+
 def _metrics(item: ErpExternal) -> dict[str, Metric]:
     return {
         "ok_24h": item.ok_24h,
@@ -150,7 +158,7 @@ def _result(key: str, code: str, item: ErpExternal) -> CheckResult:
     if status == "fail":
         summary = text["fail"]
     elif failing:
-        summary = f"Последняя операция не удалась, до этого работало: {text['ok'].lower()}"
+        summary = f"Последняя операция не удалась, до этого работало: {_mid_sentence(text['ok'])}"
     else:
         summary = "Давно не было успешной операции — проверьте плановые задачи ERP"
     return CheckResult(
