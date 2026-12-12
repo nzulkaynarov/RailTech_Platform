@@ -94,8 +94,13 @@ describe("выбор уровня в столбце набора", () => {
     access: { "crm.leads": "full" },
     restricted_fields: [],
   };
-  const draft = { name: "Свой", description: "", access: { "crm.leads": "full" } as never, restricted_fields: [] };
-  const open = async (limit: Record<string, "read" | "full"> | null) => {
+  const draft = {
+    name: "Свой",
+    description: "",
+    access: { "crm.leads": "full" } as never,
+    restricted_fields: [],
+  };
+  const open = (limit: Record<string, "read" | "full"> | null) => {
     render(
       <RoleMatrix
         columns={[column]}
@@ -112,18 +117,20 @@ describe("выбор уровня в столбце набора", () => {
   };
 
   it("значение выше собственного уровня затенено, равное и ниже — доступно", async () => {
-    await open({ "dashboard.queue": "read" });
+    open({ "dashboard.queue": "read" });
     // «Просмотр» выбираем в разделе, где у читающего read: полный выше — затенён
     await screen.findAllByRole("option", { hidden: true });
     const items = Array.from(document.querySelectorAll(".ant-select-item-option"));
     const state = (text: string) =>
-      items.find((o) => o.textContent === text)?.classList.contains("ant-select-item-option-disabled");
+      items
+        .find((o) => o.textContent === text)
+        ?.classList.contains("ant-select-item-option-disabled");
     expect(state("Полный доступ")).toBe(true);
     expect(state("Только чтение")).toBe(false);
   });
 
   it("у владельца (без ограничения) затенённых значений нет", async () => {
-    await open(null);
+    open(null);
     await screen.findAllByRole("option", { hidden: true });
     expect(document.querySelector(".ant-select-item-option-disabled")).toBeNull();
   });
@@ -185,7 +192,7 @@ describe("карточка человека", () => {
       expect(page.querySelector(".pf-cap-side")).not.toBeNull();
     });
     for (const box of page.querySelectorAll(".pf-cap-side > .pf-cap-box")) {
-      expect((box.textContent ?? "").trim()).not.toBe("");
+      expect(box.textContent.trim()).not.toBe("");
     }
   });
 });
