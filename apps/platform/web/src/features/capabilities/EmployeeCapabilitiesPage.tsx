@@ -137,7 +137,8 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
                 />
               )}
             </div>
-            {employee && editing ? (
+            {/* Роли отключённого меняются без включения: сначала выдать роли, потом решать, включать ли */}
+            {employee && canEdit ? (
               <div className="pf-cap-box">
                 <EmployeeRoles
                   employee={employee}

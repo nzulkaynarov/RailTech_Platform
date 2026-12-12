@@ -46,8 +46,8 @@ export function EmployeeContacts({
               </span>
             ),
           },
-          // Роли видны всем; администратору у действующего сотрудника их показывает форма ниже.
-          ...(canEdit && employee.status !== "disabled"
+          // Роли видны всем; администратору их показывает форма ниже (и у отключённого: роли меняются без включения).
+          ...(canEdit
             ? []
             : [{ label: t("admin.org.card.roles"), value: <RoleTags roles={employee.roles} /> }]),
           {
@@ -75,7 +75,7 @@ export function EmployeeContacts({
   );
 }
 
-/** Выдача ролей одной кнопкой (только администратору и только действующему сотруднику). */
+/** Выдача ролей одной кнопкой (только администратору; отключённому тоже — без включения). */
 export function EmployeeRoles({
   employee,
   selfId,

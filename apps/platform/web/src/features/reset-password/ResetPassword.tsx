@@ -9,7 +9,9 @@ import {
   getListEmployeesQueryKey,
   useResetEmployeePasswordByEmail,
 } from "../../shared/api/generated/platform-bff";
-import { employeeErrorText } from "../../entities/employee/errors";
+import { employeeErrorText, grantDeniedText } from "../../entities/employee/errors";
+import { AboveYourAccess } from "../assign-role/AboveYourAccess";
+import { isAboveYou } from "../assign-role/aboveYou";
 import { TemporaryPasswordCard } from "../temporary-password/TemporaryPasswordCard";
 import { useIssueTemporaryPasswordAction } from "../temporary-password/useTemporaryPassword";
 import { resetErrorKey } from "./errors";
@@ -33,6 +35,7 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState<Method>("email");
   const own = employee.id === selfId;
+  const above = isAboveYou(employee);
   const [issued, setIssued] = useState<string | null>(null);
   const issue = useIssueTemporaryPasswordAction();
   const reset = useResetEmployeePasswordByEmail({
@@ -64,8 +67,8 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
       <div className="pf-panel-stack" style={{ gap: 8 }}>
         <Button
           block
-          disabled={own}
-          aria-describedby={own ? hintId : undefined}
+          disabled={own || above}
+          aria-describedby={own || above ? hintId : undefined}
           onClick={() => {
             setOpen(true);
           }}
@@ -76,6 +79,8 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
           <p className="pf-hint" id={hintId} style={{ margin: 0 }}>
             {t("resetPassword.self")}
           </p>
+        ) : above ? (
+          <AboveYourAccess id={hintId} />
         ) : null}
       </div>
     );
@@ -108,7 +113,7 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
           type="error"
           showIcon
           role="alert"
-          message={t(`resetPassword.errors.${errorKey}`)}
+          message={grantDeniedText(tm, reset.error) ?? t(`resetPassword.errors.${errorKey}`)}
           description={
             errorKey === "NOT_CONFIGURED" ? (
               <Link to="/admin/integrations">{t("resetPassword.integrations")}</Link>

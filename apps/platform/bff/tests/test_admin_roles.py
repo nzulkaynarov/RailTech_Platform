@@ -187,6 +187,22 @@ async def test_list_roles_maps_crm_roles(web: Web, roles: CrmRoles, check: Contr
     assert "created_by" not in response.text
 
 
+async def test_list_roles_passes_the_grant_hint_and_leaves_it_out_when_unknown(
+    web: Web, roles: CrmRoles, check: ContractChecker
+) -> None:
+    """ACCESS-GRANT-LIMIT-UI: «могу выдать» — подсказка CRM; BFF её не считает и не выдумывает."""
+    items = roles.roles
+    items[1]["can_grant"] = False
+    items[3]["can_grant"] = True
+    await web.login(["ADMIN"])
+
+    response = await web.client.get("/api/v1/admin/roles")
+
+    check(response, "/admin/roles", "get")
+    hints = [r.get("can_grant") for r in response.json()["items"]]
+    assert hints == [False, None, True]
+
+
 WRITES: tuple[tuple[str, str, dict[str, Any] | None], ...] = (
     ("POST", "/api/v1/admin/roles", {"name": "Х", "access": {}, "restricted_fields": []}),
     ("PATCH", "/api/v1/admin/roles/3", {"name": "Х", "version": 1}),

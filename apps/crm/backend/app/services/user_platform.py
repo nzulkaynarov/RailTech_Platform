@@ -171,13 +171,22 @@ class Standing:
     has_sets: bool = True
 
 
+def standing_from(
+    *, is_owner: bool, sets: Sequence[PlatformRole], base_roles: Iterable[str]
+) -> Standing:
+    """Уровень по уже прочитанным данным: единственное место, где он считается (проверка правила
+    и признаки «могу» для экранов берут его отсюда)."""
+    access, fields = repo.sets_matrix(sets)
+    legacy_admin = not sets and "admin" in base_roles
+    return Standing(access, tuple(fields), is_owner, is_owner or legacy_admin, bool(sets))
+
+
 async def standing_of(session: AsyncSession, user_id: int) -> Standing:
     user = await users_repo.get(session, user_id)
     sets = await repo.sets_of_user(session, user_id)
-    access, fields = repo.sets_matrix(sets)
+    base_roles = [] if sets else await users_repo.roles_of(session, user_id)
     owner = bool(user is not None and user.is_platform_owner)
-    legacy_admin = not sets and "admin" in await users_repo.roles_of(session, user_id)
-    return Standing(access, tuple(fields), owner, owner or legacy_admin, bool(sets))
+    return standing_from(is_owner=owner, sets=sets, base_roles=base_roles)
 
 
 TARGET = "target"  # `details.kind`: нельзя менять самого сотрудника (его уровень выше вашего)
@@ -185,14 +194,54 @@ HOLDER = "holder"  # `details.kind`: нельзя менять роль, кот�
 GRANT = "grant"  # `details.kind`: нельзя выдать больше, чем есть у вас
 
 
-def _deny(
-    sections: Sequence[str], fields: Sequence[str] = (), kind: str = GRANT
-) -> GrantExceedsError:
+@dataclass(frozen=True, slots=True)
+class Denial:
+    """Чем выше уровень, чем у выдающего: разделы (`owner` — первым), поля и нужный уровень."""
+
+    sections: list[str]
+    fields: list[str]
+    levels: dict[str, str]
+
+
+def _denial(
+    me: Standing, want_access: Mapping[str, str], want_fields: Sequence[str]
+) -> Denial | None:
+    sections, fields = exceeding(me.access, me.fields, want_access, want_fields)
+    if not sections and not fields:
+        return None
+    return Denial(sections, fields, {key: want_access[key] for key in sections})
+
+
+def grant_denial(me: Standing, requested: Sequence[PlatformRole]) -> Denial | None:
+    """Правило выдачи наборов (ADR-0033 п. 6): `None` — выдать можно. Тот же разбор у проверки
+    (`enforce_grant_limit`) и у признака «могу выдать» для экрана."""
+    if me.unlimited:
+        return None
+    want_access, want_fields = repo.sets_matrix(requested)
+    denial = _denial(me, want_access, want_fields) or Denial([], [], {})
+    gives_owner = any(r.is_system and r.code == ADMIN_CODE for r in requested)
+    if gives_owner and not me.is_owner:
+        denial = Denial([OWNER_KEY, *denial.sections], denial.fields, denial.levels)
+    return denial if denial.sections or denial.fields else None
+
+
+def target_denial(me: Standing, target: Standing) -> Denial | None:
+    """Правило правки сотрудника: `None` — менять можно. Владельца и человека без наборов
+    правит только владелец (его уровень измерить матрицей нельзя)."""
+    if me.unlimited:
+        return None
+    if target.unlimited or not target.has_sets:
+        return Denial([OWNER_KEY], [], {})
+    return _denial(me, target.access, target.fields)
+
+
+def _deny(denial: Denial, kind: str = GRANT) -> GrantExceedsError:
     return GrantExceedsError(
         "you cannot grant or change more than you have yourself: "
-        + ", ".join([*sections, *fields]),
-        sections=list(sections),
-        fields=list(fields),
+        + ", ".join([*denial.sections, *denial.fields]),
+        sections=list(denial.sections),
+        fields=list(denial.fields),
+        levels=dict(denial.levels),
         kind=kind,
     )
 
@@ -212,22 +261,17 @@ async def enforce_grant_limit(
     правка `platform_access` / `erp_role_codes` человеку без наборов: оба пути у невладельца
     закрыты целиком (права по ним не измерить матрицей). Владелец платформы выдаёт любое;
     системный актор (CLI, мастер) не ограничен. Нарушение — 403 `grant_exceeds_own` с
-    `details.sections` / `details.fields`."""
+    `details.sections` / `details.fields` / `details.levels`."""
     if actor.type != "user" or actor.user_id is None:
         return
     me = await standing_of(session, actor.user_id)
     if me.unlimited:
         return  # владелец платформы и админ CRM без наборов выдают любое
     if requested is not None:
-        want_access, want_fields = repo.sets_matrix(requested)
-        gives_owner = any(r.is_system and r.code == ADMIN_CODE for r in requested)
-        sections, fields = exceeding(me.access, me.fields, want_access, want_fields)
-        if gives_owner and not me.is_owner:
-            sections = [OWNER_KEY, *sections]
-        if sections or fields:
-            raise _deny(sections, fields)
+        if denial := grant_denial(me, requested):
+            raise _deny(denial)
     elif base_roles or sets_less_access:
-        raise _deny([OWNER_KEY])  # старый путь: базовые роли CRM, доступ и роли ERP без наборов
+        raise _deny(Denial([OWNER_KEY], [], {}))  # старый путь: базовые роли, доступ и роли ERP
 
 
 async def enforce_target_limit(
@@ -241,12 +285,8 @@ async def enforce_target_limit(
     me = await standing_of(session, actor.user_id)
     if me.unlimited:
         return
-    target = await standing_of(session, target_id)
-    if target.unlimited or not target.has_sets:
-        raise _deny([OWNER_KEY], kind=kind)
-    sections, fields = exceeding(me.access, me.fields, target.access, target.fields)
-    if sections or fields:
-        raise _deny(sections, fields, kind)
+    if denial := target_denial(me, await standing_of(session, target_id)):
+        raise _deny(denial, kind)
 
 
 async def enforce_spec_limit(
@@ -267,6 +307,15 @@ async def enforce_spec_limit(
     me = standing or await standing_of(session, actor.user_id)
     if me.unlimited:
         return
-    sections, fields = exceeding(me.access, me.fields, access, restricted_fields)
-    if sections or fields:
-        raise _deny(sections, fields)
+    if denial := _denial(me, access, restricted_fields):
+        raise _deny(denial)
+
+
+def can_manage(me: Standing, actor_id: int, target_id: int, target: Standing) -> bool:
+    """Признак «могу менять» для списка: та же функция, что у проверки (`target_denial`)."""
+    return actor_id == target_id or target_denial(me, target) is None
+
+
+def can_grant(me: Standing, role: PlatformRole) -> bool:
+    """Признак «могу выдать» набор: тот же разбор, что у проверки (`grant_denial`)."""
+    return grant_denial(me, [role]) is None

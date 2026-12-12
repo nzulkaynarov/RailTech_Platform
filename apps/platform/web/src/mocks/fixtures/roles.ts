@@ -9,6 +9,7 @@ import {
   type RestrictedField,
 } from "../../app/rbac.generated";
 import type { ModuleCode, Role, RoleRef } from "../../shared/api/generated/model";
+import { readLimits } from "./limits";
 
 /**
  * Роли Платформы для MSW (ADR-0012): данные, как в CRM. При первом запуске — две системные роли и четыре роли из шаблонов
@@ -53,6 +54,8 @@ export interface MockRole {
   restricted_fields: RestrictedField[];
   updated_at: string;
   demo?: PresetCode;
+  /** Подсказка CRM «могу выдать» (ADR-0033 п. 6): для экранов с затенёнными наборами; нет — не считалась */
+  can_grant?: boolean;
 }
 
 const KEY = "rt-pf-mock-roles";
@@ -161,6 +164,9 @@ export function toRole(role: MockRole, employees: number): Role {
     restricted_fields: role.restricted_fields,
     employees,
     updated_at: role.updated_at,
+    ...(role.can_grant === undefined && !readLimits().cannotGrant.includes(role.id)
+      ? {}
+      : { can_grant: role.can_grant ?? false }),
   };
 }
 

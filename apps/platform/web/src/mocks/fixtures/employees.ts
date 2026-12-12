@@ -1,5 +1,6 @@
 import type { Employee } from "../../shared/api/generated/model";
 import { avatarUrlOf, nameOf, readProfile } from "../profileStore";
+import { readLimits } from "./limits";
 import { ROLE_ID, readRoles, roleRefOf, rolesOf } from "./roles";
 import { DEMO_USERS } from "./users";
 
@@ -149,6 +150,7 @@ export function toEmployee(employee: MockEmployee): Employee {
       : {}),
     roles: rolesOf(roleIds, readRoles()).map(roleRefOf),
     ...(avatar ? { avatar_url: avatar } : {}),
+    ...(readLimits().cannotManage.includes(employee.id) ? { can_manage: false } : {}),
   };
 }
 

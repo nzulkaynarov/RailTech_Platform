@@ -192,6 +192,7 @@ class CrmUsers:
                 "grant_exceeds_own",
                 sections=["admin.system", "owner"],
                 fields=[],
+                levels={"admin.system": "full"},
                 kind=self.grant_denied,
             )
         was_admin = ADMIN in user["platform_role_ids"]
@@ -294,6 +295,20 @@ async def test_list_carries_the_staff_photo_address_only_for_active_people(
     assert "avatar_url" not in rows["12"]
     assert "avatar_url" not in rows[str(ADMIN_ID)]
     assert "avatar_version" not in response.text
+
+
+async def test_list_passes_the_manage_hint_and_leaves_it_out_when_unknown(
+    web: Web, crm: CrmUsers, check: ContractChecker
+) -> None:
+    """ACCESS-GRANT-LIMIT-UI: «могу менять» — подсказка CRM; BFF её не считает и не выдумывает."""
+    crm.users[11]["can_manage"] = False
+    crm.users[12]["can_manage"] = True
+    await login_as(web, "ADMIN")
+    response = check(await web.client.get("/api/v1/admin/users"), "/admin/users", "get")
+    rows = {row["id"]: row for row in response.json()["items"]}
+    assert rows["11"]["can_manage"] is False
+    assert rows["12"]["can_manage"] is True
+    assert "can_manage" not in rows[str(ADMIN_ID)]
 
 
 async def test_list_never_leaks_crm_internals(web: Web, crm: CrmUsers) -> None:
@@ -645,6 +660,7 @@ async def test_granting_above_own_level_is_forbidden_with_sections(
     assert "Вы не можете выдать больше, чем имеете сами" in body["message"]
     assert body["details"]["reason"] == "grant_exceeds_own"
     assert body["details"]["sections"] == ["admin.system", "owner"]
+    assert body["details"]["levels"] == {"admin.system": "full"}  # уровень, которого не хватает
     assert "admin.system" not in body["message"]  # сырые ключи разделов в тексте не показываем
 
 

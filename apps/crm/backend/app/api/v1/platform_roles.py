@@ -68,8 +68,8 @@ def _preview_out(preview: Preview) -> PreviewOut:
 
 
 @router.get("", response_model=list[PlatformRoleOut])
-async def list_roles(_: Reader, container: ContainerDep) -> list[PlatformRoleOut]:
-    return [to_out(v) for v in await container.platform_role_service.list_roles()]
+async def list_roles(who: Reader, container: ContainerDep) -> list[PlatformRoleOut]:
+    return [to_out(v) for v in await container.platform_role_service.list_roles(who.actor)]
 
 
 @router.post("", response_model=PlatformRoleOut, status_code=status.HTTP_201_CREATED)

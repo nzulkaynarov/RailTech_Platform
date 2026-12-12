@@ -88,12 +88,13 @@ def to_out(view: UserView) -> UserOut:
         deputy_from=view.deputy_from,
         deputy_to=view.deputy_to,
         onboarding_done=view.onboarding_done,
+        can_manage=view.can_manage,
     )
 
 
 @router.get("", response_model=list[UserOut])
-async def list_users(_: Reader, container: ContainerDep) -> list[UserOut]:
-    return [to_out(v) for v in await container.user_service.list_all()]
+async def list_users(who: Reader, container: ContainerDep) -> list[UserOut]:
+    return [to_out(v) for v in await container.user_service.list_all(who.actor)]
 
 
 @router.get("/telegram-signal", response_model=TelegramSignalState)
@@ -136,8 +137,8 @@ async def create_user(
 
 
 @router.get("/{user_id}", response_model=UserOut)
-async def get_user(user_id: int, _: Reader, container: ContainerDep) -> UserOut:
-    return to_out(await container.user_service.get(user_id))
+async def get_user(user_id: int, who: Reader, container: ContainerDep) -> UserOut:
+    return to_out(await container.user_service.get(user_id, who.actor))
 
 
 @router.patch("/{user_id}", response_model=UserOut)
@@ -171,6 +172,8 @@ async def update_user(
         is_service=body.is_service,
     )
     if await container.user_service.adds_roles(user_id, patch):
+        # Заведомо запрещённое — отказом, без запроса кода: код просят только у того, кому можно
+        await container.user_service.ensure_manageable(who.actor, user_id)
         await container.second_factor_service.require_step_up(who.user_id, x_step_up_token)
     # Замещение — те же правила и журнал (`user.deputy_set` / `user.deputy_cleared`), что у профиля,
     # но от имени администратора: сотрудник болен или не вошёл, а его задачи стоят. Заместитель

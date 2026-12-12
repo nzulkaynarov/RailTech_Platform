@@ -7,6 +7,8 @@ import { employeeErrorText } from "../../entities/employee/errors";
 import type { Employee } from "../../shared/api/generated/model";
 import { useListEmployees } from "../../shared/api/generated/platform-bff";
 import { useFormat } from "../../shared/lib/useFormat";
+import { AboveYourAccess } from "../assign-role/AboveYourAccess";
+import { isAboveYou } from "../assign-role/aboveYou";
 import { useEmployeeUpdate } from "../assign-role/useEmployeeMutations";
 import { DEPUTY_ISO as ISO, DeputyFields } from "../profile/DeputyFields";
 
@@ -30,6 +32,7 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
   const base = useId();
   const colleagues = useListEmployees();
   const deputy = employee.deputy;
+  const above = isAboveYou(employee);
   const [who, setWho] = useState<string | undefined>(deputy?.user_id);
   const [from, setFrom] = useState<Dayjs | null>(deputy ? dayjs(deputy.date_from) : null);
   const [to, setTo] = useState<Dayjs | null>(deputy ? dayjs(deputy.date_to) : null);
@@ -118,6 +121,7 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
       {update.isError ? (
         <Alert type="error" showIcon role="alert" message={employeeErrorText(t, update.error)} />
       ) : null}
+      {above ? <AboveYourAccess /> : null}
       <DeputyFields
         base={base}
         who={who}
@@ -129,11 +133,17 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
         onFrom={setFrom}
         onTo={setTo}
       />
-      <Button type="primary" block loading={update.isPending} disabled={!dirty} onClick={save}>
+      <Button
+        type="primary"
+        block
+        loading={update.isPending}
+        disabled={!dirty || above}
+        onClick={save}
+      >
         {deputy ? t("profile:deputy.change") : t("profile:deputy.set")}
       </Button>
       {deputy ? (
-        <Button danger block disabled={update.isPending} onClick={clear}>
+        <Button danger block disabled={update.isPending || above} onClick={clear}>
           {t("profile:deputy.clear")}
         </Button>
       ) : null}

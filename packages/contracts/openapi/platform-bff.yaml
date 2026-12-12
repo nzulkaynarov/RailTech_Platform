@@ -20872,6 +20872,12 @@ components:
         updated_at:
           type: string
           format: date-time
+        can_grant:
+          type: boolean
+          description: >-
+            Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI): читающий может выдать этот набор. `false` — набор выше
+            вашего уровня по какому-либо разделу или даёт права владельца платформы: в форме выдачи он затенён с причиной.
+            Решающая проверка — в CRM (403 `grant_exceeds_own`). Поля нет — не считалось (ответы на запись и одиночное чтение)
 
     ZoneText:
       type: object
@@ -23413,6 +23419,13 @@ components:
         show_test:
           type: boolean
           description: ТЕСТ-2. У сотрудника включено «Показывать тестовые» (одна малая отметка в «Сотрудники и возможности»)
+        can_manage:
+          type: boolean
+          description: >-
+            Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI): читающий может менять этого сотрудника. `false` — доступ
+            сотрудника выше вашего: действия над ним затеняются с причиной, код подтверждения не запрашивается. Тот же разбор
+            уровня, что у проверки в CRM; она остаётся решающей (403 `FORBIDDEN`, `details.reason = grant_exceeds_own`). Поля нет —
+            не считалось (ответы на запись)
 
     TelegramRefusalReason:
       type: string
