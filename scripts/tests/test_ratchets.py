@@ -1,0 +1,384 @@
+"""Счётчики-«храповики» программ и сторож реестра программ (scripts/ratchets/, docs/PROGRAMS.md).
+
+Рост каждого вида счётчика краснит, уменьшение зелёное с подсказкой, повышение базы без причины краснит,
+строка программы без состояния краснит. Дерево подменяется в памяти (tracked/read), файлов тест не пишет.
+"""
+
+import contextlib
+import os
+import types
+import copy
+import io
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+RATCHETS = Path(__file__).resolve().parents[1] / "ratchets"
+sys.path.insert(0, str(RATCHETS))
+
+import check  # noqa: E402
+import counters as C  # noqa: E402
+import programs_guard as pg  # noqa: E402
+
+BASE = check.load_baseline()
+REAL_TRACKED = C.tracked()
+REAL_READ = C.read
+
+
+def grow(name: str, extra: dict[str, str] | None = None, read: dict[str, str] | None = None, **patches) -> list[str]:
+    """Подсчёт на дереве с добавленными в память файлами `extra`; возвращает красное по счётчику `name`."""
+    extra = extra or {}
+    read = {**extra, **(read or {})}
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(mock.patch.object(C, "tracked", lambda: REAL_TRACKED + tuple(extra)))
+        stack.enter_context(mock.patch.object(C, "read", lambda p: read[p] if p in read else REAL_READ(p)))
+        for attr, value in patches.items():
+            stack.enter_context(mock.patch.object(C, attr, value))
+        counter = next(c for c in C.COUNTERS if c.name == name)
+        red, _ = check.compare({name: counter.compute()}, {"counters": {name: BASE["counters"][name]}})
+    return [r for r in red if r.startswith(name)]
+
+
+class GrowthTurnsRed(unittest.TestCase):
+    def assertRed(self, red: list[str], grew: bool = True) -> None:
+        self.assertTrue(red, "рост счётчика не покраснил")
+        if grew:
+            self.assertRegex(red[0], r"вырос с \d+ до \d+( \(новые места: .+\))?: .+|новые места .+")
+            self.assertNotIn("--update", red[0])  # подсказка про базу — только при уменьшении
+
+    def test_real_tree_matches_baseline(self) -> None:
+        # В CI (задание со scripts/tests) BASE_REF — ветка PR; локально — origin/main, если она есть: так «повышение базы
+        # без причины», удаление и ослабление счётчика краснят именно прогон unittest discover.
+        env = os.environ.get("BASE_REF")
+        ref = f"origin/{env}" if env else "origin/main"
+        red, _ = check.run(base_ref=ref)
+        self.assertEqual(red, [], msg="\n".join(red))
+
+    # DATA-MODEL
+    def test_free_text_mark(self) -> None:
+        p = "packages/contracts/openapi/zz_probe.yaml"
+        self.assertRed(grow("free-text-marks", {p: "a:\n  x-free-text: потому что\n"}))
+
+    def test_allowlists(self) -> None:
+        for name, path in (("allowlist-contracts", "packages/contracts/records-not-text-allowlist.json"),
+                           ("allowlist-screens", "apps/platform/web/ui-guards/records-allowlist.json")):
+            more = json.dumps(json.loads(REAL_READ(path)) + [{"x": 1}])
+            self.assertRed(grow(name, read={path: more}))
+
+    def test_as_is_tables(self) -> None:
+        path = "packages/contracts/data-model/as-is/summary.json"
+        data = json.loads(REAL_READ(path))
+        data["total"]["tables"] += 1
+        self.assertRed(grow("tables-as-is", read={path: json.dumps(data)}))
+
+    def test_text_record_columns(self) -> None:
+        for system in ("crm", "erp", "eds"):
+            path = f"packages/contracts/data-model/as-is/{system}.tables.yaml"
+            extra = '  - name: "zz_probe"\n    columns:\n      - {"name": "contact_name", "type": "string(64)", "null": true}\n'
+            red = grow(f"text-record-columns-{system}", read={path: REAL_READ(path) + extra})
+            self.assertRed(red)
+            self.assertIn("zz_probe.contact_name", red[0])
+
+    # ACCESS
+    def test_access_pages_and_admin_checks(self) -> None:
+        reg = "apps/platform/web/src/modules/admin/settingsRegistry.ts"
+        self.assertRed(grow("access-settings-pages", read={reg: REAL_READ(reg) + '\n    group: "people",\n'}))
+        p = "apps/crm/backend/app/zz_probe/x.py"
+        self.assertRed(grow("access-admin-role-checks", {p: 'if role.code == "ADMIN":\n    pass\n'}))
+
+    def test_admin_check_new_file_is_red_even_if_total_not_grown(self) -> None:
+        # другое место, то же число: файл переименован — проверка по путям краснит
+        items = dict(BASE["counters"]["access-admin-role-checks"]["items"])
+        old = next(iter(items))
+        moved = {("apps/crm/backend/app/zz_moved.py" if k == old else k): v for k, v in items.items()}
+        red, _ = check.compare({"access-admin-role-checks": (BASE["counters"]["access-admin-role-checks"]["value"], moved)},
+                               {"counters": {"access-admin-role-checks": BASE["counters"]["access-admin-role-checks"]}})
+        self.assertTrue(any("новые места" in r and "zz_moved.py" in r for r in red))
+
+    # признаки по всему коду: копия или переименование файла с тем же нарушением краснит
+    def test_signature_counters_see_renamed_and_copied_files(self) -> None:
+        probes = {
+            "import-entries": "apps/erp/backend/sourcing/views_import_files.py",  # git mv views_imports.py -> views_import_files.py
+            "ai-clients": "apps/erp/backend/ai/services/gateway_v2.py",  # копия gateway.py
+            "pii-masks": "apps/eds/app/security/pii_v2.py",
+            "template-editors": "apps/platform/web/src/modules/admin/company/tabs/EmailTplEditor.tsx",
+            "substitution-syntaxes": "apps/erp/backend/crm/services/placeholders_v2.py",
+            "similar-blocks": "apps/platform/web/src/modules/crm/leads/LeadLookalike.tsx",
+        }
+        sources = {
+            "import-entries": "apps/erp/backend/sourcing/views_imports.py",
+            "ai-clients": "apps/erp/backend/ai/services/gateway.py",
+            "pii-masks": "apps/eds/app/security/pii.py",
+            "template-editors": "apps/platform/web/src/modules/admin/company/tabs/EmailTemplates.tsx",
+            "substitution-syntaxes": "apps/erp/backend/crm/services/document_placeholders.py",
+            "similar-blocks": "apps/platform/web/src/modules/crm/leads/LeadSimilar.tsx",
+        }
+        for name, new in probes.items():
+            red = grow(name, {new: REAL_READ(sources[name])})
+            self.assertTrue(red, msg=f"{name}: копия {sources[name]} как {new} не покраснила")
+            self.assertTrue(any(new in r for r in red), msg=f"{name}: красная строка не называет {new}: {red}")
+
+    def test_renamed_file_keeps_total_but_turns_red(self) -> None:
+        moved = {"apps/erp/backend/sourcing/views_import_files.py": REAL_READ("apps/erp/backend/sourcing/views_imports.py")}
+        gone = "apps/erp/backend/sourcing/views_imports.py"
+        with mock.patch.object(C, "tracked", lambda: tuple(p for p in REAL_TRACKED if p != gone) + tuple(moved)), mock.patch.object(
+            C, "read", lambda p: moved[p] if p in moved else REAL_READ(p)
+        ):
+            counter = next(c for c in C.COUNTERS if c.name == "import-entries")
+            value, items = counter.compute()
+            red, _ = check.compare({"import-entries": (value, items)}, {"counters": {"import-entries": BASE["counters"]["import-entries"]}})
+        self.assertEqual(value, BASE["counters"]["import-entries"]["value"])
+        self.assertTrue(any("views_import_files.py" in r for r in red), msg=red)
+
+    def test_crm_mails_and_dictionary_files_are_counted(self) -> None:
+        self.assertIn("apps/crm/backend/templates/email", " ".join(BASE["counters"]["mail-template-files"].get("items", {})) or "apps/crm/backend/templates/email")
+        mails = [p for p in REAL_TRACKED if p.startswith("apps/crm/backend/templates/email/")]
+        self.assertTrue(mails)
+        self.assertEqual(C.by_path(r"^apps/crm/backend/templates/email/.*\.md$")[0], len(mails))
+        self.assertIn("apps/platform/bff/app/dictionary_files.py", BASE["counters"]["import-entries"]["items"])
+        self.assertIn("apps/crm/backend/app/services/mail_templates.py", BASE["counters"]["substitution-syntaxes"]["items"])
+
+    def test_text_record_columns_by_name_match_summary(self) -> None:
+        summary = json.loads(REAL_READ("packages/contracts/data-model/as-is/summary.json"))["systems"]
+        for system in ("crm", "erp", "eds"):
+            value, items = C._text_record_columns(system)
+            self.assertEqual(value, summary[system]["text_record_columns"], msg=system)
+            self.assertTrue(all("." in k for k in items))
+        red, _ = check.compare(
+            {"text-record-columns-crm": (3, {**BASE["counters"]["text-record-columns-crm"]["items"], "leads.contact_name": 1})},
+            {"counters": {"text-record-columns-crm": BASE["counters"]["text-record-columns-crm"]}},
+        )
+        self.assertTrue(any("leads.contact_name" in r for r in red), msg=red)
+
+    def test_mail_template_files(self) -> None:
+        self.assertRed(grow("mail-template-files", {"apps/erp/backend/templates/emails/zz_probe.txt": "x"}))
+
+    def test_editing_a_counted_mail_or_base_template_is_not_growth(self) -> None:
+        # правка текста уже учтённого письма — обычная работа: считается файл, а не его длина
+        mail = next(iter(BASE["counters"]["mail-template-files"]["items"]))
+        base_html = "apps/erp/backend/templates/emails/base.html"
+        longer = {mail: REAL_READ(mail) + "\nещё строка\n", base_html: REAL_READ(base_html) + "\n<!-- x -->\n"}
+        self.assertEqual(grow("mail-template-files", read=longer), [])
+        self.assertEqual(grow("substitution-syntaxes", read=longer), [])
+
+    def test_common_solutions_and_consumers_are_not_counted(self) -> None:
+        web = "apps/platform/web/src/"
+        # общий блок «Похоже на» в shared и экран, который его вызывает, — не нарушение
+        self.assertEqual(grow("similar-blocks", {
+            web + "shared/similar/SimilarBlock.tsx": "export function SimilarBlock() { return null; }\n",
+            web + "modules/erp/zz_probe/Page.tsx": "const rows = useSimilarRecords(id);\nimport { x } from '../register/duplicates';\n",
+        }), [])
+        # свой блок в модуле — нарушение
+        self.assertRed(grow("similar-blocks", {web + "modules/erp/zz_probe/DuplicateHint.tsx": "export function DuplicateHint() { return null; }\n"}))
+        # выбор готового шаблона — потребитель, сохранение шаблона — редактор
+        self.assertEqual(grow("template-editors", {
+            web + "modules/crm/zz_probe/Composer.tsx": "const t = useListCrmReplyTemplates();\n<BodyEditor />\n"}), [])
+        self.assertRed(grow("template-editors", {
+            web + "modules/crm/zz_probe/Editor.tsx": "const save = useUpdateCrmReplyTemplate();\n"}))
+        # служба шаблонов и промпты моделей — не «свой разбор подстановок»
+        items = BASE["counters"]["substitution-syntaxes"]["items"]
+        self.assertNotIn("apps/erp/backend/crm/services/template_word.py", items)
+        self.assertFalse([p for p in items if p.endswith("/prompts.py")])
+        own = 'import re\nRX = re.compile(r"\\{(\\w+)\\}")  # placeholder\n'
+        self.assertEqual(grow("substitution-syntaxes", {"apps/erp/backend/ai/zz_probe/prompts.py": own}), [])
+        self.assertRed(grow("substitution-syntaxes", {"apps/erp/backend/crm/zz_probe/render.py": own}))
+
+    # DOC-REGISTRY
+    def test_old_pdf_render(self) -> None:
+        self.assertRed(grow("old-pdf-render", {"apps/erp/backend/crm/zz_probe.py": "from weasyprint import HTML\n"}))
+
+    # UI-STANDARD
+    def test_ui_counters(self) -> None:
+        css = "apps/platform/web/src/modules/zz_probe/x.css"
+        self.assertRed(grow("px-literals", {css: ".a { margin: 3px; }\n"}))
+        self.assertRed(grow("css-lines-outside-shared", {css: ".a {}\n"}))
+        tsx = "apps/platform/web/src/modules/zz_probe/X.tsx"
+        self.assertRed(grow("inline-styles", {tsx: "export const X = () => <div style={{ top: 1 }} />;\n"}))
+        self.assertRed(grow("antd-message-imports", {tsx: 'import { message } from "antd";\n'}))
+        self.assertRed(grow("antd-message-imports", {tsx: "const { message } = App.useApp();\n"}))
+        self.assertRed(grow("cabinet-text-sizes", {"apps/cabinet/src/zz_probe/X.tsx": '<p className="text-[13px]" />\n'}))
+
+    def test_shared_css_and_notify_layer_do_not_count(self) -> None:
+        self.assertEqual(grow("css-lines-outside-shared", {"apps/platform/web/src/shared/zz/x.css": ".a {}\n" * 50}), [])
+        self.assertEqual(grow("antd-message-imports", {"apps/platform/web/src/shared/notify/Zz.tsx": 'import { message } from "antd";\n'}), [])
+
+    # PROCESSES
+    def test_process_additions(self) -> None:
+        p = "/".join(["docs/research", "2026-11-21-processes-as-data", "additions", "zz_probe" + ".md"])
+        self.assertRed(grow("process-additions", {p: "x"}))
+
+
+class BaselineRules(unittest.TestCase):
+    def setUp(self) -> None:
+        self.base = {"counters": {"a": {"value": 5}}}
+        counter = C.Counter("a", "X", "как", "что делать", lambda: (5, None))
+        self._p = mock.patch.object(C, "COUNTERS", (counter,))
+        self._p.start()
+
+    def tearDown(self) -> None:
+        self._p.stop()
+
+    def test_decrease_is_green_with_hint(self) -> None:
+        red, notes = check.compare({"a": (3, None)}, self.base)
+        self.assertEqual(red, [])
+        self.assertIn("уменьшился с 5 до 3", notes[0])
+        self.assertIn("python scripts/ratchets/check.py --update", notes[0])
+
+    def test_update_lowers_but_never_raises(self) -> None:
+        lowered, refused = check.update({"a": (3, None)}, copy.deepcopy(self.base))
+        self.assertEqual((lowered["counters"]["a"]["value"], refused), (3, []))
+        kept, refused = check.update({"a": (9, None)}, copy.deepcopy(self.base))
+        self.assertEqual(kept["counters"]["a"]["value"], 5)
+        self.assertTrue(refused)
+
+    def test_update_refuses_new_item_even_when_total_not_grown(self) -> None:
+        base = {"counters": {"a": {"value": 2, "items": {"x.py": 1, "y.py": 1}}}}
+        out, refused = check.update({"a": (2, {"x.py": 1, "z.py": 1})}, copy.deepcopy(base))
+        self.assertTrue(refused)
+        self.assertEqual(out["counters"]["a"]["items"], base["counters"]["a"]["items"])
+
+    def test_raise_without_reason_is_red(self) -> None:
+        ref = {"counters": {"a": {"value": 5}}}
+        self.assertTrue(check.raised_without_reason({"counters": {"a": {"value": 7}}}, ref))
+        ok = {"counters": {"a": {"value": 7, "raised_because": "DECISIONS 2026-12-12: причина"}}}
+        self.assertEqual(check.raised_without_reason(ok, ref), [])
+        self.assertEqual(check.raised_without_reason({"counters": {"a": {"value": 5}}}, ref), [])
+
+    def test_raised_because_needs_decisions_row(self) -> None:
+        dates = check.decision_dates()
+        self.assertIn("2026-12-12", dates)
+        for reason in ("просто нужно", "DECISIONS 2099-01-01: нет такой строки", "см. чат"):
+            self.assertTrue(check.validate_reasons({"counters": {"a": {"value": 1, "raised_because": reason}}}, dates), reason)
+        self.assertEqual(check.validate_reasons({"counters": {"a": {"value": 1, "raised_because": "DECISIONS 2026-12-12: x"}}}, dates), [])
+
+    def test_removed_counter_is_red_without_reason(self) -> None:
+        ref = {"counters": {"a": {"value": 5}, "b": {"value": 1}}}
+        gone = {"counters": {"a": {"value": 5}}}
+        self.assertTrue(any(r.startswith("b:") for r in check.removed_without_reason(gone, ref)))
+        explained = {"counters": {"a": {"value": 5}}, "removed": {"b": "DECISIONS 2026-12-12: заменён моделью"}}
+        self.assertEqual(check.removed_without_reason(explained, ref), [])
+        self.assertTrue(check.validate_reasons({"counters": {}, "removed": {"b": "потому что"}}, check.decision_dates()))
+
+    def test_baseline_in_repo_has_no_unexplained_raise_marks(self) -> None:
+        self.assertEqual(check.validate_reasons(check.load_baseline(), check.decision_dates()), [])
+
+
+class WeakeningIsRed(unittest.TestCase):
+    """`ref_mod=C` — прежний способ подсчёта (как в базовой ветке); `current` — что даёт способ из PR."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.real = C.compute_all()
+        value, items = cls.real["px-literals"]
+        cls.weaker = {**cls.real, "px-literals": (value - 100, items)}  # PR исключил каталог из подсчёта
+
+    def weakened(self, base: dict, ref_base: dict) -> list[str]:
+        return check.weakened_counters(base, ref_base, "origin/main", ref_mod=C, current=self.weaker)
+
+    def test_weakened_counting_is_red_even_when_the_baseline_is_untouched(self) -> None:
+        # первый из двух PR: признак сужен, базу не трогали (её понизят следующим PR) — красный уже здесь
+        red = self.weakened(copy.deepcopy(BASE), copy.deepcopy(BASE))
+        self.assertTrue(any(r.startswith("px-literals") and "считает меньше" in r for r in red), msg=red)
+
+    def test_weakened_counting_with_lowered_baseline_is_red(self) -> None:
+        lowered = copy.deepcopy(BASE)
+        lowered["counters"]["px-literals"]["value"] -= 100
+        red = self.weakened(lowered, copy.deepcopy(BASE))
+        self.assertTrue(any(r.startswith("px-literals") and "считает меньше" in r for r in red), msg=red)
+
+    def test_fresh_reason_allows_the_new_counting(self) -> None:
+        explained = copy.deepcopy(BASE)
+        explained["counters"]["px-literals"]["redefined_because"] = "DECISIONS 2026-12-12: граница выборки"
+        self.assertEqual(self.weakened(explained, copy.deepcopy(BASE)), [])
+
+    def test_reason_already_in_the_base_branch_does_not_cover_a_new_weakening(self) -> None:
+        old_reason = copy.deepcopy(BASE)
+        old_reason["counters"]["px-literals"]["redefined_because"] = "DECISIONS 2026-12-12: граница выборки"
+        red = self.weakened(copy.deepcopy(old_reason), old_reason)
+        self.assertTrue(any(r.startswith("px-literals") and "считает меньше" in r for r in red), msg=red)
+
+    def test_same_counting_is_quiet(self) -> None:
+        self.assertEqual(
+            check.weakened_counters(copy.deepcopy(BASE), copy.deepcopy(BASE), "origin/main", ref_mod=C, current=self.real), []
+        )
+
+    def test_growth_by_old_counting_is_red(self) -> None:
+        ref_base = copy.deepcopy(BASE)
+        ref_base["counters"]["px-literals"]["value"] -= 5  # по прежнему способу дерево PR выше базы базовой ветки
+        red = check.weakened_counters(copy.deepcopy(BASE), ref_base, "origin/main", ref_mod=C, current=self.real)
+        self.assertTrue(any(r.startswith("px-literals вырос") for r in red), msg=red)
+
+
+DECISIONS = "| Дата | Решение | Где |\n|---|---|---|\n| 2026-12-02 | x | y |\n"
+HEADER = "| " + " | ".join(pg.COLUMNS) + " |\n|" + "---|" * 9 + "\n"
+
+
+def prog_row(code="TST", name="Программа (2026-12-02)", counter="— ", state="в работе") -> str:
+    return f"| 1 | {code} | {name} | чт | сд | ос | {counter} | {state} | до 31.12 |\n"
+
+
+class ProgramsGuard(unittest.TestCase):
+    base = {"counters": {}}
+
+    def check(self, rows: str, decisions: str = DECISIONS, baseline: dict | None = None) -> list[str]:
+        with mock.patch.object(C, "COUNTERS", ()):
+            return pg.check_table(HEADER + rows, decisions, baseline or self.base)
+
+    def test_real_registry_is_green(self) -> None:
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(pg.main(), 0)
+
+    def test_good_row(self) -> None:
+        self.assertEqual(self.check(prog_row()), [])
+        self.assertEqual(self.check(prog_row(state="стоит с 2026-11-30")), [])
+        self.assertEqual(self.check(prog_row(state="ждёт владельца (макет)")), [])
+
+    def test_row_without_state_is_red(self) -> None:
+        self.assertTrue(any("не заполнена колонка «Состояние»" in p for p in self.check(prog_row(state=""))))
+
+    def test_unknown_state_and_stand_without_date_are_red(self) -> None:
+        self.assertTrue(self.check(prog_row(state="почти готово")))
+        self.assertTrue(self.check(prog_row(state="стоит")))
+
+    def test_missing_decision_date_is_red(self) -> None:
+        self.assertTrue(any("нет в docs/DECISIONS.md" in p for p in self.check(prog_row(name="Программа (2026-01-01)"))))
+        self.assertTrue(any("нет даты решения" in p for p in self.check(prog_row(name="Программа"))))
+
+    def test_manual_number_needs_mark_and_machine_number_needs_counter(self) -> None:
+        self.assertEqual(self.check(prog_row(counter="параллельных механизмов — 9 (вручную, сверяется по пятницам)")), [])
+        bad = self.check(prog_row(counter="параллельных механизмов — 9"))
+        self.assertTrue(any("не считается машиной" in p for p in bad), msg=bad)
+
+    def test_short_row_is_red(self) -> None:
+        self.assertTrue(self.check("| 1 | TST | x |\n"))
+
+    def test_counter_number_must_match_baseline(self) -> None:
+        c = C.Counter("tst", "TST", "как", "что", lambda: (5, None), "штук")
+        base = {"counters": {"tst": {"value": 5}}}
+        with mock.patch.object(C, "COUNTERS", (c,)):
+            self.assertEqual(pg.check_table(HEADER + prog_row(counter="штук — 5"), DECISIONS, base), [])
+            bad = pg.check_table(HEADER + prog_row(counter="штук — 7"), DECISIONS, base)
+            self.assertTrue(any("обнови PROGRAMS.md" in p for p in bad))
+            self.assertTrue(any("обнови PROGRAMS.md" in p for p in pg.check_table(HEADER + prog_row(counter="заводится"), DECISIONS, base)))
+
+    def test_later_names_program_without_decision_is_red(self) -> None:
+        programs = HEADER + prog_row(code="DATA-MODEL", name="Единая модель данных (2026-12-02)")
+        later = "| Что | Откуда | Условие |\n|---|---|---|\n"
+        self.assertEqual(pg.check_later(later + "| Чистка меток | x | после этапа |\n", programs), [])
+        self.assertTrue(pg.check_later(later + "| Единая модель данных, поля | x | после этапа |\n", programs))
+        self.assertTrue(pg.check_later(later + "| DATA-MODEL | x | DECISIONS 2026-12-02: отложено |\n", programs))
+        self.assertEqual(pg.check_later(later + "| DATA-MODEL | x | DECISIONS 2026-12-02: вернуть 2026-12-20 |\n", programs), [])
+
+    def test_real_later_has_no_hidden_programs(self) -> None:
+        root = C.ROOT
+        later = (root / "docs/LATER.md").read_text(encoding="utf-8")
+        programs = (root / "docs/PROGRAMS.md").read_text(encoding="utf-8")
+        self.assertEqual(pg.check_later(later, programs), [])
+        self.assertTrue(re.search(r"Как устроены счётчики", programs))
+
+
+if __name__ == "__main__":
+    unittest.main()
