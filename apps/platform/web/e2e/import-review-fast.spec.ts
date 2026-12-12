@@ -48,9 +48,7 @@ test.describe("IMPORT-REVIEW-FAST: прайс на 1000 строк", () => {
       await expectNoViolations(page, `проверка ${String(width)}`);
     });
 
-    test(`на ${String(width)}: «строк: N из M» при проверке и записи, итог`, async ({
-      page,
-    }) => {
+    test(`на ${String(width)}: «строк: N из M» при проверке и записи, итог`, async ({ page }) => {
       await openBig(page, width);
       await page.evaluate("window.__rtMockDelayImportJobs?.(8)");
       const price = page.getByLabel(/^Цена, строка 2$/).first();
