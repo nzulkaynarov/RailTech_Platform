@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-import { seedRoles } from "../src/mocks/fixtures/roles";
 import { login } from "./support/app";
 import { expectNoViolations } from "./support/axe";
+import { accessOf } from "./support/rbac";
 
 // BELL-OWN-SIGNALS на MSW: сотрудник с лидами без «Моей очереди» видит свои уведомления; «Профиль → Уведомления» без
 // Telegram говорит правду. Снимки — при `E2E_SCREENSHOT_DIR`.
@@ -13,16 +13,22 @@ test.describe("Свои сигналы без «Моей очереди» и б�
 
   for (const width of WIDTHS) {
     test(`колокольчик и профиль, ${String(width)}`, async ({ page }) => {
-      const roles = seedRoles().map((role) =>
-        role.code === "tpl:REGISTRAR"
-          ? {
-              ...role,
-              access: Object.fromEntries(
-                Object.entries(role.access).filter(([resource]) => resource !== "dashboard.queue"),
-              ),
-            }
-          : role,
-      );
+      // Роль «Лиды + Органайзер»: лиды есть, «Моей очереди» нет (хранилище ролей мока: id шаблона — 7).
+      const access = { ...accessOf("REGISTRAR") };
+      delete access["dashboard.queue"];
+      const roles = [
+        {
+          id: "7",
+          name: "Лиды + Органайзер",
+          description: "",
+          system: false,
+          code: "tpl:REGISTRAR",
+          version: 1,
+          access,
+          restricted_fields: [],
+          updated_at: "2026-10-23T06:00:00.000Z",
+        },
+      ];
       await page.addInitScript(
         `window.localStorage.setItem("rt-pf-mock-roles", ${JSON.stringify(JSON.stringify(roles))})`,
       );
