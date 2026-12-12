@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.close_reasons import CloseReason
 from app.domain.errors import DomainError
-from app.integrations.erp_dictionaries import ErpDictionaryClient
+from app.integrations.erp_dictionaries import CloseReasonClient
 from app.models.leads import Setting
 
 logger = structlog.get_logger(__name__)
@@ -84,7 +84,7 @@ class SqlCloseReasonCopyStore:
 class CloseReasonsService:
     def __init__(
         self,
-        client: ErpDictionaryClient,
+        client: CloseReasonClient,
         copy: CloseReasonCopyStore | None = None,
         *,
         ttl_s: float = DEFAULT_TTL_S,

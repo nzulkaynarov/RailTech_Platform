@@ -26,6 +26,8 @@ from app.domain.errors import (
 )
 from app.domain.lead_access import loses_work_role
 from app.domain.platform_roles import derive_access
+from app.domain.staff_positions import StaffPosition, norm_text
+from app.domain.staff_positions import find as find_position
 from app.models.auth import PasswordResetToken, RefreshToken, User
 from app.models.platform_roles import PlatformRole
 from app.repositories import platform_roles as prepo
@@ -40,6 +42,7 @@ from app.security.passwords import (
     verify_password,
 )
 from app.services.erp_enqueue import ErpSyncEnqueue, enqueue_sync
+from app.services.staff_positions import StaffPositionSource, copy_in, with_position_names
 from app.services.user_handover import hand_over_work
 from app.services.user_parts import check_roles, normalize_email
 from app.services.user_platform import (
@@ -82,8 +85,10 @@ class UserService:
         lockout: reauth.LockoutPolicy | None = None,
         erp_sync: ErpSyncEnqueue | None = None,
         on_telegram_released: Callable[[int, int], Awaitable[None]] | None = None,
+        positions: StaffPositionSource | None = None,
     ) -> None:
         self._sessions = sessions
+        self._positions = positions
         self._lockout = lockout or reauth.LockoutPolicy()
         self._erp_sync = erp_sync
         self._on_telegram_released = on_telegram_released
@@ -97,13 +102,19 @@ class UserService:
             roles = await repo.roles_by_user(session)
             platform = await prepo.sets_by_user(session)
             pending = await repo.erp_sync_pending_ids(session)
+            catalog = await copy_in(session)
             me = (
                 await standing_of(session, actor.user_id)
                 if actor is not None and actor.type == "user" and actor.user_id is not None
                 else None
             )
         views = [
-            view_of(u, roles.get(u.id, []), platform.get(u.id, []), erp_pending=u.id in pending)
+            with_position_names(
+                view_of(
+                    u, roles.get(u.id, []), platform.get(u.id, []), erp_pending=u.id in pending
+                ),
+                catalog,
+            )
             for u in users
         ]
         if me is None or actor is None or actor.user_id is None:
@@ -148,6 +159,7 @@ class UserService:
         *,
         platform_role_ids: Sequence[int] | None = None,
         position: str | None = None,
+        position_code: str | None = None,
     ) -> tuple[UserView, str]:
         """Новый пользователь и временный пароль (показывается один раз).
 
@@ -155,6 +167,7 @@ class UserService:
         а выдача доступа ставит провижининг в очередь.
         """
         password = temporary_password()
+        chosen = await self._choose_position(position_code, None)
         async with self._sessions() as session, session.begin():
             platform = await resolve_requested(session, platform_role_ids)
             await enforce_grant_limit(
@@ -172,7 +185,8 @@ class UserService:
                 password_hash=hash_password(password),
                 must_change_password=True,
                 ui_mode="admin" if "admin" in roles else "manager",
-                position=checked_position(position),
+                position=chosen.name_ru if chosen else checked_position(position),
+                position_code=chosen.code if chosen else None,
             )
             if derived:
                 user.platform_access = list(derived.platform_access)
@@ -203,6 +217,26 @@ class UserService:
             await self._sync_erp("provision", view.id)
         return view, password
 
+    async def _choose_position(self, code: str | None, current: str | None) -> StaffPosition | None:
+        """Код должности по справочнику ERP (при недоступном ERP — по копии); неизвестный — 422."""
+        if not code or not code.strip():
+            return None
+        if self._positions is None:
+            raise ValidationFailedError(
+                "position is not in the dictionary",
+                field="position_code",
+                reason=Reason.POSITION_UNKNOWN,
+            )
+        positions = await self._positions.get()
+        found = find_position(code, positions)
+        if found is None or (not found.is_active and (current or "") != found.code):
+            raise ValidationFailedError(
+                "position is not in the dictionary",
+                field="position_code",
+                reason=Reason.POSITION_UNKNOWN,
+            )
+        return found
+
     async def ensure_manageable(self, actor: Actor, user_id: int) -> None:
         """Невладелец не трогает сотрудника выше своего (приглашение, сброс пароля и фактора)."""
         async with self._sessions() as session:
@@ -224,6 +258,13 @@ class UserService:
             check_roles(patch.roles)
         position = None if patch.position is None else (checked_position(patch.position) or "")
         patch = replace(patch, position=position)
+        if patch.position_code:
+            async with self._sessions() as session:
+                current = await repo.get(session, user_id)
+            chosen = await self._choose_position(
+                patch.position_code, current.position_code if current else None
+            )
+            patch = replace(patch, position=chosen.name_ru if chosen else patch.position)
         async with self._sessions() as session, session.begin():
             await repo.lock_admin_set(session)
             await prepo.lock_system_roles(session)
@@ -233,7 +274,9 @@ class UserService:
             roles = await repo.roles_of(session, user_id)
             held = await prepo.sets_of_user(session, user_id)
             before = view_of(user, roles, held)
-            fields_before = snapshots.user_fields(user, held)
+            fields_before = snapshots.user_fields(
+                user, held, await snapshots.position_names_of(session, user)
+            )
             erp_before = access_state_of(before)
             requested = await resolve_requested(session, patch.platform_role_ids)
             await enforce_target_limit(session, actor, user_id)
@@ -310,7 +353,10 @@ class UserService:
             effective = held if requested is None else requested
             after = view_of(user, roles, effective)
             changed = snapshots.changed_user_fields(
-                fields_before, snapshots.user_fields(user, effective)
+                fields_before,
+                snapshots.user_fields(
+                    user, effective, await snapshots.position_names_of(session, user)
+                ),
             )
             await audit.record(
                 session,
@@ -596,7 +642,11 @@ async def _upsert_admin(
         session.add(user)
         await session.flush()
     held = await prepo.sets_of_user(session, user.id)
-    fields_before = None if created else snapshots.user_fields(user, held)
+    fields_before = (
+        None
+        if created
+        else snapshots.user_fields(user, held, await snapshots.position_names_of(session, user))
+    )
     user.password_hash = hash_password(secret)
     user.must_change_password = temporary
     user.is_active = True
@@ -634,7 +684,10 @@ async def _publish_admin(
     if fields_before is None:
         await bus_events.user_created(session, user, system)
         return
-    changed = snapshots.changed_user_fields(fields_before, snapshots.user_fields(user, held))
+    changed = snapshots.changed_user_fields(
+        fields_before,
+        snapshots.user_fields(user, held, await snapshots.position_names_of(session, user)),
+    )
     await bus_events.user_updated(session, user, system, changed)
 
 
@@ -675,7 +728,13 @@ def _apply(user: User, patch: UserPatch) -> None:
     if patch.erp_role_codes is not None:
         user.erp_role_codes = normalize_erp_roles(patch.erp_role_codes)
     if patch.position is not None:
+        if patch.position_code is None and norm_text(patch.position) != norm_text(user.position):
+            user.position_code = (
+                None  # свободный текст вместо выбранной должности: код больше не верен
+            )
         user.position = patch.position or None
+    if patch.position_code is not None:
+        user.position_code = patch.position_code.strip() or None
     if patch.language is not None:
         user.language = patch.language
     if patch.is_service is not None:
@@ -717,12 +776,13 @@ async def _loaded_view(
     session: AsyncSession, user: User, roles: list[str] | None = None
 ) -> UserView:
     """Срез пользователя с его ролями CRM и Платформы и признаком задачи ERP в очереди."""
-    return view_of(
+    view = view_of(
         user,
         roles if roles is not None else await repo.roles_of(session, user.id),
         await prepo.sets_of_user(session, user.id),
         erp_pending=user.id in await repo.erp_sync_pending_ids(session, user.id),
     )
+    return with_position_names(view, await copy_in(session)) if user.position_code else view
 
 
 _NEW_USER_STATE = AccessState(platform_access=("crm",), is_active=True, roles=(), full_name="")

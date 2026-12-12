@@ -11,7 +11,7 @@
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any, Final
 
@@ -27,12 +27,15 @@ from app.domain.platform_roles import (
     merge_access,
 )
 from app.domain.platform_roles_generated import ROLE_ACCESS, SYSTEM_ROLE_CODES
+from app.domain.staff_positions import display as position_display
+from app.domain.staff_positions import find as find_position
 from app.models.auth import User
 from app.models.clients import Client, ClientContact
 from app.models.leads import Lead, TelegramIdentity
 from app.models.platform_roles import PlatformRole
 from app.repositories import platform_roles as platform_roles_repo
 from app.security.audit import Actor
+from app.services.staff_positions import copy_in
 
 logger = structlog.get_logger(__name__)
 
@@ -255,8 +258,23 @@ def catalog_sections(roles: Sequence[PlatformRole], *, is_active: bool) -> dict[
     }
 
 
-def user_fields(user: User, roles: Sequence[PlatformRole]) -> dict[str, Any]:
+async def position_names_of(session: AsyncSession, user: User) -> dict[str, str] | None:
+    """Названия выбранной должности сотрудника из сохранённой копии справочника (ERP не ждём)."""
+    if not user.position_code:
+        return None
+    found = find_position(user.position_code, await copy_in(session))
+    return found.names() if found else None
+
+
+def user_fields(
+    user: User,
+    roles: Sequence[PlatformRole],
+    position_names: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
     """Поля снимка сотрудника, зависящие от его данных и ролей (всё, кроме id и `updated_at`).
+
+    Должность — выбранная из справочника на языке самого сотрудника (пустой перевод — русский),
+    иначе прежняя строка.
 
     По двум таким срезам — до и после — считается `changed_fields` (`changed_user_fields`)."""
     codes = sorted({code for role in roles if (code := role_code(role))})
@@ -265,7 +283,7 @@ def user_fields(user: User, roles: Sequence[PlatformRole]) -> dict[str, Any]:
     return {
         "email": (user.email or "").strip().lower(),
         "full_name": required_text(user.full_name, 255),
-        "position": clip(user.position, 120),
+        "position": clip(position_display(user.position, position_names, user.language), 120),
         "language": user.language if user.language in _LANGUAGES else "ru",
         "is_active": is_active,
         "platform_roles": codes,
@@ -306,6 +324,6 @@ async def user_snapshot(session: AsyncSession, user: User) -> dict[str, Any]:
     roles = await platform_roles_repo.sets_of_user(session, user.id)
     return {
         "crm_user_id": user.id,
-        **user_fields(user, roles),
+        **user_fields(user, roles, await position_names_of(session, user)),
         "updated_at": utc(await fresh_updated_at(session, User, user.id)),
     }

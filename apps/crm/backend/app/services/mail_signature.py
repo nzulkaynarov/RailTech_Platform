@@ -10,9 +10,12 @@ the name, the position and the phone.
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.mail_signature import Kind, Staff, attach, sign_off
+from app.domain.staff_positions import display as display_position
+from app.domain.staff_positions import find as find_position
 from app.models.auth import User
 from app.services import company_letterhead
 from app.services.settings import SettingsService
+from app.services.staff_positions import copy_in
 
 __all__ = ["Kind", "sign_letter"]
 
@@ -33,9 +36,13 @@ async def sign_letter(
     user = await session.get(User, user_id)
     if user is None:
         return text, html
+    # Выбранная из справочника должность — на языке письма (пустой перевод — русский).
+    chosen = (
+        find_position(user.position_code, await copy_in(session)) if user.position_code else None
+    )
     staff = Staff(
         name=(user.full_name or "").strip(),
-        position=(user.position or "").strip(),
+        position=display_position(user.position, chosen.names() if chosen else None, lang) or "",
         phone=(user.phone or "").strip(),
         email=(user.email or "").strip(),
     )

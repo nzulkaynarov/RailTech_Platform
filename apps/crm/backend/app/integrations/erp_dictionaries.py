@@ -8,12 +8,19 @@ from typing import Any, Protocol
 
 from app.domain.close_reasons import CloseReason
 from app.domain.errors import Reason, UpstreamUnavailableError
+from app.domain.staff_positions import StaffPosition, parse_staff_position
 from app.integrations.erp_http import ErpIntegrationHttp, bad_response
 
 
-class ErpDictionaryClient(Protocol):
+class CloseReasonClient(Protocol):
     async def close_reasons(self) -> list[CloseReason]:
         """Все значения справочника причин закрытия (в том числе выключенные)."""
+        ...
+
+
+class ErpDictionaryClient(CloseReasonClient, Protocol):
+    async def staff_positions(self) -> list[StaffPosition]:
+        """Все должности сотрудников (в том числе выключенные)."""
         ...
 
 
@@ -44,6 +51,28 @@ def parse_close_reason(row: object) -> CloseReason | None:
 
 
 class HttpxErpDictionaryClient(ErpIntegrationHttp):
+    async def _rows(self, path: str) -> list[Any]:
+        response = await self._send("GET", path)
+        if response.status_code >= 500:
+            raise UpstreamUnavailableError(
+                f"erp error: HTTP {response.status_code}", reason=Reason.ERP_UNAVAILABLE
+            )
+        if response.status_code != 200:
+            raise bad_response(response)
+        try:
+            rows = response.json()
+        except ValueError as exc:
+            raise bad_response(response) from exc
+        if not isinstance(rows, list):
+            raise bad_response(response)
+        return rows
+
+    async def staff_positions(self) -> list[StaffPosition]:
+        parsed = (
+            parse_staff_position(row) for row in await self._rows("/dictionaries/staff-positions")
+        )
+        return [position for position in parsed if position is not None]
+
     async def close_reasons(self) -> list[CloseReason]:
         response = await self._send("GET", "/dictionaries/close-reasons")
         if response.status_code >= 500:

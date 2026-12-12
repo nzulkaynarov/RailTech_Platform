@@ -15,6 +15,8 @@ class Reason(StrEnum):
     INVALID_EMAIL = "invalid_email"
     INVALID_PHONE = "invalid_phone"
     TELEGRAM_TAKEN = "telegram_taken"
+    # DM-POSITIONS-1: код должности не из справочника ERP (или справочника нет) — 422.
+    POSITION_UNKNOWN = "position_unknown"
     TELEGRAM_LINKED_ELSEWHERE = "telegram_linked_elsewhere"
     TELEGRAM_UNKNOWN = "telegram_unknown"
     TELEGRAM_NOT_LINKED = "telegram_not_linked"
