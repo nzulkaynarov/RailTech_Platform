@@ -25,7 +25,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.domain.company_conversation import is_company_conversation
 from app.domain.errors import ConflictError, Reason, ValidationFailedError
 from app.domain.platform_links import LinkBase
-from app.domain.platform_roles import handles_leads
 from app.domain.staff_notify import (
     Staff,
     alert_recipients,
@@ -42,7 +41,7 @@ from app.models.auth import Role, User, UserRole
 from app.models.leads import Conversation, Lead, Message
 from app.repositories import platform_roles as platform_roles_repo
 from app.services import channel_texts as tx
-from app.services.user_platform import grants_of
+from app.services.user_platform import leads_handled
 from app.services.web_lead_fallback import SignalKind, WebLeadFallback, WebLeadSignal
 
 logger = structlog.get_logger(__name__)
@@ -430,9 +429,7 @@ async def _staff(session: AsyncSession, user_id: int | None = None) -> list[Staf
             user_id=u.id,
             roles=tuple(roles.get(u.id, ())),
             # Без ролей Платформы (старые записи) — прежний признак: базовая роль `manager`.
-            handles_leads=handles_leads(grants_of(platform[u.id]))
-            if u.id in platform
-            else "manager" in roles.get(u.id, ()),
+            handles_leads=leads_handled(platform.get(u.id), roles.get(u.id, ())),
             is_active=u.is_active,
             tg_user_id=u.tg_user_id,
             notify_system=u.notify_system,

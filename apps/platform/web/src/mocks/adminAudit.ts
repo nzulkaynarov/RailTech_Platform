@@ -8,7 +8,7 @@ import type {
 import { failure, guard } from "./adminUsers";
 import { readAudit, recordAudit } from "./fixtures/audit";
 import { readEmployees } from "./fixtures/employees";
-import { currentActor, readSession, sessionRoles } from "./mockSession";
+import { buildMe, currentActor, readSession, sessionRoles } from "./mockSession";
 
 /**
  * Моки W13-A6: `GET /admin/audit`, `GET /admin/roles/:id/journal`, `POST /admin/users/:id/reset-password/email`,
@@ -51,6 +51,13 @@ function writeNotify(userId: string, value: MockNotify): void {
   } catch {
     // Остаётся значение по умолчанию.
   }
+}
+
+/** «Ведёт лиды» — как у CRM: полный доступ к лидам (`crm.leads: full`) по ролям сессии. */
+function handlesLeads(): boolean {
+  const session = readSession();
+  const me = session ? buildMe(session) : undefined;
+  return me?.resources["crm.leads"] === "full";
 }
 
 function currentUserId(): string | null {
@@ -147,7 +154,11 @@ export const adminAuditHandlers = [
   http.get("*/me/notification-settings", () => {
     const userId = currentUserId();
     if (!userId) return failure(401, "SESSION_EXPIRED", "Сессия истекла");
-    return HttpResponse.json({ telegram_linked: telegramLinked(userId), ...readNotify(userId) });
+    return HttpResponse.json({
+      telegram_linked: telegramLinked(userId),
+      handles_leads: handlesLeads(),
+      ...readNotify(userId),
+    });
   }),
 
   http.patch("*/me/notification-settings", async ({ request }) => {
@@ -156,7 +167,11 @@ export const adminAuditHandlers = [
     const body = (await request.json()) as NotificationSettingsUpdate;
     const next = { ...readNotify(userId), ...body };
     writeNotify(userId, next);
-    return HttpResponse.json({ telegram_linked: telegramLinked(userId), ...next });
+    return HttpResponse.json({
+      telegram_linked: telegramLinked(userId),
+      handles_leads: handlesLeads(),
+      ...next,
+    });
   }),
 
   http.post("*/me/test-notification", () => {

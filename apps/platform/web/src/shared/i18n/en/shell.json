@@ -235,8 +235,8 @@
   "notFound": {
     "heading": "Page not found",
     "title": "There is no such address in the Platform",
-    "text": "The link is outdated or the address has a typo. Go back to your tasks.",
-    "back": "Tasks"
+    "text": "The link is outdated or the address has a typo. Go back to the start page.",
+    "back": "Home"
   },
   "search": {
     "label": "Search results",

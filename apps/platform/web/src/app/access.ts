@@ -1,7 +1,9 @@
-import type { AccessLevel, Me } from "../shared/api/generated/model";
-import { findModule } from "../modules/registry";
-import type { AccessRule } from "../modules/types";
-import { DEFAULT_HOME } from "./auth/redirect";
+import type { AccessLevel, Me, ModuleCode } from "../shared/api/generated/model";
+import { SETTINGS, settingsInMenuOrder } from "../modules/admin/settingsRegistry";
+import { visibleItems } from "../modules/navigation";
+import { MODULES, matchSection } from "../modules/registry";
+import type { AccessRule, ModuleConfig } from "../modules/types";
+import { DEFAULT_HOME, safeNext } from "./auth/redirect";
 
 const RANK: Record<AccessLevel, number> = { read: 1, full: 2 };
 
@@ -40,14 +42,43 @@ export function canEditSystem(me: Me): boolean {
 }
 
 /**
- * Куда вести сотрудника после входа: «Моя очередь», если она есть у ролей, иначе первый доступный раздел первого модуля
- * рейла (ADR-0012: роль без Dashboard — например, «Менеджер и бухгалтер» — не должна упираться в «Нет доступа»).
+ * Модули рейла, доступные сотруднику, в порядке меню: тот же список строит каркас (рейл, нижняя панель, крошки) и по нему
+ * же выбирается «домой» — второго списка «куда вести» нет.
+ */
+export function railModulesOf(me: Me): readonly ModuleConfig[] {
+  return MODULES.filter((m) => visibleItems(m.code, (s) => canSee(me, s.access)).length > 0);
+}
+
+/** Куда ведёт значок модуля в рейле: первый пункт его меню (у Настроек — «Состояние», затем страницы по группам). */
+export function moduleEntryPath(me: Me, code: ModuleCode): string | undefined {
+  const items = visibleItems(code, (s) => canSee(me, s.access));
+  if (code !== "admin") return items[0]?.to;
+  const state = items.find(({ item }) => item.key === "state");
+  return state?.to ?? settingsInMenuOrder(SETTINGS.filter((e) => canSee(me, e.access)))[0]?.path;
+}
+
+/**
+ * Куда вести сотрудника «на главную» (после входа, логотип, «/», крошка, 404): первый пункт первого доступного модуля меню.
+ * Есть «Главная» — это её «Моя очередь», как и раньше; нет ни одного раздела — `DEFAULT_HOME`, где честно показано «Нет доступа»
+ * (ADR-0012: роль без Dashboard не должна упираться в него, пока у неё есть рабочие разделы).
  */
 export function homePath(me: Me): string {
-  if (canSee(me, { resource: "dashboard.queue" })) return DEFAULT_HOME;
-  for (const code of me.modules) {
-    const section = findModule(code)?.sections.find((s) => !s.hidden && canSee(me, s.access));
-    if (section) return section.path;
+  for (const module of railModulesOf(me)) {
+    const path = moduleEntryPath(me, module.code);
+    if (path) return path;
   }
   return DEFAULT_HOME;
+}
+
+/**
+ * Адрес после входа: сохранённый адрес возврата, если раздел ему доступен (адрес вне разделов — профиль, 404 — пускаем:
+ * страница решает сама), иначе «домой» по `homePath`.
+ */
+export function landingPath(me: Me, asked: string | null | undefined): string {
+  if (!asked) return homePath(me);
+  const next = safeNext(asked);
+  const [pathname = "", search = ""] = next.split("?");
+  const hit = matchSection(pathname, search ? `?${search}` : "");
+  if (hit && !canSee(me, hit.section.access)) return homePath(me);
+  return next;
 }

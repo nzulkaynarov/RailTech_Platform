@@ -524,6 +524,7 @@ schemas:
       "notify_system": {"description": "Системные оповещения (мониторинг, сбои) — администратору", "required": true, "type": "boolean"}
       "notify_decisions": {"description": "Telegram по решениям — подписать, согласовать, резолюция, оплата, виза (по умолчанию включено); колокольчик приходит всегда", "required": false, "type": "boolean"}
       "notify_tasks": {"description": "Telegram по прочим задачам — поручения, ознакомление, итоги (по умолчанию выключено)", "required": false, "type": "boolean"}
+      "handles_leads": {"description": "Сотрудник ведёт лиды — только таким адресован сигнал о запросах с сайта (письмо, колокольчик, Telegram); у остальных переключатель notify_leads ничего не включает. Считает CRM той же функцией, что аудиторию сигнала", "required": true, "type": "boolean"}
       "delivery_failed_at": {"description": "Когда последний раз личное сообщение бота не дошло; нет — доставка исправна", "format": "date-time", "required": false, "type": "string"}
   "NotificationSettingsUpdate":
     used_by: {"request": ["updateNotificationSettings"], "response": []}

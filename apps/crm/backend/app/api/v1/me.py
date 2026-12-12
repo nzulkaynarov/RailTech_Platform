@@ -62,6 +62,7 @@ async def _me_out(view: UserView, container: Container) -> MeOut:
         **base,
         platform_role_refs=refs,
         deputy_name=await container.staff_deputy.deputy_name(view.deputy_user_id),
+        handles_leads=view.handles_leads,
         whats_new_shown=view.whats_new_shown,
         whats_new_read=view.whats_new_read,
     )

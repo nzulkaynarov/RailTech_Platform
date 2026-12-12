@@ -21377,7 +21377,7 @@ components:
       type: object
       additionalProperties: false
       description: Личные уведомления сотрудника от бота (профиль)
-      required: [telegram_linked, notify_leads, notify_system]
+      required: [telegram_linked, notify_leads, notify_system, handles_leads]
       properties:
         telegram_linked:
           type: boolean
@@ -21394,6 +21394,9 @@ components:
         notify_tasks:
           type: boolean
           description: Telegram по прочим задачам — поручения, ознакомление, итоги (по умолчанию выключено)
+        handles_leads:
+          type: boolean
+          description: Сотрудник ведёт лиды — только таким адресован сигнал о запросах с сайта (письмо, колокольчик, Telegram); у остальных переключатель notify_leads ничего не включает. Считает CRM той же функцией, что аудиторию сигнала
         delivery_failed_at:
           type: string
           format: date-time

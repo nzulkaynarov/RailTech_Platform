@@ -181,9 +181,13 @@ export function NotificationSettings({ me }: { me: Me }) {
         <Row
           id={`${base}-leads`}
           label={t("profile.leads")}
-          hint={t(linked ? "profile.leadsHint" : "profile.leadsHintNoTelegram")}
-          checked={data.notify_leads}
-          disabled={false}
+          hint={
+            data.handles_leads
+              ? t(linked ? "profile.leadsHint" : "profile.leadsHintNoTelegram")
+              : t("profile.leadsNotYours")
+          }
+          checked={data.handles_leads && data.notify_leads}
+          disabled={!data.handles_leads}
           loading={update.isPending}
           onChange={(value) => {
             update.mutate({ data: { notify_leads: value } });

@@ -140,6 +140,7 @@
     "leads": "Leads waiting for me",
     "leadsHint": "A website request: in Telegram, and if it does not get through — by e-mail and in the bell. Also “lead handed to you” and “client replied”.",
     "leadsHintNoTelegram": "A website request: by e-mail and in the bell. If you turn it off, it arrives nowhere.",
+    "leadsNotYours": "Goes to those who handle leads",
     "telegramOnly": "Works with Telegram only: link it above.",
     "decisions": "Decisions: sign, approve, resolution, payment, visa",
     "decisionsHint": "The bot writes when such a task reaches you. It is always in the bell.",

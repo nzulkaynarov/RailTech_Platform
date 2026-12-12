@@ -235,8 +235,8 @@
   "notFound": {
     "heading": "Sahifa topilmadi",
     "title": "Platformada bunday manzil yöq",
-    "text": "Havola eskirgan yoki manzilda xato bor. Öz vazifalaringizga qayting.",
-    "back": "Vazifalar"
+    "text": "Havola eskirgan yoki manzilda xato bor. Bosh sahifaga qayting.",
+    "back": "Bosh sahifa"
   },
   "search": {
     "label": "Qidiruv natijalari",

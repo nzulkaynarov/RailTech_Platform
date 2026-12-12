@@ -285,6 +285,8 @@ class NotificationSettings(BaseModel):
     # ГЛ-2: Telegram по решениям (подписать, согласовать, резолюция, оплата) и по прочим задачам.
     notify_decisions: bool = True
     notify_tasks: bool = False
+    # Сигнал о запросах с сайта адресован тем, кто ведёт лиды; признак считает CRM.
+    handles_leads: bool
     delivery_failed_at: datetime | None = None
 
 
@@ -315,5 +317,6 @@ def to_notification_settings(me: dict[str, Any]) -> NotificationSettings:
         notify_system=bool(me.get("notify_system", True)),
         notify_decisions=bool(me.get("notify_decisions", True)),
         notify_tasks=bool(me.get("notify_tasks", False)),
+        handles_leads=bool(me.get("handles_leads", False)),
         delivery_failed_at=failed if isinstance(failed, str) and failed else None,
     )

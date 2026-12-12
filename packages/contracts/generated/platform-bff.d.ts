@@ -11531,6 +11531,8 @@ export interface components {
       notify_decisions?: boolean;
       /** @description Telegram по прочим задачам — поручения, ознакомление, итоги (по умолчанию выключено) */
       notify_tasks?: boolean;
+      /** @description Сотрудник ведёт лиды — только таким адресован сигнал о запросах с сайта (письмо, колокольчик, Telegram); у остальных переключатель notify_leads ничего не включает. Считает CRM той же функцией, что аудиторию сигнала */
+      handles_leads: boolean;
       /**
        * Format: date-time
        * @description Когда последний раз личное сообщение бота не дошло; нет — доставка исправна

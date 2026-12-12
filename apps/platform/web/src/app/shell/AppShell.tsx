@@ -48,7 +48,7 @@ import { useCrumbTitleValue } from "../../shared/lib/crumbTitle";
 import { TopBar, type Crumb } from "../../shared/ui/TopBar";
 import { useKeyboardInset } from "../../shared/ui/useKeyboardInset";
 import "../../shared/ui/shell.css";
-import { canSee } from "../access";
+import { canSee, railModulesOf } from "../access";
 import { useAuth } from "../auth/useAuth";
 import { AvatarMenu } from "./AvatarMenu";
 import { CreateMenu } from "./CreateMenu";
@@ -196,10 +196,7 @@ export function AppShell() {
   const dockFits = useDockFits(!viewport.mobile && panels.menuOpen, panelWidthPx);
 
   const sectionAllowed = (s: SectionConfig) => canSee(me, s.access);
-  const railModules = useMemo(
-    () => MODULES.filter((m) => visibleItems(m.code, (s) => canSee(me, s.access)).length > 0),
-    [me],
-  );
+  const railModules = useMemo(() => railModulesOf(me), [me]);
   const itemsOf = (code: (typeof MODULES)[number]["code"]) => visibleItems(code, sectionAllowed);
   const nav = match ? findNavItem(match, location.pathname, location.search) : undefined;
   // Подменю — активного модуля; если адрес ведёт в модуль вне роли (403), показываем первый доступный, а не чужой.
