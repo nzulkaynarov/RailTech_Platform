@@ -3,7 +3,6 @@ import { avatarUrlOf, nameOf, readProfile } from "../profileStore";
 import { readLimits } from "./limits";
 import { ROLE_ID, readRoles, roleRefOf, rolesOf } from "./roles";
 import { DEMO_USERS } from "./users";
-
 /**
  * Сотрудники для MSW (Admin · Оргструктура, PLT-15, R-2). Вымышленные, домен `.example`. Хранятся в `localStorage`
  * страницы (как сессия мока) с id ролей: выданные в интерфейсе роли переживают перезагрузку и действуют при следующем
