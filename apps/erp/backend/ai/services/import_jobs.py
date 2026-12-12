@@ -93,8 +93,10 @@ def is_latest_check(import_id: uuid.UUID, task_id: str) -> bool:
     return latest is None or latest == task_id
 
 
-def beat(task) -> None:
-    task.update_state(state="PROGRESS", meta={"beat": time.time()})
+def beat(task, task_id: str | None = None) -> None:
+    """Отметка хода в хранилище результатов. `task_id` обязателен из чужого потока: у Celery `request` свой на поток, в
+    новом потоке `request.id` пуст и отметка легла бы в «никуда»."""
+    task.update_state(task_id=task_id or task.request.id, state="PROGRESS", meta={"beat": time.time()})
 
 
 def supplier_options(user, supplier_company_id):
@@ -127,7 +129,7 @@ def run(kind: str, import_id: uuid.UUID, user, *, task=None) -> dict:
 
     def progress(done, total):
         if task is not None:
-            beat(task)
+            beat(task, task_id)
         if kind == "check" and task_id and not is_latest_check(import_id, task_id):
             raise Superseded
 

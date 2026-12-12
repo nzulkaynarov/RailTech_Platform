@@ -32,7 +32,7 @@ ROW = {
     "match": {"status": "exists", "product": CARD, "similar": []},
     "unit": None,
 }
-REVIEW = {
+REVIEW: dict[str, Any] = {
     "import_id": IMPORT_ID,
     "number": "IMP-2026-0007",
     "state": "awaiting_review",

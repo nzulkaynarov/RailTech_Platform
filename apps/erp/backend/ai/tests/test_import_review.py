@@ -808,3 +808,56 @@ def test_access_follows_the_same_gate_as_the_review_window(client, user_factory,
     draft.save()
     assert api_reader.get(url("access/")).json() == {"can_review": True}
     assert client.get(f"/api/v1/ai/imports/{uuid.uuid4()}/access/").status_code == 404
+
+
+def test_pulse_from_the_wrapper_thread_reaches_the_task_and_never_lands_over_the_result(monkeypatch, admin):
+    """Настоящая обёртка задачи с потоком: отметка из потока доходит до ЭТОЙ задачи (у Celery `request` свой на поток —
+    без явного `task_id` она ушла бы в никуда), а после возврата поток остановлен и ничего поверх итога не пишет
+    (мутация: убрать `task_id` в потоке — отметка перестаёт расти, тест краснеет)."""
+    import threading
+
+    from ai.services import import_jobs
+    from ai.tasks import run_import_job
+
+    monkeypatch.setattr(import_jobs, "BEAT_EVERY", 0.05)
+    task_id = f"import-apply-pulse-{uuid.uuid4()}"  # свежий id: в Redis от прошлых прогонов ничего не остаётся
+    seen = {}
+
+    def slow(kind, import_id, user, task=None):
+        result = run_import_job.AsyncResult(task_id)
+        seen["first"] = result.info["beat"]
+        time.sleep(0.5)
+        seen["state"], seen["later"] = result.state, run_import_job.AsyncResult(task_id).info["beat"]
+        return {"status": "success", "kind": kind, "payload": {}}
+
+    monkeypatch.setattr(import_jobs, "run", slow)
+    run_import_job.apply(args=["apply", str(IMPORT_ID), admin.pk], task_id=task_id)
+
+    assert seen["state"] == "PROGRESS" and seen["later"] > seen["first"]  # поток отмечает ход этой задачи
+    assert not [t for t in threading.enumerate() if t.name == "import-job-pulse"]
+    run_import_job.backend.store_result(
+        task_id, {"status": "success"}, "SUCCESS"
+    )  # как это делает Celery после возврата
+    time.sleep(0.3)
+    assert run_import_job.AsyncResult(task_id).state == "SUCCESS"  # запоздавшая отметка итог не перетирает
+    run_import_job.backend.forget(task_id)
+
+
+def test_progress_counts_rows_looked_at_including_failed_ones(client, admin, supplier):
+    """Прайс, где почти все строки ошибочные, тоже отмечает ход (раньше — только по успешным строкам)."""
+    from ai.services import import_jobs
+
+    make_draft(*[row(name=f"Реле {n}", mpn=f"S-{n}", **{"Наличие": "нет такого статуса"}) for n in range(1100)])
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    class Task:
+        request = type("R", (), {"id": "import-check-x"})()
+        beats = 0
+
+        def update_state(self, **kwargs):
+            Task.beats += 1
+            assert kwargs["task_id"] == "import-check-x"
+
+    outcome = import_jobs.run("check", IMPORT_ID, admin, task=Task())
+    assert outcome["payload"]["report"]["error_count"] == 1100
+    assert Task.beats == 2  # на 500-й и 1000-й просмотренной строке, хотя успешных нет

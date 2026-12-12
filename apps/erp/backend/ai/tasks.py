@@ -48,16 +48,21 @@ def run_import_job(self, kind: str, import_id: str, user_id: int) -> dict:
     from ai.services import import_jobs
     from django.contrib.auth import get_user_model
 
+    # `request` у Celery свой на поток: идентификатор берём здесь и передаём в поток явно.
+    task_id = self.request.id
     stop = threading.Event()
 
     def pulse() -> None:
         while not stop.wait(import_jobs.BEAT_EVERY):
-            import_jobs.beat(self)
+            import_jobs.beat(self, task_id)
 
-    import_jobs.beat(self)
-    threading.Thread(target=pulse, daemon=True).start()
+    import_jobs.beat(self, task_id)
+    pulser = threading.Thread(target=pulse, name="import-job-pulse", daemon=True)
+    pulser.start()
     try:
         user = get_user_model().objects.get(pk=user_id)
         return import_jobs.run(kind, uuid.UUID(import_id), user, task=self)
     finally:
+        # Поток остановлен до возврата итога: последняя отметка не ляжет поверх SUCCESS/FAILURE.
         stop.set()
+        pulser.join(timeout=import_jobs.BEAT_EVERY)
