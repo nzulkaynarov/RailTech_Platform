@@ -657,8 +657,8 @@ def render_deviations(data: dict[str, Any]) -> str:
         "# Обновить: make -C packages/contracts data-model-deviations.\n"
         "# Общих счётчиков (число таблиц, колонок) здесь нет: они меняются от любой новой колонки\n"
         "# и давали бы конфликт в параллельных PR; их печатает --report.\n"
-        "# Рост расхождений эта проверка не ловит (она сверяет «записано = вычислено»);\n"
-        "# счётчики-храповики по D1–D4 — задача после слияния scripts/ratchets (раздел «не покрыто»).\n"
+        "# Эта проверка сверяет «записано = вычислено»; рост расхождений ловят счётчики-храповики `dm-…`\n"
+        "# в scripts/ratchets (читают counts.deviations отсюда): python scripts/ratchets/check.py.\n"
     )
     committed = {k: v for k, v in data.items() if not k.startswith("_")}
     return header + yaml.safe_dump(committed, sort_keys=False, allow_unicode=True, width=140)
