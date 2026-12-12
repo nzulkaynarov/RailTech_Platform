@@ -97,7 +97,8 @@ class StaffSenderGuard(BaseMiddleware):
         self._staff = staff
         self._clock = clock
         self._told: dict[int, float] = {}
-        self._menu_set: dict[int, str] = {}  # chat -> language of the published staff menu
+        # chat -> (language, until): menu published (or failed: no retry) until the window ends
+        self._menu: dict[int, tuple[str, float]] = {}
 
     async def __call__(self, handler: Handler, event: TelegramObject, data: dict[str, Any]) -> Any:
         target = private_sender(event)
@@ -111,6 +112,7 @@ class StaffSenderGuard(BaseMiddleware):
         # The lookup is shared with ClientStatusMiddleware (one query per message).
         data[LOOKED_UP] = sender
         if sender is None:
+            self._menu.pop(chat_id, None)  # unlinked: the worker removes the menu, we forget it
             return await handler(event, data)
         if isinstance(event, CallbackQuery):
             try:
@@ -134,10 +136,12 @@ class StaffSenderGuard(BaseMiddleware):
 
     async def _ensure_menu(self, bot: Bot, chat_id: int, sender: StaffSender) -> None:
         """Личное меню сотрудника, если в этом процессе ещё не выставляли (или сменился язык)."""
-        if self._menu_set.get(chat_id) == sender.language:
-            return
-        if await publish_staff_menu(bot, chat_id, sender.language):
-            self._menu_set[chat_id] = sender.language
+        now = self._clock()
+        known = self._menu.get(chat_id)
+        if known is not None and known[0] == sender.language and now < known[1]:
+            return  # published recently, or failed recently: not on every message
+        await publish_staff_menu(bot, chat_id, sender.language)
+        self._menu[chat_id] = (sender.language, now + rules.DM_NOTICE_WINDOW.total_seconds())
 
     async def _notice(
         self,

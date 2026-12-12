@@ -267,3 +267,44 @@ async def test_menu_command_of_an_ordinary_sender_is_a_client_message() -> None:
     reached = Reached()
     assert await guard(reached, message("/platform", user_id=999), data) == "handled"
     assert bot.sent == []
+
+
+async def test_menu_is_set_again_after_unlink_and_relink() -> None:
+    guard, bot, _, data = make()
+    staff = guard._staff
+    sender = staff.known[STAFF_ID]  # type: ignore[attr-defined]
+    await guard(Reached(), message(), data)
+    assert len(bot.menus) == 1
+    staff.known.clear()  # type: ignore[attr-defined]  # unlinked: a message goes the client way
+    await guard(Reached(), message(), data)
+    staff.known[STAFF_ID] = sender  # type: ignore[attr-defined]  # linked again
+    await guard(Reached(), message(), data)
+    assert len(bot.menus) == 2
+
+
+async def test_menu_is_not_trusted_beyond_the_window() -> None:
+    guard, bot, clock, data = make()
+    await guard(Reached(), message(), data)
+    clock.now += rules.DM_NOTICE_WINDOW.total_seconds() - 1
+    await guard(Reached(), message(), data)
+    assert len(bot.menus) == 1
+    clock.now += 2
+    await guard(Reached(), message(), data)
+    assert len(bot.menus) == 2
+
+
+async def test_failed_menu_is_not_retried_on_every_message() -> None:
+    guard, bot, clock, data = make()
+    calls: list[int] = []
+
+    async def failing(commands: list[Any], scope: Any = None) -> bool:
+        calls.append(scope.chat_id)
+        raise RuntimeError("Too Many Requests")
+
+    bot.set_my_commands = failing  # type: ignore[method-assign]
+    for _ in range(4):
+        await guard(Reached(), message(), data)
+    assert len(calls) == 1
+    clock.now += rules.DM_NOTICE_WINDOW.total_seconds() + 1
+    await guard(Reached(), message(), data)
+    assert len(calls) == 2

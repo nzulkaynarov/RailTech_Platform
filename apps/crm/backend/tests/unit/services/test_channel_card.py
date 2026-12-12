@@ -134,3 +134,12 @@ def test_silent_and_sla_rules() -> None:
     assert not is_silent([])
     assert (needs_sla("hot"), needs_sla("warm"), needs_sla("info")) == (True, True, False)
     assert products(["a", "company"], None) == ["a"]
+
+
+def test_channel_reminder_link_names_the_lead_by_its_number() -> None:
+    from app.domain.platform_links import LinkBase
+    from app.services.notification_data import lead_link
+
+    link = lead_link(LinkBase("https://platform.example", "https://crm.example"), 68)
+    assert ">лид L-0068</a>" in link
+    assert "#68" not in link

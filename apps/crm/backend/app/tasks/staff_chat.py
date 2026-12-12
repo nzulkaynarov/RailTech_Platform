@@ -28,6 +28,12 @@ async def staff_menu_removal(tg_user_id: int) -> bool:
         return False
     if await StaffSenders(c.session_factory).find(tg_user_id) is not None:
         return False  # the account is linked to an employee again: the staff menu stays
+    from app.services.client_bot import ClientBotService
+
+    client_bot = ClientBotService(c.session_factory, c.settings_service)
+    if (await client_bot.status(tg_user_id)).lead_id is not None:
+        # A former lead or client: back to the client menu of the chat, not the common one.
+        return await commands.refresh_chat_menu(bot, client_bot, c.settings_service, tg_user_id)
     return await commands.remove_chat_menu(bot, tg_user_id)
 
 

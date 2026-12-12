@@ -397,7 +397,9 @@ async def _run_removal_task(
     from app.tasks import staff_chat
 
     container = SimpleNamespace(
-        session_factory=sessions, settings=SimpleNamespace(telegram_dry_run=False)
+        session_factory=sessions,
+        settings=SimpleNamespace(telegram_dry_run=False),
+        settings_service=SettingsService(sessions, ttl_s=0),
     )
 
     async def telegram_bot() -> FakeBot:
@@ -432,3 +434,22 @@ async def test_removal_failure_is_logged_not_raised(
 ) -> None:
     await staff_user(sessions, tg_user_id=None)
     assert await _run_removal_task(monkeypatch, sessions, MenuRefusingBot()) is False
+
+
+async def test_unlinked_former_client_gets_the_client_menu_back(
+    sessions: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services.client_bot import ChatStatus, ClientBotService
+
+    async def status(self: Any, tg_user_id: int) -> ChatStatus:
+        return ChatStatus("client", "ru", 5, 3, False)
+
+    monkeypatch.setattr(ClientBotService, "status", status)
+    await staff_user(sessions, tg_user_id=None)
+    bot = FakeBot()
+    assert await _run_removal_task(monkeypatch, sessions, bot) is True
+    names = [n for n, _ in bot.calls]
+    assert "DeleteMyCommands" not in names
+    [(chat, commands)] = _menus(bot)
+    assert chat == STAFF_TG
+    assert commands[:3] == ["docs", "request", "status"]
