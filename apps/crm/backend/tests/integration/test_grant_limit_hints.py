@@ -68,8 +68,13 @@ async def test_hints_agree_with_the_enforcement_for_every_pair(stand: Stand) -> 
             assert role.can_grant is granted, (name, role.name)
 
 
-async def test_can_edit_agrees_with_the_holder_check_for_every_reader_and_set(stand: Stand) -> None:
-    """Признак «могу менять набор» совпадает с проверкой держателей при правке набора."""
+async def test_can_edit_agrees_with_the_save_outcome_for_every_reader_and_set(
+    stand: Stand,
+) -> None:
+    """Признак «могу менять набор» совпадает с исходом сохранения: любой 403 `grant_exceeds_own`
+    (держатель выше уровня или сам набор выше уровня) — «нельзя». Форма шлёт весь `access`,
+    поэтому проверены правка уровня внутри своего и повтор без изменений. Правка только названия
+    сервером не ограничена, но у затенённого набора название на клиенте закрыто целиком."""
     actors = await _world(stand)
     owner_id = actors["owner"].user_id or 0
     held = await stand.roles.create(SYSTEM, "Общий", "", {"dashboard.queue": "read"}, [])
@@ -78,21 +83,29 @@ async def test_can_edit_agrees_with_the_holder_check_for_every_reader_and_set(st
     )
     free = await stand.roles.create(SYSTEM, "Свободный", "", {"dashboard.queue": "read"}, [])
     await stand.person("low@railtech.uz", free.id)
+    await stand.roles.create(SYSTEM, "Заготовка", "", {"crm.leads": "full"}, [])  # без держателей
+    seen: set[tuple[str, str]] = set()
     for name, actor in actors.items():
         for role in await stand.roles.list_roles(actor):
             if role.is_system:
                 continue
-            fresh = next(r for r in await stand.roles.list_roles() if r.id == role.id)
-            patch = RolePatch(access=dict(fresh.access), version=fresh.version)
-            try:
-                await stand.roles.update(actor, role.id, patch)
-                editable = True
-            except GrantExceedsError as denied:
-                editable = denied.details.get("kind") != "holder"
-            assert role.can_edit is editable, (name, role.name)
+            for tweak in ({}, {"dashboard.queue": "read"}):
+                fresh = next(r for r in await stand.roles.list_roles() if r.id == role.id)
+                patch = RolePatch(access={**fresh.access, **tweak}, version=fresh.version)
+                try:
+                    await stand.roles.update(actor, role.id, patch)
+                    editable = True
+                except GrantExceedsError:
+                    editable = False
+                assert role.can_edit is editable, (name, role.name, tweak)
+            seen.add((name, role.name))
     by_name = {r.name: r.can_edit for r in await stand.roles.list_roles(actors["hr"])}
     assert by_name["Общий"] is False  # держит владелец
-    assert by_name["Свободный"] is True
+    assert by_name["Свободный"] is True  # без держателей выше, набор низкий
+    assert by_name["Заготовка"] is False  # без держателей, но сам набор выше уровня читающего
+    assert by_name["Кадровик"] is True  # свой набор
+    assert by_name[next(n for n in by_name if n.startswith("Очередь"))] is True  # держит младший
+    assert ("hr", "Заготовка") in seen
     assert all(r.can_edit for r in await stand.roles.list_roles(actors["owner"]))
     assert all(r.can_edit is None for r in await stand.roles.list_roles())
 

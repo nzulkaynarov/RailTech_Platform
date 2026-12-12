@@ -122,6 +122,8 @@ export interface RoleEditorProps {
   locked?: boolean;
   /** Id строки с причиной: поля ссылаются на неё через `aria-describedby` */
   lockedNoteId?: string;
+  /** Причина затенения словами отказа сервера */
+  lockedReason?: string;
 }
 
 /**
@@ -145,6 +147,7 @@ export function RoleEditor({
   holders,
   locked = false,
   lockedNoteId,
+  lockedReason,
 }: RoleEditorProps) {
   const { t, i18n } = useTranslation("modules");
   const nameId = useId();
@@ -291,7 +294,9 @@ export function RoleEditor({
         className={locked ? "pf-hint pf-above-note" : "pf-hint"}
         style={{ margin: 0 }}
       >
-        {locked ? t("admin.org.errors.GRANT_HOLDER") : t("admin.roles.matrixHint")}
+        {locked
+          ? (lockedReason ?? t("admin.org.errors.GRANT_HOLDER"))
+          : t("admin.roles.matrixHint")}
       </p>
       {saveError ? (
         <Alert

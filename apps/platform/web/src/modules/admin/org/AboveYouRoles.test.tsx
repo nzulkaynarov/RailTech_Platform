@@ -76,6 +76,63 @@ describe("«Роли и права»: набор, который держит ч
     expect(side.getByRole("button", { name: "Удалить роль" })).toBeInTheDocument();
   });
 
+  /** Читающий — не владелец: роли «Администратор» нет, уровень только «полный» по администрированию */
+  const asNonOwner = async () => {
+    const real = (await (await fetch("http://localhost/api/v1/me")).json()) as {
+      roles: { code?: string }[];
+    };
+    server.use(
+      http.get("*/me", () =>
+        HttpResponse.json({
+          ...real,
+          roles: real.roles.filter((r) => r.code !== "ADMIN"),
+          resources: { admin: "full" },
+        }),
+      ),
+    );
+  };
+  const levelOptions = async () => {
+    const select = screen.getAllByRole("combobox", { name: /Снабженец/ })[0] as HTMLElement;
+    fireEvent.mouseDown(select);
+    await screen.findAllByRole("option", { hidden: true });
+    return Array.from(document.querySelectorAll(".ant-select-item-option"));
+  };
+
+  it("у невладельца значения выше его уровня затенены", async () => {
+    await asNonOwner();
+    renderApp(roleUrl);
+    await panel();
+    await screen.findByLabelText("Название");
+    const items = await levelOptions();
+    expect(items.some((o) => o.classList.contains("ant-select-item-option-disabled"))).toBe(true);
+  });
+
+  it("у владельца значений выше уровня нет: ничего не затенено", async () => {
+    renderApp(roleUrl);
+    await panel();
+    await screen.findByLabelText("Название");
+    const items = await levelOptions();
+    expect(items.length).toBeGreaterThan(0);
+    expect(document.querySelector(".ant-select-item-option-disabled")).toBeNull();
+  });
+
+  it("набор выше уровня читающего (без держателей выше): затенён, причина — текст отказа выдачи", async () => {
+    await asNonOwner();
+    writeRoles(
+      readRoles().map((r) =>
+        r.id === ROLE_ID.SUPPLY
+          ? { ...r, can_edit: false, access: { ...r.access, "crm.leads": "full" } }
+          : r,
+      ),
+    );
+    renderApp(roleUrl);
+    const side = within(await panel());
+    expect(await side.findByLabelText("Название")).toBeDisabled();
+    expect(side.getByRole("button", { name: "Сохранить роль" })).toBeDisabled();
+    expect(side.getByText(/^Вы не можете выдать больше, чем имеете сами: /)).toBeVisible();
+    expect(side.queryByText(HOLDER_REASON)).toBeNull();
+  });
+
   it("у владельца (признака нет) ничего не затенено", async () => {
     renderApp(roleUrl);
     const side = within(await panel());
@@ -160,13 +217,19 @@ describe("форма ролей после отказа 403", () => {
     fireEvent.click(await card.findByRole("button", { name: "Изменить роли" }));
     const accountant = await card.findByRole("checkbox", { name: /^Бухгалтер/ });
     fireEvent.click(accountant);
+    const engineer = await card.findByRole("checkbox", { name: /^Гл\. инженер/ });
+    fireEvent.click(engineer);
     expect(accountant).toBeChecked();
+    expect(engineer).toBeChecked();
     fireEvent.click(card.getByRole("button", { name: "Сохранить" }));
     expect(await card.findByRole("alert")).toHaveTextContent(HOLDER_REASON);
     await waitFor(() => {
       expect(card.getByRole("checkbox", { name: /^Бухгалтер/ })).not.toBeChecked();
       expect(card.getByRole("checkbox", { name: /^Бухгалтер/ })).toBeDisabled();
     });
+    // второй выбранный набор остался: сбрасывается только запрещённый, а не весь выбор
+    expect(card.getByRole("checkbox", { name: /^Гл\. инженер/ })).toBeChecked();
+    expect(card.getByRole("checkbox", { name: /^Гл\. инженер/ })).toBeEnabled();
   });
 });
 

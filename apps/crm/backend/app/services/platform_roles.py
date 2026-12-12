@@ -179,7 +179,11 @@ class PlatformRoleService:
                 _view(r, counts.get(r.id, 0)),
                 can_grant=can_grant(me, r),
                 can_edit=can_edit_role(
-                    me, actor_id, [(u, standings[u]) for u, _ in holders.get(r.id, [])]
+                    me,
+                    actor_id,
+                    [(u, standings[u]) for u, _ in holders.get(r.id, [])],
+                    r.access,
+                    r.restricted_fields,
                 ),
             )
             for r in roles

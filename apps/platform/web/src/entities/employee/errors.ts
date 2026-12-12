@@ -75,12 +75,26 @@ export function grantDeniedText(t: TFunction, error: unknown): string | null {
     typeof rawLevels === "object" && rawLevels !== null
       ? (rawLevels as Record<string, string>)
       : {};
-  const sections = strings(error.details["sections"]);
+  return grantExceedsText(
+    t,
+    strings(error.details["sections"]),
+    strings(error.details["fields"]),
+    levels,
+  );
+}
+
+/** Текст «нельзя выдать больше, чем имеете»: разделы с нужным уровнем и поля — как в ответе сервера. */
+export function grantExceedsText(
+  t: TFunction,
+  sections: readonly string[],
+  fields: readonly string[],
+  levels: Readonly<Record<string, string>>,
+): string {
   const named = [
     ...sections
       .filter((key) => key !== "owner")
       .map((key) => sectionWithLevel(t, key, levels[key])),
-    ...strings(error.details["fields"]).map((name) => fieldLabel(name, i18n.language)),
+    ...fields.map((name) => fieldLabel(name, i18n.language)),
   ];
   const shown = named.slice(0, GRANT_LIST_LIMIT);
   const list = [
