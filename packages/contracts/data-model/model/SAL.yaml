@@ -1,0 +1,275 @@
+# Глава SAL — продажа: заявка и проект, расчёт, КП, договор. Часть единой модели (../model.yaml).
+area: SAL
+entities:
+  - id: SAL-01
+    area: SAL
+    code: deal
+    name: Заявка / проект
+    kind: operation
+    status: exists
+    definition: "Одна запись о том, что клиент просит купить, от поступления до исполнения; после принятия КП называется проектом (стадия — поле, номер проекта наследует NNN заявки)."
+    system_of_record: erp
+    business_owner: "ответственный за клиента"
+    key: {rule: "id; номер (год, порядковый) — подпись для показа, связь по номеру не строится", status: accepted}
+    decisions: ["ADR-0015 (уточнение 2026-10-29)", "DECISIONS 2026-11-13", "DECISIONS 2026-11-22 (проект выполнен)", "DECISIONS 2026-11-09 (основание заявки)"]
+    tables:
+      record: [erp.sales_deal]
+      journal: [erp.sales_dealevent]
+      copy: [eds.closed_deals]
+    contracts:
+      schemas: ["erp-portal:ClientRequest", "erp-portal:DealRef", "erp-integration:Deal", "erp-integration:DealListItem"]
+      events: [erp.request.created.v1, erp.deal.stage_changed.v1, erp.deal.won.v1, erp.deal.lost.v1]
+    attributes:
+      - table: erp.sales_deal
+        complete: true
+        default: internal
+        columns:
+          number: client
+          title: client
+          stage_id: client
+          is_project: client
+          requested_on: client
+          needed_by: client
+          urgency: client
+          origin_kind: restricted
+          origin_ref: restricted
+          notes: internal
+          close_comment: internal
+          close_reason_id: internal
+          closed_from_stage: internal
+          closed_after_quote_sent: internal
+          crm_request_id: internal
+    since: "0.2.0"
+    notes: "Два имени одного идентификатора в событиях (erp_deal_id, deal_id) и несколько словарей стадий (DIC-deal_stage). Внешний ключ company_id заявки — ON DELETE CASCADE: удаление организации удалит заявки (правило «архив, не каскад» не выполнено). В перечне проверки происхождения ERP — not_yet_covered (D4)."
+
+  - id: SAL-02
+    area: SAL
+    code: request_line
+    name: Строка запроса клиента
+    kind: operation
+    status: exists
+    definition: "Что и сколько просит клиент — его словами; сырое значение извне до сопоставления с позицией."
+    system_of_record: erp
+    business_owner: "ответственный за клиента"
+    key: {rule: "id (суррогатный); слова клиента хранятся отдельно от названия карточки (imported_raw_name)", status: surrogate}
+    decisions: ["ADR-0027 п. 4"]
+    tables:
+      record: [erp.portal_portalrequestline, erp.portal_portalrequestsummary]
+    contracts:
+      schemas: ["erp-portal:RequestLineIn", "erp-portal:ClientRequestCreate"]
+    since: "0.2.0"
+
+  - id: SAL-03
+    area: SAL
+    code: calculation
+    name: Расчёт
+    kind: operation
+    status: exists
+    definition: "Внутренний лист цены по заявке: закупка, расходы, маржа, цена клиенту; расходы КП по статьям."
+    system_of_record: erp
+    business_owner: "ответственный за клиента; видят только держатели права на себестоимость"
+    key: {rule: "строка расчёта — одна на позицию КП", status: in_code}
+    decisions: ["DECISIONS 2026-11-28 (калькулятор)"]
+    tables:
+      record: [erp.sales_calcline, erp.sales_quotecharge]
+      support: [erp.sales_chargetemplate]
+    contracts:
+      schemas: ["erp-internal:CalcLine"]
+    attributes:
+      - table: erp.sales_calcline
+        complete: true
+        default: restricted
+        columns:
+          id: internal
+    since: "0.2.0"
+    notes: "Всё в расчёте — закупка, расходы, маржа — restricted: клиенту и партнёру не отдаётся, в модель ИИ не уходит (DECISIONS 2026-11-12)."
+
+  - id: SAL-04
+    area: SAL
+    code: quote
+    name: КП
+    kind: document
+    status: exists
+    definition: "Коммерческое предложение клиенту по заявке, версионированное; содержание — ERP, одобрение директора и исходящий номер — EDS."
+    system_of_record: erp
+    business_owner: "ответственный за клиента"
+    key: {rule: "(номер, версия) и (заявка, версия) — уникальны; номер выдаётся при одобрении директором", status: accepted}
+    decisions: ["DECISIONS 2026-11-22 (номер КП при одобрении)", "ADR-0025", "ADR-0024"]
+    tables:
+      record: [erp.sales_quote]
+      journal: [erp.sales_quoteevent]
+      support: [erp.sales_quoteacceptancecode, erp.portal_quotecomment]
+    contracts:
+      schemas: ["erp-portal:Quote", "erp-portal:QuoteListItem", "erp-integration:QuoteSummary", "eds:QuoteSnapshot"]
+      events: [erp.quote.ready_for_approval.v1, erp.quote.sent.v1, erp.quote.viewed.v1, erp.quote.accepted.v1, erp.quote.rejected.v1]
+    ownership:
+      - {group: "одобрение директора и подпись", owner: eds, columns: [erp.sales_quote.director_decision, erp.sales_quote.director_comment, erp.sales_quote.director_decided_at, erp.sales_quote.outgoing_number, erp.sales_quote.eds_revision, erp.sales_quote.verification_code, erp.sales_quote.signatory_name, erp.sales_quote.signatory_position, erp.sales_quote.signatory_basis, erp.sales_quote.signatory_basis_text, erp.sales_quote.signed_at], via: "события eds.approval.decided и eds.document.signed; в ERP — копия только для чтения"}
+    attributes:
+      - table: erp.sales_quote
+        complete: true
+        default: internal
+        columns:
+          number: client
+          version: client
+          status_id: client
+          vat_rate: client
+          subtotal_excl_vat: client
+          vat_amount: client
+          charges_total: client
+          total_incl_vat: client
+          quote_currency_id: client
+          valid_until: client
+          payment_terms: client
+          delivery_lead_time_days: client
+          delivery_note: client
+          pdf_file: client
+          outgoing_number: client
+          signatory_name: client+pd
+          signatory_position: client+pd
+          signatory_basis: client
+          signatory_basis_text: client
+          signed_at: client
+          verification_code: public
+          client_reject_reason: client
+          margin_percent: restricted
+          cost_currency_default_id: restricted
+          public_access_token: secret
+    since: "0.2.0"
+    notes: "Себестоимость и маржа в событии «готово к одобрению» уходят подписчикам, которым они не нужны (расхождение К1 черновика: BFF получает все события ERP)."
+
+  - id: SAL-05
+    area: SAL
+    code: quote_item
+    name: Позиция КП
+    kind: operation
+    status: exists
+    definition: "Строка предложения: позиция каталога, количество, единица, цена, срок; всегда связана с карточкой."
+    system_of_record: erp
+    business_owner: "ответственный за клиента"
+    key: {rule: "(КП, номер строки)", status: in_code}
+    decisions: ["ADR-0027 п. 1, 9–10"]
+    tables:
+      record: [erp.sales_quoteitem]
+      journal: [erp.sales_quoteitemevent, erp.sales_quoteitemhistory]
+    contracts:
+      schemas: ["erp-portal:QuoteLine"]
+    since: "0.2.0"
+    notes: "Единица на строке — текст и код (REF-05); НДС один на всё КП."
+
+  - id: SAL-06
+    area: SAL
+    code: contract
+    name: Договор
+    kind: document
+    status: exists
+    definition: "Договор с контрагентом из одобренного КП: редакция шаблона, стороны, сумма, срок и продление; содержание — ERP, визы и подпись нашей стороны — EDS."
+    system_of_record: erp
+    business_owner: "держатель права «Право»"
+    key: {rule: "номер — уникален; договор — по редакции утверждённого шаблона", status: in_code}
+    decisions: ["DECISIONS 2026-11-23 (договор из утверждённых шаблонов)", "ADR-0025", "ADR-0024"]
+    tables:
+      record: [erp.sales_contract]
+      journal: [erp.sales_contractevent]
+    contracts:
+      schemas: ["erp-portal:Contract", "erp-integration:ContractSummary"]
+      events: [erp.contract.status_changed.v1, erp.contract.signed.v1]
+    ownership:
+      - {group: "визы и подпись нашей стороны", owner: eds, columns: [erp.sales_contract.verification_code, erp.sales_contract.signatory_name, erp.sales_contract.signatory_position, erp.sales_contract.signatory_basis, erp.sales_contract.signatory_basis_text, erp.sales_contract.signed_at, erp.sales_contract.manager_signed_at], via: "событие eds.document.signed; в ERP — копия только для чтения"}
+    attributes:
+      - table: erp.sales_contract
+        complete: true
+        default: internal
+        columns:
+          number: client
+          status_id: client
+          total_amount: client
+          currency_id: client
+          pdf_file: client
+          signed_file: client
+          valid_from: client
+          valid_until: client
+          term_rule: client
+          renewal_mode: client
+          notice_days: client
+          signatory_name: client+pd
+          signatory_position: client+pd
+          signatory_basis: client
+          signatory_basis_text: client
+          signed_at: client
+          manager_signed_at: client
+          client_signed_at: client
+          verification_code: public
+          wording_selections: client
+          template_edition: internal
+    since: "0.2.0"
+    notes: "Три факта «подписан» — подпись нашей стороны (EDS), согласие контрагента в Cabinet (ERP, не подпись), подписанный оригинал — скан (ERP); в модели это три разных поля (противоречие 10 реестра решений)."
+
+  - id: SAL-07
+    area: SAL
+    code: contract_remark
+    name: Замечание к договору
+    kind: operation
+    status: exists
+    definition: "Замечание контрагента к редакции договора («Есть замечания») и ответ ответственных: согласен или нет."
+    system_of_record: erp
+    business_owner: "держатель права «Право»"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["ДП-1"]
+    tables:
+      record: [erp.sales_contractremark]
+      support: [erp.sales_contractremarkvote]
+    contracts:
+      schemas: ["erp-portal:ContractRemark"]
+    since: "0.2.0"
+
+  - id: SAL-08
+    area: SAL
+    code: deal_in_sales_funnel
+    name: Сделка воронки CRM
+    kind: copy
+    status: exists
+    copy_of: [SAL-01]
+    definition: "Отражение заявки в воронке продаж CRM: сумма, стадия ERP, стадия воронки, исход."
+    system_of_record: erp
+    business_owner: "ответственный за клиента"
+    key: {rule: "ссылка на заявку ERP (erp_deal_id)", status: in_code}
+    decisions: ["ADR-0015", "DECISIONS 2026-11-13"]
+    tables:
+      record: [crm.deals]
+    contracts:
+      schemas: ["crm:DealOut"]
+    ownership:
+      - {group: "поля воронки", owner: crm, columns: [crm.deals.expected_close_date, crm.deals.lost_reason, crm.deals.owner_user_id, crm.deals.product_key], via: "поля воронки правит только CRM"}
+    since: "0.2.0"
+    notes: "Номер ERP хранится текстом (erp_number); сумма перетирается событием."
+
+  - id: SAL-09
+    area: SAL
+    code: ai_match_outcome
+    name: Результат подбора позиции ИИ
+    kind: operation
+    status: exists
+    definition: "Одна строка на каждого предложенного ИИ кандидата для строки черновика КП и решение человека."
+    system_of_record: erp
+    business_owner: "держатель возможности вести каталог"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["ADR-0035"]
+    tables:
+      record: [erp.sales_aimatchoutcome]
+    since: "0.2.0"
+
+  - id: SAL-10
+    area: SAL
+    code: quote_visa
+    name: Виза расчёта
+    kind: operation
+    status: exists
+    definition: "Отметка участка (склад, снабжение, услуги) по строкам расчёта перед одобрением КП."
+    system_of_record: erp
+    business_owner: "держатель возможности снабжения"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [erp.sales_quoteapprovalstep]
+      journal: [erp.sales_quoteapprovalstepevent]
+    since: "0.2.0"
+    notes: "Второй механизм согласования рядом с маршрутом EDS (WRK-03)."

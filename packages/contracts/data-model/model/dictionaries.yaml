@@ -1,0 +1,123 @@
+# Справочники (домены значений): единый источник и копии списков. Часть единой модели (../model.yaml). Копии проверены по репозиторию.
+dictionaries:
+  - id: DIC-currency
+    name: Валюты
+    kind: managed
+    source: REF-01
+    tables: [erp.core_currency]
+    copies:
+      - {where: apps/cabinet/src/lib/bankAccount.ts, what: "CURRENCY_DIGITS: список валют счёта и их цифровой код в коде Cabinet"}
+      - {where: apps/platform/web/src/modules/admin/signing/model.ts, what: "CURRENCIES: четыре валюты в форме права подписи Платформы"}
+    unknown_value: raw_and_queue
+    decisions: ["DECISIONS 2026-11-11", "ADR-0029"]
+    since: "0.2.0"
+
+  - id: DIC-country
+    name: Страны
+    kind: managed
+    source: REF-03
+    tables: [erp.core_country]
+    copies:
+      - {where: apps/cabinet/src/lib/countries.ts, what: "COUNTRIES: список стран и масок телефона в коде Cabinet"}
+      - {where: apps/platform/web/src/modules/crm/request/PartnerHandoff.tsx, what: "COUNTRIES: двенадцать кодов стран в форме передачи партнёру"}
+    unknown_value: raw_and_queue
+    since: "0.2.0"
+
+  - id: DIC-unit
+    name: Единицы измерения
+    kind: managed
+    source: REF-05
+    tables: [erp.core_unitofmeasure]
+    copies:
+      - {where: apps/erp/backend/core/units.py, what: "SYNONYMS: синонимы написаний единиц в коде, а не в данных справочника"}
+    unknown_value: raw_and_queue
+    decisions: ["ADR-0027 п. 10"]
+    since: "0.2.0"
+
+  - id: DIC-deal_stage
+    name: Стадии заявки и проекта
+    kind: closed
+    source: REF-09
+    tables: [erp.sales_dealstage]
+    copies:
+      - {where: apps/crm/backend/app/domain/deals.py, what: "DealStage: open, won, lost — собственный словарь воронки CRM"}
+      - {where: apps/cabinet/src/lib/dealStage.ts, what: "пять шагов проекта глазами клиента, считаются по статусам документов"}
+    unknown_value: warn
+    decisions: ["DECISIONS 2026-11-13 (стадия приходит полем)"]
+    since: "0.2.0"
+
+  - id: DIC-close_reason
+    name: Причины закрытия и отказа
+    kind: managed
+    source: REF-08
+    tables: [erp.sales_dealclosereason, eds.dictionary_items]
+    copies:
+      - {where: apps/crm/backend/app/api/v1/deals.py, what: "lost_reasons из настройки CRM (cfg.lost_reasons): причина приходит русским текстом"}
+    unknown_value: raw_and_queue
+    since: "0.2.0"
+    open_question: Q-07
+
+  - id: DIC-document_kind
+    name: Виды документов
+    kind: managed
+    source: contract:openapi/erp-portal.yaml
+    copies:
+      - {where: packages/contracts/openapi/erp-portal.yaml, what: "DocumentKind: восемь значений (quote, contract, invoice, act, specification, waybill, receipt, other)"}
+      - {where: packages/contracts/openapi/erp-integration.yaml, what: "DocumentKind: семь значений, без specification"}
+      - {where: packages/contracts/openapi/eds.yaml, what: "DocumentKind: четыре значения (memo, application, report, letter_out)"}
+    unknown_value: warn
+    decisions: ["ADR-0034 §2 (справочник типов принадлежит ERP)"]
+    since: "0.2.0"
+    open_question: Q-13
+
+  - id: DIC-stock_status
+    name: Статус наличия
+    kind: closed
+    source: REF-09
+    tables: [erp.catalog_stockstatus]
+    copies:
+      - {where: packages/contracts/openapi/erp-portal.yaml, what: "Availability: in_stock, on_order, expected — другой список, чем в таблице"}
+      - {where: packages/contracts/openapi/erp-integration.yaml, what: "Availability: те же три значения"}
+    unknown_value: reject
+    since: "0.2.0"
+
+  - id: DIC-docflow
+    name: Справочники документооборота
+    kind: managed
+    source: REF-10
+    tables: [eds.dictionary_items]
+    unknown_value: warn
+    since: "0.2.0"
+
+  - id: DIC-mail_type
+    name: Типы входящей почты
+    kind: managed
+    source: REF-11
+    tables: [crm.mail_types]
+    unknown_value: warn
+    since: "0.2.0"
+
+  - id: DIC-language
+    name: Языки
+    kind: closed
+    source: contract:openapi/erp-portal.yaml
+    unknown_value: not_applicable
+    decisions: ["DECISIONS 2026-11-10", "DECISIONS 2026-11-17"]
+    since: "0.2.0"
+
+  - id: DIC-capability
+    name: Возможности и модули Cabinet
+    kind: closed
+    source: contract:platform-capabilities.yaml
+    unknown_value: reject
+    decisions: ["ADR-0012", "ADR-0022"]
+    since: "0.2.0"
+
+  - id: DIC-staff_position
+    name: Должности
+    kind: managed
+    source: PTY-15
+    unknown_value: raw_and_queue
+    decisions: ["DECISIONS 2026-12-03 (п. 3)"]
+    since: "0.2.0"
+    open_question: Q-03

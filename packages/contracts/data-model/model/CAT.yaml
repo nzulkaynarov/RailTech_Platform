@@ -1,0 +1,244 @@
+# Глава CAT — каталог. Часть единой модели (../model.yaml).
+area: CAT
+entities:
+  - id: CAT-01
+    area: CAT
+    code: item
+    name: Позиция каталога
+    kind: master
+    status: exists
+    definition: "Товар или услуга, которые компания продаёт или закупает; карточка принадлежит своей компании, источник — партнёр или сотрудник; строка любого документа ссылается на карточку (в коде — Product)."
+    system_of_record: erp
+    business_owner: "держатель возможности вести каталог"
+    key: {rule: "тождество — точная пара бренд + артикул изготовителя среди неархивных; похожесть (ГОСТ или чертёж, нормализованное название) — только «Похоже на»; наш артикул sku уникален", status: accepted}
+    decisions: ["ADR-0027", "ADR-0034 §3", "DECISIONS 2026-12-01 («уже есть» — точная пара)"]
+    tables:
+      record: [erp.catalog_product]
+      support: [erp.catalog_productimage, erp.catalog_productreview]
+    contracts:
+      schemas: ["erp-portal:CatalogItem", "erp-portal:PartnerProductDetail", "erp-integration:CatalogItem", "erp-portal:ItemRef"]
+    attributes:
+      - table: erp.catalog_product
+        complete: true
+        default: internal
+        columns:
+          name: client+partner
+          description: client+partner
+          sku: internal
+          previous_sku: internal
+          name_key: internal
+          manufacturer_part_number: client+partner
+          gost_drawing: client+partner
+          specifications: client+partner
+          warranty_months: client+partner
+          warranty_terms: client+partner
+          list_price: client
+          list_price_currency_id: client
+          vat_rate: client
+          hs_code: internal
+          mxik_code: internal
+          mxik_name: internal
+          mxik_unit: internal
+          mxik_package: internal
+          country_of_origin_id: client+partner
+          category_id: client+partner
+          brand_id: client+partner
+          manufacturer_id: client+partner
+          uom_id: client+partner
+          domain_type_id: internal
+          status_id: partner
+          owner_company_id: internal
+          source_supplier_id: restricted
+          source_deal_id: restricted
+          origin_kind: restricted
+          origin_ref: restricted
+          author_kind: restricted
+          author_ref: restricted
+          fulfillment_policy: internal
+          price_visibility: internal
+          demand_count: restricted
+          last_requested_at: restricted
+    since: "0.2.0"
+    notes: "Четыре пути ввода — четыре ключа (штрихкод в целевом ключе черновика 02.12 в коде не найден, из ключа убран); МХИК не блокирует публикацию (LIST 75). Поставщик, закупочная цена и происхождение — restricted и в Cabinet не отдаются (ORCHESTRATOR §3 п. 5, ADR-0034 §6)."
+
+  - id: CAT-02
+    area: CAT
+    code: category
+    name: Категория
+    kind: reference
+    status: exists
+    definition: "Раздел дерева каталога; несёт класс учёта (S, L, N)."
+    system_of_record: erp
+    business_owner: "держатель возможности вести каталог"
+    key: {rule: "(родитель, нормализованное название) — предложение; в коде ключа нет", status: proposed}
+    decisions: ["ADR-0021"]
+    tables:
+      record: [erp.catalog_category]
+    contracts:
+      schemas: ["erp-portal:CatalogCategory"]
+    since: "0.2.0"
+
+  - id: CAT-03
+    area: CAT
+    code: brand
+    name: Бренд
+    kind: reference
+    status: exists
+    definition: "Торговая марка изделия: название, страна, сайт и необязательная ссылка на организацию-изготовителя (в коде — Manufacturer)."
+    system_of_record: erp
+    business_owner: "держатель возможности вести каталог"
+    key: {rule: "нормализованное название (без регистра, пробелов, точек); сегодня уникально по точному названию", status: proposed}
+    decisions: ["ADR-0028 п. 4"]
+    tables:
+      record: [erp.catalog_manufacturer]
+    contracts:
+      schemas: ["erp-portal:CatalogManufacturer"]
+    since: "0.2.0"
+    notes: "Создаётся любым прайсом партнёра «на лету»; значение из файла бренд создавать не должно (data-standard §6)."
+
+  - id: CAT-04
+    area: CAT
+    code: supplier_offer
+    name: Цена партнёра
+    kind: master
+    status: exists
+    definition: "Условия, на которых партнёр поставляет позицию: цена, валюта, срок, минимум, наличие, срок действия."
+    system_of_record: erp
+    business_owner: "держатель возможности вести каталог"
+    key: {rule: "(позиция, партнёр); цена не модерируется, новая пишет историю", status: in_code}
+    decisions: ["ADR-0022 п. 4", "ADR-0034 §5 (происхождение по полю)"]
+    tables:
+      record: [erp.catalog_supplieroffer]
+      journal: [erp.catalog_supplierofferevent]
+    contracts:
+      schemas: ["erp-portal:PartnerOffer", "erp-portal:PriceListProposal"]
+    since: "0.2.0"
+    notes: "Цена и поставщик — restricted (кроме своего партнёра). Валюта необязательна в коде — расхождение с целью (валюта всегда с суммой)."
+
+  - id: CAT-05
+    area: CAT
+    code: product_field_proposal
+    name: Предложение правки карточки
+    kind: operation
+    status: exists
+    definition: "Предложенное партнёром или импортом изменение поля опубликованной карточки; публикует сотрудник."
+    system_of_record: erp
+    business_owner: "держатель возможности вести каталог"
+    key: {rule: "одно ожидающее на (позиция, поле, партнёр)", status: in_code}
+    decisions: ["ADR-0022 п. 4"]
+    tables:
+      record: [erp.catalog_productfieldproposal]
+    since: "0.2.0"
+
+  - id: CAT-06
+    area: CAT
+    code: category_request
+    name: Запрос категории
+    kind: operation
+    status: exists
+    definition: "Просьба партнёра добавить категорию, которой нет в дереве."
+    system_of_record: erp
+    business_owner: "держатель возможности вести каталог"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["ADR-0022"]
+    tables:
+      record: [erp.catalog_categoryrequest]
+    since: "0.2.0"
+
+  - id: CAT-07
+    area: CAT
+    code: item_document
+    name: Документ позиции
+    kind: document
+    status: exists
+    definition: "Сертификат, паспорт, чертёж и другие документы о позиции; срок действия, проверка."
+    system_of_record: erp
+    business_owner: "держатель возможности вести каталог"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["DECISIONS 2026-11-17"]
+    tables:
+      record: [erp.catalog_productdocument, erp.catalog_techdocument]
+    contracts:
+      schemas: ["erp-portal:PartnerProductDocument", "erp-portal:CatalogItemDocument"]
+    since: "0.2.0"
+    notes: "Две модели для одного понятия; вид документа — справочник catalog_documentkind, но в одной из моделей остаётся текстом (draft 02.12: риск К-9)."
+
+  - id: CAT-08
+    area: CAT
+    code: hs_code
+    name: Код ТН ВЭД
+    kind: reference
+    status: exists
+    definition: "Классификатор товарных кодов для таможни."
+    system_of_record: erp
+    business_owner: "администратор справочников"
+    key: {rule: "код", status: in_code}
+    decisions: ["DECISIONS 2026-11-11 (справочники)"]
+    tables:
+      record: [erp.catalog_hscode]
+    since: "0.2.0"
+    notes: "У позиции код — текст, не ссылка (catalog_product.hs_code, mxik_*)."
+
+  - id: CAT-09
+    area: CAT
+    code: item_kind
+    name: Тип позиции
+    kind: reference
+    status: exists
+    definition: "Признак: товар со склада, под заказ, услуга (в коде — DomainType)."
+    system_of_record: erp
+    business_owner: "администратор справочников"
+    key: {rule: "код", status: in_code}
+    decisions: ["ADR-0027 п. 2"]
+    tables:
+      record: [erp.catalog_domaintype]
+    since: "0.2.0"
+
+  - id: CAT-10
+    area: CAT
+    code: item_document_kind
+    name: Вид документа позиции
+    kind: reference
+    status: exists
+    definition: "Справочник видов документов позиции (сертификат, паспорт, чертёж…)."
+    system_of_record: erp
+    business_owner: "администратор справочников"
+    key: {rule: "код", status: in_code}
+    decisions: ["CAT-CARD-1"]
+    tables:
+      record: [erp.catalog_documentkind]
+    since: "0.2.0"
+
+  - id: CAT-11
+    area: CAT
+    code: brigade
+    name: Бригада и ставка
+    kind: master
+    status: exists
+    definition: "Исполнитель услуг и его расценка; живёт отдельно от позиции-услуги."
+    system_of_record: erp
+    business_owner: "держатель возможности снабжения"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [erp.catalog_brigade]
+    contracts:
+      schemas: ["platform-bff:Brigade"]
+    since: "0.2.0"
+
+  - id: CAT-12
+    area: CAT
+    code: bot_direction
+    name: Направление для бота
+    kind: reference
+    status: exists
+    definition: "Короткий список направлений, о которых бот говорит с лидом; с каталогом не связан."
+    system_of_record: crm
+    business_owner: "ответственный за клиента"
+    key: {rule: "key (код направления)", status: in_code}
+    tables:
+      record: [crm.products]
+    contracts:
+      schemas: ["crm:ProductOut"]
+    since: "0.2.0"
+    open_question: Q-06
+    notes: "Интерес лида к товару — текст (crm.leads.product_interest): связи с каталогом нет (Q-06)."

@@ -1,0 +1,194 @@
+# Глава SUP — закупка, склад, исполнение. Часть единой модели (../model.yaml).
+area: SUP
+entities:
+  - id: SUP-01
+    area: SUP
+    code: price_request
+    name: Запрос цены
+    kind: operation
+    status: exists
+    definition: "Запрос цены у партнёра из расчёта или из черновика заказа; ответ партнёра по строкам."
+    system_of_record: erp
+    business_owner: "держатель возможности снабжения"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["СЦ-10"]
+    tables:
+      record: [erp.supply_pricerequest, erp.supply_pricerequestline]
+    contracts:
+      schemas: ["erp-portal:PartnerPriceRequestDetail", "erp-portal:PartnerPriceRequestResponse"]
+    since: "0.2.0"
+    notes: "Название и артикул в строке — копии; история изменений не ведётся."
+
+  - id: SUP-02
+    area: SUP
+    code: supplier_order
+    name: Заказ поставщику
+    kind: operation
+    status: exists
+    definition: "Наш заказ на закупку у партнёра: строки, подтверждение, переходы статусов с журналом."
+    system_of_record: erp
+    business_owner: "держатель возможности снабжения"
+    key: {rule: "номер заказа — уникален", status: in_code}
+    decisions: ["ADR-0021 (строка ссылается на supplier_offer)"]
+    tables:
+      record: [erp.supply_supplierorder, erp.supply_supplierorderline]
+      journal: [erp.supply_supplierorderlog]
+    contracts:
+      schemas: ["erp-portal:PartnerOrderDetail"]
+    since: "0.2.0"
+    notes: "Валюта заказа необязательна; с оплатой поставщику не связан (Q-08)."
+
+  - id: SUP-03
+    area: SUP
+    code: shipment_notice
+    name: Уведомление об отгрузке
+    kind: operation
+    status: exists
+    definition: "Сообщение партнёра, что товар отправлен (ASN): одна накладная — одна запись на заказ."
+    system_of_record: erp
+    business_owner: "держатель возможности снабжения"
+    key: {rule: "(заказ, накладная)", status: in_code}
+    tables:
+      record: [erp.supply_supplierordershipmentnotice]
+    contracts:
+      schemas: ["erp-portal:PartnerShipmentNotice"]
+    since: "0.2.0"
+
+  - id: SUP-04
+    area: SUP
+    code: goods_receipt
+    name: Приёмка
+    kind: operation
+    status: exists
+    definition: "Факт поступления товара по заказу поставщику, частичный; увеличивает остаток."
+    system_of_record: erp
+    business_owner: "держатель возможности снабжения"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [erp.supply_goodsreceipt, erp.supply_goodsreceiptline]
+    contracts:
+      schemas: ["erp-portal:PartnerOrderReceiptItem"]
+    since: "0.2.0"
+
+  - id: SUP-05
+    area: SUP
+    code: warehouse
+    name: Склад
+    kind: reference
+    status: exists
+    definition: "Место хранения; ячейки — строкой в остатке."
+    system_of_record: erp
+    business_owner: "держатель возможности снабжения"
+    key: {rule: "id; один основной", status: surrogate}
+    tables:
+      record: [erp.inventory_warehouse]
+    since: "0.2.0"
+
+  - id: SUP-06
+    area: SUP
+    code: stock_balance
+    name: Остаток
+    kind: operation
+    status: exists
+    definition: "Количество позиции в ячейке склада; меняется только вместе с движением."
+    system_of_record: erp
+    business_owner: "держатель возможности снабжения"
+    key: {rule: "(позиция, склад, ячейка)", status: in_code}
+    tables:
+      record: [erp.inventory_stockbalance]
+    since: "0.2.0"
+    notes: "При слиянии карточек позиции остаток и резерв не переносятся."
+
+  - id: SUP-07
+    area: SUP
+    code: stock_movement
+    name: Движение склада
+    kind: operation
+    status: exists
+    definition: "Приход, расход, перемещение, корректировка: знаковое количество, источник — мягкая ссылка."
+    system_of_record: erp
+    business_owner: "держатель возможности снабжения"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [erp.inventory_stockmovement]
+    since: "0.2.0"
+
+  - id: SUP-08
+    area: SUP
+    code: reservation
+    name: Резерв
+    kind: operation
+    status: exists
+    definition: "Количество, закреплённое под строку расчёта проекта; действует, пока не снято или не отгружено."
+    system_of_record: erp
+    business_owner: "держатель возможности снабжения"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [erp.inventory_reservation]
+    since: "0.2.0"
+
+  - id: SUP-09
+    area: SUP
+    code: shipment
+    name: Отгрузка со склада
+    kind: operation
+    status: exists
+    definition: "Выдача товара со склада по проекту: строки, внутренняя накладная, трек."
+    system_of_record: erp
+    business_owner: "держатель возможности снабжения"
+    key: {rule: "номер накладной", status: in_code}
+    tables:
+      record: [erp.inventory_shipment, erp.inventory_shipmentline]
+    since: "0.2.0"
+
+  - id: SUP-10
+    area: SUP
+    code: trace_unit
+    name: Единица прослеживаемости
+    kind: master
+    status: exists
+    definition: "Серийный номер или партия изготовителя с путём от партнёра до клиента (классы S, L, N)."
+    system_of_record: erp
+    business_owner: "держатель возможности снабжения"
+    key: {rule: "серийный номер в пределах позиции", status: accepted}
+    decisions: ["ADR-0021"]
+    tables:
+      record: [erp.inventory_traceunit]
+      link: [erp.inventory_traceallocation]
+    since: "0.2.0"
+
+  - id: SUP-11
+    area: SUP
+    code: delivery
+    name: Поставка клиенту
+    kind: operation
+    status: exists
+    definition: "Исполнение проекта: отгрузка клиенту по строкам, накладная, приёмка или спор по строке (в коде — Fulfillment и DeliveryLine)."
+    system_of_record: erp
+    business_owner: "ответственный за клиента"
+    key: {rule: "одна на проект и договор; номер накладной", status: in_code}
+    decisions: ["BUSINESS §9 шаг 9 (FIX-22)"]
+    tables:
+      record: [erp.sales_fulfillment, erp.sales_deliveryline]
+    contracts:
+      schemas: ["erp-portal:DeliveryLine", "erp-integration:DeliveryLine"]
+      events: [erp.delivery.status_changed.v1, erp.delivery.line_accepted.v1, erp.delivery.line_disputed.v1, erp.delivery.eta_changed.v1]
+    attributes:
+      - table: erp.sales_fulfillment
+        complete: true
+        default: client
+        columns:
+          id: internal
+          notes: internal
+          delivery_proof_id: internal
+          pdf_file: client
+      - table: erp.sales_deliveryline
+        complete: true
+        default: client
+        columns:
+          id: internal
+          decision_meta: internal
+          remark: client
+          resolution_note: client
+    since: "0.2.0"
+    notes: "Перевозчик и трек — текст; строка поставки ссылается на строку КП (quote_item_id, ON DELETE CASCADE): удаление строки КП удалит строку поставки; название и единица — текст."

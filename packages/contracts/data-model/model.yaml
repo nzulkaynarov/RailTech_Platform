@@ -1,0 +1,74 @@
+# Единая модель данных Платформы и Cabinet — указатель (DATA-MODEL-1). ОДИН реестр: области — главы, не отдельные модели.
+# Правила — docs/architecture/data-standard.md; решение — docs/adr/0036-one-data-model.md (proposed); как менять — README.md.
+# Сущности лежат в главах model/<ОБЛАСТЬ>.yaml, справочники — в model/dictionaries.yaml; проверка собирает всё в один документ
+# и сверяет с as-is (scripts/data_model_check.py, make -C packages/contracts data-model-check).
+model_version: "0.2.0"
+as_of: "2026-12-12"
+status: draft
+chapters:
+  - model/PTY.yaml
+  - model/ACC.yaml
+  - model/CAT.yaml
+  - model/SAL.yaml
+  - model/SUP.yaml
+  - model/FIN.yaml
+  - model/DOC.yaml
+  - model/WRK.yaml
+  - model/COM.yaml
+  - model/REF.yaml
+  - model/SET.yaml
+  - model/AUD.yaml
+dictionaries_file: model/dictionaries.yaml
+areas:
+  - {code: PTY, name: "Участники: люди и организации", definition: "Кто есть кто: сотрудники, организации, люди организаций, лиды и их роли по отношению к компании.", business_owner: "ответственный за контрагентов; сотрудники — держатель возможности вести сотрудников"}
+  - {code: ACC, name: "Доступ и полномочия", definition: "Кто что вправе видеть, делать и подписывать; вход в Платформу и Cabinet.", business_owner: "владелец платформы; реестр подписи — держатель права его вести"}
+  - {code: CAT, name: "Каталог", definition: "Что компания продаёт и закупает и на каких условиях у партнёров; заявки партнёров на карточки.", business_owner: "держатель возможности вести каталог"}
+  - {code: SAL, name: "Продажа", definition: "Путь клиента от заявки до договора: заявка и проект, расчёт, КП, договор.", business_owner: "ответственный за клиента"}
+  - {code: SUP, name: "Закупка, склад, исполнение", definition: "Как компания покупает, хранит и отгружает; поставка клиенту.", business_owner: "держатель возможности снабжения"}
+  - {code: FIN, name: "Деньги", definition: "Счета, оплаты, акты, факт закупки; здесь проверки блокируют (закон, деньги, контроль).", business_owner: "держатель финансовой возможности"}
+  - {code: DOC, name: "Документы и содержимое", definition: "Всё, что регистрируется, подписывается и хранится файлом или текстом: письма, документы, импорты, файлы, шаблоны, бланк.", business_owner: "делопроизводитель; шаблоны договоров — держатель права «Право»"}
+  - {code: WRK, name: "Работа и задачи", definition: "Что кому сделать и в какой срок: поручения, согласования, визы, задания.", business_owner: "руководитель, выдающий поручения"}
+  - {code: COM, name: "Коммуникация", definition: "Общение с людьми вне компании и уведомления: беседы, почта, Telegram, уведомления, обращения.", business_owner: "ответственный за контрагента"}
+  - {code: REF, name: "Справочники", definition: "Общие списки значений: валюты, страны, единицы, банки, статусы, причины.", business_owner: "администратор справочников"}
+  - {code: SET, name: "Настройки", definition: "Как компания настроила систему: нумерация, правила продаж, календарь, ИИ, почта, внешние сервисы.", business_owner: "администратор; ключи подключений — владелец платформы"}
+  - {code: AUD, name: "Происхождение и журнал", definition: "Откуда запись, кто и что менял, расход на ИИ, слияние записей.", business_owner: "владелец компании"}
+service_tables:
+  - {table: crm.rt_bus_delivery, category: bus}
+  - {table: crm.rt_bus_inbox, category: bus}
+  - {table: crm.rt_bus_outbox, category: bus}
+  - {table: crm.rt_bus_subscriber_state, category: bus}
+  - {table: eds.rt_bus_delivery, category: bus}
+  - {table: eds.rt_bus_inbox, category: bus}
+  - {table: eds.rt_bus_outbox, category: bus}
+  - {table: eds.rt_bus_subscriber_state, category: bus}
+  - {table: erp.rt_bus_delivery, category: bus}
+  - {table: erp.rt_bus_inbox, category: bus}
+  - {table: erp.rt_bus_outbox, category: bus}
+  - {table: erp.rt_bus_subscriber_state, category: bus}
+  - {table: erp.auth_group, category: framework}
+  - {table: erp.auth_group_permissions, category: framework}
+  - {table: erp.auth_permission, category: framework}
+  - {table: erp.django_admin_log, category: framework}
+  - {table: erp.django_content_type, category: framework}
+  - {table: crm.casbin_rule, category: framework}
+  - {table: erp.pghistory_context, category: framework}
+  - {table: erp.pghistory_events, category: framework}
+  - {table: erp.django_celery_beat_clockedschedule, category: scheduler}
+  - {table: erp.django_celery_beat_crontabschedule, category: scheduler}
+  - {table: erp.django_celery_beat_intervalschedule, category: scheduler}
+  - {table: erp.django_celery_beat_periodictask, category: scheduler}
+  - {table: erp.django_celery_beat_periodictasks, category: scheduler}
+  - {table: erp.django_celery_beat_solarschedule, category: scheduler}
+  - {table: eds.idempotency_keys, category: idempotency}
+  - {table: erp.integration_integrationidempotencykey, category: idempotency}
+  - {table: crm.refresh_tokens, category: session}
+  - {table: crm.password_reset_tokens, category: session}
+  - {table: crm.sso_replay_tokens, category: session}
+  - {table: eds.sso_jti, category: session}
+  - {table: erp.django_session, category: session}
+  - {table: erp.token_blacklist_blacklistedtoken, category: session}
+  - {table: erp.token_blacklist_outstandingtoken, category: session}
+  - {table: crm.bot_runtime, category: internal_state}
+  - {table: crm.tg_updates, category: internal_state}
+  - {table: crm.identity_catalog_state, category: internal_state}
+  - {table: erp.integration_crmprojectionstate, category: internal_state}

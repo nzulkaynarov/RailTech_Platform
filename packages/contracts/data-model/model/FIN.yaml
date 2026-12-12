@@ -1,0 +1,162 @@
+# Глава FIN — деньги: счета, оплаты, акты, факт закупки. Часть единой модели (../model.yaml).
+area: FIN
+entities:
+  - id: FIN-01
+    area: FIN
+    code: invoice
+    name: Счёт
+    kind: document
+    status: exists
+    definition: "Требование оплаты клиенту по проекту: строки, сроки, оплаты, подпись; содержание — ERP, подпись нашей стороны — EDS."
+    system_of_record: erp
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "номер — уникален", status: in_code}
+    decisions: ["ADR-0025", "ADR-0024"]
+    tables:
+      record: [erp.finance_invoice, erp.finance_invoiceitem]
+      journal: [erp.finance_invoiceevent]
+    contracts:
+      schemas: ["erp-portal:Invoice", "erp-integration:InvoiceSummary"]
+      events: [erp.invoice.issued.v1, erp.invoice.paid.v1, erp.invoice.overdue.v1]
+    ownership:
+      - {group: "подпись нашей стороны", owner: eds, columns: [erp.finance_invoice.verification_code, erp.finance_invoice.signatory_name, erp.finance_invoice.signatory_position, erp.finance_invoice.signatory_basis, erp.finance_invoice.signatory_basis_text, erp.finance_invoice.signed_at], via: "событие eds.document.signed; в ERP — копия только для чтения"}
+    attributes:
+      - table: erp.finance_invoice
+        complete: true
+        default: internal
+        columns:
+          number: client
+          status_id: client
+          issued_at: client
+          due_date: client
+          subtotal_excl_vat: client
+          vat_amount: client
+          total_incl_vat: client
+          amount_paid: client
+          currency_id: client
+          pdf_file: client
+          frozen_bank_details: client+bank
+          signatory_name: client+pd
+          signatory_position: client+pd
+          signatory_basis: client
+          signatory_basis_text: client
+          signed_at: client
+          verification_code: public
+    since: "0.2.0"
+    notes: "Событий отмены и частичной оплаты нет; НДС и валюты на строке нет; выпущенный файл перерисовывается (frozen_template_body замораживает текст, но не реквизиты на дату)."
+
+  - id: FIN-02
+    area: FIN
+    code: payment
+    name: Оплата клиента
+    kind: operation
+    status: exists
+    definition: "Поступление денег по счёту."
+    system_of_record: erp
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "номер квитанции", status: in_code}
+    tables:
+      record: [erp.finance_payment]
+      journal: [erp.finance_paymentevent]
+    since: "0.2.0"
+    notes: "Оплаченная сумма продублирована в счёте (amount_paid)."
+
+  - id: FIN-03
+    area: FIN
+    code: payment_proof
+    name: Платёжное поручение клиента
+    kind: operation
+    status: exists
+    definition: "Заявление клиента об оплате с файлом; проверяет сотрудник (в коде — PaymentConfirmation)."
+    system_of_record: erp
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "предложение: отпечаток файла; сегодня одинаковые файлы по разным счетам не ловятся", status: proposed}
+    tables:
+      record: [erp.finance_paymentconfirmation]
+    contracts:
+      schemas: ["erp-portal:PaymentProof"]
+    since: "0.2.0"
+
+  - id: FIN-04
+    area: FIN
+    code: act
+    name: Акт
+    kind: document
+    status: exists
+    definition: "Документ о приёмке поставленного или выполненного; содержание — ERP, подпись нашей стороны — EDS, приём или возврат — контрагент в Cabinet."
+    system_of_record: erp
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "номер — уникален", status: in_code}
+    decisions: ["ADR-0025", "DECISIONS 2026-11-22 (проект выполнен)"]
+    tables:
+      record: [erp.finance_act]
+      journal: [erp.finance_actevent]
+    contracts:
+      schemas: ["erp-portal:Act", "erp-integration:ActSummary"]
+      events: [erp.act.issued.v1, erp.act.accepted.v1, erp.act.returned.v1]
+    ownership:
+      - {group: "подпись нашей стороны", owner: eds, columns: [erp.finance_act.verification_code, erp.finance_act.signatory_name, erp.finance_act.signatory_position, erp.finance_act.signatory_basis, erp.finance_act.signatory_basis_text, erp.finance_act.issuer_signed_at], via: "событие eds.document.signed; в ERP — копия только для чтения"}
+    attributes:
+      - table: erp.finance_act
+        complete: true
+        default: internal
+        columns:
+          number: client
+          status_id: client
+          issued_at: client
+          signed_at: client
+          total_amount: client
+          pdf_file: client
+          signed_file: client
+          rejection_reason: client
+          cancellation_reason: client
+          wording_selections: client
+          issuer_signed_at: client
+          acceptor_signed_at: client
+          signatory_name: client+pd
+          signatory_position: client+pd
+          signatory_basis: client
+          signatory_basis_text: client
+          verification_code: public
+    since: "0.2.0"
+    notes: "Строк и валюты у акта нет; «принят» контрагентом в ERP и «подписан» в зеркале EDS — одно слово у разных фактов."
+
+  - id: FIN-05
+    area: FIN
+    code: purchase_actual
+    name: Факт закупки
+    kind: operation
+    status: exists
+    definition: "Фактическая стоимость закупки по проекту в одной валюте себестоимости, вводится вручную."
+    system_of_record: erp
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [erp.finance_dealpurchaseactual]
+    attributes:
+      - table: erp.finance_dealpurchaseactual
+        complete: true
+        default: restricted
+        columns:
+          id: internal
+    since: "0.2.0"
+    notes: "Та же цена ещё в строке заказа поставщику и в ответе на запрос цены."
+
+  - id: FIN-06
+    area: FIN
+    code: memo_payment
+    name: Оплата по служебной записке
+    kind: operation
+    status: exists
+    definition: "Оплата согласованной служебной записки: дата, сумма, платёжка бухгалтера."
+    system_of_record: eds
+    business_owner: "держатель финансовой возможности"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["SPEC-v3 §2.4"]
+    tables:
+      record: [eds.document_payments]
+    contracts:
+      schemas: ["eds:DocumentPayment"]
+    since: "0.2.0"
+    open_question: Q-08
+    notes: "Не связана с заказом поставщику и маржой; оплата поставщику как отдельная запись — вопрос Q-08, сущность не введена."

@@ -1,0 +1,403 @@
+# Расхождения «цель минус как есть» единой модели данных; вычисляются, руками не правятся.
+# Обновить: make -C packages/contracts data-model-deviations. Счётчики только уменьшаются (docs/PROGRAMS.md, строка DATA-MODEL).
+generated_from:
+  model_version: 0.2.0
+  as_is: packages/contracts/data-model/as-is
+counts:
+  as_is:
+    tables: 278
+    views: 1
+    columns: 3537
+    events: 91
+  model:
+    areas: 12
+    entities: 131
+    entities_by_kind:
+      copy: 8
+      document: 14
+      master: 17
+      operation: 54
+      reference: 24
+      setting: 14
+    entities_by_status:
+      deprecated: 1
+      exists: 127
+      planned: 3
+    dictionaries: 12
+    tables_assigned_to_entities: 240
+    tables_service: 38
+    views_service: 1
+    tables_unassigned: 0
+    table_roles:
+      copy: 17
+      journal: 21
+      link: 12
+      record: 165
+      support: 25
+    entities_with_attributes: 19
+    attributes_described: 249
+    attributes_in_described_tables: 609
+    columns_total: 3537
+    events_referenced: 68
+    schemas_referenced: 143
+    attribute_classes:
+      public: 22
+      client: 137
+      partner: 27
+      internal: 400
+      restricted: 42
+      secret: 7
+      pd: 58
+      pd_masked: 0
+      bank: 4
+  deviations:
+    split_store_entities: 6
+    text_instead_of_ref_db_columns: 55
+    text_instead_of_ref_contract_properties: 83
+    dictionaries_in_several_places: 7
+    dictionary_copies_in_code: 13
+    erp_tables_without_provenance: 41
+    crm_eds_business_tables_without_provenance: 40
+    entities_with_unresolved_source: 7
+    contract_money_property_forms: 22
+    contract_error_response_schemas: 13
+    contract_enums_not_lower_case: 38
+D1_split_store:
+- entity: PTY-06
+  code: contact
+  system_of_record: erp
+  record_in:
+  - crm
+  - erp
+  tables:
+  - crm.client_contacts
+  - erp.parties_contact
+- entity: DOC-06
+  code: file
+  system_of_record: unresolved
+  record_in:
+  - eds
+  - erp
+  tables:
+  - eds.files
+  - erp.portal_portalupload
+  - erp.sourcing_attachment
+- entity: DOC-07
+  code: template
+  system_of_record: unresolved
+  record_in:
+  - crm
+  - eds
+  - erp
+  tables:
+  - crm.reply_templates
+  - eds.letter_templates
+  - eds.resolution_templates
+  - erp.core_emailtemplate
+  - erp.documents_companywordingvariant
+  - erp.documents_documenttemplate
+- entity: COM-07
+  code: sent_mail
+  system_of_record: crm
+  record_in:
+  - crm
+  - erp
+  tables:
+  - crm.email_log
+  - erp.core_emaillog
+- entity: SET-01
+  code: numbering
+  system_of_record: unresolved
+  record_in:
+  - eds
+  - erp
+  tables:
+  - eds.number_counters
+  - eds.number_labels
+  - erp.documents_documentnumberingscheme
+  - erp.documents_documentsequence
+  - erp.inventory_documentcounter
+  - erp.sales_dealnumbercounter
+- entity: AUD-05
+  code: ai_call
+  system_of_record: external
+  record_in:
+  - crm
+  - eds
+  - erp
+  tables:
+  - crm.llm_usage
+  - eds.ai_suggestions
+  - erp.ai_aicall
+D2_text_instead_of_ref:
+  db_columns_by_entity:
+  - entity: ACC-08
+    columns:
+    - erp.portal_documentlink.recipient_email
+  - entity: COM-07
+    columns:
+    - crm.email_log.to_email
+  - entity: DOC-02
+    columns:
+    - eds.documents.currency
+    - eds.documents.recipient_attention
+    - eds.documents.recipient_email
+    - eds.documents.recipient_name
+    - eds.documents.signatory_name
+    - eds.documents.signatory_position
+  - entity: DOC-08
+    columns:
+    - eds.letterhead.signatory_name
+    - eds.letterhead.signatory_position
+    - erp.parties_companydocumentprofile.signatory_name
+    - erp.parties_companydocumentprofile.signatory_position
+  - entity: DOC-09
+    columns:
+    - eds.project_documents.currency
+  - entity: DOC-11
+    columns:
+    - erp.portal_portaldocumentverification.signatory_name
+    - erp.portal_portaldocumentverification.signatory_position
+  - entity: FIN-01
+    columns:
+    - erp.finance_invoice.signatory_name
+    - erp.finance_invoice.signatory_position
+    - erp.finance_invoiceevent.signatory_name
+    - erp.finance_invoiceevent.signatory_position
+    - erp.finance_invoiceitem.unit
+  - entity: FIN-04
+    columns:
+    - erp.finance_act.signatory_name
+    - erp.finance_act.signatory_position
+    - erp.finance_actevent.signatory_name
+    - erp.finance_actevent.signatory_position
+  - entity: FIN-06
+    columns:
+    - eds.document_payments.currency
+  - entity: PTY-02
+    columns:
+    - erp.parties_company.contact_person
+    - erp.parties_companyevent.contact_person
+  - entity: PTY-08
+    columns:
+    - erp.portal_bankdetailschangerequest.source_person
+  - entity: PTY-12
+    columns:
+    - erp.parties_partnerapplication.contact_name
+    - erp.parties_partnerapplication.remarks_person
+  - entity: SAL-02
+    columns:
+    - erp.portal_portalrequestline.unit
+  - entity: SAL-04
+    columns:
+    - erp.sales_quote.outgoing_number
+    - erp.sales_quote.signatory_name
+    - erp.sales_quote.signatory_position
+    - erp.sales_quoteevent.outgoing_number
+    - erp.sales_quoteevent.signatory_name
+    - erp.sales_quoteevent.signatory_position
+  - entity: SAL-05
+    columns:
+    - erp.sales_quoteitem.unit
+    - erp.sales_quoteitemevent.unit
+  - entity: SAL-06
+    columns:
+    - erp.sales_contract.renewal_declined_person
+    - erp.sales_contract.signatory_name
+    - erp.sales_contract.signatory_position
+    - erp.sales_contractevent.renewal_declined_person
+    - erp.sales_contractevent.signatory_name
+    - erp.sales_contractevent.signatory_position
+  - entity: SAL-07
+    columns:
+    - erp.sales_contractremark.source_person
+  - entity: SAL-08
+    columns:
+    - crm.deals.currency
+  - entity: SUP-01
+    columns:
+    - erp.supply_pricerequest.to_email
+    - erp.supply_pricerequestline.unit
+  - entity: SUP-02
+    columns:
+    - erp.supply_supplierorder.confirm_person
+    - erp.supply_supplierorderline.unit
+  - entity: SUP-03
+    columns:
+    - erp.supply_supplierordershipmentnotice.source_person
+  - entity: SUP-11
+    columns:
+    - erp.sales_deliveryline.unit
+  - entity: WRK-03
+    columns:
+    - eds.approval_routes.outgoing_number
+  - entity: WRK-04
+    columns:
+    - erp.integration_commercialsigningrequest.signer_name
+  contract_properties_by_file:
+    crm: 1
+    eds: 3
+    erp-integration: 1
+    erp-internal: 35
+    erp-portal: 3
+    events/crm/cabinet.message_sent.v1.json: 1
+    events/erp/_defs.v1.json: 2
+    events/erp/letterhead.updated.v1.json: 2
+    platform-bff: 35
+  contract_properties_in_entity_schemas: 3
+D3_dictionaries_in_several_places:
+- dictionary: DIC-currency
+  source: REF-01
+  systems:
+  - erp
+  copies_in_code: 2
+- dictionary: DIC-country
+  source: REF-03
+  systems:
+  - erp
+  copies_in_code: 2
+- dictionary: DIC-unit
+  source: REF-05
+  systems:
+  - erp
+  copies_in_code: 1
+- dictionary: DIC-deal_stage
+  source: REF-09
+  systems:
+  - erp
+  copies_in_code: 2
+- dictionary: DIC-close_reason
+  source: REF-08
+  systems:
+  - eds
+  - erp
+  copies_in_code: 1
+- dictionary: DIC-document_kind
+  source: contract:openapi/erp-portal.yaml
+  systems: []
+  copies_in_code: 3
+- dictionary: DIC-stock_status
+  source: REF-09
+  systems:
+  - erp
+  copies_in_code: 2
+D4_no_provenance:
+  erp_not_yet_covered:
+  - erp.catalog_manufacturer
+  - erp.catalog_productdocument
+  - erp.catalog_productimage
+  - erp.catalog_techdocument
+  - erp.documents_generateddocument
+  - erp.finance_act
+  - erp.finance_dealpurchaseactual
+  - erp.finance_invoice
+  - erp.finance_invoiceitem
+  - erp.finance_payment
+  - erp.finance_paymentconfirmation
+  - erp.inventory_shipment
+  - erp.inventory_shipmentline
+  - erp.parties_company
+  - erp.parties_companybankaccount
+  - erp.parties_contact
+  - erp.parties_partnerapplication
+  - erp.parties_partnerapplicationdocument
+  - erp.portal_bankdetailschangerequest
+  - erp.portal_portalletter
+  - erp.portal_portalrequestline
+  - erp.portal_portalrequestsummary
+  - erp.portal_portalupload
+  - erp.sales_calcline
+  - erp.sales_calctask
+  - erp.sales_contract
+  - erp.sales_contractremark
+  - erp.sales_deal
+  - erp.sales_deliveryline
+  - erp.sales_fulfillment
+  - erp.sales_quote
+  - erp.sales_quotecharge
+  - erp.sales_quoteitem
+  - erp.sourcing_attachment
+  - erp.supply_goodsreceipt
+  - erp.supply_goodsreceiptline
+  - erp.supply_pricerequest
+  - erp.supply_pricerequestline
+  - erp.supply_supplierorder
+  - erp.supply_supplierorderline
+  - erp.supply_supplierordershipmentnotice
+  crm_eds_business_tables_without_origin_kind:
+  - crm.audit_log
+  - crm.client_contacts
+  - crm.client_notices
+  - crm.company_articles
+  - crm.conversations
+  - crm.documents
+  - crm.email_log
+  - crm.escalations
+  - crm.inbound_mail
+  - crm.kb_documents
+  - crm.lead_notes
+  - crm.leads
+  - crm.llm_usage
+  - crm.messages
+  - crm.partner_client_requests
+  - crm.platform_roles
+  - crm.responsibility_zones
+  - crm.roles
+  - crm.service_requests
+  - crm.staff_notifications
+  - crm.staff_tickets
+  - crm.telegram_groups
+  - crm.telegram_identities
+  - crm.user_roles
+  - crm.users
+  - eds.ai_suggestions
+  - eds.approval_routes
+  - eds.approval_steps
+  - eds.document_payments
+  - eds.documents
+  - eds.files
+  - eds.import_links
+  - eds.import_parts
+  - eds.imports
+  - eds.instruction_extensions
+  - eds.instructions
+  - eds.journal
+  - eds.letter_acquaintances
+  - eds.letters
+  - eds.signing_authorities
+D5_source_unresolved:
+- entity: PTY-15
+  code: staff_position
+  open_question: Q-03
+- entity: DOC-06
+  code: file
+  open_question: Q-09
+- entity: DOC-07
+  code: template
+  open_question: Q-05
+- entity: DOC-16
+  code: document_registry
+  open_question: Q-10
+- entity: REF-08
+  code: close_reason
+  open_question: Q-07
+- entity: SET-01
+  code: numbering
+  open_question: Q-04
+- entity: AUD-06
+  code: merge_record
+  open_question: Q-11
+D6_contract_forms:
+  money_property_forms: 22
+  error_response_schemas: 13
+  enums_not_lower_case: 38
+  distinct_property_names:
+    person_ref: 32
+    company_ref: 14
+    product_ref: 11
+    email: 18
+    phone: 9
+    inn: 4
+    currency: 16
+    unit: 14
+    status: 33

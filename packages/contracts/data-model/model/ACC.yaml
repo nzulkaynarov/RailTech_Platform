@@ -1,0 +1,160 @@
+# Глава ACC — доступ и полномочия. Часть единой модели (../model.yaml).
+area: ACC
+entities:
+  - id: ACC-01
+    area: ACC
+    code: capability
+    name: Возможность
+    kind: reference
+    status: exists
+    definition: "Право выполнить действие, видеть раздел или поле; каталог задан кодом и контрактом."
+    system_of_record: contract
+    business_owner: "владелец платформы"
+    key: {rule: "код возможности", status: accepted}
+    decisions: ["ADR-0012 п. 1", "ADR-0033"]
+    contracts:
+      files: [platform-capabilities.yaml, platform-rbac.yaml]
+    since: "0.2.0"
+
+  - id: ACC-02
+    area: ACC
+    code: platform_role
+    name: Личные права и набор
+    kind: master
+    status: exists
+    definition: "Возможности, выданные конкретному сотруднику (личная строка), и наборы — разовые шаблоны без держателей."
+    system_of_record: crm
+    business_owner: "владелец платформы"
+    key: {rule: "сотрудник: одна личная строка на человека; набор — название без учёта регистра", status: accepted}
+    decisions: ["DECISIONS 2026-11-25 (права на человека)", "DECISIONS 2026-11-27", "ADR-0033 (proposed; принцип принят)"]
+    tables:
+      record: [crm.platform_roles]
+      link: [crm.user_platform_roles]
+      support: [crm.user_platform_roles_reserve]
+      copy: [erp.accounts_workspacerole, erp.accounts_workspacerole_applicable_to_types, erp.accounts_companyrole, erp.accounts_systemrole]
+    contracts:
+      schemas: ["crm:PlatformRoleOut", "crm:PlatformRoleCreate", "crm:PermissionsResponse"]
+    since: "0.2.0"
+    notes: "ERP держит собственные роли бэк-офиса; событие identity.user.* несёт роли, а не возможности (противоречие 13 реестра решений); запись возможностей на человека — срезы ADR-0033."
+
+  - id: ACC-03
+    area: ACC
+    code: legacy_role
+    name: Прежняя роль CRM
+    kind: master
+    status: deprecated
+    definition: "Прежняя выдача прав ролями; удаляется программой ACCESS."
+    system_of_record: crm
+    business_owner: "владелец платформы"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["ADR-0033 п. 8"]
+    tables:
+      record: [crm.roles, crm.user_roles]
+    replaced_by: ACC-02
+    since: "0.2.0"
+
+  - id: ACC-04
+    area: ACC
+    code: employee_access_copy
+    name: Доступ сотрудника в ERP
+    kind: copy
+    status: exists
+    copy_of: [PTY-01]
+    definition: "Участие сотрудника в бэк-офисе: компания, роль, признак «может продавать»; приходит вызовом provisioning, не событием."
+    system_of_record: crm
+    business_owner: "владелец платформы"
+    key: {rule: "(пользователь ERP, компания)", status: in_code}
+    decisions: ["ADR-0003", "ADR-0010"]
+    tables:
+      record: [erp.accounts_companymember]
+      link: [erp.accounts_companymember_company_roles, erp.accounts_companymember_crm_granted_roles]
+    since: "0.2.0"
+
+  - id: ACC-05
+    area: ACC
+    code: responsibility_zone
+    name: Область ответственности
+    kind: master
+    status: exists
+    definition: "Участок работы с ответственным, замещающим и куратором; период действия."
+    system_of_record: crm
+    business_owner: "владелец платформы"
+    key: {rule: "код области", status: in_code}
+    decisions: ["DECISIONS 2026-11-23 (реестр зон)", "ADR-0033"]
+    tables:
+      record: [crm.responsibility_zones]
+    contracts:
+      schemas: ["crm:ResponsibilityZoneOut"]
+    since: "0.2.0"
+
+  - id: ACC-06
+    area: ACC
+    code: signing_authority
+    name: Право подписи
+    kind: master
+    status: exists
+    definition: "Полномочие сотрудника подписывать документы вида до суммы, на основании и на срок; не удаляется, а отзывается."
+    system_of_record: eds
+    business_owner: "держатель права вести реестр подписи"
+    key: {rule: "сотрудник + вид документа + основание (номер, дата)", status: proposed}
+    decisions: ["ADR-0024 п. 1–2", "DECISIONS 2026-11-05"]
+    tables:
+      record: [eds.signing_authorities]
+      journal: [eds.signing_authority_events]
+    contracts:
+      schemas: ["eds:SigningAuthority", "eds:SigningAuthorityIn"]
+      events: [eds.signing_authority.expiring.v1]
+    since: "0.2.0"
+    notes: "В ERP подписант на бланке — текст (letterhead), копируется в каждый документ: должен стать проекцией этого реестра (ADR-0024; противоречие 4 реестра решений). Пересечения периодов допускаются."
+
+  - id: ACC-07
+    area: ACC
+    code: module
+    name: Модуль Cabinet
+    kind: reference
+    status: exists
+    definition: "Часть Cabinet, открытая организации её отношением; доступ к эндпоинту — по модулю, а не по роли."
+    system_of_record: contract
+    business_owner: "ответственный за контрагента"
+    key: {rule: "код модуля", status: accepted}
+    decisions: ["ADR-0022 п. 2–3", "DECISIONS 2026-11-23"]
+    contracts:
+      schemas: ["erp-portal:ModuleCode"]
+    since: "0.2.0"
+
+  - id: ACC-08
+    area: ACC
+    code: document_link
+    name: Ссылка на документ для получателя
+    kind: operation
+    status: exists
+    definition: "Именной доступ внешнего получателя к одному документу: 256 бит, срок, отзыв; гость видит один документ."
+    system_of_record: erp
+    business_owner: "ответственный за клиента"
+    key: {rule: "случайный ключ ссылки", status: accepted}
+    decisions: ["ADR-0030", "DECISIONS 2026-11-25"]
+    tables:
+      record: [erp.portal_documentlink]
+      journal: [erp.portal_documentlinkevent]
+    contracts:
+      schemas: ["erp-portal:DocLinkView", "erp-integration:DocumentLink"]
+    since: "0.2.0"
+
+  - id: ACC-09
+    area: ACC
+    code: cabinet_login
+    name: Вход и устройства Cabinet
+    kind: operation
+    status: exists
+    definition: "Одноразовые письма входа, сеансы, известные устройства и журнал безопасности организации в Cabinet."
+    system_of_record: erp
+    business_owner: "ответственный за контрагента"
+    key: {rule: "id (суррогатный); токен — хеш", status: surrogate}
+    decisions: ["ADR-0022", "DECISIONS 2026-12-10 (новый вход в Cabinet)"]
+    tables:
+      record: [erp.portal_portalsession, erp.portal_magiclinktoken, erp.portal_portalknowndevice]
+      journal: [erp.portal_portalsecurityevent]
+    contracts:
+      schemas: ["erp-portal:CompanySecurityLogItem", "erp-portal:PortalSessionItem", "erp-portal:MagicLinkResult"]
+    since: "0.2.0"
+    notes: "Один e-mail в двух организациях вход блокирует: идентификатор Telegram и вход привязаны к паре «человек + организация» (Q-01)."

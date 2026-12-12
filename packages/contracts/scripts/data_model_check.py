@@ -1,0 +1,582 @@
+"""Проверка единой модели данных (DATA-MODEL-1): model.yaml + главы + справочники против реестра «как есть».
+
+    uv run python scripts/data_model_check.py            # проверка (входит в make contracts через data-model-check)
+    uv run python scripts/data_model_check.py --write    # перегенерировать deviations.yaml
+
+Что проверяется (текст ошибки говорит, что сделать):
+  а) модель проходит model.schema.json;
+  б) КАЖДАЯ таблица as-is отнесена ровно к одной сущности или внесена в список служебных (service_tables); новая таблица
+     без записи в модели — красный;
+  в) у каждой сущности есть система-источник и ключ тождества (у «unresolved» — номер открытого вопроса);
+  г) deviations.yaml — вычисленные расхождения «цель минус как есть» — совпадает с тем, что даёт модель и as-is сейчас;
+  плюс: ссылки на таблицы, колонки, схемы контрактов, события и пути копий справочников существуют; описание атрибутов
+  «complete» покрывает все колонки таблицы; в CHANGELOG.md первой стоит версия модели.
+
+Правила и вид записей — docs/architecture/data-standard.md, ADR-0036, packages/contracts/data-model/README.md.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+import yaml
+from data_model_common import is_text_instead_of_record
+from jsonschema import Draft202012Validator
+
+CONTRACTS = Path(__file__).resolve().parent.parent
+REPO = CONTRACTS.parent.parent
+DATA_MODEL = CONTRACTS / "data-model"
+AS_IS = DATA_MODEL / "as-is"
+ALLOWLIST = CONTRACTS / "records-not-text-allowlist.json"
+OPEN_QUESTIONS = REPO / "docs/architecture/data-model-open-questions.md"
+CONCEPTS = ("person_ref", "company_ref", "product_ref", "email", "phone", "inn", "currency", "unit", "status")
+SYSTEMS = ("crm", "erp", "eds")
+ROLES = ("record", "copy", "link", "journal", "support")  # роли, которые идут в счёт покрытия; shared — нет
+ACCESS = ("public", "client", "partner", "internal", "restricted", "secret")
+LABELS = ("pd", "pd_masked", "bank")
+BUSINESS_KINDS = ("master", "operation", "document")
+STALE_HINT = (
+    "модель изменилась или as-is ушёл вперёд — выполните make -C packages/contracts data-model-deviations "
+    "и закоммитьте deviations.yaml"
+)
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+def _read_yaml(path: Path) -> Any:
+    return yaml.load(path.read_text(encoding="utf-8"), Loader=_LOADER)
+
+
+# ---------------------------------------------------------------- загрузка
+
+
+def load_model() -> dict[str, Any]:
+    """Один документ из указателя model.yaml, глав сущностей и файла справочников."""
+    pointer = _read_yaml(DATA_MODEL / "model.yaml")
+    chapters = pointer.pop("chapters", [])
+    dictionaries_file = pointer.pop("dictionaries_file", None)
+    entities: list[dict[str, Any]] = []
+    problems: list[str] = []
+    for rel in chapters:
+        chapter = _read_yaml(DATA_MODEL / rel)
+        for entity in chapter.get("entities", []):
+            if entity.get("area") != chapter.get("area"):
+                problems.append(
+                    f"{rel}: сущность {entity.get('id')} лежит в главе {chapter.get('area')}, "
+                    f"а её область {entity.get('area')}"
+                )
+            entities.append(entity)
+    pointer["entities"] = entities
+    pointer["dictionaries"] = (
+        _read_yaml(DATA_MODEL / dictionaries_file).get("dictionaries", []) if dictionaries_file else []
+    )
+    pointer["_load_problems"] = problems
+    return pointer
+
+
+def load_as_is() -> dict[str, Any]:
+    tables: dict[str, dict[str, Any]] = {}
+    for system in SYSTEMS:
+        for table in _read_yaml(AS_IS / f"{system}.tables.yaml")["tables"]:
+            tables[f"{system}.{table['name']}"] = table
+    events = set(_read_yaml(AS_IS / "events.yaml")["events"])
+    return {"tables": tables, "events": {e.removeprefix("uz.railtech.") for e in events}, "_schemas": {}}
+
+
+def schemas_of(as_is: dict[str, Any], contract: str) -> set[str] | None:
+    """Имена схем одного контракта (файл as-is/interfaces.<контракт>.yaml); None — такого контракта нет."""
+    cache: dict[str, set[str] | None] = as_is["_schemas"]
+    if contract not in cache:
+        path = AS_IS / f"interfaces.{contract}.yaml"
+        cache[contract] = set(_read_yaml(path).get("schemas", {})) if path.exists() else None
+    return cache[contract]
+
+
+def open_question_numbers() -> set[str]:
+    if not OPEN_QUESTIONS.exists():
+        return set()
+    return set(re.findall(r"^### (Q-\d{2})\b", OPEN_QUESTIONS.read_text(encoding="utf-8"), re.MULTILINE))
+
+
+def load_allowlist() -> list[dict[str, str]]:
+    return json.loads(ALLOWLIST.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------- проверка
+
+
+def parse_access(spec: str) -> tuple[set[str], set[str]]:
+    tokens = spec.split("+")
+    return {t for t in tokens if t in ACCESS}, {t for t in tokens if t in LABELS}
+
+
+def assignments(model: dict[str, Any]) -> tuple[dict[str, tuple[str, str]], list[str]]:
+    """Таблица → (сущность, роль); повторное отнесение — ошибка."""
+    owner: dict[str, tuple[str, str]] = {}
+    errors: list[str] = []
+    for entity in model["entities"]:
+        for role in ROLES:
+            for table in (entity.get("tables") or {}).get(role, []):
+                if table in owner:
+                    errors.append(
+                        f"таблица {table} отнесена дважды: {owner[table][0]} ({owner[table][1]}) "
+                        f"и {entity['id']} ({role}); "
+                        "одна таблица — одна сущность, остальным она указывается в tables.shared"
+                    )
+                else:
+                    owner[table] = (entity["id"], role)
+    return owner, errors
+
+
+def validate(model: dict[str, Any], as_is: dict[str, Any]) -> list[str]:
+    errors: list[str] = list(model.get("_load_problems", []))
+    doc = {k: v for k, v in model.items() if not k.startswith("_")}
+    schema = json.loads((DATA_MODEL / "model.schema.json").read_text(encoding="utf-8"))
+    for err in sorted(Draft202012Validator(schema).iter_errors(doc), key=lambda e: list(e.absolute_path)):
+        path = list(err.absolute_path)
+        if len(path) > 1 and path[0] == "entities" and isinstance(path[1], int):
+            path[1] = doc["entities"][path[1]].get("id", path[1])  # понятнее номера в списке
+        where = "/".join(str(p) for p in path) or "(корень)"
+        errors.append(f"model.schema.json: {where}: {err.message}")
+    if errors:  # дальше нужна корректная форма
+        return errors
+
+    tables = as_is["tables"]
+    area_codes = [a["code"] for a in model["areas"]]
+    ids = [e["id"] for e in model["entities"]]
+    entity_by_id = {e["id"]: e for e in model["entities"]}
+    for dup in sorted({i for i in ids if ids.count(i) > 1}):
+        errors.append(f"сущность {dup} записана дважды")
+    codes = [e["code"] for e in model["entities"]]
+    for dup in sorted({c for c in codes if codes.count(c) > 1}):
+        errors.append(f"код сущности `{dup}` повторяется: код один на всю модель")
+    for dup in sorted({c for c in area_codes if area_codes.count(c) > 1}):
+        errors.append(f"область {dup} записана дважды")
+
+    service = [s["table"] for s in model["service_tables"]]
+    for dup in sorted({t for t in service if service.count(t) > 1}):
+        errors.append(f"служебная таблица {dup} записана дважды")
+
+    # (б) каждая таблица as-is — ровно в одном месте
+    owner, dup_errors = assignments(model)
+    errors += dup_errors
+    for table in sorted(set(owner) | set(service)):
+        if table not in tables:
+            errors.append(
+                f"в модели названа таблица {table}, которой нет в as-is: переименована или удалена — поправьте модель"
+            )
+    for table in sorted(set(owner) & set(service)):
+        errors.append(f"таблица {table} и в сущности {owner[table][0]}, и в service_tables: оставьте одно место")
+    for table in sorted(set(tables) - set(owner) - set(service)):
+        errors.append(
+            f"таблица {table} есть в as-is, но не отнесена ни к одной сущности модели и не внесена в service_tables: "
+            "добавьте её в tables сущности (packages/contracts/data-model/model/<область>.yaml) или заведите сущность "
+            "(новая сущность — решение владельца, docs/architecture/data-standard.md §2.3)"
+        )
+
+    contract_schemas = {
+        name: schemas_of(as_is, name)
+        for name in {s.split(":")[0] for e in model["entities"] for s in (e.get("contracts") or {}).get("schemas", [])}
+    }
+    for entity in model["entities"]:
+        eid = entity["id"]
+        if entity["area"] not in area_codes:
+            errors.append(f"{eid}: области {entity['area']} нет в areas")
+        if not eid.startswith(entity["area"] + "-"):
+            errors.append(f"{eid}: код сущности должен начинаться с кода области {entity['area']}")
+        # (в) источник и ключ
+        if entity["system_of_record"] == "unresolved" and "open_question" not in entity:
+            errors.append(
+                f"{eid}: система-источник не решена — укажите open_question "
+                "(номер вопроса в data-model-open-questions.md)"
+            )
+        if entity["kind"] == "copy":
+            sources = [entity_by_id.get(ref) for ref in entity.get("copy_of", [])]
+            if not sources or any(src is None for src in sources):
+                errors.append(f"{eid}: у копии нет copy_of или названной сущности нет в модели")
+            else:
+                for src in sources:
+                    if src is not None and entity["system_of_record"] != src["system_of_record"]:
+                        errors.append(
+                            f"{eid}: копия считается источником {src['system_of_record']} своей сущности "
+                            f"{src['id']}, а не {entity['system_of_record']}"
+                        )
+        if entity["status"] == "planned" and (entity.get("tables") and any(entity["tables"].get(r) for r in ROLES)):
+            errors.append(f"{eid}: у запланированной сущности нет таблиц; она ещё не существует")
+        if entity["status"] == "deprecated" and entity.get("replaced_by") not in entity_by_id:
+            errors.append(f"{eid}: у устаревшей сущности нужен replaced_by с существующей сущностью")
+        if entity.get("replaced_by") and entity["replaced_by"] not in entity_by_id:
+            errors.append(f"{eid}: replaced_by {entity['replaced_by']} — такой сущности нет")
+        if (
+            entity["status"] == "exists"
+            and not any((entity.get("tables") or {}).get(r) for r in ROLES)
+            and not (entity.get("contracts") or {})
+        ):
+            errors.append(
+                f"{eid}: существующая сущность без таблиц и без контракта; если её нет в коде — status planned"
+            )
+        own_tables = {t for r in ROLES for t in (entity.get("tables") or {}).get(r, [])}
+        for table in (entity.get("tables") or {}).get("shared", []):
+            if table not in tables:
+                errors.append(f"{eid}: shared-таблицы {table} нет в as-is")
+        # контракты
+        contracts = entity.get("contracts") or {}
+        for ref in contracts.get("schemas", []):
+            contract, _, name = ref.partition(":")
+            names = contract_schemas.get(contract)
+            if names is None:
+                errors.append(f"{eid}: контракта `{contract}` нет в as-is/interfaces.*.yaml (ссылка {ref})")
+            elif name not in names:
+                errors.append(f"{eid}: схемы {ref} нет в as-is: переименована или удалена")
+        for event in contracts.get("events", []):
+            if event not in as_is["events"]:
+                errors.append(f"{eid}: события {event} нет в as-is/events.yaml")
+        for path in contracts.get("files", []):
+            if not (CONTRACTS / path).exists():
+                errors.append(f"{eid}: файла контракта packages/contracts/{path} нет")
+        # владение по атрибутам
+        for group in entity.get("ownership", []):
+            for ref in group["columns"]:
+                table, _, column = ref.rpartition(".")
+                if table not in own_tables and table not in (entity.get("tables") or {}).get("shared", []):
+                    errors.append(f"{eid}: в группе «{group['group']}» колонка {ref}: таблица не принадлежит сущности")
+                elif table not in tables or column not in {c["name"] for c in tables[table]["columns"]}:
+                    errors.append(f"{eid}: в группе «{group['group']}» колонки {ref} нет в as-is")
+        # атрибуты
+        for block in entity.get("attributes", []):
+            table = block["table"]
+            if table not in own_tables:
+                errors.append(f"{eid}: атрибуты описаны для {table}, а такой таблицы у сущности нет")
+                continue
+            if table not in tables:
+                continue
+            columns = {c["name"] for c in tables[table]["columns"]}
+            for column, spec in block["columns"].items():
+                if column not in columns:
+                    errors.append(f"{eid}: колонки {table}.{column} нет в as-is (переименована или удалена)")
+                _check_access(eid, f"{table}.{column}", spec, errors)
+            if "default" in block:
+                _check_access(eid, f"{table} (default)", block["default"], errors)
+            if block.get("complete"):
+                missing = sorted(columns - set(block["columns"]) - ({"*"} if "default" in block else set()))
+                if missing and "default" not in block:
+                    errors.append(
+                        f"{eid}: описание {table} помечено complete, но не описаны колонки: {', '.join(missing)}"
+                    )
+
+    # справочники
+    for dic in model["dictionaries"]:
+        did = dic["id"]
+        source = dic["source"]
+        if source.startswith("contract:"):
+            if not (CONTRACTS / source.removeprefix("contract:")).exists():
+                errors.append(f"{did}: источник {source}: файла нет")
+        elif source not in entity_by_id:
+            errors.append(f"{did}: источник {source} — такой сущности нет")
+        for table in dic.get("tables", []):
+            if table not in tables:
+                errors.append(f"{did}: таблицы {table} нет в as-is")
+        for copy in dic.get("copies", []):
+            if not (REPO / copy["where"]).exists():
+                errors.append(
+                    f"{did}: копия списка {copy['where']} — файла нет (перенесён или удалён: поправьте справочник)"
+                )
+        if dic.get("replaced_by") and dic["replaced_by"] not in {d["id"] for d in model["dictionaries"]}:
+            errors.append(f"{did}: replaced_by {dic['replaced_by']} — такого справочника нет")
+    dids = [d["id"] for d in model["dictionaries"]]
+    for dup in sorted({d for d in dids if dids.count(d) > 1}):
+        errors.append(f"справочник {dup} записан дважды")
+
+    known = open_question_numbers()
+    for item in [*model["entities"], *model["dictionaries"]]:
+        question = item.get("open_question")
+        if question and question not in known:
+            errors.append(
+                f"{item['id']}: вопрос {question} не найден в docs/architecture/data-model-open-questions.md "
+                "(заголовок «### Q-NN»)"
+            )
+
+    errors += _changelog_errors(model)
+    return errors
+
+
+def _check_access(eid: str, where: str, spec: str, errors: list[str]) -> None:
+    access, labels = parse_access(spec)
+    if not access:
+        errors.append(f"{eid}: {where}: нет уровня доступа ({', '.join(ACCESS)})")
+        return
+    exclusive = access - {"client", "partner"}
+    if len(exclusive) > 1 or (exclusive and access & {"client", "partner"}):
+        errors.append(
+            f"{eid}: {where}: «{spec}» — уровни {', '.join(sorted(access))} несовместимы "
+            "(совместимы только client и partner)"
+        )
+    if "secret" in access and labels:
+        errors.append(f"{eid}: {where}: у secret меток нет, секрет не показывают никому")
+
+
+def _changelog_errors(model: dict[str, Any]) -> list[str]:
+    path = DATA_MODEL / "CHANGELOG.md"
+    if not path.exists():
+        return ["data-model/CHANGELOG.md нет: каждое изменение модели — строка журнала"]
+    match = re.search(r"^## (\d+\.\d+\.\d+)\b", path.read_text(encoding="utf-8"), re.MULTILINE)
+    if not match:
+        return ["CHANGELOG.md: нет заголовка версии «## X.Y.Z»"]
+    if match.group(1) != model["model_version"]:
+        return [
+            f"CHANGELOG.md: первая версия {match.group(1)}, а model_version {model['model_version']}: "
+            "добавьте запись журнала или поправьте версию"
+        ]
+    return []
+
+
+# ---------------------------------------------------------------- расхождения «цель минус как есть»
+
+
+def build_deviations(model: dict[str, Any], as_is: dict[str, Any]) -> dict[str, Any]:
+    tables: dict[str, dict[str, Any]] = as_is["tables"]
+    owner, _ = assignments(model)
+    service = {s["table"] for s in model["service_tables"]}
+
+    def where(table: str) -> str:
+        return owner[table][0] if table in owner else "service"
+
+    # D1: одна вещь в нескольких хранилищах
+    d1: list[dict[str, Any]] = []
+    for e in model["entities"]:
+        if e["kind"] == "copy":
+            continue
+        record = (e.get("tables") or {}).get("record", [])
+        systems = sorted({t.split(".")[0] for t in record})
+        sor = e["system_of_record"]
+        extra = [s for s in systems if s != sor] if sor in SYSTEMS else systems[1:] if len(systems) > 1 else []
+        if extra:
+            d1.append(
+                {
+                    "entity": e["id"],
+                    "code": e["code"],
+                    "system_of_record": sor,
+                    "record_in": systems,
+                    "tables": sorted(record),
+                }
+            )
+
+    # D2: текст вместо ссылки — колонки БД (правило сторожа ED6) и свойства контрактов (allowlist)
+    by_owner: dict[str, list[str]] = defaultdict(list)
+    for name, table in tables.items():
+        for column in table["columns"]:
+            if is_text_instead_of_record(table, column):
+                by_owner[where(name)].append(f"{name}.{column['name']}")
+    d2_db = [{"entity": k, "columns": sorted(v)} for k, v in sorted(by_owner.items())]
+    schema_owner: dict[str, str] = {}
+    for e in model["entities"]:
+        for ref in (e.get("contracts") or {}).get("schemas", []):
+            schema_owner.setdefault(ref, e["id"])
+    allow_by_file: dict[str, int] = defaultdict(int)
+    allow_attributed = 0
+    for item in load_allowlist():
+        allow_by_file[item["file"].removesuffix(".yaml")] += 1
+        if f"{item['file'].removesuffix('.yaml')}:{item['schema']}" in schema_owner:
+            allow_attributed += 1
+    allowlist_total = sum(allow_by_file.values())
+
+    # D3: справочник в нескольких хранилищах или в списках кода
+    d3: list[dict[str, Any]] = []
+    for d in model["dictionaries"]:
+        systems = sorted({t.split(".")[0] for t in d.get("tables", [])})
+        copies = d.get("copies", [])
+        if len(systems) > 1 or copies:
+            d3.append({"dictionary": d["id"], "source": d["source"], "systems": systems, "copies_in_code": len(copies)})
+
+    # D4: сущность без происхождения записи
+    d4_erp = sorted(n for n, t in tables.items() if n.startswith("erp.") and t.get("provenance") == "not_yet_covered")
+    d4_other: list[str] = []
+    for e in model["entities"]:
+        if e["kind"] not in BUSINESS_KINDS:
+            continue
+        for name in (e.get("tables") or {}).get("record", []):
+            if name.startswith("erp.") or name not in tables:
+                continue
+            if "origin_kind" not in {c["name"] for c in tables[name]["columns"]}:
+                d4_other.append(name)
+    d4_other.sort()
+
+    # D5: источник не решён
+    d5 = [
+        {"entity": e["id"], "code": e["code"], "open_question": e["open_question"]}
+        for e in model["entities"]
+        if e["system_of_record"] == "unresolved"
+    ]
+
+    summary = json.loads((AS_IS / "interfaces.summary.json").read_text(encoding="utf-8"))
+    enums = summary["enum_case"]["enums_by_family"]
+    d6 = {
+        "money_property_forms": len(summary["forms"]["money"]["property_forms"]),
+        "error_response_schemas": len(summary["forms"]["error"]["error_response_schemas"]),
+        "enums_not_lower_case": sum(v for k, v in enums.items() if k != "lower"),
+        "distinct_property_names": {c: summary["concepts"][c]["distinct_names"] for c in CONCEPTS},
+    }
+
+    kinds: dict[str, int] = defaultdict(int)
+    statuses: dict[str, int] = defaultdict(int)
+    for e in model["entities"]:
+        kinds[e["kind"]] += 1
+        statuses[e["status"]] += 1
+    roles: dict[str, int] = defaultdict(int)
+    for _, role in owner.values():
+        roles[role] += 1
+    described = sum(len(b["columns"]) for e in model["entities"] for b in e.get("attributes", []))
+    described_entities = [e["id"] for e in model["entities"] if e.get("attributes")]
+    block_columns = sum(len(tables[b["table"]]["columns"]) for e in model["entities"] for b in e.get("attributes", []))
+    all_columns = sum(len(t["columns"]) for t in tables.values())
+    real_tables = [n for n, t in tables.items() if t["kind"] != "view"]
+    referenced_events = {ev for e in model["entities"] for ev in (e.get("contracts") or {}).get("events", [])}
+    referenced_schemas = {s for e in model["entities"] for s in (e.get("contracts") or {}).get("schemas", [])}
+    classified_columns = {
+        "public": 0,
+        "client": 0,
+        "partner": 0,
+        "internal": 0,
+        "restricted": 0,
+        "secret": 0,
+        "pd": 0,
+        "pd_masked": 0,
+        "bank": 0,
+    }
+    for e in model["entities"]:
+        for block in e.get("attributes", []):
+            table_columns = [c["name"] for c in tables[block["table"]]["columns"]]
+            for column in table_columns:
+                spec = block["columns"].get(column, block.get("default"))
+                if spec is None:
+                    continue
+                access, labels = parse_access(spec)
+                for token in access | labels:
+                    classified_columns[token] += 1
+
+    counts = {
+        "as_is": {
+            "tables": len(real_tables),
+            "views": len(tables) - len(real_tables),
+            "columns": all_columns,
+            "events": len(as_is["events"]),
+        },
+        "model": {
+            "areas": len(model["areas"]),
+            "entities": len(model["entities"]),
+            "entities_by_kind": dict(sorted(kinds.items())),
+            "entities_by_status": dict(sorted(statuses.items())),
+            "dictionaries": len(model["dictionaries"]),
+            "tables_assigned_to_entities": sum(1 for t in owner if tables[t]["kind"] != "view"),
+            "tables_service": sum(1 for t in service if tables[t]["kind"] != "view"),
+            "views_service": sum(1 for t in service if tables[t]["kind"] == "view"),
+            "tables_unassigned": len([t for t in real_tables if t not in owner and t not in service]),
+            "table_roles": dict(sorted(roles.items())),
+            "entities_with_attributes": len(described_entities),
+            "attributes_described": described,
+            "attributes_in_described_tables": block_columns,
+            "columns_total": all_columns,
+            "events_referenced": len(referenced_events),
+            "schemas_referenced": len(referenced_schemas),
+            "attribute_classes": classified_columns,
+        },
+        "deviations": {
+            "split_store_entities": len(d1),
+            "text_instead_of_ref_db_columns": sum(len(x["columns"]) for x in d2_db),
+            "text_instead_of_ref_contract_properties": allowlist_total,
+            "dictionaries_in_several_places": len(d3),
+            "dictionary_copies_in_code": sum(x["copies_in_code"] for x in d3),
+            "erp_tables_without_provenance": len(d4_erp),
+            "crm_eds_business_tables_without_provenance": len(d4_other),
+            "entities_with_unresolved_source": len(d5),
+            "contract_money_property_forms": d6["money_property_forms"],
+            "contract_error_response_schemas": d6["error_response_schemas"],
+            "contract_enums_not_lower_case": d6["enums_not_lower_case"],
+        },
+    }
+    return {
+        "generated_from": {"model_version": model["model_version"], "as_is": "packages/contracts/data-model/as-is"},
+        "counts": counts,
+        "D1_split_store": d1,
+        "D2_text_instead_of_ref": {
+            "db_columns_by_entity": d2_db,
+            "contract_properties_by_file": dict(sorted(allow_by_file.items())),
+            "contract_properties_in_entity_schemas": allow_attributed,
+        },
+        "D3_dictionaries_in_several_places": d3,
+        "D4_no_provenance": {"erp_not_yet_covered": d4_erp, "crm_eds_business_tables_without_origin_kind": d4_other},
+        "D5_source_unresolved": d5,
+        "D6_contract_forms": d6,
+    }
+
+
+def render_deviations(data: dict[str, Any]) -> str:
+    header = (
+        "# Расхождения «цель минус как есть» единой модели данных; вычисляются, руками не правятся.\n"
+        "# Обновить: make -C packages/contracts data-model-deviations. "
+        "Счётчики только уменьшаются (docs/PROGRAMS.md, строка DATA-MODEL).\n"
+    )
+    return header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=140)
+
+
+def reconcile_with_summary(as_is: dict[str, Any]) -> list[str]:
+    """Числа модели сходятся со summary.json реестра as-is."""
+    summary = json.loads((AS_IS / "summary.json").read_text(encoding="utf-8"))["total"]
+    tables = as_is["tables"]
+    real = sum(1 for t in tables.values() if t["kind"] != "view")
+    views = len(tables) - real
+    columns = sum(len(t["columns"]) for t in tables.values())
+    problems = []
+    for label, got, want in (
+        ("tables", real, summary["tables"]),
+        ("views", views, summary["views"]),
+        ("columns", columns, summary["columns"]),
+    ):
+        if got != want:
+            problems.append(
+                f"as-is: {label} {got} в реестрах и {want} в summary.json: "
+                "выполните make -C packages/contracts data-model-summary"
+            )
+    return problems
+
+
+def run_checks() -> tuple[list[str], dict[str, Any] | None]:
+    model = load_model()
+    as_is = load_as_is()
+    errors = reconcile_with_summary(as_is) + validate(model, as_is)
+    if errors:
+        return errors, None
+    return [], build_deviations(model, as_is)
+
+
+def main() -> int:
+    errors, deviations = run_checks()
+    target = DATA_MODEL / "deviations.yaml"
+    if errors or deviations is None:
+        print("data model: красный")
+        for line in errors:
+            print(f"  - {line}")
+        return 1
+    text = render_deviations(deviations)
+    if "--write" in sys.argv:
+        target.write_text(text, encoding="utf-8")
+        print(f"data model: wrote {target}")
+        return 0
+    if not target.exists() or target.read_text(encoding="utf-8") != text:
+        print(f"data model: deviations.yaml устарел: {STALE_HINT}")
+        return 1
+    counts = deviations["counts"]["model"]
+    print(
+        f"data model: ok — {counts['areas']} областей, {counts['entities']} сущностей, "
+        f"{counts['tables_assigned_to_entities'] + counts['tables_service']} таблиц отнесено "
+        f"из {deviations['counts']['as_is']['tables']}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

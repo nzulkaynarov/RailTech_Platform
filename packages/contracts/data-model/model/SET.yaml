@@ -1,0 +1,209 @@
+# Глава SET — настройки: «одна настройка — одно место». Часть единой модели (../model.yaml).
+area: SET
+entities:
+  - id: SET-01
+    area: SET
+    code: numbering
+    name: Нумерация
+    kind: setting
+    status: exists
+    definition: "Обозначения, шаблоны номеров и счётчики по видам документов; обозначения латиницей, номер одинаков на всех языках, связи не строятся по номеру."
+    system_of_record: unresolved
+    business_owner: "администратор"
+    key: {rule: "(вид документа, период)", status: proposed}
+    decisions: ["DECISIONS 2026-11-13 (номера на латинице)", "DECISIONS 2026-11-19 (выданные номера — латиницей)"]
+    tables:
+      record: [erp.documents_documentnumberingscheme, erp.documents_documentsequence, erp.sales_dealnumbercounter, erp.inventory_documentcounter, eds.number_labels, eds.number_counters]
+    since: "0.2.0"
+    open_question: Q-04
+    notes: "Один экран «Настройки · Нумерация», шесть таблиц в двух системах плюс метка обращения в CRM; запись в несколько систем не атомарна; год номера берётся не по поясу компании."
+
+  - id: SET-02
+    area: SET
+    code: company_settings
+    name: Правила продаж и налоги
+    kind: setting
+    status: exists
+    definition: "Маржа по умолчанию, срок действия КП, условия оплаты, пороги каталога, схема нумерации компании."
+    system_of_record: erp
+    business_owner: "администратор"
+    key: {rule: "одна на свою компанию", status: in_code}
+    tables:
+      record: [erp.parties_companysettings]
+    since: "0.2.0"
+    notes: "Дубли ставки НДС и маржи есть в SystemSetting; одно из трёх полей ставки мёртвое, но обязательно в контракте."
+
+  - id: SET-03
+    area: SET
+    code: system_setting
+    name: Системные настройки ERP
+    kind: setting
+    status: exists
+    definition: "Остатки общих настроек: название, почта поддержки, логотип; с историей значений."
+    system_of_record: erp
+    business_owner: "администратор"
+    key: {rule: "одна строка", status: in_code}
+    tables:
+      record: [erp.core_systemsetting]
+      journal: [erp.core_systemsettingevent]
+    since: "0.2.0"
+    notes: "Содержит мёртвые дубли ставки и маржи и неиспользуемый логотип."
+
+  - id: SET-04
+    area: SET
+    code: crm_setting_store
+    name: Хранилище настроек CRM
+    kind: setting
+    status: exists
+    definition: "Таблица ключ-значение настроек CRM: рабочее время, ИИ, почта, бот, форма сайта, лимиты, список причин проигрыша; в журналах только «кто последний»."
+    system_of_record: crm
+    business_owner: "администратор"
+    key: {rule: "key (ключ настройки)", status: in_code}
+    decisions: ["DECISIONS 2026-11-25 (одна настройка — одно место)"]
+    tables:
+      record: [crm.settings]
+    contracts:
+      schemas: ["crm:SettingsResponse"]
+    since: "0.2.0"
+
+  - id: SET-05
+    area: SET
+    code: business_hours
+    name: Рабочее время и календарь
+    kind: setting
+    status: exists
+    definition: "Часовой пояс, рабочие часы, дни, праздники — одна настройка для всех систем."
+    system_of_record: crm
+    business_owner: "администратор"
+    key: {rule: "одна на установку", status: in_code}
+    decisions: ["DECISIONS 2026-11-25"]
+    tables:
+      shared: [crm.settings]
+    contracts:
+      schemas: ["crm:SettingsResponse"]
+    since: "0.2.0"
+    notes: "ERP и EDS настройку не читают; строка «Asia/Tashkent» встречается в 21 файле кода приложений (поиск по apps/crm, apps/eds, apps/erp без тестов и миграций, 2026-12-12)."
+
+  - id: SET-06
+    area: SET
+    code: ai_policy
+    name: Политика защиты данных для ИИ
+    kind: setting
+    status: exists
+    definition: "Что скрывать от модели (деловая или строгая), бюджет и ключи моделей; значение ведёт CRM, остальные системы держат проекцию."
+    system_of_record: crm
+    business_owner: "владелец платформы"
+    key: {rule: "одна на установку", status: accepted}
+    decisions: ["ADR-0034 §8", "ADR-0035", "DECISIONS 2026-11-03 (политика «деловая»)"]
+    tables:
+      shared: [crm.settings]
+      copy: [erp.ai_aipolicyprojection]
+    contracts:
+      schemas: ["crm:AiBudgetOverrun"]
+      events: [crm.ai_policy.changed.v1]
+    since: "0.2.0"
+    notes: "Значение по умолчанию у копий было разным (ADR-0035 вводит одно)."
+
+  - id: SET-07
+    area: SET
+    code: mail_settings
+    name: Почта
+    kind: setting
+    status: exists
+    definition: "Подключение ящиков и правила отправителей; отправляет почту ансамбля только CRM."
+    system_of_record: crm
+    business_owner: "администратор"
+    key: {rule: "правило отправителя: id (суррогатный)", status: surrogate}
+    decisions: ["CONTRACTS §9.9"]
+    tables:
+      record: [crm.mail_sender_rules]
+    contracts:
+      schemas: ["crm:MailSenderRule"]
+    since: "0.2.0"
+
+  - id: SET-08
+    area: SET
+    code: bot_profile
+    name: Бот и мессенджер
+    kind: setting
+    status: exists
+    definition: "Профиль бота, его тексты и правила эскалации; имя бота — один источник (CRM), в ERP проекция."
+    system_of_record: crm
+    business_owner: "администратор"
+    key: {rule: "одна на установку", status: accepted}
+    decisions: ["DECISIONS 2026-11-16 (имя бота — один источник)"]
+    tables:
+      shared: [crm.settings]
+    contracts:
+      schemas: ["crm:BotProfileOut"]
+      events: [crm.bot.changed.v1]
+    since: "0.2.0"
+
+  - id: SET-09
+    area: SET
+    code: web_form
+    name: Форма сайта
+    kind: setting
+    status: exists
+    definition: "Поля и ключ публичной формы запроса."
+    system_of_record: crm
+    business_owner: "администратор"
+    key: {rule: "одна на установку", status: in_code}
+    tables:
+      shared: [crm.settings]
+    contracts:
+      schemas: ["crm:WebFormToken"]
+    since: "0.2.0"
+
+  - id: SET-10
+    area: SET
+    code: docflow_settings
+    name: Настройки документооборота
+    kind: setting
+    status: exists
+    definition: "Сроки и правила регистрации и исполнения."
+    system_of_record: eds
+    business_owner: "делопроизводитель"
+    key: {rule: "одна строка", status: in_code}
+    tables:
+      record: [eds.docflow_settings]
+    contracts:
+      schemas: ["eds:DocflowSettings"]
+    since: "0.2.0"
+    notes: "Порог «долгого срока» остался в коде."
+
+  - id: SET-11
+    area: SET
+    code: external_service
+    name: Внешний сервис и выключатель
+    kind: setting
+    status: exists
+    definition: "Состояние внешних сервисов, проверки, происшествия и выключатели; выключатель ставится из центра CRM, в ERP — копия."
+    system_of_record: crm
+    business_owner: "владелец платформы"
+    key: {rule: "код сервиса", status: in_code}
+    tables:
+      record: [crm.external_service_checks, crm.external_service_incidents, crm.external_service_switches, crm.external_cause_alerts, crm.system_alerts]
+      copy: [erp.core_externalserviceswitch]
+    contracts:
+      schemas: ["crm:ExternalServiceOut", "erp-integration:ExternalService"]
+    since: "0.2.0"
+
+  - id: SET-12
+    area: SET
+    code: system_pairing
+    name: Сопряжение систем и секреты интеграций
+    kind: setting
+    status: exists
+    definition: "Одноразовый код и постоянное состояние сопряжения CRM и ERP, секрет шва; секреты интеграций CRM шифруются."
+    system_of_record: crm
+    business_owner: "владелец платформы"
+    key: {rule: "одна строка", status: in_code}
+    decisions: ["ADR-0009"]
+    tables:
+      record: [crm.integration_secrets]
+      copy: [erp.integration_pairingcode, erp.integration_pairingstate, erp.integration_servicecredential]
+    contracts:
+      schemas: ["crm:ErpPairingOut", "erp-integration:PairingAccepted"]
+    since: "0.2.0"
+    notes: "Адрес Cabinet хранится дважды: переменная среды ERP и настройка CRM."

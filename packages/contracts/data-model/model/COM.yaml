@@ -1,0 +1,250 @@
+# Глава COM — коммуникация: беседы, почта, Telegram, уведомления, обращения. Часть единой модели (../model.yaml).
+area: COM
+entities:
+  - id: COM-01
+    area: COM
+    code: conversation
+    name: Беседа
+    kind: operation
+    status: exists
+    definition: "Одна лента общения с человеком или организацией в канале (Telegram, Cabinet, группа с секретарём); одна беседа на организацию в канале Cabinet."
+    system_of_record: crm
+    business_owner: "ответственный за контрагента"
+    key: {rule: "канал Cabinet: одна беседа на организацию", status: accepted}
+    decisions: ["ADR-0023 п. 1", "ADR-0032 (proposed; модель принята 2026-11-24)"]
+    tables:
+      record: [crm.conversations]
+    contracts:
+      schemas: ["crm:DialogOut"]
+    since: "0.2.0"
+
+  - id: COM-02
+    area: COM
+    code: message
+    name: Сообщение
+    kind: operation
+    status: exists
+    definition: "Реплика в беседе; контекст — метка; правки сохраняются, удалённое в Telegram остаётся."
+    system_of_record: crm
+    business_owner: "ответственный за контрагента"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["ADR-0023 п. 1", "ADR-0032"]
+    tables:
+      record: [crm.messages]
+    contracts:
+      schemas: ["crm:MessageOut"]
+      events: [crm.lead.message_added.v1, crm.cabinet.message_sent.v1, erp.cabinet.message_posted.v1]
+    attributes:
+      - table: crm.messages
+        complete: true
+        default: internal+pd
+        columns:
+          id: internal
+    since: "0.2.0"
+
+  - id: COM-03
+    area: COM
+    code: portal_message
+    name: Лента чата Cabinet
+    kind: copy
+    status: exists
+    copy_of: [COM-02]
+    definition: "Проекция переписки компании в Cabinet; видят все люди организации; стирается по crm.lead.erased."
+    system_of_record: crm
+    business_owner: "ответственный за контрагента"
+    key: {rule: "id сообщения CRM", status: accepted}
+    decisions: ["ADR-0023 п. 1–2", "CONTRACTS lead.erased"]
+    tables:
+      record: [erp.portal_portalmessage]
+      support: [erp.portal_portalchaterasure]
+    contracts:
+      schemas: ["erp-portal:PortalMessage"]
+    since: "0.2.0"
+    notes: "Роль автора — текст."
+
+  - id: COM-04
+    area: COM
+    code: portal_read_mark
+    name: Прочитанность чата Cabinet
+    kind: operation
+    status: exists
+    definition: "До какого сообщения контакт прочитал чат Cabinet; присутствие."
+    system_of_record: erp
+    business_owner: "ответственный за контрагента"
+    key: {rule: "(контакт, чат)", status: in_code}
+    decisions: ["ADR-0023 п. 2"]
+    tables:
+      record: [erp.portal_portalchatreader]
+    since: "0.2.0"
+
+  - id: COM-05
+    area: COM
+    code: telegram_group
+    name: Группа Telegram с секретарём
+    kind: master
+    status: exists
+    definition: "Групповой чат клиента, в котором работает бот-секретарь: ждёт привязки, привязана, отключена, удалена."
+    system_of_record: crm
+    business_owner: "ответственный за контрагента"
+    key: {rule: "идентификатор чата Telegram", status: in_code}
+    decisions: ["ADR-0032 (proposed; модель принята 2026-11-24)"]
+    tables:
+      record: [crm.telegram_groups]
+      support: [crm.telegram_chat_candidates]
+    contracts:
+      schemas: ["crm:TelegramGroupOut"]
+    since: "0.2.0"
+
+  - id: COM-06
+    area: COM
+    code: inbound_mail
+    name: Входящая почта
+    kind: operation
+    status: exists
+    definition: "Письмо из почтового ящика до регистрации: разбор, передача лиду или в реестр EDS; прочитано на человека."
+    system_of_record: crm
+    business_owner: "ответственный за контрагента"
+    key: {rule: "(ящик, uid письма)", status: in_code}
+    decisions: ["CONTRACTS §9.9 (почту ансамбля принимает и отправляет CRM)"]
+    tables:
+      record: [crm.inbound_mail]
+      link: [crm.inbound_mail_read]
+      support: [crm.inbound_mailbox, crm.inbound_mail_import]
+    contracts:
+      schemas: ["crm:InboundMailOut", "crm:InboundMailItem"]
+    since: "0.2.0"
+    notes: "Идентификатор письма EDS хранится строкой; вложения — ключи хранилища в JSON."
+
+  - id: COM-07
+    area: COM
+    code: sent_mail
+    name: Отправленное письмо
+    kind: operation
+    status: exists
+    definition: "Запись об отправке письма адресату: текст хранится год, адресат, тема, статус и ссылка — бессрочно; единственный отправитель — CRM."
+    system_of_record: crm
+    business_owner: "ответственный за контрагента"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["CONTRACTS §9.9", "DECISIONS 2026-11-11 (срок хранения текста)"]
+    tables:
+      record: [crm.email_log, erp.core_emaillog]
+      support: [crm.email_undeliverable]
+    contracts:
+      schemas: ["crm:SentMailItem"]
+      events: [crm.mail.sent.v1, crm.mail.failed.v1, erp.mail.requested.v1, eds.mail.requested.v1]
+    since: "0.2.0"
+    notes: "Второй журнал отправок в ERP (erp.core_emaillog) со своими статусами — расхождение: единственный отправитель CRM."
+
+  - id: COM-08
+    area: COM
+    code: client_notice
+    name: Уведомление клиенту (доставка)
+    kind: operation
+    status: exists
+    definition: "Запись CRM о доставке сообщения клиенту по каналу: вид, канал, статус, попытки, дедупликация."
+    system_of_record: crm
+    business_owner: "ответственный за контрагента"
+    key: {rule: "dedupe_key", status: in_code}
+    decisions: ["ADR-0008", "ADR-0023 п. 2"]
+    tables:
+      record: [crm.client_notices]
+    since: "0.2.0"
+
+  - id: COM-09
+    area: COM
+    code: portal_notification
+    name: Уведомление контрагенту (лента)
+    kind: operation
+    status: exists
+    definition: "Сообщение человеку организации о событии по его делам: лента, прочитанность, настройки каналов."
+    system_of_record: erp
+    business_owner: "ответственный за контрагента"
+    key: {rule: "dedup_key", status: in_code}
+    decisions: ["ADR-0023 п. 2"]
+    tables:
+      record: [erp.portal_portalnotice]
+    contracts:
+      schemas: ["erp-portal:PortalNotification", "erp-portal:NotificationSettingsResponse"]
+    since: "0.2.0"
+
+  - id: COM-10
+    area: COM
+    code: staff_notification
+    name: Уведомление сотруднику
+    kind: operation
+    status: exists
+    definition: "Сообщение сотруднику о событии: колокольчик Платформы, сигнал в Telegram по событию ERP."
+    system_of_record: crm
+    business_owner: "держатель возможности вести сотрудников"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    decisions: ["DECISIONS 2026-12-11 (Telegram сотрудника необязателен)"]
+    tables:
+      record: [crm.staff_notifications]
+      support: [crm.erp_event_notices]
+    contracts:
+      schemas: ["crm:StaffNotificationOut"]
+    since: "0.2.0"
+    notes: "Объект — строка и номер текстом."
+
+  - id: COM-11
+    area: COM
+    code: erp_notification
+    name: Системное уведомление ERP
+    kind: operation
+    status: exists
+    definition: "Системное уведомление пользователю ERP (по аудитории и типу)."
+    system_of_record: erp
+    business_owner: "владелец платформы"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [erp.core_notification]
+    since: "0.2.0"
+
+  - id: COM-12
+    area: COM
+    code: service_request
+    name: Обращение клиента
+    kind: operation
+    status: exists
+    definition: "Вопрос клиента в поддержку, не про покупку."
+    system_of_record: crm
+    business_owner: "ответственный за клиента"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [crm.service_requests]
+    contracts:
+      schemas: ["crm:ServiceRequestOut"]
+    since: "0.2.0"
+    notes: "Удаляется каскадом с клиентом — правило «архив, не каскад» не выполнено."
+
+  - id: COM-13
+    area: COM
+    code: lead_note
+    name: Заметка
+    kind: operation
+    status: exists
+    definition: "Внутренняя пометка сотрудника к лиду или клиенту."
+    system_of_record: crm
+    business_owner: "ответственный за клиента"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [crm.lead_notes]
+    contracts:
+      schemas: ["crm:NoteOut"]
+    since: "0.2.0"
+
+  - id: COM-14
+    area: COM
+    code: escalation
+    name: Эскалация бота
+    kind: operation
+    status: exists
+    definition: "Передача разговора бота человеку: причина, приоритет, срок реакции, исход."
+    system_of_record: crm
+    business_owner: "ответственный за клиента"
+    key: {rule: "id (суррогатный)", status: surrogate}
+    tables:
+      record: [crm.escalations]
+    contracts:
+      schemas: ["crm:EscalationOut"]
+    since: "0.2.0"
