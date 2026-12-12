@@ -184,14 +184,19 @@ class Container:
 
     @cached_property
     def close_reasons(self) -> "CloseReasonSource":
-        """Справочник причин закрытия из ERP (DM-CLOSE-REASONS-1): чтение по API, кэш в памяти."""
+        """Причины закрытия из ERP (DM-CLOSE-REASONS-1): память → ERP → сохранённая копия."""
         from app.integrations.erp_dictionaries import HttpxErpDictionaryClient
-        from app.services.close_reasons import CloseReasonsService
+        from app.services.close_reasons import CloseReasonsService, SqlCloseReasonCopyStore
 
         return CloseReasonsService(
             HttpxErpDictionaryClient(
-                self.secrets_store, self.settings, self.settings_service, http=self.erp_http
-            )
+                self.secrets_store,
+                self.settings,
+                self.settings_service,
+                timeout_s=3.0,
+                http=self.erp_http,
+            ),
+            SqlCloseReasonCopyStore(self.session_factory),
         )
 
     @cached_property

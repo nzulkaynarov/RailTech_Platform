@@ -55,7 +55,12 @@ PRICE = LostReason(code="PRICE", text="Дорого")
             PRICE,
             OutcomePlan(create=True, stage=L, lost_reason="Дорого", lost_reason_code="PRICE"),
         ),
-        ("lost", False, None, OutcomePlan(create=True, stage=L, lost_reason=OTHER_REASON)),
+        (
+            "lost",
+            False,
+            None,
+            OutcomePlan(create=True, stage=L, lost_reason=OTHER_REASON, lost_reason_code="OTHER"),
+        ),
     ],
 )
 def test_plan_lead_outcome(

@@ -18,7 +18,9 @@ from app.models.auth import AuditLog
 from app.models.deals import Deal
 from app.models.leads import Lead, LeadNote, Message
 from app.models.qualification import Escalation
+from app.services.close_reasons import COPY_KEY, CloseReasonsService, SqlCloseReasonCopyStore
 from app.services.lead_messenger import LeadMessenger
+from app.services.settings import UnknownSettingError
 from tests.integration.crm_helpers import (
     ERP_CLOSE_REASONS,
     FakeCloseReasons,
@@ -405,7 +407,7 @@ async def test_closed_lead_view_carries_reason_and_discard_kind(
     )
     assert card["lost_reason_names"] == {
         "ru": "Нет бюджета",
-        "uz": "Byudjet yoq",
+        "uz": "Byudjet yöq",
         "en": "No budget",
     }
     listed = client.get("/api/v1/leads", params={"view": "closed"}, headers=headers).json()
@@ -463,6 +465,10 @@ async def _close_lost(
     body = {"lost_reason": value} if value is not None else {}
     res = client.post(url(lead_id, "actions/close_lost"), json=body, headers=headers)
     assert res.status_code == 200, res.text
+    return await _deal_of(sessions, lead_id)
+
+
+async def _deal_of(sessions: async_sessionmaker[AsyncSession], lead_id: int) -> Deal:
     async with sessions() as session:
         return (await session.scalars(select(Deal).where(Deal.lead_id == lead_id))).one()
 
@@ -480,7 +486,7 @@ async def _close_lost(
         ("Chose a competitor", "Выбрали конкурента", "COMPETITOR"),
         ("ERROR", "Другое — комментарий", "OTHER"),  # значение только для заявки лиду не подходит
         ("что-то своё", "Другое — комментарий", "OTHER"),
-        (None, "Другое", None),  # причина не выбрана: справочник не читается, код не ставится
+        (None, "Другое — комментарий", "OTHER"),  # причина не выбрана: код всегда OTHER
     ],
 )
 async def test_close_lost_stores_the_code_and_only_lead_values_are_accepted(
@@ -488,10 +494,38 @@ async def test_close_lost_stores_the_code_and_only_lead_values_are_accepted(
     sessions: async_sessionmaker[AsyncSession],
     value: str | None,
     text: str,
-    code: str | None,
+    code: str,
 ) -> None:
     deal = await _close_lost(client, sessions, f"code-{abs(hash(value))}@railtech.uz", value)
     assert (deal.lost_reason, deal.lost_reason_code) == (text, code)
+
+
+async def test_code_missing_from_the_dictionary_is_shown_by_the_saved_text(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Код, которого в списке ERP нет (значение переименовано или заведено под другим кодом)."""
+    lead_id = await escalated_lead(sessions)
+    manager, password = await make_user(sessions, "nocode@railtech.uz", ["manager"])
+    headers = login(client, manager.email, password)
+    assert client.post(url(lead_id, "actions/take"), headers=headers).status_code == 200
+    assert (
+        client.post(
+            url(lead_id, "actions/close_lost"), json={"lost_reason": "PRICE"}, headers=headers
+        ).status_code
+        == 200
+    )
+    async with sessions() as session, session.begin():
+        deal = (await session.scalars(select(Deal).where(Deal.lead_id == lead_id))).one()
+        deal.lost_reason, deal.lost_reason_code = "Цена не устроила", "PRICE"
+    client.app.state.container.__dict__["close_reasons"] = FakeCloseReasons(  # type: ignore[attr-defined]
+        [r for r in ERP_CLOSE_REASONS if r.code != "PRICE"]
+    )
+    card = client.get(f"/api/v1/leads/{lead_id}", headers=headers).json()
+    assert (card["lost_reason"], card["lost_reason_code"], card["lost_reason_names"]) == (
+        "Цена не устроила",
+        "PRICE",
+        None,
+    )
 
 
 async def test_old_text_reason_is_shown_as_is_and_a_deactivated_value_keeps_its_label(
@@ -530,21 +564,84 @@ async def test_old_text_reason_is_shown_as_is_and_a_deactivated_value_keeps_its_
     assert "PRICE" not in [r["code"] for r in options["reasons"]]
 
 
-async def test_close_lost_answers_502_when_the_dictionary_is_unavailable_and_changes_nothing(
-    client: TestClient, sessions: async_sessionmaker[AsyncSession]
-) -> None:
-    class Down(FakeCloseReasons):
-        async def get(self) -> list[CloseReason]:
-            raise UpstreamUnavailableError("down", reason=Reason.ERP_UNAVAILABLE)
+class _ErpDown:
+    """Клиент справочника ERP: связи нет."""
 
+    calls = 0
+
+    async def close_reasons(self) -> list[CloseReason]:
+        self.calls += 1
+        raise UpstreamUnavailableError("down", reason=Reason.ERP_UNAVAILABLE)
+
+
+class _ErpUp:
+    async def close_reasons(self) -> list[CloseReason]:
+        return list(ERP_CLOSE_REASONS)
+
+
+async def _manager_with_lead(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], email: str
+) -> tuple[int, dict[str, str]]:
     lead_id = await escalated_lead(sessions)
-    manager, password = await make_user(sessions, "erpdown@railtech.uz", ["manager"])
+    manager, password = await make_user(sessions, email, ["manager"])
     headers = login(client, manager.email, password)
     assert client.post(url(lead_id, "actions/take"), headers=headers).status_code == 200
-    client.app.state.container.__dict__["close_reasons"] = Down()  # type: ignore[attr-defined]
-    client.app.state.container.__dict__.pop("lead_service", None)  # type: ignore[attr-defined]
+    return lead_id, headers
+
+
+def _use_reasons(client: TestClient, service: CloseReasonsService) -> None:
+    container = client.app.state.container  # type: ignore[attr-defined]
+    container.__dict__["close_reasons"] = service
+    container.__dict__.pop("lead_service", None)
+
+
+async def test_erp_down_with_empty_memory_still_closes_from_the_saved_copy(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Память пуста (перезапуск CRM), ERP лежит, копия есть: окно и закрытие работают."""
+    store = SqlCloseReasonCopyStore(sessions)
+    await store.save(ERP_CLOSE_REASONS)
+    erp = _ErpDown()
+    _use_reasons(client, CloseReasonsService(erp, store))
+    lead_id, headers = await _manager_with_lead(client, sessions, "copy@railtech.uz")
+    options = client.get("/api/v1/leads/close_options", headers=headers)
+    assert options.status_code == 200, options.text
+    assert "PRICE" in [r["code"] for r in options.json()["reasons"]]
     res = client.post(
         url(lead_id, "actions/close_lost"), json={"lost_reason": "PRICE"}, headers=headers
     )
-    assert res.status_code == 502, res.text
-    assert (await lead_row(sessions, lead_id)).stage != "lost"
+    assert res.status_code == 200, res.text
+    deal = await _deal_of(sessions, lead_id)
+    assert (deal.lost_reason, deal.lost_reason_code) == ("Дорого", "PRICE")
+    assert erp.calls == 1  # сбой запомнен: второй запрос в ERP не ходил
+
+
+async def test_erp_down_and_no_copy_closes_with_the_system_value_other(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    _use_reasons(client, CloseReasonsService(_ErpDown(), SqlCloseReasonCopyStore(sessions)))
+    lead_id, headers = await _manager_with_lead(client, sessions, "nocopy@railtech.uz")
+    options = client.get("/api/v1/leads/close_options", headers=headers)
+    assert options.status_code == 200, options.text
+    assert [r["code"] for r in options.json()["reasons"]] == ["OTHER"]
+    res = client.post(
+        url(lead_id, "actions/close_lost"), json={"lost_reason": "PRICE"}, headers=headers
+    )
+    assert res.status_code == 200, res.text
+    deal = await _deal_of(sessions, lead_id)
+    assert (deal.lost_reason, deal.lost_reason_code) == ("Другое", "OTHER")
+
+
+async def test_a_successful_read_saves_the_copy_and_it_is_not_a_setting_of_the_screen(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    store = SqlCloseReasonCopyStore(sessions)
+    service = CloseReasonsService(_ErpUp(), store)
+    assert [r.code for r in await service.get()] == [r.code for r in ERP_CLOSE_REASONS]
+    saved = await store.load()
+    assert saved is not None
+    assert [r.code for r in saved] == [r.code for r in ERP_CLOSE_REASONS]
+    container = client.app.state.container  # type: ignore[attr-defined]
+    assert COPY_KEY not in await container.settings_service.raw()
+    with pytest.raises(UnknownSettingError):
+        await container.settings_service.update(COPY_KEY, {}, None)

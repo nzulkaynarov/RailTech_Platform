@@ -237,7 +237,7 @@ deals(                                              -- сделки клиент
   id, client_id NULL, lead_id NULL, title, product_key NULL, amount NUMERIC(14,2) NULL,
   currency CHAR(3) DEFAULT 'UZS', stage 'open'|'won'|'lost', expected_close_date DATE NULL,
   closed_at NULL, lost_reason NULL,                 -- русская подпись-снимок или прежний текст
-  lost_reason_code NULL,                            -- код значения справочника причин ERP (REF-08, DM-CLOSE-REASONS-1)
+  lost_reason_code NULL,                            -- код значения справочника причин ERP (REF-08); отказ без причины — OTHER; ERP недоступен — список из сохранённой копии settings.close_reasons_copy или одно значение OTHER (DM-CLOSE-REASONS-1)
   owner_user_id NULL, created_at, updated_at,
   erp_deal_id UNIQUE NULL, external_stage NULL, external_stage_at NULL,  -- зеркало заявки ERP (FIX-33)
   erp_number NULL,                                  -- ЗВ/ПР-ГГГГ-NNN из ERP (ERP-09, события)

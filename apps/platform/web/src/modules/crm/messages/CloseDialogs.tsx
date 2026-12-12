@@ -57,10 +57,13 @@ export function OutcomeDialog({
   });
   const lost = outcome === "lost";
   const reasonMissing = lost && !reason;
+  const chosen = (options.data?.reasons ?? []).find((r) => r.code === reason);
+  const commentRequired = lost && chosen?.requires_comment === true;
+  const commentMissing = commentRequired && comment.trim() === "";
   const wonByErp = outcome === "won" && options.data?.won_by_erp === true;
   const submit = () => {
     setTouched(true);
-    if (reasonMissing || wonByErp) return;
+    if (reasonMissing || commentMissing || wonByErp) return;
     setFailure(null);
     close.mutate({
       lead,
@@ -108,11 +111,17 @@ export function OutcomeDialog({
             />
           </FormField>
         ) : null}
-        <FormField id={ids.comment} label={t("close.comment")}>
+        <FormField
+          id={ids.comment}
+          label={t(commentRequired ? "close.commentLabelRequired" : "close.comment")}
+          hint={commentRequired ? t("close.commentRequired") : undefined}
+        >
           <Input.TextArea
             id={ids.comment}
             rows={3}
             maxLength={1000}
+            status={touched && commentMissing ? "error" : undefined}
+            aria-required={commentRequired}
             value={comment}
             onChange={(event) => {
               setComment(event.target.value);

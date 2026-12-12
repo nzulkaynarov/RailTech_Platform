@@ -22,6 +22,8 @@ spec.loader.exec_module(revision)
         ("  дорого  ", "PRICE"),
         ("ВЫБРАЛИ КОНКУРЕНТА", "COMPETITOR"),
         ("Нет бюджета", "NO_BUDGET"),
+        ("Byudjet yöq", "NO_BUDGET"),  # новая азбука
+        ("Byudjet yoq", "NO_BUDGET"),  # написание, которое могло быть сохранено раньше
         ("Не актуально", "NOT_RELEVANT"),
         ("Не вышли на связь", "NO_CONTACT"),
         ("Другое", "OTHER"),  # прежняя строка настройки CRM — значение OTHER справочника ERP

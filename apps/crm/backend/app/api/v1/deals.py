@@ -122,7 +122,7 @@ async def deals_summary(
 async def deal_options(_: DealReader, container: ContainerDep) -> DealOptions:
     """Причины отказа и валюта по умолчанию — для форм сделки и закрытия лида."""
     cfg = (await container.settings_service.get()).deals
-    choices = lead_choices(await container.close_reasons.get_or_empty())
+    choices = lead_choices(await container.close_reasons.get())
     return DealOptions(
         reasons=[option_of(r) for r in choices],
         lost_reasons=[r.name_ru for r in choices],
@@ -154,7 +154,9 @@ async def update_deal(
 ) -> ActionResult:
     """Изменить сделку. Выигранную менять может только админ (409 `deal_won_final`)."""
     cfg = await container.settings_service.get()
-    reasons = await container.close_reasons.get() if body.lost_reason else []
+    reasons = (
+        await container.close_reasons.get() if body.lost_reason or body.stage == "lost" else []
+    )
     async with container.session_factory() as session, session.begin():
         await deals.update(session, who, deal_id, body, cfg.deals, reasons)
     return ActionResult()

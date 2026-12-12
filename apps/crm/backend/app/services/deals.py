@@ -15,7 +15,7 @@ from sqlalchemy import ColumnElement, exists, false, func, literal_column, selec
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import test_scope
-from app.domain.close_reasons import CloseReason, LostReason, pick_lead_reason
+from app.domain.close_reasons import OTHER_CODE, CloseReason, LostReason, pick_lead_reason
 from app.domain.deals import (
     DealStage,
     deal_title,
@@ -197,7 +197,7 @@ async def close_open_deal_lost(
     if deal is None:
         return None
     before = snapshot(deal)
-    _set_stage(deal, DealStage.LOST, LostReason(code=None, text=reason), datetime.now(UTC))
+    _set_stage(deal, DealStage.LOST, LostReason(code=OTHER_CODE, text=reason), datetime.now(UTC))
     await session.flush()
     await audit.record(
         session, who.actor, "deal.lost", "deal", deal.id, before=before, after=snapshot(deal)

@@ -471,7 +471,7 @@ class LeadService:
         # Справочник — до транзакции: сеть к ERP не держит соединение с базой.
         reasons = (
             await self._close_reasons.get()
-            if outcome == "lost" and lost_reason and self._close_reasons is not None
+            if outcome == "lost" and self._close_reasons is not None
             else []
         )
         async with self._sessions() as session, session.begin():

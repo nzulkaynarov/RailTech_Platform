@@ -1,74 +1,154 @@
-"""Справочник причин закрытия для CRM (DM-CLOSE-REASONS-1): читается из ERP, в памяти — кэш.
+"""Справочник причин закрытия для CRM (DM-CLOSE-REASONS-1): читается из ERP, закрытие не ждёт ERP.
 
-Источник один — ERP (REF-08, DIC-close_reason); эта копия помечена копией
-(`DIC-close_reason.copies`): живёт `ttl_s` секунд, нигде не сохраняется и не правится. Сбой ERP
-при имеющемся кэше не мешает работе — берётся последнее известное значение; без кэша выбор
-причины отвечает 502 (`erp_unavailable`), а показ подписи деградирует до текста записи.
+Источник один — ERP (REF-08, DIC-close_reason). Цепочка чтения: память (`ttl_s`) → ERP (короткий
+таймаут) → последняя полученная копия в CRM (служебный ключ таблицы `settings`, не редактируется с
+экрана и не попадает в форму настроек) → минимальный список из одного значения `OTHER`. Сбой ERP
+запоминается на `fail_memo_s`: в это время запросы к ERP не идут и под замком не ждут. Поэтому
+`get()` не бросает исключений: ни `close_options`, ни закрытие лида отказом не отвечают 502.
 """
 
 import asyncio
 import time
 from collections.abc import Callable
-from typing import Protocol
+from datetime import UTC, datetime
+from typing import Any, Protocol
 
 import structlog
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.domain.close_reasons import CloseReason
-from app.domain.errors import ConflictError, DomainError, Reason
+from app.domain.close_reasons import CloseReason, minimal_list
+from app.domain.errors import DomainError
 from app.integrations.erp_dictionaries import ErpDictionaryClient
+from app.models.leads import Setting
 
 logger = structlog.get_logger(__name__)
 
 DEFAULT_TTL_S = 60.0
+FAIL_MEMO_S = 30.0
+COPY_KEY = "close_reasons_copy"  # служебный ключ: нет в SETTINGS_MODELS — с экрана не правится
 
 
 class CloseReasonSource(Protocol):
     async def get(self) -> list[CloseReason]:
-        """Значения справочника; без связи с ERP и без кэша — ошибка домена (502)."""
+        """Значения справочника; всегда список (ERP лежит — копия, нет копии — только `OTHER`)."""
         ...
 
-    async def get_or_empty(self) -> list[CloseReason]:
-        """То же для показа подписей: сбой ERP — пустой список, а не ошибка экрана."""
-        ...
+
+class CloseReasonCopyStore(Protocol):
+    async def load(self) -> list[CloseReason] | None: ...
+
+    async def save(self, reasons: list[CloseReason]) -> None: ...
+
+
+def _dump(reason: CloseReason) -> dict[str, Any]:
+    return {
+        "code": reason.code,
+        "name": {"ru": reason.name_ru, "uz": reason.name_uz, "en": reason.name_en},
+        "is_active": reason.is_active,
+        "applies_to_lead": reason.applies_to_lead,
+        "applies_to_request": reason.applies_to_request,
+        "requires_comment": reason.requires_comment,
+        "sort_order": reason.sort_order,
+    }
+
+
+class SqlCloseReasonCopyStore:
+    """Последний удачный ответ ERP — строка таблицы `settings` (копия для чтения)."""
+
+    def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
+        self._sessions = sessions
+
+    async def load(self) -> list[CloseReason] | None:
+        from app.integrations.erp_dictionaries import parse_close_reason
+
+        async with self._sessions() as session:
+            row = await session.get(Setting, COPY_KEY)
+        if row is None or not isinstance(row.value.get("items"), list):
+            return None
+        parsed = [parse_close_reason(item) for item in row.value["items"]]
+        reasons = [r for r in parsed if r is not None]
+        return reasons or None
+
+    async def save(self, reasons: list[CloseReason]) -> None:
+        value = {"saved_at": datetime.now(UTC).isoformat(), "items": [_dump(r) for r in reasons]}
+        stmt = insert(Setting).values(key=COPY_KEY, value=value)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[Setting.key], set_={"value": value, "updated_at": datetime.now(UTC)}
+        )
+        async with self._sessions() as session, session.begin():
+            await session.execute(stmt)
 
 
 class CloseReasonsService:
     def __init__(
         self,
         client: ErpDictionaryClient,
+        copy: CloseReasonCopyStore | None = None,
         *,
         ttl_s: float = DEFAULT_TTL_S,
+        fail_memo_s: float = FAIL_MEMO_S,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._client = client
+        self._copy = copy
         self._ttl_s = ttl_s
+        self._fail_memo_s = fail_memo_s
         self._clock = clock
         self._cached: list[CloseReason] | None = None
         self._loaded_at = 0.0
+        self._failed_at: float | None = None
         self._lock = asyncio.Lock()
 
-    async def get(self) -> list[CloseReason]:
-        async with self._lock:
-            if self._cached is not None and self._clock() - self._loaded_at < self._ttl_s:
-                return self._cached
-            try:
-                fresh = await self._client.close_reasons()
-            except ConflictError as exc:
-                if exc.details.get("reason") != Reason.ERP_NOT_CONFIGURED.value:
-                    raise
-                # Коннектор ERP не настроен: справочника нет, закрытие — «Другое».
-                return []
-            except DomainError:
-                if self._cached is None:
-                    raise
-                logger.warning("close_reasons_stale", age_s=round(self._clock() - self._loaded_at))
-                return self._cached
-            self._cached, self._loaded_at = fresh, self._clock()
-            return fresh
+    def _fresh(self) -> list[CloseReason] | None:
+        if self._cached is not None and self._clock() - self._loaded_at < self._ttl_s:
+            return self._cached
+        return None
 
-    async def get_or_empty(self) -> list[CloseReason]:
+    def _erp_known_down(self) -> bool:
+        return self._failed_at is not None and self._clock() - self._failed_at < self._fail_memo_s
+
+    async def get(self) -> list[CloseReason]:
+        fresh = self._fresh()
+        if fresh is not None:
+            return fresh
+        if self._erp_known_down():
+            return await self._fallback()
+        async with self._lock:
+            # Пока ждали замок, другой запрос уже мог получить ответ или запомнить сбой.
+            fresh = self._fresh()
+            if fresh is not None:
+                return fresh
+            if self._erp_known_down():
+                return await self._fallback()
+            try:
+                loaded = await self._client.close_reasons()
+            except DomainError as exc:
+                self._failed_at = self._clock()
+                logger.warning("close_reasons_erp_unavailable", reason=exc.details.get("reason"))
+                return await self._fallback()
+            self._cached, self._loaded_at, self._failed_at = loaded, self._clock(), None
+        await self._remember(loaded)
+        return loaded
+
+    async def _remember(self, loaded: list[CloseReason]) -> None:
+        if self._copy is None or not loaded:
+            return
         try:
-            return await self.get()
-        except DomainError:
-            logger.warning("close_reasons_unavailable")
-            return []
+            await self._copy.save(loaded)
+        except Exception:  # копия — запас; сбой записи не должен ломать закрытие
+            logger.warning("close_reasons_copy_not_saved", exc_info=True)
+
+    async def _fallback(self) -> list[CloseReason]:
+        """ERP недоступен: устаревшая память → сохранённая копия → одно значение `OTHER`."""
+        if self._cached is not None:
+            return self._cached
+        if self._copy is not None:
+            try:
+                stored = await self._copy.load()
+            except Exception:
+                logger.warning("close_reasons_copy_unreadable", exc_info=True)
+                stored = None
+            if stored:
+                return stored
+        return minimal_list()

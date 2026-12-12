@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
-from app.domain.close_reasons import OTHER_REASON, LostReason
+from app.domain.close_reasons import OTHER_CODE, OTHER_REASON, LostReason
 
 
 class DealStage(StrEnum):
@@ -65,7 +65,7 @@ def plan_lead_outcome(outcome: str, has_open_deal: bool, reason: LostReason | No
     или создать проигранную с причиной (Q-021) — иначе аналитика отказов пуста."""
     if outcome == DealStage.WON:
         return OutcomePlan(create=not has_open_deal, stage=DealStage.WON, lost_reason=None)
-    chosen = reason or LostReason(code=None, text=OTHER_REASON)
+    chosen = reason or LostReason(code=OTHER_CODE, text=OTHER_REASON)
     return OutcomePlan(
         create=not has_open_deal,
         stage=DealStage.LOST,

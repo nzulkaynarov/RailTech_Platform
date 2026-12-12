@@ -354,7 +354,7 @@ async def list_leads(
         flags = await crm.identity_flags(session, [r.id for r in rows])
         tests = await crm.test_client_ids(session, rows)
         lost = await deals_service.lead_lost_reasons(session, rows)
-    reasons = await container.close_reasons.get_or_empty() if lost else []
+    reasons = await container.close_reasons.get() if lost else []
     return LeadPage(
         items=[
             lead_out(
@@ -526,7 +526,7 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         bot_channel,
         tests,
         lost,
-        await container.close_reasons.get_or_empty() if lost is not None else [],
+        await container.close_reasons.get() if lost is not None else [],
     )
     mode = await container.backoffice_mode()
     now = datetime.now(UTC)

@@ -525,7 +525,7 @@ async def test_card_shows_the_lost_reason(
 async def test_card_and_list_carry_the_reason_code_and_its_labels(
     web: Web, crm: CrmMessagesFake, check: ContractChecker
 ) -> None:
-    names = {"ru": "Нет бюджета", "uz": "Byudjet yoq", "en": "No budget"}
+    names = {"ru": "Нет бюджета", "uz": "Byudjet yöq", "en": "No budget"}
     crm.answer(
         "GET",
         "leads/2041",

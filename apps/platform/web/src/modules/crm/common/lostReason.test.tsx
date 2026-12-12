@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import i18n from "../../../shared/i18n";
 import { useLostReasonText } from "./lostReason";
 
-const names = { ru: "Нет бюджета", uz: "Byudjet yoq", en: "No budget" };
+const names = { ru: "Нет бюджета", uz: "Byudjet yöq", en: "No budget" };
 
 function textIn(lang: string, reason: Parameters<ReturnType<typeof useLostReasonText>>[0]) {
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -20,7 +20,7 @@ describe("useLostReasonText: подпись причины отказа по к�
   it("запись с кодом — подпись на языке интерфейса", () => {
     const reason = { lost_reason: "Нет бюджета", lost_reason_names: names };
     expect(textIn("ru", reason)).toBe("Нет бюджета");
-    expect(textIn("uz", reason)).toBe("Byudjet yoq");
+    expect(textIn("uz", reason)).toBe("Byudjet yöq");
     expect(textIn("en", reason)).toBe("No budget");
   });
 

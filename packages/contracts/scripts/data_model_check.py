@@ -305,6 +305,9 @@ def validate(model: dict[str, Any], as_is: dict[str, Any]) -> list[str]:
                 errors.append(
                     f"{did}: копия списка {copy['where']} — файла нет (перенесён или удалён: поправьте справочник)"
                 )
+        for cache in dic.get("caches", []):
+            if not (REPO / cache["where"]).exists():
+                errors.append(f"{did}: кэш списка {cache['where']} — файла нет (перенесён или удалён)")
         if dic.get("replaced_by") and dic["replaced_by"] not in {d["id"] for d in model["dictionaries"]}:
             errors.append(f"{did}: replaced_by {dic['replaced_by']} — такого справочника нет")
     dids = [d["id"] for d in model["dictionaries"]]

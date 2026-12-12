@@ -8,6 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.v1.deals import deal_rows, filtered
+from app.domain.close_reasons import CloseReason
 from app.domain.errors import ConflictError
 from app.models.deals import Deal
 from app.models.leads import Lead
@@ -16,6 +17,7 @@ from app.schemas.settings_deals import DealsSettings
 from app.security.principal import Principal
 from app.services import deals
 from app.services.conversation import ConversationService
+from tests.integration.crm_helpers import ERP_CLOSE_REASONS
 from tests.integration.test_customer import service
 from tests.integration.test_lifecycle import escalated_prospect, manager
 from tests.unit.agents.fakes import ReplayModel
@@ -103,6 +105,19 @@ async def test_lost_lead_marks_open_deal_lost_with_reason(
     assert len(report.daily) in (30, 31)
     assert (report.daily[-1].won, report.daily[-1].lost) == (0, 1)
     assert sum(d.lost for d in report.daily) == 1
+
+
+@pytest.mark.parametrize("reasons", [ERP_CLOSE_REASONS, []])
+async def test_patch_stage_lost_without_a_reason_is_code_other(
+    sessions: async_sessionmaker[AsyncSession], reasons: list[CloseReason]
+) -> None:
+    who, _ = await manager(sessions)
+    async with sessions() as session, session.begin():
+        deal_id = await deals.create(session, who, DealCreate(title="Ремонт"), CFG)
+        await deals.update(session, who, deal_id, DealUpdate(stage="lost"), CFG, reasons)
+    [deal] = await all_deals(sessions)
+    assert (deal.stage, deal.lost_reason_code) == ("lost", "OTHER")
+    assert deal.lost_reason == ("Другое — комментарий" if reasons else "Другое")
 
 
 async def test_won_deal_is_final_for_manager_but_not_admin(

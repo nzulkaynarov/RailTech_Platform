@@ -35,12 +35,13 @@ LABELS: dict[str, tuple[str, str, str]] = {
     "OTHER": ("Другое — комментарий", "Boşqa — izoh", "Other — comment"),
     "PRICE": ("Дорого", "Qimmat", "Too expensive"),
     "COMPETITOR": ("Выбрали конкурента", "Raqobatçini tanladi", "Chose a competitor"),
-    "NO_BUDGET": ("Нет бюджета", "Byudjet yoq", "No budget"),
+    "NO_BUDGET": ("Нет бюджета", "Byudjet yöq", "No budget"),
     "NOT_RELEVANT": ("Не актуально", "Dolzarb emas", "Not relevant"),
     "NO_CONTACT": ("Не вышли на связь", "Aloqaga çiqmadi", "Could not be reached"),
 }
 # The former CRM list had the bare «Другое»; it is the ERP value OTHER (its label there is longer).
-ALIASES: dict[str, str] = {"другое": "OTHER"}
+# "byudjet yoq" is the spelling before the new alphabet; both spellings are accepted.
+ALIASES: dict[str, str] = {"другое": "OTHER", "byudjet yoq": "NO_BUDGET"}
 
 
 def code_for(text: str | None) -> str | None:

@@ -145,6 +145,7 @@
         "source": {"type": "string", "description": "Единый источник: идентификатор сущности (PTY-04) или файл контракта (contract:...)"},
         "tables": {"type": "array", "items": {"$ref": "#/$defs/table_ref"}, "uniqueItems": true, "description": "Все таблицы, где сегодня лежат значения списка"},
         "copies": {"type": "array", "items": {"$ref": "#/$defs/dictionary_copy"}, "description": "Копии списка в коде и интерфейсах (проверено по репозиторию)"},
+        "caches": {"type": "array", "items": {"$ref": "#/$defs/dictionary_copy"}, "description": "Кэши списка для чтения: источник один, кэш им обновляется и не правится (в счётчик копий не входят)"},
         "unknown_value": {"enum": ["raw_and_queue", "warn", "reject", "not_applicable"], "description": "Что делает система с неизвестным значением извне: хранит сырое и ставит в очередь, предупреждает, отклоняет"},
         "decisions": {"type": "array", "items": {"type": "string"}},
         "since": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},

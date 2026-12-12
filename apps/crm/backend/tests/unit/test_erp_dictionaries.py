@@ -1,5 +1,7 @@
 """Клиент справочника причин закрытия ERP и его кэш в CRM (DM-CLOSE-REASONS-1)."""
 
+import asyncio
+
 import pytest
 import respx
 
@@ -111,25 +113,81 @@ async def test_cache_lives_for_ttl_then_rereads() -> None:
     assert source.calls == 2
 
 
-async def test_erp_down_keeps_the_last_known_list_but_without_cache_it_fails() -> None:
+class _Copy:
+    """Сохранённая копия в памяти теста."""
+
+    def __init__(self, stored: list[CloseReason] | None = None) -> None:
+        self.stored = stored
+        self.saved = 0
+
+    async def load(self) -> list[CloseReason] | None:
+        return self.stored
+
+    async def save(self, reasons: list[CloseReason]) -> None:
+        self.stored, self.saved = reasons, self.saved + 1
+
+
+DOWN = UpstreamUnavailableError("down", reason=Reason.ERP_UNAVAILABLE)
+
+
+async def test_erp_down_with_stale_memory_returns_the_last_known_list() -> None:
     now = [0.0]
-    down = UpstreamUnavailableError("down", reason=Reason.ERP_UNAVAILABLE)
-    service = CloseReasonsService(_Source(down, down, R1, down), ttl_s=60, clock=lambda: now[0])
-    with pytest.raises(UpstreamUnavailableError):
-        await service.get()
-    assert await service.get_or_empty() == []  # показ подписи не падает
+    service = CloseReasonsService(_Source(R1, DOWN), ttl_s=60, clock=lambda: now[0])
     assert await service.get() == R1
     now[0] = 100
     assert await service.get() == R1  # устаревшее значение лучше сбоя
 
 
-async def test_connector_not_configured_means_an_empty_dictionary() -> None:
+async def test_empty_memory_and_erp_down_reads_the_saved_copy() -> None:
+    copy = _Copy(R1)
+    source = _Source(DOWN)
+    assert await CloseReasonsService(source, copy).get() == R1
+    assert source.calls == 1
+
+
+async def test_nothing_at_all_gives_the_minimal_list_with_other() -> None:
+    reasons = await CloseReasonsService(_Source(DOWN), _Copy(None)).get()
+    assert [r.code for r in reasons] == ["OTHER"]
+    assert reasons[0].applies_to_lead
+    assert reasons[0].is_active
+
+
+async def test_connector_not_configured_falls_back_too() -> None:
     off = ConflictError("not configured", reason=Reason.ERP_NOT_CONFIGURED)
-    service = CloseReasonsService(_Source(off))
-    assert await service.get() == []
+    assert await CloseReasonsService(_Source(off), _Copy(R2)).get() == R2
 
 
-async def test_other_conflicts_are_not_swallowed() -> None:
-    other = ConflictError("x", reason=Reason.ERP_UNAUTHORIZED)
-    with pytest.raises(ConflictError):
-        await CloseReasonsService(_Source(other)).get()
+async def test_successful_answer_is_saved_as_the_copy() -> None:
+    copy = _Copy()
+    await CloseReasonsService(_Source(R1), copy).get()
+    assert copy.stored == R1
+    assert copy.saved == 1
+
+
+async def test_failure_is_remembered_and_erp_is_not_asked_again_for_a_while() -> None:
+    now = [0.0]
+    source = _Source(DOWN, R1)
+    service = CloseReasonsService(source, _Copy(R2), fail_memo_s=30, clock=lambda: now[0])
+    assert await service.get() == R2
+    now[0] = 29
+    assert await service.get() == R2
+    assert source.calls == 1
+    now[0] = 31
+    assert await service.get() == R1  # память сбоя истекла — ERP спрашивают снова
+    assert source.calls == 2
+
+
+async def test_five_concurrent_reads_with_erp_down_call_erp_once() -> None:
+    source = _Source(DOWN, DOWN, DOWN, DOWN, DOWN)
+    service = CloseReasonsService(source, _Copy(R2))
+    results = await asyncio.gather(*(service.get() for _ in range(5)))
+    assert results == [R2] * 5
+    assert source.calls == 1
+
+
+async def test_copy_write_failure_does_not_break_the_read() -> None:
+    class Broken(_Copy):
+        async def save(self, reasons: list[CloseReason]) -> None:
+            raise RuntimeError("db down")
+
+    assert await CloseReasonsService(_Source(R1), Broken()).get() == R1

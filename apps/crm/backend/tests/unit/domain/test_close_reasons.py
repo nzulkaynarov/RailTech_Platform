@@ -18,7 +18,7 @@ def reason(code: str, ru: str, uz: str = "", en: str = "", **kw: object) -> Clos
 
 LEAD = {"applies_to_lead": True}
 REASONS = [
-    reason("NO_BUDGET", "Нет бюджета", "Byudjet yoq", "No budget", sort_order=130, **LEAD),
+    reason("NO_BUDGET", "Нет бюджета", "Byudjet yöq", "No budget", sort_order=130, **LEAD),
     reason("PRICE", "Дорого", "Qimmat", "Too expensive", sort_order=110, **LEAD),
     reason("OTHER", "Другое — комментарий", "Boşqa — izoh", "Other — comment", **LEAD),
     reason("OLD", "Выключена", "", "", is_active=False, **LEAD),
@@ -51,8 +51,17 @@ def test_pick_lead_reason(value: str | None, expected: LostReason) -> None:
     assert pick_lead_reason(value, REASONS) == expected
 
 
-def test_without_a_dictionary_the_reason_is_other_text_without_code() -> None:
-    assert pick_lead_reason("Дорого", []) == LostReason(code=None, text=OTHER_REASON)
+def test_without_a_dictionary_the_reason_is_still_code_other() -> None:
+    assert pick_lead_reason("Дорого", []) == LostReason(code="OTHER", text=OTHER_REASON)
+    assert pick_lead_reason(None, []) == LostReason(code="OTHER", text=OTHER_REASON)
+
+
+def test_other_label_comes_from_the_list_even_when_the_value_is_switched_off() -> None:
+    off = CloseReason(
+        code="OTHER", name_ru="Другое — комментарий", name_uz="", name_en="", is_active=False
+    )
+    assert pick_lead_reason(None, [off]) == LostReason(code="OTHER", text="Другое — комментарий")
+    assert pick_lead_reason("PRICE", [off]) == LostReason(code="OTHER", text="Другое — комментарий")
 
 
 def test_find_by_code_ignores_case_and_activity() -> None:

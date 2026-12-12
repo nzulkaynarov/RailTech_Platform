@@ -76,6 +76,24 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
     expect(within(element).queryByText(/^Закрыт · /)).toBeNull();
   });
 
+  it("причина с обязательным комментарием: без комментария отказ не уходит, с ним — закрыт", async () => {
+    const element = await panel("manager@demo.example", "L-2050");
+    const dialog = await pick(element, "Отказ");
+    await chooseOption(within(dialog).getByRole("combobox"), "Другое");
+    expect(
+      within(dialog).getByText("Для этой причины комментарий обязателен."),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть лид" }));
+    expect(leadRow("L-2050")?.row.status).toBe("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Комментарий" }), {
+      target: { value: "Передумали" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть лид" }));
+    await waitFor(() => {
+      expect(leadRow("L-2050")?.row.status).toBe("lost");
+    });
+  });
+
   it("итог из учёта: пункта «Заключено» в меню нет, «Отказ» остаётся (Б-2)", async () => {
     server.use(
       http.get("*/api/v1/crm/lead-close-options", () =>

@@ -38,7 +38,7 @@ export const MOCK_CLOSE_REASONS: CloseReasonOption[] = [
     code: "COMPETITOR",
     name: { ru: "Выбрали конкурента", uz: "Raqobatçini tanladi", en: "Chose a competitor" },
   },
-  { code: "NO_BUDGET", name: { ru: "Нет бюджета", uz: "Byudjet yoq", en: "No budget" } },
+  { code: "NO_BUDGET", name: { ru: "Нет бюджета", uz: "Byudjet yöq", en: "No budget" } },
   { code: "NOT_RELEVANT", name: { ru: "Не актуально", uz: "Dolzarb emas", en: "Not relevant" } },
   {
     code: "NO_CONTACT",

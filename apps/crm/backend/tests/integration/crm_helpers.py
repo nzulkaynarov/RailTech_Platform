@@ -29,7 +29,7 @@ ERP_CLOSE_REASONS = [
     _lead_reason(
         "COMPETITOR", "Выбрали конкурента", "Raqobatçini tanladi", "Chose a competitor", 120
     ),
-    _lead_reason("NO_BUDGET", "Нет бюджета", "Byudjet yoq", "No budget", 130),
+    _lead_reason("NO_BUDGET", "Нет бюджета", "Byudjet yöq", "No budget", 130),
     _lead_reason("NOT_RELEVANT", "Не актуально", "Dolzarb emas", "Not relevant", 140),
     _lead_reason("NO_CONTACT", "Не вышли на связь", "Aloqaga çiqmadi", "Could not be reached", 150),
     _lead_reason("OTHER", "Другое — комментарий", "Boşqa — izoh", "Other — comment", 60),
@@ -44,9 +44,6 @@ class FakeCloseReasons:
         self.reasons = ERP_CLOSE_REASONS if reasons is None else reasons
 
     async def get(self) -> list[CloseReason]:
-        return list(self.reasons)
-
-    async def get_or_empty(self) -> list[CloseReason]:
         return list(self.reasons)
 
 

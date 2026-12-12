@@ -64,8 +64,27 @@ def pick_lead_reason(value: str | None, reasons: Sequence[CloseReason]) -> LostR
     if match is None and text:
         wanted = _norm(text)
         match = next((r for r in allowed if wanted in {_norm(x) for x in r.labels()}), None)
-    if match is None:
-        match = find_by_code(OTHER_CODE, allowed)
-    if match is None:
-        return LostReason(code=None, text=OTHER_REASON)
-    return LostReason(code=match.code, text=match.name_ru)
+    if match is not None:
+        return LostReason(code=match.code, text=match.name_ru)
+    return other_reason(reasons)
+
+
+def other_reason(reasons: Iterable[CloseReason]) -> LostReason:
+    """Отказ без причины из списка: код всегда `OTHER`; подпись — из списка, если значение там есть
+    (даже выключенное), иначе «Другое»."""
+    other = find_by_code(OTHER_CODE, reasons)
+    return LostReason(code=OTHER_CODE, text=(other.name_ru if other else "") or OTHER_REASON)
+
+
+def minimal_list() -> list[CloseReason]:
+    """Список на крайний случай — ERP молчит и сохранённой копии нет: одно системное значение."""
+    return [
+        CloseReason(
+            code=OTHER_CODE,
+            name_ru=OTHER_REASON,
+            name_uz="Boşqa",
+            name_en="Other",
+            applies_to_lead=True,
+            sort_order=60,
+        )
+    ]
