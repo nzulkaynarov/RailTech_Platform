@@ -185,7 +185,7 @@ class GrowthTurnsRed(unittest.TestCase):
         probes = {
             "import-entries": "apps/erp/backend/sourcing/views_import_files.py",  # git mv views_imports.py -> views_import_files.py
             "ai-clients": "apps/erp/backend/ai/services/gateway_v2.py",  # копия gateway.py
-            "pii-masks": "apps/eds/app/security/pii_v2.py",
+            "pii-masks": "apps/crm/backend/app/security/pii_v2.py",
             "template-editors": "apps/platform/web/src/modules/admin/company/tabs/EmailTplEditor.tsx",
             "substitution-syntaxes": "apps/erp/backend/crm/services/placeholders_v2.py",
             "similar-blocks": "apps/platform/web/src/modules/crm/leads/LeadLookalike.tsx",
@@ -193,7 +193,7 @@ class GrowthTurnsRed(unittest.TestCase):
         sources = {
             "import-entries": "apps/erp/backend/sourcing/views_imports.py",
             "ai-clients": "apps/erp/backend/ai/services/gateway.py",
-            "pii-masks": "apps/eds/app/security/pii.py",
+            "pii-masks": "apps/crm/backend/app/security/pii.py",
             "template-editors": "apps/platform/web/src/modules/admin/company/tabs/EmailTemplates.tsx",
             "substitution-syntaxes": "apps/erp/backend/crm/services/document_placeholders.py",
             "similar-blocks": "apps/platform/web/src/modules/crm/leads/LeadSimilar.tsx",

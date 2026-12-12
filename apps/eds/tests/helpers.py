@@ -113,3 +113,21 @@ async def seed_employee(container: Container, crm_user_id: int = 7, **changes: A
 
 def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+PASSPORT_SCHEMA = EVENTS.parent / "ai" / "call-passport.schema.json"
+
+
+def assert_full_passport(sent: dict[str, Any], function: str, alias: str, record_kind: str, author_id: str) -> None:
+    """Вызов шлюза несёт полный паспорт (ADR-0035): схема контракта, функция из перечня EDS, автор, запись, политика."""
+    import jsonschema
+
+    passport = sent["metadata"]["passport"]
+    jsonschema.Draft202012Validator(json.loads(PASSPORT_SCHEMA.read_text(encoding="utf-8"))).validate(passport)
+    assert sent["model"] == alias  # алиас шлюза, не имя модели провайдера
+    assert (passport["system"], passport["function"], passport["model_alias"]) == ("eds", function, alias)
+    assert passport["author"] == {"kind": "employee", "id": author_id}
+    assert passport["record"]["kind"] == record_kind
+    assert passport["pii_policy"] in {"business", "strict"}
+    assert len(passport["prompt"]["version"]) == 12  # SHA-256[:12] файла промпта
+    assert passport["session_id"] == passport["trace_id"]

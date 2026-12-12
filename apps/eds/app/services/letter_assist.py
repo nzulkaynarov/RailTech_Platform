@@ -13,16 +13,16 @@ from decimal import Decimal
 from typing import Any, Final
 
 import structlog
+from rt_ai.passport import RecordRef
 from rt_docs import body_to_markdown, markdown_to_body, normalize_body
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
-from app.ai import gateway
+from app.ai import calls
 from app.config import Settings
 from app.errors import conflict, invalid_fields
 from app.models import AiSuggestion, Employee
 from app.schemas.ai import LetterAssistIn, LetterAssistSuggestion
-from app.security.pii import mask_numbered
 from app.services import docflow_settings
 from app.services.letter_intake import _spent_today
 
@@ -71,7 +71,7 @@ async def suggest(
     if len(current) > MAX_SOURCE:
         raise invalid_fields("Письмо слишком длинное для помощника.", body="too_long")
     incoming_raw = (data.incoming_text or "").strip() if data.action == "draft" else ""
-    if not gateway.available(settings):
+    if not calls.available(settings):
         raise conflict("ai_unavailable", "Помощник не настроен — напишите текст сами.")
     async with session.begin():
         spent = await _spent_today(session)
@@ -80,21 +80,22 @@ async def suggest(
     if budget > 0 and spent >= budget:
         raise conflict("ai_budget_exceeded", "Дневной лимит помощника исчерпан — напишите текст сами.")
 
-    # Входящее письмо — чужие данные: те же правила маскирования ПД, что у разбора входящего (политика компании)
-    incoming = mask_numbered(incoming_raw, policy).text if incoming_raw else ""
+    # Весь текст (в том числе входящее письмо — чужие данные) клиент шлюза маскирует по политике компании (ADR-0035).
     function = TRANSLATE if data.action == "translate" else DRAFT
-    prompt = gateway.load_prompt(function)
+    prompt = calls.load_prompt(function)
     suggestion_id = uuid.uuid4()
-    body = gateway.body_for(
+    result = await calls.call_json(
+        settings,
         function=function,
         prompt=prompt,
-        user_content=[{"type": "text", "text": _user_text(data, current, incoming)}],
+        user_content=[{"type": "text", "text": _user_text(data, current, incoming_raw)}],
         schema=SCHEMA,
         max_tokens=MAX_TOKENS,
-        user_id=employee.crm_user_id,
+        employee_id=employee.crm_user_id,
+        record=RecordRef("letter", str(suggestion_id)),  # письмо ещё не сохранено: запись — само предложение
         session_id=str(suggestion_id),
+        pii_policy=policy,
     )
-    result = await gateway.call_json(settings, body)
     markdown = str((result.data or {}).get("markdown") or "").strip() if result.status == "ok" else ""
     back = (result.data or {}).get("back_translation") if result.status == "ok" else None
     status = "empty" if result.status == "ok" and not markdown else result.status
@@ -103,7 +104,7 @@ async def suggest(
             AiSuggestion(
                 id=suggestion_id,
                 function=function,
-                alias=gateway.FUNCTION_ALIASES[function],
+                alias=calls.FUNCTION_ALIASES[function],
                 prompt_version=prompt.version,
                 source="text",
                 status=status,
@@ -125,6 +126,6 @@ async def suggest(
         suggestion_id=suggestion_id,
         body=imported.body,
         back_translation=str(back).strip() or None if back else None,
-        alias=gateway.FUNCTION_ALIASES[function],
+        alias=calls.FUNCTION_ALIASES[function],
         prompt_version=prompt.version,
     )

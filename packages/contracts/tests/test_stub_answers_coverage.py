@@ -17,7 +17,7 @@ ANSWERS = ROOT / "packages" / "contracts" / "ai" / "stub-answers.json"
 
 # (файл клиента, имя словаря «функция → алиас»)
 CALLERS = {
-    "eds": (ROOT / "apps" / "eds" / "app" / "ai" / "gateway.py", "FUNCTION_ALIASES"),
+    "eds": (ROOT / "apps" / "eds" / "app" / "ai" / "calls.py", "FUNCTION_ALIASES"),
     "erp": (ROOT / "apps" / "erp" / "backend" / "ai" / "services" / "gateway.py", "FEATURE_ALIASES"),
 }
 
