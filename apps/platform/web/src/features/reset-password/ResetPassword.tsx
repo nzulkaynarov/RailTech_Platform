@@ -10,8 +10,7 @@ import {
   useResetEmployeePasswordByEmail,
 } from "../../shared/api/generated/platform-bff";
 import { employeeErrorText, grantDeniedText } from "../../entities/employee/errors";
-import { AboveYourAccess } from "../assign-role/AboveYourAccess";
-import { isAboveYou } from "../assign-role/aboveYou";
+import { accountAboveId, isAboveYou } from "../assign-role/aboveYou";
 import { TemporaryPasswordCard } from "../temporary-password/TemporaryPasswordCard";
 import { useIssueTemporaryPasswordAction } from "../temporary-password/useTemporaryPassword";
 import { resetErrorKey } from "./errors";
@@ -68,7 +67,7 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
         <Button
           block
           disabled={own || above}
-          aria-describedby={own || above ? hintId : undefined}
+          aria-describedby={own ? hintId : above ? accountAboveId(employee) : undefined}
           onClick={() => {
             setOpen(true);
           }}
@@ -79,8 +78,6 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
           <p className="pf-hint" id={hintId} style={{ margin: 0 }}>
             {t("resetPassword.self")}
           </p>
-        ) : above ? (
-          <AboveYourAccess id={hintId} />
         ) : null}
       </div>
     );

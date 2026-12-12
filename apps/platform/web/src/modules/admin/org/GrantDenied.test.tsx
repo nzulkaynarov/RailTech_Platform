@@ -163,6 +163,48 @@ describe("отказ правила уровня говорит правду в�
     fireEvent.click(await button("Снять замещение"));
     await expectDenied(TARGET_DENIED);
   });
+
+  it("замещение: поставить", async () => {
+    denyEverything("target");
+    renderAt("/admin/org/u-demo-supply");
+    const deputy = await within(await page()).findByTestId("employee-deputy");
+    fireEvent.mouseDown(within(deputy).getByRole("combobox", { name: "Кто замещает" }));
+    fireEvent.click(
+      await waitFor(() => {
+        const found = document.querySelector('.ant-select-item-option[title^="Демо Директоров"]');
+        expect(found).not.toBeNull();
+        return found as Element;
+      }),
+    );
+    const year = String(new Date().getFullYear() + 1);
+    for (const [label, value] of [
+      ["С даты", `01.12.${year}`],
+      ["По дату", `10.12.${year}`],
+    ] as const) {
+      const input = screen.getByLabelText(label);
+      fireEvent.mouseDown(input);
+      fireEvent.change(input, { target: { value } });
+      fireEvent.keyDown(input, { key: "Enter", code: "Enter", keyCode: 13, charCode: 13 });
+      fireEvent.blur(input);
+    }
+    fireEvent.click(within(deputy).getByRole("button", { name: /Назначить$/ }));
+    await expectDenied(TARGET_DENIED);
+  }, 20_000);
+
+  it("создать сотрудника с ролью из списка", async () => {
+    denyEverything("grant");
+    renderAt("/admin/org?invite=open&panel=open");
+    fireEvent.change(await screen.findByLabelText("Имя и фамилия"), {
+      target: { value: "Новый Сотрудник" },
+    });
+    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+      target: { value: "new@demo.example" },
+    });
+    fireEvent.click(await screen.findByRole("checkbox", { name: /^Директор/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
+    expect(await screen.findByText(GRANT_DENIED)).toBeVisible();
+    expect(screen.queryByText(GENERIC)).toBeNull();
+  }, 20_000);
 });
 
 describe("отказ правила уровня на экране ролей", () => {

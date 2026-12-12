@@ -7,8 +7,7 @@ import { ApiError } from "../../shared/api/errors";
 import type { Employee } from "../../shared/api/generated/model";
 import { useResetEmployeeSecondFactor } from "../../shared/api/generated/platform-bff";
 
-import { AboveYourAccess } from "../assign-role/AboveYourAccess";
-import { isAboveYou } from "../assign-role/aboveYou";
+import { accountAboveId, isAboveYou } from "../assign-role/aboveYou";
 
 import "../assign-role/assign-role.css";
 
@@ -41,7 +40,7 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
         <Button
           block
           disabled={own || above}
-          aria-describedby={own ? `${id}-own` : above ? `${id}-above` : undefined}
+          aria-describedby={own ? `${id}-own` : above ? accountAboveId(employee) : undefined}
           onClick={() => {
             setOpen(true);
           }}
@@ -52,8 +51,6 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
           <p className="pf-hint" id={`${id}-own`} style={{ margin: 0 }}>
             {t("admin.org.resetFactor.self")}
           </p>
-        ) : above ? (
-          <AboveYourAccess id={`${id}-above`} />
         ) : null}
       </div>
     );

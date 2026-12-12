@@ -1,6 +1,8 @@
 import { Alert } from "antd";
 import { useTranslation } from "react-i18next";
 
+import { AboveYourAccess } from "../../../features/assign-role/AboveYourAccess";
+import { accountAboveId, isAboveYou } from "../../../features/assign-role/aboveYou";
 import { AssignRoleForm } from "../../../features/assign-role/AssignRoleForm";
 import { EmployeeDeputy } from "../../../features/assign-deputy/EmployeeDeputy";
 import { ServiceAccountToggle } from "../../../features/assign-role/ServiceAccountToggle";
@@ -109,6 +111,7 @@ export function EmployeeAccount({
     return (
       <>
         <Alert type="info" showIcon message={t("admin.org.card.disabledNote")} />
+        {isAboveYou(employee) ? <AboveYourAccess id={accountAboveId(employee)} /> : null}
         <DisableEmployee
           employee={employee}
           selfId={selfId}
@@ -119,6 +122,7 @@ export function EmployeeAccount({
   }
   return (
     <>
+      {isAboveYou(employee) ? <AboveYourAccess id={accountAboveId(employee)} /> : null}
       <ServiceAccountToggle employee={employee} />
       {employee.status === "invited" ? <ResendInvite employee={employee} /> : null}
       <ResetPassword employee={employee} selfId={selfId} />

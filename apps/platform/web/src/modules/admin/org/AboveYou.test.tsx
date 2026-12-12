@@ -63,8 +63,8 @@ describe("карточка человека выше вашего уровня",
       expect(await card.findByRole("button", { name })).toBeDisabled();
     }
     expect(card.getByRole("checkbox", { name: /Служебная учётная запись/ })).toBeDisabled();
-    // причина — короткая, у каждого блока своя; описывает затенённую кнопку
-    expect(card.getAllByText(REASON).length).toBeGreaterThanOrEqual(5);
+    // причина одна на блок (действия, роли и должность, замещение); описывает затенённую кнопку
+    expect(card.getAllByText(REASON)).toHaveLength(3);
     expect(card.getByRole("button", { name: "Сбросить пароль" })).toHaveAccessibleDescription(
       REASON,
     );

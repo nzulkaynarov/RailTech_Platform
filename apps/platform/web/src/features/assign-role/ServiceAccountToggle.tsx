@@ -9,8 +9,7 @@ import {
   getListEmployeesQueryKey,
   useUpdateEmployee,
 } from "../../shared/api/generated/platform-bff";
-import { AboveYourAccess } from "./AboveYourAccess";
-import { isAboveYou } from "./aboveYou";
+import { accountAboveId, isAboveYou } from "./aboveYou";
 
 /**
  * «Служебная учётная запись — не показывать в команде» (ДОСТ-1п): тестовый или технический вход. В списке сотрудников она
@@ -34,13 +33,13 @@ export function ServiceAccountToggle({ employee }: { employee: Employee }) {
       <Checkbox
         checked={employee.is_service === true}
         disabled={update.isPending || above}
+        aria-describedby={above ? accountAboveId(employee) : undefined}
         onChange={(event) => {
           update.mutate({ id: employee.id, data: { is_service: event.target.checked } });
         }}
       >
         {t("admin.org.service.label")}
       </Checkbox>
-      {above ? <AboveYourAccess /> : null}
       {update.isError ? (
         <Alert type="error" showIcon role="alert" message={employeeErrorText(t, update.error)} />
       ) : null}

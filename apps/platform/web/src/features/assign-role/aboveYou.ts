@@ -7,3 +7,8 @@ import type { Employee } from "../../shared/api/generated/model";
 export function isAboveYou(employee: Pick<Employee, "can_manage">): boolean {
   return employee.can_manage === false;
 }
+
+/** Id единственной причины в блоке действий карточки; кнопки блока ссылаются на неё через `aria-describedby`. */
+export function accountAboveId(employee: Pick<Employee, "id">): string {
+  return `account-above-${employee.id}`;
+}

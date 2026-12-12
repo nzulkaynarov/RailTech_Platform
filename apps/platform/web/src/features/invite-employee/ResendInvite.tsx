@@ -6,8 +6,7 @@ import { grantDeniedText } from "../../entities/employee/errors";
 import { ApiError } from "../../shared/api/errors";
 import type { Employee } from "../../shared/api/generated/model";
 import { getListEmployeesQueryKey, useResendInvite } from "../../shared/api/generated/platform-bff";
-import { AboveYourAccess } from "../assign-role/AboveYourAccess";
-import { isAboveYou } from "../assign-role/aboveYou";
+import { accountAboveId, isAboveYou } from "../assign-role/aboveYou";
 
 /**
  * «Отправить приглашение снова» у сотрудника со статусом «Приглашён» (Q-PLT-15-1 п. 3, BFF 0.3.0; ДВ-7). В письме
@@ -34,19 +33,16 @@ export function ResendInvite({ employee }: { employee: Employee }) {
         block
         loading={resend.isPending}
         disabled={isAboveYou(employee)}
+        aria-describedby={isAboveYou(employee) ? accountAboveId(employee) : undefined}
         onClick={() => {
           resend.mutate({ id: employee.id });
         }}
       >
         {t("admin.org.invite.resend")}
       </Button>
-      {isAboveYou(employee) ? (
-        <AboveYourAccess />
-      ) : (
-        <p className="pf-hint" style={{ margin: 0 }}>
-          {t("admin.org.invite.resendHint")}
-        </p>
-      )}
+      <p className="pf-hint" style={{ margin: 0 }}>
+        {t("admin.org.invite.resendHint")}
+      </p>
       {resend.isError ? (
         <Alert
           type="error"

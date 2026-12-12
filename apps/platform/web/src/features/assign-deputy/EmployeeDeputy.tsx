@@ -33,6 +33,7 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
   const colleagues = useListEmployees();
   const deputy = employee.deputy;
   const above = isAboveYou(employee);
+  const aboveId = useId();
   const [who, setWho] = useState<string | undefined>(deputy?.user_id);
   const [from, setFrom] = useState<Dayjs | null>(deputy ? dayjs(deputy.date_from) : null);
   const [to, setTo] = useState<Dayjs | null>(deputy ? dayjs(deputy.date_to) : null);
@@ -121,7 +122,7 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
       {update.isError ? (
         <Alert type="error" showIcon role="alert" message={employeeErrorText(t, update.error)} />
       ) : null}
-      {above ? <AboveYourAccess /> : null}
+      {above ? <AboveYourAccess id={aboveId} /> : null}
       <DeputyFields
         base={base}
         who={who}
@@ -138,12 +139,19 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
         block
         loading={update.isPending}
         disabled={!dirty || above}
+        aria-describedby={above ? aboveId : undefined}
         onClick={save}
       >
         {deputy ? t("profile:deputy.change") : t("profile:deputy.set")}
       </Button>
       {deputy ? (
-        <Button danger block disabled={update.isPending || above} onClick={clear}>
+        <Button
+          danger
+          block
+          disabled={update.isPending || above}
+          aria-describedby={above ? aboveId : undefined}
+          onClick={clear}
+        >
           {t("profile:deputy.clear")}
         </Button>
       ) : null}
