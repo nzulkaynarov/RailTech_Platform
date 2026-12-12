@@ -10,6 +10,8 @@ from datetime import datetime, timedelta
 from html import escape
 from typing import Final
 
+from app.domain.stages import lead_number
+
 PREVIEW_CHARS: Final = 120
 # Почему Telegram не доставил личное сообщение сотруднику (`users.tg_dm_failed_reason`).
 TG_REASONS: Final = ("not_started", "blocked", "other")
@@ -104,7 +106,8 @@ def lead_dm_text(lead_name: str, text: str, lead_url: str, lead_id: int) -> str:
     if len(preview) > PREVIEW_CHARS:
         preview = preview[: PREVIEW_CHARS - 1].rstrip() + "…"
     name = escape(lead_name.strip())
-    who = f"лида #{lead_id} {name}" if name else f"лида #{lead_id}"
+    number = lead_number(lead_id)
+    who = f"лида {number} {name}" if name else f"лида {number}"
     body = f"«{escape(preview)}»" if preview else "(вложение)"
     link = escape(lead_url, quote=True)
     return f'💬 Новое сообщение от {who}: {body} — <a href="{link}">открыть</a>'
@@ -125,12 +128,12 @@ def web_lead_dm_text(
     preview = " ".join((need or "").split())
     if len(preview) > PREVIEW_CHARS:
         preview = preview[: PREVIEW_CHARS - 1].rstrip() + "…"
-    who = escape(name.strip()) or f"#{lead_id}"
+    who = escape(name.strip()) or lead_number(lead_id)
     if company and company.strip():
         who += f" ({escape(company.strip())})"
     link = escape(lead_url, quote=True)
     return template.format(
-        lead_id=lead_id,
+        number=lead_number(lead_id),
         who=who,
         need=f"«{escape(preview)}»" if preview else "без описания",
         minutes=minutes,

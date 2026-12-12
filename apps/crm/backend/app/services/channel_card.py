@@ -12,6 +12,7 @@ from typing import Final
 from zoneinfo import ZoneInfo
 
 from app.domain.escalation import HANDED_OVER
+from app.domain.stages import lead_number
 from app.services import channel_texts as tx
 
 # Новые карточки: `take:e<id эскалации>`. Старые `take:<id лида>` бот понимает как устаревшие.
@@ -67,7 +68,7 @@ class CardData:
 def render(card: CardData) -> str:
     icon = tx.PRIORITY_ICON.get(card.priority, "")
     name = escape(card.display_name or tx.NO_NAME)
-    title = tx.LEAD_TITLE.format(lead_id=card.lead_id)
+    title = tx.LEAD_TITLE.format(number=lead_number(card.lead_id))
     lines = [
         f"{icon} <b>{title}</b> · {name} · {card.language.upper()} · "
         f"{tx.SCORE.format(score=card.score)} · {tx.stage(card.stage)}",

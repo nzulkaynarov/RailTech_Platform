@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 
 from aiogram.types import BotCommandScopeChat
 
-from app.bot.commands import refresh_chat_menu
+from app.bot.commands import publish_staff_menu, refresh_chat_menu, remove_chat_menu
 from app.schemas.settings import AppSettings
 from app.services.client_bot import ChatStatus
 
@@ -52,3 +52,22 @@ async def test_repeat_is_harmless_and_telegram_failure_is_logged_not_raised() ->
     assert await refresh_chat_menu(bot, Status("prospect"), Settings(), USER)  # идемпотентно
     bot.set_my_commands.side_effect = RuntimeError("Forbidden: bot was blocked by the user")
     assert not await refresh_chat_menu(bot, Status("prospect"), Settings(), USER)
+
+
+async def test_employee_menu_is_never_an_empty_list() -> None:
+    """An empty chat-scope list deletes the scope and falls back to the common client menu."""
+    bot = AsyncMock()
+    assert await publish_staff_menu(bot, USER, "en")
+    [commands] = bot.set_my_commands.await_args.args
+    assert [(c.command, c.description) for c in commands] == [("platform", "Platform")]
+    assert bot.set_my_commands.await_args.kwargs["scope"] == BotCommandScopeChat(chat_id=USER)
+
+
+async def test_remove_chat_menu_drops_only_the_chat_scope_and_survives_failure() -> None:
+    bot = AsyncMock()
+    assert await remove_chat_menu(bot, USER)
+    bot.delete_my_commands.assert_awaited_once_with(scope=BotCommandScopeChat(chat_id=USER))
+    bot.delete_my_commands.side_effect = RuntimeError("Forbidden")
+    assert not await remove_chat_menu(bot, USER)
+    bot.set_my_commands.side_effect = RuntimeError("Forbidden")
+    assert not await publish_staff_menu(bot, USER, "ru")

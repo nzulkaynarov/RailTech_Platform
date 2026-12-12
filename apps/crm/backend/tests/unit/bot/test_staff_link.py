@@ -123,3 +123,50 @@ async def test_no_second_message_without_a_link() -> None:
         FakeChannel(None),
     )
     assert len(message.answers) == 1
+
+
+class MenuBot:
+    def __init__(self, fail: bool = False) -> None:
+        self.fail = fail
+        self.calls: list[tuple[list[Any], Any]] = []
+
+    async def set_my_commands(self, commands: list[Any], scope: Any = None) -> bool:
+        if self.fail:
+            raise RuntimeError("Forbidden")
+        self.calls.append((commands, scope))
+        return True
+
+
+@pytest.mark.parametrize(("language", "label"), [("ru", "Платформа"), ("uz", "Platforma")])
+async def test_linking_sets_the_employee_menu_of_the_chat(language: str, label: str) -> None:
+    bot = MenuBot()
+    await staff_link.on_staff_start(
+        FakeMessage(),
+        CODE,
+        FakeLinks(LinkOutcome("linked", language)),
+        None,
+        bot,
+    )
+    [(commands, scope)] = bot.calls
+    assert [(c.command, c.description) for c in commands] == [("platform", label)]
+    assert scope.chat_id == 501  # private chat: chat id is the Telegram user id
+
+
+@pytest.mark.parametrize("outcome", [LinkOutcome("invalid"), LinkOutcome("taken")])
+async def test_no_employee_menu_unless_linked(outcome: LinkOutcome) -> None:
+    bot = MenuBot()
+    await staff_link.on_staff_start(FakeMessage(), CODE, FakeLinks(outcome), None, bot)
+    assert bot.calls == []
+
+
+async def test_menu_failure_does_not_break_linking() -> None:
+    message = FakeMessage()
+    channel: Any = FakeChannel("https://t.me/+join")
+    await staff_link.on_staff_start(
+        message,
+        CODE,
+        FakeLinks(LinkOutcome("linked", "ru")),
+        channel,
+        MenuBot(fail=True),
+    )
+    assert message.answers == [rules.LINKED["ru"], rules.JOIN_CHANNEL["ru"]]

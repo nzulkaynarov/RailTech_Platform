@@ -53,7 +53,7 @@ ROLES: Final[dict[str, str]] = {
 
 # Карточка
 NO_NAME: Final = "без имени"
-LEAD_TITLE: Final = "Лид #{lead_id}"
+LEAD_TITLE: Final = "Лид {number}"
 SCORE: Final = "Оценка {score}"
 PHONE: Final = "Номер: {phone}"
 PHONE_MISSING: Final = "Номер: не указан"
@@ -85,7 +85,7 @@ OPEN_BUTTON: Final = "Открыть"
 # Напоминания и сводка (HTML: ссылки — только <a href>, сырые адреса не показываются)
 SLA_REMINDER: Final = "⏰ Срок реакции просрочен: {lead} ждёт {waited}"
 REMINDER: Final = "🔔 Напоминание: {lead} ждёт {waited}"
-LEAD_LINK: Final = '<a href="{url}">лид #{lead_id}</a>'
+LEAD_LINK: Final = '<a href="{url}">лид {number}</a>'
 RAISED_HOT: Final = "🔺 Стал горячим — срок реакции отсчитывается заново"
 SNOOZE_OVER: Final = "⏰ Снова открыт после «Отложить»"
 DIGEST_TITLE: Final = "📋 Открытые передачи: {count}"
@@ -93,15 +93,15 @@ DIGEST_LINE: Final = "• {icon} {lead} · {name} · {why} · ждёт {waited}"
 DIGEST_MORE: Final = "…и ещё {count}"
 
 # Личные сообщения сотрудникам
-HANDOVER_DM: Final = "👤 Вам передан лид #{lead_id} {name} — {link}"
+HANDOVER_DM: Final = "👤 Вам передан лид {number} {name} — {link}"
 NEW_WEB_LEAD_DM: Final = (
-    "🆕 Новый запрос с сайта #{lead_id}: {who} — {need}. Ответить нужно за {minutes} мин — {link}"
+    "🆕 Новый запрос с сайта {number}: {who} — {need}. Ответить нужно за {minutes} мин — {link}"
 )
 REPEAT_WEB_LEAD_DM: Final = (
-    "💬 Новое сообщение по запросу с сайта #{lead_id}: {who} — {need} — {link}"
+    "💬 Новое сообщение по запросу с сайта {number}: {who} — {need} — {link}"
 )
 WEB_LEAD_OVERDUE_DM: Final = (
-    "⏰ Запрос с сайта #{lead_id} ({who}) ждёт ответа дольше {minutes} мин — никто не взял. {link}"
+    "⏰ Запрос с сайта {number} ({who}) ждёт ответа дольше {minutes} мин — никто не взял. {link}"
 )
 CRM_OPEN: Final = '<a href="{url}">открыть</a>'
 

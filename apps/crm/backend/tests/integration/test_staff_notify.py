@@ -42,6 +42,8 @@ async def test_manager_dm_once_per_window(sessions: async_sessionmaker[AsyncSess
     assert [chat for chat, _ in bot.sent] == [tg, tg]
     assert f"https://crm.example.com/leads/{lead_id}" in bot.sent[0][1]
     assert "Сколько стоит?" in bot.sent[0][1]
+    assert f"L-{lead_id:04d}" in bot.sent[0][1]
+    assert f"#{lead_id}" not in bot.sent[0][1]
 
 
 async def test_no_dm_when_unsubscribed(sessions: async_sessionmaker[AsyncSession]) -> None:
@@ -86,6 +88,8 @@ async def test_handover_dm_links_to_the_platform(
         f"platform.example.com/crm/leads?lead=L-{lead_id:04d}&amp;panel=open&amp;tab=card" in text
     )
     assert "crm.example.com" not in text
+    assert f"лид L-{lead_id:04d}" in text
+    assert f"#{lead_id}" not in text
 
 
 async def test_handover_dm_respects_notify_leads(

@@ -77,6 +77,7 @@ POLICIES: Final[dict[str, JobPolicy]] = {
     "erp_provision_user": _idem(),
     "erp_revoke_sessions": _idem(),
     "staff_chat_removal": _idem(),
+    "staff_menu_removal": _idem(),
     "extract_document_text": _idem(1800),
     "ingest_kb_document": _idem(1800),
     "rt_bus.process_inbox": _idem(),
