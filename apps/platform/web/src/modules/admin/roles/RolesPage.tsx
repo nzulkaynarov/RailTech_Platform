@@ -8,7 +8,7 @@ import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { PanelPortal } from "../../../app/shell/PanelSlot";
 import { useViewport } from "../../../app/shell/useViewport";
-import type { Role } from "../../../shared/api/generated/model";
+import type { AccessLevel, Role } from "../../../shared/api/generated/model";
 import {
   getGetMeQueryKey,
   getGetSessionQueryKey,
@@ -126,7 +126,12 @@ export function RolesPage() {
   const title = t("modules:admin.roles.title");
   useDocumentTitle(title);
   return (
-    <RolesEditorPage title={title} selfRoleIds={me.roles.map((r) => r.id)} readOnly={readOnly} />
+    <RolesEditorPage
+      title={title}
+      selfRoleIds={me.roles.map((r) => r.id)}
+      readOnly={readOnly}
+      limit={me.resources}
+    />
   );
 }
 
@@ -134,10 +139,13 @@ function RolesEditorPage({
   title,
   selfRoleIds,
   readOnly,
+  limit,
 }: {
   title: string;
   selfRoleIds: string[];
   readOnly: boolean;
+  /** Уровни читающего по разделам (`Me.resources`) — выше них в выборе уровня затенено */
+  limit: Readonly<Record<string, AccessLevel | undefined>>;
 }) {
   const { t } = useTranslation(["modules", "shell"]);
   const { message } = App.useApp();
@@ -149,6 +157,9 @@ function RolesEditorPage({
   const roles = useMemo(() => list.data?.items ?? [], [list.data]);
   const selectedId = params.get("role");
   const selected = roles.find((role) => role.id === selectedId) ?? null;
+  // Подсказка сервера: набор держит сотрудник выше вашего уровня (`can_edit = false`) — менять его нельзя до нажатия
+  const locked = selected !== null && !selected.system && selected.can_edit === false;
+  const lockedNoteId = "role-locked-note";
   const creating = !readOnly && selectedId === NEW_ROLE;
 
   // Черновик выбранной изменяемой роли (или новой): сбрасывается при выборе другой роли. Только просмотр — без черновика.
@@ -322,6 +333,9 @@ function RolesEditorPage({
         onSelect={select}
         draft={current}
         onDraft={setDraft}
+        locked={locked}
+        lockedNoteId={lockedNoteId}
+        limit={limit}
       />
     );
   }
@@ -372,6 +386,8 @@ function RolesEditorPage({
         deleting={remove.isPending}
         deleteError={remove.error}
         holders={<RoleHolders roleId={selected.id} />}
+        locked={locked}
+        lockedNoteId={lockedNoteId}
       />
     );
   } else if (selectedId && !list.isPending) {

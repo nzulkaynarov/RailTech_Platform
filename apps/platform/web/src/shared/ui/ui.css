@@ -51,6 +51,12 @@ tr > td.pf-col-num {
   line-height: 20px;
 }
 
+/* «Доступ выше вашего»: вторичный текст (контраст не ниже 4.5:1), в том числе внутри затенённого флажка antd */
+.pf-above-note,
+.ant-checkbox-wrapper-disabled .pf-above-note {
+  color: var(--rt-color-text-secondary);
+}
+
 .pf-card {
   background: var(--rt-color-surface-background);
   border: 1px solid var(--rt-color-surface-split);

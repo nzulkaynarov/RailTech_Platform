@@ -125,6 +125,17 @@ async def sets_by_user(session: AsyncSession) -> dict[int, list[PlatformRole]]:
     return result
 
 
+async def holders_by_role(session: AsyncSession) -> dict[int, list[tuple[int, bool]]]:
+    """Держатели каждого набора: `(user_id, is_platform_owner)` — одним запросом, для признаков."""
+    stmt = select(UserPlatformRoleReserve.role_id, User.id, User.is_platform_owner).join(
+        User, User.id == UserPlatformRoleReserve.user_id
+    )
+    result: dict[int, list[tuple[int, bool]]] = {}
+    for role_id, user_id, owner in (await session.execute(stmt)).all():
+        result.setdefault(role_id, []).append((user_id, bool(owner)))
+    return result
+
+
 async def rbac_identity(session: AsyncSession, user_id: int) -> tuple[int, ...]:
     """Роли Платформы для проверки прав — их id (субъекты casbin `pr:<id>`)."""
     return tuple(await personal_ids_of_user(session, user_id))

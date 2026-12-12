@@ -239,6 +239,9 @@ class Role(BaseModel):
     # Подсказка экрану (ADR-0033 п. 6): читающий может выдать набор; `false` — набор затеняется.
     # Нет поля — не считалось. Отказ при записи решает CRM.
     can_grant: bool | None = None
+    # Подсказка экрану: читающий может менять набор (его держат не выше его уровня); `false` — форма
+    # набора затеняется с причиной. Нет поля — не считалось. Отказ при записи решает CRM.
+    can_edit: bool | None = None
 
 
 class RoleList(BaseModel):
@@ -334,6 +337,7 @@ def to_role(raw: dict[str, Any]) -> Role:
         employees=int(raw.get("employees") or 0),
         updated_at=raw["updated_at"],
         can_grant=raw["can_grant"] if isinstance(raw.get("can_grant"), bool) else None,
+        can_edit=raw["can_edit"] if isinstance(raw.get("can_edit"), bool) else None,
     )
 
 

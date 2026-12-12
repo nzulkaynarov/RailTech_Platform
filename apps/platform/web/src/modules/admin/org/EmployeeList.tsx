@@ -4,6 +4,8 @@ import { Link, useLocation } from "react-router";
 
 import type { Employee } from "../../../shared/api/generated/model";
 import { PersonAvatar, PersonCell } from "../../../shared/ui/EntityCell";
+import { AboveYourAccess } from "../../../features/assign-role/AboveYourAccess";
+import { isAboveYou } from "../../../features/assign-role/aboveYou";
 import { TelegramState } from "../../../features/employee-telegram/TelegramState";
 import { AccessTags, EmployeeStatusTag, RoleTags } from "./EmployeeCells";
 import { RegistryTable } from "../../../shared/ui/RegistryTable";
@@ -99,6 +101,7 @@ export function EmployeeList({
             <div className="pf-hint">
               {orDash(employee.position)} · {employee.email}
             </div>
+            {isAboveYou(employee) ? <AboveYourAccess block /> : null}
             <RoleTags roles={employee.roles} />
             <AccessTags employee={employee} />
             <TelegramState
@@ -137,11 +140,14 @@ export function EmployeeList({
               photoUrl={employee.avatar_url}
               size={32}
               title={
-                <NameLink
-                  employee={employee}
-                  selected={employee.id === selectedId}
-                  href={hrefOf(employee.id)}
-                />
+                <>
+                  <NameLink
+                    employee={employee}
+                    selected={employee.id === selectedId}
+                    href={hrefOf(employee.id)}
+                  />
+                  {isAboveYou(employee) ? <AboveYourAccess block /> : null}
+                </>
               }
             />
           ),

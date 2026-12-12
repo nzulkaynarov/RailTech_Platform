@@ -334,3 +334,13 @@ def can_manage(me: Standing, actor_id: int, target_id: int, target: Standing) ->
 def can_grant(me: Standing, role: PlatformRole) -> bool:
     """Признак «могу выдать» набор: тот же разбор, что у проверки (`grant_denial`)."""
     return grant_denial(me, [role]) is None
+
+
+def can_edit_role(
+    me: Standing,
+    actor_id: int,
+    holders: Iterable[tuple[int, Standing]],
+) -> bool:
+    """Признак «могу менять набор»: тот же разбор, что у проверки правки (`enforce_target_limit`
+    по каждому держателю, `kind=HOLDER`); свою карточку правит любой."""
+    return all(can_manage(me, actor_id, user_id, standing) for user_id, standing in holders)

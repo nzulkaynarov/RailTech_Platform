@@ -118,6 +118,10 @@ export interface RoleEditorProps {
   deleteError: unknown;
   /** Кому выдана роль: ссылки на карточки; показываются, пока удалить роль нельзя */
   holders?: ReactNode;
+  /** Набор держит сотрудник выше вашего уровня (`can_edit = false`): поля и «Сохранить роль» затенены, причина — строкой */
+  locked?: boolean;
+  /** Id строки с причиной: поля ссылаются на неё через `aria-describedby` */
+  lockedNoteId?: string;
 }
 
 /**
@@ -139,6 +143,8 @@ export function RoleEditor({
   deleting,
   deleteError,
   holders,
+  locked = false,
+  lockedNoteId,
 }: RoleEditorProps) {
   const { t, i18n } = useTranslation("modules");
   const nameId = useId();
@@ -257,6 +263,8 @@ export function RoleEditor({
           autoComplete="off"
           status={nameMissing && (changes.name || isNew) ? "error" : undefined}
           aria-invalid={nameMissing}
+          disabled={locked}
+          aria-describedby={locked ? lockedNoteId : undefined}
           onChange={(event) => {
             onDraft({ ...draft, name: event.target.value });
           }}
@@ -271,13 +279,19 @@ export function RoleEditor({
           value={draft.description}
           maxLength={1000}
           autoSize={{ minRows: 2, maxRows: 5 }}
+          disabled={locked}
+          aria-describedby={locked ? lockedNoteId : undefined}
           onChange={(event) => {
             onDraft({ ...draft, description: event.target.value });
           }}
         />
       </div>
-      <p className="pf-hint" style={{ margin: 0 }}>
-        {t("admin.roles.matrixHint")}
+      <p
+        id={locked ? lockedNoteId : undefined}
+        className={locked ? "pf-hint pf-above-note" : "pf-hint"}
+        style={{ margin: 0 }}
+      >
+        {locked ? t("admin.org.errors.GRANT_HOLDER") : t("admin.roles.matrixHint")}
       </p>
       {saveError ? (
         <Alert
@@ -294,9 +308,14 @@ export function RoleEditor({
           }
         />
       ) : null}
+      {locked ? (
+        <Button type="primary" block disabled aria-describedby={lockedNoteId}>
+          {t("admin.roles.save")}
+        </Button>
+      ) : null}
       {/* Новая роль: бар виден сразу («Создать роль» и «Отмена»), вопрос при уходе — когда есть название */}
       <ContextualSaveBar
-        visible={isNew || changes.any}
+        visible={!locked && (isNew || changes.any)}
         guard={isNew ? Boolean(draft.name) : changes.any}
         message={isNew ? t("admin.roles.new.unsaved") : undefined}
         saveLabel={isNew ? t("admin.roles.new.submit") : t("admin.roles.save")}

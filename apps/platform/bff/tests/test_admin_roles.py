@@ -203,6 +203,21 @@ async def test_list_roles_passes_the_grant_hint_and_leaves_it_out_when_unknown(
     assert hints == [False, None, True]
 
 
+async def test_list_roles_passes_the_edit_hint_and_leaves_it_out_when_unknown(
+    web: Web, roles: CrmRoles, check: ContractChecker
+) -> None:
+    """ACCESS-GRANT-LIMIT-UI-2: «могу менять набор» — подсказка CRM; BFF её не считает."""
+    items = roles.roles
+    items[1]["can_edit"] = False
+    items[3]["can_edit"] = True
+    await web.login(["ADMIN"])
+
+    response = await web.client.get("/api/v1/admin/roles")
+
+    check(response, "/admin/roles", "get")
+    assert [r.get("can_edit") for r in response.json()["items"]] == [False, None, True]
+
+
 WRITES: tuple[tuple[str, str, dict[str, Any] | None], ...] = (
     ("POST", "/api/v1/admin/roles", {"name": "Х", "access": {}, "restricted_fields": []}),
     ("PATCH", "/api/v1/admin/roles/3", {"name": "Х", "version": 1}),
