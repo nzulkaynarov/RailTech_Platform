@@ -112,6 +112,20 @@ function noQueue(roles: { all: MockRole[] }) {
   );
 }
 
+/** Уведомления — как `require_any_section` BFF: личные строки читает каждый, у кого есть хоть один раздел. */
+function noSection(roles: { all: MockRole[] }) {
+  if (Object.keys(computeAccess(roles.all).resources).length > 0) return null;
+  return HttpResponse.json(
+    {
+      code: "FORBIDDEN",
+      message: "Раздел или действие не положены вашей роли.",
+      source: "bff",
+      details: { reason: "no_sections" },
+    },
+    { status: 403 },
+  );
+}
+
 const DUE_RANK = { overdue: 0, today: 1, tomorrow: 2, memo: 3, later: 4 } as const;
 
 /** Прочитанные уведомления живут в памяти страницы: «Отметить все прочитанными» переживает опрос, но не перезагрузку. */
@@ -331,7 +345,7 @@ export const feedHandlers = [
   http.get("*/notifications", ({ request }) => {
     const roles = viewRoles(null);
     if (!roles) return expired();
-    const denied = noQueue(roles);
+    const denied = noSection(roles);
     if (denied) return denied;
     const params = new URL(request.url).searchParams;
     const tab = params.get("tab") ?? "all";
