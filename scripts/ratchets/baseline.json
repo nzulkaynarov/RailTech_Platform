@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "counters": {
+    "access-admin-role-checks": {
+      "value": 10,
+      "items": {
+        "apps/crm/backend/app/repositories/platform_roles.py": 1,
+        "apps/crm/backend/app/services/user_platform.py": 1,
+        "apps/erp/backend/accounts/services/members.py": 3,
+        "apps/erp/backend/core/dashboard.py": 1,
+        "apps/erp/backend/core/views/stats.py": 2,
+        "apps/platform/bff/app/capabilities.py": 1,
+        "apps/platform/web/src/entities/role/roles.ts": 1
+      }
+    },
+    "access-settings-pages": {
+      "value": 4
+    },
+    "ai-clients": {
+      "value": 3,
+      "items": {
+        "apps/crm/backend/app/integrations/litellm.py": 1,
+        "apps/eds/app/ai/gateway.py": 1,
+        "apps/erp/backend/ai/services/gateway.py": 1
+      }
+    },
+    "allowlist-contracts": {
+      "value": 83
+    },
+    "allowlist-screens": {
+      "value": 39
+    },
+    "antd-message-imports": {
+      "value": 141
+    },
+    "cabinet-text-sizes": {
+      "value": 1
+    },
+    "css-lines-outside-shared": {
+      "value": 8713
+    },
+    "free-text-marks": {
+      "value": 15
+    },
+    "import-entries": {
+      "value": 7,
+      "items": {
+        "apps/erp/backend/crm/views/calc.py": 1,
+        "apps/erp/backend/portal/services/partner_price_list.py": 1,
+        "apps/erp/backend/sourcing/views_ai.py": 1,
+        "apps/erp/backend/sourcing/views_imports.py": 1,
+        "apps/platform/bff/app/api/eds_letter_intake.py": 1,
+        "apps/platform/bff/app/api/erp_price_import.py": 1,
+        "apps/platform/web/src/modules/eds/register/AiFillBar.tsx": 1
+      }
+    },
+    "inline-styles": {
+      "value": 575
+    },
+    "mail-template-files": {
+      "value": 64
+    },
+    "old-pdf-render": {
+      "value": 9,
+      "items": {
+        "apps/erp/backend/crm/services/billing.py": 3,
+        "apps/erp/backend/crm/services/contracts.py": 1,
+        "apps/erp/backend/crm/services/fulfillment.py": 1,
+        "apps/erp/backend/crm/services/generated_documents.py": 1,
+        "apps/erp/backend/crm/services/quotes/lifecycle.py": 1,
+        "apps/erp/backend/portal/services/partner_contract.py": 1,
+        "apps/erp/backend/supply/services/partner_documents.py": 1
+      }
+    },
+    "pii-masks": {
+      "value": 4,
+      "items": {
+        "apps/crm/backend/app/security/pii.py": 1,
+        "apps/eds/app/security/pii.py": 1,
+        "apps/erp/backend/ai/services/pii.py": 1,
+        "infra/ai/litellm/rt_ai/masking.py": 1
+      }
+    },
+    "process-additions": {
+      "value": 51
+    },
+    "px-literals": {
+      "value": 2624
+    },
+    "similar-blocks": {
+      "value": 5,
+      "items": {
+        "apps/erp/backend/crm/services/quotes/duplicate.py": 1,
+        "apps/platform/web/src/modules/crm/leads/LeadSimilar.tsx": 1,
+        "apps/platform/web/src/modules/eds/inbox/MarkDuplicate.tsx": 1,
+        "apps/platform/web/src/modules/eds/inbox/SimilarLetters.tsx": 1,
+        "apps/platform/web/src/modules/eds/register/DuplicateCheck.tsx": 1
+      }
+    },
+    "substitution-syntaxes": {
+      "value": 5,
+      "items": {
+        "apps/crm/backend/app/schemas/reply_templates.py": 1,
+        "apps/erp/backend/crm/services/document_placeholders.py": 1,
+        "apps/erp/backend/portal/services/legal.py": 1,
+        "apps/erp/backend/templates/emails/base.html": 1,
+        "apps/platform/bff/app/feeds/notification_text.py": 1
+      }
+    },
+    "tables-as-is": {
+      "value": 278
+    },
+    "template-editors": {
+      "value": 6,
+      "items": {
+        "apps/platform/web/src/modules/admin/bot/TemplatesView.tsx": 1,
+        "apps/platform/web/src/modules/admin/company/tabs/ContractTemplates.tsx": 1,
+        "apps/platform/web/src/modules/admin/company/tabs/DocumentTemplates.tsx": 1,
+        "apps/platform/web/src/modules/admin/company/tabs/EmailTemplates.tsx": 1,
+        "apps/platform/web/src/modules/admin/company/tabs/LetterTemplates.tsx": 1,
+        "apps/platform/web/src/modules/admin/docflow/TemplatesTab.tsx": 1
+      }
+    },
+    "text-record-columns-crm": {
+      "value": 2
+    },
+    "text-record-columns-eds": {
+      "value": 11
+    },
+    "text-record-columns-erp": {
+      "value": 42
+    }
+  }
+}
