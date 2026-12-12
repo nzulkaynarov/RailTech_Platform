@@ -16,11 +16,10 @@ import uuid
 from datetime import timedelta
 from types import SimpleNamespace
 
+from ai.models import ImportDraft, ImportTask
 from celery.result import AsyncResult
 from django.core.cache import cache
 from django.utils import timezone
-
-from ai.models import ImportDraft, ImportTask
 
 from . import review
 from .review import ReviewError
