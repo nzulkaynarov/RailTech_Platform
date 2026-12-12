@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 174, "views": 1, "columns": 2297, "foreign_keys": 428, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 42}
+counts: {"tables": 175, "views": 1, "columns": 2304, "foreign_keys": 428, "constraints": 157, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -901,6 +901,23 @@ tables:
       - {"name": "name", "type": "string(255)", "native": "varchar(255)", "null": false}
       - {"name": "sort_order", "type": "int", "native": "integer", "null": false, "default": 0}
       - {"name": "is_active", "type": "bool", "native": "boolean", "null": false, "default": true}
+    constraints:
+      - {"kind": "unique", "columns": ["code"]}
+  - name: "core_staffposition"
+    kind: "table"
+    origin: "project"
+    model: "core.StaffPosition"
+    provenance: "service"
+    doc: "Должность сотрудника (PTY-15, DIC-staff_position): справочник как данные, названия на трёх языках."
+    soft_delete: ["is_active"]
+    columns:
+      - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
+      - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
+      - {"name": "name", "type": "string(255)", "native": "varchar(255)", "null": false}
+      - {"name": "sort_order", "type": "int", "native": "integer", "null": false, "default": 0}
+      - {"name": "is_active", "type": "bool", "native": "boolean", "null": false, "default": true}
+      - {"name": "name_uz", "type": "string(255)", "native": "varchar(255)", "null": false, "default": ""}
+      - {"name": "name_en", "type": "string(255)", "native": "varchar(255)", "null": false, "default": ""}
     constraints:
       - {"kind": "unique", "columns": ["code"]}
   - name: "core_systemsetting"

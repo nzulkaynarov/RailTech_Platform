@@ -33,6 +33,7 @@ import type {
   ProvisionUserRequest,
   ProvisionUserResponse,
   SearchCatalogParams,
+  StaffPosition,
 } from "./model";
 
 export const getHandoffClientUrl = () => {
@@ -447,6 +448,27 @@ export const listCloseReasons = async (options?: RequestInit): Promise<CloseReas
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
   const data: CloseReason[] = body ? JSON.parse(body) : {};
+  return data;
+};
+
+export const getListStaffPositionsUrl = () => {
+  return `/dictionaries/staff-positions`;
+};
+
+/**
+ * Все значения справочника, в том числе выключенные (`is_active: false`): выключенная должность остаётся у тех,
+ * у кого выбрана, но новым не предлагается. Названия — на трёх языках; пустое `uz` или `en` — показывать `ru`.
+ * @summary Должности сотрудников (справочник ERP, только чтение)
+ */
+export const listStaffPositions = async (options?: RequestInit): Promise<StaffPosition[]> => {
+  const res = await fetch(getListStaffPositionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: StaffPosition[] = body ? JSON.parse(body) : {};
   return data;
 };
 

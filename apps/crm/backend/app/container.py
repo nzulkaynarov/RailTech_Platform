@@ -105,11 +105,13 @@ if TYPE_CHECKING:
     from app.services.staff_link_notice import StaffLinkNotice
     from app.services.staff_notifications import StaffNotificationService
     from app.services.staff_notifier import StaffNotifier
+    from app.services.staff_positions import StaffPositionsService
     from app.services.staff_profile import StaffProfileService
     from app.services.staff_telegram_link import StaffTelegramLinkService
     from app.services.staff_tickets import StaffTicketService
     from app.services.telegram_groups import TelegramGroupService
     from app.services.user_invites import UserInviteService
+    from app.services.user_positions import UserPositionService
     from app.services.users import UserService
     from app.services.web_lead_fallback import WebLeadFallback
 
@@ -313,6 +315,30 @@ class Container:
         return SsoService(self.session_factory, self.settings, self.auth_service)
 
     @cached_property
+    def staff_positions(self) -> "StaffPositionsService":
+        """Должности сотрудников из ERP (DM-POSITIONS-1): память → ERP → сохранённая копия."""
+        from app.integrations.erp_dictionaries import HttpxErpDictionaryClient
+        from app.services.staff_positions import SqlStaffPositionCopyStore, StaffPositionsService
+
+        return StaffPositionsService(
+            HttpxErpDictionaryClient(
+                self.secrets_store,
+                self.settings,
+                self.settings_service,
+                timeout_s=3.0,
+                http=self.erp_http,
+            ),
+            SqlStaffPositionCopyStore(self.session_factory),
+        )
+
+    @cached_property
+    def user_positions(self) -> "UserPositionService":
+        """Очередь «не из справочника» и привязка должностей (DM-POSITIONS-1)."""
+        from app.services.user_positions import UserPositionService
+
+        return UserPositionService(self.session_factory, self.staff_positions)
+
+    @cached_property
     def user_service(self) -> "UserService":
         from app.security.reauth import LockoutPolicy
         from app.services.users import UserService
@@ -323,6 +349,7 @@ class Container:
             LockoutPolicy(self.settings.login_max_failures, self.settings.login_lockout_minutes),
             erp_sync=_enqueue_erp_sync,
             on_telegram_released=enqueue_staff_chat_removal,
+            positions=self.staff_positions,
         )
 
     @cached_property

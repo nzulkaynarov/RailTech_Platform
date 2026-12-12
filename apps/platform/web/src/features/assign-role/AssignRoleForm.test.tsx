@@ -25,10 +25,27 @@ const employee: Employee = {
 
 let sent: { id: string; body: EmployeeUpdate }[] = [];
 
+const POSITIONS = {
+  items: [
+    ["sales_manager", "Менеджер по продажам", true],
+    ["senior_manager", "Старший менеджер", true],
+    ["driver", "Водитель", false],
+  ].map(([code, ru, active], position) => ({
+    code,
+    name: { ru, uz: "", en: "" },
+    attrs: {},
+    active,
+    position,
+    used: null,
+    source: null,
+  })),
+};
+
 beforeEach(() => {
   sent = [];
   server.use(
     rolesHandler(),
+    http.get("*/dictionaries/staff-positions", () => HttpResponse.json(POSITIONS)),
     http.patch("*/admin/users/:id", async ({ request, params }) => {
       const body = (await request.json()) as EmployeeUpdate;
       sent.push({ id: String(params["id"]), body });
@@ -67,7 +84,8 @@ describe("AssignRoleForm: выдача ролей", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Изменить должность" }));
     expect(await screen.findByRole("checkbox", { name: /^Бухгалтер/ })).not.toBeChecked();
-    expect(screen.getByLabelText("Должность")).toHaveValue("Менеджер по продажам");
+    // Прежняя строка без кода — текущее значение выбора
+    expect(await screen.findAllByText("Менеджер по продажам")).not.toHaveLength(0);
   });
 
   it("кнопка неактивна, пока ничего не менялось; роли — из списка ролей компании", async () => {
@@ -123,18 +141,52 @@ describe("AssignRoleForm: выдача ролей", () => {
     });
   });
 
-  it("должность: обрезается, пустая очищает, в блоке — что изменится", async () => {
+  it("должность: выбор из справочника уходит кодом, старая строка — текущее значение до выбора, выключенная не предлагается", async () => {
     setup();
     await screen.findByRole("checkbox", { name: /^Менеджер(?!-)/ });
-    const input = screen.getByLabelText("Должность");
+    // Старая строка без кода показана текущим значением
+    expect(screen.getAllByText("Менеджер по продажам").length).toBeGreaterThan(0);
+    expect(save()).toBeDisabled();
 
-    fireEvent.change(input, { target: { value: "" } });
-    fireEvent.change(input, { target: { value: "  Старший менеджер " } });
+    await chooseOption(screen.getByLabelText("Должность"), "Старший менеджер");
+    expect(document.body.textContent).not.toContain("Водитель");
     fireEvent.click(save());
 
     await waitFor(() => {
-      expect(sent[0]?.body).toEqual({ position: "Старший менеджер" });
+      expect(sent[0]?.body).toEqual({ position_code: "senior_manager" });
     });
+  });
+
+  it("очистка должности шлёт и код, и строку: прежний текст не остаётся и не попадает в очередь", async () => {
+    setup({
+      employee: { ...employee, position: "Менеджер по продажам", position_code: "sales_manager" },
+    });
+    await screen.findByRole("checkbox", { name: /^Менеджер(?!-)/ });
+    const select = screen.getByLabelText("Должность").closest(".ant-select") as HTMLElement;
+    const clear = select.querySelector(".ant-select-clear") as HTMLElement;
+    fireEvent.mouseDown(clear);
+    fireEvent.click(save());
+
+    await waitFor(() => {
+      expect(sent[0]?.body).toEqual({ position_code: "", position: "" });
+    });
+  });
+
+  it("свободного ввода должности нет: поле — выбор", async () => {
+    setup();
+    await screen.findByRole("checkbox", { name: /^Менеджер(?!-)/ });
+    expect(screen.getByLabelText("Должность")).toHaveAttribute("role", "combobox");
+  });
+
+  it("справочник пуст: поле говорит, где его заполнить, старая строка остаётся", async () => {
+    server.use(http.get("*/dictionaries/staff-positions", () => HttpResponse.json({ items: [] })));
+    setup();
+    const hint = await screen.findByTestId("position-empty");
+    expect(hint).toHaveTextContent("Менеджер по продажам");
+    expect(screen.getByRole("link", { name: /Справочники · Должности/ })).toHaveAttribute(
+      "href",
+      "/admin/dictionaries?list=doc%3Astaff-positions",
+    );
   });
 
   it("без ролей сохранить нельзя: подсказка про отключение", async () => {

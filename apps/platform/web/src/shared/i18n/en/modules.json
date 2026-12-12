@@ -444,7 +444,26 @@
         "eds": "documents",
         "crm": "mail",
         "erp": "Calculation"
-      }
+      },
+      "positions": {
+        "title": "Not from the dictionary",
+        "aria": "Employee positions that are not from the dictionary",
+        "text": "Position on employees",
+        "count": "Employees",
+        "code": "Code",
+        "add": "Add to dictionary",
+        "isThis": "It is…",
+        "isThisLabel": "Link to an existing position",
+        "empty": "All employee positions come from the dictionary.",
+        "loadError": "Could not load the list.",
+        "bound": "Employees linked: {{count}}",
+        "skipped": "Not linked: {{count}} — their access is above yours.",
+        "codeTaken": "This code is taken. Change the code.",
+        "nameTaken": "This position already exists. Pick it with “It is…”.",
+        "isThisName": "It is: {{name}}",
+        "failed": "It did not work. Try again."
+      },
+      "staff": "Staff"
     },
     "notifications": {
       "personal": "Personal notifications are set in Profile.",
@@ -766,7 +785,8 @@
         "deputy_period_reversed": "The end date is before the start date.",
         "deputy_period_past": "The period is already over.",
         "deputy_period_too_long": "The period cannot be longer than a year.",
-        "deputy_not_colleague": "This employee cannot take the queue. Choose another."
+        "deputy_not_colleague": "This employee cannot take the queue. Choose another.",
+        "position_unknown": "This position is not in the dictionary. Reload the page and choose from the list."
       },
       "deputy": {
         "title": "Deputy",
@@ -796,6 +816,13 @@
       "showTest": {
         "label": "Sees test",
         "hint": "This employee has showing test companies turned on"
+      },
+      "position": {
+        "placeholder": "Choose a position",
+        "notFound": "No such position",
+        "loadError": "Could not load the positions.",
+        "empty": "The positions list is empty.",
+        "fill": "Fill it in: Dictionaries · Positions"
       }
     },
     "roles": {

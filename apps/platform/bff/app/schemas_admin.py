@@ -9,7 +9,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.rbac_generated import RestrictedField
 from app.schemas import AccessFlags, RoleId, RoleRef, initials_of
-from app.schemas_profile import DeputyPeriod, DeputyUpdate, avatar_url
+from app.schemas_profile import (
+    DeputyPeriod,
+    DeputyUpdate,
+    PositionNames,
+    avatar_url,
+    position_names_of,
+)
 
 EmployeeStatus = Literal["active", "invited", "disabled"]
 ErpSyncState = Literal["ok", "pending", "error", "not_applicable"]
@@ -40,6 +46,10 @@ class Employee(BaseModel):
     initials: str = Field(max_length=3)
     email: str
     position: str | None = Field(default=None, max_length=_MAX_TEXT)
+    # DM-POSITIONS-1: код должности справочника ERP и её названия (если выбрана из справочника);
+    # `position` — название на вашем языке либо прежняя строка.
+    position_code: str | None = None
+    position_names: PositionNames | None = None
     roles: list[RoleRef]
     access: AccessFlags
     status: EmployeeStatus
@@ -73,6 +83,7 @@ class EmployeeInvite(BaseModel):
     email: str = Field(max_length=254, pattern=_EMAIL)
     name: str = Field(min_length=1, max_length=_MAX_TEXT)
     position: str | None = Field(default=None, max_length=_MAX_TEXT)
+    position_code: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_-]*$", max_length=50)
     role_ids: list[RoleId] = Field(min_length=1)
 
     @field_validator("role_ids")
@@ -93,6 +104,8 @@ class EmployeeUpdate(BaseModel):
 
     role_ids: list[RoleId] | None = None
     position: str | None = Field(default=None, max_length=_MAX_TEXT)
+    # Должность из справочника ERP; пустая строка снимает её (прежняя строка остаётся)
+    position_code: str | None = Field(default=None, pattern=r"^([a-z][a-z0-9_-]*)?$", max_length=50)
     is_active: bool | None = None
     is_service: bool | None = None
     transfer_to_user_id: str | None = Field(default=None, pattern=r"^[1-9][0-9]*$")
@@ -110,7 +123,14 @@ class EmployeeUpdate(BaseModel):
             raise ValueError("укажите хотя бы одно поле")
         if "deputy" in self.model_fields_set and len(self.model_fields_set) > 1:
             raise ValueError("замещение ставится отдельным запросом, без других полей")
-        for name in ("role_ids", "position", "is_active", "is_service", "transfer_to_user_id"):
+        for name in (
+            "role_ids",
+            "position",
+            "position_code",
+            "is_active",
+            "is_service",
+            "transfer_to_user_id",
+        ):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError("поле не может быть пустым")
         return self
@@ -202,6 +222,8 @@ def to_employee(user: dict[str, Any], names: Mapping[str, str] | None = None) ->
         initials=initials_of(name, email),
         email=email,
         position=position,
+        position_code=str(user.get("position_code") or "") or None,
+        position_names=position_names_of(user.get("position_names")),
         roles=role_refs(user),
         access=AccessFlags(crm="crm" in access, erp="erp" in access),
         status=status_of(user),

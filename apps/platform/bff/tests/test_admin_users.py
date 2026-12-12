@@ -1140,3 +1140,68 @@ async def test_the_deputy_of_somebody_else_needs_the_admin_section_on_write(
 
     assert response.status_code == 403
     assert crm.patch_route.call_count == 0
+
+
+# --- DM-POSITIONS-1: должность из справочника ---
+
+
+async def test_position_code_and_names_are_passed_through_and_stay_additive(
+    web: Web, crm: CrmUsers, check: ContractChecker
+) -> None:
+    crm.users[11].update(
+        position="Engineer",
+        position_code="engineer",
+        position_names={"ru": "Инженер", "uz": "Muhandis", "en": "Engineer"},
+    )
+    await login_as(web, "ADMIN")
+
+    response = await web.client.get("/api/v1/admin/users/11")
+
+    check(response, "/admin/users/{id}", "get")
+    body = response.json()
+    assert body["position"] == "Engineer"  # строка, как её отдал CRM для читающего
+    assert body["position_code"] == "engineer"
+    assert body["position_names"] == {"ru": "Инженер", "uz": "Muhandis", "en": "Engineer"}
+    old = (await web.client.get("/api/v1/admin/users/12")).json()
+    assert "position_code" not in old
+    assert "position_names" not in old
+
+
+async def test_update_sends_the_code_and_an_empty_code_clears_it(
+    web: Web, crm: CrmUsers, check: ContractChecker
+) -> None:
+    await login_as(web, "ADMIN")
+
+    set_code = await web.send("PATCH", "/api/v1/admin/users/11", json={"position_code": "chief"})
+    assert set_code.status_code == 200
+    check(set_code, "/admin/users/{id}", "patch")
+    assert json.loads(crm.patch_route.calls.last.request.content) == {"position_code": "chief"}
+    await web.send("PATCH", "/api/v1/admin/users/11", json={"position_code": ""})
+    assert json.loads(crm.patch_route.calls.last.request.content) == {"position_code": ""}
+    bad = await web.send("PATCH", "/api/v1/admin/users/11", json={"position_code": "Не Код"})
+    assert bad.status_code == 422
+
+
+async def test_unknown_position_code_is_a_422_with_the_reason(web: Web, crm: CrmUsers) -> None:
+    crm.update_error = crm._error(
+        422, "validation_failed", reason="position_unknown", field="position_code"
+    )
+    await login_as(web, "ADMIN")
+
+    response = await web.send("PATCH", "/api/v1/admin/users/11", json={"position_code": "ghost"})
+
+    assert response.status_code == 422
+    details = response.json()["details"]
+    assert details["reason"] == "position_unknown"
+    assert details["fields"] == ["position_code"]
+
+
+async def test_invite_with_a_position_code(web: Web, crm: CrmUsers) -> None:
+    await login_as(web, "ADMIN")
+
+    response = await web.send(
+        "POST", "/api/v1/admin/users/invite", json={**INVITE, "position_code": "engineer"}
+    )
+
+    assert response.status_code == 201
+    assert json.loads(crm.create_route.calls.last.request.content)["position_code"] == "engineer"

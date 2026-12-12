@@ -4,7 +4,16 @@ Re-exported here for backward compatibility.
 """
 
 from catalog.models import HSCode
-from core.models import AbstractLookup, Bank, Country, Currency, DeliveryBasis, ExchangeRate, UnitOfMeasure
+from core.models import (
+    AbstractLookup,
+    Bank,
+    Country,
+    Currency,
+    DeliveryBasis,
+    ExchangeRate,
+    StaffPosition,
+    UnitOfMeasure,
+)
 
 __all__ = [
     "AbstractLookup",
@@ -14,5 +23,6 @@ __all__ = [
     "DeliveryBasis",
     "ExchangeRate",
     "HSCode",
+    "StaffPosition",
     "UnitOfMeasure",
 ]

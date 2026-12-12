@@ -439,6 +439,22 @@ def test_close_reasons_dictionary_is_read_only_and_carries_applicability(auth_cl
     assert unauth_client.get("/api/integration/v1/dictionaries/close-reasons").status_code == 401
 
 
+def test_staff_positions_dictionary_is_read_only_and_keeps_disabled_values(auth_client, unauth_client):
+    """DM-POSITIONS-1: CRM читает должности; выключенные тоже отдаются (подпись у тех, у кого выбрана)."""
+    from core.models import StaffPosition
+
+    StaffPosition.objects.create(code="engineer", name="Инженер", name_uz="Muhandis", sort_order=10)
+    StaffPosition.objects.create(code="driver", name="Водитель", sort_order=20, is_active=False)
+    resp = auth_client.get("/api/integration/v1/dictionaries/staff-positions")
+    assert resp.status_code == 200
+    rows = {r["code"]: r for r in resp.json()}
+    assert rows["engineer"]["name"] == {"ru": "Инженер", "uz": "Muhandis", "en": ""}
+    assert rows["engineer"]["is_active"] is True and rows["driver"]["is_active"] is False
+    assert [r["sort_order"] for r in resp.json()] == [10, 20]
+    assert auth_client.post("/api/integration/v1/dictionaries/staff-positions", {}, format="json").status_code == 405
+    assert unauth_client.get("/api/integration/v1/dictionaries/staff-positions").status_code == 401
+
+
 # ─── 7. User Provisioning & Session Revocation ──────────────────────────────────
 
 

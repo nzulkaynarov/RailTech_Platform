@@ -407,7 +407,7 @@ function DictionaryTable({ dictionary, readOnly }: { dictionary: Dictionary; rea
                           },
                         },
                       ]),
-                  ...(dictionary.closed || row.used === true
+                  ...(dictionary.closed || dictionary.no_delete || row.used === true
                     ? []
                     : [
                         {

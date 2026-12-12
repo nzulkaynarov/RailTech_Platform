@@ -116,6 +116,9 @@ dictionaries:
     name: Должности
     kind: managed
     source: PTY-15
+    tables: [erp.core_staffposition]
+    caches:
+      - {where: apps/crm/backend/app/services/staff_positions.py, what: "CRM читает список из ERP; последний удачный ответ — строка settings.staff_positions_copy (кэш для чтения, служебный ключ, с экрана не правится); копия пишется только при изменении списка", source_operation: "erp-integration GET /dictionaries/staff-positions", storage: db}
     unknown_value: raw_and_queue
     decisions: ["DECISIONS 2026-12-03 (п. 3)"]
     since: "0.2.0"

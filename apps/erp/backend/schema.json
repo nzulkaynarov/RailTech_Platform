@@ -237,6 +237,20 @@
                 }
             }
         },
+        "/api/integration/v1/dictionaries/staff-positions": {
+            "get": {
+                "operationId": "api_integration_v1_dictionaries_staff_positions_retrieve",
+                "description": "GET /api/integration/v1/dictionaries/staff-positions (DM-POSITIONS-1): должности сотрудников — только чтение.",
+                "tags": [
+                    "api"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/integration/v1/documents/{erp_document_id}/link": {
             "get": {
                 "operationId": "api_integration_v1_documents_link_retrieve",

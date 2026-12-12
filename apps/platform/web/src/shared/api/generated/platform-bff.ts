@@ -474,6 +474,9 @@ import type {
   PictureUpload,
   PlatformSettings,
   PlatformSettingsUpdate,
+  PositionAddIn,
+  PositionLinkIn,
+  PositionLinkResult,
   PriceImportApplyIn,
   PriceImportJob,
   PriceImportStatus,
@@ -662,6 +665,7 @@ import type {
   TicketReply,
   TicketStatusChange,
   TooManyRequestsResponse,
+  UnlistedPositionList,
   ValidationFailedResponse,
   Waiting,
   WaitingKind,
@@ -30148,6 +30152,359 @@ export const useInviteEmployee = <
   TContext
 > => {
   return useMutation(getInviteEmployeeMutationOptions(options), queryClient);
+};
+
+export const getListUnlistedStaffPositionsUrl = () => {
+  return `/api/v1/admin/staff-positions/unlisted`;
+};
+
+/**
+ * Тексты должностей сотрудников без должности из справочника и число людей с каждым (DM-POSITIONS-1, правило модели `raw_and_queue`). Данные о сотрудниках ERP не хранит — BFF берёт сводку у CRM (`GET /users/positions/unlisted`) и предлагает код из текста латиницей. Раздел `admin` — чтение.
+ * @summary Должности «не из справочника»
+ */
+export const listUnlistedStaffPositions = async (
+  options?: Parameters<typeof http>[1],
+): Promise<UnlistedPositionList> => {
+  return http<UnlistedPositionList>(getListUnlistedStaffPositionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListUnlistedStaffPositionsQueryKey = () => {
+  return [`/api/v1/admin/staff-positions/unlisted`] as const;
+};
+
+export const getListUnlistedStaffPositionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof listUnlistedStaffPositions>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof http>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListUnlistedStaffPositionsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listUnlistedStaffPositions>>> = ({
+    signal,
+  }) => listUnlistedStaffPositions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListUnlistedStaffPositionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listUnlistedStaffPositions>>
+>;
+export type ListUnlistedStaffPositionsQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | Error
+>;
+
+export function useListUnlistedStaffPositions<
+  TData = Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listUnlistedStaffPositions>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+          TError,
+          Awaited<ReturnType<typeof listUnlistedStaffPositions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListUnlistedStaffPositions<
+  TData = Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listUnlistedStaffPositions>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+          TError,
+          Awaited<ReturnType<typeof listUnlistedStaffPositions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListUnlistedStaffPositions<
+  TData = Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listUnlistedStaffPositions>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Должности «не из справочника»
+ */
+
+export function useListUnlistedStaffPositions<
+  TData = Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listUnlistedStaffPositions>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListUnlistedStaffPositionsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAddUnlistedStaffPositionUrl = () => {
+  return `/api/v1/admin/staff-positions/unlisted/add`;
+};
+
+/**
+ * Создаёт должность в ERP (название по-русски — этот текст) и привязывает к ней всех сотрудников с этим текстом без учёта регистра и крайних пробелов (CRM `POST /users/positions/link`). Занятый код — 409 `CONFLICT` с `details.reason = code_taken`. Права справочника проверяет ERP, правило «не выше своего уровня» — CRM: недоступных сотрудников не привязывает и называет числом в `skipped`. Раздел `admin` — полный.
+ * @summary Добавить должность в справочник и привязать сотрудников
+ */
+export const addUnlistedStaffPosition = async (
+  positionAddIn: PositionAddIn,
+  options?: Parameters<typeof http>[1],
+): Promise<PositionLinkResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<PositionLinkResult>(getAddUnlistedStaffPositionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(positionAddIn),
+  });
+};
+
+export const getAddUnlistedStaffPositionMutationKey = () => ["addUnlistedStaffPosition"] as const;
+
+export const getAddUnlistedStaffPositionMutationOptions = <
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error | ValidationFailedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addUnlistedStaffPosition>>,
+    TError,
+    AddUnlistedStaffPositionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addUnlistedStaffPosition>>,
+  TError,
+  AddUnlistedStaffPositionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddUnlistedStaffPositionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addUnlistedStaffPosition>>,
+    AddUnlistedStaffPositionMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return addUnlistedStaffPosition(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddUnlistedStaffPositionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addUnlistedStaffPosition>>
+>;
+export type AddUnlistedStaffPositionMutationBody = PositionAddIn;
+export type AddUnlistedStaffPositionMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | Error | ValidationFailedResponse
+>;
+export type AddUnlistedStaffPositionMutationVariables = { data: PositionAddIn };
+
+/**
+ * @summary Добавить должность в справочник и привязать сотрудников
+ */
+export const useAddUnlistedStaffPosition = <
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error | ValidationFailedResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addUnlistedStaffPosition>>,
+      TError,
+      AddUnlistedStaffPositionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addUnlistedStaffPosition>>,
+  TError,
+  AddUnlistedStaffPositionMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddUnlistedStaffPositionMutationOptions(options), queryClient);
+};
+
+export const getLinkUnlistedStaffPositionUrl = () => {
+  return `/api/v1/admin/staff-positions/unlisted/link`;
+};
+
+/**
+ * Привязывает всех сотрудников с этим текстом к существующей должности, ничего не создавая (CRM `POST /users/positions/link`). Неизвестный код — 422 `details.reason = position_unknown`. Сотрудников выше уровня правящего не привязывает и называет числом в `skipped`. Раздел `admin` — полный.
+ * @summary Привязать сотрудников к должности из справочника
+ */
+export const linkUnlistedStaffPosition = async (
+  positionLinkIn: PositionLinkIn,
+  options?: Parameters<typeof http>[1],
+): Promise<PositionLinkResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<PositionLinkResult>(getLinkUnlistedStaffPositionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(positionLinkIn),
+  });
+};
+
+export const getLinkUnlistedStaffPositionMutationKey = () => ["linkUnlistedStaffPosition"] as const;
+
+export const getLinkUnlistedStaffPositionMutationOptions = <
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | Error>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof linkUnlistedStaffPosition>>,
+    TError,
+    LinkUnlistedStaffPositionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof linkUnlistedStaffPosition>>,
+  TError,
+  LinkUnlistedStaffPositionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getLinkUnlistedStaffPositionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof linkUnlistedStaffPosition>>,
+    LinkUnlistedStaffPositionMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return linkUnlistedStaffPosition(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LinkUnlistedStaffPositionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof linkUnlistedStaffPosition>>
+>;
+export type LinkUnlistedStaffPositionMutationBody = PositionLinkIn;
+export type LinkUnlistedStaffPositionMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | Error
+>;
+export type LinkUnlistedStaffPositionMutationVariables = { data: PositionLinkIn };
+
+/**
+ * @summary Привязать сотрудников к должности из справочника
+ */
+export const useLinkUnlistedStaffPosition = <
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | Error>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof linkUnlistedStaffPosition>>,
+      TError,
+      LinkUnlistedStaffPositionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof linkUnlistedStaffPosition>>,
+  TError,
+  LinkUnlistedStaffPositionMutationVariables,
+  TContext
+> => {
+  return useMutation(getLinkUnlistedStaffPositionMutationOptions(options), queryClient);
 };
 
 export const getResendInviteUrl = (id: string) => {

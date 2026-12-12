@@ -46,7 +46,7 @@ Settled = Annotated[Principal, Depends(_settled)]
 
 
 async def _me_out(view: UserView, container: Container) -> MeOut:
-    base = to_out(view).model_dump(exclude={"platform_role_refs"})
+    base = to_out(view, view.language).model_dump(exclude={"platform_role_refs"})
     refs = [
         PlatformRoleGrantRef(
             id=r.id,

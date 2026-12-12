@@ -14,6 +14,12 @@ export interface EmployeeInvite {
   name: string;
   /** @maxLength 120 */
   position?: string;
+  /**
+   * Должность из справочника ERP; неизвестный код — 422 с `details.reason = position_unknown`
+   * @maxLength 50
+   * @pattern ^[a-z][a-z0-9_-]*$
+   */
+  position_code?: string;
   /** @minItems 1 */
   role_ids: RoleId[];
 }

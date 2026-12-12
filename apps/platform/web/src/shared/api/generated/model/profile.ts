@@ -5,6 +5,7 @@
 import type { Covering } from "./covering";
 import type { DeputyPeriod } from "./deputyPeriod";
 import type { Language } from "./language";
+import type { PositionNames } from "./positionNames";
 import type { TelegramState } from "./telegramState";
 import type { Timezone } from "./timezone";
 
@@ -14,8 +15,11 @@ import type { Timezone } from "./timezone";
 export interface Profile {
   name: string;
   email: string;
-  /** Должность — только чтение, задаёт администратор */
+  /** Должность — только чтение, задаёт администратор; выбрана из справочника — название на вашем языке, иначе прежняя строка */
   position?: string;
+  /** Код должности справочника ERP, если выбрана из справочника */
+  position_code?: string;
+  position_names?: PositionNames;
   /** `+` и цифры без пробелов */
   phone?: string;
   language: Language;

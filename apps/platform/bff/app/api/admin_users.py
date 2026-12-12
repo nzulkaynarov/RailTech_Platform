@@ -118,6 +118,8 @@ async def invite_employee(
     }
     if body.position and body.position.strip():
         payload["position"] = body.position.strip()
+    if body.position_code:
+        payload["position_code"] = body.position_code
     user = await users.create(payload, step_up)
     try:
         await users.invite(str(user["id"]))
@@ -266,6 +268,8 @@ async def update_employee(
         payload["transfer_to_user_id"] = int(body.transfer_to_user_id)
     if "position" in body.model_fields_set:
         payload["position"] = (body.position or "").strip()
+    if "position_code" in body.model_fields_set:
+        payload["position_code"] = body.position_code or ""
     if "is_active" in body.model_fields_set:
         payload["is_active"] = body.is_active
     if "is_service" in body.model_fields_set:

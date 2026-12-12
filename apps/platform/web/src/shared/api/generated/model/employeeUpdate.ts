@@ -13,6 +13,12 @@ export interface EmployeeUpdate {
   role_ids?: RoleId[];
   /** @maxLength 120 */
   position?: string;
+  /**
+   * Должность из справочника ERP; пустая строка снимает код (прежняя строка остаётся); неизвестный код — 422 с `details.reason = position_unknown`
+   * @maxLength 50
+   * @pattern ^([a-z][a-z0-9_-]*)?$
+   */
+  position_code?: string;
   is_active?: boolean;
   /** Служебная учётная запись (ДОСТ-1п) — не показывать в команде */
   is_service?: boolean;

@@ -8,6 +8,7 @@ import { ROLE_ID } from "../../../mocks/fixtures/roles";
 import { endSession } from "../../../mocks/mockSession";
 import { patchProfile } from "../../../mocks/profileStore";
 import i18n from "../../../shared/i18n";
+import { chooseOption } from "../../../test/fields";
 import { renderApp, signInAs } from "../../../test/renderApp";
 import { server } from "../../../test/server";
 import { setViewportWidth } from "../../../test/viewport";
@@ -147,9 +148,10 @@ describe("отказ правила уровня говорит правду в�
     denyEverything("target");
     renderAt("/admin/org/u-demo-supply");
     fireEvent.click(await button("Изменить должность"));
-    fireEvent.change(await within(await page()).findByLabelText("Должность"), {
-      target: { value: "Начальник отдела" },
-    });
+    await chooseOption(
+      await within(await page()).findByLabelText("Должность"),
+      "Менеджер по продажам",
+    );
     fireEvent.click(await button("Сохранить"));
     await expectDenied(TARGET_DENIED);
   });

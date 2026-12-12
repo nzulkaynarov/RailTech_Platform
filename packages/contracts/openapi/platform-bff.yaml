@@ -8111,6 +8111,114 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /admin/staff-positions/unlisted:
+    get:
+      tags: [admin]
+      operationId: listUnlistedStaffPositions
+      summary: Должности «не из справочника»
+      description: >-
+        Тексты должностей сотрудников без должности из справочника и число людей с каждым (DM-POSITIONS-1,
+        правило модели `raw_and_queue`). Данные о сотрудниках ERP не хранит — BFF берёт сводку у CRM
+        (`GET /users/positions/unlisted`) и предлагает код из текста латиницей. Раздел `admin` — чтение.
+      responses:
+        '200':
+          description: Очередь по убыванию числа сотрудников
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnlistedPositionList'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: '`BACKEND_UNAVAILABLE` — CRM не ответила'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /admin/staff-positions/unlisted/add:
+    post:
+      tags: [admin]
+      operationId: addUnlistedStaffPosition
+      summary: Добавить должность в справочник и привязать сотрудников
+      description: >-
+        Создаёт должность в ERP (название по-русски — этот текст) и привязывает к ней всех сотрудников с этим
+        текстом без учёта регистра и крайних пробелов (CRM `POST /users/positions/link`). Занятый код — 409
+        `CONFLICT` с `details.reason = code_taken`. Права справочника проверяет ERP, правило «не выше своего
+        уровня» — CRM: недоступных сотрудников не привязывает и называет числом в `skipped`. Раздел `admin` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PositionAddIn'
+      responses:
+        '200':
+          description: Должность создана, сотрудники привязаны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PositionLinkResult'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: '`CONFLICT` с `details.reason = code_taken` — такой код уже есть'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          description: '`BACKEND_UNAVAILABLE` — ERP или CRM не ответила'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /admin/staff-positions/unlisted/link:
+    post:
+      tags: [admin]
+      operationId: linkUnlistedStaffPosition
+      summary: Привязать сотрудников к должности из справочника
+      description: >-
+        Привязывает всех сотрудников с этим текстом к существующей должности, ничего не создавая (CRM
+        `POST /users/positions/link`). Неизвестный код — 422 `details.reason = position_unknown`. Сотрудников выше
+        уровня правящего не привязывает и называет числом в `skipped`. Раздел `admin` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PositionLinkIn'
+      responses:
+        '200':
+          description: Итог привязки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PositionLinkResult'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          description: '`BACKEND_UNAVAILABLE` — CRM не ответила'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /admin/users/{id}/invite:
     post:
       tags: [admin]
@@ -23491,6 +23599,86 @@ components:
         подтверждения нет и задачи нет («не выдан», текста нет: админ может повторить); `not_applicable` — у сотрудника
         нет доступа к ERP или он отключён.
 
+    PositionNames:
+      type: object
+      additionalProperties: false
+      required: [ru]
+      description: Названия должности на трёх языках; пустой перевод — показывать русский
+      properties:
+        ru: {type: string}
+        uz: {type: string}
+        en: {type: string}
+
+    UnlistedPosition:
+      type: object
+      additionalProperties: false
+      required: [text, count, suggested_code]
+      properties:
+        text:
+          type: string
+          description: Текст должности сотрудников без должности из справочника
+        count:
+          type: integer
+          minimum: 1
+          description: Сколько сотрудников с этим текстом (без учёта регистра и крайних пробелов)
+        suggested_code:
+          type: string
+          pattern: '^[a-z][a-z0-9_-]*$'
+          maxLength: 50
+          description: Предложенный код новой должности — из текста латиницей; можно поправить
+
+    UnlistedPositionList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnlistedPosition'
+
+    PositionAddIn:
+      type: object
+      additionalProperties: false
+      required: [text, code]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 120
+        code:
+          type: string
+          pattern: '^[a-z][a-z0-9_-]*$'
+          maxLength: 50
+
+    PositionLinkIn:
+      type: object
+      additionalProperties: false
+      required: [text, code]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 120
+        code:
+          type: string
+          pattern: '^[a-z][a-z0-9_-]*$'
+          maxLength: 50
+
+    PositionLinkResult:
+      type: object
+      additionalProperties: false
+      required: [bound, skipped]
+      properties:
+        bound:
+          type: integer
+          minimum: 0
+          description: Сколько сотрудников привязано
+        skipped:
+          type: integer
+          minimum: 0
+          description: Сколько осталось без должности из справочника — они выше уровня правящего
+
     Employee:
       type: object
       additionalProperties: false
@@ -23509,7 +23697,14 @@ components:
         position:
           type: string
           maxLength: 120
-          description: Должность — текст, не роль
+          description: >-
+            Должность: выбрана из справочника — её название на языке читающего (пустой перевод — русский), иначе
+            прежняя строка как есть (DM-POSITIONS-1)
+        position_code:
+          type: string
+          description: Код должности справочника ERP; нет — должность не выбрана из справочника
+        position_names:
+          $ref: '#/components/schemas/PositionNames'
         roles:
           type: array
           items:
@@ -23633,6 +23828,11 @@ components:
         position:
           type: string
           maxLength: 120
+        position_code:
+          type: string
+          pattern: '^[a-z][a-z0-9_-]*$'
+          maxLength: 50
+          description: Должность из справочника ERP; неизвестный код — 422 с `details.reason = position_unknown`
         role_ids:
           type: array
           minItems: 1
@@ -23847,6 +24047,13 @@ components:
         position:
           type: string
           maxLength: 120
+        position_code:
+          type: string
+          pattern: '^([a-z][a-z0-9_-]*)?$'
+          maxLength: 50
+          description: >-
+            Должность из справочника ERP; пустая строка снимает код (прежняя строка остаётся); неизвестный код —
+            422 с `details.reason = position_unknown`
         is_active:
           type: boolean
         is_service:
@@ -24154,7 +24361,14 @@ components:
           format: email
         position:
           type: string
-          description: Должность — только чтение, задаёт администратор
+          description: >-
+            Должность — только чтение, задаёт администратор; выбрана из справочника — название на вашем языке,
+            иначе прежняя строка
+        position_code:
+          type: string
+          description: Код должности справочника ERP, если выбрана из справочника
+        position_names:
+          $ref: '#/components/schemas/PositionNames'
         phone:
           type: string
           description: '`+` и цифры без пробелов'
@@ -31186,6 +31400,7 @@ components:
           description: '`generated` — код создаёт домен из названия (EDS, CRM); `given` — код задаёт человек или файл (ERP)'
         name: {$ref: '#/components/schemas/LocalizedName'}
         closed: {type: boolean, description: Закрытый список поведения — только переименовать и переставить}
+        no_delete: {type: boolean, default: false, description: 'Значение не удаляют, только выключают (на него ссылаются записи других систем): пункта «Удалить» нет'}
         attrs:
           type: array
           items: {$ref: '#/components/schemas/DictionaryAttr'}

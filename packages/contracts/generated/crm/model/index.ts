@@ -85,6 +85,8 @@ export * from "./provisionUserResponse";
 export * from "./quoteStatus";
 export * from "./quoteSummary";
 export * from "./searchCatalogParams";
+export * from "./staffPosition";
+export * from "./staffPositionName";
 export * from "./systemRoleCode";
 export * from "./tooManyRequestsResponse";
 export * from "./unauthorizedResponse";
