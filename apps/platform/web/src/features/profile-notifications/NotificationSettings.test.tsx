@@ -64,14 +64,25 @@ describe("Профиль /me → Уведомления", () => {
   });
 
   it("Telegram не привязан: правдивая плашка, сигнал о лидах включается и выключается, «только Telegram» заблокированы с причиной", async () => {
-    signInAs("engineer@demo.example");
+    signInAs("manager@demo.example");
     const bodies: unknown[] = [];
     server.use(
+      http.get("*/me/notification-settings", () =>
+        HttpResponse.json({
+          telegram_linked: false,
+          handles_leads: true,
+          notify_system: false,
+          notify_leads: true,
+          notify_decisions: true,
+          notify_tasks: false,
+        }),
+      ),
       http.patch("*/me/notification-settings", async ({ request }) => {
         const body = (await request.json()) as Record<string, unknown>;
         bodies.push(body);
         return HttpResponse.json({
           telegram_linked: false,
+          handles_leads: true,
           notify_system: false,
           notify_leads: body.notify_leads ?? true,
           notify_decisions: true,
@@ -109,6 +120,25 @@ describe("Профиль /me → Уведомления", () => {
     }
     expect(within(dialog).getByRole("button", { name: "Тестовое уведомление" })).toBeDisabled();
     expect(within(dialog).getAllByText(/Работает только с Telegram/).length).toBeGreaterThan(0);
+  });
+
+  it("сотрудник, который не ведёт лиды: переключатель «Лиды…» заблокирован, причина рядом", async () => {
+    signInAs("engineer@demo.example");
+    const dialog = await openProfile();
+    const leads = within(dialog).getByRole("switch", { name: "Лиды, которые ждут меня" });
+    expect(leads).toBeDisabled();
+    expect(leads).not.toBeChecked();
+    expect(within(dialog).getByText("Приходит тем, кто ведёт лиды")).toBeInTheDocument();
+    // Плашка без Telegram не обещает им сигналы о лидах.
+    expect(within(dialog).queryByText(/сигналы о лидах идут письмом/)).toBeNull();
+    expect(within(dialog).getByText(/^Telegram не привязан\. Привяжите его/)).toBeInTheDocument();
+  });
+
+  it("сотрудник, который ведёт лиды: переключатель доступен без оговорок", async () => {
+    signInAs("manager@demo.example");
+    const dialog = await openProfile();
+    expect(within(dialog).getByRole("switch", { name: "Лиды, которые ждут меня" })).toBeEnabled();
+    expect(within(dialog).queryByText("Приходит тем, кто ведёт лиды")).toBeNull();
   });
 
   it("доставка не удалась: предупреждение со временем; тест снимает его", async () => {

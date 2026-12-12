@@ -1976,6 +1976,7 @@ schemas:
       "erp_sync": {"default": "not_applicable", "enum": ["ok", "pending", "error", "not_applicable"], "required": false, "type": "string"}
       "erp_sync_error": {"nullable": true, "required": false, "type": "string"}
       "full_name": {"required": true, "type": "string"}
+      "handles_leads": {"default": false, "required": false, "type": "boolean"}
       "id": {"required": true, "type": "integer"}
       "is_active": {"required": true, "type": "boolean"}
       "is_platform_owner": {"default": false, "required": false, "type": "boolean"}

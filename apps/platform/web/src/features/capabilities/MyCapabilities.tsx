@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
+import { canSee } from "../../app/access";
+import { useAuth } from "../../app/auth/useAuth";
 import { WriteToAdminModal } from "../tickets/WriteToAdminModal";
 import { useGetMyCapabilities } from "../../shared/api/generated/platform-bff";
 import { CapabilityRows } from "./CapabilityRows";
@@ -22,6 +24,8 @@ const openTable = () => {
  */
 export function MyCapabilities() {
   const { t, i18n } = useTranslation("capabilities");
+  const { me } = useAuth();
+  const hasQueue = canSee(me, { resource: "dashboard.queue" });
   const query = useGetMyCapabilities();
   const [asking, setAsking] = useState(false);
   if (query.isPending) return <Skeleton active paragraph={{ rows: 6 }} />;
@@ -87,7 +91,7 @@ export function MyCapabilities() {
             >
               {t("mine.ask")}
             </Button>
-            <Link to="/dashboard/queue">{t("mine.openTasks")}</Link>
+            {hasQueue ? <Link to="/dashboard/queue">{t("mine.openTasks")}</Link> : null}
           </p>
         </div>
       </div>

@@ -154,9 +154,7 @@ test.describe("Профиль /me", () => {
     await expect(dialog).toBeHidden();
     await expect(telegram.getByText("Привязан как @engineer_demo")).toBeVisible();
     await expect(
-      page
-        .getByRole("region", { name: "Уведомления" })
-        .getByRole("switch", { name: "Лиды, которые ждут меня" }),
+      page.getByRole("region", { name: "Уведомления" }).getByRole("switch", { name: /^Решения:/ }),
     ).toBeEnabled();
 
     await telegram.getByRole("button", { name: "Отвязать" }).click();

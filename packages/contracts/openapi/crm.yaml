@@ -7424,6 +7424,10 @@ components:
         full_name:
           title: Full Name
           type: string
+        handles_leads:
+          default: false
+          title: Handles Leads
+          type: boolean
         id:
           title: Id
           type: integer

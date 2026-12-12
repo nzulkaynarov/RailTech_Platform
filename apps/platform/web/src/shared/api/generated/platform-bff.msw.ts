@@ -1035,6 +1035,7 @@ export const getGetNotificationSettingsResponseMock = (
   notify_system: faker.datatype.boolean(),
   notify_decisions: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   notify_tasks: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  handles_leads: faker.datatype.boolean(),
   delivery_failed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     undefined,
@@ -1050,6 +1051,7 @@ export const getUpdateNotificationSettingsResponseMock = (
   notify_system: faker.datatype.boolean(),
   notify_decisions: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   notify_tasks: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  handles_leads: faker.datatype.boolean(),
   delivery_failed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     undefined,

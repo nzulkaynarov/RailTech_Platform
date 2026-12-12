@@ -168,7 +168,13 @@ export function NotificationSettings({ me }: { me: Me }) {
     const errorKey = test.isError ? testErrorKey(test.error) : null;
     body = (
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {!linked ? <Alert type="info" showIcon message={t("profile.linkHint")} /> : null}
+        {!linked ? (
+          <Alert
+            type="info"
+            showIcon
+            message={t(data.handles_leads ? "profile.linkHint" : "profile.linkHintPlain")}
+          />
+        ) : null}
         {linked && data.delivery_failed_at ? (
           <Alert
             type="error"
@@ -181,9 +187,13 @@ export function NotificationSettings({ me }: { me: Me }) {
         <Row
           id={`${base}-leads`}
           label={t("profile.leads")}
-          hint={t(linked ? "profile.leadsHint" : "profile.leadsHintNoTelegram")}
-          checked={data.notify_leads}
-          disabled={false}
+          hint={
+            data.handles_leads
+              ? t(linked ? "profile.leadsHint" : "profile.leadsHintNoTelegram")
+              : t("profile.leadsNotYours")
+          }
+          checked={data.handles_leads && data.notify_leads}
+          disabled={!data.handles_leads}
           loading={update.isPending}
           onChange={(value) => {
             update.mutate({ data: { notify_leads: value } });

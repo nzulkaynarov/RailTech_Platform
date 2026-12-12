@@ -241,3 +241,18 @@ def test_handles_leads_follows_the_role_matrices_not_the_base_role() -> None:
 def test_service_account_is_never_in_the_web_lead_audience() -> None:
     people = [_person(1, 101), _person(2, 102, service=True), _person(3, None, service=True)]
     assert [p.user_id for p in web_lead_audience(people)] == [1]
+
+
+def test_leads_handled_is_the_one_definition_for_the_signal_and_the_profile() -> None:
+    from app.models.platform_roles import PlatformRole
+    from app.services.user_platform import leads_handled
+
+    def role(access: dict[str, str]) -> PlatformRole:
+        return PlatformRole(name="r", access=access, restricted_fields=[])
+
+    manager = role({"crm.leads": "full"})
+    reader = role({"crm.leads": "read", "admin": "read"})
+    assert leads_handled([manager], ["viewer"]) is True
+    assert leads_handled([reader], ["manager"]) is False  # матрицы решают, а не базовая роль
+    assert leads_handled(None, ["manager"]) is True  # старая запись без ролей Платформы
+    assert leads_handled(None, ["viewer"]) is False

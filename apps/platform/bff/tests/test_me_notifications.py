@@ -85,7 +85,20 @@ async def test_every_signed_in_employee_reads_own_settings(
         "notify_system": False,
         "notify_decisions": True,  # ГЛ-2: по умолчанию решения — в Telegram, прочие задачи — нет
         "notify_tasks": False,
+        "handles_leads": False,  # признак считает CRM; по умолчанию сотрудник лиды не ведёт
     }
+
+
+async def test_settings_tell_whether_the_employee_handles_leads(
+    web: Web, crm_me: CrmMe, check: ContractChecker
+) -> None:
+    crm_me.extra["handles_leads"] = True
+    await web.login(["MANAGER"])
+
+    response = await web.client.get("/api/v1/me/notification-settings")
+
+    check(response, "/me/notification-settings", "get")
+    assert response.json()["handles_leads"] is True
 
 
 async def test_settings_never_expose_telegram_id(web: Web, crm_me: CrmMe) -> None:
