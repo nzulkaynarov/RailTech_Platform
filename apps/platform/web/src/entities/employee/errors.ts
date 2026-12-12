@@ -18,6 +18,9 @@ export function employeeErrorText(t: TFunction, error: unknown): string {
   }
   // Выдача выше своего уровня (ADR-0033 п. 6): CRM называет разделы и поля, по которым не хватает уровня
   if (error.code === "FORBIDDEN" && reason === "grant_exceeds_own") {
+    const kind = error.details["kind"];
+    if (kind === "target") return t(`${base}GRANT_TARGET`);
+    if (kind === "holder") return t(`${base}GRANT_HOLDER`);
     const strings = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
     const list = [
       ...strings(error.details["sections"]).map((key) =>

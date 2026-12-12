@@ -75,7 +75,7 @@ class CrmUsers:
         self.update_error: httpx.Response | None = None
         self.down = False
         self.forbidden = False
-        self.grant_denied = False  # CRM: выдача выше своего уровня (ADR-0033 п. 6)
+        self.grant_denied: str | None = None  # CRM: выдача выше своего уровня (ADR-0033 п. 6)
         router = be.router
         self.list_route = router.get(f"{CRM_URL}/api/v1/users").mock(side_effect=self._list)
         self.create_route = router.post(f"{CRM_URL}/api/v1/users").mock(side_effect=self._create)
@@ -188,7 +188,11 @@ class CrmUsers:
         body = json.loads(request.content)
         if self.grant_denied and "platform_role_ids" in body:
             return self._error(
-                403, "grant_exceeds_own", sections=["admin.system", "owner"], fields=[]
+                403,
+                "grant_exceeds_own",
+                sections=["admin.system", "owner"],
+                fields=[],
+                kind=self.grant_denied,
             )
         was_admin = ADMIN in user["platform_role_ids"]
         loses = was_admin and (
@@ -628,7 +632,7 @@ async def test_granting_above_own_level_is_forbidden_with_sections(
     web: Web, crm: CrmUsers, check: ContractChecker
 ) -> None:
     await login_as(web, "ADMIN")
-    crm.grant_denied = True
+    crm.grant_denied = "grant"
 
     response = await web.send(
         "PATCH", f"/api/v1/admin/users/{ADMIN_ID}", json={"role_ids": [rid("MANAGER")]}
@@ -641,6 +645,22 @@ async def test_granting_above_own_level_is_forbidden_with_sections(
     assert "Вы не можете выдать больше, чем имеете сами" in body["message"]
     assert body["details"]["reason"] == "grant_exceeds_own"
     assert body["details"]["sections"] == ["admin.system", "owner"]
+    assert "admin.system" not in body["message"]  # сырые ключи разделов в тексте не показываем
+
+
+async def test_editing_a_person_above_own_level_says_what_is_forbidden(
+    web: Web, crm: CrmUsers
+) -> None:
+    await login_as(web, "ADMIN")
+    crm.grant_denied = "target"
+
+    response = await web.send(
+        "PATCH", f"/api/v1/admin/users/{ADMIN_ID}", json={"role_ids": [rid("MANAGER")]}
+    )
+
+    assert response.status_code == 403
+    assert response.json()["message"] == "Нельзя менять сотрудника с доступом выше вашего."
+    assert response.json()["details"]["kind"] == "target"
 
 
 async def test_last_admin_cannot_be_disabled(

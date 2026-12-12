@@ -38,7 +38,13 @@ from app.security import audit
 from app.security.audit import Actor
 from app.services.erp_enqueue import ErpSyncEnqueue, enqueue_sync
 from app.services.platform_policies import write_role_policies
-from app.services.user_platform import enforce_spec_limit, grants_of
+from app.services.user_platform import (
+    HOLDER,
+    enforce_spec_limit,
+    enforce_target_limit,
+    grants_of,
+    standing_of,
+)
 
 NAME_MAX_LEN = 120
 
@@ -197,9 +203,19 @@ class PlatformRoleService:
             before = role_snapshot(role)
             holders = await repo.user_ids_of_role(session, role_id)
             published_before = await _published_of(session, holders)
+            spec_changes = patch.access is not None or patch.restricted_fields is not None
+            standing = None
+            if spec_changes and actor.type == "user" and actor.user_id is not None:
+                # Уровень выдающего и держателей — из базы ДО правки: после `_apply` собственный
+                # набор правящего уже изменён и проверка сравнивала бы его сам с собой.
+                standing = await standing_of(session, actor.user_id)
+                for holder in holders:
+                    await enforce_target_limit(session, actor, holder, kind=HOLDER)
             await self._apply(session, role, patch, actor)
-            if patch.access is not None or patch.restricted_fields is not None:
-                await enforce_spec_limit(session, actor, role.access, role.restricted_fields)
+            if spec_changes:
+                await enforce_spec_limit(
+                    session, actor, role.access, role.restricted_fields, standing=standing
+                )
             after = role_snapshot(role)
             access_changed = (before["access"], before["restricted_fields"]) != (
                 after["access"],

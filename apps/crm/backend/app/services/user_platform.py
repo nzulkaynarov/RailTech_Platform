@@ -160,12 +160,15 @@ class Standing:
     """Уровень сотрудника для правила выдачи: матрица и поля его наборов (ADR-0033 п. 6).
 
     `unlimited` — владелец платформы (пометка) или администратор CRM без ролей Платформы (у него
-    и так `*:*`): выдаёт и правит любое."""
+    и так `*:*`): выдаёт и правит любое. `has_sets` — есть ли наборы; у человека без них права идут
+    из базовых ролей CRM и `erp_role_codes`, и сопоставить их с матрицей разделов нельзя: такой
+    человек для невладельца «выше любого» (правит его только владелец)."""
 
     access: Mapping[str, str]
     fields: tuple[str, ...]
     is_owner: bool
     unlimited: bool
+    has_sets: bool = True
 
 
 async def standing_of(session: AsyncSession, user_id: int) -> Standing:
@@ -174,15 +177,23 @@ async def standing_of(session: AsyncSession, user_id: int) -> Standing:
     access, fields = repo.sets_matrix(sets)
     owner = bool(user is not None and user.is_platform_owner)
     legacy_admin = not sets and "admin" in await users_repo.roles_of(session, user_id)
-    return Standing(access, tuple(fields), owner, owner or legacy_admin)
+    return Standing(access, tuple(fields), owner, owner or legacy_admin, bool(sets))
 
 
-def _deny(sections: Sequence[str], fields: Sequence[str] = ()) -> GrantExceedsError:
+TARGET = "target"  # `details.kind`: нельзя менять самого сотрудника (его уровень выше вашего)
+HOLDER = "holder"  # `details.kind`: нельзя менять роль, которую держит сотрудник выше вашего
+GRANT = "grant"  # `details.kind`: нельзя выдать больше, чем есть у вас
+
+
+def _deny(
+    sections: Sequence[str], fields: Sequence[str] = (), kind: str = GRANT
+) -> GrantExceedsError:
     return GrantExceedsError(
         "you cannot grant or change more than you have yourself: "
         + ", ".join([*sections, *fields]),
         sections=list(sections),
         fields=list(fields),
+        kind=kind,
     )
 
 
@@ -192,45 +203,50 @@ async def enforce_grant_limit(
     *,
     requested: Sequence[PlatformRole] | None,
     base_roles: Sequence[str] | None = None,
+    sets_less_access: bool = False,
 ) -> None:
     """Правило выдачи ролей (ADR-0033 п. 6): никто не выдаёт выше своего уровня по любому разделу.
 
     Один вход для создания, правки и приглашения сотрудника. `requested` — наборы Платформы, что
-    будут выданы (`None` — не меняются); `base_roles` — базовые роли CRM, когда наборов нет.
-    Владелец платформы выдаёт любое; системный актор (CLI, мастер) не
-    ограничен. Нарушение — 403 `grant_exceeds_own` с `details.sections` / `details.fields`."""
+    будут выданы (`None` — не меняются); `base_roles` — базовые роли CRM, `sets_less_access` —
+    правка `platform_access` / `erp_role_codes` человеку без наборов: оба пути у невладельца
+    закрыты целиком (права по ним не измерить матрицей). Владелец платформы выдаёт любое;
+    системный актор (CLI, мастер) не ограничен. Нарушение — 403 `grant_exceeds_own` с
+    `details.sections` / `details.fields`."""
     if actor.type != "user" or actor.user_id is None:
         return
     me = await standing_of(session, actor.user_id)
+    if me.unlimited:
+        return  # владелец платформы и админ CRM без наборов выдают любое
     if requested is not None:
         want_access, want_fields = repo.sets_matrix(requested)
         gives_owner = any(r.is_system and r.code == ADMIN_CODE for r in requested)
-        if me.unlimited:
-            return  # владелец платформы и админ CRM без наборов выдают любое
         sections, fields = exceeding(me.access, me.fields, want_access, want_fields)
         if gives_owner and not me.is_owner:
             sections = [OWNER_KEY, *sections]
         if sections or fields:
             raise _deny(sections, fields)
-    elif base_roles and "admin" in base_roles and not me.unlimited:
-        raise _deny([OWNER_KEY])  # старый путь: базовая роль CRM `admin` без наборов Платформы
+    elif base_roles or sets_less_access:
+        raise _deny([OWNER_KEY])  # старый путь: базовые роли CRM, доступ и роли ERP без наборов
 
 
-async def enforce_target_limit(session: AsyncSession, actor: Actor, target_id: int) -> None:
-    """Невладелец не правит сотрудника с уровнем выше своего и владельца платформы (ADR-0033 п. 6).
-
-    Касается правки, приглашения, сброса пароля и второго фактора. Свою карточку правит любой."""
+async def enforce_target_limit(
+    session: AsyncSession, actor: Actor, target_id: int, *, kind: str = TARGET
+) -> None:
+    """Невладелец не правит сотрудника с уровнем выше своего, владельца платформы и человека без
+    наборов (ADR-0033 п. 6). Касается правки, приглашения, замещения, сброса пароля и второго
+    фактора. Свою карточку правит любой."""
     if actor.type != "user" or actor.user_id is None or actor.user_id == target_id:
         return
     me = await standing_of(session, actor.user_id)
     if me.unlimited:
         return
     target = await standing_of(session, target_id)
-    if target.unlimited:
-        raise _deny([OWNER_KEY])
+    if target.unlimited or not target.has_sets:
+        raise _deny([OWNER_KEY], kind=kind)
     sections, fields = exceeding(me.access, me.fields, target.access, target.fields)
     if sections or fields:
-        raise _deny(sections, fields)
+        raise _deny(sections, fields, kind)
 
 
 async def enforce_spec_limit(
@@ -238,12 +254,17 @@ async def enforce_spec_limit(
     actor: Actor,
     access: Mapping[str, str],
     restricted_fields: Sequence[str],
+    *,
+    standing: Standing | None = None,
 ) -> None:
     """Набор, который создаёт или правит невладелец, не даёт выше его собственного уровня: иначе
-    правка набора была бы обходом правила выдачи (держатели пересчитываются сразу)."""
+    правка набора была бы обходом правила выдачи (держатели пересчитываются сразу).
+
+    `standing` — уровень выдающего, снятый ДО правки набора: после неё его собственный набор уже
+    изменён, и сравнение шло бы с новым значением."""
     if actor.type != "user" or actor.user_id is None:
         return
-    me = await standing_of(session, actor.user_id)
+    me = standing or await standing_of(session, actor.user_id)
     if me.unlimited:
         return
     sections, fields = exceeding(me.access, me.fields, access, restricted_fields)

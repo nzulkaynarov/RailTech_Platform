@@ -37,7 +37,9 @@ ROLE_IN_USE_MESSAGE = (
 ROLE_SYSTEM_MESSAGE = "Системную роль нельзя изменить или удалить."
 NAME_TAKEN_MESSAGE = "Роль с таким названием уже есть."
 ROLE_VERSION_MESSAGE = "Роль изменена другим пользователем — обновите страницу."
-GRANT_EXCEEDS_MESSAGE = "Вы не можете выдать больше, чем имеете сами: {sections}."
+GRANT_EXCEEDS_MESSAGE = "Вы не можете выдать больше, чем имеете сами."
+GRANT_TARGET_MESSAGE = "Нельзя менять сотрудника с доступом выше вашего."
+GRANT_HOLDER_MESSAGE = "Эту роль держит сотрудник с доступом выше вашего: менять её нельзя."
 GRANT_EXCEEDS_REASON = "grant_exceeds_own"
 ROLES_REQUIRED_MESSAGE = "Нужна хотя бы одна роль. Чтобы закрыть сотруднику доступ, отключите его."
 # Поля CRM -> поля контракта BFF (`details.fields`).
@@ -105,12 +107,16 @@ def crm_error(response: httpx.Response) -> PlatformError:
         details = _details(response)
         sections = [str(x) for x in details.get("sections") or []]
         fields = [str(x) for x in details.get("fields") or []]
-        message = GRANT_EXCEEDS_MESSAGE.format(sections=", ".join([*sections, *fields]))
+        kind = details.get("kind")
+        message = {"target": GRANT_TARGET_MESSAGE, "holder": GRANT_HOLDER_MESSAGE}.get(
+            str(kind), GRANT_EXCEEDS_MESSAGE
+        )
         return _replace(
             base,
             "FORBIDDEN",
             message,
             reason=GRANT_EXCEEDS_REASON,
+            kind=str(kind or "grant"),
             sections=sections,
             fields=fields,
         )

@@ -7,6 +7,7 @@
 правка, приглашение, сброс пароля и правка самих наборов.
 """
 
+import datetime
 from collections.abc import Iterator
 
 import pytest
@@ -55,7 +56,13 @@ class Stand:
 
     async def hr(self) -> tuple[int, Actor]:
         role = await self.roles.create(SYSTEM, "Кадровик", "", HR_ACCESS, [])
+        self.hr_role = role
         return await self.person("hr@railtech.uz", role.id)
+
+    async def legacy(self, email: str = "legacy@railtech.uz") -> tuple[int, Actor]:
+        """Человек без наборов, права идут из базовой роли CRM."""
+        account, _ = await make_user(self.sessions, email, ["manager"])
+        return account.id, Actor(account.id, "user")
 
 
 @pytest.fixture
@@ -198,3 +205,112 @@ async def test_the_api_answers_403_and_guards_invite_reset_and_second_factor(
         response = client.post(path, json=body, headers=headers)
         assert response.status_code == 403, (path, response.text)
         assert response.json()["code"] == "grant_exceeds_own"
+
+
+async def test_editing_own_set_cannot_raise_own_level(stand: Stand) -> None:
+    """Уровень правящего берётся из базы до правки: иначе он сравнивается сам с собой."""
+    await _with_owner(stand)
+    _, hr = await stand.hr()
+    mine = stand.hr_role
+    raised = {**HR_ACCESS, "crm.clients": "full", "eds.memo.approve": "full"}
+    with pytest.raises(GrantExceedsError) as denied:
+        await stand.roles.update(hr, mine.id, RolePatch(access=raised, version=mine.version))
+    assert set(denied.value.details["sections"]) >= {"crm.clients", "eds.memo.approve"}  # type: ignore[arg-type]
+    async with stand.sessions() as session:
+        stored = await prepo.get(session, mine.id)
+        assert stored is not None
+        assert dict(stored.access) == HR_ACCESS  # набор не изменён
+
+
+async def test_editing_a_set_held_by_someone_above_is_refused(stand: Stand) -> None:
+    owner_id, _ = await _with_owner(stand)
+    _, hr = await stand.hr()
+    shared = await stand.roles.create(
+        SYSTEM, "Общий", "", {"dashboard.queue": "read", "crm.leads": "read"}, []
+    )
+    admin = await stand.code_id("ADMIN")
+    await stand.users.update(SYSTEM, owner_id, UserPatch(platform_role_ids=[admin, shared.id]))
+    patch = RolePatch(access={"dashboard.queue": "read"}, version=shared.version)
+    with pytest.raises(GrantExceedsError) as denied:  # владелец потерял бы раздел
+        await stand.roles.update(hr, shared.id, patch)
+    assert denied.value.details["kind"] == "holder"
+    async with stand.sessions() as session:
+        stored = await prepo.get(session, shared.id)
+        assert stored is not None
+        assert dict(stored.access) == {"dashboard.queue": "read", "crm.leads": "read"}
+    # набор, который держат только равные и ниже, правится
+    own = await stand.roles.create(SYSTEM, "Низкий", "", {"dashboard.queue": "read"}, [])
+    await stand.person("low@railtech.uz", own.id)
+    narrowed = RolePatch(access={"crm.leads": "read"}, version=own.version)
+    assert (await stand.roles.update(hr, own.id, narrowed)).access == {"crm.leads": "read"}
+
+
+async def test_a_person_without_sets_is_above_any_non_owner(stand: Stand) -> None:
+    """Права человека без наборов — базовые роли и `erp_role_codes`; матрицей их не измерить."""
+    await _with_owner(stand)
+    _, hr = await stand.hr()
+    legacy_id, _ = await stand.legacy()
+    with pytest.raises(GrantExceedsError):  # создать с базовой ролью
+        await stand.users.create(hr, "m@railtech.uz", "M", ["manager"])
+    for patch in (
+        UserPatch(erp_role_codes=["FINANCE", "HEAD"]),
+        UserPatch(platform_access=["crm", "erp"]),
+        UserPatch(roles=["manager"]),
+        UserPatch(full_name="Другое имя"),
+    ):
+        with pytest.raises(GrantExceedsError):
+            await stand.users.update(hr, legacy_id, patch)
+    with pytest.raises(GrantExceedsError):  # сброс пароля, приглашение, сброс фактора
+        await stand.users.ensure_manageable(hr, legacy_id)
+    hr_id = hr.user_id
+    assert hr_id is not None
+    with pytest.raises(GrantExceedsError):  # себе базовую роль или доступ тоже не выдать
+        await stand.users.update(hr, hr_id, UserPatch(roles=["admin"]))
+    assert (await stand.users.get(legacy_id)).erp_role_codes == []
+
+
+async def test_the_base_role_admin_without_sets_may_do_all(stand: Stand) -> None:
+    """Администратор CRM без наборов (`legacy_admin`) выдаёт и правит любое: у него и так `*:*`."""
+    account, _ = await make_user(stand.sessions, "boss@railtech.uz", ["admin"])
+    boss = Actor(account.id, "user")
+    legacy_id, _ = await stand.legacy()
+    created, _ = await stand.users.create(boss, "m@railtech.uz", "M", ["manager"])
+    assert created.roles == ["manager"]
+    updated = await stand.users.update(boss, legacy_id, UserPatch(erp_role_codes=["FINANCE"]))
+    assert updated.erp_role_codes == ["FINANCE"]
+    await stand.users.ensure_manageable(boss, legacy_id)
+    admin = await stand.code_id("ADMIN")
+    other = await stand.junior()
+    view = await stand.users.update(boss, other, UserPatch(platform_role_ids=[admin]))
+    assert view.is_platform_owner
+
+
+async def test_deputy_in_another_card_goes_through_the_target_rule(
+    stand: Stand, client: TestClient
+) -> None:
+    owner_id, _ = await _with_owner(stand)
+    hr_id, _ = await stand.hr()
+    junior = await stand.junior()
+    headers = login(client, "hr@railtech.uz", PASSWORD)
+    today = datetime.date.today()
+    period = {
+        "deputy_from": today.isoformat(),
+        "deputy_to": (today + datetime.timedelta(7)).isoformat(),
+    }
+    # себя заместителем владельца: заместитель действует от его имени — выше своего уровня
+    denied = client.patch(
+        f"/api/v1/users/{owner_id}", json={"deputy_user_id": hr_id, **period}, headers=headers
+    )
+    assert denied.status_code == 403, denied.text
+    assert denied.json()["code"] == "grant_exceeds_own"
+    assert (await stand.users.get(owner_id)).deputy_user_id is None
+    cleared = client.patch(
+        f"/api/v1/users/{owner_id}", json={"clear_deputy": True}, headers=headers
+    )
+    assert cleared.status_code == 403
+    # сотруднику своего уровня и ниже — можно
+    allowed = client.patch(
+        f"/api/v1/users/{junior}", json={"deputy_user_id": hr_id, **period}, headers=headers
+    )
+    assert allowed.status_code == 200, allowed.text
+    assert allowed.json()["deputy_user_id"] == hr_id

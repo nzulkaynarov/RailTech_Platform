@@ -205,7 +205,12 @@ class UserService:
                 session,
                 actor,
                 requested=requested,
-                base_roles=patch.roles if requested is None and not held else None,
+                base_roles=patch.roles if requested is None else None,
+                sets_less_access=(
+                    requested is None
+                    and not held
+                    and (patch.platform_access is not None or patch.erp_role_codes is not None)
+                ),
             )
             await guard_system_holders(
                 session,

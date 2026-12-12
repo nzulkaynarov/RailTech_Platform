@@ -748,6 +748,8 @@
         "LAST_DIRECTOR": "«Direktor» roli bor oxirgi xodimdan bu rolni olib bölmaydi va uni öçirib bölmaydi. Avval «Direktor» rolini boşqa xodimga bering.",
         "GRANT_EXCEEDS": "Siz özingizda bor bölganidan köpini bera olmaysiz: {{list}}.",
         "GRANT_OWNER": "platforma egasi",
+        "GRANT_TARGET": "Kirişi sizdan yuqori bölgan xodimni özgartirib bölmaydi.",
+        "GRANT_HOLDER": "Bu rol kirişi sizdan yuqori bölgan xodimda bor: uni özgartirib bölmaydi.",
         "ROLES_REQUIRED": "Kamida bitta rol kerak. Xodimga kirişni yopiş uçun uni öçiring.",
         "EMAIL_EXISTS": "Bunday poçtali xodim allaqaçon bor.",
         "ACTIVE_LEADS": "Xodimda işdagi lidlar bor. Ularni topşiradigan hamkasbni tanlang va takrorlang.",

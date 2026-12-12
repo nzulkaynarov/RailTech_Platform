@@ -748,6 +748,8 @@
         "LAST_DIRECTOR": "You cannot remove the Director role from the last employee who has it, or disable them. Give the Director role to another employee first.",
         "GRANT_EXCEEDS": "You cannot grant more than you have yourself: {{list}}.",
         "GRANT_OWNER": "platform owner",
+        "GRANT_TARGET": "You cannot change an employee whose access is higher than yours.",
+        "GRANT_HOLDER": "This role is held by an employee whose access is higher than yours: it cannot be changed.",
         "ROLES_REQUIRED": "At least one role is required. To close the employee's access, disable them.",
         "EMAIL_EXISTS": "An employee with this email already exists.",
         "ACTIVE_LEADS": "The employee has leads in progress. Pick a colleague to hand them over to and try again.",

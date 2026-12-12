@@ -173,18 +173,25 @@ async def update_user(
     if await container.user_service.adds_roles(user_id, patch):
         await container.second_factor_service.require_step_up(who.user_id, x_step_up_token)
     # Замещение — те же правила и журнал (`user.deputy_set` / `user.deputy_cleared`), что у профиля,
-    # но от имени администратора: сотрудник болен или не вошёл, а его задачи стоят.
+    # но от имени администратора: сотрудник болен или не вошёл, а его задачи стоят. Заместитель
+    # действует от имени сотрудника: чужую карточку выше своего уровня невладелец не правит, и
+    # проверка идёт до любой записи (замещение пишется отдельной транзакцией).
+    sets_deputy = bool(body.deputy_user_id is not None and body.deputy_from and body.deputy_to)
+    if body.clear_deputy or sets_deputy:
+        await container.user_service.ensure_manageable(who.actor, user_id)
+    out: UserOut | None = None
+    if patch != UserPatch():
+        out = to_out(await container.user_service.update(who.actor, user_id, patch))
+        if patch.platform_role_ids is not None:
+            await rbac.safe_reload()  # правила личной строки перезаписаны (как у роли)
     if body.clear_deputy:
         await container.staff_deputy.clear(who.actor, user_id)
-    elif body.deputy_user_id is not None and body.deputy_from and body.deputy_to:
+    elif sets_deputy and body.deputy_user_id and body.deputy_from and body.deputy_to:
         await container.staff_deputy.set(
             who.actor, user_id, body.deputy_user_id, body.deputy_from, body.deputy_to
         )
-    if patch == UserPatch():
-        return to_out(await container.user_service.get(user_id))
-    out = to_out(await container.user_service.update(who.actor, user_id, patch))
-    if patch.platform_role_ids is not None:
-        await rbac.safe_reload()  # правила личной строки перезаписаны (как у роли)
+    if out is None or body.clear_deputy or sets_deputy:
+        out = to_out(await container.user_service.get(user_id))
     return out
 
 
