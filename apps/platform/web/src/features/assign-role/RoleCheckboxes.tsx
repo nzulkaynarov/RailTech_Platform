@@ -90,7 +90,9 @@ export function RoleCheckboxes({
                   {moduleNames(t, role) || t("modules:admin.roles.noModules")}
                 </span>
                 {beyondYou(role, value) ? (
-                  <span className="pf-role-modules pf-above-note">{t("modules:admin.org.card.above")}</span>
+                  <span className="pf-role-modules pf-above-note">
+                    {t("modules:admin.org.card.above")}
+                  </span>
                 ) : null}
               </Checkbox>
             </li>

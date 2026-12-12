@@ -16,7 +16,12 @@ export function readLimits(): Limits {
   try {
     const raw = window.localStorage.getItem(KEY);
     return raw
-      ? { cannotManage: [], cannotGrant: [], cannotEdit: [], ...(JSON.parse(raw) as Partial<Limits>) }
+      ? {
+          cannotManage: [],
+          cannotGrant: [],
+          cannotEdit: [],
+          ...(JSON.parse(raw) as Partial<Limits>),
+        }
       : { cannotManage: [], cannotGrant: [], cannotEdit: [] };
   } catch {
     return { cannotManage: [], cannotGrant: [], cannotEdit: [] };
