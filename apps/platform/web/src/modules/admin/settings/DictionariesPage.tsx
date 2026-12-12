@@ -9,6 +9,7 @@ import { localName } from "../../eds/dictionaries";
 import { CategoriesTab } from "../company/tabs/CategoriesTab";
 import { ChargesTab } from "../company/tabs/ChargesTab";
 import { DictionariesTab } from "../docflow/DictionariesTab";
+import { UnlistedPositions } from "./UnlistedPositions";
 import { BotSettingsSections } from "./BotSettingsSections";
 import { type NavGroup, SettingsNav } from "./SettingsNav";
 import { SettingsPage } from "./SettingsPage";
@@ -19,6 +20,8 @@ import "../docflow/docflow.css";
 
 /** Ключ справочника документооборота в `?list=`: `doc:<kind>` — у каталога BFF свои виды. */
 const DOC_PREFIX = "doc:";
+/** Должности сотрудников (DM-POSITIONS-1): свой раздел «Сотрудники» и очередь «Не из справочника» под списком. */
+const STAFF_POSITIONS = "staff-positions";
 
 /**
  * Процессы · Справочники (SET-IA; ресёрч «Настройки» §4.3): все списки компании на одном экране, выбор по разделам — над списком.
@@ -52,6 +55,13 @@ export function DictionariesPage() {
         .filter((d) => d.area === "documents")
         .map((d) => ({ key: `${DOC_PREFIX}${d.kind}`, label: localName(d.name, i18n.language) })),
     },
+    {
+      key: "staff",
+      label: t("modules:admin.dictionaries.staff"),
+      items: (catalog.data?.items ?? [])
+        .filter((d) => d.kind === STAFF_POSITIONS)
+        .map((d) => ({ key: `${DOC_PREFIX}${d.kind}`, label: localName(d.name, i18n.language) })),
+    },
     ...(withCalc
       ? [
           {
@@ -60,7 +70,9 @@ export function DictionariesPage() {
             items: [
               ...(catalog.data?.items ?? [])
                 // Категории — деревом на своей вкладке ниже; файлом их выгружает и загружает она же (план 3.8).
-                .filter((d) => d.area === "calc" && d.kind !== "categories")
+                .filter(
+                  (d) => d.area === "calc" && d.kind !== "categories" && d.kind !== STAFF_POSITIONS,
+                )
                 .map((d) => ({
                   key: `${DOC_PREFIX}${d.kind}`,
                   label: localName(d.name, i18n.language),
@@ -103,6 +115,9 @@ export function DictionariesPage() {
         <Card styles={{ body: { padding: 0 } }}>
           <DictionariesTab readOnly={!editable} kind={kind} />
         </Card>
+        {kind === STAFF_POSITIONS && withAdmin ? (
+          <UnlistedPositions readOnly={!canEdit(me, "admin")} />
+        ) : null}
       </>
     );
   } else if (current === "categories") {

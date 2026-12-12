@@ -7,6 +7,7 @@ import type { EmployeeAccess } from "./employeeAccess";
 import type { EmployeeStatus } from "./employeeStatus";
 import type { EmployeeTelegram } from "./employeeTelegram";
 import type { ErpSyncState } from "./erpSyncState";
+import type { PositionNames } from "./positionNames";
 import type { RoleRef } from "./roleRef";
 import type { TelegramRefusalReason } from "./telegramRefusalReason";
 
@@ -17,10 +18,13 @@ export interface Employee {
   initials: string;
   email: string;
   /**
-   * Должность — текст, не роль
+   * Должность: выбрана из справочника — её название на языке читающего (пустой перевод — русский), иначе прежняя строка как есть (DM-POSITIONS-1)
    * @maxLength 120
    */
   position?: string;
+  /** Код должности справочника ERP; нет — должность не выбрана из справочника */
+  position_code?: string;
+  position_names?: PositionNames;
   roles: RoleRef[];
   access: EmployeeAccess;
   status: EmployeeStatus;

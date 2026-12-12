@@ -20,6 +20,7 @@ import { stepUpRefusal } from "./secondFactor";
 import { markStepDone } from "./setupState";
 import { deputyRefusal } from "./profileHandlers";
 import { patchProfile, readProfile } from "./profileStore";
+import { positionFields, withPosition } from "./staffPositions";
 
 export function failure(
   status: number,
@@ -212,6 +213,7 @@ export const adminUsersHandlers = [
         .join(""),
       email,
       ...(body.position?.trim() ? { position: body.position.trim() } : {}),
+      ...positionFields(body.position_code),
       role_ids: body.role_ids,
       access: accessFor(body.role_ids),
       status: "invited",
@@ -301,6 +303,7 @@ export const adminUsersHandlers = [
         .join(""),
       email,
       ...(body.position?.trim() ? { position: body.position.trim() } : {}),
+      ...positionFields(body.position_code),
       role_ids: body.role_ids,
       access: accessFor(body.role_ids),
       status: "invited",
@@ -439,7 +442,14 @@ export const adminUsersHandlers = [
       if (body.position.trim()) next.position = body.position.trim();
       else delete next.position;
     }
-    writeEmployees(items.map((e) => (e.id === next.id ? next : e)));
+    const coded = withPosition(next, body.position_code);
+    if (body.position_code && !positionFields(body.position_code)) {
+      return failure(422, "VALIDATION_FAILED", "Такой должности нет в справочнике.", "crm", {
+        reason: "position_unknown",
+        fields: ["position_code"],
+      });
+    }
+    writeEmployees(items.map((e) => (e.id === coded.id ? coded : e)));
     const roleNames = (ids: string[]) =>
       toEmployee({ ...current, role_ids: ids }).roles.map((r) => r.name);
     recordAudit(currentActor(), {
@@ -455,6 +465,6 @@ export const adminUsersHandlers = [
         is_active: next.status !== "disabled",
       },
     });
-    return HttpResponse.json(toEmployee(next));
+    return HttpResponse.json(toEmployee(coded));
   }),
 ];

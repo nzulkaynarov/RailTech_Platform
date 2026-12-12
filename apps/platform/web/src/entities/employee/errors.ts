@@ -20,6 +20,8 @@ export function employeeErrorText(t: TFunction, error: unknown): string {
   const denied = grantDeniedText(t, error);
   if (denied) return denied;
   if (error.code === "CONFLICT" && reason === "own_account") return t(`${base}OWN_ACCOUNT`);
+  // DM-POSITIONS-1: код должности не из справочника (справочник правили, пока форма была открыта)
+  if (reason === "position_unknown") return t(`${base}position_unknown`);
   // Замещение за сотрудника (СОТР-1): причина от CRM — «себя нельзя», «период в прошлом»…
   if (typeof reason === "string" && reason.startsWith("deputy_")) {
     const path = `${base}${reason}`;

@@ -8,6 +8,7 @@ import { ROLE_ID, readRoles, writeRoles } from "../../../mocks/fixtures/roles";
 import { endSession } from "../../../mocks/mockSession";
 import { patchProfile } from "../../../mocks/profileStore";
 import i18n from "../../../shared/i18n";
+import { chooseOption } from "../../../test/fields";
 import { renderApp, signInAs } from "../../../test/renderApp";
 import { server } from "../../../test/server";
 import { setViewportWidth } from "../../../test/viewport";
@@ -88,10 +89,12 @@ describe("карточка человека выше вашего уровня",
     renderApp("/admin/org/u-demo-manager");
     const card = within(await page());
     fireEvent.click(await card.findByRole("button", { name: "Изменить должность" }));
-    fireEvent.change(await card.findByLabelText("Должность"), { target: { value: "Начальник" } });
+    await chooseOption(await card.findByLabelText("Должность"), "Инженер по проектам");
     fireEvent.click(card.getByRole("button", { name: "Сохранить" }));
     await waitFor(() => {
-      expect(readEmployees().find((e) => e.id === "u-demo-manager")?.position).toBe("Начальник");
+      expect(readEmployees().find((e) => e.id === "u-demo-manager")?.position_code).toBe(
+        "project_engineer",
+      );
     });
     expect(await card.findByRole("button", { name: "Изменить роли" })).toBeEnabled();
   });

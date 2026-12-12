@@ -12,6 +12,7 @@ import type {
   ReferenceKind,
 } from "../shared/api/generated/model";
 import { readCompanyMock, updateCompanyMock } from "./fixtures/company";
+import { STAFF_POSITIONS_DICTIONARY } from "./staffPositions";
 import { buildMe, readSession } from "./mockSession";
 
 /**
@@ -221,6 +222,7 @@ export function erpCatalog(): Dictionary[] {
     ),
     { ...BANKS_DICTIONARY, source: { name: CBU, synced_at: monthStart() } },
     ...CATALOG_FILE_DICTIONARIES,
+    STAFF_POSITIONS_DICTIONARY,
   ];
 }
 

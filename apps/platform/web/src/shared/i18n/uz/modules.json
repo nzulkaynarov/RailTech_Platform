@@ -444,7 +444,24 @@
         "eds": "hujjatlar",
         "crm": "poçta",
         "erp": "Hisob-kitob"
-      }
+      },
+      "positions": {
+        "title": "Röyxatda yöq",
+        "aria": "Röyxatda yöq xodim lavozimlari",
+        "text": "Xodimlardagi lavozim",
+        "count": "Xodimlar",
+        "code": "Kod",
+        "add": "Röyxatga qöşiş",
+        "isThis": "Bu…",
+        "isThisLabel": "Mavjud lavozimga boğlaş",
+        "empty": "Xodimlarning barça lavozimlari röyxatdan.",
+        "loadError": "Röyxatni yuklab bölmadi.",
+        "bound": "Boğlangan xodimlar: {{count}}",
+        "skipped": "Boğlanmadi: {{count}} — ularning ruxsati sizinikidan yuqori.",
+        "codeTaken": "Bunday kod bor. Kodni tuzating.",
+        "failed": "Bölmadi. Qayta urinib körin."
+      },
+      "staff": "Xodimlar"
     },
     "notifications": {
       "personal": "Şaxsiy bildirişnomalar — Profilda.",
@@ -766,7 +783,8 @@
         "deputy_period_reversed": "Tugaş sanasi boşlaniş sanasidan oldin.",
         "deputy_period_past": "Davr allaqaçon tugagan.",
         "deputy_period_too_long": "Davr bir yildan uzun bölmasligi kerak.",
-        "deputy_not_colleague": "Bu xodim navbatni yurita olmaydi. Boşqasini tanlang."
+        "deputy_not_colleague": "Bu xodim navbatni yurita olmaydi. Boşqasini tanlang.",
+        "position_unknown": "Bunday lavozim röyxatda yöq. Sahifani yangilang va röyxatdan tanlang."
       },
       "deputy": {
         "title": "Almaştiriş",
@@ -796,6 +814,13 @@
       "showTest": {
         "label": "Sinovlarni köradi",
         "hint": "Xodimda sinov kompaniyalarini körsatiş yoqilgan"
+      },
+      "position": {
+        "placeholder": "Lavozimni tanlang",
+        "notFound": "Bunday lavozim yöq",
+        "loadError": "Lavozimlarni yuklab bölmadi.",
+        "empty": "Lavozimlar röyxati böş.",
+        "fill": "Töldiriş: Röyxatlar · Lavozimlar"
       }
     },
     "roles": {

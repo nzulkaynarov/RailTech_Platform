@@ -1,4 +1,4 @@
-import { Alert, App, Button, Input } from "antd";
+import { Alert, App, Button } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,6 +13,7 @@ import { useRoles } from "./useRoles";
 import { hasActiveLeads } from "./leads";
 import { TransferLeads } from "./TransferLeads";
 import { useEmployeeUpdate } from "./useEmployeeMutations";
+import { PositionSelect } from "../position/PositionSelect";
 import { isStepUpError, useStepUp } from "../step-up/useStepUp";
 
 import "./assign-role.css";
@@ -40,6 +41,7 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
   const positionId = useId();
   const { query, roles } = useRoles();
   const [draftRoles, setDraftRoles] = useState<string[] | null>(null);
+  // Код выбранной должности: `null` — не меняли, `""` — снять выбранную
   const [draftPosition, setDraftPosition] = useState<string | null>(null);
   const [transferTo, setTransferTo] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -54,10 +56,10 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
 
   const current = employee.roles.map((role) => role.id);
   const selected = draftRoles ?? current;
-  const position = draftPosition ?? employee.position ?? "";
+  const positionCode = draftPosition ?? employee.position_code ?? "";
   const rolesChanged =
     selected.length !== current.length || selected.some((id) => !current.includes(id));
-  const positionChanged = position.trim() !== (employee.position ?? "");
+  const positionChanged = positionCode !== (employee.position_code ?? "");
   const dirty = rolesChanged || positionChanged;
   const adminRole = roles.find(isSystemAdmin);
   const dropsLastAdmin =
@@ -80,7 +82,7 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
         id: employee.id,
         data: {
           ...(rolesChanged ? { role_ids: selected } : {}),
-          ...(positionChanged ? { position: position.trim() } : {}),
+          ...(positionChanged ? { position_code: positionCode } : {}),
           ...(leads && transferTo ? { transfer_to_user_id: transferTo } : {}),
         },
       },
@@ -156,13 +158,12 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
           <label htmlFor={positionId} style={{ display: "block", marginBottom: 4 }}>
             {t("admin.org.form.positionLabel")}
           </label>
-          <Input
+          <PositionSelect
             id={positionId}
-            value={position}
-            maxLength={120}
-            autoComplete="off"
-            onChange={(event) => {
-              setDraftPosition(event.target.value);
+            value={positionCode || undefined}
+            legacyText={employee.position}
+            onChange={(code) => {
+              setDraftPosition(code ?? "");
             }}
           />
         </div>
