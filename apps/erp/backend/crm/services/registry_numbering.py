@@ -150,7 +150,8 @@ def set_registry_settings(
 
 def apply_snapshot(registry: Mapping[str, Mapping[str, Any]], written_at: datetime) -> bool:
     """Снимок EDS в режиме `apply`: человек правил настройку в EDS — значения кладутся как есть, но не старше уже принятой
-    записи. Негодное значение или вид, обозначение которого занято, пропускается, остальное принимается. `True` — изменилось."""
+    записи. Негодное значение или вид, обозначение которого занято, пропускается, остальное принимается. `True` — изменилось.
+    """
     labels: Dict[str, str] = {}
     templates: Dict[str, str] = {}
     for kind, parts in (registry or {}).items():
