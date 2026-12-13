@@ -27,7 +27,6 @@ import { StatusStrip } from "../../../shared/ui/StatusStrip";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { isReady } from "../../../entities/status/facts";
 import { useGetSetupCabinet, useListEmployees } from "../../../shared/api/generated/platform-bff";
-import { isSystemAdmin } from "../../../entities/role/roles";
 import { CabinetAddress } from "../integrations/CabinetAddress";
 import { CompanyStep } from "./CompanyStep";
 import { ConnectionsStep } from "./ConnectionsStep";
@@ -149,9 +148,7 @@ function SetupWizard() {
     if (!self || !self.is_service) return me.name;
     const real = items.find(
       (employee) =>
-        !employee.is_service &&
-        employee.status !== "disabled" &&
-        employee.roles.some(isSystemAdmin),
+        !employee.is_service && employee.status !== "disabled" && employee.is_owner === true,
     );
     return real?.name ?? me.name;
   })();

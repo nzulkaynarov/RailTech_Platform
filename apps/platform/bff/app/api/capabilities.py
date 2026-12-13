@@ -52,6 +52,7 @@ def _role_views(raw_roles: list[dict[str, Any]]) -> dict[int, RoleView]:
             code=r.get("code") or None,
             access=dict(r.get("access") or {}),
             restricted_fields=list(r.get("restricted_fields") or []),
+            grants_owner=bool(r.get("grants_owner")),
         )
         for r in raw_roles
     }
@@ -69,6 +70,7 @@ def _person(user: dict[str, Any], roles: dict[int, RoleView], names: dict[str, s
         avatar_url=avatar_url(user["id"], version if isinstance(version, int) else None),
         roles=held,
         deputy=deputy_of(user, names),
+        is_owner=bool(user.get("is_platform_owner")),
     )
 
 
@@ -199,6 +201,7 @@ async def get_my_capabilities(authed: AuthedDep) -> EmployeeCapabilities:
             code=r.code,
             access=dict(r.access),
             restricted_fields=list(r.restricted_fields),
+            grants_owner=r.grants_owner,
         )
         for r in authed.roles
     ]
@@ -217,6 +220,7 @@ async def get_my_capabilities(authed: AuthedDep) -> EmployeeCapabilities:
         avatar_url=avatar_url(data.user_id, data.avatar_version),
         roles=roles,
         deputy=deputy,
+        is_owner=data.is_owner,
     )
     prepare([me])
     extras = await _extras(authed, mine=True)

@@ -166,6 +166,7 @@ export function toRole(role: MockRole, employees: number): Role {
     restricted_fields: role.restricted_fields,
     employees,
     updated_at: role.updated_at,
+    ...(role.id === ROLE_ID.ADMIN ? { grants_owner: true } : {}),
     ...(role.can_grant === undefined && !readLimits().cannotGrant.includes(role.id)
       ? {}
       : { can_grant: role.can_grant ?? false }),

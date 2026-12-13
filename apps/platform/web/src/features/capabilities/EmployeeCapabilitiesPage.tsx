@@ -12,7 +12,6 @@ import { useDocumentTitle } from "../../shared/lib/useDocumentTitle";
 import { canEdit as canEditSection } from "../../app/access";
 import { useAuth } from "../../app/auth/useAuth";
 import { anyErpPending } from "../../entities/employee/status";
-import { isSystemAdmin } from "../../entities/role/roles";
 import { EmployeeStatusTag } from "../../modules/admin/org/EmployeeCells";
 import {
   EmployeeAccount,
@@ -56,7 +55,7 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
   });
   const employee = staff.data?.items.find((item) => item.id === id);
   const otherActiveAdmins = (staff.data?.items ?? []).filter(
-    (e) => e.id !== id && e.status !== "disabled" && e.roles.some(isSystemAdmin),
+    (e) => e.id !== id && e.status !== "disabled" && e.is_owner === true,
   ).length;
   const editing = Boolean(employee) && canEdit && employee?.status !== "disabled";
   const name = query.data?.employee.name ?? employee?.name ?? "";

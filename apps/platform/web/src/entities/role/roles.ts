@@ -13,12 +13,11 @@ import {
 import type { Me, Role, RoleRef } from "../../shared/api/generated/model";
 
 /**
- * Роли Платформы — данные (ADR-0012): названия и матрицы приходят из API. Интерфейс опирается только на два системных
- * кода (`ADMIN`, `DIRECTOR`) и на разделы каталога; коды ролей-шаблонов не используются.
+ * Роли Платформы — данные (ADR-0012): названия и матрицы приходят из API. Интерфейс опирается только на системный код
+ * `DIRECTOR` и на разделы каталога; владельца платформы он узнаёт по пометке (`is_owner`), коды ролей-шаблонов не используются.
  */
 type WithCode = Pick<RoleRef, "system" | "code">;
 
-export const isSystemAdmin = (role: WithCode) => role.system && role.code === "ADMIN";
 export const isSystemDirector = (role: WithCode) => role.system && role.code === "DIRECTOR";
 
 export type Language = "ru" | "uz" | "en";
@@ -63,10 +62,10 @@ export interface RolesAccess {
 }
 
 export function rolesAccess(
-  roles: readonly Pick<Role, "access" | "system" | "code">[],
+  roles: readonly Pick<Role, "access" | "system" | "grants_owner">[],
 ): RolesAccess {
   const access = mergeAccess(roles.map((role) => role.access as Access));
-  const systemAdmin = roles.some(isSystemAdmin);
+  const systemAdmin = roles.some((role) => role.grants_owner === true);
   return {
     access,
     modules: modulesOf(access),

@@ -29,7 +29,6 @@ import type {
   ReferenceKind,
   TemplateWordCheck,
 } from "../shared/api/generated/model";
-import { isSystemAdmin } from "../entities/role/roles";
 import { omit } from "../modules/admin/company/diff";
 import { companyDayKey } from "../shared/lib/dates";
 import {
@@ -101,7 +100,7 @@ function guard(need: "read" | "full"): Response | Caller {
   return {
     full: level === "full",
     margins: (me.restricted_fields ?? []).includes("cost_margin"),
-    platformAdmin: me.roles.some(isSystemAdmin),
+    platformAdmin: me.is_owner === true,
     name: me.name,
   };
 }

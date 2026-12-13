@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { employeeErrorText } from "../../entities/employee/errors";
-import { isSystemAdmin } from "../../entities/role/roles";
 import type { Employee } from "../../shared/api/generated/model";
 import { accountAboveId, isAboveYou } from "./aboveYou";
 import { hasActiveLeads } from "./leads";
@@ -35,7 +34,7 @@ export function DisableEmployee({ employee, selfId, otherActiveAdmins }: Disable
     void message.success(t("admin.org.form.saved"));
   });
   const above = isAboveYou(employee);
-  const lastAdmin = !disabled && employee.roles.some(isSystemAdmin) && otherActiveAdmins === 0;
+  const lastAdmin = !disabled && employee.is_owner === true && otherActiveAdmins === 0;
   const leads = update.isError && hasActiveLeads(update.error);
 
   const run = () => {

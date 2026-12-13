@@ -565,6 +565,7 @@ export const getLoginResponseMock = (
         ]),
         access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
         onboarding_done: faker.datatype.boolean(),
+        is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
         whats_new_shown: faker.helpers.arrayElement([
           faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
           null,
@@ -632,6 +633,7 @@ export const getLoginEnrollResponseMock = (
     ]),
     access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
     onboarding_done: faker.datatype.boolean(),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     whats_new_shown: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
       null,
@@ -687,6 +689,7 @@ export const getLoginSecondFactorResponseMock = (
     ]),
     access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
     onboarding_done: faker.datatype.boolean(),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     whats_new_shown: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
       null,
@@ -746,6 +749,7 @@ export const getGetSessionResponseMock = (
     ]),
     access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
     onboarding_done: faker.datatype.boolean(),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     whats_new_shown: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
       null,
@@ -815,6 +819,7 @@ export const getCreateFirstAdminResponseMock = (
     ]),
     access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
     onboarding_done: faker.datatype.boolean(),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     whats_new_shown: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
       null,
@@ -934,6 +939,7 @@ export const getGetMeResponseMock = (overrideResponse: Partial<Extract<Me, objec
   ]),
   access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
   onboarding_done: faker.datatype.boolean(),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   whats_new_shown: faker.helpers.arrayElement([
     faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
     null,
@@ -980,6 +986,7 @@ export const getUpdateMeResponseMock = (
   ]),
   access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
   onboarding_done: faker.datatype.boolean(),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   whats_new_shown: faker.helpers.arrayElement([
     faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
     null,
@@ -1096,6 +1103,7 @@ export const getFinishOnboardingResponseMock = (
   ]),
   access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
   onboarding_done: faker.datatype.boolean(),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   whats_new_shown: faker.helpers.arrayElement([
     faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
     null,
@@ -1142,6 +1150,7 @@ export const getMarkWhatsNewResponseMock = (
   ]),
   access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
   onboarding_done: faker.datatype.boolean(),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   whats_new_shown: faker.helpers.arrayElement([
     faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
     null,
@@ -2100,6 +2109,7 @@ export const getUploadAvatarResponseMock = (
   ]),
   access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
   onboarding_done: faker.datatype.boolean(),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   whats_new_shown: faker.helpers.arrayElement([
     faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
     null,
@@ -2146,6 +2156,7 @@ export const getDeleteAvatarResponseMock = (
   ]),
   access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
   onboarding_done: faker.datatype.boolean(),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   whats_new_shown: faker.helpers.arrayElement([
     faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
     null,
@@ -25273,6 +25284,7 @@ export const getListEmployeesResponseMock = (
     is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   ...overrideResponse,
 });
@@ -25347,6 +25359,7 @@ export const getCreateEmployeeResponseMock = (
     is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   temporary_password: faker.string.alpha({ length: { min: 1, max: 20 } }),
   ...overrideResponse,
@@ -25419,6 +25432,7 @@ export const getInviteEmployeeResponseMock = (
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25516,6 +25530,7 @@ export const getResendInviteResponseMock = (
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25586,6 +25601,7 @@ export const getRetryEmployeeErpSyncResponseMock = (
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25688,6 +25704,7 @@ export const getIssueTemporaryPasswordResponseMock = (
     is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   temporary_password: faker.string.alpha({ length: { min: 1, max: 20 } }),
   ...overrideResponse,
@@ -25760,6 +25777,7 @@ export const getGetEmployeeResponseMock = (
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25830,6 +25848,7 @@ export const getUpdateEmployeeResponseMock = (
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25863,6 +25882,7 @@ export const getListRolesResponseMock = (
     updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     can_grant: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     can_edit: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    grants_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   ...overrideResponse,
 });
@@ -25887,6 +25907,7 @@ export const getCreateRoleResponseMock = (
   updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   can_grant: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   can_edit: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  grants_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25953,6 +25974,7 @@ export const getGetRoleResponseMock = (
   updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   can_grant: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   can_edit: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  grants_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25976,6 +25998,7 @@ export const getUpdateRoleResponseMock = (
   updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   can_grant: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   can_edit: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  grants_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 

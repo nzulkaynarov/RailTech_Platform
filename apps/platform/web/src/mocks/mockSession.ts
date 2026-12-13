@@ -130,6 +130,7 @@ export function buildMe(session: MockSession): Me | undefined {
     // R-1: роли Платформы дают доступ к CRM и ERP.
     access: { crm: true, erp: all.length > 0 },
     onboarding_done: session.onboardingDone ?? true,
+    ...(all.some((r) => r.id === ROLE_ID.ADMIN) ? { is_owner: true } : {}),
     whats_new_shown:
       session.whatsNewShown === undefined ? (LATEST_WHATS_NEW ?? null) : session.whatsNewShown,
     whats_new_read:
