@@ -80,6 +80,10 @@ log "smoke на сервере (по IP 127.0.0.1; сертификат при �
   --resolve-ip 127.0.0.1 --insecure --retries 30 \
   || die "smoke не прошёл (четыре домена; при сбое только Платформы CRM, ERP и Cabinet уже работают): смотрите 'docker compose logs', откат кода — rollback.sh"
 
+# RBAC CRM: /health не читает model.conf, поэтому права каталога casbin smoke не ловит; проверяем чтение из контейнера (DEPLOY-FETCH-PERMS).
+crm_rbac_readable "$rel" \
+  || die "crm-api не читает /app/casbin (model.conf, policy.seed.csv): права каталогов релиза $rel (нужны 755/644), откат кода — rollback.sh"
+
 # EDS не имеет домена (внешнего маршрута нет), поэтому smoke его не видит: здоровье — по healthcheck контейнера.
 for svc in eds-api eds-worker; do
   wait_healthy "$rel" "$svc" 120 || die "$svc не стал healthy за 120 с: 'docker compose logs eds-api eds-worker'; остальные сервисы уже работают, откат кода — rollback.sh"
