@@ -56,7 +56,7 @@ jobs:
           - {image: rt-litellm, context: infra/ai/litellm, target: "", scope: litellm, contexts: ""}
           - {image: rt-platform-bff, context: apps/platform/bff, target: prod, scope: platform-bff, contexts: "rtbus=packages/rt-bus\ncontracts=packages/contracts"}
           - {image: rt-platform-web, context: apps/platform/web, target: prod, scope: platform-web, contexts: ""}
-          - {image: rt-eds, context: apps/eds, target: prod, scope: eds, contexts: "rtbus=packages/rt-bus\ncontracts=packages/contracts\nrtdocs=packages/rt-docs"}
+          - {image: rt-eds, context: apps/eds, target: prod, scope: eds, contexts: "rtbus=packages/rt-bus\ncontracts=packages/contracts\nrtdocs=packages/rt-docs\nrtai=packages/rt-ai"}
     steps:
       - name: Переменная CRM_DOMAIN (только cabinet)
         if: matrix.image == 'rt-cabinet'

@@ -11,9 +11,11 @@ from typing import Any
 import httpx
 import pytest
 from pydantic import SecretStr
+from rt_ai.client import COST_HEADER
 from sqlalchemy import select
 
-from app.ai import gateway, provision
+from app.ai import calls as ai_calls
+from app.ai import provision
 from app.config import Settings
 from app.container import Container
 from app.models import AiSuggestion, JournalEntry
@@ -21,7 +23,7 @@ from app.services import letter_intake
 from app.services.letter_intake import find_inn, pdf_text
 from tests.conftest import BUS_SECRET_CRM_EDS
 from tests.domain import Person, validate
-from tests.helpers import example, signed
+from tests.helpers import assert_full_passport, example, signed
 from tests.test_api_auth import assert_error
 from tests.test_files import PNG, upload
 
@@ -62,7 +64,7 @@ def make_pdf(lines: list[str], pages: int = 1) -> bytes:
 
 ANSWER: dict[str, Any] = {
     "sender_name": "Tax Committee of Demo District",
-    "sender_ref_number": "[number_1]/KC",
+    "sender_ref_number": "[number-1]/KC",
     "sender_ref_date": "2026-10-20",
     "subject": "VAT discrepancy for Q3",
     "summary": "Asks to explain the VAT discrepancy by 10 November.",
@@ -84,6 +86,8 @@ class FakeModel:
         self.bodies.append(json.loads(request.content))
         if self.failure == "timeout":
             raise httpx.ReadTimeout("model is silent", request=request)
+        if self.failure == "503":
+            return httpx.Response(503, json={"error": {"type": "overloaded"}})
         if self.failure == "500":
             return httpx.Response(500, text="upstream exploded")
         if self.failure == "junk":
@@ -97,14 +101,14 @@ class FakeModel:
                 "choices": [{"message": {"content": json.dumps(self.answer)}, "finish_reason": "stop"}],
                 "usage": {"prompt_tokens": 900, "completion_tokens": 120},
             },
-            headers={gateway.COST_HEADER: "0.0004"},
+            headers={COST_HEADER: "0.0004"},
         )
 
 
 @pytest.fixture
 def model(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> FakeModel:
     fake = FakeModel()
-    monkeypatch.setattr(gateway, "TRANSPORT", httpx.MockTransport(fake))
+    monkeypatch.setattr(ai_calls, "TRANSPORT", httpx.MockTransport(fake))
     monkeypatch.setattr(settings, "litellm_api_key", SecretStr("sk-test-eds-key"))
     return fake
 
@@ -177,8 +181,9 @@ async def test_text_pdf_goes_masked_and_numbers_come_back(
     sent = json.dumps(model.bodies[0], ensure_ascii=False)
     for secret in ("1234567", "301234567", "+998 90 123 45 67", "inspector@example.uz"):
         assert secret not in sent  # персональные данные и номера в модель не ушли
-    assert "[number_1]/KC" in sent and "[email]" in sent
+    assert "[number-1]/KC" in sent and "[email-1]" in sent
     assert model.bodies[0]["model"] == "intake-model"
+    assert_full_passport(model.bodies[0], "letter_intake", "intake-model", "letter", str(staff["registrar"].id))
     assert "tax_notice: Требование или уведомление ГНК" in sent  # виды — из справочника
     assert model.bodies[0]["response_format"]["type"] == "json_schema"
 
@@ -255,7 +260,8 @@ async def test_business_policy_masks_only_personal_ids_by_default(
         assert kept in sent, kept
     for hidden in ("AA1234567", "31234567890123", "4111 1111 1111 1111", "12.03.1985"):
         assert hidden not in sent, hidden
-    assert "[passport]" in sent and "[date]" in sent
+    assert "[passport-1]" in sent
+    assert "[date-1]" in sent
     assert body["fields"]["sender_inn"] == "301234567"
     assert body["fields"]["sender_ref_number"] == "1234567/KC"
 
@@ -399,7 +405,8 @@ async def test_key_sync_registers_budget_and_aliases(monkeypatch: pytest.MonkeyP
     assert "sk-eds" not in calls[0][1]  # значение ключа не попадает в адрес
 
 
-async def test_key_sync_attaches_langfuse_callback(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_key_sync_has_no_per_key_trace_callback(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADR-0035: журнал пишет шлюз для всех ключей; колбэка Langfuse на ключе EDS нет, даже если ключи в окружении."""
     from app.cli import ai_cli
 
     calls: list[tuple[str, dict[str, Any]]] = []
@@ -413,20 +420,10 @@ async def test_key_sync_attaches_langfuse_callback(monkeypatch: pytest.MonkeyPat
     monkeypatch.setenv("LITELLM_MASTER_KEY", "sk-master")
     monkeypatch.setenv("EDS_LANGFUSE_PUBLIC_KEY", "pk-lf-x")
     monkeypatch.setenv("EDS_LANGFUSE_SECRET_KEY", "sk-lf-x")
-    monkeypatch.delenv("EDS_LANGFUSE_HOST", raising=False)
     assert await ai_cli.run() == 0
     path, body = calls[-1]
     assert path == "/key/update"
-    [callback] = body["metadata"]["logging"]
-    assert callback["callback_name"] == "langfuse"
-    assert callback["callback_vars"] == {
-        "langfuse_public_key": "pk-lf-x",
-        "langfuse_secret_key": "sk-lf-x",
-        "langfuse_host": "http://langfuse-web:3000",
-    }
-    monkeypatch.delenv("EDS_LANGFUSE_SECRET_KEY")
-    assert await ai_cli.run() == 0
-    assert "logging" not in calls[-1][1]["metadata"]  # без ключей Langfuse — без колбэка
+    assert body["metadata"] == {"system": "eds"}
 
 
 async def test_key_sync_cli_skips_without_keys(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -464,9 +461,9 @@ def test_document_due_must_be_in_a_sane_range() -> None:
     from datetime import date
 
     today = date(2026, 11, 3)
-    far = letter_intake.clean({**ANSWER, "document_due": "2099-01-01"}, masked=None, kinds=set(), raw="", today=today)
-    old = letter_intake.clean({**ANSWER, "document_due": "2020-01-01"}, masked=None, kinds=set(), raw="", today=today)
-    ok = letter_intake.clean({**ANSWER, "document_due": "2026-11-10"}, masked=None, kinds=set(), raw="", today=today)
+    far = letter_intake.clean({**ANSWER, "document_due": "2099-01-01"}, kinds=set(), raw="", today=today)
+    old = letter_intake.clean({**ANSWER, "document_due": "2020-01-01"}, kinds=set(), raw="", today=today)
+    ok = letter_intake.clean({**ANSWER, "document_due": "2026-11-10"}, kinds=set(), raw="", today=today)
     assert (far.document_due, old.document_due, str(ok.document_due)) == (None, None, "2026-11-10")
 
 
@@ -501,11 +498,11 @@ def test_relative_due_in_the_letter_text_is_suggested_by_code() -> None:
     # срок из текста подставляется в предложение; названный моделью датой — главнее
     today = date(2026, 11, 20)
     guessed = letter_intake.clean(
-        {**ANSWER, "document_due": None}, masked=None, kinds=set(), raw="в течение 5 рабочих дней", today=today
+        {**ANSWER, "document_due": None}, kinds=set(), raw="в течение 5 рабочих дней", today=today
     )
     assert guessed.document_due == date(2026, 11, 27)
     explicit = letter_intake.clean(
-        {**ANSWER, "document_due": "2026-11-25"}, masked=None, kinds=set(), raw="в течение 5 рабочих дней", today=today
+        {**ANSWER, "document_due": "2026-11-25"}, kinds=set(), raw="в течение 5 рабочих дней", today=today
     )
     assert explicit.document_due == date(2026, 11, 25)
 
@@ -596,11 +593,11 @@ def test_due_is_counted_from_the_receipt_date_when_there_is_one() -> None:
     assert with_received is not None and without is not None
     assert with_received.document_due == date(2026, 11, 27)
     assert without.document_due == date(2026, 12, 2)
-    cleaned = letter_intake.clean({}, masked=None, kinds=set(), raw=raw, today=today, base=received)
+    cleaned = letter_intake.clean({}, kinds=set(), raw=raw, today=today, base=received)
     assert cleaned.document_due == date(2026, 11, 27)
 
 
-@pytest.mark.parametrize("failure", ["500", "timeout", "junk"])
+@pytest.mark.parametrize("failure", ["500", "503", "timeout", "junk"])
 async def test_real_model_failure_still_gives_the_due_date_by_rules(
     client: httpx.AsyncClient, staff: dict[str, Person], model: FakeModel, failure: str
 ) -> None:
@@ -611,7 +608,7 @@ async def test_real_model_failure_still_gives_the_due_date_by_rules(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["alias"] == "rules" and body["by_code"] == ["document_due"]
-    assert model.bodies  # модель звали, она не ответила
+    assert len(model.bodies) == 1  # модель звали один раз, она не ответила; второй очереди повторов в EDS нет
 
 
 async def test_by_code_marks_what_the_code_computed_next_to_the_model_answer(
@@ -682,3 +679,37 @@ async def test_receipt_date_boundaries_follow_the_company_day(
     assert response.status_code == status, response.text
     if reason is not None:
         assert [f["message"] for f in response.json()["details"]["fields"]] == [reason]
+
+
+@pytest.mark.parametrize("policy", ["business", "strict"])
+@pytest.mark.parametrize("answered", ["[passport-1]/KC", "[Passport_01]/KC", "[PASSPORT-1]/KC"])
+async def test_reference_number_that_looks_like_a_passport_comes_back_into_the_field(
+    client: httpx.AsyncClient,
+    staff: dict[str, Person],
+    model: FakeModel,
+    container: Container,
+    policy: str,
+    answered: str,
+) -> None:
+    """«Исх. № KC1234567/КЦ»: модель видит метку, а в поле карточки сотрудник получает исходящий номер, даже если
+    модель исказила метку (регистр, `_`, ведущие нули)."""
+    assert await deliver_policy(client, container, policy) == "processed"
+    model.answer = {**ANSWER, "sender_ref_number": answered}
+    lines = ["Tax Committee of Demo District", "Ref. No KC1234567/KC dated 2026-10-20", "Please explain the VAT gap."]
+    response = await intake(client, staff["registrar"], make_pdf(lines), name="letter.pdf")
+    assert response.status_code == 200, response.text
+    assert response.json()["fields"]["sender_ref_number"] == "KC1234567/KC"
+    assert "KC1234567" not in json.dumps(model.bodies[0], ensure_ascii=False)
+
+
+async def test_summary_never_reveals_masked_values_but_other_fields_get_them_back(
+    client: httpx.AsyncClient, staff: dict[str, Person], model: FakeModel, container: Container
+) -> None:
+    """«Строгая»: e-mail письма не попадает в «суть письма» (там нет ПД); остальные поля получают значения."""
+    assert await deliver_policy(client, container, "strict") == "processed"
+    model.answer = {**ANSWER, "summary": "Writes from [email-1], asks to explain.", "sender_name": "[email-1]"}
+    response = await intake(client, staff["registrar"], make_pdf(LETTER_LINES), name="letter.pdf")
+    assert response.status_code == 200, response.text
+    fields = response.json()["fields"]
+    assert "inspector@example.uz" not in fields["summary"]
+    assert fields["sender_name"] == "inspector@example.uz"

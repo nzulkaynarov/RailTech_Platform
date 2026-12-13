@@ -14,7 +14,7 @@ import jsonschema
 import pytest
 from rt_docs import markdown_to_body, validate_body
 
-from app.ai import gateway
+from app.ai import calls
 from app.services import letter_assist, letter_intake
 
 FILE = next(
@@ -42,7 +42,7 @@ def test_every_eds_stub_answer_matches_its_function_schema() -> None:
         "letter_draft": letter_assist.SCHEMA,
         "letter_translate": letter_assist.SCHEMA,
     }
-    assert set(gateway.FUNCTION_ALIASES) == set(schemas)  # новая функция EDS без схемы здесь — красный тест
+    assert set(calls.FUNCTION_ALIASES) == set(schemas)  # новая функция EDS без схемы здесь — красный тест
     assert set(schemas) <= set(data)
     for function, schema in schemas.items():
         jsonschema.validate(data[function], schema)
@@ -51,7 +51,6 @@ def test_every_eds_stub_answer_matches_its_function_schema() -> None:
 def test_intake_answer_survives_the_parser() -> None:
     fields = letter_intake.clean(
         answers()["letter_intake"],
-        masked=None,
         kinds={"bank", "supplier", "government", "other"},
         raw="",
         today=date(2026, 12, 3),

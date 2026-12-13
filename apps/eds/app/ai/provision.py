@@ -6,19 +6,18 @@ compose `eds-ai-gateway`, один раз на запуск) регистрир�
 - `max_budget` + `budget_duration: 1d` — жёсткий дневной бюджет EDS (`EDS_AI_DAILY_BUDGET_USD`, сутки UTC);
 - `models` — только алиасы функций EDS и запасная модель (ключ EDS не зовёт модели CRM и ERP);
 - `metadata.system = eds` — строки EDS на «Расходах» консоли;
-- `metadata.logging` — колбэк Langfuse ключа (если заданы `EDS_LANGFUSE_*`): каждый вызов EDS шлюз пишет трейсом
-  (`trace_name` eds.<функция>, `session_id`, `trace_user_id` — из метаданных вызова, `app/ai/gateway.py`).
+- журнал вызовов EDS пишет сам шлюз штатной записью Langfuse для всех ключей (ADR-0035): по паспорту вызова
+  (`rt_ai`, `app/ai/calls.py`); колбэка по ключу (`metadata.logging`) и ключей Langfuse у EDS нет.
 
 Идемпотентно: ключа нет — `/key/generate`, есть — `/key/update`. Мастер-ключ (`LITELLM_MASTER_KEY`) нужен только здесь,
 в процессах api и worker его нет. Нет ключа EDS или мастер-ключа — пропуск с кодом 0 (помощник выключен).
 """
 
-from dataclasses import dataclass
 from typing import Any, Final
 
 import httpx
 
-from app.ai.gateway import FALLBACK_ALIAS, FUNCTION_ALIASES
+from app.ai.calls import FALLBACK_ALIAS, FUNCTION_ALIASES
 
 KEY_ALIAS: Final = "eds"
 TIMEOUT_S: Final = 30.0
@@ -26,44 +25,22 @@ TIMEOUT_S: Final = 30.0
 TRANSPORT: httpx.AsyncBaseTransport | None = None
 
 
-@dataclass(frozen=True)
-class LangfuseTarget:
-    public_key: str
-    secret_key: str
-    host: str
-
-
 def allowed_models() -> list[str]:
     return sorted({*FUNCTION_ALIASES.values(), FALLBACK_ALIAS})
 
 
-def key_settings(max_budget_usd: float | None, langfuse: LangfuseTarget | None = None) -> dict[str, Any]:
+def key_settings(max_budget_usd: float | None) -> dict[str, Any]:
     """Тело `/key/generate` и `/key/update` без самого значения ключа."""
-    metadata: dict[str, Any] = {"system": "eds"}
-    if langfuse is not None:
-        metadata["logging"] = [
-            {
-                "callback_name": "langfuse",
-                "callback_type": "success_and_failure",
-                "callback_vars": {
-                    "langfuse_public_key": langfuse.public_key,
-                    "langfuse_secret_key": langfuse.secret_key,
-                    "langfuse_host": langfuse.host,
-                },
-            }
-        ]
     return {
         "key_alias": KEY_ALIAS,
         "models": allowed_models(),
         "max_budget": max_budget_usd,
         "budget_duration": "1d" if max_budget_usd is not None else None,
-        "metadata": metadata,
+        "metadata": {"system": "eds"},
     }
 
 
-async def sync_key(
-    base_url: str, master_key: str, key: str, max_budget_usd: float | None, langfuse: LangfuseTarget | None = None
-) -> str:
+async def sync_key(base_url: str, master_key: str, key: str, max_budget_usd: float | None) -> str:
     """Создать или обновить ключ EDS: `created` / `updated`; ошибка API — RuntimeError (без значения ключа)."""
     base = base_url.rstrip("/")
     async with httpx.AsyncClient(transport=TRANSPORT, timeout=TIMEOUT_S) as client:
@@ -73,7 +50,7 @@ async def sync_key(
         path, outcome = ("/key/update", "updated") if exists else ("/key/generate", "created")
         response = await client.post(
             f"{base}{path}",
-            json={"key": key, **key_settings(max_budget_usd, langfuse)},
+            json={"key": key, **key_settings(max_budget_usd)},
             headers={"Authorization": f"Bearer {master_key}"},
         )
     if response.status_code != 200:
