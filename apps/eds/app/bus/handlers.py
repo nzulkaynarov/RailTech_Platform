@@ -136,8 +136,11 @@ async def on_numbering_updated(event: Event, session: AsyncSession) -> None:
     """SET-01: настройка нумерации реестра из ERP (единственный источник) — копия `number_labels`; присланные виды
     записываются, остальные не трогаются, более старое событие строку не перезаписывает."""
     data = numbering_events.NumberingUpdated.model_validate(event.data)
+    # Подтверждение ERP публикуется «сейчас»: сравнивать с сохранением здесь нужно время записи, а не публикации.
     kinds = await numbering.apply_erp_registry(
-        session, {k: v.model_dump(exclude_none=True) for k, v in data.registry.items()}, parse_time(event.time)
+        session,
+        {k: v.model_dump(exclude_none=True) for k, v in data.registry.items()},
+        data.written_at or parse_time(event.time),
     )
     log.info("numbering_projection", kinds=[k.value for k in kinds], event_id=event.id)
 

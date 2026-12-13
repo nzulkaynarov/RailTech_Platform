@@ -224,6 +224,17 @@ def test_apply_snapshot_replaces_the_values_and_publishes_them_back():
     assert_matches_contract(only("numbering.updated"))
 
 
+def test_confirmation_carries_the_eds_write_time_for_apply_and_not_for_transfer():
+    _snapshot({"outgoing": {"label": "OLD"}})
+    transfer = only("numbering.updated")
+    assert "written_at" not in transfer["data"]
+    reset()
+    _apply({"outgoing": {"label": "ISX"}}, T1)
+    confirmation = only("numbering.updated")
+    assert confirmation["data"]["written_at"] == T1, "время записи EDS, а не публикации"
+    assert_matches_contract(confirmation)
+
+
 def test_an_old_apply_snapshot_after_a_newer_one_does_not_roll_it_back():
     _apply({"outgoing": {"label": "ISX"}}, T2)
     reset()

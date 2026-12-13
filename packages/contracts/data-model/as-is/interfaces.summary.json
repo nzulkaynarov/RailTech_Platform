@@ -515,9 +515,9 @@
     "openapi_schemas": 2643,
     "operations": 1744,
     "operations_with_operation_id": 1744,
-    "properties_all_nested": 14671,
-    "properties_all_nested_events": 767,
-    "properties_with_description": 4842,
+    "properties_all_nested": 14672,
+    "properties_all_nested_events": 768,
+    "properties_with_description": 4843,
     "properties_with_extension": 19,
     "properties_with_max_length": 1444,
     "properties_with_pattern": 418

@@ -3,6 +3,8 @@
 Терпимое чтение: лишние поля игнорируются, неверный тип — ошибка обработчика (автоповтор, затем `failed`).
 """
 
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -17,3 +19,5 @@ class NumberingUpdated(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     registry: dict[str, KindSetting] = Field(default_factory=dict)
+    # Время записи в EDS, которой установлена настройка (часы EDS); нет — сравнивается время события.
+    written_at: datetime | None = None

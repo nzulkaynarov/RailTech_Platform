@@ -18,6 +18,7 @@
         "label": "IMP",
         "template": "{label}-{year}-{seq:4}"
       }
-    }
+    },
+    "written_at": "2026-12-13T08:29:58Z"
   }
 }

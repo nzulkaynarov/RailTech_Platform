@@ -16,7 +16,7 @@
 """
 
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, Mapping, Optional
 
 from django.core.exceptions import ValidationError
@@ -97,10 +97,15 @@ def registry_settings() -> Dict[str, Dict[str, str]]:
 
 
 @transaction.atomic
-def _publish(settings: Mapping[str, Mapping[str, str]]) -> None:
+def _publish(settings: Mapping[str, Mapping[str, str]], written_at: Optional[datetime] = None) -> None:
+    """`written_at` — время записи в EDS, которой установлена настройка: по нему EDS отличает запоздавшее подтверждение прежней
+    записи от новой (время публикации здесь «сейчас» и для этого не годится)."""
     from integration.bus import get_bus
 
-    get_bus().publish(NUMBERING_UPDATED, {"registry": {k: dict(v) for k, v in settings.items()}}, subject="numbering")
+    data: Dict[str, Any] = {"registry": {k: dict(v) for k, v in settings.items()}}
+    if written_at is not None:
+        data["written_at"] = written_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    get_bus().publish(NUMBERING_UPDATED, data, subject="numbering")
 
 
 def set_registry_settings(
@@ -144,7 +149,7 @@ def set_registry_settings(
                 row.registry_updated_at = written_at
             row.save(update_fields=["registry_settings", "registry_updated_at", "updated_at"])
         if changed:
-            _publish(registry_settings())
+            _publish(registry_settings(), row.registry_updated_at)
     return changed
 
 
@@ -206,5 +211,5 @@ def accept_transfer(registry: Mapping[str, Mapping[str, Any]]) -> bool:
         if accepted:
             row.registry_settings = current
             row.save(update_fields=["registry_settings", "updated_at"])
-            _publish(registry_settings())
+            _publish(registry_settings(), row.registry_updated_at)
     return bool(accepted)

@@ -28,9 +28,11 @@ pytestmark = pytest.mark.pg
 T = datetime(2026, 12, 13, 9, 0, tzinfo=UTC)
 
 
-def erp_event(registry: dict[str, Any], at: datetime = T) -> dict[str, Any]:
+def erp_event(registry: dict[str, Any], at: datetime = T, written_at: datetime | None = None) -> dict[str, Any]:
     envelope = copy.deepcopy(example("erp/numbering.updated.v1"))
     envelope["data"] = {"registry": registry}
+    if written_at is not None:
+        envelope["data"]["written_at"] = written_at.isoformat().replace("+00:00", "Z")
     envelope["time"] = at.isoformat().replace("+00:00", "Z")
     return envelope
 
@@ -245,3 +247,41 @@ async def test_erp_event_older_than_a_save_here_does_not_roll_the_save_back(
     )
     async with container.session_factory() as session:
         assert (await numbering.labels(session))[NumberKind.OUTGOING] == "ISX2", "более новое от ERP применяется"
+
+
+async def test_late_erp_confirmation_of_save_a_does_not_roll_back_save_b(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """Сохранение A (ISA), через секунды B (ISB); ERP обработала снимок A и подтверждает его позже B: время публикации
+    подтверждения новее, но время записи — A, поэтому EDS остаётся на ISB и номер выходит с ISB."""
+    await put_body(client, staff, {"labels": {"outgoing": "ISA"}})
+    first = datetime.now(UTC)
+    await put_body(client, staff, {"labels": {"outgoing": "ISB"}})
+
+    status = await deliver_erp(
+        client,
+        container,
+        erp_event({"outgoing": {"label": "ISA"}}, at=datetime.now(UTC) + timedelta(minutes=1), written_at=first),
+    )
+
+    assert status == "processed"
+    assert (await number(container, NumberKind.OUTGOING)).startswith("ISB-")
+    # Следующее сохранение (только шаблон) несёт ISB, а не ISA: ERP получит верное и подтвердит верным.
+    await put_body(client, staff, {"labels": {}, "templates": {"import": "{label}/{yy}/{seq:5}"}})
+    last = (await outbox(container, "numbering.snapshot"))[-1]["data"]
+    assert last["registry"]["outgoing"] == {"label": "ISB"}
+
+
+async def test_erp_confirmation_of_the_latest_save_is_applied(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    await put_body(client, staff, {"labels": {"outgoing": "ISA"}})
+    saved = datetime.now(UTC)
+    await put_body(client, staff, {"labels": {"outgoing": "ISB"}})
+    await deliver_erp(
+        client,
+        container,
+        erp_event({"outgoing": {"label": "ISB"}}, at=datetime.now(UTC), written_at=saved + timedelta(seconds=5)),
+    )
+    async with container.session_factory() as session:
+        assert (await numbering.labels(session))[NumberKind.OUTGOING] == "ISB"
