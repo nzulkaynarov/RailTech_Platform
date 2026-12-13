@@ -47,7 +47,7 @@ NO_HINT: frozenset[str] = frozenset(
     {
         "uz.railtech.erp.mail.requested.v1",
         "uz.railtech.eds.mail.requested.v1",
-        # PTY-16: снимок человека (имя, e-mail, телефон) экранов не меняет и в подсказку браузеру не нужен
+        # PTY-16: снимок человека экранов не меняет, персональные данные подсказке не нужны
         "uz.railtech.erp.person.upserted.v1",
     }
 )
