@@ -8,9 +8,8 @@
 (накопление `full ⊇ read`, как в `platform_roles._accumulated`); (3) поля с ограничением;
 (4) для «исключительных действий» — суперпользователь ERP.
 
-Суперпользователь ERP сегодня — держатель системной роли с кодом `ADMIN` (аудит 2026-11-27, К1):
-ERP отдаёт ему все коды. Код роли нужен только для показа и живёт здесь одной константой;
-расчёт доступа в BFF от него не зависит.
+Суперпользователь ERP — владелец платформы (пометка на человеке, ADR-0033 п. 5; аудит 2026-11-27,
+К1): ERP отдаёт ему все коды. BFF получает пометку от CRM (`is_owner`) и кода роли не сравнивает.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -23,7 +22,6 @@ from app.rbac import RoleMatrix, allows, fields_of, merge
 CapLevel = Literal["none", "view", "work", "decide"]
 LEVEL_ORDER: Final[tuple[str, ...]] = ("none", "view", "work", "decide")
 _RANK: Final[dict[str, int]] = {name: index for index, name in enumerate(LEVEL_ORDER)}
-ERP_SUPERUSER_ROLE_CODE: Final = "ADMIN"
 BACKENDS: Final = ("crm", "erp", "eds")
 
 CAPABILITIES: Final[list[dict[str, Any]]] = DATA["capabilities"]
@@ -63,13 +61,10 @@ def codes_of(access: Mapping[str, str], fields: Iterable[str], *, superuser: boo
     )
 
 
-def held_by(roles: Sequence[RoleMatrix]) -> Held:
-    """Объединение ролей сотрудника (максимум по разделу, поля объединяются)."""
-    superuser = any(
-        getattr(role, "system", False) and getattr(role, "code", None) == ERP_SUPERUSER_ROLE_CODE
-        for role in roles
-    )
-    return codes_of(merge(roles), fields_of(roles), superuser=superuser)
+def held_by(roles: Sequence[RoleMatrix], *, owner: bool = False) -> Held:
+    """Объединение ролей сотрудника (максимум по разделу, поля объединяются). Суперпользователь
+    ERP — владелец платформы (пометка на человеке, ADR-0033 п. 5), а не держатель кода набора."""
+    return codes_of(merge(roles), fields_of(roles), superuser=owner)
 
 
 def _gate_ok(access: Mapping[str, str], gate: str) -> bool:

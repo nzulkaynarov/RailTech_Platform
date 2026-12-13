@@ -3,7 +3,6 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { employeeErrorText, grantDeniedText } from "../../entities/employee/errors";
-import { isSystemAdmin } from "../../entities/role/roles";
 import type { Employee } from "../../shared/api/generated/model";
 import { RoleTags } from "../../modules/admin/org/EmployeeCells";
 import { AboveYourAccess } from "./AboveYourAccess";
@@ -61,9 +60,9 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
     selected.length !== current.length || selected.some((id) => !current.includes(id));
   const positionChanged = positionCode !== (employee.position_code ?? "");
   const dirty = rolesChanged || positionChanged;
-  const adminRole = roles.find(isSystemAdmin);
+  const adminRole = roles.find((role) => role.grants_owner === true);
   const dropsLastAdmin =
-    employee.roles.some(isSystemAdmin) &&
+    employee.is_owner === true &&
     adminRole !== undefined &&
     !selected.includes(adminRole.id) &&
     otherActiveAdmins === 0;

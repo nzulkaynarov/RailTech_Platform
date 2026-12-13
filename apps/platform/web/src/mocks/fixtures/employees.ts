@@ -148,6 +148,8 @@ export function toEmployee(employee: MockEmployee): Employee {
         }
       : {}),
     roles: rolesOf(roleIds, readRoles()).map(roleRefOf),
+    // Владелец — пометка (в проде её ставит держание набора «Администратор», ADR-0033 п. 5)
+    ...(roleIds.includes(ROLE_ID.ADMIN) ? { is_owner: true } : {}),
     ...(avatar ? { avatar_url: avatar } : {}),
     ...(readLimits().cannotManage.includes(employee.id) ? { can_manage: false } : {}),
   };

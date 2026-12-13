@@ -45,6 +45,7 @@ from app.services.user_platform import (
     enforce_spec_limit,
     enforce_target_limit,
     grants_of,
+    grants_owner,
     standing_from,
     standing_of,
 )
@@ -71,6 +72,8 @@ class RoleView:
     can_grant: bool | None = None
     # Подсказка экрану: читающий может менять набор (ни один держатель не выше его уровня)
     can_edit: bool | None = None
+    # Набор даёт пометку «владелец платформы»: экран отличает его без знания кода набора
+    grants_owner: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +128,7 @@ def _view(role: PlatformRole, employees: int) -> RoleView:
         updated_by=role.updated_by,
         created_at=role.created_at,
         updated_at=role.updated_at,
+        grants_owner=grants_owner(role),
     )
 
 

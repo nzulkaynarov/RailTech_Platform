@@ -46,6 +46,12 @@ ADMIN_CODE = "ADMIN"
 DIRECTOR_CODE = "DIRECTOR"
 
 
+def grants_owner(role: PlatformRole) -> bool:
+    """Системный набор «Администратор» — единственный источник пометки владельца платформы
+    (ADR-0033 п. 5): кто его держит, тот помечен; экран спрашивает этот признак, а не код."""
+    return role.is_system and role.code == ADMIN_CODE
+
+
 @dataclass(frozen=True, slots=True)
 class RoleRef:
     """Ссылка на роль в карточке сотрудника и её матрица (матрицу отдаёт только `/me`, R-2)."""
@@ -156,7 +162,7 @@ async def guard_system_holders(
             continue
         # Владелец платформы — пометка на человеке (ДОСТ-2, ADR-0033 п. 5, 7).
         if (
-            role.code == ADMIN_CODE
+            grants_owner(role)
             and await users_repo.count_active_owners(session, excluding=user_id) == 0
         ):
             raise LastAdminError("the last active platform owner cannot lose the ownership")
@@ -234,7 +240,7 @@ def grant_denial(me: Standing, requested: Sequence[PlatformRole]) -> Denial | No
         return None
     want_access, want_fields = repo.sets_matrix(requested)
     denial = _denial(me, want_access, want_fields) or Denial([], [], {})
-    gives_owner = any(r.is_system and r.code == ADMIN_CODE for r in requested)
+    gives_owner = any(grants_owner(r) for r in requested)
     if gives_owner and not me.is_owner:
         denial = Denial([OWNER_KEY, *denial.sections], denial.fields, denial.levels)
     return denial if denial.sections or denial.fields else None

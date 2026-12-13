@@ -361,6 +361,7 @@ class AuthService:
             position=profile.get("position") or None,
             avatar_version=_avatar_version(profile),
             onboarding_done=bool(profile.get("onboarding_done", True)),
+            is_owner=bool(profile.get("is_platform_owner")),
             show_test=bool(profile.get("show_test")),
             whats_new_shown=_whats_new(profile, "whats_new_shown"),
             whats_new_read=_whats_new(profile, "whats_new_read"),
@@ -891,6 +892,7 @@ def _apply_profile(data: SessionData, profile: dict[str, Any]) -> None:
     data.position = profile.get("position") or None
     data.avatar_version = _avatar_version(profile)
     data.onboarding_done = bool(profile.get("onboarding_done", True))
+    data.is_owner = bool(profile.get("is_platform_owner"))
     data.show_test = bool(profile.get("show_test"))
     data.whats_new_shown = _whats_new(profile, "whats_new_shown")
     data.whats_new_read = _whats_new(profile, "whats_new_read")
