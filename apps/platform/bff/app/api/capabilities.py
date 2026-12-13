@@ -52,6 +52,7 @@ def _role_views(raw_roles: list[dict[str, Any]]) -> dict[int, RoleView]:
             code=r.get("code") or None,
             access=dict(r.get("access") or {}),
             restricted_fields=list(r.get("restricted_fields") or []),
+            grants_owner=bool(r.get("grants_owner")),
         )
         for r in raw_roles
     }
@@ -200,6 +201,7 @@ async def get_my_capabilities(authed: AuthedDep) -> EmployeeCapabilities:
             code=r.code,
             access=dict(r.access),
             restricted_fields=list(r.restricted_fields),
+            grants_owner=r.grants_owner,
         )
         for r in authed.roles
     ]

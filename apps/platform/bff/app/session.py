@@ -63,6 +63,8 @@ class SessionRole(BaseModel):
     name: str
     system: bool = False
     code: str | None = None
+    # Набор даёт пометку «владелец платформы» (CRM `/me`, ADR-0033 п. 5)
+    grants_owner: bool = False
     access: dict[str, str] = Field(default_factory=dict)
     restricted_fields: list[str] = Field(default_factory=list)
 

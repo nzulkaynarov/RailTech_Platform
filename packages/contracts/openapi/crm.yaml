@@ -8460,6 +8460,10 @@ components:
           - type: string
           - type: 'null'
           title: Code
+        grants_owner:
+          default: false
+          title: Grants Owner
+          type: boolean
         id:
           title: Id
           type: integer

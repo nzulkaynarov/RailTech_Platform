@@ -239,6 +239,23 @@ def test_the_only_decider_without_a_deputy_is_warned() -> None:
     assert only[0].has_deputy is False
 
 
+def test_exceptional_actions_come_only_from_the_set_that_gives_the_owner_mark() -> None:
+    """ACCESS-CAPS-1: у владельца с набором «Администратор» и своим набором `admin: full`
+    «Принудительные действия» приписываются только первому: ERP-суперпользователь идёт от пометки."""
+    admin = view("ADMIN")
+    admin = RoleView(
+        admin.id, admin.name, admin.system, admin.code, admin.access, admin.restricted_fields, True
+    )
+    own = RoleView(99, "Своя", False, None, {"admin": "full"}, [])
+    owner = person("1", [], is_owner=True)
+    owner.roles = [admin, own]
+    team = prepare([owner])
+    rows = {
+        r.key: r for g in card(team[0], team, Extras(), date(2026, 11, 27)).groups for r in g.rows
+    }
+    assert [r.name for r in rows["exceptional"].from_roles] == [admin.name]
+
+
 def test_nobody_decides_when_no_one_holds_the_level() -> None:
     team = prepare([person("2", ["MANAGER"])])
     found = {(w.code, w.capability) for w in warnings(team, Extras(), date(2026, 11, 27))}

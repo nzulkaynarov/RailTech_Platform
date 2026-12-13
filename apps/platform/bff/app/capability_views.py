@@ -56,6 +56,8 @@ class RoleView:
     code: str | None
     access: Mapping[str, str]
     restricted_fields: Sequence[str]
+    # Набор даёт пометку владельца: только он «приносит» суперпользователя ERP в «из каких ролей»
+    grants_owner: bool = False
 
     def ref(self) -> RoleRef:
         return RoleRef(id=str(self.id), name=self.name, system=self.system, code=self.code)
@@ -109,7 +111,8 @@ def _from_roles(person: Person, cap_key: str) -> list[RoleRef]:
     """Роли, каждая из которых сама по себе даёт этой строке уровень выше «нет»."""
     refs: list[RoleRef] = []
     for role in person.roles:
-        if evaluate(held_by([role], owner=person.is_owner))[cap_key].level != "none":
+        owner = person.is_owner and role.grants_owner
+        if evaluate(held_by([role], owner=owner))[cap_key].level != "none":
             refs.append(role.ref())
     return refs
 

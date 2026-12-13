@@ -2228,6 +2228,7 @@ schemas:
     properties:
       "access": {"additionalProperties": {"enum": ["full", "read"], "type": "string"}, "required": true, "type": "object"}
       "code": {"nullable": true, "required": false, "type": "string"}
+      "grants_owner": {"default": false, "required": false, "type": "boolean"}
       "id": {"required": true, "type": "integer"}
       "name": {"required": true, "type": "string"}
       "restricted_fields": {"items": {"type": "string"}, "required": true, "type": "array"}
