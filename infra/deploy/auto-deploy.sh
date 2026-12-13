@@ -206,6 +206,14 @@ fetch_tarball() {
   return 0
 }
 
+# normalize_release_perms <каталог>: права не зависят от umask пользователя deploy (027 на сервере): контейнер CRM монтирует
+# apps/crm/infra/casbin и работает под другим uid, каталог 750 даёт PermissionError на model.conf (DEPLOY-FETCH-PERMS).
+# Каталоги - 755; файлы - 755 если исполняемые (по режиму дерева git / архива), иначе 644. Общее для slim и tarball.
+normalize_release_perms() {
+  find "$1" -type d -exec chmod 755 {} + && find "$1" -type f -perm /111 -exec chmod 755 {} + \
+    && find "$1" -type f ! -perm /111 -exec chmod 644 {} +
+}
+
 fetch_release() {
   local sha="$1" work
   REL="$RT_RELEASES/$sha"
@@ -219,6 +227,7 @@ fetch_release() {
     AD_FETCH=tarball
     fetch_tarball "$sha" "$work" || { rm -rf "$work"; return 1; }
   fi
+  normalize_release_perms "$work/x" || { echo "fetch $sha: не удалось выставить права каталогов" >&2; rm -rf "$work"; return 1; }
   rm -rf "$REL"; mv "$work/x" "$REL"; rm -rf "$work"
   return 0
 }

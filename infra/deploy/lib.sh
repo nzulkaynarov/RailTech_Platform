@@ -153,6 +153,16 @@ wait_healthy() {
   return 1
 }
 
+# Проверка из контейнера CRM, что RBAC-файлы читаются (DEPLOY-FETCH-PERMS): crm-api монтирует apps/crm/infra/casbin релиза и работает
+# под другим uid, чем deploy; каталог 750 или файл 640 -> PermissionError на каждом запросе с RBAC, а /health остаётся 200 и smoke зелёный.
+# crm_rbac_readable <каталог-релиза>: 0 - model.conf и policy.seed.csv читаются, иначе 1 (причина в stderr).
+crm_rbac_readable() {
+  compose "$1" exec -T crm-api python -c "
+import sys
+for f in ('model.conf', 'policy.seed.csv'):
+    open('/app/casbin/' + f).read()" >/dev/null || return 1
+}
+
 release_dir() { echo "$RT_RELEASES/$1"; }
 
 state_get() { cat "$RT_STATE/$1" 2>/dev/null || true; }

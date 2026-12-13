@@ -147,6 +147,7 @@ deploy-check: ## Проверка конфигурации прода без з�
 	@bash $(INFRA)/deploy/tests/offsite-survives-deploy-test.sh
 	@bash $(INFRA)/deploy/tests/telegram-webhook-url-test.sh
 	@bash $(INFRA)/deploy/tests/crm-bot-test.sh
+	@bash $(INFRA)/deploy/tests/crm-rbac-readable-test.sh
 	@bash $(INFRA)/deploy/tests/cpu-baseline-test.sh
 	@scripts/qemu_cpu_check.sh all --skip-missing
 	@bash $(INFRA)/deploy/tests/platform-prod-test.sh

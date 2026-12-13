@@ -432,6 +432,15 @@ fassert "лишнего нет (docs, backend, infra-other)" test ! -e "$FREL/do
 fassert "права исполнения по режиму blob" test -x "$FREL/infra/deploy/deploy.sh" -a ! -x "$FREL/infra/compose/a.yml"
 fassert "сырых запросов ровно по нужным файлам (5), тарбола нет" bash -c "[ \$(grep -c raw.githubusercontent '$fx/urls') = 5 ] && ! grep -q tarball '$fx/urls' && ! grep -q 'big.png' '$fx/urls'"
 fassert "временных каталогов не осталось" bash -c "[ -z \"\$(ls -A '$RT_RELEASES' | grep '^\\.fetch')\" ]"
+# права не зависят от umask (на сервере 027): каталоги o+rx, файлы 644/755 по дереву (DEPLOY-FETCH-PERMS)
+perm_ok() { # <каталог релиза>: нет каталога без 755 и файла вне 644/755
+  [[ -z "$(find "$1" -type d ! -perm 755)" && -z "$(find "$1" -type f ! -perm 644 ! -perm 755)" \
+    && "$(stat -c %a "$1/infra/deploy/deploy.sh")" = 755 && "$(stat -c %a "$1/apps/crm/infra/casbin/model.conf")" = 644 ]]
+}
+(umask 027; fetch_case umask-slim)
+fassert "umask 027, slim: каталоги 755, файлы 644/755" bash -c "$(declare -f perm_ok); perm_ok '$FREL'"
+(umask 027; FX_RAW_FAIL=1 fetch_case umask-tar)
+fassert "umask 027, tarball: каталоги 755, файлы 644/755" bash -c "$(declare -f perm_ok); perm_ok '$FREL'"
 # уже скачан - сеть не трогаем
 : > "$fx/urls"; (export PATH="$fx/bin:$PATH" RT_RELEASES="$root_tmp/rel-ok" RT_STATE="$root_tmp/st-ok" RT_ROOT="$root_tmp" AD_NOW=$NIGHT; source "$script"; fetch_release "$B")
 fassert "релиз уже скачан - запросов нет" test ! -s "$fx/urls"
