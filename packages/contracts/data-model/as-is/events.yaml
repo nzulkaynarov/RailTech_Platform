@@ -1265,6 +1265,17 @@ events:
       "notify": {"description": "Нужен ли отправителю итог доставки (uz.railtech.crm.mail.sent.v1 / mail.failed.v1); по умолчанию false", "required": false, "type": "boolean"}
       "attachments": {"description": "Метаданные вложений; ссылки на объекты хранилища — в content (links), в том же порядке", "items": {"additionalProperties": false, "properties": {"content_type": {"max_length": 127, "pattern": "^[a-z0-9.+-]+/[A-Za-z0-9.+-]+$", "required": true, "type": "string"}, "filename": {"max_length": 255, "min_length": 1, "required": true, "type": "string"}, "sha256": {"description": "Контрольная сумма содержимого: CRM сверяет скачанное", "pattern": "^[0-9a-f]{64}$", "required": true, "type": "string"}, "size": {"description": "Байт; не больше 20 МиБ на файл", "maximum": 20971520, "minimum": 0, "required": true, "type": "integer"}}, "type": "object"}, "required": false, "type": "array"}
       "content": {"additionalProperties": false, "description": "Тело письма шифртекстом: Fernet с ключом urlsafe_b64(HMAC-SHA256(секрет пары «erp → crm», \"rt-mail/v1/content\")); открытый текст — JSON {text, html|null, links: [{url, expires_at}]}. Первым шифрует первый секрет пары, CRM пробует каждый действующий", "properties": {"alg": {"const": "fernet-pair-v1", "required": true, "type": "string"}, "ciphertext": {"max_length": 4194304, "min_length": 1, "required": true, "type": "string"}}, "required": true, "type": "object"}
+  "uz.railtech.erp.numbering.updated.v1":
+    action: "updated"
+    domain: "erp"
+    entity: "numbering"
+    publisher: "erp"
+    source: "rt://erp"
+    subscribers: ["eds", "platform-bff"]
+    version: 1
+    meta: {"additionalProperties": false, "description": "Тип uz.railtech.erp.numbering.updated.v1, источник rt://erp. Поле data конверта (envelope.v1.json). SET-01 (единая модель данных, DM-NUMBERING-1, срез «расширить»): ERP — единственный источник настройки нумерации (обозначения и шаблоны номеров); EDS держит копию в `number_labels` (кэш для чтения: выдача номера работает при недоступной ERP). Событие несёт снимок настройки видов реестра EDS, заданных человеком, и публикуется в той же транзакции, что и сохранение настройки (PATCH схемы нумерации) или приём разового переноса из EDS (`eds.numbering.snapshot`). EDS применяет только присланные виды и не затирает остальные: пустой `registry` ничего не меняет, поэтому первая публикация ERP не заменяет обозначения, настроенные в EDS до переноса. Более старое событие (по time конверта) копию не перезаписывает. Выданные номера событие не меняет. Счётчиков номеров в событии нет.", "type": "object"}
+    properties:
+      "registry": {"additionalProperties": false, "description": "Настройка по видам номеров реестра EDS: только виды, у которых значение задано человеком (нет вида — значение не задано, действует умолчание кода EDS)", "properties": {"application": {"ref": "KindSetting", "required": false}, "import": {"ref": "KindSetting", "required": false}, "letter_in": {"ref": "KindSetting", "required": false}, "memo": {"ref": "KindSetting", "required": false}, "outgoing": {"ref": "KindSetting", "required": false}, "report": {"ref": "KindSetting", "required": false}}, "required": true, "type": "object"}
   "uz.railtech.erp.partner.client_rejected.v1":
     action: "client_rejected"
     domain: "erp"
@@ -1815,6 +1826,17 @@ events:
       "due": {"description": "Срок поручения, если уведомление о нём", "format": "date", "nullable": true, "required": false, "type": "string"}
       "actor": {"ref": "Actor", "ref_file": "_defs.v2.json", "required": true}
       "is_test": {"description": "ТЕСТ-2: уведомление о записи тестовой компании — CRM доставляет его сотрудникам только с включённым «Показывать тестовые»; поля нет — запись рабочая", "required": false, "type": "boolean"}
+  "uz.railtech.eds.numbering.snapshot.v1":
+    action: "snapshot"
+    domain: "eds"
+    entity: "numbering"
+    publisher: "eds"
+    source: "rt://eds"
+    subscribers: ["erp", "platform-bff"]
+    version: 1
+    meta: {"additionalProperties": false, "description": "Тип uz.railtech.eds.numbering.snapshot.v1, источник rt://eds. Поле data конверта (envelope.v1.json). SET-01 (DM-NUMBERING-1, срез «расширить»): разовый перенос текущей настройки нумерации из EDS в ERP — единственного источника. EDS публикует снимок видов, заданных человеком (строки `number_labels`), при старте воркера; ERP кладёт значение вида, только если у неё значения этого вида нет, и ничего не заменяет. Повтор безопасен. После переноса ERP публикует `erp.numbering.updated`. Выданные номера и счётчики не переносятся.", "type": "object"}
+    properties:
+      "registry": {"additionalProperties": false, "description": "Настройка по видам номеров реестра EDS: только виды, у которых значение задано человеком (нет вида — значение не задано, действует умолчание кода EDS)", "properties": {"application": {"ref": "KindSetting", "required": false}, "import": {"ref": "KindSetting", "required": false}, "letter_in": {"ref": "KindSetting", "required": false}, "memo": {"ref": "KindSetting", "required": false}, "outgoing": {"ref": "KindSetting", "required": false}, "report": {"ref": "KindSetting", "required": false}}, "required": true, "type": "object"}
   "uz.railtech.eds.signing.decided.v1":
     action: "decided"
     domain: "eds"

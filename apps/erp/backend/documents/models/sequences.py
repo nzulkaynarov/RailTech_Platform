@@ -152,6 +152,15 @@ class DocumentNumberingScheme(models.Model):
             "(КП / договор / инвойс / акт / произвольный) — редактируется компанией."
         ),
     )
+    registry_settings = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name=_("Нумерация реестра EDS"),
+        help_text=_(
+            "SET-01: обозначение и шаблон номера по видам реестра EDS (letter_in, outgoing, …), заданные человеком; "
+            "хранится в платформенной строке (company=NULL), EDS держит копию. Нет вида — действует умолчание EDS."
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Создан"))
     updated_at = models.DateTimeField(auto_now=True, verbose_name=_("Обновлён"))
 

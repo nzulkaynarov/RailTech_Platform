@@ -2581,8 +2581,55 @@ async def test_numbering_patch_splits_labels_between_erp_and_eds(
     assert response.status_code == 200, response.text
     check(response, "/admin/company/numbering", "patch")
     assert sent(eds_put) == {"labels": {"letter_in": "INC"}}
-    assert sent(erp_patch) == {"type_labels": {"KP": "QT"}}
+    assert sent(erp_patch) == {"type_labels": {"KP": "QT"}, "registry_labels": {"letter_in": "INC"}}
     assert response.json()["type_labels"]["letter_in"] == "INC"
+
+
+async def test_numbering_patch_sends_to_erp_only_the_registry_values_that_changed(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """SET-01: в ERP уходит изменённое, а не вся форма с умолчаниями."""
+    await web.login(["DIRECTOR"])
+    erp.put(EDS_LABELS_URL).mock(
+        return_value=httpx.Response(200, json=eds_labels_json(letter_in="INC", memo="NOTE"))
+    )
+    erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(
+        return_value=httpx.Response(200, json=scheme_json())
+    )
+
+    response = await web.send(
+        "PATCH",
+        "/api/v1/admin/company/numbering",
+        json={"type_labels": {"letter_in": " INC ", "outgoing": "OUT", "memo": "NOTE"}},
+    )
+
+    assert response.status_code == 200, response.text
+    assert sent(erp_patch) == {"registry_labels": {"letter_in": "INC", "memo": "NOTE"}}
+
+
+async def test_numbering_patch_writes_eds_first_and_erp_registry_after_it(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """ERP получает значение реестра только после того, как его приняла EDS."""
+    await web.login(["DIRECTOR"])
+    order: list[str] = []
+
+    def eds_put(request: httpx.Request) -> httpx.Response:
+        order.append("eds")
+        return httpx.Response(200, json=eds_labels_json(memo="NOTE"))
+
+    def scheme(request: httpx.Request) -> httpx.Response:
+        order.append("erp")
+        return httpx.Response(200, json=scheme_json())
+
+    erp.put(EDS_LABELS_URL).mock(side_effect=eds_put)
+    erp.patch(f"{API}/crm/numbering-scheme/").mock(side_effect=scheme)
+
+    await web.send(
+        "PATCH", "/api/v1/admin/company/numbering", json={"type_labels": {"memo": "NOTE"}}
+    )
+
+    assert order == ["eds", "erp"]
 
 
 async def test_numbering_import_kind_is_edited_like_the_other_eds_kinds(
@@ -2593,7 +2640,7 @@ async def test_numbering_import_kind_is_edited_like_the_other_eds_kinds(
     eds_put = erp.put(EDS_LABELS_URL).mock(
         return_value=httpx.Response(200, json=eds_labels_json(**{"import": "IM"}))
     )
-    erp.get(f"{API}/crm/numbering-scheme/").mock(
+    erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(
         return_value=httpx.Response(200, json=scheme_json())
     )
 
@@ -2603,13 +2650,14 @@ async def test_numbering_import_kind_is_edited_like_the_other_eds_kinds(
 
     assert response.status_code == 200, response.text
     assert sent(eds_put) == {"labels": {"import": "IM"}}
+    assert sent(erp_patch) == {"registry_labels": {"import": "IM"}}
     assert response.json()["type_labels"]["import"] == "IM"
 
 
 async def test_numbering_import_template_goes_to_eds_and_comes_back(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:
-    """ИМП-1г: шаблон номера импорта уходит в EDS одним вызовом, ERP не трогается."""
+    """ИМП-1г: шаблон номера импорта уходит в EDS одним вызовом, затем в ERP (SET-01)."""
     await web.login(["DIRECTOR"])
     eds_put = erp.put(EDS_LABELS_URL).mock(
         return_value=httpx.Response(
@@ -2626,8 +2674,7 @@ async def test_numbering_import_template_goes_to_eds_and_comes_back(
             },
         )
     )
-    erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(return_value=httpx.Response(200))
-    erp.get(f"{API}/crm/numbering-scheme/").mock(
+    erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(
         return_value=httpx.Response(200, json=scheme_json())
     )
 
@@ -2640,7 +2687,7 @@ async def test_numbering_import_template_goes_to_eds_and_comes_back(
     assert response.status_code == 200, response.text
     check(response, "/admin/company/numbering", "patch")
     assert sent(eds_put) == {"labels": {}, "templates": {"import": "{label}/{yy}/{seq:5}"}}
-    assert not erp_patch.called
+    assert sent(erp_patch) == {"registry_templates": {"import": "{label}/{yy}/{seq:5}"}}
     assert response.json()["type_templates"] == {"import": "{label}/{yy}/{seq:5}"}
 
 

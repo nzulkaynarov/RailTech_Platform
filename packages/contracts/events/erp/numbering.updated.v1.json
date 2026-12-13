@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/erp/numbering.updated.v1.json",
+  "title": "Нумерация реестра изменена",
+  "description": "Тип uz.railtech.erp.numbering.updated.v1, источник rt://erp. Поле data конверта (envelope.v1.json). SET-01 (единая модель данных, DM-NUMBERING-1, срез «расширить»): ERP — единственный источник настройки нумерации (обозначения и шаблоны номеров); EDS держит копию в `number_labels` (кэш для чтения: выдача номера работает при недоступной ERP). Событие несёт снимок настройки видов реестра EDS, заданных человеком, и публикуется в той же транзакции, что и сохранение настройки (PATCH схемы нумерации) или приём разового переноса из EDS (`eds.numbering.snapshot`). EDS применяет только присланные виды и не затирает остальные: пустой `registry` ничего не меняет, поэтому первая публикация ERP не заменяет обозначения, настроенные в EDS до переноса. Более старое событие (по time конверта) копию не перезаписывает. Выданные номера событие не меняет. Счётчиков номеров в событии нет.",
+  "type": "object",
+  "required": [
+    "registry"
+  ],
+  "properties": {
+    "registry": {
+      "type": "object",
+      "description": "Настройка по видам номеров реестра EDS: только виды, у которых значение задано человеком (нет вида — значение не задано, действует умолчание кода EDS)",
+      "properties": {
+        "letter_in": {
+          "$ref": "#/$defs/KindSetting"
+        },
+        "outgoing": {
+          "$ref": "#/$defs/KindSetting"
+        },
+        "memo": {
+          "$ref": "#/$defs/KindSetting"
+        },
+        "application": {
+          "$ref": "#/$defs/KindSetting"
+        },
+        "report": {
+          "$ref": "#/$defs/KindSetting"
+        },
+        "import": {
+          "$ref": "#/$defs/KindSetting"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "KindSetting": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{1,16}$",
+          "description": "Обозначение вида: только латиница и цифры, до 16 знаков; код номер по обозначению не разбирает"
+        },
+        "template": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Шаблон номера: {label}, {year}|{yy}, один {seq:N}, разделители - / . ; задаётся только у вида import"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

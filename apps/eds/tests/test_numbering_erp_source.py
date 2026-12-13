@@ -1,0 +1,182 @@
+"""SET-01 (DM-NUMBERING-1, «расширить»): источник настройки нумерации — ERP, `number_labels` — копия для выдачи номера.
+
+Событие `erp.numbering.updated` пишет присланные виды и не трогает остальные; выдача номера читает свою копию и работает
+при недоступной ERP; перенос текущих значений в ERP — `eds.numbering.snapshot` при старте воркера.
+"""
+
+import copy
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import httpx
+import pytest
+from alembic import command
+from sqlalchemy import create_engine, text
+
+from app.config import Settings
+from app.container import Container
+from app.services import numbering
+from app.services.numbering import NumberKind, allocate
+from app.services.numbering_transfer import publish_snapshot
+from tests.conftest import alembic_config
+from tests.domain import Person, deliver_erp, outbox
+from tests.helpers import example
+
+pytestmark = pytest.mark.pg
+T = datetime(2026, 12, 13, 9, 0, tzinfo=UTC)
+
+
+def erp_event(registry: dict[str, Any], at: datetime = T) -> dict[str, Any]:
+    envelope = copy.deepcopy(example("erp/numbering.updated.v1"))
+    envelope["data"] = {"registry": registry}
+    envelope["time"] = at.isoformat().replace("+00:00", "Z")
+    return envelope
+
+
+async def number(container: Container, kind: NumberKind) -> str:
+    async with container.session_factory() as session, session.begin():
+        return await allocate(session, kind, T)
+
+
+async def put_labels(client: httpx.AsyncClient, staff: dict[str, Person], **labels: str) -> None:
+    response = await client.put("/api/v1/numbering-labels", json={"labels": labels}, headers=staff["admin"].headers)
+    assert response.status_code == 200, response.text
+
+
+async def test_erp_event_sets_label_and_template_and_new_numbers_follow_it(
+    client: httpx.AsyncClient, container: Container
+) -> None:
+    first = await number(container, NumberKind.IMPORT)
+
+    status = await deliver_erp(
+        client,
+        container,
+        erp_event({"import": {"label": "SZ", "template": "{label}/{yy}-{seq:3}"}, "outgoing": {"label": "ISX"}}),
+    )
+
+    assert status == "processed"
+    assert first == "IMP-2026-0001", "выданный номер остался прежним"
+    assert await number(container, NumberKind.IMPORT) == "SZ/26-002", "счётчик продолжается, обозначение и шаблон новые"
+    assert (await number(container, NumberKind.OUTGOING)).startswith("ISX-")
+
+
+async def test_empty_or_partial_erp_snapshot_does_not_wipe_what_was_configured_here(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """Первая публикация ERP до переноса несёт не всё: настроенное в EDS остаётся."""
+    await put_labels(client, staff, memo="SZ", outgoing="ISX")
+
+    await deliver_erp(client, container, erp_event({}))
+    await deliver_erp(client, container, erp_event({"report": {"label": "RPT"}}))
+
+    async with container.session_factory() as session:
+        got = await numbering.labels(session)
+    assert (got[NumberKind.MEMO], got[NumberKind.OUTGOING], got[NumberKind.REPORT]) == ("SZ", "ISX", "RPT")
+
+
+async def test_older_event_does_not_overwrite_a_newer_one(client: httpx.AsyncClient, container: Container) -> None:
+    await deliver_erp(client, container, erp_event({"memo": {"label": "NEW"}}, T + timedelta(minutes=5)))
+    await deliver_erp(client, container, erp_event({"memo": {"label": "OLD"}}, T))  # доставлено позже, создано раньше
+
+    async with container.session_factory() as session:
+        assert (await numbering.labels(session))[NumberKind.MEMO] == "NEW"
+
+
+async def test_bad_values_from_the_event_are_skipped_and_do_not_block_the_rest(
+    client: httpx.AsyncClient, container: Container
+) -> None:
+    envelope = erp_event({"memo": {"label": "SZ"}, "report": {"label": "OUT"}})
+    envelope["data"]["registry"]["import"] = {"template": "{label}-{seq:4}"}  # без года: счётчик повторится
+
+    assert await deliver_erp(client, container, envelope) == "processed"
+    async with container.session_factory() as session:
+        got = await numbering.labels(session)
+        shapes = await numbering.templates(session)
+    assert got[NumberKind.MEMO] == "SZ"
+    assert got[NumberKind.REPORT] == "REP", "обозначение занято видом «исходящие»"
+    assert shapes[NumberKind.IMPORT] == "{label}-{year}-{seq:4}"
+
+
+async def test_numbers_are_issued_while_erp_is_unreachable(
+    client: httpx.AsyncClient, container: Container, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await deliver_erp(client, container, erp_event({"memo": {"label": "SZ"}}))
+
+    async def down(*_: Any, **__: Any) -> None:
+        raise httpx.ConnectError("erp is down")
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", down)  # любой исходящий HTTP-вызов из EDS падает
+    assert (await number(container, NumberKind.MEMO)) == "SZ-2026/001"
+    assert (await number(container, NumberKind.MEMO)) == "SZ-2026/002"
+
+
+async def test_snapshot_carries_only_what_a_person_set_and_matches_the_contract(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    assert await publish_snapshot(container.bus, container.session_factory) is False, "умолчания — переносить нечего"
+    assert await outbox(container, "numbering.snapshot") == []
+
+    await put_labels(client, staff, memo="SZ", outgoing="OUT")  # OUT — как умолчание: переносить нечего
+    async with container.session_factory() as session, session.begin():
+        await numbering.set_templates(session, {"import": "{label}-{year}-{seq:5}"})
+
+    assert await publish_snapshot(container.bus, container.session_factory) is True
+    events = await outbox(container, "numbering.snapshot")
+    assert [e["data"] for e in events] == [
+        {"registry": {"import": {"template": "{label}-{year}-{seq:5}"}, "memo": {"label": "SZ"}}}
+    ]
+
+
+async def test_snapshot_rolled_back_with_its_transaction_leaves_no_event(container: Container) -> None:
+    from app.services import events
+
+    data = {"registry": {"memo": {"label": "SZ"}}}
+    async with container.session_factory() as session:
+        await session.begin()
+        await events.publish(container.bus, session, "numbering.snapshot", data, subject="numbering")
+        await session.rollback()
+    assert await outbox(container, "numbering.snapshot") == []
+
+
+async def test_event_then_transfer_roundtrip_keeps_the_values(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """Настроено здесь → снимок → ERP подтверждает теми же значениями → копия прежняя."""
+    await put_labels(client, staff, memo="SZ")
+    await publish_snapshot(container.bus, container.session_factory)
+    sent = (await outbox(container, "numbering.snapshot"))[0]["data"]["registry"]
+
+    await deliver_erp(client, container, erp_event(sent))  # что ERP вернёт после приёма
+
+    async with container.session_factory() as session:
+        assert (await numbering.labels(session))[NumberKind.MEMO] == "SZ"
+
+
+def test_migration_keeps_values_both_ways(database: str, settings: Settings) -> None:
+    cfg = alembic_config()
+    engine = create_engine(settings.sqlalchemy_url)
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO number_labels (kind, label, template, source_at) "
+                    "VALUES ('import', 'SZ', '{label}-{year}-{seq:4}', now())"
+                )
+            )
+        command.downgrade(cfg, "afc1f1d7ad1f")
+        with engine.connect() as conn:
+            row = conn.execute(text("SELECT label, template FROM number_labels WHERE kind='import'")).one()
+            assert tuple(row) == ("SZ", "{label}-{year}-{seq:4}")
+            columns = {
+                c[0]
+                for c in conn.execute(
+                    text("SELECT column_name FROM information_schema.columns WHERE table_name='number_labels'")
+                )
+            }
+            assert "source_at" not in columns
+        command.upgrade(cfg, "head")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT label FROM number_labels WHERE kind='import'")).scalar() == "SZ"
+    finally:
+        command.upgrade(cfg, "head")
+        engine.dispose()

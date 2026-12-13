@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 175, "views": 1, "columns": 2304, "foreign_keys": 428, "constraints": 157, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
+counts: {"tables": 175, "views": 1, "columns": 2305, "foreign_keys": 428, "constraints": 157, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -1127,6 +1127,7 @@ tables:
       - {"name": "reset_period", "type": "enum", "native": "varchar(16)", "null": false, "default": "yearly", "choices": ["never", "yearly", "monthly"]}
       - {"name": "start_value", "type": "int", "native": "integer", "null": false, "default": 0}
       - {"name": "type_labels", "type": "json", "native": "jsonb", "null": false, "default": "callable:documents.models.sequences.default_type_labels"}
+      - {"name": "registry_settings", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}
       - {"name": "created_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
       - {"name": "updated_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
     constraints:

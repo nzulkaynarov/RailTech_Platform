@@ -469,6 +469,7 @@ def build_deviations(model: dict[str, Any], as_is: dict[str, Any]) -> dict[str, 
                     "record_in": systems,
                     "tables": sorted(record),
                     **({"also_stores_data_of": also} if also else {}),
+                    **({"in_transition": e["transition"]} if e.get("transition") else {}),
                 }
             )
 

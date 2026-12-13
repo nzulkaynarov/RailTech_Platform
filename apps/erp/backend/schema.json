@@ -60265,6 +60265,20 @@
                             "type": "string"
                         },
                         "readOnly": true
+                    },
+                    "registry_labels": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "readOnly": true
+                    },
+                    "registry_templates": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "readOnly": true
                     }
                 },
                 "required": [
@@ -60272,6 +60286,8 @@
                     "padding",
                     "pattern",
                     "prefix",
+                    "registry_labels",
+                    "registry_templates",
                     "reset_period",
                     "start_value",
                     "type_labels"
@@ -64789,6 +64805,22 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 32
+                        }
+                    },
+                    "registry_labels": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 32
+                        }
+                    },
+                    "registry_templates": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
                         }
                     }
                 }

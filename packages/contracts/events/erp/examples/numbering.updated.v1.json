@@ -1,0 +1,23 @@
+{
+  "specversion": "1.0",
+  "id": "6c1e8a52-3f47-5d90-b8a1-72e4c0d9f316",
+  "source": "rt://erp",
+  "type": "uz.railtech.erp.numbering.updated.v1",
+  "time": "2026-12-13T09:00:00Z",
+  "subject": "numbering",
+  "datacontenttype": "application/json",
+  "dataschema": "rt://contracts/events/erp/numbering.updated/v1",
+  "tenant": "railtech",
+  "correlationid": "d47a2b60-1c85-5e39-a6f0-83b9e5c1d204",
+  "data": {
+    "registry": {
+      "letter_in": {
+        "label": "IN"
+      },
+      "import": {
+        "label": "IMP",
+        "template": "{label}-{year}-{seq:4}"
+      }
+    }
+  }
+}

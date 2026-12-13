@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/eds/numbering.snapshot.v1.json",
+  "title": "Нумерация реестра, значения EDS",
+  "description": "Тип uz.railtech.eds.numbering.snapshot.v1, источник rt://eds. Поле data конверта (envelope.v1.json). SET-01 (DM-NUMBERING-1, срез «расширить»): разовый перенос текущей настройки нумерации из EDS в ERP — единственного источника. EDS публикует снимок видов, заданных человеком (строки `number_labels`), при старте воркера; ERP кладёт значение вида, только если у неё значения этого вида нет, и ничего не заменяет. Повтор безопасен. После переноса ERP публикует `erp.numbering.updated`. Выданные номера и счётчики не переносятся.",
+  "type": "object",
+  "required": [
+    "registry"
+  ],
+  "properties": {
+    "registry": {
+      "type": "object",
+      "description": "Настройка по видам номеров реестра EDS: только виды, у которых значение задано человеком (нет вида — значение не задано, действует умолчание кода EDS)",
+      "properties": {
+        "letter_in": {
+          "$ref": "#/$defs/KindSetting"
+        },
+        "outgoing": {
+          "$ref": "#/$defs/KindSetting"
+        },
+        "memo": {
+          "$ref": "#/$defs/KindSetting"
+        },
+        "application": {
+          "$ref": "#/$defs/KindSetting"
+        },
+        "report": {
+          "$ref": "#/$defs/KindSetting"
+        },
+        "import": {
+          "$ref": "#/$defs/KindSetting"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "KindSetting": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{1,16}$",
+          "description": "Обозначение вида: только латиница и цифры, до 16 знаков; код номер по обозначению не разбирает"
+        },
+        "template": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Шаблон номера: {label}, {year}|{yy}, один {seq:N}, разделители - / . ; задаётся только у вида import"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

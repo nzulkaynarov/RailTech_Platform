@@ -1534,6 +1534,34 @@ class NoticeRequestedV2(BaseModel):
     """
 
 
+class NumberingSnapshotV1(BaseModel):
+    """
+    Тип uz.railtech.eds.numbering.snapshot.v1, источник rt://eds. Поле data конверта (envelope.v1.json). SET-01 (DM-NUMBERING-1, срез «расширить»): разовый перенос текущей настройки нумерации из EDS в ERP — единственного источника. EDS публикует снимок видов, заданных человеком (строки `number_labels`), при старте воркера; ERP кладёт значение вида, только если у неё значения этого вида нет, и ничего не заменяет. Повтор безопасен. После переноса ERP публикует `erp.numbering.updated`. Выданные номера и счётчики не переносятся.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    registry: Registry
+    """
+    Настройка по видам номеров реестра EDS: только виды, у которых значение задано человеком (нет вида — значение не задано, действует умолчание кода EDS)
+    """
+
+
+class NumberingSnapshotV1KindSetting(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    label: Annotated[str | None, Field(pattern="^[A-Z0-9]{1,16}$")] = None
+    """
+    Обозначение вида: только латиница и цифры, до 16 знаков; код номер по обозначению не разбирает
+    """
+    template: Annotated[str | None, Field(max_length=64, min_length=1)] = None
+    """
+    Шаблон номера: {label}, {year}|{yy}, один {seq:N}, разделители - / . ; задаётся только у вида import
+    """
+
+
 class Object(BaseModel):
     """
     Объект задания: маршрут, документ или письмо
@@ -1666,6 +1694,24 @@ class Ref(BaseModel):
     )
     kind: Annotated[str, Field(pattern="^[a-z][a-z0-9_.-]{0,31}$")]
     id: Annotated[str, Field(max_length=64, min_length=1)]
+
+
+class Registry(BaseModel):
+    """
+    Настройка по видам номеров реестра EDS: только виды, у которых значение задано человеком (нет вида — значение не задано, действует умолчание кода EDS)
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    letter_in: NumberingSnapshotV1KindSetting | None = None
+    outgoing: NumberingSnapshotV1KindSetting | None = None
+    memo: NumberingSnapshotV1KindSetting | None = None
+    application: NumberingSnapshotV1KindSetting | None = None
+    report: NumberingSnapshotV1KindSetting | None = None
+    import_: Annotated[NumberingSnapshotV1KindSetting | None, Field(alias="import")] = (
+        None
+    )
 
 
 class RegistryNumber(RootModel[str]):

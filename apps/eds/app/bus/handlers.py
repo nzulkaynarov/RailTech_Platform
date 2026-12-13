@@ -22,6 +22,7 @@ from rt_bus import Event, HandlerRegistry
 from rt_bus.sqlalchemy import AsyncBus
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.bus import numbering_events
 from app.bus.erp_snapshots import (
     DealLost,
     ImportApplied,
@@ -42,6 +43,7 @@ from app.services import (
     letterhead,
     letters,
     mail_import,
+    numbering,
     project_documents,
     quotes,
     test_companies,
@@ -58,6 +60,7 @@ REQUEST_CREATED = "uz.railtech.erp.request.created.v1"
 QUOTE_READY = "uz.railtech.erp.quote.ready_for_approval.v1"
 DEAL_LOST = "uz.railtech.erp.deal.lost.v1"
 LETTERHEAD_UPDATED = "uz.railtech.erp.letterhead.updated.v1"
+NUMBERING_UPDATED = "uz.railtech.erp.numbering.updated.v1"
 COMPANY_UPDATED = "uz.railtech.erp.company.updated.v1"
 MAIL_SENT = "uz.railtech.crm.mail.sent.v1"
 MAIL_FAILED = "uz.railtech.crm.mail.failed.v1"
@@ -127,6 +130,16 @@ async def on_letterhead(event: Event, session: AsyncSession) -> None:
     data = letterhead.LetterheadUpdated.model_validate(event.data)
     applied = await letterhead.apply(session, data, moment=parse_time(event.time))
     log.info("letterhead_projection", erp_company_id=data.erp_company_id, applied=applied, event_id=event.id)
+
+
+async def on_numbering_updated(event: Event, session: AsyncSession) -> None:
+    """SET-01: настройка нумерации реестра из ERP (единственный источник) — копия `number_labels`; присланные виды
+    записываются, остальные не трогаются, более старое событие строку не перезаписывает."""
+    data = numbering_events.NumberingUpdated.model_validate(event.data)
+    kinds = await numbering.apply_erp_registry(
+        session, {k: v.model_dump(exclude_none=True) for k, v in data.registry.items()}, parse_time(event.time)
+    )
+    log.info("numbering_projection", kinds=[k.value for k in kinds], event_id=event.id)
 
 
 async def on_company_updated(event: Event, session: AsyncSession) -> None:
@@ -229,6 +242,7 @@ def build_registry(
         registry.add(event_type, project_document)
     registry.add(LETTERHEAD_UPDATED, on_letterhead)
     registry.add(COMPANY_UPDATED, on_company_updated)
+    registry.add(NUMBERING_UPDATED, on_numbering_updated)
     registry.add(DEAL_LOST, deal_lost)
     on_mail_result = mail_result_handler(get_bus)
     registry.add(MAIL_SENT, on_mail_result)

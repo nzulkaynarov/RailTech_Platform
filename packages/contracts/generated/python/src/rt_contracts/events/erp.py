@@ -1442,6 +1442,34 @@ class MailRequestedV1(BaseModel):
     """
 
 
+class NumberingUpdatedV1(BaseModel):
+    """
+    Тип uz.railtech.erp.numbering.updated.v1, источник rt://erp. Поле data конверта (envelope.v1.json). SET-01 (единая модель данных, DM-NUMBERING-1, срез «расширить»): ERP — единственный источник настройки нумерации (обозначения и шаблоны номеров); EDS держит копию в `number_labels` (кэш для чтения: выдача номера работает при недоступной ERP). Событие несёт снимок настройки видов реестра EDS, заданных человеком, и публикуется в той же транзакции, что и сохранение настройки (PATCH схемы нумерации) или приём разового переноса из EDS (`eds.numbering.snapshot`). EDS применяет только присланные виды и не затирает остальные: пустой `registry` ничего не меняет, поэтому первая публикация ERP не заменяет обозначения, настроенные в EDS до переноса. Более старое событие (по time конверта) копию не перезаписывает. Выданные номера событие не меняет. Счётчиков номеров в событии нет.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    registry: Registry
+    """
+    Настройка по видам номеров реестра EDS: только виды, у которых значение задано человеком (нет вида — значение не задано, действует умолчание кода EDS)
+    """
+
+
+class NumberingUpdatedV1KindSetting(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    label: Annotated[str | None, Field(pattern="^[A-Z0-9]{1,16}$")] = None
+    """
+    Обозначение вида: только латиница и цифры, до 16 знаков; код номер по обозначению не разбирает
+    """
+    template: Annotated[str | None, Field(max_length=64, min_length=1)] = None
+    """
+    Шаблон номера: {label}, {year}|{yy}, один {seq:N}, разделители - / . ; задаётся только у вида import
+    """
+
+
 class Object(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -1969,6 +1997,24 @@ class Ref(BaseModel):
     )
     kind: Annotated[str, Field(pattern="^[a-z][a-z0-9_.-]{0,31}$")]
     id: Annotated[str, Field(max_length=64, min_length=1)]
+
+
+class Registry(BaseModel):
+    """
+    Настройка по видам номеров реестра EDS: только виды, у которых значение задано человеком (нет вида — значение не задано, действует умолчание кода EDS)
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    letter_in: NumberingUpdatedV1KindSetting | None = None
+    outgoing: NumberingUpdatedV1KindSetting | None = None
+    memo: NumberingUpdatedV1KindSetting | None = None
+    application: NumberingUpdatedV1KindSetting | None = None
+    report: NumberingUpdatedV1KindSetting | None = None
+    import_: Annotated[NumberingUpdatedV1KindSetting | None, Field(alias="import")] = (
+        None
+    )
 
 
 class RemovedRecord(BaseModel):

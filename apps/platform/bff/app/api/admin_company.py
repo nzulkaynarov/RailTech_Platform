@@ -10,6 +10,7 @@ BFF не решает: данные и права на операции — в E
 """
 
 import re
+from collections.abc import Mapping
 from typing import Annotated, Any
 
 import httpx
@@ -421,6 +422,25 @@ async def _ticket_label(
     raise from_backend("crm", response)
 
 
+def _registry_changes(
+    before: list[Any], labels: Mapping[str, str], templates: Mapping[str, str]
+) -> dict[str, dict[str, str]]:
+    """Изменённые сейчас обозначения и шаблоны видов EDS — для ERP (SET-01)."""
+    known = {kind: (label, template) for kind, label, _, template in before}
+    out: dict[str, dict[str, str]] = {}
+    changed_labels = {
+        k: v.strip() for k, v in labels.items() if k in known and v.strip() != known[k][0]
+    }
+    changed_templates = {
+        k: v.strip() for k, v in templates.items() if k in known and v.strip() != known[k][1]
+    }
+    if changed_labels:
+        out["registry_labels"] = changed_labels
+    if changed_templates:
+        out["registry_templates"] = changed_templates
+    return out
+
+
 def _with_eds(
     scheme: NumberingScheme, rows: list[Any], ticket: tuple[str, str] | None = None
 ) -> NumberingScheme:
@@ -473,10 +493,13 @@ async def update_numbering(body: NumberingUpdate, authed: Writer) -> NumberingSc
         if (
             eds_part or templates
         ):  # сначала EDS: отказ EDS (обозначение занято) не оставляет ERP наполовину сохранённым
+            eds_before = await _eds_labels(authed)
             eds_body: dict[str, Any] = {"labels": eds_part}
             if templates:
                 eds_body["templates"] = templates
             eds_rows = await _eds_labels(authed, "PUT", json=eds_body)
+            # SET-01: источник настройки — ERP; в неё уходит только изменённое сейчас.
+            sent.update(_registry_changes(eds_before, eds_part, templates))
         erp_part = labels_to_erp(labels)
         if erp_part:
             sent["type_labels"] = erp_part

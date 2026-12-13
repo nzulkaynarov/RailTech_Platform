@@ -165,3 +165,12 @@ def on_signing_visas_changed(event: Event) -> None:
     from crm.services.contract_visas import apply_visas_changed
 
     apply_visas_changed(event.data)
+
+
+@subscribe("uz.railtech.eds.numbering.snapshot.v1")
+def on_numbering_snapshot(event: Event) -> None:
+    """SET-01 (DM-NUMBERING-1): разовый перенос настройки нумерации реестра из EDS — значение вида кладётся, только если у
+    ERP его нет; настроенное в ERP и в EDS не затирается."""
+    from crm.services import registry_numbering
+
+    registry_numbering.accept_transfer((event.data or {}).get("registry") or {})

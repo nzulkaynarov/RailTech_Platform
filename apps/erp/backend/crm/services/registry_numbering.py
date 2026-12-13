@@ -1,0 +1,138 @@
+"""Настройка нумерации реестра EDS — единственный источник в ERP (SET-01, DM-NUMBERING-1, срез «расширить»).
+
+Обозначения (`letter_in`, `outgoing`, …) и шаблон номера вида `import` хранятся в `DocumentNumberingScheme.registry_settings`
+платформенной строки (company=NULL): один человек правит их в одном редакторе («Настройки · Нумерация»). EDS держит копию в
+`number_labels` и выдаёт номера по ней — при недоступной ERP тоже; копию обновляет событие `erp.numbering.updated`
+(в той же транзакции, что и сохранение). Счётчиков здесь нет: их держит каждый домен (SET-13, SET-14); выданные номера не
+меняются.
+
+Перенос: до этого среза настройку держал только EDS. Его снимок `eds.numbering.snapshot` ERP принимает так, что значение
+вида кладётся, ТОЛЬКО если своего у ERP нет, — первая публикация ERP не затирает настроенные в EDS обозначения.
+Номер по обозначению не разбирается: обозначение — латиница и цифры, до 16 знаков (СЦ-5).
+"""
+
+import re
+from typing import Any, Dict, Mapping, Optional
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+
+NUMBERING_UPDATED = "uz.railtech.erp.numbering.updated.v1"
+# Виды номеров реестра EDS (`app/services/numbering.py` EDS) и виды, шаблон которых правится.
+REGISTRY_KINDS = ("letter_in", "outgoing", "memo", "application", "report", "import")
+TEMPLATE_KINDS = ("import",)
+_LABEL = re.compile(r"[A-Z0-9]{1,16}")
+# Шаблон: части {label}, {year}|{yy}, {seq:N} и разделители - / . ; ширину столбца вида проверяет EDS при применении.
+_PART = re.compile(r"\{(label|year|yy|seq:[1-9])\}")
+_SEPARATORS = re.compile(r"[-/.]*")
+MAX_TEMPLATE = 64
+
+
+def _invalid(field: str, reason: str) -> ValidationError:
+    return ValidationError({field: reason})
+
+
+def _check_label(kind: str, value: Any) -> str:
+    label = value.strip() if isinstance(value, str) else ""
+    if not _LABEL.fullmatch(label):
+        raise _invalid(f"registry_labels.{kind}", "invalid_label")
+    return label
+
+
+def _check_template(kind: str, value: Any) -> str:
+    template = value.strip() if isinstance(value, str) else ""
+    parts = _PART.findall(template)
+    valid = (
+        0 < len(template) <= MAX_TEMPLATE
+        and "label" in parts
+        and sum(1 for p in parts if p.startswith("seq")) == 1
+        and any(p in ("year", "yy") for p in parts)
+        and _SEPARATORS.fullmatch(_PART.sub("", template)) is not None
+    )
+    if not valid:
+        raise _invalid(f"registry_templates.{kind}", "invalid_template")
+    return template
+
+
+def _row(*, lock: bool = False):
+    from documents.models import DocumentNumberingScheme
+
+    rows = DocumentNumberingScheme.objects.select_for_update() if lock else DocumentNumberingScheme.objects
+    # Платформенная строка с умолчаниями действует так же, как её отсутствие (`numbering._resolve_scheme`).
+    row, _ = rows.get_or_create(company=None)
+    return row
+
+
+def registry_settings() -> Dict[str, Dict[str, str]]:
+    """Заданные человеком значения по видам реестра: `{вид: {label?, template?}}`; неизвестное в хранилище отбрасывается."""
+    from documents.models import DocumentNumberingScheme
+
+    row = DocumentNumberingScheme.objects.filter(company__isnull=True).only("registry_settings").first()
+    stored = (row.registry_settings if row else None) or {}
+    return {k: dict(v) for k, v in stored.items() if k in REGISTRY_KINDS and isinstance(v, dict) and v}
+
+
+def _publish(settings: Mapping[str, Mapping[str, str]]) -> None:
+    from integration.bus import get_bus
+
+    get_bus().publish(NUMBERING_UPDATED, {"registry": {k: dict(v) for k, v in settings.items()}}, subject="numbering")
+
+
+def set_registry_settings(
+    labels: Optional[Mapping[str, str]] = None, templates: Optional[Mapping[str, str]] = None
+) -> bool:
+    """Правка редактора: обозначения и шаблоны видов. Неизвестный вид, не латиница или негодный шаблон — `ValidationError`
+    (ничего не сохраняется). Публикует снимок в той же транзакции, если что-то изменилось; `True` — изменилось."""
+    labels, templates = labels or {}, templates or {}
+    wanted: Dict[str, Dict[str, str]] = {}
+    for kind, value in labels.items():
+        if kind not in REGISTRY_KINDS:
+            raise _invalid(f"registry_labels.{kind}", "unknown_kind")
+        wanted.setdefault(kind, {})["label"] = _check_label(kind, value)
+    for kind, value in templates.items():
+        if kind not in TEMPLATE_KINDS:
+            raise _invalid(f"registry_templates.{kind}", "kind_not_supported")
+        wanted.setdefault(kind, {})["template"] = _check_template(kind, value)
+    if not wanted:
+        return False
+    with transaction.atomic():
+        row = _row(lock=True)
+        current = {k: dict(v) for k, v in (row.registry_settings or {}).items()}
+        changed = False
+        for kind, parts in wanted.items():
+            merged = {**current.get(kind, {}), **parts}
+            if merged != current.get(kind):
+                current[kind], changed = merged, True
+        if changed:
+            row.registry_settings = current
+            row.save(update_fields=["registry_settings", "updated_at"])
+            _publish(registry_settings())
+    return changed
+
+
+def accept_transfer(registry: Mapping[str, Mapping[str, Any]]) -> bool:
+    """Снимок EDS (`eds.numbering.snapshot`): значение вида кладётся, только если у ERP значения этого вида ещё нет; то, что
+    у ERP уже есть, не заменяется. Негодное значение и неизвестный вид пропускаются. Если что-то принято, публикует
+    `erp.numbering.updated` (EDS получает значение от единственного источника). `True` — принято."""
+    accepted: Dict[str, Dict[str, str]] = {}
+    with transaction.atomic():
+        row = _row(lock=True)
+        current = {k: dict(v) for k, v in (row.registry_settings or {}).items()}
+        for kind, parts in (registry or {}).items():
+            if kind not in REGISTRY_KINDS or not isinstance(parts, Mapping):
+                continue
+            have = current.get(kind, {})
+            for part, check in (("label", _check_label), ("template", _check_template)):
+                if part in have or part not in parts or (part == "template" and kind not in TEMPLATE_KINDS):
+                    continue
+                try:
+                    value = check(kind, parts[part])
+                except ValidationError:
+                    continue
+                current.setdefault(kind, {})[part] = value
+                accepted.setdefault(kind, {})[part] = value
+        if accepted:
+            row.registry_settings = current
+            row.save(update_fields=["registry_settings", "updated_at"])
+            _publish(registry_settings())
+    return bool(accepted)

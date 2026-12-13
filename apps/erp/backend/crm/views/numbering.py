@@ -10,6 +10,7 @@ company. A pure buyer / non-seller has no such company → 403.
 """
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -26,6 +27,7 @@ from ..serializers import (
     NumberingSchemeSerializer,
     NumberingSchemeWriteSerializer,
 )
+from ..services import registry_numbering
 from ..services.numbering import get_company_scheme_view, preview_scheme_numbers, set_company_scheme
 
 
@@ -68,6 +70,7 @@ def _invalid_scheme_response(error) -> Response:
 def _scheme_view_payload(company) -> dict:
     """Flatten the SchemeView dataclass into the serializer's field shape."""
     view = get_company_scheme_view(company)
+    registry = registry_numbering.registry_settings()
     return {
         "pattern": view.scheme.pattern,
         "padding": view.scheme.padding,
@@ -76,6 +79,8 @@ def _scheme_view_payload(company) -> dict:
         "prefix": view.prefix,
         "is_effective": view.is_effective,
         "type_labels": view.scheme.type_labels,
+        "registry_labels": {k: v["label"] for k, v in registry.items() if "label" in v},
+        "registry_templates": {k: v["template"] for k, v in registry.items() if "template" in v},
     }
 
 
@@ -130,9 +135,24 @@ class NumberingSchemeView(RoleGatedViewMixin, APIView):
             return denied
         write = NumberingSchemeWriteSerializer(data=request.data)
         write.is_valid(raise_exception=True)
+        data = dict(write.validated_data)
+        registry_labels = data.pop("registry_labels", None)
+        registry_templates = data.pop("registry_templates", None)
         try:
-            set_company_scheme(company, **write.validated_data)
+            with transaction.atomic():
+                if data or not (registry_labels or registry_templates):
+                    set_company_scheme(company, **data)
+                if registry_labels or registry_templates:
+                    registry_numbering.set_registry_settings(registry_labels, registry_templates)
         except DjangoValidationError as error:
+            if registry_labels or registry_templates:
+                fields = error.message_dict if hasattr(error, "error_dict") else {}
+                bad = [name for name in fields if name.startswith("registry_")]
+                if bad:
+                    return Response(
+                        {"detail": "INVALID_NUMBERING_REGISTRY", "fields": {name: fields[name] for name in bad}},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
             return _invalid_scheme_response(error)
         return Response(NumberingSchemeSerializer(_scheme_view_payload(company)).data)
 
