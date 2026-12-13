@@ -325,7 +325,7 @@ python3 -I - "$T/state/auto-deploy.log" <<'PY' || { echo "FAIL [journal] стр�
 import json, sys
 for line in open(sys.argv[1]):
     d = json.loads(line)
-    assert set(d) == {"ts", "sha", "decision", "result", "duration_s"}, d
+    assert set(d) == {"ts", "sha", "decision", "result", "duration_s", "fetch"}, d
 PY
 head -c 600000 /dev/zero | tr '\0' 'x' > "$T/state/auto-deploy.log"; FX_COMMITS="$A"; tick "$NIGHT"
 assert "журнал ротирован" test -f "$T/state/auto-deploy.log.1"
@@ -353,6 +353,116 @@ chmod +x "$stub/curl"
   grep -q '"abc"' "$STUB_LOG" || { echo "FAIL [etag] If-None-Match не отправлен"; exit 1; }
   if STUB_MODE=403 api_get "commits?sha=other" >/dev/null 2>&1; then echo "FAIL [etag] 403 должен быть ошибкой"; exit 1; fi
 ) || fails=$((fails + 1))
+
+# ---- fetch_release: скачиваются только нужные пути (DEPLOY-FETCH-SLIM); сеть подменена заглушкой curl на python3 ----
+fx="$root_tmp/fetch"; mkdir -p "$fx/bin"
+cat > "$fx/bin/curl" <<'STUB'
+#!/usr/bin/env python3
+import sys, os, json, hashlib, re, io, tarfile
+a = sys.argv[1:]; urls = []; out = None; cfg = None; i = 0
+while i < len(a):
+    x = a[i]
+    if x in ("--max-time", "--retry", "-H", "-D", "-w"): i += 1
+    elif x == "-o": out = a[i + 1]; i += 1
+    elif x == "-K": cfg = a[i + 1]; i += 1
+    elif x.startswith("http"): urls.append(x)
+    i += 1
+pairs = [(u, out) for u in urls]
+if cfg:
+    t = open(cfg).read()
+    pairs += list(zip(re.findall(r'url = "([^"]+)"', t), re.findall(r'output = "([^"]+)"', t)))
+files = json.load(open(os.environ["FX_DIR"] + "/files.json"))   # путь -> [режим, содержимое]
+sha = os.environ["FX_SHA"]; tsha = "7" * 40
+def bsha(c): b = c.encode(); return hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest()
+log = open(os.environ["FX_DIR"] + "/urls", "a")
+for u, o in pairs:
+    log.write(u + "\n")
+    if os.environ.get("FX_FAIL_ALL") or (os.environ.get("FX_RAW_FAIL") and "raw.githubusercontent" in u): sys.exit(22)
+    if "/git/commits/" in u:
+        body = json.dumps({"sha": os.environ.get("FX_COMMIT_REPLY", sha), "tree": {"sha": tsha}})
+    elif "/git/trees/" in u:
+        body = json.dumps({"truncated": bool(os.environ.get("FX_TRUNC")), "tree": [
+            {"path": p, "type": "blob", "mode": m, "sha": bsha(c)} for p, (m, c) in files.items()]})
+    elif "raw.githubusercontent" in u:
+        p = u.split("/" + sha + "/", 1)[1]; c = files[p][1]
+        if os.environ.get("FX_CORRUPT") and p.endswith("deploy.sh"): c += "x"
+        body = c
+    elif "/tarball/" in u:
+        bio = io.BytesIO()
+        with tarfile.open(fileobj=bio, mode="w:gz") as tf:
+            top = os.environ.get("FX_TAR_TOP", "owner-repo-" + sha[:7])
+            for p, (m, c) in files.items():
+                ti = tarfile.TarInfo(top + "/" + p); ti.size = len(c.encode()); ti.mode = int(m[-3:], 8)
+                tf.addfile(ti, io.BytesIO(c.encode()))
+        body = bio.getvalue()
+    else: sys.exit(22)
+    os.makedirs(os.path.dirname(o), exist_ok=True)
+    open(o, "wb").write(body if isinstance(body, bytes) else body.encode())
+STUB
+chmod +x "$fx/bin/curl"
+python3 -I - "$fx/files.json" <<'PY'
+import json, sys
+json.dump({
+  "infra/deploy/deploy.sh": ["100755", "echo deploy\n"], "infra/compose/a.yml": ["100644", "x: 1\n"],
+  "apps/crm/infra/casbin/model.conf": ["100644", "m\n"], "packages/contracts/mcp-tools.json": ["100644", "{}\n"],
+  "scripts/maintenance-notice.sh": ["100755", "echo n\n"],
+  "docs/screens/big.png": ["100644", "PNG"], "apps/crm/backend/app.py": ["100644", "print()\n"], "infra-other/x": ["100644", "y"],
+}, open(sys.argv[1], "w"))
+PY
+fetch_case() { # <имя>; дальше env FX_* ; результат: rc в $FRC, stderr в $FERR, release в $FREL
+  export FX_DIR="$fx" FX_SHA="$B" RT_RELEASES="$root_tmp/rel-$1"; rm -rf "$RT_RELEASES"; : > "$fx/urls"
+  FREL="$RT_RELEASES/$B"
+  (
+    export PATH="$fx/bin:$PATH" AD_NOW=$NIGHT RT_STATE="$root_tmp/st-$1" RT_ROOT="$root_tmp" GITHUB_TOKEN=t AUTO_DEPLOY_REPO=o/r
+    mkdir -p "$RT_STATE"
+    # shellcheck source=infra/deploy/auto-deploy.sh
+    source "$script"
+    fetch_release "$B" 2>"$fx/err"; rc=$?; echo "$AD_FETCH" > "$fx/mode"; exit $rc
+  ); FRC=$?; FERR="$(cat "$fx/err")"
+}
+fassert() { if ! "${@:2}"; then echo "FAIL [fetch] $1"; fails=$((fails + 1)); fi; }
+unset FX_FAIL_ALL FX_RAW_FAIL FX_CORRUPT FX_TRUNC FX_COMMIT_REPLY FX_TAR_TOP
+fetch_case ok
+fassert "успех, режим slim" test "$FRC" = 0 -a "$(cat "$fx/mode")" = slim
+fassert "нужные пути на месте" test -f "$FREL/infra/deploy/deploy.sh" -a -f "$FREL/infra/compose/a.yml" -a -f "$FREL/apps/crm/infra/casbin/model.conf" -a -f "$FREL/packages/contracts/mcp-tools.json" -a -f "$FREL/scripts/maintenance-notice.sh"
+fassert "лишнего нет (docs, backend, infra-other)" test ! -e "$FREL/docs" -a ! -e "$FREL/apps/crm/backend" -a ! -e "$FREL/infra-other"
+fassert "права исполнения по режиму blob" test -x "$FREL/infra/deploy/deploy.sh" -a ! -x "$FREL/infra/compose/a.yml"
+fassert "сырых запросов ровно по нужным файлам (5), тарбола нет" bash -c "[ \$(grep -c raw.githubusercontent '$fx/urls') = 5 ] && ! grep -q tarball '$fx/urls' && ! grep -q 'big.png' '$fx/urls'"
+fassert "временных каталогов не осталось" bash -c "[ -z \"\$(ls -A '$RT_RELEASES' | grep '^\\.fetch')\" ]"
+# уже скачан - сеть не трогаем
+: > "$fx/urls"; (export PATH="$fx/bin:$PATH" RT_RELEASES="$root_tmp/rel-ok" RT_STATE="$root_tmp/st-ok" RT_ROOT="$root_tmp" AD_NOW=$NIGHT; source "$script"; fetch_release "$B")
+fassert "релиз уже скачан - запросов нет" test ! -s "$fx/urls"
+# коммит в ответе не тот: отказ основного пути, откат на тарбол (тарбол проходит проверку каталога) с отметкой
+FX_COMMIT_REPLY=$A fetch_case mismatch
+fassert "несоответствие коммиту -> отметка и откат на tarball" test "$FRC" = 0 -a "$(cat "$fx/mode")" = tarball
+fassert "в stderr причина и откат" bash -c "grep -q 'не соответствует' <<<'$FERR' && grep -q 'тарболом' <<<'$FERR'"
+# и тарбол не тот коммит - полный отказ, каталог чист, релиза нет
+FX_COMMIT_REPLY=$A FX_TAR_TOP=owner-repo-0000000 fetch_case mismatch2
+fassert "оба пути не соответствуют коммиту -> отказ, релиза нет" test "$FRC" != 0 -a ! -e "$FREL"
+fassert "после отказа временного каталога нет" bash -c "[ -z \"\$(ls -A '$RT_RELEASES' | grep '^\\.fetch')\" ]"
+# содержимое не по хешу blob
+FX_CORRUPT=1 fetch_case corrupt
+fassert "подмена содержимого -> откат на tarball" test "$FRC" = 0 -a "$(cat "$fx/mode")" = tarball
+# дерево обрезано
+FX_TRUNC=1 fetch_case trunc
+fassert "обрезанное дерево -> откат на tarball" test "$FRC" = 0 -a "$(cat "$fx/mode")" = tarball
+# сбой скачивания файлов: откат работает
+FX_RAW_FAIL=1 fetch_case rawfail
+fassert "сбой файлов -> откат на tarball, release собран" test "$FRC" = 0 -a "$(cat "$fx/mode")" = tarball -a -f "$FREL/infra/deploy/deploy.sh"
+# полный сбой сети: fetch-failed, временный каталог удалён, stderr с причиной
+FX_FAIL_ALL=1 fetch_case dead
+fassert "полный сбой -> код 1, релиза нет" test "$FRC" = 1 -a ! -e "$FREL"
+fassert "сбой: временный каталог удалён" bash -c "[ -z \"\$(ls -A '$RT_RELEASES' | grep '^\\.fetch')\" ]"
+fassert "сбой: причина в stderr" bash -c "grep -q 'tarball' <<<'$FERR'"
+# в do_deploy сбой скачивания - fetch-failed и счётчик попыток (настоящая fetch_release, без подмены)
+new_case fetchfail
+(
+  export PATH="$fx/bin:$PATH" AD_NOW=$DAY AUTO_DEPLOY_ENV=/nonexistent GITHUB_TOKEN=t FX_DIR="$fx" FX_SHA="$B" FX_FAIL_ALL=1
+  # shellcheck source=infra/deploy/auto-deploy.sh
+  source "$script"
+  AD_T0=$AD_NOW; do_deploy "$B"; echo "$AD_RESULT" > "$T/res"; attempts_get "$B" > "$T/att"
+) 2>/dev/null
+fassert "do_deploy: fetch-failed и attempts=1" test "$(cat "$T/res")" = fetch-failed -a "$(cat "$T/att")" = 1
 
 if [[ "$fails" -ne 0 ]]; then echo "auto-deploy-test: провалов $fails"; exit 1; fi
 echo "auto-deploy-test: ok"
