@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.140.0
+  version: 0.141.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -18896,25 +18896,6 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
-  /erp/catalog/price-import/template:
-    get:
-      tags: [erp-catalog]
-      operationId: downloadPriceImportTemplate
-      summary: 'Расчёт · Загрузка прайса: шаблон xlsx'
-      description: >-
-        ERP `sourcing/catalog-template/` потоком: колонки, пример строки и лист допустимых кодов (валюты, наличие, единицы, категории). Вложением с `nosniff`. Раздел `erp.stock` — чтение.
-      responses:
-        '200':
-          description: Файл xlsx
-          content:
-            application/octet-stream:
-              schema: {type: string, format: binary}
-        '401':
-          $ref: '#/components/responses/SessionExpired'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '503':
-          $ref: '#/components/responses/BackendUnavailable'
   /erp/imports/{id}/review:
     get:
       tags: [imports]
@@ -19395,103 +19376,6 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
-  /erp/catalog/price-import:
-    post:
-      tags: [erp-catalog]
-      operationId: startPriceImport
-      summary: 'Расчёт · Загрузка прайса: проверить или применить файл'
-      description: >-
-        ERP `POST sourcing/import-catalog/` (`mode=xlsx`) или `sourcing/import-catalog-ai/` (`mode=ai`) с `supplier_company_id`, сроком цен на весь файл и `dry_run`. Проверка (`check=true`) ничего не пишет и возвращает тот же отчёт. Чужие и опубликованные карточки прайс не меняет — расхождения уходят в изменения на одобрение. BFF читает тело до 21 МБ и передаёт multipart как есть (B-D23-6). Нужны поле `supplier_prices` (иначе 403) и раздел `erp.stock` — полный. ИИ выключен — 503.
-      parameters:
-        - $ref: '#/components/parameters/CsrfToken'
-        - {name: supplier_id, in: query, required: true, description: Поставщик, schema: {$ref: '#/components/schemas/CompanyItemRef'}}
-        - {name: mode, in: query, required: false, description: '`xlsx` — по шаблону; `ai` — любой файл, строки предлагает ИИ', schema: {$ref: '#/components/schemas/PriceImportMode'}}
-        - {name: check, in: query, required: false, description: '`true` — только проверка, без записи', schema: {type: boolean, default: true}}
-        - {name: valid_from, in: query, required: false, description: Цены действуют с, schema: {type: string, format: date}}
-        - {name: valid_until, in: query, required: false, description: Цены действуют до, schema: {type: string, format: date}}
-        - {name: import_id, in: query, required: false, description: 'Импорт реестра, заведённый на шаге «Проверить» (`registered_import.import_id`). BFF сверяет: свой импорт прежнего входа, иначе параметр отбрасывается. ERP пишет карточки и цены с началом `import` и публикует `erp.import.applied`', schema: {type: string, format: uuid}}
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PriceImportUpload'
-      responses:
-        '202':
-          description: Загрузка поставлена в очередь
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PriceImportJob'
-        '401':
-          $ref: '#/components/responses/SessionExpired'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '413':
-          description: '`PAYLOAD_TOO_LARGE` — файл больше 20 МБ'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          $ref: '#/components/responses/ValidationFailed'
-        '503':
-          $ref: '#/components/responses/BackendUnavailable'
-  /erp/catalog/price-import/apply-checked:
-    post:
-      tags: [erp-catalog]
-      operationId: applyCheckedPriceImport
-      summary: 'Расчёт · Загрузка прайса: применить проверенные строки (ИИ)'
-      description: >-
-        ERP `POST sourcing/import-catalog-ai/` с `rows_token` из отчёта проверки: применяются ровно строки, которые сотрудник видел, без второго вызова ИИ. Токен другого сотрудника или истёкший — 422. Раздел `erp.stock` — полный, поле `supplier_prices`.
-      parameters:
-        - $ref: '#/components/parameters/CsrfToken'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PriceImportApplyIn'
-      responses:
-        '202':
-          description: Поставлено в очередь
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PriceImportJob'
-        '401':
-          $ref: '#/components/responses/SessionExpired'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationFailed'
-        '503':
-          $ref: '#/components/responses/BackendUnavailable'
-  /erp/catalog/price-import/{job_id}:
-    get:
-      tags: [erp-catalog]
-      operationId: getPriceImport
-      summary: 'Расчёт · Загрузка прайса: состояние и отчёт'
-      description: >-
-        ERP `sourcing/import-status/{id}/` (`mode=xlsx`) или `sourcing/ai-status/{id}/` (`mode=ai`) — только своя загрузка. Пока идёт — `state = running`; готово — отчёт: новые позиции и цены, обновлённые цены, изменения на одобрение, ошибки по строкам. Раздел `erp.stock` — чтение.
-      parameters:
-        - {name: job_id, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9-]{1,64}$'}}
-        - {name: mode, in: query, required: false, description: '`xlsx` — по шаблону; `ai` — любой файл, строки предлагает ИИ', schema: {$ref: '#/components/schemas/PriceImportMode'}}
-      responses:
-        '200':
-          description: Готово
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PriceImportStatus'
-        '401':
-          $ref: '#/components/responses/SessionExpired'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationFailed'
-        '503':
-          $ref: '#/components/responses/BackendUnavailable'
   /erp/catalog/brigades:
     get:
       tags: [erp-catalog]
@@ -37320,80 +37204,6 @@ components:
               delivery_basis: {type: [string, 'null']}
               source: {$ref: '#/components/schemas/CatalogOfferSource'}
               by: {type: [string, 'null'], description: Кто изменил}
-    PriceImportMode:
-      type: string
-      enum: [xlsx, ai]
-    PriceImportUpload:
-      type: object
-      required: [file]
-      properties:
-        file: {type: string, format: binary, description: 'xlsx по шаблону; для `mode=ai` — xlsx, PDF, PNG, JPEG; до 20 МБ'}
-    PriceImportApplyIn:
-      type: object
-      additionalProperties: false
-      required: [supplier_id, rows_token]
-      properties:
-        supplier_id: {$ref: '#/components/schemas/CompanyItemRef'}
-        rows_token: {type: string, pattern: '^[0-9a-f]{32}$'}
-        valid_from: {type: [string, 'null'], format: date}
-        valid_until: {type: [string, 'null'], format: date}
-        import_id: {type: [string, 'null'], format: uuid, description: 'Импорт реестра с шага «Проверить» (ИМП-1б-2); см. `startPriceImport`'}
-    PriceImportJob:
-      type: object
-      additionalProperties: false
-      required: [job_id, mode]
-      properties:
-        job_id: {type: string}
-        mode: {$ref: '#/components/schemas/PriceImportMode'}
-        registered_import:
-          $ref: '#/components/schemas/LegacyImportRef'
-    PriceImportRowNote:
-      type: object
-      additionalProperties: false
-      required: [row, code, value]
-      properties:
-        row: {type: integer, minimum: 0, description: Номер строки файла (с заголовком — 1)}
-        code: {type: string, description: 'Код: UNKNOWN_CURRENCY, PRICE_NOT_A_NUMBER, VALID_DATE_INVALID…'}
-        value: {type: string, description: 'Значение из файла, если есть'}
-    PriceImportProposal:
-      type: object
-      additionalProperties: false
-      required: [row, product_id, product_name, field, current, proposed]
-      properties:
-        row: {type: integer, minimum: 0}
-        product_id: {$ref: '#/components/schemas/CompanyItemRef'}
-        product_name: {type: string}
-        field: {$ref: '#/components/schemas/CatalogProposalField'}
-        current: {type: string}
-        proposed: {type: string}
-    PriceImportReport:
-      type: object
-      additionalProperties: false
-      required: [checked, items_created, items_matched, offers_created, offers_updated, proposal_count, proposals, error_count, errors, warning_count, warnings, rows_truncated, unpublishable, rows_token, ai_used]
-      properties:
-        checked: {type: boolean, description: '`true` — проверка, ничего не записано'}
-        items_created: {type: integer, minimum: 0, description: Новые позиции (черновики)}
-        items_matched: {type: integer, minimum: 0, description: Найдены в номенклатуре}
-        offers_created: {type: integer, minimum: 0, description: Новые цены поставщика}
-        offers_updated: {type: integer, minimum: 0, description: Обновлённые цены}
-        proposal_count: {type: integer, minimum: 0, description: Изменений карточек на одобрение}
-        proposals: {type: array, items: {$ref: '#/components/schemas/PriceImportProposal'}, description: Первые 200}
-        error_count: {type: integer, minimum: 0}
-        errors: {type: array, items: {$ref: '#/components/schemas/PriceImportRowNote'}, description: Первые 200 строк с ошибкой — не загружены}
-        warning_count: {type: integer, minimum: 0}
-        warnings: {type: array, items: {$ref: '#/components/schemas/PriceImportRowNote'}, description: 'Загружены, но есть вопрос'}
-        rows_truncated: {type: integer, minimum: 0, description: Строк сверх предела 50 000}
-        unpublishable: {type: integer, minimum: 0, description: Позиций не пройдут порог публикации}
-        rows_token: {type: [string, 'null'], description: 'ИИ: строки проверки для «Применить» без второго вызова'}
-        ai_used: {type: [boolean, 'null'], description: 'ИИ: файл разобран моделью (`false` — шаблон, без ИИ)'}
-    PriceImportStatus:
-      type: object
-      additionalProperties: false
-      required: [state, report, error]
-      properties:
-        state: {type: string, enum: [running, done, failed]}
-        report: {oneOf: [{$ref: '#/components/schemas/PriceImportReport'}, {type: 'null'}]}
-        error: {type: [string, 'null'], description: 'Код ошибки файла: NAME_COLUMN_NOT_FOUND, AI_EXTRACT_FAILED, AI_EXTRACT_EMPTY, ROWS_TOKEN_EXPIRED…'}
     SupplierOfferUpdate:
       type: object
       additionalProperties: false

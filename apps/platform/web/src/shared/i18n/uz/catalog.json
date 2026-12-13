@@ -9,8 +9,7 @@
     "brigades": "Brigadalar",
     "refs": "Maʼlumotnomalar",
     "requests": "Kategoriya sörovlari",
-    "requestsCount": "Kategoriya sörovlari ({{count}})",
-    "import": "Prays yuklaş"
+    "requestsCount": "Kategoriya sörovlari ({{count}})"
   },
   "kinds": {
     "stock": "Ombordagi tovar",
@@ -900,80 +899,6 @@
     },
     "saleMissing": "Sotuv uçun: {{fields}}."
   },
-  "import": {
-    "noAccess": {
-      "title": "Prays yuklaş mavjud emas",
-      "text": "Ruxsat yetarli emas."
-    },
-    "supplier": "Hamkor",
-    "mode": "Fayl turi",
-    "modes": {
-      "xlsx": "Şablon (xlsx)",
-      "ai": "Istalgan: PDF, foto"
-    },
-    "modeHint": {
-      "xlsx": "Ustunlar şablondagidek",
-      "ai": "SI qatorlarni taklif qiladi — hisobotni tekşiring"
-    },
-    "file": "Prays fayli",
-    "template": "Şablonni yuklab oliş",
-    "templateError": "Şablonni yuklab bölmadi.",
-    "validFrom": "Narxlar amal qiladi (dan)",
-    "validUntil": "Narxlar amal qiladi (gaça)",
-    "validHint": "Butun fayl uçun; fayl ustunlari ustun",
-    "check": "Tekşiriş",
-    "apply": "Qöllaş",
-    "reportTitle": "Yuklaş hisoboti",
-    "reportChecked": "Tekşiruv: heç narsa yozilmadi",
-    "reportApplied": "Prays yuklandi",
-    "aiNote": "Qatorlarni SI öqidi. «Qöllaş»dan oldin fayl bilan soliştiring.",
-    "stats": {
-      "itemsCreated": "Yangi pozitsiyalar",
-      "itemsMatched": "Nomenklaturada topildi",
-      "offersCreated": "Yangi narxlar",
-      "offersUpdated": "Yangilangan narxlar",
-      "proposals": "Tasdiqlaşga",
-      "errors": "Xatoli qatorlar"
-    },
-    "unpublishable": "Eʼlon uçun maʼlumoti yetmaydigan pozitsiyalar: {{count}}. Kartada töldiring.",
-    "proposalsTitle": "Tasdiqlaşga kartalar özgarişi",
-    "proposalsNote": "Prays boşqalarning va eʼlon qilingan kartalarni özgartirmaydi — pozitsiya kartasida hal qiling.",
-    "openPending": "Tasdiqlaşdagi pozitsiyalarni oçiş",
-    "errorsTitle": "Xatoli qatorlar — yuklanmadi",
-    "warningsTitle": "Izoh bilan yuklandi",
-    "shown": "{{total}} tadan birinçi {{shown}} tasi körsatilgan.",
-    "row": "Qator",
-    "item": "Pozitsiya",
-    "field": "Maydon",
-    "reason": "Nima notöğri",
-    "codes": {
-      "DEFAULT": "Qatorni öqib bölmadi {{value}}",
-      "UNKNOWN_CURRENCY": "Nomaʼlum valyuta «{{value}}»",
-      "UNKNOWN_STOCK_STATUS": "Nomaʼlum mavjudlik holati «{{value}}»",
-      "UNKNOWN_CATEGORY": "Bunday toifa yöq «{{value}}»",
-      "UNKNOWN_DOMAIN": "Bunday yönaliş yöq «{{value}}»",
-      "PRICE_NOT_A_NUMBER": "Narx raqam emas",
-      "PRICE_NOT_POSITIVE": "Narx noldan katta bölişi kerak",
-      "VALID_DATE_INVALID": "Muddat sanasi — KK.OO.YYYY",
-      "OFFER_VALIDITY_RANGE_INVALID": "«Gaça» sanasi «dan»dan oldin",
-      "ROW_FAILED": "Qatorni yuklab bölmadi",
-      "HS_CODE_TOO_LONG": "TIF TN kodi 10 raqamdan uzun — yozilmadi: {{value}}",
-      "HS_CODE_NOT_IN_CLASSIFIER": "TIF TN kodi maʼlumotnomada yöq: {{value}}",
-      "HS_CODE_RETIRED": "TIF TN kodi endi amal qilmaydi: {{value}}",
-      "UNIT_NOT_RECOGNIZED": "Ölçov birligi tanilmadi, kartada yöq: {{value}}",
-      "DUPLICATE_ROW": "{{value}}-qatorning takrori: bitta kartoçkaga birlaştiriladi",
-      "NO_PRICE": "Narx yöq: kartoçka narxsiz"
-    },
-    "fileErrors": {
-      "IMPORT_FAILED": "Fayl yuklanmadi. Tekşirib, qayta urinib köring.",
-      "READ_FAILED": "Fayl öqilmaydi: u buzilgan yoki jadval emas. Şablondan foydalaning.",
-      "NAME_COLUMN_NOT_FOUND": "Faylda «Наименование» ustuni yöq. Şablonni oling.",
-      "AI_EXTRACT_FAILED": "SI faylni öqiy olmadi. Boşqa fayl yoki şablonni sinang.",
-      "AI_EXTRACT_EMPTY": "SI faylda tovar qatorlarini topmadi.",
-      "ROWS_TOKEN_EXPIRED": "Tekşiruv eskirgan. «Tekşiriş»ni yana bosing.",
-      "AI_JOB_FAILED": "SI faylni öqiy olmadi. Keyinroq urinib köring."
-    }
-  },
   "photos": {
     "title": "Suratlar",
     "count": "{{max}} tadan {{count}}",
@@ -1348,7 +1273,6 @@
       "scanHint": "Ixtiyoriy: PDF yoki 20 MB gaça rasm"
     }
   },
-  "backToItems": "Pozitsiyalarga",
   "provenance": {
     "tabsLabel": "Kartoçka bölimlari",
     "tab": "Kelib çiqişi va tarixi",

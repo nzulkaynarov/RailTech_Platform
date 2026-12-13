@@ -79,6 +79,32 @@ describe("Прайс: проверка до записи (ИМП-6, прежни
   });
 });
 
+describe("Прайс: что изменится в карточках (IMPORT-PRICE-2)", () => {
+  it("проверка называет «карточка · поле · было → стало» страницами, после записи список тот же", async () => {
+    await openReview();
+    const report = await screen.findByTestId("price-report-check");
+    await waitFor(() => {
+      expect(report).toHaveTextContent("Изменится в карточках: 2");
+    });
+    const list = within(report).getByTestId("card-changes");
+    const first = within(list).getAllByRole("listitem")[0];
+    expect(first).toHaveTextContent(
+      "Карточка 1 · Наименование · было Реле РП-21 → стало Реле промежуточное РП-21",
+    );
+    const names = within(list)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    fireEvent.click(await screen.findByRole("button", { name: "Создать карточки и цены" }));
+    const done = await screen.findByTestId("price-report-done");
+    expect(done).toHaveTextContent("Изменится в карточках: 2");
+    expect(
+      within(within(done).getByTestId("card-changes"))
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(names);
+  });
+});
+
 /** Открыть окно проверки так, как это делает карточка партнёра: поставщик едет в состоянии перехода. */
 async function openFromPartner() {
   signIn("supply@demo.example");

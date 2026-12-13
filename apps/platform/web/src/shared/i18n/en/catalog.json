@@ -9,8 +9,7 @@
     "brigades": "Crews",
     "refs": "Reference lists",
     "requests": "Category requests",
-    "requestsCount": "Category requests ({{count}})",
-    "import": "Price list upload"
+    "requestsCount": "Category requests ({{count}})"
   },
   "kinds": {
     "stock": "Goods from stock",
@@ -900,80 +899,6 @@
     },
     "saleMissing": "For sale: {{fields}}."
   },
-  "import": {
-    "noAccess": {
-      "title": "Price list upload is not available",
-      "text": "Insufficient permissions."
-    },
-    "supplier": "Partner",
-    "mode": "File type",
-    "modes": {
-      "xlsx": "Template (xlsx)",
-      "ai": "Any: PDF, photo"
-    },
-    "modeHint": {
-      "xlsx": "Columns as in the template",
-      "ai": "AI suggests rows — check the report"
-    },
-    "file": "Price list file",
-    "template": "Download template",
-    "templateError": "Could not download the template.",
-    "validFrom": "Prices valid from",
-    "validUntil": "Prices valid until",
-    "validHint": "For the whole file; file columns win",
-    "check": "Check",
-    "apply": "Apply",
-    "reportTitle": "Upload report",
-    "reportChecked": "Check: nothing saved",
-    "reportApplied": "Price list uploaded",
-    "aiNote": "AI read the rows. Compare them with the file before “Apply”.",
-    "stats": {
-      "itemsCreated": "New items",
-      "itemsMatched": "Found in catalog",
-      "offersCreated": "New prices",
-      "offersUpdated": "Updated prices",
-      "proposals": "To approve",
-      "errors": "Rows with errors"
-    },
-    "unpublishable": "Items missing data for publishing: {{count}}. Complete them on the card.",
-    "proposalsTitle": "Card changes to approve",
-    "proposalsNote": "The price list does not change others’ or published cards — decide on the item card.",
-    "openPending": "Open items to approve",
-    "errorsTitle": "Rows with errors — not uploaded",
-    "warningsTitle": "Uploaded with a note",
-    "shown": "Showing the first {{shown}} of {{total}}.",
-    "row": "Row",
-    "item": "Item",
-    "field": "Field",
-    "reason": "What is wrong",
-    "codes": {
-      "DEFAULT": "Could not read the row {{value}}",
-      "UNKNOWN_CURRENCY": "Unknown currency “{{value}}”",
-      "UNKNOWN_STOCK_STATUS": "Unknown stock status “{{value}}”",
-      "UNKNOWN_CATEGORY": "No such category “{{value}}”",
-      "UNKNOWN_DOMAIN": "No such line “{{value}}”",
-      "PRICE_NOT_A_NUMBER": "Price is not a number",
-      "PRICE_NOT_POSITIVE": "Price must be above zero",
-      "VALID_DATE_INVALID": "Validity date — DD.MM.YYYY",
-      "OFFER_VALIDITY_RANGE_INVALID": "“Valid until” is before “Valid from”",
-      "ROW_FAILED": "Could not upload the row",
-      "HS_CODE_TOO_LONG": "HS code longer than 10 digits — not saved: {{value}}",
-      "HS_CODE_NOT_IN_CLASSIFIER": "HS code not in the classifier: {{value}}",
-      "HS_CODE_RETIRED": "HS code no longer valid: {{value}}",
-      "UNIT_NOT_RECOGNIZED": "Unit not recognised, card has none: {{value}}",
-      "DUPLICATE_ROW": "Repeat of row {{value}}: merged into one card",
-      "NO_PRICE": "No price: the card has none"
-    },
-    "fileErrors": {
-      "IMPORT_FAILED": "The file was not uploaded. Check it and try again.",
-      "READ_FAILED": "The file cannot be read: it is damaged or is not a spreadsheet. Use the template.",
-      "NAME_COLUMN_NOT_FOUND": "The file has no “Name” column. Use the template.",
-      "AI_EXTRACT_FAILED": "AI could not read the file. Try another file or the template.",
-      "AI_EXTRACT_EMPTY": "AI found no item rows in the file.",
-      "ROWS_TOKEN_EXPIRED": "The check is out of date. Press “Check” again.",
-      "AI_JOB_FAILED": "AI could not read the file. Try again later."
-    }
-  },
   "photos": {
     "title": "Photos",
     "count": "{{count}} of {{max}}",
@@ -1348,7 +1273,6 @@
       "scanHint": "Optional: PDF or image up to 20 MB"
     }
   },
-  "backToItems": "Back to items",
   "provenance": {
     "tabsLabel": "Card sections",
     "tab": "Origin and history",

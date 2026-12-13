@@ -54,6 +54,9 @@ MAX_EXCEL_ROWS = 50_000
 MAX_REPORTED_ERRORS = 200
 #: Предупреждения живут по тем же правилам, что и ошибки: показываем первые N, считаем все.
 MAX_REPORTED_WARNINGS = MAX_REPORTED_ERRORS
+#: Список «Изменится в карточках» окна «Импорт» длиннее списков ошибок: сотрудник листает его страницами; `proposal_count`
+#: считает все расхождения, остальное после записи лежит в самой карточке (предложения на одобрение).
+MAX_REPORTED_PROPOSALS = 1000
 
 # Logical field -> substring aliases (matched against lower-cased headers).
 # Order matters: more specific fields claim their column before generic ones
@@ -128,7 +131,7 @@ class ImportResult:
 
     def add_proposal(self, row_number: int, proposal: dict) -> None:
         self.proposal_count += 1
-        if len(self.proposals) < MAX_REPORTED_ERRORS:
+        if len(self.proposals) < MAX_REPORTED_PROPOSALS:
             self.proposals.append({"row": row_number, **proposal})
 
     def as_dict(self) -> dict:

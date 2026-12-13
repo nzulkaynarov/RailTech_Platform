@@ -13,7 +13,6 @@
 
 import datetime as dt
 import re
-import uuid
 from collections.abc import Mapping
 from typing import Annotated, Any, ClassVar, Literal, Self
 
@@ -22,7 +21,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.feeds.numbers import deal_number
 from app.schemas_company import Body, Patch, dec, ident, opt_ident, text
 from app.schemas_dictionaries import LocalizedName
-from app.schemas_eds_imports import LegacyImportRef
 from app.schemas_item_ref import thumbnail_url
 
 ItemKind = Literal["stock", "on_order", "service_fixed", "service_milestones", "service_time"]
@@ -858,135 +856,6 @@ def supplier_to_erp(sent: dict[str, Any]) -> dict[str, Any]:
     if out.get("country_id") is not None:
         out["country_id"] = int(out["country_id"])
     return out
-
-
-# --- загрузка прайса (CAT-1) --------------------------------------------------------------------
-
-
-class PriceImportJob(Out):
-    job_id: str
-    mode: ImportMode
-    #: Номер в реестре импортов (ИМП-1г-2); нет — регистрация не положена или не удалась
-    registered_import: LegacyImportRef | None = None
-
-
-class PriceImportApplyIn(Body):
-    supplier_id: str = Field(pattern=r"^[0-9]+$")
-    rows_token: str = Field(pattern=r"^[0-9a-f]{32}$")
-    valid_from: str | None = None
-    valid_until: str | None = None
-    #: ИМП-1б-2: импорт реестра с шага «Проверить»; ERP пишет его в начало записей
-    import_id: uuid.UUID | None = None
-
-
-class RowNote(Out):
-    row: int
-    code: str
-    value: str
-
-
-class ImportProposal(Out):
-    row: int
-    product_id: str
-    product_name: str
-    field: ProposalField
-    current: str
-    proposed: str
-
-
-class PriceImportReport(Out):
-    checked: bool
-    items_created: int
-    items_matched: int
-    offers_created: int
-    offers_updated: int
-    proposal_count: int
-    proposals: list[ImportProposal]
-    error_count: int
-    errors: list[RowNote]
-    warning_count: int
-    warnings: list[RowNote]
-    rows_truncated: int
-    unpublishable: int
-    rows_token: str | None
-    ai_used: bool | None
-
-
-class PriceImportStatus(Out):
-    state: Literal["running", "done", "failed"]
-    report: PriceImportReport | None
-    error: str | None
-
-
-def _notes(raw: Any) -> list[RowNote]:
-    out = []
-    for r in raw or []:
-        if not isinstance(r, Mapping):
-            continue
-        code, _, value = text(r.get("message")).partition(":")
-        out.append(RowNote(row=int(r.get("row") or 0), code=code or "ROW_FAILED", value=value))
-    return out
-
-
-def _count(raw: Mapping[str, Any], key: str) -> int:
-    value = raw.get(key)
-    return value if isinstance(value, int) and value > 0 else 0
-
-
-def to_import_report(raw: Mapping[str, Any]) -> PriceImportReport:
-    proposals = [
-        ImportProposal(
-            row=int(p.get("row") or 0),
-            product_id=ident(p.get("product_id")),
-            product_name=text(p.get("product_name")),
-            field=p["field"],
-            current=text(p.get("current")),
-            proposed=text(p.get("proposed")),
-        )
-        for p in raw.get("proposals") or []
-        if isinstance(p, Mapping) and p.get("field") in _PROPOSAL_FIELDS
-    ]
-    ai_used = raw.get("ai_used")
-    token = raw.get("rows_token")
-    return PriceImportReport(
-        checked=bool(raw.get("dry_run")),
-        items_created=_count(raw, "created"),
-        items_matched=_count(raw, "updated"),
-        offers_created=_count(raw, "offers_created"),
-        offers_updated=_count(raw, "offers_updated"),
-        proposal_count=_count(raw, "proposal_count"),
-        proposals=proposals,
-        error_count=_count(raw, "error_count"),
-        errors=_notes(raw.get("errors")),
-        warning_count=_count(raw, "warning_count"),
-        warnings=_notes(raw.get("warnings")),
-        rows_truncated=_count(raw, "rows_truncated"),
-        unpublishable=_count(raw, "unpublishable"),
-        rows_token=token if isinstance(token, str) else None,
-        ai_used=ai_used if isinstance(ai_used, bool) else None,
-    )
-
-
-def to_import_status(data: Any) -> PriceImportStatus:
-    """Ответ ERP `import-status` / `ai-status` → состояние загрузки.
-
-    Сбой воркера или файла — `failed` с кодом."""
-    if not isinstance(data, Mapping):
-        return PriceImportStatus(state="failed", report=None, error="IMPORT_FAILED")
-    result = data.get("result")
-    if not isinstance(result, Mapping):
-        state = text(data.get("status")).upper()
-        if state in ("FAILURE", "REVOKED"):
-            return PriceImportStatus(state="failed", report=None, error="IMPORT_FAILED")
-        return PriceImportStatus(state="running", report=None, error=None)
-    status = result.get("status")
-    if status in ("error", "failed"):
-        message = text(result.get("message"))
-        code = (
-            message if message.replace("_", "").isalnum() and message.isupper() else "IMPORT_FAILED"
-        )
-        return PriceImportStatus(state="failed", report=None, error=code)
-    return PriceImportStatus(state="done", report=to_import_report(result), error=None)
 
 
 # --- бригады ------------------------------------------------------------------------------------

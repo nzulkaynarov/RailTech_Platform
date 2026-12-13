@@ -1,5 +1,5 @@
-import { Alert } from "antd";
-import { createContext, useContext } from "react";
+import { Alert, Button } from "antd";
+import { createContext, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ImportCheckRow } from "../../../../shared/api/generated/model";
@@ -101,6 +101,7 @@ export function PriceReport({
           {num(report, "proposal_count") > 0 ? (
             <p className="pf-hint">{t("review.report.proposalsHint")}</p>
           ) : null}
+          <CardChanges report={report} />
           {unpublishable > 0 ? (
             <p className="pf-hint">
               {t("review.report.unpublishable", { count: unpublishable })}
@@ -112,5 +113,87 @@ export function PriceReport({
         </>
       }
     />
+  );
+}
+
+interface CardChange {
+  product_name: string;
+  field: string;
+  current: string;
+  proposed: string;
+}
+
+/** Строки «изменится в карточках» из отчёта движка; чужое в списке пропускается, а не выдумывается. */
+function changesOf(report: Record<string, unknown>): CardChange[] {
+  const raw = report["proposals"];
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item: unknown) => {
+    const p = item as Partial<Record<keyof CardChange, unknown>> | null;
+    return p && typeof p.product_name === "string" && typeof p.field === "string"
+      ? [
+          {
+            product_name: p.product_name,
+            field: p.field,
+            current: typeof p.current === "string" ? p.current : "",
+            proposed: typeof p.proposed === "string" ? p.proposed : "",
+          },
+        ]
+      : [];
+  });
+}
+
+/** Сколько строк «изменится в карточках» окно показывает сразу и добавляет по «Ещё» (как строки окна проверки). */
+const CHANGES_PAGE = 20;
+
+/**
+ * Что движок предлагает изменить в существующих карточках: «карточка · поле · было → стало». Карточку это не меняет
+ * (чужие и опубликованные утверждают в самой карточке) — и в проверке, и в итоге список один и тот же.
+ */
+function CardChanges({ report }: { report: Record<string, unknown> }) {
+  const { t } = useTranslation("imports");
+  const [shown, setShown] = useState(CHANGES_PAGE);
+  const changes = changesOf(report);
+  const total = num(report, "proposal_count");
+  if (total === 0 || changes.length === 0) return null;
+  return (
+    <section aria-labelledby="pf-rv-changes-title">
+      <h4 id="pf-rv-changes-title">{t("review.report.changes.title", { count: total })}</h4>
+      <ul className="pf-rv-changes-list" data-testid="card-changes">
+        {changes.slice(0, shown).map((change, index) => (
+          <li key={`${change.product_name}-${change.field}-${String(index)}`}>
+            <strong>{change.product_name}</strong>
+            <span aria-hidden="true"> · </span>
+            <span>
+              {t(`review.report.changes.field.${change.field}`, { defaultValue: change.field })}
+            </span>
+            <span aria-hidden="true"> · </span>
+            <span className="pf-rv-changes-was">
+              <span className="pf-sr-only">{t("review.report.changes.was")} </span>
+              {change.current || "—"}
+            </span>
+            <span aria-hidden="true"> → </span>
+            <strong>
+              <span className="pf-sr-only">{t("review.report.changes.now")} </span>
+              {change.proposed || "—"}
+            </strong>
+          </li>
+        ))}
+      </ul>
+      {shown < changes.length ? (
+        <Button
+          type="link"
+          onClick={() => {
+            setShown((n) => n + CHANGES_PAGE);
+          }}
+        >
+          {t("review.more", { count: changes.length - shown })}
+        </Button>
+      ) : null}
+      {total > changes.length ? (
+        <p className="pf-hint">
+          {t("review.report.changes.truncated", { shown: changes.length, total })}
+        </p>
+      ) : null}
+    </section>
   );
 }

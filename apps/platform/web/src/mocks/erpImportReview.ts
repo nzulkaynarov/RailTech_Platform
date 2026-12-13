@@ -164,6 +164,24 @@ const ref = (card: ImportCardRef): ImportCardRef => ({
 /** Отчёт движка прайса (как у ERP): создано, цены, предложения по чужим карточкам, замечания, «нельзя опубликовать» */
 function priceReport(total: number, bad: number, dryRun: boolean) {
   const good = total - bad;
+  // расхождения с чужими карточками: «карточка · поле · было → стало»; на большом прайсе их больше страницы окна
+  const changed = total > 1 ? Math.min(total, 45) : 0;
+  const fields = [
+    ["name", "Реле РП-21", "Реле промежуточное РП-21"],
+    ["uom", "шт", "комплект"],
+    ["gost_drawing", "", "ГОСТ 2.101-2016"],
+  ] as const;
+  const proposals = Array.from({ length: changed }, (_, index) => {
+    const [field, current, proposed] = fields[index % fields.length] ?? fields[0];
+    return {
+      row: index + 2,
+      product_id: 900 + index,
+      product_name: `Карточка ${String(index + 1)}`,
+      field,
+      current,
+      proposed,
+    };
+  });
   return {
     status: "success",
     dry_run: dryRun,
@@ -171,7 +189,8 @@ function priceReport(total: number, bad: number, dryRun: boolean) {
     updated: 0,
     offers_created: good,
     offers_updated: 0,
-    proposal_count: total > 3 ? 1 : 0,
+    proposal_count: changed,
+    proposals,
     skipped: bad,
     error_count: bad,
     warning_count: 0,
