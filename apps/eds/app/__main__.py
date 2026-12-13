@@ -12,9 +12,11 @@ import argparse
 import asyncio
 import sys
 
+import structlog
 import uvicorn
 
 from app.config import get_settings
+from app.container import Container
 from app.log import configure_logging
 
 
@@ -36,6 +38,16 @@ def _run_api(args: argparse.Namespace) -> None:
 SHUTDOWN_GRACE_S = 25.0
 
 
+async def _transfer_numbering(container: Container) -> None:
+    """SET-01: настройка нумерации уходит в ERP при каждом старте воркера; сбой не мешает — повтор при следующем."""
+    from app.services.numbering_transfer import publish_snapshot
+
+    try:
+        await publish_snapshot(container.bus, container.session_factory)
+    except Exception:  # noqa: BLE001 — перенос повторяется при следующем старте, воркер из-за него не падает
+        structlog.get_logger(__name__).exception("numbering_transfer_failed")
+
+
 async def _run_worker() -> None:
     from rt_bus.contrib.procrastinate import WORKER_OPTIONS
 
@@ -47,6 +59,7 @@ async def _run_worker() -> None:
         async with queue.open_async():
             # Задачи, оставшиеся в `doing` после остановки воркера, снимаются до начала работы.
             await recover_on_worker_start()
+            await _transfer_numbering(get_container())
             # Периодические задачи создают по заданию на тик (pump каждые 5 с): выполненные удаляются сразу.
             try:
                 # опрос очереди раз в секунду: потерянное уведомление не задержит пробуждение шины

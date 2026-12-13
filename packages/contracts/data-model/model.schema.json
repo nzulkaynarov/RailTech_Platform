@@ -122,6 +122,7 @@
         "since": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "С какой версии модели сущность есть"},
         "replaced_by": {"type": "string", "pattern": "^[A-Z]{3}-\\d{2}$"},
         "open_question": {"type": "string", "pattern": "^Q-\\d{2}$", "description": "Номер вопроса в docs/architecture/data-model-open-questions.md"},
+        "transition": {"type": "string", "minLength": 1, "description": "Срез «расширить» сделан, «сузить» ещё нет: чем закрывается расхождение D1 и что делает второй срез; в deviations.yaml попадает как in_transition"},
         "notes": {"type": "string"}
       }
     },

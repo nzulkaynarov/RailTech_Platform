@@ -2,7 +2,7 @@
 schema_version: 1
 system: eds
 source: "apps/eds/app/models (SQLAlchemy metadata)"
-counts: {"tables": 38, "views": 0, "columns": 451, "foreign_keys": 32, "constraints": 55, "indexes": 59, "soft_delete_tables": 4, "text_record_columns": 11}
+counts: {"tables": 38, "views": 0, "columns": 452, "foreign_keys": 32, "constraints": 55, "indexes": 59, "soft_delete_tables": 4, "text_record_columns": 11}
 tables:
   - name: "ai_suggestions"
     kind: "table"
@@ -647,6 +647,7 @@ tables:
       - {"name": "label", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
       - {"name": "template", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
       - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
+      - {"name": "source_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
   - name: "project_documents"
     kind: "table"
     origin: "project"

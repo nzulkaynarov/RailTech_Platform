@@ -477,6 +477,7 @@ async def update_numbering(body: NumberingUpdate, authed: Writer) -> NumberingSc
             if templates:
                 eds_body["templates"] = templates
             eds_rows = await _eds_labels(authed, "PUT", json=eds_body)
+            # SET-01, срез 1: в ERP реестр не пишется — снимок публикует EDS.
         erp_part = labels_to_erp(labels)
         if erp_part:
             sent["type_labels"] = erp_part

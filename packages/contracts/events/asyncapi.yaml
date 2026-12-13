@@ -186,6 +186,12 @@ channels:
     messages:
       uz.railtech.eds.import.reread_requested.v1:
         $ref: '#/components/messages/uz.railtech.eds.import.reread_requested.v1'
+  uz.railtech.eds.numbering.snapshot.v1:
+    address: uz.railtech.eds.numbering.snapshot.v1
+    title: Нумерация реестра, значения EDS
+    messages:
+      uz.railtech.eds.numbering.snapshot.v1:
+        $ref: '#/components/messages/uz.railtech.eds.numbering.snapshot.v1'
   uz.railtech.eds.letter.registered.v1:
     address: uz.railtech.eds.letter.registered.v1
     title: Входящее письмо зарегистрировано
@@ -354,6 +360,12 @@ channels:
     messages:
       uz.railtech.erp.letterhead.updated.v1:
         $ref: '#/components/messages/uz.railtech.erp.letterhead.updated.v1'
+  uz.railtech.erp.numbering.updated.v1:
+    address: uz.railtech.erp.numbering.updated.v1
+    title: Нумерация реестра изменена
+    messages:
+      uz.railtech.erp.numbering.updated.v1:
+        $ref: '#/components/messages/uz.railtech.erp.numbering.updated.v1'
   uz.railtech.erp.cabinet.message_posted.v1:
     address: uz.railtech.erp.cabinet.message_posted.v1
     title: Контакт написал в чат кабинета
@@ -793,6 +805,15 @@ operations:
       - $ref: '#/channels/uz.railtech.eds.import.reread_requested.v1/messages/uz.railtech.eds.import.reread_requested.v1'
     bindings:
       $ref: '#/components/operationBindings/delivery'
+  publish.uz.railtech.eds.numbering.snapshot.v1:
+    action: send
+    summary: rt://eds публикует uz.railtech.eds.numbering.snapshot.v1
+    channel:
+      $ref: '#/channels/uz.railtech.eds.numbering.snapshot.v1'
+    messages:
+      - $ref: '#/channels/uz.railtech.eds.numbering.snapshot.v1/messages/uz.railtech.eds.numbering.snapshot.v1'
+    bindings:
+      $ref: '#/components/operationBindings/delivery'
   publish.uz.railtech.eds.import.registered.v1:
     action: send
     summary: rt://eds публикует uz.railtech.eds.import.registered.v1
@@ -1052,6 +1073,15 @@ operations:
       $ref: '#/channels/uz.railtech.erp.letterhead.updated.v1'
     messages:
       - $ref: '#/channels/uz.railtech.erp.letterhead.updated.v1/messages/uz.railtech.erp.letterhead.updated.v1'
+    bindings:
+      $ref: '#/components/operationBindings/delivery'
+  publish.uz.railtech.erp.numbering.updated.v1:
+    action: send
+    summary: rt://erp публикует uz.railtech.erp.numbering.updated.v1
+    channel:
+      $ref: '#/channels/uz.railtech.erp.numbering.updated.v1'
+    messages:
+      - $ref: '#/channels/uz.railtech.erp.numbering.updated.v1/messages/uz.railtech.erp.numbering.updated.v1'
     bindings:
       $ref: '#/components/operationBindings/delivery'
   publish.uz.railtech.erp.cabinet.message_posted.v1:
@@ -2011,6 +2041,31 @@ components:
                   const: rt://contracts/events/eds/import.reread_requested/v1
                 data:
                   $ref: './eds/import.reread_requested.v1.json'
+    uz.railtech.eds.numbering.snapshot.v1:
+      name: uz.railtech.eds.numbering.snapshot.v1
+      title: Нумерация реестра, значения EDS
+      contentType: application/cloudevents+json
+      correlationId:
+        location: '$message.payload#/correlationid'
+      headers:
+        $ref: '#/components/schemas/DeliveryHeaders'
+      bindings:
+        $ref: '#/components/messageBindings/delivery'
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          allOf:
+            - $ref: './envelope.v1.json'
+            - type: object
+              properties:
+                source:
+                  const: rt://eds
+                type:
+                  const: uz.railtech.eds.numbering.snapshot.v1
+                dataschema:
+                  const: rt://contracts/events/eds/numbering.snapshot/v1
+                data:
+                  $ref: './eds/numbering.snapshot.v1.json'
     uz.railtech.eds.import.registered.v1:
       name: uz.railtech.eds.import.registered.v1
       title: Импорт зарегистрирован
@@ -2736,6 +2791,31 @@ components:
                   const: rt://contracts/events/erp/letterhead.updated/v1
                 data:
                   $ref: './erp/letterhead.updated.v1.json'
+    uz.railtech.erp.numbering.updated.v1:
+      name: uz.railtech.erp.numbering.updated.v1
+      title: Нумерация реестра изменена
+      contentType: application/cloudevents+json
+      correlationId:
+        location: '$message.payload#/correlationid'
+      headers:
+        $ref: '#/components/schemas/DeliveryHeaders'
+      bindings:
+        $ref: '#/components/messageBindings/delivery'
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          allOf:
+            - $ref: './envelope.v1.json'
+            - type: object
+              properties:
+                source:
+                  const: rt://erp
+                type:
+                  const: uz.railtech.erp.numbering.updated.v1
+                dataschema:
+                  const: rt://contracts/events/erp/numbering.updated/v1
+                data:
+                  $ref: './erp/numbering.updated.v1.json'
     uz.railtech.erp.cabinet.message_posted.v1:
       name: uz.railtech.erp.cabinet.message_posted.v1
       title: Контакт написал в чат кабинета

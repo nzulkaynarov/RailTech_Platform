@@ -14,9 +14,9 @@
     "erp": {
       "tables": 175,
       "views": 1,
-      "columns": 2304,
+      "columns": 2306,
       "foreign_keys": 428,
-      "constraints": 157,
+      "constraints": 158,
       "indexes": 27,
       "soft_delete_tables": 39,
       "text_record_columns": 42
@@ -24,7 +24,7 @@
     "eds": {
       "tables": 38,
       "views": 0,
-      "columns": 451,
+      "columns": 452,
       "foreign_keys": 32,
       "constraints": 55,
       "indexes": 59,
@@ -35,9 +35,9 @@
   "total": {
     "tables": 279,
     "views": 1,
-    "columns": 3548,
+    "columns": 3551,
     "foreign_keys": 552,
-    "constraints": 298,
+    "constraints": 299,
     "indexes": 172,
     "soft_delete_tables": 50,
     "text_record_columns": 55
