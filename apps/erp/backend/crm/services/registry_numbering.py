@@ -72,6 +72,7 @@ def registry_settings() -> Dict[str, Dict[str, str]]:
     return {k: dict(v) for k, v in stored.items() if k in REGISTRY_KINDS and isinstance(v, dict) and v}
 
 
+@transaction.atomic
 def _publish(settings: Mapping[str, Mapping[str, str]]) -> None:
     from integration.bus import get_bus
 
