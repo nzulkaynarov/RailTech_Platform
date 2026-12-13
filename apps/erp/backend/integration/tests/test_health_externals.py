@@ -186,6 +186,16 @@ def test_customs_tariff_stale_after_two_weeks(client):
     assert externals(client)["customs_tariff"]["status"] == "degraded"
 
 
+@pytest.mark.parametrize("source", ["notarif.customs.uz", "tarif.customs.uz"])
+def test_customs_tariff_freshness_falls_back_to_codes_of_either_source(client, source):
+    """Без отметок прогона свежесть берётся по кодам — и нового источника, и прежнего (до переезда сайта)."""
+    from master_data.models import HSCode
+
+    HSCode.objects.create(code="0101210000", name="Лошади", level=10, source=source)
+    row = externals(client)["customs_tariff"]
+    assert row["status"] == "ok" and row["last_success_at"] is not None
+
+
 # ── Почта ───────────────────────────────────────────────────────────────────────────────────────────
 
 

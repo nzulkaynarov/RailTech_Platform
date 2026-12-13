@@ -1,14 +1,23 @@
-"""Синхронизация классификатора ТН ВЭД с tarif.customs.uz (ГТК РУз).
+"""Синхронизация классификатора ТН ВЭД с notarif.customs.uz (ГТК РУз).
 
-Источник — тот же server-side DataTables endpoint, которым питается публичная страница
-«Интегрированный тариф» (https://tarif.customs.uz/ru/directory/tnved): POST /hscode-list
-со старыми параметрами DataTables 1.9 (iDisplayStart/iDisplayLength). Ответ — строки
-`[код, наименование, ед.изм., доп.ед.изм.]`; наименование уже содержит полный путь по
-дереву через «:», поэтому триграммный поиск подсказки работает и по родительскому контексту.
+Источник — открытый справочник сайта таможенного тарифа (https://notarif.customs.uz/notarif/),
+тот же JSON-поиск `hscodeSearch?action=hstree`, которым питается дерево на его странице.
+Запросы идут так же, как у самого сайта (решение владельца 2026-12-14): с cookie сессии и
+заголовком Referer его страницы; без них сайт отвечает 401/403. Клиентом остаётся наш httpx,
+браузером не представляемся.
 
-Сервер МЕДЛЕННЫЙ: ~8 строк в секунду независимо от размера страницы, полная выгрузка
-(~13 тыс. кодов) занимает около получаса. Поэтому синхронизация живёт в ночной
-Celery-задаче на очереди `imports`, а не в request path.
+Обход: сессия → язык RU → группы (q="") → позиции (q="84") → субпозиции (q="8471") → листья
+(q="847130", 10 знаков). Наименование листа собирается из названий родителей от товарной
+позиции через «:» («Лошади:чистопородные…:…»): на этом держится триграммный поиск подсказки
+(`catalog/hs_suggest.py`). Строки отдаются в формате `[код, наименование, ед., доп.ед.]`, который
+понимает `sync_tnved_codes`; единицы дерево не отдаёт (их даёт только карточка `action=search`
+по каждому листу — это ещё ~12 тыс. запросов и час сверх обхода), поэтому они `None` =
+«не знаем», и уже сохранённые единицы синхронизация не затирает.
+
+Сайт берём бережно: строго последовательно, с паузой `TNVED_REQUEST_PAUSE` между запросами,
+сетевая ошибка и 5xx повторяются не больше `TNVED_MAX_RETRIES` раз, при 401/403 сессия
+открывается заново один раз, 429 (суточный лимит сайта) прерывает обход сразу. Полный обход — ~7 тыс. запросов, около получаса. Поэтому
+синхронизация живёт в еженедельной Celery-задаче на очереди `imports`, а не в request path.
 
 Семантика повторного прогона — как у import_hs_codes: ключ — сам код, наименования
 обновляются, дубли не плодятся. Коды, исчезнувшие из выгрузки, НЕ удаляются, а
@@ -21,19 +30,28 @@ from __future__ import annotations
 
 import logging
 import re
-from pathlib import Path
+import time
 
 logger = logging.getLogger(__name__)
 
-TARIF_TNVED_URL = "https://tarif.customs.uz/hscode-list"
-# tarif.customs.uz отдаёт ТОЛЬКО листовой сертификат, без промежуточного Sectigo DV R36 —
-# браузеры дотягивают цепочку сами (AIA), Python нет. Публичный промежуточный сертификат
-# (истекает 2036) лежит рядом и докладывается в стандартное certifi-хранилище.
-TARIF_INTERMEDIATE_CA = Path(__file__).resolve().parent / "certs" / "sectigo-dv-r36.pem"
-TNVED_SOURCE = "tarif.customs.uz"
-# ~8 строк/сек у сервера: страница в 500 строк отдаётся около минуты — таймаут с запасом.
-TNVED_PAGE_SIZE = 500
-TNVED_REQUEST_TIMEOUT = 300
+NOTARIF_BASE_URL = "https://notarif.customs.uz/notarif/"
+NOTARIF_LANG_URL = NOTARIF_BASE_URL + "langT"
+NOTARIF_TREE_URL = NOTARIF_BASE_URL + "hscodeSearch"
+TNVED_SOURCE = "notarif.customs.uz"
+# Прежний источник (tarif.customs.uz переехал): записи с ним читаются как «свои» — иначе
+# карточка «Состояние» не нашла бы свежесть у баз, наполненных до переезда.
+TNVED_LEGACY_SOURCES = ("tarif.customs.uz",)
+TNVED_SOURCES = (TNVED_SOURCE, *TNVED_LEGACY_SOURCES)
+TNVED_LANGUAGE = "RU"
+TNVED_REQUEST_TIMEOUT = 30
+# Пауза между любыми двумя запросами к сайту (не меньше 0.2 с — условие владельца).
+TNVED_REQUEST_PAUSE = 0.25
+TNVED_MAX_RETRIES = 3
+TNVED_RETRY_PAUSE = 5.0
+LEAF_CODE_LENGTH = 10
+# Путь в наименовании начинается с товарной позиции (4 знака): название группы («Живые
+# животные») слишком общее и только размывает триграммное сходство.
+PATH_FROM_LEVEL = 4
 # В номенклатуре РУз ~13 тыс. десятизначных кодов. Ответ заметно короче — это обрыв или
 # поломка источника, а не реальное сокращение классификатора: такой прогон прерываем.
 MIN_EXPECTED_CODES = 10_000
@@ -46,51 +64,118 @@ def normalize_hs_code(raw: str) -> str:
     return _DIGITS.sub("", raw or "")
 
 
-def fetch_tnved_rows(page_size: int = TNVED_PAGE_SIZE, timeout: int = TNVED_REQUEST_TIMEOUT) -> list[list]:
-    """Постранично выкачивает все строки классификатора. Занимает ~30 минут (сервер медленный)."""
-    import ssl
+class TnvedSourceError(RuntimeError):
+    """Сайт таможни не отдал классификатор: отказ в доступе или сбой после повторов."""
 
-    import certifi
+
+_LEADING_NOISE = re.compile(r"^[\s\-\u2013\u2014]+")
+
+
+def _clean_title(raw: str) -> str:
+    """Название узла без неразрывных пробелов, ведущих тире-отступов и хвостового «:»."""
+    text = " ".join(str(raw or "").split())
+    return _LEADING_NOISE.sub("", text).rstrip(" :")
+
+
+class _NotarifSession:
+    """Сессия сайта: cookie, русский язык и Referer на каждом запросе, пауза и повторы."""
+
+    def __init__(self, client, pause: float = TNVED_REQUEST_PAUSE):
+        self.client = client
+        self.pause = pause
+        self.requests = 0
+        self._headers = {"Referer": NOTARIF_BASE_URL}
+
+    def _send(self, method: str, url: str, **kwargs):
+        """Один запрос с паузой, повторами на сетевой ошибке и 5xx; 401/403 отдаёт как есть."""
+        import httpx
+
+        last = "нет ответа"
+        for attempt in range(TNVED_MAX_RETRIES + 1):
+            time.sleep(TNVED_RETRY_PAUSE if attempt else self.pause)
+            self.requests += 1
+            try:
+                response = self.client.request(method, url, headers=self._headers, **kwargs)
+            except httpx.TransportError as exc:
+                last = f"{type(exc).__name__}: {exc}"
+            else:
+                if response.status_code < 500:
+                    return response
+                last = f"HTTP {response.status_code}"
+            logger.warning("ТН ВЭД: %s %s — %s (попытка %s)", method, url, last, attempt + 1)
+        raise TnvedSourceError(f"notarif.customs.uz не отвечает ({last}) после {TNVED_MAX_RETRIES} повторов.")
+
+    def open(self) -> None:
+        """Сессия (cookie) и русский язык: по умолчанию сайт отдаёт узбекскую латиницу."""
+        self.client.cookies.clear()
+        self._check(self._send("GET", NOTARIF_BASE_URL))
+        self._check(self._send("POST", NOTARIF_LANG_URL, data={"lang": TNVED_LANGUAGE}))
+
+    @staticmethod
+    def _check(response) -> None:
+        if response.status_code == 429:
+            # Сайт считает запросы за сутки (JSON `blockType: day`): повторы только углубляют блокировку.
+            raise TnvedSourceError(
+                "notarif.customs.uz: превышен лимит запросов (HTTP 429, "
+                f"{response.text[:120]!r}) — обход прерван, справочник не тронут."
+            )
+        if response.status_code in (401, 403):
+            raise TnvedSourceError(
+                f"notarif.customs.uz отказал в доступе (HTTP {response.status_code}): сайт, видимо, "
+                "поменял правила сессии или Referer — обход нужно сверить с его страницей."
+            )
+        response.raise_for_status()
+
+    def tree(self, prefix: str) -> list[dict]:
+        """Прямые потомки префикса: `[{code, name}]`. 401/403 — одно переоткрытие сессии."""
+        params = {"action": "hstree", "q": prefix}
+        response = self._send("GET", NOTARIF_TREE_URL, params=params)
+        if response.status_code in (401, 403):
+            logger.info("ТН ВЭД: сессия отклонена (HTTP %s) — открываем заново", response.status_code)
+            self.open()
+            response = self._send("GET", NOTARIF_TREE_URL, params=params)
+        self._check(response)
+        payload = response.json()
+        if not isinstance(payload, list):
+            raise TnvedSourceError(f"notarif.customs.uz: для q={prefix!r} ожидался список, пришло {type(payload)}.")
+        return [item for item in payload if isinstance(item, dict) and item.get("code")]
+
+
+def fetch_tnved_rows(pause: float = TNVED_REQUEST_PAUSE, timeout: float = TNVED_REQUEST_TIMEOUT) -> list[list]:
+    """Обходит дерево notarif.customs.uz и отдаёт строки `[код, наименование-путь, None, None]`."""
     import httpx
 
-    ssl_context = ssl.create_default_context(cafile=certifi.where())
-    ssl_context.load_verify_locations(cafile=str(TARIF_INTERMEDIATE_CA))
-
     rows: list[list] = []
-    offset = 0
-    page_number = 0
-    with httpx.Client(timeout=timeout, verify=ssl_context) as client:
-        while True:
-            page_number += 1
-            response = client.post(
-                TARIF_TNVED_URL,
-                data={
-                    "sEcho": page_number,
-                    "iDisplayStart": offset,
-                    "iDisplayLength": page_size,
-                    "sSearch": "",
-                    # Явная сортировка по коду — чтобы страницы не пересекались между запросами.
-                    "iSortingCols": 1,
-                    "iSortCol_0": 0,
-                    "sSortDir_0": "asc",
-                },
-            )
-            response.raise_for_status()
-            payload = response.json()
-            page = payload.get("aaData") or []
-            rows.extend(page)
-            offset += len(page)
-            total = int(payload.get("iTotalRecords") or 0)
-            logger.info("ТН ВЭД: страница %s, получено %s из %s", page_number, offset, total)
-            if not page or offset >= total:
-                return rows
+    seen: set[str] = set()
+    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+        session = _NotarifSession(client, pause=pause)
+        session.open()
+
+        def walk(prefix: str, path: list[str]) -> None:
+            for node in session.tree(prefix):
+                code = normalize_hs_code(str(node["code"]))
+                if len(code) <= len(prefix) or not code.startswith(prefix) or code in seen:
+                    continue
+                seen.add(code)
+                title = _clean_title(node.get("name"))
+                # Путь копится от товарной позиции; до неё названия групп/разделов не берём.
+                branch = path + [title] if len(code) >= PATH_FROM_LEVEL and title else path
+                if len(code) >= LEAF_CODE_LENGTH:
+                    rows.append([code, ":".join(branch), None, None])
+                else:
+                    walk(code, branch)
+                    if len(code) == 2:
+                        logger.info("ТН ВЭД: группа %s, листьев %s, запросов %s", code, len(rows), session.requests)
+
+        walk("", [])
+    return rows
 
 
 def sync_tnved_codes(rows: list[list] | None = None) -> dict:
-    """Синхронизирует HSCode с выгрузкой tarif.customs.uz. Возвращает сводку прогона.
+    """Синхронизирует HSCode с выгрузкой notarif.customs.uz. Возвращает сводку прогона.
 
     `rows` позволяет накатить заранее сохранённый ответ (см. `manage.py sync_tnved
-    --from-file`) — тот же путь записи без получасовой выгрузки.
+    --from-file`) — тот же путь записи без получасового обхода.
     """
     from django.db import transaction
     from django.utils import timezone
@@ -108,11 +193,11 @@ def sync_tnved_codes(rows: list[list] | None = None) -> dict:
         if not code or not name or len(code) % 2:
             skipped += 1
             continue
-        parsed[code] = {
-            "name": name,
-            "unit_name": str(row[2] or "").strip() if len(row) > 2 else "",
-            "extra_unit_name": str(row[3] or "").strip() if len(row) > 3 else "",
-        }
+        parsed[code] = {"name": name}
+        # None / нет колонки = «источник единиц не отдал»: сохранённое значение не затираем.
+        for index, field in ((2, "unit_name"), (3, "extra_unit_name")):
+            if len(row) > index and row[index] is not None:
+                parsed[code][field] = str(row[index]).strip()
 
     if len(parsed) < MIN_EXPECTED_CODES:
         raise ValueError(
@@ -137,20 +222,17 @@ def sync_tnved_codes(rows: list[list] | None = None) -> dict:
                     level=len(code),
                     source=TNVED_SOURCE,
                     valid_from=None if initial_load else today,
-                    **data,
+                    **{"unit_name": "", "extra_unit_name": "", **data},
                 )
             )
             continue
-        changed = (
-            current.name != data["name"]
-            or current.unit_name != data["unit_name"]
-            or current.extra_unit_name != data["extra_unit_name"]
-            or current.valid_until is not None
+        fresh = {field: data.get(field, getattr(current, field)) for field in ("name", "unit_name", "extra_unit_name")}
+        changed = any(getattr(current, field) != value for field, value in fresh.items()) or (
+            current.valid_until is not None
         )
         if changed:
-            current.name = data["name"]
-            current.unit_name = data["unit_name"]
-            current.extra_unit_name = data["extra_unit_name"]
+            for field, value in fresh.items():
+                setattr(current, field, value)
             current.valid_until = None  # код снова в действующей редакции
             current.source = TNVED_SOURCE
             current.updated_at = now

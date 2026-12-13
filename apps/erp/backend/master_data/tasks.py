@@ -31,8 +31,8 @@ def refresh_exchange_rates():
     return count
 
 
-# Лимиты выше конвенционных 600с — как у bulk-импортов sourcing: tarif.customs.uz отдаёт
-# ~8 строк/сек, полная выгрузка ~13 тыс. кодов занимает около получаса. Задача ходит по
+# Лимиты выше конвенционных 600с — как у bulk-импортов sourcing: обход дерева notarif.customs.uz
+# (~7 тыс. запросов с паузой между ними, ~13 тыс. кодов) занимает около получаса. Задача ходит по
 # очереди `imports` (см. CELERY_TASK_ROUTES), чтобы не занимать слоты транзакционных задач.
 @shared_task(
     time_limit=3600,
@@ -42,7 +42,7 @@ def refresh_exchange_rates():
     retry_backoff=True,
 )
 def refresh_tnved_codes():
-    """Weekly Celery-beat job: синхронизация классификатора ТН ВЭД с tarif.customs.uz."""
+    """Weekly Celery-beat job: синхронизация классификатора ТН ВЭД с notarif.customs.uz."""
     from core.external_status import ExternalSwitchedOff, external_call
 
     from .tnved import sync_tnved_codes

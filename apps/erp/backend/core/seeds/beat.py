@@ -37,7 +37,7 @@ def seed_beat_tasks(apps=None, schema_editor=None):
             "crontab": tnved_sched,
             "task": "master_data.tasks.refresh_tnved_codes",
             "enabled": True,
-            "description": "Еженедельная синхронизация справочника ТН ВЭД с tarif.customs.uz (ГТК РУз).",
+            "description": "Еженедельная синхронизация справочника ТН ВЭД с notarif.customs.uz (ГТК РУз).",
         },
     )
 

@@ -83,9 +83,9 @@ def _customs_tariff(now: datetime) -> Facts:
     facts = _from_marks("customs_tariff", configured=True, now=now, stale_after=TNVED_STALE_AFTER)
     if facts.last_success_at is None and facts.last_error_at is None:
         from catalog.models import HSCode
-        from master_data.tnved import TNVED_SOURCE
+        from master_data.tnved import TNVED_SOURCES
 
-        newest = HSCode.objects.filter(source=TNVED_SOURCE).aggregate(at=Max("updated_at"))["at"]
+        newest = HSCode.objects.filter(source__in=TNVED_SOURCES).aggregate(at=Max("updated_at"))["at"]
         if newest is not None:
             return Facts(True, newest, None, None, 0, 0, None)
     return facts
