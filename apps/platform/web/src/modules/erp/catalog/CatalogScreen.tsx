@@ -6,6 +6,7 @@ import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { LinkButton } from "../../../shared/ui/LinkButton";
+import { EmptyState } from "../../../shared/ui/EmptyState";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { SectionTabs } from "../../admin/company/SectionTabs";
 import { BrigadesPanel } from "./BrigadesPanel";
@@ -55,6 +56,12 @@ export function CatalogScreen() {
   };
   return (
     <div className="pf-cat">
+      {importing && !canEdit(me, "erp.stock") ? (
+        <EmptyState
+          title={t("catalog:importNoAccess.title")}
+          text={t("catalog:importNoAccess.text")}
+        />
+      ) : null}
       {importing && canEdit(me, "erp.stock") ? (
         <ImportWindow
           type="price_list"

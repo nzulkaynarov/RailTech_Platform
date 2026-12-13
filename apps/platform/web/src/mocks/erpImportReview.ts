@@ -175,8 +175,10 @@ function priceReport(total: number, bad: number, dryRun: boolean) {
     const [field, current, proposed] = fields[index % fields.length] ?? fields[0];
     return {
       row: index + 2,
-      product_id: 900 + index,
-      product_name: `Карточка ${String(index + 1)}`,
+      // первая — настоящая карточка мока каталога (переход из итога открывает её), остальные — вымышленные
+      product_id: index === 0 ? 8 : 900 + index,
+      product_name: index === 0 ? "Хомут кабельный 200 мм" : `Карточка ${String(index + 1)}`,
+      product_mpn: index === 0 ? "HK-200" : `M-${String(index + 1)}`,
       field,
       current,
       proposed,

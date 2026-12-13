@@ -462,7 +462,12 @@
       "warnings": "notes: {{count}}",
       "proposalsHint": "Differences from other companies' and published cards do not change the card: approve them in the card itself.",
       "changes": {
-        "title": "Will change in cards: {{count}}",
+        "title": {
+          "check": "Will change in cards: {{count}}",
+          "done": "Awaiting a decision in cards: {{count}}"
+        },
+        "row": "row {{n}}",
+        "openPending": "Open items awaiting approval",
         "was": "was",
         "now": "becomes",
         "truncated": "Showing the first {{shown}} of {{total}}; the rest are in the cards themselves.",

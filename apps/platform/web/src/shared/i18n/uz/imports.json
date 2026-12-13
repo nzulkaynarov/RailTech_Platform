@@ -462,7 +462,12 @@
       "warnings": "izohlar: {{count}}",
       "proposalsHint": "Boşqa kompaniyalar va naşr etilgan kartalardan farqlar kartani özgartirmaydi: ularni kartaning özida tasdiqlang.",
       "changes": {
-        "title": "Kartalarda özgaradi: {{count}}",
+        "title": {
+          "check": "Kartalarda özgaradi: {{count}}",
+          "done": "Kartalarda qaror kütilmoqda: {{count}}"
+        },
+        "row": "{{n}}-satr",
+        "openPending": "Tasdiq kütayotgan pozitsiyalarni oçiş",
         "was": "edi",
         "now": "böladi",
         "truncated": "Birinçi {{shown}} ta körsatildi, jami {{total}}; qolgani kartalarning özida.",

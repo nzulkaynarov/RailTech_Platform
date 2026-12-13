@@ -89,19 +89,27 @@ describe("Прайс: что изменится в карточках (IMPORT-PR
     const list = within(report).getByTestId("card-changes");
     const first = within(list).getAllByRole("listitem")[0];
     expect(first).toHaveTextContent(
-      "Карточка 1 · Наименование · было Реле РП-21 → стало Реле промежуточное РП-21",
+      "Хомут кабельный 200 мм HK-200 · Наименование · было Реле РП-21 → стало Реле промежуточное РП-21",
     );
     const names = within(list)
       .getAllByRole("listitem")
       .map((li) => li.textContent);
     fireEvent.click(await screen.findByRole("button", { name: "Создать карточки и цены" }));
     const done = await screen.findByTestId("price-report-done");
-    expect(done).toHaveTextContent("Изменится в карточках: 2");
+    expect(done).toHaveTextContent("Ждут решения в карточках: 2");
     expect(
       within(within(done).getByTestId("card-changes"))
         .getAllByRole("listitem")
         .map((li) => li.textContent),
     ).toEqual(names);
+    // путь от итога к решению: название ведёт в карточку, внизу — позиции на одобрении
+    expect(within(done).getByRole("link", { name: "Хомут кабельный 200 мм" })).toHaveAttribute(
+      "href",
+      "/erp/catalog?item=8",
+    );
+    expect(
+      within(done).getByRole("link", { name: "Открыть позиции на одобрении" }),
+    ).toHaveAttribute("href", "/erp/catalog?part=items&proposals=pending");
   });
 });
 

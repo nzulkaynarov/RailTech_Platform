@@ -75,4 +75,12 @@ describe("Прежняя вкладка «Загрузка прайса» уда
     expect(screen.queryByLabelText("Файл прайса")).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Товары" })).toBeInTheDocument();
   });
+
+  it("без права на каталог старый адрес показывает «Загрузка прайса недоступна», а не каталог без окна", async () => {
+    resetImports();
+    signIn("manager@demo.example");
+    renderAt("/erp/catalog?part=import");
+    expect(await screen.findByText("Загрузка прайса недоступна")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Импорт" })).toBeNull();
+  });
 });

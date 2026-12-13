@@ -42,7 +42,7 @@ test.describe("IMPORT-PRICE-2: прайс только через окно «И�
       const list = checked.getByTestId("card-changes");
       await expect(list.getByRole("listitem")).toHaveCount(2);
       await expect(list.getByRole("listitem").first()).toContainText(
-        "Наименование · было Реле РП-21 → стало Реле промежуточное РП-21",
+        "Хомут кабельный 200 мм HK-200 · Наименование · было Реле РП-21 → стало Реле промежуточное РП-21",
       );
       await checked.scrollIntoViewIfNeeded();
       await expectNoViolations(page, `проверка ${String(width)}`);
@@ -50,7 +50,7 @@ test.describe("IMPORT-PRICE-2: прайс только через окно «И�
 
       await page.getByRole("button", { name: /Создать карточки и цены$/ }).click();
       const done = page.getByTestId("price-report-done");
-      await expect(done).toContainText("Изменится в карточках: 2");
+      await expect(done).toContainText("Ждут решения в карточках: 2");
       await expect(done.getByTestId("card-changes").getByRole("listitem")).toHaveCount(2);
       await done.scrollIntoViewIfNeeded();
       await expectNoViolations(page, `итог ${String(width)}`);
@@ -59,6 +59,14 @@ test.describe("IMPORT-PRICE-2: прайс только через окно «И�
         "document.documentElement.scrollWidth - document.documentElement.clientWidth",
       );
       expect(overflow).toBeLessThanOrEqual(0);
+
+      // путь от итога к решению: название ведёт в карточку позиции, где изменение ждёт решения
+      await expect(
+        done.getByRole("link", { name: "Открыть позиции на одобрении" }),
+      ).toHaveAttribute("href", "/erp/catalog?part=items&proposals=pending");
+      await done.getByRole("link", { name: "Хомут кабельный 200 мм" }).click();
+      await expect(page).toHaveURL(/\/erp\/catalog\?item=8$/);
+      await expect(page.getByRole("dialog", { name: "Хомут кабельный 200 мм" })).toBeVisible();
     });
   }
 });

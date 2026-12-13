@@ -1356,5 +1356,9 @@
       "price_list": "Narxnoma",
       "manual": "Qöl bilan"
     }
+  },
+  "importNoAccess": {
+    "title": "Prays yuklaş mavjud emas",
+    "text": "Ruxsat yetarli emas."
   }
 }

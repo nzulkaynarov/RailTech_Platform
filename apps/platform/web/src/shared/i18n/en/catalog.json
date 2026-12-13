@@ -1356,5 +1356,9 @@
       "price_list": "Price list",
       "manual": "Manual"
     }
+  },
+  "importNoAccess": {
+    "title": "Price list upload is not available",
+    "text": "Insufficient permissions."
   }
 }

@@ -418,7 +418,28 @@ def test_check_lists_card_changes_and_apply_gives_the_same_list(client, admin, s
     assert {"name", "uom"} <= fields
     name = next(p for p in checked["proposals"] if p["field"] == "name")
     assert (name["product_name"], name["current"], name["proposed"]) == ("Реле старое", "Реле старое", "Реле новое")
+    assert name["product_mpn"] == "R-1" and name["product_id"]
     assert checked["proposal_count"] == len(checked["proposals"])
     strip = [{k: v for k, v in p.items() if k != "row"} for p in checked["proposals"]]
     assert strip == [{k: v for k, v in p.items() if k != "row"} for p in applied["proposals"]]
     assert FieldProposal.objects.count() == len(applied["proposals"])
+
+
+def test_long_values_are_cut_in_the_report_but_kept_in_the_proposal(client, admin, supplier):
+    from catalog.models import ProductFieldProposal  # noqa: PLC0415
+    from sourcing.catalog_import import REPORTED_VALUE_MAX  # noqa: PLC0415
+
+    ProductStatus.objects.get_or_create(code="PUBLISHED", defaults={"name": "Опубликована"})
+    maker = Manufacturer.objects.create(name="Acme")
+    Product.objects.create(
+        name="Реле", brand=maker, manufacturer_part_number="R-1", status=ProductStatus.objects.get(code="PUBLISHED")
+    )
+    long_text = "д" * 5000
+    make_draft([{**values("Реле", "R-1"), "Описание": long_text}])
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    applied = import_jobs.run("apply", IMPORT_ID, admin)["payload"]["result"]
+
+    [proposal] = applied["proposals"]
+    assert len(proposal["proposed"]) == REPORTED_VALUE_MAX
+    assert ProductFieldProposal.objects.get().proposed_value == long_text
