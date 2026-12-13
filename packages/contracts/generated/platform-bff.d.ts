@@ -10454,26 +10454,6 @@ export interface paths {
     patch: operations["updateSupplierOffer"];
     trace?: never;
   };
-  "/erp/catalog/price-import/template": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Расчёт · Загрузка прайса: шаблон xlsx
-     * @description ERP `sourcing/catalog-template/` потоком: колонки, пример строки и лист допустимых кодов (валюты, наличие, единицы, категории). Вложением с `nosniff`. Раздел `erp.stock` — чтение.
-     */
-    get: operations["downloadPriceImportTemplate"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/erp/imports/{id}/review": {
     parameters: {
       query?: never;
@@ -10750,66 +10730,6 @@ export interface paths {
      * @description ERP `GET catalog/products/{id}/provenance/` (ADR-0034 §5, §6). Начало записи и по каждому полю текущее значение с началом, автором и прежними значениями; ссылка на начало — вид и `import_id` (номер для показа берёт экран из реестра EDS). `prices` — только тому, кому открыты цены поставщиков. Раздел `erp.stock` или `erp.calc` — чтение.
      */
     get: operations["getCatalogItemProvenance"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/erp/catalog/price-import": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Расчёт · Загрузка прайса: проверить или применить файл
-     * @description ERP `POST sourcing/import-catalog/` (`mode=xlsx`) или `sourcing/import-catalog-ai/` (`mode=ai`) с `supplier_company_id`, сроком цен на весь файл и `dry_run`. Проверка (`check=true`) ничего не пишет и возвращает тот же отчёт. Чужие и опубликованные карточки прайс не меняет — расхождения уходят в изменения на одобрение. BFF читает тело до 21 МБ и передаёт multipart как есть (B-D23-6). Нужны поле `supplier_prices` (иначе 403) и раздел `erp.stock` — полный. ИИ выключен — 503.
-     */
-    post: operations["startPriceImport"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/erp/catalog/price-import/apply-checked": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Расчёт · Загрузка прайса: применить проверенные строки (ИИ)
-     * @description ERP `POST sourcing/import-catalog-ai/` с `rows_token` из отчёта проверки: применяются ровно строки, которые сотрудник видел, без второго вызова ИИ. Токен другого сотрудника или истёкший — 422. Раздел `erp.stock` — полный, поле `supplier_prices`.
-     */
-    post: operations["applyCheckedPriceImport"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/erp/catalog/price-import/{job_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Расчёт · Загрузка прайса: состояние и отчёт
-     * @description ERP `sourcing/import-status/{id}/` (`mode=xlsx`) или `sourcing/ai-status/{id}/` (`mode=ai`) — только своя загрузка. Пока идёт — `state = running`; готово — отчёт: новые позиции и цены, обновлённые цены, изменения на одобрение, ошибки по строкам. Раздел `erp.stock` — чтение.
-     */
-    get: operations["getPriceImport"];
     put?: never;
     post?: never;
     delete?: never;
@@ -23066,86 +22986,6 @@ export interface components {
         /** @description Кто изменил */
         by: string | null;
       }[];
-    };
-    /** @enum {string} */
-    PriceImportMode: "xlsx" | "ai";
-    PriceImportUpload: {
-      /**
-       * Format: binary
-       * @description xlsx по шаблону; для `mode=ai` — xlsx, PDF, PNG, JPEG; до 20 МБ
-       */
-      file: string;
-    };
-    PriceImportApplyIn: {
-      supplier_id: components["schemas"]["CompanyItemRef"];
-      rows_token: string;
-      /** Format: date */
-      valid_from?: string | null;
-      /** Format: date */
-      valid_until?: string | null;
-      /**
-       * Format: uuid
-       * @description Импорт реестра с шага «Проверить» (ИМП-1б-2); см. `startPriceImport`
-       */
-      import_id?: string | null;
-    };
-    PriceImportJob: {
-      job_id: string;
-      mode: components["schemas"]["PriceImportMode"];
-      registered_import?: components["schemas"]["LegacyImportRef"];
-    };
-    PriceImportRowNote: {
-      /** @description Номер строки файла (с заголовком — 1) */
-      row: number;
-      /** @description Код: UNKNOWN_CURRENCY, PRICE_NOT_A_NUMBER, VALID_DATE_INVALID… */
-      code: string;
-      /** @description Значение из файла, если есть */
-      value: string;
-    };
-    PriceImportProposal: {
-      row: number;
-      product_id: components["schemas"]["CompanyItemRef"];
-      product_name: string;
-      field: components["schemas"]["CatalogProposalField"];
-      current: string;
-      proposed: string;
-    };
-    PriceImportReport: {
-      /** @description `true` — проверка, ничего не записано */
-      checked: boolean;
-      /** @description Новые позиции (черновики) */
-      items_created: number;
-      /** @description Найдены в номенклатуре */
-      items_matched: number;
-      /** @description Новые цены поставщика */
-      offers_created: number;
-      /** @description Обновлённые цены */
-      offers_updated: number;
-      /** @description Изменений карточек на одобрение */
-      proposal_count: number;
-      /** @description Первые 200 */
-      proposals: components["schemas"]["PriceImportProposal"][];
-      error_count: number;
-      /** @description Первые 200 строк с ошибкой — не загружены */
-      errors: components["schemas"]["PriceImportRowNote"][];
-      warning_count: number;
-      /** @description Загружены, но есть вопрос */
-      warnings: components["schemas"]["PriceImportRowNote"][];
-      /** @description Строк сверх предела 50 000 */
-      rows_truncated: number;
-      /** @description Позиций не пройдут порог публикации */
-      unpublishable: number;
-      /** @description ИИ: строки проверки для «Применить» без второго вызова */
-      rows_token: string | null;
-      /** @description ИИ: файл разобран моделью (`false` — шаблон, без ИИ) */
-      ai_used: boolean | null;
-    };
-    PriceImportStatus: {
-      /** @enum {string} */
-      state: "running" | "done" | "failed";
-      report: components["schemas"]["PriceImportReport"] | null;
-      /** @description Код ошибки файла: NAME_COLUMN_NOT_FOUND, AI_EXTRACT_FAILED, AI_EXTRACT_EMPTY, ROWS_TOKEN_EXPIRED… */
-      error: string | null;
     };
     SupplierOfferUpdate: {
       price?: components["schemas"]["CatalogMoneyIn"];
@@ -42482,29 +42322,6 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
-  downloadPriceImportTemplate: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Файл xlsx */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/octet-stream": string;
-        };
-      };
-      401: components["responses"]["SessionExpired"];
-      403: components["responses"]["Forbidden"];
-      503: components["responses"]["BackendUnavailable"];
-    };
-  };
   getImportReview: {
     parameters: {
       query?: {
@@ -42974,119 +42791,6 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
-      503: components["responses"]["BackendUnavailable"];
-    };
-  };
-  startPriceImport: {
-    parameters: {
-      query: {
-        /** @description Поставщик */
-        supplier_id: components["schemas"]["CompanyItemRef"];
-        /** @description `xlsx` — по шаблону; `ai` — любой файл, строки предлагает ИИ */
-        mode?: components["schemas"]["PriceImportMode"];
-        /** @description `true` — только проверка, без записи */
-        check?: boolean;
-        /** @description Цены действуют с */
-        valid_from?: string;
-        /** @description Цены действуют до */
-        valid_until?: string;
-        /** @description Импорт реестра, заведённый на шаге «Проверить» (`registered_import.import_id`). BFF сверяет: свой импорт прежнего входа, иначе параметр отбрасывается. ERP пишет карточки и цены с началом `import` и публикует `erp.import.applied` */
-        import_id?: string;
-      };
-      header: {
-        /** @description Значение cookie `rt_pf_csrf` */
-        "X-CSRF-Token": components["parameters"]["CsrfToken"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "multipart/form-data": components["schemas"]["PriceImportUpload"];
-      };
-    };
-    responses: {
-      /** @description Загрузка поставлена в очередь */
-      202: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PriceImportJob"];
-        };
-      };
-      401: components["responses"]["SessionExpired"];
-      403: components["responses"]["Forbidden"];
-      /** @description `PAYLOAD_TOO_LARGE` — файл больше 20 МБ */
-      413: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      422: components["responses"]["ValidationFailed"];
-      503: components["responses"]["BackendUnavailable"];
-    };
-  };
-  applyCheckedPriceImport: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Значение cookie `rt_pf_csrf` */
-        "X-CSRF-Token": components["parameters"]["CsrfToken"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PriceImportApplyIn"];
-      };
-    };
-    responses: {
-      /** @description Поставлено в очередь */
-      202: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PriceImportJob"];
-        };
-      };
-      401: components["responses"]["SessionExpired"];
-      403: components["responses"]["Forbidden"];
-      422: components["responses"]["ValidationFailed"];
-      503: components["responses"]["BackendUnavailable"];
-    };
-  };
-  getPriceImport: {
-    parameters: {
-      query?: {
-        /** @description `xlsx` — по шаблону; `ai` — любой файл, строки предлагает ИИ */
-        mode?: components["schemas"]["PriceImportMode"];
-      };
-      header?: never;
-      path: {
-        job_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Готово */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PriceImportStatus"];
-        };
-      };
-      401: components["responses"]["SessionExpired"];
-      403: components["responses"]["Forbidden"];
-      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

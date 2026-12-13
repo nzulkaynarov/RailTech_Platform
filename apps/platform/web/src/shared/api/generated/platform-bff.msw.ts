@@ -76,7 +76,6 @@ import {
   PaymentMemoStatus,
   PaymentProofSource,
   PaymentTab,
-  PriceImportMode,
   PriceRequestAnswerAvailability,
   PriceRequestAnswerChannel,
   ProjectContractSendBlockerCode,
@@ -388,9 +387,6 @@ import type {
   PhoneRequestResult,
   PlatformSettings,
   PositionLinkResult,
-  PriceImportJob,
-  PriceImportReport,
-  PriceImportStatus,
   PriceRequest,
   PriceRequestAnswerSource,
   PriceRequestList,
@@ -58663,9 +58659,6 @@ export const getUpdateSupplierOfferResponseMock = (
   ...overrideResponse,
 });
 
-export const getDownloadPriceImportTemplateResponseMock = (): Blob =>
-  new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]);
-
 export const getGetImportReviewResponseImportCardRefMock = (
   overrideResponse: Partial<ImportCardRef> = {},
 ): ImportCardRef => ({
@@ -60160,95 +60153,6 @@ export const getGetCatalogItemProvenanceResponseMock = (
     })),
     null,
   ]),
-  ...overrideResponse,
-});
-
-export const getStartPriceImportResponseMock = (
-  overrideResponse: Partial<Extract<PriceImportJob, object>> = {},
-): PriceImportJob => ({
-  job_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  mode: faker.helpers.arrayElement(Object.values(PriceImportMode)),
-  registered_import: faker.helpers.arrayElement([
-    {
-      import_id: faker.string.uuid(),
-      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    },
-    undefined,
-  ]),
-  ...overrideResponse,
-});
-
-export const getApplyCheckedPriceImportResponseMock = (
-  overrideResponse: Partial<Extract<PriceImportJob, object>> = {},
-): PriceImportJob => ({
-  job_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  mode: faker.helpers.arrayElement(Object.values(PriceImportMode)),
-  registered_import: faker.helpers.arrayElement([
-    {
-      import_id: faker.string.uuid(),
-      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    },
-    undefined,
-  ]),
-  ...overrideResponse,
-});
-
-export const getGetPriceImportResponsePriceImportReportMock = (
-  overrideResponse: Partial<PriceImportReport> = {},
-): PriceImportReport => ({
-  ...{
-    checked: faker.datatype.boolean(),
-    items_created: faker.number.int({ min: 0 }),
-    items_matched: faker.number.int({ min: 0 }),
-    offers_created: faker.number.int({ min: 0 }),
-    offers_updated: faker.number.int({ min: 0 }),
-    proposal_count: faker.number.int({ min: 0 }),
-    proposals: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-      () => ({
-        row: faker.number.int({ min: 0 }),
-        product_id: faker.helpers.fromRegExp("^[0-9]+$"),
-        product_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-        field: faker.helpers.arrayElement(Object.values(CatalogProposalField)),
-        current: faker.string.alpha({ length: { min: 10, max: 20 } }),
-        proposed: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      }),
-    ),
-    error_count: faker.number.int({ min: 0 }),
-    errors: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-      () => ({
-        row: faker.number.int({ min: 0 }),
-        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
-        value: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      }),
-    ),
-    warning_count: faker.number.int({ min: 0 }),
-    warnings: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-      () => ({
-        row: faker.number.int({ min: 0 }),
-        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
-        value: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      }),
-    ),
-    rows_truncated: faker.number.int({ min: 0 }),
-    unpublishable: faker.number.int({ min: 0 }),
-    rows_token: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-    ai_used: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-  },
-  ...overrideResponse,
-});
-
-export const getGetPriceImportResponseMock = (
-  overrideResponse: Partial<Extract<PriceImportStatus, object>> = {},
-): PriceImportStatus => ({
-  state: faker.helpers.arrayElement(["running", "done", "failed"] as const),
-  report: faker.helpers.arrayElement([
-    { ...getGetPriceImportResponsePriceImportReportMock() },
-    null,
-  ]),
-  error: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 });
 
@@ -74569,29 +74473,6 @@ export const getUpdateSupplierOfferMockHandler = (
   );
 };
 
-export const getDownloadPriceImportTemplateMockHandler = (
-  overrideResponse?:
-    Blob | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<Blob> | Blob),
-  options?: RequestHandlerOptions,
-) => {
-  return http.get(
-    "*/erp/catalog/price-import/template",
-    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
-      const binaryBody =
-        overrideResponse !== undefined
-          ? typeof overrideResponse === "function"
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getDownloadPriceImportTemplateResponseMock();
-      return new HttpResponse(binaryBody, {
-        status: 200,
-        headers: { "Content-Type": "application/octet-stream" },
-      });
-    },
-    options,
-  );
-};
-
 export const getGetImportReviewMockHandler = (
   overrideResponse?:
     | ImportReview
@@ -74936,78 +74817,6 @@ export const getGetCatalogItemProvenanceMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getGetCatalogItemProvenanceResponseMock(),
-        { status: 200 },
-      );
-    },
-    options,
-  );
-};
-
-export const getStartPriceImportMockHandler = (
-  overrideResponse?:
-    | PriceImportJob
-    | ((
-        info: Parameters<Parameters<typeof http.post>[1]>[0],
-      ) => Promise<PriceImportJob> | PriceImportJob),
-  options?: RequestHandlerOptions,
-) => {
-  return http.post(
-    "*/erp/catalog/price-import",
-    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === "function"
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getStartPriceImportResponseMock(),
-        { status: 202 },
-      );
-    },
-    options,
-  );
-};
-
-export const getApplyCheckedPriceImportMockHandler = (
-  overrideResponse?:
-    | PriceImportJob
-    | ((
-        info: Parameters<Parameters<typeof http.post>[1]>[0],
-      ) => Promise<PriceImportJob> | PriceImportJob),
-  options?: RequestHandlerOptions,
-) => {
-  return http.post(
-    "*/erp/catalog/price-import/apply-checked",
-    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === "function"
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getApplyCheckedPriceImportResponseMock(),
-        { status: 202 },
-      );
-    },
-    options,
-  );
-};
-
-export const getGetPriceImportMockHandler = (
-  overrideResponse?:
-    | PriceImportStatus
-    | ((
-        info: Parameters<Parameters<typeof http.get>[1]>[0],
-      ) => Promise<PriceImportStatus> | PriceImportStatus),
-  options?: RequestHandlerOptions,
-) => {
-  return http.get(
-    "*/erp/catalog/price-import/:jobId",
-    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === "function"
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getGetPriceImportResponseMock(),
         { status: 200 },
       );
     },
@@ -76062,7 +75871,6 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getRecordPartnerPackageFromArchiveMockHandler(),
   getDownloadPartnerApplicationDocumentMockHandler(),
   getUpdateSupplierOfferMockHandler(),
-  getDownloadPriceImportTemplateMockHandler(),
   getGetImportReviewMockHandler(),
   getAddImportRowMockHandler(),
   getEditImportRowMockHandler(),
@@ -76078,9 +75886,6 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getApplyImportMockHandler(),
   getCancelImportCreatedMockHandler(),
   getGetCatalogItemProvenanceMockHandler(),
-  getStartPriceImportMockHandler(),
-  getApplyCheckedPriceImportMockHandler(),
-  getGetPriceImportMockHandler(),
   getListBrigadesMockHandler(),
   getCreateBrigadeMockHandler(),
   getUpdateBrigadeMockHandler(),

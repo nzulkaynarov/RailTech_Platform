@@ -969,3 +969,18 @@ tr > td.pf-col-num {
 .pf-unlisted-actions .ant-select {
   width: 11.25rem;
 }
+
+/* Список «карточка · поле · было → стало» (итог прайса в окне «Импорт») */
+.pf-rv-changes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.pf-rv-changes-was {
+  color: var(--rt-color-text-secondary);
+  text-decoration: line-through;
+}

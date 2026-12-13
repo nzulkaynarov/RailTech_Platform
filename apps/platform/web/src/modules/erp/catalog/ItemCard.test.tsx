@@ -429,3 +429,17 @@ describe("МХИК: поиск по слову и обязательный ко�
     });
   });
 });
+
+describe("Карточка товара: изменения от партнёров (решение после прайса)", () => {
+  it("изменение от поставщика видно в карточке; «Отклонить» убирает его, карточка остаётся как была", async () => {
+    signIn("supply@demo.example");
+    renderAt("/erp/catalog?item=8");
+    const drawer = await screen.findByRole("dialog", { name: "Хомут кабельный 200 мм" });
+    expect(await within(drawer).findByText("Изменения от партнёров")).toBeVisible();
+    expect(within(drawer).getByText(/Нейлоновый хомут, стойкий к ультрафиолету/)).toBeVisible();
+    fireEvent.click(within(drawer).getByRole("button", { name: "Отклонить изменение: Описание" }));
+    await waitFor(() => {
+      expect(within(drawer).queryByText("Изменения от партнёров")).toBeNull();
+    });
+  });
+});

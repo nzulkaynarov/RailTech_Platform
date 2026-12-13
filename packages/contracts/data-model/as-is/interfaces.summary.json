@@ -170,10 +170,10 @@
         "partner_name": 1,
         "seller_name": 2,
         "supplier": 27,
-        "supplier_id": 11,
+        "supplier_id": 10,
         "supplier_name": 10
       },
-      "occurrences": 257,
+      "occurrences": 256,
       "pattern": "(company|counterparty|client|customer|supplier|vendor|partner|organization|organisation|org|seller|buyer|payer|consignee|shipper)(_?(id|ids|uuid|ref|name))?"
     },
     "created": {
@@ -370,11 +370,11 @@
         "position": 75,
         "position_code": 9,
         "product": 20,
-        "product_id": 29,
-        "product_name": 6,
+        "product_id": 28,
+        "product_name": 5,
         "sku": 14
       },
-      "occurrences": 203,
+      "occurrences": 201,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -387,7 +387,7 @@
         "count": 56,
         "demand_count": 4,
         "docs_count": 4,
-        "error_count": 2,
+        "error_count": 1,
         "expired_count": 5,
         "expiring_count": 5,
         "files_count": 2,
@@ -403,7 +403,7 @@
         "otif_orders_count": 1,
         "pending_count": 4,
         "products_count": 2,
-        "proposal_count": 2,
+        "proposal_count": 1,
         "proposals_count": 5,
         "quantity": 71,
         "quantity_left": 2,
@@ -420,10 +420,10 @@
         "unit_weight_kg": 3,
         "unread_count": 2,
         "user_count": 1,
-        "warning_count": 2,
+        "warning_count": 1,
         "won_count": 1
       },
-      "occurrences": 250,
+      "occurrences": 247,
       "pattern": "(.*_)?(quantity|qty|count|volume|weight|tonnage|mass)(_.*)?"
     },
     "status": {
@@ -456,14 +456,14 @@
         "stage": 21,
         "stage_code": 8,
         "stage_name": 2,
-        "state": 51,
+        "state": 50,
         "status": 228,
         "status_code": 9,
         "status_name": 12,
         "stock_status": 10,
         "to_stage": 1
       },
-      "occurrences": 397,
+      "occurrences": 396,
       "pattern": "(.*_)?(status|state|stage)(_.*)?"
     },
     "unit": {
@@ -511,20 +511,20 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 132,
     "openapi_files": 6,
-    "openapi_schemas": 2651,
-    "operations": 1748,
-    "operations_with_operation_id": 1748,
-    "properties_all_nested": 14687,
+    "openapi_schemas": 2643,
+    "operations": 1744,
+    "operations_with_operation_id": 1744,
+    "properties_all_nested": 14651,
     "properties_all_nested_events": 751,
-    "properties_with_description": 4857,
+    "properties_with_description": 4838,
     "properties_with_extension": 19,
     "properties_with_max_length": 1444,
-    "properties_with_pattern": 419
+    "properties_with_pattern": 418
   },
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 925,
+      "lower": 923,
       "mixed": 10,
       "other": 5
     },
@@ -556,7 +556,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 417,
+        "lower": 415,
         "mixed": 10,
         "other": 1
       }
@@ -564,7 +564,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3557,
+      "lower": 3552,
       "other": 59
     }
   },
@@ -576,7 +576,7 @@
         "ContractConflict": 16,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3718,
+        "Error": 3702,
         "ErrorDetail": 1527,
         "ErrorOut": 278,
         "Health": 2,
@@ -721,13 +721,13 @@
         "integer": 57,
         "object{article,id,item,name}": 1,
         "ref:CatalogProductRef": 2,
-        "ref:CompanyItemRef": 3,
+        "ref:CompanyItemRef": 2,
         "ref:DeskOfferProduct": 1,
         "ref:ImportCardRef": 2,
         "ref:ItemRef": 14,
         "ref:ProductRef": 1,
         "ref:StockTraceProduct": 1,
-        "string": 101
+        "string": 100
       }
     }
   },
@@ -788,11 +788,11 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 635,
-      "operations_with_operation_id": 635,
-      "properties_all_nested": 5473,
-      "properties_top_level": 5331,
-      "schemas": 1076
+      "operations": 631,
+      "operations_with_operation_id": 631,
+      "properties_all_nested": 5437,
+      "properties_top_level": 5295,
+      "schemas": 1068
     }
   }
 }

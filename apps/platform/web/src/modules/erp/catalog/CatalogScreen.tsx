@@ -1,19 +1,18 @@
 import { Button } from "antd";
 import { useTranslation } from "react-i18next";
-import { useLocation, useSearchParams } from "react-router";
+import { Navigate, useLocation, useSearchParams } from "react-router";
 
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { LinkButton } from "../../../shared/ui/LinkButton";
+import { EmptyState } from "../../../shared/ui/EmptyState";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { SectionTabs } from "../../admin/company/SectionTabs";
 import { BrigadesPanel } from "./BrigadesPanel";
 import { ItemsPanel } from "./ItemsPanel";
 import { ImportWindow } from "../../eds/imports/ImportWindow";
-import { PriceImportPanel } from "./PriceImportPanel";
 import { RefsPanel } from "./RefsPanel";
-import { PageFrame } from "../../../shared/ui/PageFrame";
 
 import "../../admin/company/company.css";
 import "./catalog.css";
@@ -22,8 +21,7 @@ const PARTS = ["items", "brigades", "refs"] as const;
 type Part = (typeof PARTS)[number];
 
 /**
- * Каталог · Товары (`/erp/catalog`, SPEC-v3 §7.4 «Справочники», D2-3): позиции, загрузка прайса партнёра (`?part=import`,
- * CAT-1), бригады и исполнители услуг, справочники (курсы, ТН ВЭД, производители) и запросы на новые категории. Раздел
+ * Каталог · Товары (`/erp/catalog`, SPEC-v3 §7.4 «Справочники», D2-3): позиции, загрузка прайса — общее окно «Импорт» (`?import=price`; старый `?part=import` ведёт туда же), бригады и исполнители услуг, справочники (курсы, ТН ВЭД, производители) и запросы на новые категории. Раздел
  * `erp.stock`; цены поставщиков и ставки бригад ERP отдаёт только по праву (поля `supplier_prices`, `cost_margin`).
  */
 export function CatalogScreen() {
@@ -31,8 +29,9 @@ export function CatalogScreen() {
   useDocumentTitle(t("modules:erp.sections.catalog"));
   const { me } = useAuth();
   const [params, setParams] = useSearchParams();
-  const given = (useLocation().state as { supplier?: { id: string; name: string } } | null)
-    ?.supplier;
+  const location = useLocation();
+  const state = location.state as { supplier?: { id: string; name: string } } | null;
+  const given = state?.supplier;
   // Загрузка прайса — общее окно «Импорт» с типом «прайс каталога» (ADR-0034); адрес `?import=price` открывает его с экрана
   const importing = params.get("import") === "price";
   const closeImport = () => {
@@ -46,18 +45,9 @@ export function CatalogScreen() {
   // Старый адрес вкладки «Запросы на категории» открывает её в справочниках
   const part: Part =
     requested === "requests" ? "refs" : (PARTS.find((p) => p === requested) ?? "items");
+  // Прежняя вкладка «Загрузка прайса» удалена: старые закладки и ссылки открывают общее окно «Импорт» (ADR-0034)
   if (requested === "import") {
-    return (
-      <PageFrame layout="registry">
-        <div className="pf-cat">
-          <PageHeader
-            title={t("catalog:tabs.import")}
-            extra={<LinkButton to="/erp/catalog">{t("catalog:backToItems")}</LinkButton>}
-          />
-          <PriceImportPanel />
-        </div>
-      </PageFrame>
-    );
+    return <Navigate to="/erp/catalog?import=price" replace state={state} />;
   }
   const panels: Record<Part, React.ReactNode> = {
     items: <ItemsPanel />,
@@ -66,6 +56,12 @@ export function CatalogScreen() {
   };
   return (
     <div className="pf-cat">
+      {importing && !canEdit(me, "erp.stock") ? (
+        <EmptyState
+          title={t("catalog:importNoAccess.title")}
+          text={t("catalog:importNoAccess.text")}
+        />
+      ) : null}
       {importing && canEdit(me, "erp.stock") ? (
         <ImportWindow
           type="price_list"

@@ -79,6 +79,40 @@ describe("Прайс: проверка до записи (ИМП-6, прежни
   });
 });
 
+describe("Прайс: что изменится в карточках (IMPORT-PRICE-2)", () => {
+  it("проверка называет «карточка · поле · было → стало» страницами, после записи список тот же", async () => {
+    await openReview();
+    const report = await screen.findByTestId("price-report-check");
+    await waitFor(() => {
+      expect(report).toHaveTextContent("Изменится в карточках: 2");
+    });
+    const list = within(report).getByTestId("card-changes");
+    const first = within(list).getAllByRole("listitem")[0];
+    expect(first).toHaveTextContent(
+      "Хомут кабельный 200 мм HK-200 · Наименование · было Реле РП-21 → стало Реле промежуточное РП-21",
+    );
+    const names = within(list)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    fireEvent.click(await screen.findByRole("button", { name: "Создать карточки и цены" }));
+    const done = await screen.findByTestId("price-report-done");
+    expect(done).toHaveTextContent("Ждут решения в карточках: 2");
+    expect(
+      within(within(done).getByTestId("card-changes"))
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(names);
+    // путь от итога к решению: название ведёт в карточку, внизу — позиции на одобрении
+    expect(within(done).getByRole("link", { name: "Хомут кабельный 200 мм" })).toHaveAttribute(
+      "href",
+      "/erp/catalog?item=8",
+    );
+    expect(
+      within(done).getByRole("link", { name: "Открыть позиции на одобрении" }),
+    ).toHaveAttribute("href", "/erp/catalog?part=items&proposals=pending");
+  });
+});
+
 /** Открыть окно проверки так, как это делает карточка партнёра: поставщик едет в состоянии перехода. */
 async function openFromPartner() {
   signIn("supply@demo.example");

@@ -108,7 +108,6 @@
     "modules/erp/catalog/ItemDocs.tsx",
     "modules/erp/catalog/ItemPhotos.tsx",
     "modules/erp/catalog/ItemsPanel.tsx",
-    "modules/erp/catalog/PriceImportPanel.tsx",
     "modules/erp/catalog/RequestsQueue.tsx",
     "modules/erp/catalog/ReviewQueue.tsx",
     "modules/erp/docs/DocsScreen.tsx",
