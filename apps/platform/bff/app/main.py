@@ -17,6 +17,7 @@ from app.api import (
     admin_integrations,
     admin_legal,
     admin_passwords,
+    admin_positions,
     admin_roles,
     admin_users,
     admin_zones,
@@ -54,7 +55,6 @@ from app.api import (
     erp_images,
     erp_import_review,
     erp_partner_applications,
-    erp_price_import,
     erp_stock,
     erp_supplier_access,
     events,
@@ -143,6 +143,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(company_articles.router, prefix=API_PREFIX)
     app.include_router(me_profile.router, prefix=API_PREFIX)
     app.include_router(admin_users.router, prefix=API_PREFIX)
+    app.include_router(admin_positions.router, prefix=API_PREFIX)
     app.include_router(admin_passwords.router, prefix=API_PREFIX)
     app.include_router(setup.router, prefix=API_PREFIX)
     app.include_router(admin_roles.router, prefix=API_PREFIX)
@@ -186,7 +187,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(people_pictures.router, prefix=API_PREFIX)
     app.include_router(erp_docs.router, prefix=API_PREFIX)
     app.include_router(erp_images.router, prefix=API_PREFIX)
-    app.include_router(erp_price_import.router, prefix=API_PREFIX)
     app.include_router(erp_import_review.router, prefix=API_PREFIX)
     app.include_router(eds_bank_changes.router, prefix=API_PREFIX)
     app.include_router(eds_payments.router, prefix=API_PREFIX)

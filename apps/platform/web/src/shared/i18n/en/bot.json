@@ -45,7 +45,7 @@
     "qualification": "Qualification",
     "notifications": "Team alerts",
     "budget": "Model budget",
-    "deals": "Loss reasons",
+    "deals": "Deal currency",
     "web_form": "Website \"Request\" form",
     "service_alerts": "Service failure alerts",
     "ai": "Data protection for AI"
@@ -60,7 +60,7 @@
     "notifications": "Whom to mention in reminders and how often to write to the manager.",
     "budget": "The daily limit of AI model spend.",
     "service_alerts": "Whom to write to when an external service (Telegram, AI models, mail…) breaks and when it recovers. One message about the failure and one about the recovery.",
-    "deals": "Rejection reasons for closing a deal and the currency of new deals."
+    "deals": "Currency of new deals."
   },
   "form": {
     "unsaved": "There are unsaved changes",
@@ -580,7 +580,6 @@
     "name": "Company name",
     "crm_base_url": "Address for links in the team channel",
     "cabinet_url": "Customer account address",
-    "lost_reasons": "Rejection reasons",
     "currency": "Default currency (ISO code, e.g. UZS)",
     "timezone": "Time zone",
     "start": "Working day start",

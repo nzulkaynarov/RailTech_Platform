@@ -12,6 +12,7 @@ tag="${1:?usage: deploy.sh <тег-образов>}"
 [[ "$tag" =~ ^[A-Za-z0-9_.-]+$ ]] || die "недопустимый тег: $tag"
 rel="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 [[ "$(basename "$rel")" == "$tag" ]] || log "внимание: каталог релиза ($(basename "$rel")) не совпадает с тегом образов ($tag)"
+release_readable "$rel" || die "не удалось открыть каталоги релиза $rel на чтение (нужны 755/644)"
 
 # Автоматические секреты (REDIS_PROBE_PASSWORD, W15-H8b; ключ S3 offsite-backup S3_OFFSITE_*, OPS-GDRIVE) создаются здесь, до проверки CHANGE_ME: руками их на сервере не вписывают.
 [[ ! -f "$RT_ENV_FILE" ]] || "$rel/infra/deploy/make-env-prod.sh" ensure-secrets "$RT_ENV_FILE"
@@ -79,6 +80,10 @@ log "smoke на сервере (по IP 127.0.0.1; сертификат при �
 "$rel/infra/deploy/smoke.sh" --domains "$(env_get CRM_DOMAIN)" "$(env_get ERP_DOMAIN)" "$(env_get CABINET_DOMAIN)" "$(env_get PLATFORM_DOMAIN)" \
   --resolve-ip 127.0.0.1 --insecure --retries 30 \
   || die "smoke не прошёл (четыре домена; при сбое только Платформы CRM, ERP и Cabinet уже работают): смотрите 'docker compose logs', откат кода — rollback.sh"
+
+# RBAC CRM: /health не читает model.conf, поэтому права каталога casbin smoke не ловит; проверяем чтение из контейнера (DEPLOY-FETCH-PERMS).
+crm_rbac_readable "$rel" \
+  || die "crm-api не читает /app/casbin (model.conf, policy.seed.csv): права каталогов релиза $rel (нужны 755/644), откат кода — rollback.sh"
 
 # EDS не имеет домена (внешнего маршрута нет), поэтому smoke его не видит: здоровье — по healthcheck контейнера.
 for svc in eds-api eds-worker; do

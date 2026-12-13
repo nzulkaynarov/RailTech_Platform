@@ -297,6 +297,8 @@
     "reason": "Sabab",
     "reasonPlaceholder": "Sababni tanlang",
     "reasonRequired": "Rad etiş sababini tanlang",
+    "commentLabelRequired": "Izoh",
+    "commentRequired": "Bu sabab uçun izoh majburiy.",
     "comment": "Izoh (ixtiyoriy)",
     "wonByErp": "«Tuzildi» natijasi hisob tizimidan keladi — uni tugma bilan qöyib bölmaydi.",
     "optionsFailed": "Sabablar yuklanmadi. Qayta uriniş",

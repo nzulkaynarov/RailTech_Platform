@@ -72,6 +72,16 @@ def test_reasons_are_data_and_unknown_or_missing_input_is_refused(world):  # noq
     assert _deal(world).stage.code == "CALCULATING"
 
 
+def test_lead_only_reasons_are_not_offered_for_requests_and_are_refused(world):  # noqa: F811
+    """DM-CLOSE-REASONS-1: применимость — данные; причина «для лида» в диалоге заявки не показывается и не принимается."""
+    assert DealCloseReason.objects.filter(code="PRICE", applies_to_lead=True, applies_to_request=False).exists()
+    listed = [r["code"] for r in _api(world["supply"]).get("/api/v1/calc/close-reasons/").json()["results"]]
+    assert "PRICE" not in listed and "OTHER" in listed
+    assert _close(world, world["supply"], "PRICE").json()["detail"] == "REASON_UNKNOWN"
+    DealCloseReason.objects.filter(code="PRICE").update(applies_to_request=True)  # правится в «Справочниках»
+    assert _close(world, world["supply"], "PRICE").status_code == 200
+
+
 def test_rights_owner_and_deal_manage_may_close_others_may_not(world):  # noqa: F811
     assert _close(world, world["accountant"], "TEST").status_code == 403
     assert _deal(world).stage.code == "CALCULATING"

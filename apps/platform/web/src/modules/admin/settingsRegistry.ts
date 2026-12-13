@@ -338,9 +338,9 @@ export const SETTINGS: readonly SettingEntry[] = [
     access: { anyOf: ["admin", "company.settings"] },
     name: { ru: "Справочники", uz: "Maʼlumotnomalar", en: "Lists" },
     description: {
-      ru: "Причины отказа, виды писем, валюты, категории",
-      uz: "Rad sabablari, xat turlari, valyutalar, toifalar",
-      en: "Loss reasons, letter types, currencies, categories",
+      ru: "Причины закрытия, виды писем, валюты, категории",
+      uz: "Yopiş sabablari, xat turlari, valyutalar, toifalar",
+      en: "Close reasons, letter types, currencies, categories",
     },
     keywords: {
       ru: [

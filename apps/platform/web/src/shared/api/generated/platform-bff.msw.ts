@@ -76,7 +76,6 @@ import {
   PaymentMemoStatus,
   PaymentProofSource,
   PaymentTab,
-  PriceImportMode,
   PriceRequestAnswerAvailability,
   PriceRequestAnswerChannel,
   ProjectContractSendBlockerCode,
@@ -344,6 +343,7 @@ import type {
   LetterRequest,
   LetterResolution,
   LetterResolutionDraft,
+  LostReasonNames,
   MailLog,
   MailMissedQueued,
   MailQueued,
@@ -386,9 +386,7 @@ import type {
   PersonRef,
   PhoneRequestResult,
   PlatformSettings,
-  PriceImportJob,
-  PriceImportReport,
-  PriceImportStatus,
+  PositionLinkResult,
   PriceRequest,
   PriceRequestAnswerSource,
   PriceRequestList,
@@ -515,6 +513,7 @@ import type {
   Ticket,
   TicketList,
   TicketPage,
+  UnlistedPositionList,
   Waiting,
   WebLeadSignalState,
   Zone,
@@ -562,6 +561,7 @@ export const getLoginResponseMock = (
         ]),
         access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
         onboarding_done: faker.datatype.boolean(),
+        is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
         whats_new_shown: faker.helpers.arrayElement([
           faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
           null,
@@ -629,6 +629,7 @@ export const getLoginEnrollResponseMock = (
     ]),
     access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
     onboarding_done: faker.datatype.boolean(),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     whats_new_shown: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
       null,
@@ -684,6 +685,7 @@ export const getLoginSecondFactorResponseMock = (
     ]),
     access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
     onboarding_done: faker.datatype.boolean(),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     whats_new_shown: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
       null,
@@ -743,6 +745,7 @@ export const getGetSessionResponseMock = (
     ]),
     access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
     onboarding_done: faker.datatype.boolean(),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     whats_new_shown: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
       null,
@@ -812,6 +815,7 @@ export const getCreateFirstAdminResponseMock = (
     ]),
     access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
     onboarding_done: faker.datatype.boolean(),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     whats_new_shown: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
       null,
@@ -931,6 +935,7 @@ export const getGetMeResponseMock = (overrideResponse: Partial<Extract<Me, objec
   ]),
   access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
   onboarding_done: faker.datatype.boolean(),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   whats_new_shown: faker.helpers.arrayElement([
     faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
     null,
@@ -977,6 +982,7 @@ export const getUpdateMeResponseMock = (
   ]),
   access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
   onboarding_done: faker.datatype.boolean(),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   whats_new_shown: faker.helpers.arrayElement([
     faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
     null,
@@ -1093,6 +1099,7 @@ export const getFinishOnboardingResponseMock = (
   ]),
   access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
   onboarding_done: faker.datatype.boolean(),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   whats_new_shown: faker.helpers.arrayElement([
     faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
     null,
@@ -1139,6 +1146,7 @@ export const getMarkWhatsNewResponseMock = (
   ]),
   access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
   onboarding_done: faker.datatype.boolean(),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   whats_new_shown: faker.helpers.arrayElement([
     faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
     null,
@@ -1933,6 +1941,24 @@ export const getGetProfileResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     undefined,
   ]),
+  position_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_names: faker.helpers.arrayElement([
+    {
+      ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      uz: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      en: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+    },
+    undefined,
+  ]),
   phone: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     undefined,
@@ -1982,6 +2008,24 @@ export const getUpdateProfileResponseMock = (
   email: faker.internet.email(),
   position: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_names: faker.helpers.arrayElement([
+    {
+      ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      uz: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      en: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+    },
     undefined,
   ]),
   phone: faker.helpers.arrayElement([
@@ -2061,6 +2105,7 @@ export const getUploadAvatarResponseMock = (
   ]),
   access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
   onboarding_done: faker.datatype.boolean(),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   whats_new_shown: faker.helpers.arrayElement([
     faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
     null,
@@ -2107,6 +2152,7 @@ export const getDeleteAvatarResponseMock = (
   ]),
   access: { crm: faker.datatype.boolean(), erp: faker.datatype.boolean() },
   onboarding_done: faker.datatype.boolean(),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   whats_new_shown: faker.helpers.arrayElement([
     faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"),
     null,
@@ -2161,6 +2207,24 @@ export const getDeleteTelegramLinkResponseMock = (
   email: faker.internet.email(),
   position: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_names: faker.helpers.arrayElement([
+    {
+      ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      uz: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      en: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+    },
     undefined,
   ]),
   phone: faker.helpers.arrayElement([
@@ -2243,6 +2307,24 @@ export const getSetDeputyResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     undefined,
   ]),
+  position_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_names: faker.helpers.arrayElement([
+    {
+      ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      uz: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      en: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+    },
+    undefined,
+  ]),
   phone: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     undefined,
@@ -2292,6 +2374,24 @@ export const getClearDeputyResponseMock = (
   email: faker.internet.email(),
   position: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_names: faker.helpers.arrayElement([
+    {
+      ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      uz: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      en: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+    },
     undefined,
   ]),
   phone: faker.helpers.arrayElement([
@@ -25122,6 +25222,24 @@ export const getListEmployeesResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 120 } }),
       undefined,
     ]),
+    position_code: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+    position_names: faker.helpers.arrayElement([
+      {
+        ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        uz: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        en: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      },
+      undefined,
+    ]),
     roles: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -25161,6 +25279,8 @@ export const getListEmployeesResponseMock = (
     ]),
     is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   ...overrideResponse,
 });
@@ -25177,6 +25297,24 @@ export const getCreateEmployeeResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 120 } }),
       undefined,
     ]),
+    position_code: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+    position_names: faker.helpers.arrayElement([
+      {
+        ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        uz: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        en: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      },
+      undefined,
+    ]),
     roles: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -25216,6 +25354,8 @@ export const getCreateEmployeeResponseMock = (
     ]),
     is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   temporary_password: faker.string.alpha({ length: { min: 1, max: 20 } }),
   ...overrideResponse,
@@ -25232,6 +25372,24 @@ export const getInviteEmployeeResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 120 } }),
     undefined,
   ]),
+  position_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_names: faker.helpers.arrayElement([
+    {
+      ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      uz: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      en: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+    },
+    undefined,
+  ]),
   roles: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -25269,6 +25427,35 @@ export const getInviteEmployeeResponseMock = (
   ]),
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  ...overrideResponse,
+});
+
+export const getListUnlistedStaffPositionsResponseMock = (
+  overrideResponse: Partial<Extract<UnlistedPositionList, object>> = {},
+): UnlistedPositionList => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    count: faker.number.int({ min: 1 }),
+    suggested_code: faker.helpers.fromRegExp("^[a-z][a-z0-9_-]*$"),
+  })),
+  ...overrideResponse,
+});
+
+export const getAddUnlistedStaffPositionResponseMock = (
+  overrideResponse: Partial<Extract<PositionLinkResult, object>> = {},
+): PositionLinkResult => ({
+  bound: faker.number.int({ min: 0 }),
+  skipped: faker.number.int({ min: 0 }),
+  ...overrideResponse,
+});
+
+export const getLinkUnlistedStaffPositionResponseMock = (
+  overrideResponse: Partial<Extract<PositionLinkResult, object>> = {},
+): PositionLinkResult => ({
+  bound: faker.number.int({ min: 0 }),
+  skipped: faker.number.int({ min: 0 }),
   ...overrideResponse,
 });
 
@@ -25283,6 +25470,24 @@ export const getResendInviteResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 120 } }),
     undefined,
   ]),
+  position_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_names: faker.helpers.arrayElement([
+    {
+      ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      uz: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      en: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+    },
+    undefined,
+  ]),
   roles: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -25320,6 +25525,8 @@ export const getResendInviteResponseMock = (
   ]),
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25334,6 +25541,24 @@ export const getRetryEmployeeErpSyncResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 120 } }),
     undefined,
   ]),
+  position_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_names: faker.helpers.arrayElement([
+    {
+      ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      uz: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      en: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+    },
+    undefined,
+  ]),
   roles: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -25371,6 +25596,8 @@ export const getRetryEmployeeErpSyncResponseMock = (
   ]),
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25415,6 +25642,24 @@ export const getIssueTemporaryPasswordResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 120 } }),
       undefined,
     ]),
+    position_code: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+    position_names: faker.helpers.arrayElement([
+      {
+        ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        uz: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        en: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      },
+      undefined,
+    ]),
     roles: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -25454,6 +25699,8 @@ export const getIssueTemporaryPasswordResponseMock = (
     ]),
     is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   temporary_password: faker.string.alpha({ length: { min: 1, max: 20 } }),
   ...overrideResponse,
@@ -25470,6 +25717,24 @@ export const getGetEmployeeResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 120 } }),
     undefined,
   ]),
+  position_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_names: faker.helpers.arrayElement([
+    {
+      ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      uz: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      en: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+    },
+    undefined,
+  ]),
   roles: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -25507,6 +25772,8 @@ export const getGetEmployeeResponseMock = (
   ]),
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25521,6 +25788,24 @@ export const getUpdateEmployeeResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 120 } }),
     undefined,
   ]),
+  position_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  position_names: faker.helpers.arrayElement([
+    {
+      ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      uz: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      en: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+    },
+    undefined,
+  ]),
   roles: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -25558,6 +25843,8 @@ export const getUpdateEmployeeResponseMock = (
   ]),
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25589,6 +25876,9 @@ export const getListRolesResponseMock = (
     restricted_fields: faker.helpers.arrayElements(Object.values(RestrictedField)),
     employees: faker.number.int({ min: 0 }),
     updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    can_grant: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    can_edit: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    grants_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   ...overrideResponse,
 });
@@ -25611,6 +25901,9 @@ export const getCreateRoleResponseMock = (
   restricted_fields: faker.helpers.arrayElements(Object.values(RestrictedField)),
   employees: faker.number.int({ min: 0 }),
   updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  can_grant: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  can_edit: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  grants_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25675,6 +25968,9 @@ export const getGetRoleResponseMock = (
   restricted_fields: faker.helpers.arrayElements(Object.values(RestrictedField)),
   employees: faker.number.int({ min: 0 }),
   updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  can_grant: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  can_edit: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  grants_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -25696,6 +25992,9 @@ export const getUpdateRoleResponseMock = (
   restricted_fields: faker.helpers.arrayElements(Object.values(RestrictedField)),
   employees: faker.number.int({ min: 0 }),
   updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  can_grant: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  can_edit: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  grants_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -29066,6 +29365,7 @@ export const getListDictionariesResponseMock = (
       en: faker.string.alpha({ length: { min: 10, max: 120 } }),
     },
     closed: faker.datatype.boolean(),
+    no_delete: faker.datatype.boolean(),
     attrs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         key: faker.helpers.fromRegExp("^[a-z][a-z_]{0,31}$"),
@@ -38446,6 +38746,18 @@ export const getUnsnoozeCrmLeadResponseMock = (
 export const getGetCrmCloseOptionsResponseMock = (
   overrideResponse: Partial<Extract<CloseOptions, object>> = {},
 ): CloseOptions => ({
+  reasons: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      name: {
+        ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      requires_comment: faker.datatype.boolean(),
+    })),
+    undefined,
+  ]),
   lost_reasons: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
@@ -49424,6 +49736,17 @@ export const getListCrmLeadsResponsePersonRefMock = (
   ...overrideResponse,
 });
 
+export const getListCrmLeadsResponseLostReasonNamesMock = (
+  overrideResponse: Partial<LostReasonNames> = {},
+): LostReasonNames => ({
+  ...{
+    ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getListCrmLeadsResponseMock = (
   overrideResponse: Partial<Extract<LeadPage, object>> = {},
 ): LeadPage => ({
@@ -49454,6 +49777,14 @@ export const getListCrmLeadsResponseMock = (
     ]),
     lost_reason: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    lost_reason_code: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    lost_reason_names: faker.helpers.arrayElement([
+      { ...getListCrmLeadsResponseLostReasonNamesMock() },
       null,
     ]),
   })),
@@ -49657,6 +49988,17 @@ export const getGetCrmLeadResponseLeadOriginMock = (
   ...overrideResponse,
 });
 
+export const getGetCrmLeadResponseLostReasonNamesMock = (
+  overrideResponse: Partial<LostReasonNames> = {},
+): LostReasonNames => ({
+  ...{
+    ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetCrmLeadResponseHandedToPartnerMock = (
   overrideResponse: Partial<HandedToPartner> = {},
 ): HandedToPartner => ({
@@ -49814,6 +50156,14 @@ export const getGetCrmLeadResponseMock = (
   duplicate_of: faker.helpers.arrayElement([faker.helpers.fromRegExp("^L-\\d{4,}$"), null]),
   lost_reason: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  lost_reason_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  lost_reason_names: faker.helpers.arrayElement([
+    { ...getGetCrmLeadResponseLostReasonNamesMock() },
     null,
   ]),
   partner_application: faker.helpers.arrayElement([faker.number.int(), null]),
@@ -58309,9 +58659,6 @@ export const getUpdateSupplierOfferResponseMock = (
   ...overrideResponse,
 });
 
-export const getDownloadPriceImportTemplateResponseMock = (): Blob =>
-  new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]);
-
 export const getGetImportReviewResponseImportCardRefMock = (
   overrideResponse: Partial<ImportCardRef> = {},
 ): ImportCardRef => ({
@@ -58523,12 +58870,17 @@ export const getGetImportReviewResponseMock = (
     ]),
     unit: faker.helpers.arrayElement([{ ...getGetImportReviewResponseImportRowUnitMock() }, null]),
   })),
+  offset: faker.number.int({ min: 0 }),
+  revision: faker.string.alpha({ length: { min: 10, max: 20 } }),
   counts: {
     rows: faker.number.int({ min: 0 }),
     proposed: faker.number.int({ min: 0 }),
     problems: faker.number.int({ min: 0 }),
     exists: faker.number.int({ min: 0 }),
     similar: faker.number.int({ min: 0 }),
+    accepted: faker.number.int({ min: 0 }),
+    units_missing: faker.number.int({ min: 0 }),
+    matched: faker.number.int({ min: 0 }),
   },
   editable: faker.datatype.boolean(),
   can_apply: faker.datatype.boolean(),
@@ -58907,12 +59259,17 @@ export const getConfirmImportTypeResponseMock = (
       null,
     ]),
   })),
+  offset: faker.number.int({ min: 0 }),
+  revision: faker.string.alpha({ length: { min: 10, max: 20 } }),
   counts: {
     rows: faker.number.int({ min: 0 }),
     proposed: faker.number.int({ min: 0 }),
     problems: faker.number.int({ min: 0 }),
     exists: faker.number.int({ min: 0 }),
     similar: faker.number.int({ min: 0 }),
+    accepted: faker.number.int({ min: 0 }),
+    units_missing: faker.number.int({ min: 0 }),
+    matched: faker.number.int({ min: 0 }),
   },
   editable: faker.datatype.boolean(),
   can_apply: faker.datatype.boolean(),
@@ -59142,12 +59499,17 @@ export const getStartManualImportResponseMock = (
       null,
     ]),
   })),
+  offset: faker.number.int({ min: 0 }),
+  revision: faker.string.alpha({ length: { min: 10, max: 20 } }),
   counts: {
     rows: faker.number.int({ min: 0 }),
     proposed: faker.number.int({ min: 0 }),
     problems: faker.number.int({ min: 0 }),
     exists: faker.number.int({ min: 0 }),
     similar: faker.number.int({ min: 0 }),
+    accepted: faker.number.int({ min: 0 }),
+    units_missing: faker.number.int({ min: 0 }),
+    matched: faker.number.int({ min: 0 }),
   },
   editable: faker.datatype.boolean(),
   can_apply: faker.datatype.boolean(),
@@ -59374,12 +59736,17 @@ export const getSetImportHeaderResponseMock = (
     ]),
     unit: faker.helpers.arrayElement([{ ...getSetImportHeaderResponseImportRowUnitMock() }, null]),
   })),
+  offset: faker.number.int({ min: 0 }),
+  revision: faker.string.alpha({ length: { min: 10, max: 20 } }),
   counts: {
     rows: faker.number.int({ min: 0 }),
     proposed: faker.number.int({ min: 0 }),
     problems: faker.number.int({ min: 0 }),
     exists: faker.number.int({ min: 0 }),
     similar: faker.number.int({ min: 0 }),
+    accepted: faker.number.int({ min: 0 }),
+    units_missing: faker.number.int({ min: 0 }),
+    matched: faker.number.int({ min: 0 }),
   },
   editable: faker.datatype.boolean(),
   can_apply: faker.datatype.boolean(),
@@ -59400,6 +59767,7 @@ export const getStartImportJobResponseMock = (
 ): ImportJobStarted => ({
   job_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
   kind: faker.helpers.arrayElement(["check", "apply"] as const),
+  joined: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -59439,6 +59807,9 @@ export const getGetImportJobResponseMock = (
   checked: faker.helpers.arrayElement([{ ...getGetImportJobResponseImportCheckedMock() }, null]),
   applied: faker.helpers.arrayElement([{ ...getGetImportJobResponseImportAppliedMock() }, null]),
   error: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  done: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+  total: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+  restarted: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -59664,12 +60035,17 @@ export const getCancelImportCreatedResponseMock = (
       null,
     ]),
   })),
+  offset: faker.number.int({ min: 0 }),
+  revision: faker.string.alpha({ length: { min: 10, max: 20 } }),
   counts: {
     rows: faker.number.int({ min: 0 }),
     proposed: faker.number.int({ min: 0 }),
     problems: faker.number.int({ min: 0 }),
     exists: faker.number.int({ min: 0 }),
     similar: faker.number.int({ min: 0 }),
+    accepted: faker.number.int({ min: 0 }),
+    units_missing: faker.number.int({ min: 0 }),
+    matched: faker.number.int({ min: 0 }),
   },
   editable: faker.datatype.boolean(),
   can_apply: faker.datatype.boolean(),
@@ -59777,95 +60153,6 @@ export const getGetCatalogItemProvenanceResponseMock = (
     })),
     null,
   ]),
-  ...overrideResponse,
-});
-
-export const getStartPriceImportResponseMock = (
-  overrideResponse: Partial<Extract<PriceImportJob, object>> = {},
-): PriceImportJob => ({
-  job_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  mode: faker.helpers.arrayElement(Object.values(PriceImportMode)),
-  registered_import: faker.helpers.arrayElement([
-    {
-      import_id: faker.string.uuid(),
-      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    },
-    undefined,
-  ]),
-  ...overrideResponse,
-});
-
-export const getApplyCheckedPriceImportResponseMock = (
-  overrideResponse: Partial<Extract<PriceImportJob, object>> = {},
-): PriceImportJob => ({
-  job_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  mode: faker.helpers.arrayElement(Object.values(PriceImportMode)),
-  registered_import: faker.helpers.arrayElement([
-    {
-      import_id: faker.string.uuid(),
-      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    },
-    undefined,
-  ]),
-  ...overrideResponse,
-});
-
-export const getGetPriceImportResponsePriceImportReportMock = (
-  overrideResponse: Partial<PriceImportReport> = {},
-): PriceImportReport => ({
-  ...{
-    checked: faker.datatype.boolean(),
-    items_created: faker.number.int({ min: 0 }),
-    items_matched: faker.number.int({ min: 0 }),
-    offers_created: faker.number.int({ min: 0 }),
-    offers_updated: faker.number.int({ min: 0 }),
-    proposal_count: faker.number.int({ min: 0 }),
-    proposals: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-      () => ({
-        row: faker.number.int({ min: 0 }),
-        product_id: faker.helpers.fromRegExp("^[0-9]+$"),
-        product_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-        field: faker.helpers.arrayElement(Object.values(CatalogProposalField)),
-        current: faker.string.alpha({ length: { min: 10, max: 20 } }),
-        proposed: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      }),
-    ),
-    error_count: faker.number.int({ min: 0 }),
-    errors: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-      () => ({
-        row: faker.number.int({ min: 0 }),
-        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
-        value: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      }),
-    ),
-    warning_count: faker.number.int({ min: 0 }),
-    warnings: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-      () => ({
-        row: faker.number.int({ min: 0 }),
-        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
-        value: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      }),
-    ),
-    rows_truncated: faker.number.int({ min: 0 }),
-    unpublishable: faker.number.int({ min: 0 }),
-    rows_token: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-    ai_used: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-  },
-  ...overrideResponse,
-});
-
-export const getGetPriceImportResponseMock = (
-  overrideResponse: Partial<Extract<PriceImportStatus, object>> = {},
-): PriceImportStatus => ({
-  state: faker.helpers.arrayElement(["running", "done", "failed"] as const),
-  report: faker.helpers.arrayElement([
-    { ...getGetPriceImportResponsePriceImportReportMock() },
-    null,
-  ]),
-  error: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 });
 
@@ -65946,6 +66233,78 @@ export const getInviteEmployeeMockHandler = (
             : overrideResponse
           : getInviteEmployeeResponseMock(),
         { status: 201 },
+      );
+    },
+    options,
+  );
+};
+
+export const getListUnlistedStaffPositionsMockHandler = (
+  overrideResponse?:
+    | UnlistedPositionList
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<UnlistedPositionList> | UnlistedPositionList),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/admin/staff-positions/unlisted",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListUnlistedStaffPositionsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getAddUnlistedStaffPositionMockHandler = (
+  overrideResponse?:
+    | PositionLinkResult
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<PositionLinkResult> | PositionLinkResult),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/admin/staff-positions/unlisted/add",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAddUnlistedStaffPositionResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getLinkUnlistedStaffPositionMockHandler = (
+  overrideResponse?:
+    | PositionLinkResult
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<PositionLinkResult> | PositionLinkResult),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/admin/staff-positions/unlisted/link",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getLinkUnlistedStaffPositionResponseMock(),
+        { status: 200 },
       );
     },
     options,
@@ -74114,29 +74473,6 @@ export const getUpdateSupplierOfferMockHandler = (
   );
 };
 
-export const getDownloadPriceImportTemplateMockHandler = (
-  overrideResponse?:
-    Blob | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<Blob> | Blob),
-  options?: RequestHandlerOptions,
-) => {
-  return http.get(
-    "*/erp/catalog/price-import/template",
-    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
-      const binaryBody =
-        overrideResponse !== undefined
-          ? typeof overrideResponse === "function"
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getDownloadPriceImportTemplateResponseMock();
-      return new HttpResponse(binaryBody, {
-        status: 200,
-        headers: { "Content-Type": "application/octet-stream" },
-      });
-    },
-    options,
-  );
-};
-
 export const getGetImportReviewMockHandler = (
   overrideResponse?:
     | ImportReview
@@ -74481,78 +74817,6 @@ export const getGetCatalogItemProvenanceMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getGetCatalogItemProvenanceResponseMock(),
-        { status: 200 },
-      );
-    },
-    options,
-  );
-};
-
-export const getStartPriceImportMockHandler = (
-  overrideResponse?:
-    | PriceImportJob
-    | ((
-        info: Parameters<Parameters<typeof http.post>[1]>[0],
-      ) => Promise<PriceImportJob> | PriceImportJob),
-  options?: RequestHandlerOptions,
-) => {
-  return http.post(
-    "*/erp/catalog/price-import",
-    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === "function"
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getStartPriceImportResponseMock(),
-        { status: 202 },
-      );
-    },
-    options,
-  );
-};
-
-export const getApplyCheckedPriceImportMockHandler = (
-  overrideResponse?:
-    | PriceImportJob
-    | ((
-        info: Parameters<Parameters<typeof http.post>[1]>[0],
-      ) => Promise<PriceImportJob> | PriceImportJob),
-  options?: RequestHandlerOptions,
-) => {
-  return http.post(
-    "*/erp/catalog/price-import/apply-checked",
-    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === "function"
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getApplyCheckedPriceImportResponseMock(),
-        { status: 202 },
-      );
-    },
-    options,
-  );
-};
-
-export const getGetPriceImportMockHandler = (
-  overrideResponse?:
-    | PriceImportStatus
-    | ((
-        info: Parameters<Parameters<typeof http.get>[1]>[0],
-      ) => Promise<PriceImportStatus> | PriceImportStatus),
-  options?: RequestHandlerOptions,
-) => {
-  return http.get(
-    "*/erp/catalog/price-import/:jobId",
-    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === "function"
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getGetPriceImportResponseMock(),
         { status: 200 },
       );
     },
@@ -75252,6 +75516,9 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getCreateEmployeeMockHandler(),
   getResetEmployeeSecondFactorMockHandler(),
   getInviteEmployeeMockHandler(),
+  getListUnlistedStaffPositionsMockHandler(),
+  getAddUnlistedStaffPositionMockHandler(),
+  getLinkUnlistedStaffPositionMockHandler(),
   getResendInviteMockHandler(),
   getRetryEmployeeErpSyncMockHandler(),
   getCheckEmployeeTelegramMockHandler(),
@@ -75604,7 +75871,6 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getRecordPartnerPackageFromArchiveMockHandler(),
   getDownloadPartnerApplicationDocumentMockHandler(),
   getUpdateSupplierOfferMockHandler(),
-  getDownloadPriceImportTemplateMockHandler(),
   getGetImportReviewMockHandler(),
   getAddImportRowMockHandler(),
   getEditImportRowMockHandler(),
@@ -75620,9 +75886,6 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getApplyImportMockHandler(),
   getCancelImportCreatedMockHandler(),
   getGetCatalogItemProvenanceMockHandler(),
-  getStartPriceImportMockHandler(),
-  getApplyCheckedPriceImportMockHandler(),
-  getGetPriceImportMockHandler(),
   getListBrigadesMockHandler(),
   getCreateBrigadeMockHandler(),
   getUpdateBrigadeMockHandler(),

@@ -153,6 +153,8 @@ jobs:
               - 'packages/rt-bus/**'
               # P4: письма на бланке — пакет rt-docs (path-зависимость) и схема тела документа.
               - 'packages/rt-docs/**'
+              # AI-CLIENT (ADR-0035): клиент шлюза ИИ — path-зависимость EDS.
+              - 'packages/rt-ai/**'
               - 'packages/contracts/documents/**'
               - 'packages/contracts/openapi/eds.yaml'
               - 'packages/contracts/events/**'
@@ -970,6 +972,7 @@ jobs:
             rtbus=packages/rt-bus
             contracts=packages/contracts
             rtdocs=packages/rt-docs
+            rtai=packages/rt-ai
           platforms: linux/amd64
           load: true
           tags: ${{ steps.p.outputs.tag }}

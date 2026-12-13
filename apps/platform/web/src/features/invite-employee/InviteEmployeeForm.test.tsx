@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Employee, EmployeeInvite } from "../../shared/api/generated/model";
+import { chooseOption } from "../../test/fields";
 import { ROLE_ID, ref, rolesHandler } from "../../test/roles";
 import { server } from "../../test/server";
 import { renderUi } from "../../test/renderUi";
@@ -33,6 +34,21 @@ beforeEach(() => {
   onCancel.mockReset();
   server.use(
     rolesHandler(),
+    http.get("*/dictionaries/staff-positions", () =>
+      HttpResponse.json({
+        items: [
+          {
+            code: "engineer",
+            name: { ru: "Инженер", uz: "", en: "" },
+            attrs: {},
+            active: true,
+            position: 1,
+            used: null,
+            source: null,
+          },
+        ],
+      }),
+    ),
     http.post("*/admin/users/invite", async ({ request }) => {
       bodies.push((await request.json()) as EmployeeInvite);
       return HttpResponse.json(created, { status: 201 });
@@ -87,7 +103,7 @@ describe("InviteEmployeeForm: приглашение по почте", () => {
     await setup();
     fill("Имя и фамилия", "  Новый Сотрудник ");
     fill("Электронная почта", "new@demo.example");
-    fill("Должность (необязательно)", " Инженер ");
+    await chooseOption(screen.getByLabelText("Должность (необязательно)"), "Инженер");
     fireEvent.click(screen.getByRole("checkbox", { name: /^Снабженец/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /^Менеджер(?!-)/ }));
 
@@ -100,7 +116,7 @@ describe("InviteEmployeeForm: приглашение по почте", () => {
       {
         email: "new@demo.example",
         name: "Новый Сотрудник",
-        position: "Инженер",
+        position_code: "engineer",
         role_ids: [ROLE_ID.MANAGER, ROLE_ID.SUPPLY],
       },
     ]);
@@ -117,7 +133,7 @@ describe("InviteEmployeeForm: приглашение по почте", () => {
     await waitFor(() => {
       expect(bodies).toHaveLength(1);
     });
-    expect(bodies[0]).not.toHaveProperty("position");
+    expect(bodies[0]).not.toHaveProperty("position_code");
   });
 
   it("EMAIL_EXISTS — ошибка у поля почты, форма остаётся", async () => {
@@ -182,7 +198,7 @@ describe("InviteEmployeeForm: приглашение по почте", () => {
     await setup();
     fill("Имя и фамилия", "Новый Сотрудник");
     fill("Электронная почта", "new@demo.example");
-    fill("Должность (необязательно)", "Инженер");
+    await chooseOption(screen.getByLabelText("Должность (необязательно)"), "Инженер");
     fireEvent.click(screen.getByRole("checkbox", { name: /^Директор/ }));
 
     submit();
@@ -190,7 +206,7 @@ describe("InviteEmployeeForm: приглашение по почте", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/письмо не отправлено/);
     expect(screen.getByLabelText("Имя и фамилия")).toHaveValue("");
     expect(screen.getByLabelText("Электронная почта")).toHaveValue("");
-    expect(screen.getByLabelText("Должность (необязательно)")).toHaveValue("");
+    expect(document.querySelector(".ant-select-selection-item")).toBeNull();
     for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked();
   });
 

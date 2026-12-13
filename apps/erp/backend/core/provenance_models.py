@@ -89,6 +89,7 @@ SERVICE_MODELS = (
     "core.ExternalServiceSwitch",
     "core.Notification",
     "core.NotificationType",
+    "core.StaffPosition",
     "core.SystemSetting",
     "core.UnitOfMeasure",
     "documents.CompanyWordingVariant",

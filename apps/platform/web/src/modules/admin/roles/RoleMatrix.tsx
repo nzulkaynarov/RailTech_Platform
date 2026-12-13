@@ -87,14 +87,33 @@ export interface RoleMatrixProps {
   /** Черновик выбранной роли, если её можно менять: столбец превращается в поля ввода */
   draft: RoleDraft | null;
   onDraft: (next: RoleDraft) => void;
+  /** Набор менять нельзя (его держит сотрудник выше вашего уровня): поля столбца затенены, причина — по `lockedNoteId` */
+  locked?: boolean;
+  lockedNoteId?: string;
+  /**
+   * Собственные уровни читающего по разделам (`Me.resources`): значение выше них в выборе затенено (ADR-0033 п. 6).
+   * `null` — ограничения нет. Уже стоящее значение остаётся доступным, чтобы его можно было снять.
+   */
+  limit?: Readonly<Record<string, AccessLevel | undefined>> | null;
 }
+
+const RANK: Record<string, number> = { hidden: 0, read: 1, full: 2 };
 
 /**
  * Матрица «разделы × роли» (SPEC-v3 §4.2, ADR-0012): строки — разделы каталога по модулям, столбцы — роли компании.
  * Ячейка — полный / чтение / скрыто (значок и слово для скринридера). Столбец выбранной изменяемой роли — поля выбора
  * уровня и флажки полей с ограничением; системные роли только для чтения (замок и подпись «системная роль»).
  */
-export function RoleMatrix({ columns, selectedId, onSelect, draft, onDraft }: RoleMatrixProps) {
+export function RoleMatrix({
+  columns,
+  selectedId,
+  onSelect,
+  draft,
+  onDraft,
+  locked = false,
+  lockedNoteId,
+  limit = null,
+}: RoleMatrixProps) {
   const { t, i18n } = useTranslation("modules");
   const levelOptions = (key: ResourceKey) => [
     ...(["full", "read"] as const)
@@ -180,9 +199,15 @@ export function RoleMatrix({ columns, selectedId, onSelect, draft, onDraft }: Ro
                               role: draft.name.trim() || column.name,
                             })}
                             value={draft.access[key] ?? "hidden"}
+                            disabled={locked}
+                            aria-describedby={locked ? lockedNoteId : undefined}
                             options={levelOptions(key).map((option) => ({
                               value: option.value,
                               label: option.label,
+                              disabled:
+                                limit !== null &&
+                                option.value !== (draft.access[key] ?? "hidden") &&
+                                (RANK[option.value] ?? 0) > (RANK[limit[key] ?? "hidden"] ?? 0),
                             }))}
                             onChange={(next) => {
                               onDraft(setLevel(draft, key, next));
@@ -217,6 +242,8 @@ export function RoleMatrix({ columns, selectedId, onSelect, draft, onDraft }: Ro
                           role: draft.name.trim() || column.name,
                         })}
                         checked={draft.restricted_fields.includes(field)}
+                        disabled={locked}
+                        aria-describedby={locked ? lockedNoteId : undefined}
                         onChange={(event) => {
                           onDraft(toggleField(draft, field, event.target.checked));
                         }}

@@ -152,10 +152,34 @@ class DocumentNumberingScheme(models.Model):
             "(КП / договор / инвойс / акт / произвольный) — редактируется компанией."
         ),
     )
+    registry_settings = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name=_("Нумерация реестра EDS"),
+        help_text=_(
+            "SET-01: обозначение и шаблон номера по видам реестра EDS (letter_in, outgoing, …), заданные человеком; "
+            "хранится в платформенной строке (company=NULL), EDS держит копию. Нет вида — действует умолчание EDS."
+        ),
+    )
+    registry_updated_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("Время записи нумерации реестра"),
+        help_text=_(
+            "SET-01: время записи в EDS, которой установлена нынешняя настройка реестра; снимок EDS старше этого времени "
+            "её не откатывает."
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Создан"))
     updated_at = models.DateTimeField(auto_now=True, verbose_name=_("Обновлён"))
 
     class Meta:
+        constraints = [
+            # Платформенная схема (company=NULL) одна: на ней лежит настройка реестра EDS (SET-01).
+            models.UniqueConstraint(
+                models.Value(1), condition=models.Q(company__isnull=True), name="docnumscheme_one_platform_row"
+            ),
+        ]
         verbose_name = _("Схема нумерации документов")
         verbose_name_plural = _("Схемы нумерации документов")
 

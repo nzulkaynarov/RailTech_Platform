@@ -7,6 +7,7 @@ import {
 import type {
   ChangePasswordIn,
   LoginIn,
+  Me,
   MeUpdate,
   EnrollIn,
   SecondFactorLoginIn,
@@ -20,6 +21,7 @@ import {
   needsSecondFactor,
   secondFactorHandlers,
 } from "./secondFactor";
+import { readLimits } from "./fixtures/limits";
 import { aboutHandlers } from "./aboutHandlers";
 import { adminAuditHandlers } from "./adminAudit";
 import { adminBusHandlers } from "./adminBus";
@@ -49,6 +51,7 @@ import { edsPaymentsHandlers } from "./edsPayments";
 import { edsInstructionsHandlers } from "./edsInstructions";
 import { banksHandlers } from "./banks";
 import { catalogFilesHandlers } from "./catalogFiles";
+import { staffPositionHandlers } from "./staffPositions";
 import { dictionariesHandlers } from "./dictionaries";
 import { erpDictionaryHandlers } from "./erpDictionaries";
 import { edsLettersHandlers } from "./edsLetters";
@@ -230,6 +233,16 @@ export const handlers = [
   http.get("*/me", () => {
     const session = readSession();
     const me = session ? buildMe(session) : undefined;
+    const reader = readLimits().readerResources;
+    if (me && reader) {
+      // Сценарий невладельца (`rt-pf-mock-limits`): без роли «Администратор», уровни — из списка
+      return HttpResponse.json({
+        ...me,
+        roles: me.roles.filter((role) => role.code !== "ADMIN"),
+        resources: reader as Me["resources"],
+        is_owner: false,
+      });
+    }
     return me ? HttpResponse.json(me) : sessionExpired();
   }),
 
@@ -274,6 +287,7 @@ export const handlers = [
   ...edsInstructionsHandlers, // P8b: до писем — `*/eds/letters/*` иначе перехватил бы POST-пути
   ...edsLettersHandlers,
   ...banksHandlers, // раньше общих справочников: `/dictionaries/banks` — свой мок
+  ...staffPositionHandlers, // должности сотрудников (DM-POSITIONS-1): справочник и очередь «не из справочника»
   ...catalogFilesHandlers, // категории и производители каталога (план 3.8) — тоже свой мок
   ...erpDictionaryHandlers,
   ...dictionariesHandlers,

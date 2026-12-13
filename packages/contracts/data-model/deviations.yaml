@@ -5,7 +5,7 @@
 # Эта проверка сверяет «записано = вычислено»; рост расхождений ловят счётчики-храповики `dm-…`
 # в scripts/ratchets (читают counts.deviations отсюда): python scripts/ratchets/check.py.
 generated_from:
-  model_version: 0.3.0
+  model_version: 0.3.3
   as_is: packages/contracts/data-model/as-is
 counts:
   deviations:
@@ -13,7 +13,7 @@ counts:
     text_instead_of_ref_db_columns: 55
     text_instead_of_ref_contract_properties: 83
     dictionaries_in_several_places: 7
-    dictionary_copies_in_code: 13
+    dictionary_copies_in_code: 12
     erp_tables_without_provenance: 41
     erp_business_tables_listed_as_service: 30
     crm_eds_business_tables_without_provenance: 42
@@ -92,6 +92,10 @@ D1_split_store:
   tables:
   - eds.number_labels
   - erp.documents_documentnumberingscheme
+  in_transition: 'DM-NUMBERING-1, срез 1 из 2 («расширить») сделан: ERP хранит обозначения и шаблон видов реестра EDS (documents_documentnumberingscheme.registry_settings)
+    и публикует erp.numbering.updated; eds.number_labels — копия для выдачи номера (пишется обработчиком события, выдача работает при лежащей
+    ERP); текущие значения EDS перенесены в ERP событием eds.numbering.snapshot (кладётся только то, чего у ERP нет). Срез 2 («сузить»): убрать
+    запись в EDS (PUT /numbering-labels), eds.number_labels — в `tables.copy` и расхождение закрыто.'
 - entity: AUD-05
   code: ai_call
   system_of_record: external
@@ -245,7 +249,7 @@ D3_dictionaries_in_several_places:
   systems:
   - eds
   - erp
-  copies_in_code: 1
+  copies_in_code: 0
 - dictionary: DIC-document_kind
   source: contract:openapi/erp-portal.yaml
   systems: []
@@ -389,12 +393,12 @@ D6_contract_forms:
   distinct_property_names:
     person_ref: 32
     company_ref: 14
-    product_ref: 11
+    product_ref: 12
     email: 18
     phone: 9
     inn: 4
     currency: 16
-    unit: 14
+    unit: 15
     status: 33
 D7_service_tables:
 - table: crm.bot_runtime

@@ -17,6 +17,7 @@ import { useCreateEmployeeWithPassword } from "../temporary-password/useTemporar
 import { RoleCheckboxes } from "../assign-role/RoleCheckboxes";
 import { useRoles } from "../assign-role/useRoles";
 import { useEmployeeInvite } from "../assign-role/useEmployeeMutations";
+import { PositionSelect } from "../position/PositionSelect";
 import { isStepUpError, useStepUp } from "../step-up/useStepUp";
 
 import "../assign-role/assign-role.css";
@@ -26,7 +27,7 @@ type Delivery = "mail" | "password";
 interface Values {
   name: string;
   email: string;
-  position?: string;
+  positionCode?: string;
 }
 
 export interface InviteEmployeeFormProps {
@@ -124,7 +125,7 @@ export function InviteEmployeeForm({
     const data = {
       email: values.email.trim(),
       name: values.name.trim(),
-      ...(values.position?.trim() ? { position: values.position.trim() } : {}),
+      ...(values.positionCode ? { position_code: values.positionCode } : {}),
       role_ids: roles,
     };
     if (delivery === "password") {
@@ -244,13 +245,12 @@ export function InviteEmployeeForm({
           <Input type="email" maxLength={254} autoComplete="off" inputMode="email" />
         </Form.Item>
         <Form.Item
-          name="position"
+          name="positionCode"
           label={t("admin.org.invite.position")}
-          rules={[{ max: 120 }]}
           required={false}
           style={{ margin: 0 }}
         >
-          <Input maxLength={120} autoComplete="off" />
+          <PositionSelect />
         </Form.Item>
         <div role="radiogroup" aria-labelledby={deliveryId}>
           <span id={deliveryId} style={{ display: "block", fontWeight: 600, marginBottom: 4 }}>

@@ -18,6 +18,7 @@ from app.services.channel_card import needs_sla
 from app.services.client_bot import ClientBotService
 from app.services.notifications import NotificationService
 from app.services.staff_notifier import StaffNotifier
+from app.services.staff_senders import StaffSenders
 from app.tasks.queue import queue
 
 RETRY = RetryStrategy(max_attempts=5, exponential_wait=3)
@@ -161,6 +162,8 @@ async def refresh_chat_menu(tg_user_id: int) -> bool:
     bot = await c.telegram_bot()
     if bot is None or c.settings.telegram_dry_run:
         return False
+    if await StaffSenders(c.session_factory).find(tg_user_id) is not None:
+        return False  # an employee's chat never gets the client menu (TG-STAFF-DM-1)
     client_bot = ClientBotService(c.session_factory, c.settings_service)
     return await commands.refresh_chat_menu(bot, client_bot, c.settings_service, tg_user_id)
 

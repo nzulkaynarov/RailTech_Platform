@@ -122,6 +122,8 @@ export interface Spec {
   letter?: { id: number; subject: string };
   /** КАН-1: что клиент выбрал в форме для ответа */
   replyTo?: "email" | "telegram";
+  /** Причина отказа: текст записи, у новых записей — ещё код справочника ERP и подписи */
+  lost?: { text: string; code?: string; names?: LeadCard["lost_reason_names"] };
 }
 
 export function lead(base: number, spec: Spec): LeadMockRow {
@@ -141,6 +143,13 @@ export function lead(base: number, spec: Spec): LeadMockRow {
     handoff_open: info !== null && (info.state === "open" || info.state === "snoozed"),
     overdue: spec.overdue ?? false,
     client_id: spec.clientId ?? null,
+    ...(spec.lost
+      ? {
+          lost_reason: spec.lost.text,
+          lost_reason_code: spec.lost.code ?? null,
+          lost_reason_names: spec.lost.names ?? null,
+        }
+      : {}),
   };
   // CH-1: канал ответа, как считает CRM (`domain/reply_channel.py`): Telegram при согласии, письмо веб- и почтовому лиду.
   const viaEmail = Boolean(spec.email) && (spec.channel === "web" || spec.channel === "email");
@@ -218,6 +227,13 @@ export function lead(base: number, spec: Spec): LeadMockRow {
     email_problem: spec.emailProblem ?? null,
     origin: spec.origin ?? null,
     ...(spec.partnerHint ? { partner_hint: spec.partnerHint } : {}),
+    ...(spec.lost
+      ? {
+          lost_reason: spec.lost.text,
+          lost_reason_code: spec.lost.code ?? null,
+          lost_reason_names: spec.lost.names ?? null,
+        }
+      : {}),
   };
   return { row, card, consent: spec.consent };
 }
@@ -676,6 +692,8 @@ function initial(): LeadsMock {
       minutes: 60 * 48,
       consent: true,
       phone: "+998900000020",
+      // запись прежней версии: причина — только текст, кода нет; показывается как есть
+      lost: { text: "Выбрал другого поставщика" },
     }),
     lead(base, {
       id: 2077,

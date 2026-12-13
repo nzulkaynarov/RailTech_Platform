@@ -21,6 +21,8 @@ export interface Dictionary {
   name: LocalizedName;
   /** Закрытый список поведения — только переименовать и переставить */
   closed: boolean;
+  /** Значение не удаляют, только выключают (на него ссылаются записи других систем): пункта «Удалить» нет */
+  no_delete?: boolean;
   attrs: DictionaryAttr[];
   /** Открытый источник, который ведёт список (валюты — ЦБ); нет — список ведут руками */
   source?: DictionarySource | null;

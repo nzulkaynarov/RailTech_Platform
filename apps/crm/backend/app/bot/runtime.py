@@ -1,6 +1,7 @@
 """Запуск клиентского бота: long polling (dev) или webhook (prod) — SPEC §9.2, §13.
 
-Апдейт проходит: IdempotencyMiddleware (`tg_updates`) → RateLimitMiddleware →
+Апдейт проходит: IdempotencyMiddleware (`tg_updates`) → StaffSenderGuard (сотрудник не клиент) →
+RateLimitMiddleware →
 MaintenanceMiddleware (выключатель Telegram, ADR-0024) → ClientStatusMiddleware
 (меню и номер по статусу, Q-011/Q-020) → обработчики
 `app/bot/client_handlers.py`, затем `app/bot/handlers.py`. В режиме webhook `crm-bot` отвечает
@@ -22,6 +23,7 @@ from app.bot.maintenance import MaintenanceMiddleware, Paused
 from app.bot.middlewares import IdempotencyMiddleware, RateLimitMiddleware
 from app.bot.profile import ProfilePublish, publish_profile
 from app.bot.staff_channel import router as staff_channel_router
+from app.bot.staff_guard import StaffSenderGuard
 from app.bot.staff_link import router as staff_link_router
 from app.bot.status import ClientStatusMiddleware
 from app.config import Settings
@@ -35,6 +37,7 @@ from app.services.conversation import ConversationService
 from app.services.leads import LeadService
 from app.services.settings import SettingsService
 from app.services.staff_channel import StaffChannelService
+from app.services.staff_senders import StaffSenders
 from app.services.staff_telegram_link import StaffTelegramLinkService
 from app.services.start_links import StartLinkService
 from app.services.telegram_groups import TelegramGroupService
@@ -72,13 +75,17 @@ def build_dispatcher(
         staff_channel=staff_channel,
     )
     dispatcher.update.outer_middleware(IdempotencyMiddleware(sessions))
+    # Сотрудник с привязанным Telegram — не клиент: первым, до записи в переписку (TG-STAFF-DM-1).
+    staff_guard = StaffSenderGuard(StaffSenders(sessions))
+    dispatcher.message.outer_middleware(staff_guard)
+    dispatcher.callback_query.outer_middleware(staff_guard)
     dispatcher.message.outer_middleware(RateLimitMiddleware(settings.get))
     if telegram_paused is not None:
         # Выключатель Telegram (ADR-0024): «технические работы» вместо диалога.
         maintenance = MaintenanceMiddleware(telegram_paused, settings.get)
         dispatcher.message.outer_middleware(maintenance)
         dispatcher.callback_query.outer_middleware(maintenance)
-    status = ClientStatusMiddleware()
+    status = ClientStatusMiddleware(staff=StaffSenders(sessions))
     dispatcher.message.outer_middleware(status)
     dispatcher.callback_query.outer_middleware(status)
     if leads is not None and rbac is not None:

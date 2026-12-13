@@ -10,7 +10,9 @@ import {
   writeEmployees,
   writePendingPasswordIds,
 } from "./fixtures/employees";
+import { RESOURCE_KEYS } from "../app/rbac.generated";
 import { recordAudit } from "./fixtures/audit";
+import { readLimits } from "./fixtures/limits";
 import { ROLE_ID, readRoles } from "./fixtures/roles";
 import { buildMe, currentActor, readSession } from "./mockSession";
 import { rememberTemporaryPassword, registerUser, updateExtraUser } from "./fixtures/users";
@@ -18,6 +20,7 @@ import { stepUpRefusal } from "./secondFactor";
 import { markStepDone } from "./setupState";
 import { deputyRefusal } from "./profileHandlers";
 import { patchProfile, readProfile } from "./profileStore";
+import { positionFields, withPosition } from "./staffPositions";
 
 export function failure(
   status: number,
@@ -51,6 +54,38 @@ export function guard(need: "read" | "full") {
     });
   }
   return null;
+}
+
+/**
+ * Отказ правила «не выше своего уровня» (ADR-0033 п. 6) для сценария невладельца (`rt-pf-mock-limits`): сотрудника выше уровня
+ * менять нельзя (`target`), набор выше уровня выдать нельзя (`grant`; разделы и уровни — из матрицы набора, права владельца — у
+ * системной роли «Администратор»).
+ */
+function grantRefusal(body: EmployeeUpdate, id: string) {
+  const limits = readLimits();
+  const refuse = (details: Record<string, unknown>) =>
+    failure(403, "FORBIDDEN", "Вы не можете выдать больше, чем имеете сами.", "crm", {
+      reason: "grant_exceeds_own",
+      fields: [],
+      ...details,
+    });
+  if (limits.cannotManage.includes(id)) return refuse({ kind: "target", sections: ["owner"] });
+  const blocked = readRoles().filter(
+    (r) => (body.role_ids ?? []).includes(r.id) && limits.cannotGrant.includes(r.id),
+  );
+  if (blocked.length === 0) return null;
+  const levels: Record<string, string> = {};
+  for (const role of blocked) {
+    for (const [key, level] of Object.entries(role.access)) {
+      if (level && levels[key] !== "full") levels[key] = level;
+    }
+  }
+  const owner = blocked.some((r) => r.system && r.code === "ADMIN");
+  return refuse({
+    kind: "grant",
+    sections: [...(owner ? ["owner"] : []), ...RESOURCE_KEYS.filter((key) => key in levels)],
+    levels,
+  });
 }
 
 /** Активные сотрудники с системной ролью кроме этого (инварианты CRM «≥ 1 администратор и директор»). */
@@ -178,6 +213,7 @@ export const adminUsersHandlers = [
         .join(""),
       email,
       ...(body.position?.trim() ? { position: body.position.trim() } : {}),
+      ...positionFields(body.position_code),
       role_ids: body.role_ids,
       access: accessFor(body.role_ids),
       status: "invited",
@@ -267,6 +303,7 @@ export const adminUsersHandlers = [
         .join(""),
       email,
       ...(body.position?.trim() ? { position: body.position.trim() } : {}),
+      ...positionFields(body.position_code),
       role_ids: body.role_ids,
       access: accessFor(body.role_ids),
       status: "invited",
@@ -322,6 +359,9 @@ export const adminUsersHandlers = [
     const items = readEmployees();
     const current = items.find((e) => e.id === params["id"]);
     if (!current) return failure(404, "NOT_FOUND", "Не найдено.", "crm");
+    // Правило уровня решается до кода подтверждения: запрещённое отказом, без запроса кода
+    const refusal = grantRefusal(body, current.id);
+    if (refusal) return refusal;
     // ДВ-4б: выдача роли (появилась роль, которой не было) — со свежим кодом второго фактора
     if (body.role_ids?.some((id) => !current.role_ids.includes(id))) {
       const refusal = stepUpRefusal(request);
@@ -402,7 +442,14 @@ export const adminUsersHandlers = [
       if (body.position.trim()) next.position = body.position.trim();
       else delete next.position;
     }
-    writeEmployees(items.map((e) => (e.id === next.id ? next : e)));
+    const coded = withPosition(next, body.position_code);
+    if (body.position_code && !positionFields(body.position_code)) {
+      return failure(422, "VALIDATION_FAILED", "Такой должности нет в справочнике.", "crm", {
+        reason: "position_unknown",
+        fields: ["position_code"],
+      });
+    }
+    writeEmployees(items.map((e) => (e.id === coded.id ? coded : e)));
     const roleNames = (ids: string[]) =>
       toEmployee({ ...current, role_ids: ids }).roles.map((r) => r.name);
     recordAudit(currentActor(), {
@@ -418,6 +465,6 @@ export const adminUsersHandlers = [
         is_active: next.status !== "disabled",
       },
     });
-    return HttpResponse.json(toEmployee(next));
+    return HttpResponse.json(toEmployee(coded));
   }),
 ];

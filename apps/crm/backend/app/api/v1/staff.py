@@ -8,6 +8,8 @@ from pydantic import BaseModel
 from app.api.deps import ContainerDep
 from app.api.v1.me import Settled
 from app.domain.errors import NotFoundError
+from app.domain.staff_positions import display as display_position
+from app.schemas.auth import PositionNames
 from app.security import audit
 
 router = APIRouter(prefix="/api/v1/staff", tags=["staff"])
@@ -22,7 +24,11 @@ class StaffCard(BaseModel):
 
     id: int
     full_name: str
+    #: Выбрана из справочника — название на языке читающего, иначе прежняя строка
     position: str | None
+    #: Код должности справочника ERP и названия на трёх языках (если выбрана из справочника)
+    position_code: str | None = None
+    position_names: PositionNames | None = None
     #: Версия фото (секунды epoch замены); `None` — фото нет, рисуются инициалы
     avatar_version: int | None
     is_active: bool
@@ -39,18 +45,22 @@ class StaffContacts(BaseModel):
 
 
 @router.get("", response_model=list[StaffCard])
-async def list_staff(_: Settled, container: ContainerDep) -> list[StaffCard]:
+async def list_staff(who: Settled, container: ContainerDep) -> list[StaffCard]:
     """Все сотрудники, включая отключённых: старый документ по-прежнему называет человека."""
+    views = await container.user_service.list_all()
+    lang = next((v.language for v in views if v.id == who.user_id), "ru")
     return [
         StaffCard(
             id=view.id,
             full_name=view.full_name,
-            position=view.position,
+            position=display_position(view.position, view.position_names, lang),
+            position_code=view.position_code,
+            position_names=PositionNames(**view.position_names) if view.position_names else None,
             avatar_version=view.avatar_version,
             is_active=view.is_active,
             roles=[ref.name for ref in view.platform_role_refs],
         )
-        for view in await container.user_service.list_all()
+        for view in views
     ]
 
 

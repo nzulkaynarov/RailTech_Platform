@@ -33,6 +33,7 @@ from .serializers import (
     CatalogItemSerializer,
     ClientRequestInSerializer,
     ClientRequestOutSerializer,
+    CloseReasonSerializer,
     CompanySummarySerializer,
     ContactInSerializer,
     ContactSerializer,
@@ -54,6 +55,7 @@ from .serializers import (
     PartnerApplicationOutSerializer,
     ProvisionUserRequestSerializer,
     ProvisionUserResponseSerializer,
+    StaffPositionSerializer,
 )
 from .services import bootstrap, pairing
 from .services.catalog import search_published_catalog
@@ -290,6 +292,47 @@ class CatalogSearchView(BaseIntegrationView):
         items = search_published_catalog(query=q, mode=mode, limit=limit)
         serializer = CatalogItemSerializer(items, many=True)
         return Response(data=serializer.data, status=status.HTTP_200_OK)
+
+
+class CloseReasonsView(BaseIntegrationView):
+    """GET /api/integration/v1/dictionaries/close-reasons (DM-CLOSE-REASONS-1): справочник причин закрытия — только чтение."""
+
+    def get(self, request, *args, **kwargs):
+        from sales.models import DealCloseReason
+
+        rows = DealCloseReason.objects.order_by("sort_order", "name")
+        data = [
+            {
+                "code": row.code,
+                "name": {"ru": row.name, "uz": row.name_uz, "en": row.name_en},
+                "sort_order": row.sort_order,
+                "is_active": row.is_active,
+                "applies_to_request": row.applies_to_request,
+                "applies_to_lead": row.applies_to_lead,
+                "requires_comment": row.requires_comment,
+            }
+            for row in rows
+        ]
+        return Response(data=CloseReasonSerializer(data, many=True).data, status=status.HTTP_200_OK)
+
+
+class StaffPositionsView(BaseIntegrationView):
+    """GET /api/integration/v1/dictionaries/staff-positions (DM-POSITIONS-1): должности сотрудников — только чтение."""
+
+    def get(self, request, *args, **kwargs):
+        from core.models import StaffPosition
+
+        rows = StaffPosition.objects.order_by("sort_order", "name")
+        data = [
+            {
+                "code": row.code,
+                "name": {"ru": row.name, "uz": row.name_uz, "en": row.name_en},
+                "sort_order": row.sort_order,
+                "is_active": row.is_active,
+            }
+            for row in rows
+        ]
+        return Response(data=StaffPositionSerializer(data, many=True).data, status=status.HTTP_200_OK)
 
 
 class UserProvisionView(BaseIntegrationView):

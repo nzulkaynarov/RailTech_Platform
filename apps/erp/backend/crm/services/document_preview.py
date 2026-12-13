@@ -125,7 +125,7 @@ def _frame(kind_code: str, company, brand: dict, now: datetime.datetime) -> tupl
             number=numbers.get("INV", ""),
             issued_at=now,
             created_at=now,
-            due_date=(now + datetime.timedelta(days=10)).date(),
+            due_date=timezone.localdate(now + datetime.timedelta(days=10)),
             contract=contract,
             notes="",
             vat_amount=totals["vat_amount"],

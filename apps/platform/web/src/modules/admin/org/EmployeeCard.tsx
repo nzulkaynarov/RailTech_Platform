@@ -1,6 +1,8 @@
 import { Alert } from "antd";
 import { useTranslation } from "react-i18next";
 
+import { AboveYourAccess } from "../../../features/assign-role/AboveYourAccess";
+import { accountAboveId, isAboveYou } from "../../../features/assign-role/aboveYou";
 import { AssignRoleForm } from "../../../features/assign-role/AssignRoleForm";
 import { EmployeeDeputy } from "../../../features/assign-deputy/EmployeeDeputy";
 import { ServiceAccountToggle } from "../../../features/assign-role/ServiceAccountToggle";
@@ -46,8 +48,8 @@ export function EmployeeContacts({
               </span>
             ),
           },
-          // Роли видны всем; администратору у действующего сотрудника их показывает форма ниже.
-          ...(canEdit && employee.status !== "disabled"
+          // Роли видны всем; администратору их показывает форма ниже (и у отключённого: роли меняются без включения).
+          ...(canEdit
             ? []
             : [{ label: t("admin.org.card.roles"), value: <RoleTags roles={employee.roles} /> }]),
           {
@@ -75,7 +77,7 @@ export function EmployeeContacts({
   );
 }
 
-/** Выдача ролей одной кнопкой (только администратору и только действующему сотруднику). */
+/** Выдача ролей одной кнопкой (только администратору; отключённому тоже — без включения). */
 export function EmployeeRoles({
   employee,
   selfId,
@@ -109,6 +111,7 @@ export function EmployeeAccount({
     return (
       <>
         <Alert type="info" showIcon message={t("admin.org.card.disabledNote")} />
+        {isAboveYou(employee) ? <AboveYourAccess id={accountAboveId(employee)} /> : null}
         <DisableEmployee
           employee={employee}
           selfId={selfId}
@@ -119,6 +122,7 @@ export function EmployeeAccount({
   }
   return (
     <>
+      {isAboveYou(employee) ? <AboveYourAccess id={accountAboveId(employee)} /> : null}
       <ServiceAccountToggle employee={employee} />
       {employee.status === "invited" ? <ResendInvite employee={employee} /> : null}
       <ResetPassword employee={employee} selfId={selfId} />

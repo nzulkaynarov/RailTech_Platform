@@ -78,6 +78,14 @@ _CALC = Owner(
     (("company.settings", "read"), ("admin", "read")),
     (("admin", "full"), ("company.settings", "full")),
 )
+# DM-POSITIONS-1: должности сотрудников (PTY-15) ведёт ERP; читает и правит тот же круг, что
+# «Расчёт» (ERP проверяет `settings.edit`); очередь «не из справочника» — `/admin/staff-positions`.
+_STAFF = Owner(
+    "erp",
+    "calc",
+    (("company.settings", "read"), ("admin", "read")),
+    (("admin", "full"), ("company.settings", "full")),
+)
 OWNERS: Final[dict[str, Owner]] = {
     "countries": _CALC,
     "currencies": _CALC,
@@ -87,6 +95,7 @@ OWNERS: Final[dict[str, Owner]] = {
     "request-close-reasons": _CALC,
     # План 2.9: банки (МФО) — подстановка в диалоге счёта компании; файл ЦБ загружает администратор
     "banks": _CALC,
+    "staff-positions": _STAFF,
     # План 3.8: категории (дерево — на своём экране, файлом — здесь) и производители каталога;
     # код строки выдаёт ERP
     "categories": _CALC,

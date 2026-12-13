@@ -7,6 +7,7 @@ import type { EmployeeAccess } from "./employeeAccess";
 import type { EmployeeStatus } from "./employeeStatus";
 import type { EmployeeTelegram } from "./employeeTelegram";
 import type { ErpSyncState } from "./erpSyncState";
+import type { PositionNames } from "./positionNames";
 import type { RoleRef } from "./roleRef";
 import type { TelegramRefusalReason } from "./telegramRefusalReason";
 
@@ -17,10 +18,13 @@ export interface Employee {
   initials: string;
   email: string;
   /**
-   * Должность — текст, не роль
+   * Должность: выбрана из справочника — её название на языке читающего (пустой перевод — русский), иначе прежняя строка как есть (DM-POSITIONS-1)
    * @maxLength 120
    */
   position?: string;
+  /** Код должности справочника ERP; нет — должность не выбрана из справочника */
+  position_code?: string;
+  position_names?: PositionNames;
   roles: RoleRef[];
   access: EmployeeAccess;
   status: EmployeeStatus;
@@ -41,4 +45,8 @@ export interface Employee {
   is_service?: boolean;
   /** ТЕСТ-2. У сотрудника включено «Показывать тестовые» (одна малая отметка в «Сотрудники и возможности») */
   show_test?: boolean;
+  /** Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI): читающий может менять этого сотрудника. `false` — доступ сотрудника выше вашего: действия над ним затеняются с причиной, код подтверждения не запрашивается. Тот же разбор уровня, что у проверки в CRM; она остаётся решающей (403 `FORBIDDEN`, `details.reason = grant_exceeds_own`). Поля нет — не считалось (ответы на запись) */
+  can_manage?: boolean;
+  /** Владелец платформы — пометка на человеке (CRM `users.is_platform_owner`, ADR-0033 п. 5); последнего активного владельца не отключить и не лишить пометки. Нет поля — не владелец */
+  is_owner?: boolean;
 }

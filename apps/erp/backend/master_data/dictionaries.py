@@ -11,6 +11,7 @@
 """
 
 import functools
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -20,7 +21,7 @@ from django.db import IntegrityError, models, transaction
 from django.db.models import ProtectedError
 
 from .country_names import fill_missing_names
-from .models import Bank, Country, Currency, DeliveryBasis, UnitOfMeasure
+from .models import Bank, Country, Currency, DeliveryBasis, StaffPosition, UnitOfMeasure
 
 AttrType = Literal["boolean", "text", "decimal", "choice"]
 CODE_MAX = 50
@@ -59,6 +60,12 @@ class Spec:
     #: ERP (категории и производители каталога, план 3.8).
     codes: Literal["given", "generated"] = "given"
     related: tuple[str, ...] = ()
+    #: Допустимый вид кода (проверяется при создании); None — любой без пробелов.
+    code_pattern: Optional[re.Pattern[str]] = None
+    #: Строку не удаляют, а только выключают: на неё ссылаются записи других систем (должности — сотрудники CRM).
+    no_delete: bool = False
+    #: Русское название не повторяется (после нормализации: регистр, пробелы, ё/е): второго «Инженера» не заводят.
+    unique_name_ru: bool = False
 
 
 def _category_parent(row: models.Model) -> str:
@@ -181,8 +188,10 @@ def _sales_specs() -> tuple["Spec", ...]:
         Spec(
             "request-close-reasons",
             DealCloseReason,
-            ("Причины закрытия заявки", "Ariza yopiliş sabablari", "Request close reasons"),
+            ("Причины закрытия заявки и лида", "Ariza va lid yopiliş sabablari", "Request and lead close reasons"),
             attrs=(
+                Attr("applies_to_request", "boolean", ("Для заявки", "Ariza uçun", "For requests")),
+                Attr("applies_to_lead", "boolean", ("Для лида", "Lid uçun", "For leads")),
                 Attr(
                     "requires_comment",
                     "boolean",
@@ -216,6 +225,9 @@ def _sales_specs() -> tuple["Spec", ...]:
     )
 
 
+#: Код должности: латиница в нижнем регистре, цифры, `_` и `-`; начинается с буквы (DS-17).
+POSITION_CODE = re.compile(r"^[a-z][a-z0-9_-]*$")
+
 SPECS: dict[str, Spec] = {
     spec.kind: spec
     for spec in (
@@ -238,6 +250,16 @@ SPECS: dict[str, Spec] = {
                 Attr("iso_numeric", "text", ("Цифровой код ISO", "ISO raqamli kodi", "ISO numeric"), 3),
             ),
             source="cbu",
+        ),
+        # DM-POSITIONS-1: должности сотрудников (PTY-15); код не меняется, строку только выключают
+        Spec(
+            "staff-positions",
+            StaffPosition,
+            ("Должности", "Lavozimlar", "Positions"),
+            code_upper=False,
+            code_pattern=POSITION_CODE,
+            no_delete=True,
+            unique_name_ru=True,
         ),
         Spec("units", UnitOfMeasure, ("Единицы измерения", "O‘lchov birliklari", "Units"), code_upper=False),
         # План 2.9: код — МФО (5 цифр), список — файлом ЦБ; SWIFT — для валютных счетов
@@ -332,6 +354,7 @@ def catalog() -> dict[str, Any]:
                 "name": _names(spec.name),
                 "closed": False,
                 "codes": spec.codes,
+                "no_delete": spec.no_delete,
                 "attrs": [_attr_spec(a) for a in spec.attrs],
                 "source": _catalog_source(spec),
             }
@@ -452,6 +475,8 @@ def _code(spec: Spec, raw: Any) -> str:
     code = code.upper() if spec.code_upper else code
     if not code or len(code) > CODE_MAX or any(ch.isspace() for ch in code):
         raise _invalid({"code": "required" if not code else "invalid"})
+    if spec.code_pattern is not None and not spec.code_pattern.fullmatch(code):
+        raise _invalid({"code": "invalid"})
     return code
 
 
@@ -466,6 +491,8 @@ def create(kind: str, data: dict[str, Any]) -> dict[str, Any]:
     row = spec.model(code=code)
     if not str((data.get("name") or {}).get("ru") or "").strip():
         raise _invalid({"name.ru": "required"})
+    if spec.unique_name_ru:
+        _refuse_same_name(spec, str(data["name"]["ru"]))
     _apply(spec, row, data)
     if spec.model is Country:
         row.alpha2 = code[:2]
@@ -478,6 +505,23 @@ def create(kind: str, data: dict[str, Any]) -> dict[str, Any]:
     except IntegrityError as exc:
         raise DictionaryError(409, "CONFLICT", "Такой код уже есть.", {"reason": "code_taken"}) from exc
     return present(spec, row)
+
+
+def _name_key(text: str) -> str:
+    return " ".join(text.casefold().replace("ё", "е").split())
+
+
+def _refuse_same_name(spec: Spec, name_ru: str) -> None:
+    """Название, уже занятое (в том числе выключенной строкой), — 409 `name_taken` с кодом занявшей строки."""
+    wanted = _name_key(name_ru)
+    for code, name in spec.model.objects.values_list("code", "name"):
+        if _name_key(name) == wanted:
+            raise DictionaryError(
+                409,
+                "CONFLICT",
+                "Такое название уже есть.",
+                {"reason": "name_taken", "fields": ["name"], "code": code},
+            )
 
 
 def _create_generated(spec: Spec, data: dict[str, Any]) -> dict[str, Any]:
@@ -551,6 +595,10 @@ def reorder(kind: str, codes: list[str]) -> dict[str, Any]:
 def delete(kind: str, code: str) -> None:
     spec = spec_of(kind)
     row = _get(spec, code)
+    if spec.no_delete:
+        raise DictionaryError(
+            409, "CONFLICT", "Значение уже используется — его можно только скрыть.", {"reason": "value_in_use"}
+        )
     try:
         with transaction.atomic():
             row.delete()

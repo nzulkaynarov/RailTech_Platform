@@ -142,9 +142,11 @@ test.describe("Ролевая матрица: роли — данные", () => 
     await page.getByRole("button", { name: MIXED, exact: true }).click();
     await expect(
       panel.getByText(
-        "Удалить нельзя: роль выдана сотрудникам (1). Сначала назначьте им другие роли в разделе «Сотрудники».",
+        "Удалить нельзя: роль выдана сотрудникам (1). Назначьте им другие роли в карточках:",
       ),
     ).toBeVisible();
+    // у кого роль выдана — ссылками на карточки
+    await expect(panel.getByRole("link", { name: /Демо/ })).toHaveCount(1);
     await expect(panel.getByRole("button", { name: "Удалить роль" })).toBeDisabled();
   });
 

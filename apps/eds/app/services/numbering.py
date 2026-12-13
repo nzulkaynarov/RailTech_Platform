@@ -17,7 +17,7 @@
 """
 
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 
 from sqlalchemy import select
@@ -130,9 +130,12 @@ async def templates(session: AsyncSession) -> dict[NumberKind, str]:
     }
 
 
-async def set_templates(session: AsyncSession, values: dict[str, str]) -> dict[NumberKind, str]:
+async def set_templates(
+    session: AsyncSession, values: dict[str, str], moment: datetime | None = None
+) -> dict[NumberKind, str]:
     """Сохранить шаблоны видов. Неизвестный вид или негодный шаблон — 422 (`templates.<вид>`).
-    Выданные номера не меняются."""
+    Выданные номера не меняются. `moment` — время записи: событие ERP старше него строку не перезапишет."""
+    moment = moment or datetime.now(UTC)
     current = await labels(session)
     for key, raw in values.items():
         try:
@@ -153,16 +156,19 @@ async def set_templates(session: AsyncSession, values: dict[str, str]) -> dict[N
             )
         await session.execute(
             insert(NumberLabel)
-            .values(kind=kind.value, label=current[kind], template=template)
-            .on_conflict_do_update(index_elements=[NumberLabel.kind], set_={"template": template})
+            .values(kind=kind.value, label=current[kind], template=template, source_at=moment)
+            .on_conflict_do_update(index_elements=[NumberLabel.kind], set_={"template": template, "source_at": moment})
         )
     await session.flush()
     return await templates(session)
 
 
-async def set_labels(session: AsyncSession, values: dict[str, str]) -> dict[NumberKind, str]:
+async def set_labels(
+    session: AsyncSession, values: dict[str, str], moment: datetime | None = None
+) -> dict[NumberKind, str]:
     """Сохранить обозначения. Неизвестный вид, пустое или не из латиницы и цифр (до 16 знаков) — 422; обозначение не
-    может совпасть с обозначением другого вида."""
+    может совпасть с обозначением другого вида. `moment` — время записи: старое событие ERP строку не перезапишет."""
+    moment = moment or datetime.now(UTC)
     current = await labels(session)
     wanted = dict(current)
     for key, raw in values.items():
@@ -186,8 +192,8 @@ async def set_labels(session: AsyncSession, values: dict[str, str]) -> dict[Numb
         if label != current[kind]:
             await session.execute(
                 insert(NumberLabel)
-                .values(kind=kind.value, label=label)
-                .on_conflict_do_update(index_elements=[NumberLabel.kind], set_={"label": label})
+                .values(kind=kind.value, label=label, source_at=moment)
+                .on_conflict_do_update(index_elements=[NumberLabel.kind], set_={"label": label, "source_at": moment})
             )
     await session.flush()
     return wanted
@@ -232,3 +238,77 @@ async def allocate(session: AsyncSession, kind: NumberKind, moment: datetime) ->
             "Номер по шаблону длиннее допустимого. Сократите шаблон в «Настройки · Нумерация».", number="too_long"
         )
     return number
+
+
+# SET-01 (DM-NUMBERING-1, «расширить»): источник настройки — ERP. Событие `erp.numbering.updated` — снимок видов,
+# заданных человеком; `number_labels` — копия для выдачи номера (работает при недоступной ERP). Применяются присланные
+# виды, остальные не трогаются: первая публикация ERP не затирает настроенное в EDS.
+async def apply_erp_registry(
+    session: AsyncSession, registry: dict[str, dict[str, str]], moment: datetime
+) -> list[NumberKind]:
+    """Записать в копию значения из события ERP. Негодное (обозначение занято другим видом, шаблон вне правил вида)
+    пропускается и не мешает остальным; строка, записанная более поздним событием, не перезаписывается.
+    Возвращает виды, у которых что-то записано. Выданные номера не меняются."""
+    current = await labels(session)
+    wanted = dict(current)
+    rows = {row.kind: row for row in (await session.execute(select(NumberLabel))).scalars()}
+    plan: dict[NumberKind, dict[str, str]] = {}
+    for key, parts in registry.items():
+        try:
+            kind = NumberKind(key)
+        except ValueError:
+            continue
+        row = rows.get(kind.value)
+        if row is not None and row.source_at is not None and row.source_at > moment:
+            continue
+        label = parts.get("label")
+        if label is not None and _LABEL.fullmatch(label):
+            if label.casefold() in {v.casefold() for k, v in wanted.items() if k != kind}:
+                label = None
+            else:
+                wanted[kind] = label
+                plan.setdefault(kind, {})["label"] = label
+        template = parts.get("template")
+        width = EDITABLE_TEMPLATES.get(kind)
+        if template is not None and width is not None and check_template(template, width) is None:
+            plan.setdefault(kind, {})["template"] = template
+    for kind, values in plan.items():
+        row_values = {"label": current[kind], **values, "source_at": moment}
+        await session.execute(
+            insert(NumberLabel)
+            .values(kind=kind.value, **row_values)
+            .on_conflict_do_update(index_elements=[NumberLabel.kind], set_={**values, "source_at": moment})
+        )
+    await session.flush()
+    return list(plan)
+
+
+async def configured_registry(session: AsyncSession) -> dict[str, dict[str, str]]:
+    """Что человек задал здесь (строки `number_labels`, отличные от умолчаний): снимок для разового переноса в ERP."""
+    out: dict[str, dict[str, str]] = {}
+    for row in (await session.execute(select(NumberLabel).order_by(NumberLabel.kind))).scalars():
+        try:
+            kind = NumberKind(row.kind)
+        except ValueError:
+            continue
+        values: dict[str, str] = {}
+        if row.label != DEFAULT_LABELS[kind]:
+            values["label"] = row.label
+        if row.template and kind in EDITABLE_TEMPLATES and row.template != DEFAULT_TEMPLATES[kind]:
+            values["template"] = row.template
+        if values:
+            out[kind.value] = values
+    return out
+
+
+async def effective_registry(session: AsyncSession) -> dict[str, dict[str, str]]:
+    """Действующее состояние для снимка `apply`: обозначения всех видов и шаблоны настраиваемых видов (в том числе
+    умолчания — возврат к умолчанию тоже правка, которую ERP должна получить)."""
+    current, shapes = await labels(session), await templates(session)
+    out: dict[str, dict[str, str]] = {}
+    for kind, label in current.items():
+        values = {"label": label}
+        if kind in EDITABLE_TEMPLATES:
+            values["template"] = shapes[kind]
+        out[kind.value] = values
+    return out

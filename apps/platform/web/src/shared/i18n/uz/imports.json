@@ -213,7 +213,11 @@
     "link": "Import {{number}}",
     "open": "{{number}} importini arxivda oçiş",
     "price": "Narxnoma yuklaş",
-    "request": "Buyurtmani tahlil qiliş"
+    "request": "Buyurtmani tahlil qiliş",
+    "section": {
+      "price_list": "Narxnoma",
+      "request": "Mijoz sörovi"
+    }
   },
   "review": {
     "title": "Importni tekşiriş",
@@ -426,7 +430,9 @@
       "HS_CODE_TOO_LONG": "TIF TN kodi ortiqça uzun",
       "HS_CODE_NOT_IN_CLASSIFIER": "TIF TN kodi luğatda yöq",
       "HS_CODE_RETIRED": "TIF TN kodi eskirgan",
-      "UNIT_NOT_RECOGNIZED": "“{{value}}” birligi tanilmadi"
+      "UNIT_NOT_RECOGNIZED": "“{{value}}” birligi tanilmadi",
+      "DUPLICATE_ROW": "{{value}}-qatorning takrori: yozuv ularni bitta kartoçkaga birlaştiradi",
+      "NO_PRICE": "narx yöq: kartoçka narxsiz yaratiladi"
     },
     "acceptOne": "Qabul qiliş",
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
@@ -455,6 +461,26 @@
       "proposals": "kartalardan farqlar: {{count}}",
       "warnings": "izohlar: {{count}}",
       "proposalsHint": "Boşqa kompaniyalar va naşr etilgan kartalardan farqlar kartani özgartirmaydi: ularni kartaning özida tasdiqlang.",
+      "changes": {
+        "title": {
+          "check": "Kartalarda özgaradi: {{count}}",
+          "done": "Kartalarda qaror kütilmoqda: {{count}}"
+        },
+        "row": "{{n}}-satr",
+        "openPending": "Tasdiq kütayotgan pozitsiyalarni oçiş",
+        "was": "edi",
+        "now": "böladi",
+        "truncated": "Birinçi {{shown}} ta körsatildi, jami {{total}}; qolgani kartalarning özida.",
+        "field": {
+          "name": "Nomi",
+          "description": "Tavsif",
+          "category": "Toifa",
+          "hs_code": "TIF TN kodi",
+          "uom": "Birlik",
+          "domain_type": "Yönaliş",
+          "gost_drawing": "Artikul (GOST / çizma)"
+        }
+      },
       "unpublishable": "Hozirça naşr etib bölmaydigan kartalar: {{count}}. Yetişmaydi:"
     },
     "rowErrorLabel": "Katalogga tüşmaydi",
@@ -462,6 +488,13 @@
     "check": "Tekşiriş",
     "checking": "Tekşirilmoqda…",
     "applying": "Yozilmoqda…",
-    "checkFailed": "Qatorlarni tekşirib bölmadi."
+    "checkFailed": "Qatorlarni tekşirib bölmadi.",
+    "checkingProgress": "Tekşirilmoqda… qatorlar: {{done}} / {{total}}",
+    "applyingProgress": "Yozilmoqda… qatorlar: {{done}} / {{total}}",
+    "resuming": "Davom ettiryapman…",
+    "applyJoined": "Yozuv allaqaçon ketmoqda — uning borişi körsatilmoqda.",
+    "runAgain": "Yana işga tuşiriş",
+    "matching": "Oxşaş kartoçkalar tanlanmoqda: {{done}} / {{total}}",
+    "priceValue": "Narx: {{value}}"
   }
 }

@@ -346,7 +346,24 @@ class CloseOptions(BaseModel):
     """
 
     lost_reasons: Annotated[list[str], Field(title="Lost Reasons")]
+    """
+    Устарело: русские подписи `reasons`, остаётся для клиентов прежней версии
+    """
+    reasons: Annotated[list[CloseReasonOption] | None, Field(title="Reasons")] = None
+    """
+    Причины отказа: справочник ERP, значения «для лида»
+    """
     won_by_erp: Annotated[bool, Field(title="Won By Erp")]
+
+
+class CloseReasonOption(BaseModel):
+    """
+    Значение для выбора: код хранится в записи, подпись берётся на языке интерфейса.
+    """
+
+    code: Annotated[str, Field(title="Code")]
+    name: LocalizedName
+    requires_comment: Annotated[bool | None, Field(title="Requires Comment")] = False
 
 
 class ComponentStatusOut(BaseModel):
@@ -1559,6 +1576,8 @@ class LeadDetail(BaseModel):
     last_lead_msg_at: Annotated[AwareDatetime | None, Field(title="Last Lead Msg At")]
     letter: LeadLetterOut | None = None
     lost_reason: Annotated[str | None, Field(title="Lost Reason")] = None
+    lost_reason_code: Annotated[str | None, Field(title="Lost Reason Code")] = None
+    lost_reason_names: LocalizedName | None = None
     my_access: LeadMyAccess | None = None
     need_summary: Annotated[str | None, Field(title="Need Summary")]
     notes_count: Annotated[int, Field(title="Notes Count")]
@@ -1648,6 +1667,8 @@ class LeadOut(BaseModel):
     language: Annotated[str, Field(title="Language")]
     last_lead_msg_at: Annotated[AwareDatetime | None, Field(title="Last Lead Msg At")]
     lost_reason: Annotated[str | None, Field(title="Lost Reason")] = None
+    lost_reason_code: Annotated[str | None, Field(title="Lost Reason Code")] = None
+    lost_reason_names: LocalizedName | None = None
     need_summary: Annotated[str | None, Field(title="Need Summary")]
     owner_mode: Annotated[str, Field(title="Owner Mode")]
     platform_status: Annotated[

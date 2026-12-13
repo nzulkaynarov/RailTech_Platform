@@ -3663,6 +3663,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "task_id": {"required": true, "type": "string"}
+      "joined": {"required": true, "type": "boolean"}
   "ImportJobStatus":
     used_by: {"request": [], "response": ["ai_import_job_status"]}
     meta: {"type": "object"}
@@ -3680,7 +3681,9 @@ schemas:
       "type": {"ref": "ReviewType", "required": true}
       "header": {"ref": "ReviewHeader", "required": true}
       "recognized_header": {"additionalProperties": {}, "description": "Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; у прайса пусто", "required": true, "type": "object"}
-      "rows": {"items": {"ref": "ReviewRow"}, "required": true, "type": "array"}
+      "rows": {"description": "Страница строк: `offset`, `limit`; итоги по всем строкам — в counts", "items": {"ref": "ReviewRow"}, "required": true, "type": "array"}
+      "offset": {"description": "С какой строки начинается страница", "required": true, "type": "integer"}
+      "revision": {"description": "Меняется, когда меняются значения строк или их принятие", "required": true, "type": "string"}
       "counts": {"ref": "ReviewCounts", "required": true}
       "editable": {"description": "Только «Ждёт проверки»; завершённый и отменённый — для просмотра", "required": true, "type": "boolean"}
       "can_apply": {"required": true, "type": "boolean"}
@@ -4044,6 +4047,8 @@ schemas:
       "prefix": {"readOnly": true, "required": true, "type": "string"}
       "is_effective": {"readOnly": true, "required": true, "type": "boolean"}
       "type_labels": {"additionalProperties": {"type": "string"}, "readOnly": true, "required": true, "type": "object"}
+      "registry_labels": {"additionalProperties": {"type": "string"}, "readOnly": true, "required": true, "type": "object"}
+      "registry_templates": {"additionalProperties": {"type": "string"}, "readOnly": true, "required": true, "type": "object"}
   "OfflineClientCreateRequest":
     used_by: {"request": ["accounts_contacts_create"], "response": []}
     meta: {"description": "Flat write payload for the create action (nested read, flat write pattern).", "type": "object"}
@@ -5152,6 +5157,8 @@ schemas:
       "reset_period": {"ref": "ResetPeriodEnum", "required": false}
       "start_value": {"minimum": 0, "required": false, "type": "integer"}
       "type_labels": {"additionalProperties": {"max_length": 32, "min_length": 1, "type": "string"}, "required": false, "type": "object"}
+      "registry_labels": {"additionalProperties": {"max_length": 32, "min_length": 1, "type": "string"}, "required": false, "type": "object"}
+      "registry_templates": {"additionalProperties": {"max_length": 64, "min_length": 1, "type": "string"}, "required": false, "type": "object"}
   "PatchedOrderPatchInRequest":
     used_by: {"request": ["stock_order_update"], "response": []}
     meta: {"type": "object"}
@@ -6538,6 +6545,9 @@ schemas:
       "problems": {"required": true, "type": "integer"}
       "exists": {"required": true, "type": "integer"}
       "similar": {"required": true, "type": "integer"}
+      "accepted": {"description": "Строки, которые попадут в базу: из документа, внесённые и принятые", "required": true, "type": "integer"}
+      "units_missing": {"description": "Заявка: принятые строки без единицы справочника", "required": true, "type": "integer"}
+      "matched": {"description": "Прайс: у скольких строк подбор «Похоже»/«уже есть» уже посчитан (фоном); меньше строк — ещё считается", "required": true, "type": "integer"}
   "ReviewHeader":
     used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_manual", "ai_import_review", "ai_import_type"]}
     meta: {"type": "object"}

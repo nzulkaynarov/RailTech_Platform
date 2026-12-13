@@ -1,16 +1,18 @@
-import { Alert, App, Button, Input } from "antd";
+import { Alert, App, Button } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { employeeErrorText } from "../../entities/employee/errors";
-import { isSystemAdmin } from "../../entities/role/roles";
+import { employeeErrorText, grantDeniedText } from "../../entities/employee/errors";
 import type { Employee } from "../../shared/api/generated/model";
 import { RoleTags } from "../../modules/admin/org/EmployeeCells";
+import { AboveYourAccess } from "./AboveYourAccess";
+import { isAboveYou } from "./aboveYou";
 import { RoleCheckboxes } from "./RoleCheckboxes";
 import { useRoles } from "./useRoles";
 import { hasActiveLeads } from "./leads";
 import { TransferLeads } from "./TransferLeads";
 import { useEmployeeUpdate } from "./useEmployeeMutations";
+import { PositionSelect } from "../position/PositionSelect";
 import { isStepUpError, useStepUp } from "../step-up/useStepUp";
 
 import "./assign-role.css";
@@ -33,9 +35,12 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
   const { t } = useTranslation("modules");
   const { message } = App.useApp();
   const noteId = useId();
+  const aboveId = useId();
+  const above = isAboveYou(employee);
   const positionId = useId();
   const { query, roles } = useRoles();
   const [draftRoles, setDraftRoles] = useState<string[] | null>(null);
+  // Код выбранной должности: `null` — не меняли, `""` — снять выбранную
   const [draftPosition, setDraftPosition] = useState<string | null>(null);
   const [transferTo, setTransferTo] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -50,14 +55,14 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
 
   const current = employee.roles.map((role) => role.id);
   const selected = draftRoles ?? current;
-  const position = draftPosition ?? employee.position ?? "";
+  const positionCode = draftPosition ?? employee.position_code ?? "";
   const rolesChanged =
     selected.length !== current.length || selected.some((id) => !current.includes(id));
-  const positionChanged = position.trim() !== (employee.position ?? "");
+  const positionChanged = positionCode !== (employee.position_code ?? "");
   const dirty = rolesChanged || positionChanged;
-  const adminRole = roles.find(isSystemAdmin);
+  const adminRole = roles.find((role) => role.grants_owner === true);
   const dropsLastAdmin =
-    employee.roles.some(isSystemAdmin) &&
+    employee.is_owner === true &&
     adminRole !== undefined &&
     !selected.includes(adminRole.id) &&
     otherActiveAdmins === 0;
@@ -70,18 +75,40 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
 
   const leads = update.isError && hasActiveLeads(update.error);
 
+  // Отказ «выше вашего уровня»: подсказка в форме устарела — признаки перечитываются, запрещённый набор снимается и затеняется
+  const dropForbidden = () => {
+    void query.refetch().then((result) => {
+      const fresh = result.data?.items ?? [];
+      setDraftRoles((draft) =>
+        draft === null
+          ? draft
+          : draft.filter(
+              (id) => current.includes(id) || fresh.find((r) => r.id === id)?.can_grant !== false,
+            ),
+      );
+    });
+  };
+
   const save = () => {
     update.mutate(
       {
         id: employee.id,
         data: {
           ...(rolesChanged ? { role_ids: selected } : {}),
-          ...(positionChanged ? { position: position.trim() } : {}),
+          // Очистка: и код, и строка — иначе прежний текст остаётся и уходит в очередь «Не из справочника»
+          ...(positionChanged
+            ? { position_code: positionCode, ...(positionCode ? {} : { position: "" }) }
+            : {}),
           ...(leads && transferTo ? { transfer_to_user_id: transferTo } : {}),
         },
       },
       // Выдача роли требует свежий код второго фактора (ДВ-4б): окно спрашивает код и повторяет сохранение
-      { onError: (error) => stepUp.ask(error, save) },
+      {
+        onError: (error) => {
+          stepUp.ask(error, save);
+          if (grantDeniedText(t, error) !== null) dropForbidden();
+        },
+      },
     );
   };
 
@@ -102,6 +129,8 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
           <Button
             type="link"
             size="small"
+            disabled={above}
+            aria-describedby={above ? aboveId : undefined}
             onClick={() => {
               setOpen(true);
             }}
@@ -122,6 +151,8 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
             type="link"
             size="small"
             aria-label={t("admin.org.form.editPosition")}
+            disabled={above}
+            aria-describedby={above ? aboveId : undefined}
             onClick={() => {
               setOpen(true);
             }}
@@ -129,6 +160,7 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
             {t("admin.org.form.editShort")}
           </Button>
         </div>
+        {above ? <AboveYourAccess id={aboveId} /> : null}
       </div>
     );
   }
@@ -147,13 +179,12 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
           <label htmlFor={positionId} style={{ display: "block", marginBottom: 4 }}>
             {t("admin.org.form.positionLabel")}
           </label>
-          <Input
+          <PositionSelect
             id={positionId}
-            value={position}
-            maxLength={120}
-            autoComplete="off"
-            onChange={(event) => {
-              setDraftPosition(event.target.value);
+            value={positionCode || undefined}
+            legacyText={employee.position}
+            onChange={(code) => {
+              setDraftPosition(code ?? "");
             }}
           />
         </div>

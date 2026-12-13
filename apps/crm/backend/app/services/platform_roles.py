@@ -8,7 +8,7 @@
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -40,9 +40,13 @@ from app.services.erp_enqueue import ErpSyncEnqueue, enqueue_sync
 from app.services.platform_policies import write_role_policies
 from app.services.user_platform import (
     HOLDER,
+    can_edit_role,
+    can_grant,
     enforce_spec_limit,
     enforce_target_limit,
     grants_of,
+    grants_owner,
+    standing_from,
     standing_of,
 )
 
@@ -64,6 +68,12 @@ class RoleView:
     updated_by: int | None
     created_at: datetime
     updated_at: datetime
+    # Подсказка экрану: читающий может выдать набор (правило ADR-0033 п. 6); `None` — не считалось
+    can_grant: bool | None = None
+    # Подсказка экрану: читающий может менять набор (ни один держатель не выше его уровня)
+    can_edit: bool | None = None
+    # Набор даёт пометку «владелец платформы»: экран отличает его без знания кода набора
+    grants_owner: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,6 +128,7 @@ def _view(role: PlatformRole, employees: int) -> RoleView:
         updated_by=role.updated_by,
         created_at=role.created_at,
         updated_at=role.updated_at,
+        grants_owner=grants_owner(role),
     )
 
 
@@ -146,10 +157,41 @@ class PlatformRoleService:
         self._sessions = sessions
         self._erp_sync = erp_sync
 
-    async def list_roles(self) -> list[RoleView]:
+    async def list_roles(self, actor: Actor | None = None) -> list[RoleView]:
+        """Наборы; с `actor` — и признак «могу выдать»: уровень читающего считается один раз,
+        матрицы наборов уже прочитаны (запросов на каждый набор нет)."""
         async with self._sessions() as session:
             counts = await repo.member_counts(session)
-            return [_view(r, counts.get(r.id, 0)) for r in await repo.list_roles(session)]
+            roles = await repo.list_roles(session)
+            holders = await repo.holders_by_role(session)
+            sets = await repo.sets_by_user(session)
+            me = (
+                await standing_of(session, actor.user_id)
+                if actor is not None and actor.type == "user" and actor.user_id is not None
+                else None
+            )
+        if me is None or actor is None or actor.user_id is None:
+            return [_view(r, counts.get(r.id, 0)) for r in roles]
+        actor_id = actor.user_id
+        standings = {
+            user_id: standing_from(is_owner=owner, sets=sets.get(user_id, []), base_roles=[])
+            for pairs in holders.values()
+            for user_id, owner in pairs
+        }
+        return [
+            replace(
+                _view(r, counts.get(r.id, 0)),
+                can_grant=can_grant(me, r),
+                can_edit=can_edit_role(
+                    me,
+                    actor_id,
+                    [(u, standings[u]) for u, _ in holders.get(r.id, [])],
+                    r.access,
+                    r.restricted_fields,
+                ),
+            )
+            for r in roles
+        ]
 
     async def get(self, role_id: int) -> RoleView:
         async with self._sessions() as session:

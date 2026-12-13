@@ -213,7 +213,11 @@
     "link": "Import {{number}}",
     "open": "Open import {{number}} in the archive",
     "price": "Price list upload",
-    "request": "Request parsing"
+    "request": "Request parsing",
+    "section": {
+      "price_list": "Price list",
+      "request": "Request"
+    }
   },
   "review": {
     "title": "Import review",
@@ -426,7 +430,9 @@
       "HS_CODE_TOO_LONG": "HS code is too long",
       "HS_CODE_NOT_IN_CLASSIFIER": "HS code is not in the classifier",
       "HS_CODE_RETIRED": "HS code is retired",
-      "UNIT_NOT_RECOGNIZED": "unit “{{value}}” is not recognised"
+      "UNIT_NOT_RECOGNIZED": "unit “{{value}}” is not recognised",
+      "DUPLICATE_ROW": "repeat of row {{value}}: the write merges them into one card",
+      "NO_PRICE": "no price: the card is created without a price"
     },
     "acceptOne": "Accept",
     "acceptOneRow": "Accept suggestion, row {{n}}",
@@ -455,6 +461,26 @@
       "proposals": "differences from cards: {{count}}",
       "warnings": "notes: {{count}}",
       "proposalsHint": "Differences from other companies' and published cards do not change the card: approve them in the card itself.",
+      "changes": {
+        "title": {
+          "check": "Will change in cards: {{count}}",
+          "done": "Awaiting a decision in cards: {{count}}"
+        },
+        "row": "row {{n}}",
+        "openPending": "Open items awaiting approval",
+        "was": "was",
+        "now": "becomes",
+        "truncated": "Showing the first {{shown}} of {{total}}; the rest are in the cards themselves.",
+        "field": {
+          "name": "Name",
+          "description": "Description",
+          "category": "Category",
+          "hs_code": "HS code",
+          "uom": "Unit",
+          "domain_type": "Line",
+          "gost_drawing": "Article (standard / drawing)"
+        }
+      },
       "unpublishable": "Cards that cannot be published yet: {{count}}. Missing:"
     },
     "rowErrorLabel": "Will not enter the catalog",
@@ -462,6 +488,13 @@
     "check": "Check",
     "checking": "Checking…",
     "applying": "Saving…",
-    "checkFailed": "Could not check the rows."
+    "checkFailed": "Could not check the rows.",
+    "checkingProgress": "Checking… rows: {{done}} of {{total}}",
+    "applyingProgress": "Writing… rows: {{done}} of {{total}}",
+    "resuming": "Resuming…",
+    "applyJoined": "A write is already running — showing its progress.",
+    "runAgain": "Run again",
+    "matching": "Matching similar cards: {{done}} of {{total}}",
+    "priceValue": "Price: {{value}}"
   }
 }

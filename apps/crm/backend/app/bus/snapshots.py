@@ -258,6 +258,9 @@ def catalog_sections(roles: Sequence[PlatformRole], *, is_active: bool) -> dict[
 def user_fields(user: User, roles: Sequence[PlatformRole]) -> dict[str, Any]:
     """Поля снимка сотрудника, зависящие от его данных и ролей (всё, кроме id и `updated_at`).
 
+    Должность — строка `user.position` (русский снимок): событие пока не несёт код и названия, а
+    подпись бланка в EDS берёт её как есть — язык интерфейса сотрудника в неё попадать не должен.
+
     По двум таким срезам — до и после — считается `changed_fields` (`changed_user_fields`)."""
     codes = sorted({code for role in roles if (code := role_code(role))})
     access = sorted(set(user.platform_access or ["crm"]) & {"crm", "erp"})

@@ -1,8 +1,8 @@
 import type { Employee } from "../../shared/api/generated/model";
 import { avatarUrlOf, nameOf, readProfile } from "../profileStore";
+import { readLimits } from "./limits";
 import { ROLE_ID, readRoles, roleRefOf, rolesOf } from "./roles";
 import { DEMO_USERS } from "./users";
-
 /**
  * Сотрудники для MSW (Admin · Оргструктура, PLT-15, R-2). Вымышленные, домен `.example`. Хранятся в `localStorage`
  * страницы (как сессия мока) с id ролей: выданные в интерфейсе роли переживают перезагрузку и действуют при следующем
@@ -148,7 +148,10 @@ export function toEmployee(employee: MockEmployee): Employee {
         }
       : {}),
     roles: rolesOf(roleIds, readRoles()).map(roleRefOf),
+    // Владелец — пометка (в проде её ставит держание набора «Администратор», ADR-0033 п. 5)
+    ...(roleIds.includes(ROLE_ID.ADMIN) ? { is_owner: true } : {}),
     ...(avatar ? { avatar_url: avatar } : {}),
+    ...(readLimits().cannotManage.includes(employee.id) ? { can_manage: false } : {}),
   };
 }
 

@@ -87,7 +87,7 @@ describe("Настройки · Telegram и разделы бота по гру�
     expect(within(handoff).queryByLabelText("Время на ответ")).toBeNull();
     expect(within(handoff).queryByLabelText("Повторное напоминание через")).toBeNull();
     // Разделы других групп сюда не попали; переключатель ИИ — на странице «ИИ»
-    expect(screen.queryByRole("region", { name: "Причины отказа" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Валюта сделок" })).toBeNull();
     expect(screen.queryByText(/ИИ-помощь менеджеру при ответе/)).toBeNull();
   });
 
@@ -108,7 +108,12 @@ describe("Настройки · Telegram и разделы бота по гру�
       "Форма «Заявка» с сайта",
       "Минимальное время заполнения формы",
     ],
-    ["/admin/dictionaries?list=deals", "Справочники", "Причины отказа", "Причины отказа"],
+    [
+      "/admin/dictionaries?list=deals",
+      "Справочники",
+      "Валюта сделок",
+      "Валюта по умолчанию (код ISO, например UZS)",
+    ],
     ["/admin/ai-spend", "ИИ", "Бюджет моделей", "Дневной бюджет"],
     [
       "/admin/ai-spend",

@@ -223,6 +223,34 @@
                 }
             }
         },
+        "/api/integration/v1/dictionaries/close-reasons": {
+            "get": {
+                "operationId": "api_integration_v1_dictionaries_close_reasons_retrieve",
+                "description": "GET /api/integration/v1/dictionaries/close-reasons (DM-CLOSE-REASONS-1): справочник причин закрытия — только чтение.",
+                "tags": [
+                    "api"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/integration/v1/dictionaries/staff-positions": {
+            "get": {
+                "operationId": "api_integration_v1_dictionaries_staff_positions_retrieve",
+                "description": "GET /api/integration/v1/dictionaries/staff-positions (DM-POSITIONS-1): должности сотрудников — только чтение.",
+                "tags": [
+                    "api"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/integration/v1/documents/{erp_document_id}/link": {
             "get": {
                 "operationId": "api_integration_v1_documents_link_retrieve",
@@ -9505,6 +9533,22 @@
                             "pattern": "^[^/]+$"
                         },
                         "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "limit",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Сколько строк отдавать (до 5000); по умолчанию 100"
+                    },
+                    {
+                        "in": "query",
+                        "name": "offset",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "С какой строки (по порядку) отдавать страницу; по умолчанию 0"
                     }
                 ],
                 "tags": [
@@ -28521,7 +28565,7 @@
             },
             "patch": {
                 "operationId": "crm_numbering_scheme_partial_update",
-                "description": "Upsert the seller company's numbering scheme. An invalid mask (missing {seq}, empty) → 400 {\"detail\": \"INVALID_NUMBERING_PATTERN\"}; a label outside Latin A-Z 0-9 (1-16) → 400 {\"detail\": \"INVALID_NUMBERING_LABEL\", \"type_labels\": [...]}. Applies to FUTURE numbers only; already-issued numbers are snapshots and never change. settings.edit + seller.",
+                "description": "Upsert the seller company's numbering scheme. An invalid mask (missing {seq}, empty) → 400 {\"detail\": \"INVALID_NUMBERING_PATTERN\"}; a label outside Latin A-Z 0-9 (1-16) → 400 {\"detail\": \"INVALID_NUMBERING_LABEL\", \"type_labels\": [...]}. Applies to FUTURE numbers only; already-issued numbers are snapshots and never change. `registry_labels`/`registry_templates` (EDS registry kinds, SET-01) are not written here: always 403 — EDS writes them, ERP stores and publishes. settings.edit + seller.",
                 "summary": "Update numbering scheme",
                 "tags": [
                     "CRM"
@@ -58742,9 +58786,13 @@
                 "properties": {
                     "task_id": {
                         "type": "string"
+                    },
+                    "joined": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
+                    "joined",
                     "task_id"
                 ]
             },
@@ -58794,7 +58842,16 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/ReviewRow"
-                        }
+                        },
+                        "description": "Страница строк: `offset`, `limit`; итоги по всем строкам — в counts"
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "description": "С какой строки начинается страница"
+                    },
+                    "revision": {
+                        "type": "string",
+                        "description": "Меняется, когда меняются значения строк или их принятие"
                     },
                     "counts": {
                         "$ref": "#/components/schemas/ReviewCounts"
@@ -58835,10 +58892,12 @@
                     "header",
                     "import_id",
                     "number",
+                    "offset",
                     "reason",
                     "recognized_header",
                     "request",
                     "result",
+                    "revision",
                     "rows",
                     "state",
                     "type"
@@ -60206,6 +60265,20 @@
                             "type": "string"
                         },
                         "readOnly": true
+                    },
+                    "registry_labels": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "readOnly": true
+                    },
+                    "registry_templates": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "readOnly": true
                     }
                 },
                 "required": [
@@ -60213,6 +60286,8 @@
                     "padding",
                     "pattern",
                     "prefix",
+                    "registry_labels",
+                    "registry_templates",
                     "reset_period",
                     "start_value",
                     "type_labels"
@@ -64730,6 +64805,22 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 32
+                        }
+                    },
+                    "registry_labels": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 32
+                        }
+                    },
+                    "registry_templates": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
                         }
                     }
                 }
@@ -71222,14 +71313,29 @@
                     },
                     "similar": {
                         "type": "integer"
+                    },
+                    "accepted": {
+                        "type": "integer",
+                        "description": "Строки, которые попадут в базу: из документа, внесённые и принятые"
+                    },
+                    "units_missing": {
+                        "type": "integer",
+                        "description": "Заявка: принятые строки без единицы справочника"
+                    },
+                    "matched": {
+                        "type": "integer",
+                        "description": "Прайс: у скольких строк подбор «Похоже»/«уже есть» уже посчитан (фоном); меньше строк — ещё считается"
                     }
                 },
                 "required": [
+                    "accepted",
                     "exists",
+                    "matched",
                     "problems",
                     "proposed",
                     "rows",
-                    "similar"
+                    "similar",
+                    "units_missing"
                 ]
             },
             "ReviewHeader": {

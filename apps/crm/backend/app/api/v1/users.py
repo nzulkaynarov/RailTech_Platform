@@ -7,9 +7,11 @@ from fastapi import APIRouter, Depends, Header, Response, status
 from app.api.deps import ContainerDep, get_rbac, require
 from app.api.v1.integrations import queued_out
 from app.domain.staff_notify import TG_REASONS
+from app.domain.staff_positions import display as display_position
 from app.schemas.auth import (
     PasswordReset,
     PlatformRoleRef,
+    PositionNames,
     SecondFactorResetRequest,
     TelegramCheckOut,
     TelegramSignalState,
@@ -20,6 +22,7 @@ from app.schemas.auth import (
     UserUpdate,
 )
 from app.schemas.integrations import EmailQueuedOut
+from app.schemas.staff_positions import PositionLinkIn, PositionLinkOut, UnlistedPositionOut
 from app.security import audit
 from app.security.principal import Principal
 from app.security.rbac import Rbac
@@ -43,7 +46,12 @@ def _reason(code: str | None) -> TgRefusalReason | None:
     return cast(TgRefusalReason, code) if code in TG_REASONS else "other"
 
 
-def to_out(view: UserView) -> UserOut:
+async def _reader_language(container: ContainerDep, who: Principal) -> str:
+    return (await container.user_service.get(who.user_id)).language
+
+
+def to_out(view: UserView, lang: str | None = None) -> UserOut:
+    """`lang` — язык читающего: выбранная должность отдаётся её названием на этом языке."""
     return UserOut(
         id=view.id,
         email=view.email,
@@ -73,7 +81,9 @@ def to_out(view: UserView) -> UserOut:
         ],
         is_platform_owner=view.is_platform_owner,
         applied_set_id=view.applied_set_id,
-        position=view.position,
+        position=display_position(view.position, view.position_names, lang),
+        position_code=view.position_code,
+        position_names=PositionNames(**view.position_names) if view.position_names else None,
         is_service=view.is_service,
         language=view.language,
         erp_sync=view.erp_sync,
@@ -88,12 +98,36 @@ def to_out(view: UserView) -> UserOut:
         deputy_from=view.deputy_from,
         deputy_to=view.deputy_to,
         onboarding_done=view.onboarding_done,
+        can_manage=view.can_manage,
     )
 
 
 @router.get("", response_model=list[UserOut])
-async def list_users(_: Reader, container: ContainerDep) -> list[UserOut]:
-    return [to_out(v) for v in await container.user_service.list_all()]
+async def list_users(who: Reader, container: ContainerDep) -> list[UserOut]:
+    views = await container.user_service.list_all(who.actor)
+    lang = next((v.language for v in views if v.id == who.user_id), "ru")
+    return [to_out(v, lang) for v in views]
+
+
+@router.get("/positions/unlisted", response_model=list[UnlistedPositionOut])
+async def unlisted_positions(_: Reader, container: ContainerDep) -> list[UnlistedPositionOut]:
+    """Очередь «не из справочника» (DM-POSITIONS-1): тексты должностей без кода и число сотрудников.
+
+    Для экрана «Справочники → Должности»: данных о сотрудниках в ERP нет, очередь собирает BFF."""
+    rows = await container.user_positions.unlisted()
+    return [UnlistedPositionOut(text=r.text, count=r.count) for r in rows]
+
+
+@router.post("/positions/link", response_model=PositionLinkOut)
+async def link_positions(
+    body: PositionLinkIn, who: Writer, container: ContainerDep
+) -> PositionLinkOut:
+    """Привязать всех сотрудников с этим текстом к должности из справочника.
+
+    Права и правило «не выше своего уровня» — как у правки карточки: выше уровня правящего
+    не привязываем, их число — в `skipped`. Неизвестный код — 422 `position_unknown`."""
+    result = await container.user_positions.bind(who.actor, body.text, body.code)
+    return PositionLinkOut(bound=result.bound, skipped=result.skipped)
 
 
 @router.get("/telegram-signal", response_model=TelegramSignalState)
@@ -129,15 +163,19 @@ async def create_user(
         body.roles or [],
         platform_role_ids=body.platform_role_ids,
         position=body.position,
+        position_code=body.position_code,
     )
     if body.platform_role_ids:
         await rbac.safe_reload()  # правила личной строки (`pr:<id>`) новые
-    return UserCreated(user=to_out(view), temporary_password=password)
+    return UserCreated(
+        user=to_out(view, await _reader_language(container, who)), temporary_password=password
+    )
 
 
 @router.get("/{user_id}", response_model=UserOut)
-async def get_user(user_id: int, _: Reader, container: ContainerDep) -> UserOut:
-    return to_out(await container.user_service.get(user_id))
+async def get_user(user_id: int, who: Reader, container: ContainerDep) -> UserOut:
+    lang = await _reader_language(container, who)
+    return to_out(await container.user_service.get(user_id, who.actor), lang)
 
 
 @router.patch("/{user_id}", response_model=UserOut)
@@ -167,10 +205,13 @@ async def update_user(
         erp_role_codes=body.erp_role_codes,
         platform_role_ids=body.platform_role_ids,
         position=body.position,
+        position_code=body.position_code,
         language=body.language,
         is_service=body.is_service,
     )
     if await container.user_service.adds_roles(user_id, patch):
+        # Заведомо запрещённое — отказом, без запроса кода: код просят только у того, кому можно
+        await container.user_service.ensure_manageable(who.actor, user_id)
         await container.second_factor_service.require_step_up(who.user_id, x_step_up_token)
     # Замещение — те же правила и журнал (`user.deputy_set` / `user.deputy_cleared`), что у профиля,
     # но от имени администратора: сотрудник болен или не вошёл, а его задачи стоят. Заместитель
@@ -181,7 +222,8 @@ async def update_user(
         await container.user_service.ensure_manageable(who.actor, user_id)
     out: UserOut | None = None
     if patch != UserPatch():
-        out = to_out(await container.user_service.update(who.actor, user_id, patch))
+        lang = await _reader_language(container, who)
+        out = to_out(await container.user_service.update(who.actor, user_id, patch), lang)
         if patch.platform_role_ids is not None:
             await rbac.safe_reload()  # правила личной строки перезаписаны (как у роли)
     if body.clear_deputy:
@@ -191,7 +233,9 @@ async def update_user(
             who.actor, user_id, body.deputy_user_id, body.deputy_from, body.deputy_to
         )
     if out is None or body.clear_deputy or sets_deputy:
-        out = to_out(await container.user_service.get(user_id))
+        out = to_out(
+            await container.user_service.get(user_id), await _reader_language(container, who)
+        )
     return out
 
 

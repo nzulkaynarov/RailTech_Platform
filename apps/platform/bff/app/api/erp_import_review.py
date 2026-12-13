@@ -177,8 +177,22 @@ async def price_template(authed: StockReader) -> Response:
 
 
 @router.get("/erp/imports/{id}/review", response_model=ImportReview, operation_id="getImportReview")
-async def get_review(import_id: ImportId, authed: Reader) -> ImportReview:
-    return await _send(authed, ImportReview, "GET", f"ai/imports/{import_id}/review/")  # type: ignore[return-value]
+async def get_review(
+    import_id: ImportId,
+    authed: Reader,
+    offset: Annotated[
+        int, Query(ge=0, le=5000, description="С какой строки отдавать страницу")
+    ] = 0,
+    limit: Annotated[int, Query(ge=1, le=5000, description="Сколько строк отдавать")] = 100,
+) -> ImportReview:
+    """Окно проверки: шапка, страница строк, итоги по всем строкам."""
+    return await _send(  # type: ignore[return-value]
+        authed,
+        ImportReview,
+        "GET",
+        f"ai/imports/{import_id}/review/",
+        params={"offset": offset, "limit": limit},
+    )
 
 
 @router.post(
@@ -289,7 +303,10 @@ async def start_job(import_id: ImportId, body: ImportJobBody, authed: Writer) ->
     )
     if response.status_code >= 400:
         raise _fail(response)
-    return ImportJobStarted(job_id=str(response.json()["task_id"]), kind=body.kind)
+    answer = response.json()
+    return ImportJobStarted(
+        job_id=str(answer["task_id"]), kind=body.kind, joined=answer.get("joined") is True
+    )
 
 
 @router.get("/erp/imports/{id}/jobs/{job}", response_model=ImportJob, operation_id="getImportJob")
@@ -307,7 +324,9 @@ async def get_job(
 
 @router.post("/erp/imports/{id}/apply", response_model=ImportApplied, operation_id="applyImport")
 async def apply_import(import_id: ImportId, authed: Writer) -> ImportApplied:
-    review = await _send(authed, ImportReview, "GET", f"ai/imports/{import_id}/review/")
+    review = await _send(
+        authed, ImportReview, "GET", f"ai/imports/{import_id}/review/", params={"limit": 1}
+    )
     kind = review.type.code if review is not None else None
     if kind != "request":
         # Цены закупки нужны только прайсу: заявку создаёт и тот, кому они закрыты. Тип знает ERP.

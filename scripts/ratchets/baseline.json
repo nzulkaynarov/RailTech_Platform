@@ -2,15 +2,13 @@
   "schema_version": 1,
   "counters": {
     "access-admin-role-checks": {
-      "value": 10,
+      "value": 8,
       "items": {
         "apps/crm/backend/app/repositories/platform_roles.py": 1,
         "apps/crm/backend/app/services/user_platform.py": 1,
         "apps/erp/backend/accounts/services/members.py": 3,
         "apps/erp/backend/core/dashboard.py": 1,
-        "apps/erp/backend/core/views/stats.py": 2,
-        "apps/platform/bff/app/capabilities.py": 1,
-        "apps/platform/web/src/entities/role/roles.ts": 1
+        "apps/erp/backend/core/views/stats.py": 2
       }
     },
     "access-settings-pages": {
@@ -30,7 +28,7 @@
       "value": 39
     },
     "antd-message-imports": {
-      "value": 141
+      "value": 140
     },
     "cabinet-text-sizes": {
       "value": 1
@@ -113,7 +111,7 @@
       }
     },
     "dm-dictionary-copies-in-code": {
-      "value": 13
+      "value": 12
     },
     "dm-entities-unresolved-source": {
       "value": 3,
@@ -287,7 +285,7 @@
       "value": 15
     },
     "import-entries": {
-      "value": 12,
+      "value": 11,
       "items": {
         "apps/eds/app/api/v1/ai.py": 2,
         "apps/erp/backend/core/urls.py": 5,
@@ -298,7 +296,6 @@
         "apps/platform/bff/app/api/dictionaries.py": 1,
         "apps/platform/bff/app/api/eds_letter_intake.py": 3,
         "apps/platform/bff/app/api/erp_calc.py": 1,
-        "apps/platform/bff/app/api/erp_price_import.py": 3,
         "apps/platform/bff/app/dictionary_files.py": 1,
         "apps/platform/web/src/modules/eds/register/AiFillBar.tsx": 1
       }
@@ -449,7 +446,8 @@
       }
     },
     "tables-as-is": {
-      "value": 278
+      "value": 279,
+      "raised_because": "DECISIONS 2026-12-03: справочник должностей — новая сущность PTY-15, принятая владельцем; таблица erp.core_staffposition (DM-POSITIONS-1, модель 0.3.2)"
     },
     "template-editors": {
       "value": 7,

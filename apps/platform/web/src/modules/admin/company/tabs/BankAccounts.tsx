@@ -113,7 +113,9 @@ export function BankAccounts() {
   const panel = useSheetPanel();
   const [accountForm] = Form.useForm<Values>();
   const setEditing = (next: CompanyBankAccount | "new") => {
-    accountForm.resetFields();
+    // Не resetFields: без смонтированных полей он возвращает хранилище к initialValues ПРЕДЫДУЩЕГО счёта,
+    // и они побеждают значения нового. Значения нового счёта задаём явно (DICT-FORM-STALE-1).
+    accountForm.setFieldsValue(next === "new" ? EMPTY : valuesOf(next));
     setEditingState(next);
     panel.open();
   };

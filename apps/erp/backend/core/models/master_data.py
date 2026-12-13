@@ -189,3 +189,15 @@ class Bank(LocalizedNames, SourceTracked, AbstractLookup):
     class Meta(AbstractLookup.Meta):
         verbose_name = _("Банк")
         verbose_name_plural = _("Справочник: Банки")
+
+
+class StaffPosition(LocalizedNames, AbstractLookup):
+    """Должность сотрудника (PTY-15, DIC-staff_position): справочник как данные, названия на трёх языках.
+
+    Код — латиница, не меняется после создания; у сотрудника (в CRM) хранится код. Выключенная должность
+    остаётся у тех, у кого выбрана, но новым не предлагается. Начальных значений нет: список наполняет компания.
+    """
+
+    class Meta(AbstractLookup.Meta):
+        verbose_name = _("Должность")
+        verbose_name_plural = _("Справочник: Должности")

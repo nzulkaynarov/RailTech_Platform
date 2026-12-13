@@ -246,8 +246,8 @@ import type {
   GetCounterpartyLogoParams,
   GetCrmThreadParams,
   GetFxRateParams,
+  GetImportReviewParams,
   GetPartnerHintParams,
-  GetPriceImportParams,
   GetQueueCardsParams,
   GetQueueParams,
   GetRoleJournalParams,
@@ -473,10 +473,9 @@ import type {
   PictureUpload,
   PlatformSettings,
   PlatformSettingsUpdate,
-  PriceImportApplyIn,
-  PriceImportJob,
-  PriceImportStatus,
-  PriceImportUpload,
+  PositionAddIn,
+  PositionLinkIn,
+  PositionLinkResult,
   PriceRequest,
   PriceRequestAnswerIn,
   PriceRequestAnswerOnBehalfIn,
@@ -595,7 +594,6 @@ import type {
   SnoozeLeadIn,
   SpendReport,
   StaffDirectory,
-  StartPriceImportParams,
   StepUp,
   StockAdjustIn,
   StockBalanceList,
@@ -661,6 +659,7 @@ import type {
   TicketReply,
   TicketStatusChange,
   TooManyRequestsResponse,
+  UnlistedPositionList,
   ValidationFailedResponse,
   Waiting,
   WaitingKind,
@@ -30149,6 +30148,359 @@ export const useInviteEmployee = <
   return useMutation(getInviteEmployeeMutationOptions(options), queryClient);
 };
 
+export const getListUnlistedStaffPositionsUrl = () => {
+  return `/api/v1/admin/staff-positions/unlisted`;
+};
+
+/**
+ * Тексты должностей сотрудников без должности из справочника и число людей с каждым (DM-POSITIONS-1, правило модели `raw_and_queue`). Данные о сотрудниках ERP не хранит — BFF берёт сводку у CRM (`GET /users/positions/unlisted`) и предлагает код из текста латиницей. Раздел `admin` — чтение.
+ * @summary Должности «не из справочника»
+ */
+export const listUnlistedStaffPositions = async (
+  options?: Parameters<typeof http>[1],
+): Promise<UnlistedPositionList> => {
+  return http<UnlistedPositionList>(getListUnlistedStaffPositionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListUnlistedStaffPositionsQueryKey = () => {
+  return [`/api/v1/admin/staff-positions/unlisted`] as const;
+};
+
+export const getListUnlistedStaffPositionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof listUnlistedStaffPositions>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof http>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListUnlistedStaffPositionsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listUnlistedStaffPositions>>> = ({
+    signal,
+  }) => listUnlistedStaffPositions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListUnlistedStaffPositionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listUnlistedStaffPositions>>
+>;
+export type ListUnlistedStaffPositionsQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | Error
+>;
+
+export function useListUnlistedStaffPositions<
+  TData = Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listUnlistedStaffPositions>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+          TError,
+          Awaited<ReturnType<typeof listUnlistedStaffPositions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListUnlistedStaffPositions<
+  TData = Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listUnlistedStaffPositions>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+          TError,
+          Awaited<ReturnType<typeof listUnlistedStaffPositions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListUnlistedStaffPositions<
+  TData = Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listUnlistedStaffPositions>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Должности «не из справочника»
+ */
+
+export function useListUnlistedStaffPositions<
+  TData = Awaited<ReturnType<typeof listUnlistedStaffPositions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listUnlistedStaffPositions>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListUnlistedStaffPositionsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAddUnlistedStaffPositionUrl = () => {
+  return `/api/v1/admin/staff-positions/unlisted/add`;
+};
+
+/**
+ * Создаёт должность в ERP (название по-русски — этот текст) и привязывает к ней всех сотрудников с этим текстом без учёта регистра и крайних пробелов (CRM `POST /users/positions/link`). Занятый код — 409 `CONFLICT` с `details.reason = code_taken`. Права справочника проверяет ERP, правило «не выше своего уровня» — CRM: недоступных сотрудников не привязывает и называет числом в `skipped`. Раздел `admin` — полный.
+ * @summary Добавить должность в справочник и привязать сотрудников
+ */
+export const addUnlistedStaffPosition = async (
+  positionAddIn: PositionAddIn,
+  options?: Parameters<typeof http>[1],
+): Promise<PositionLinkResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<PositionLinkResult>(getAddUnlistedStaffPositionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(positionAddIn),
+  });
+};
+
+export const getAddUnlistedStaffPositionMutationKey = () => ["addUnlistedStaffPosition"] as const;
+
+export const getAddUnlistedStaffPositionMutationOptions = <
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error | ValidationFailedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addUnlistedStaffPosition>>,
+    TError,
+    AddUnlistedStaffPositionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addUnlistedStaffPosition>>,
+  TError,
+  AddUnlistedStaffPositionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddUnlistedStaffPositionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addUnlistedStaffPosition>>,
+    AddUnlistedStaffPositionMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return addUnlistedStaffPosition(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddUnlistedStaffPositionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addUnlistedStaffPosition>>
+>;
+export type AddUnlistedStaffPositionMutationBody = PositionAddIn;
+export type AddUnlistedStaffPositionMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | Error | ValidationFailedResponse
+>;
+export type AddUnlistedStaffPositionMutationVariables = { data: PositionAddIn };
+
+/**
+ * @summary Добавить должность в справочник и привязать сотрудников
+ */
+export const useAddUnlistedStaffPosition = <
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | Error | ValidationFailedResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addUnlistedStaffPosition>>,
+      TError,
+      AddUnlistedStaffPositionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addUnlistedStaffPosition>>,
+  TError,
+  AddUnlistedStaffPositionMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddUnlistedStaffPositionMutationOptions(options), queryClient);
+};
+
+export const getLinkUnlistedStaffPositionUrl = () => {
+  return `/api/v1/admin/staff-positions/unlisted/link`;
+};
+
+/**
+ * Привязывает всех сотрудников с этим текстом к существующей должности, ничего не создавая (CRM `POST /users/positions/link`). Неизвестный код — 422 `details.reason = position_unknown`. Сотрудников выше уровня правящего не привязывает и называет числом в `skipped`. Раздел `admin` — полный.
+ * @summary Привязать сотрудников к должности из справочника
+ */
+export const linkUnlistedStaffPosition = async (
+  positionLinkIn: PositionLinkIn,
+  options?: Parameters<typeof http>[1],
+): Promise<PositionLinkResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<PositionLinkResult>(getLinkUnlistedStaffPositionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(positionLinkIn),
+  });
+};
+
+export const getLinkUnlistedStaffPositionMutationKey = () => ["linkUnlistedStaffPosition"] as const;
+
+export const getLinkUnlistedStaffPositionMutationOptions = <
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | Error>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof linkUnlistedStaffPosition>>,
+    TError,
+    LinkUnlistedStaffPositionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof linkUnlistedStaffPosition>>,
+  TError,
+  LinkUnlistedStaffPositionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getLinkUnlistedStaffPositionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof linkUnlistedStaffPosition>>,
+    LinkUnlistedStaffPositionMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return linkUnlistedStaffPosition(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LinkUnlistedStaffPositionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof linkUnlistedStaffPosition>>
+>;
+export type LinkUnlistedStaffPositionMutationBody = PositionLinkIn;
+export type LinkUnlistedStaffPositionMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | Error
+>;
+export type LinkUnlistedStaffPositionMutationVariables = { data: PositionLinkIn };
+
+/**
+ * @summary Привязать сотрудников к должности из справочника
+ */
+export const useLinkUnlistedStaffPosition = <
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | Error>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof linkUnlistedStaffPosition>>,
+      TError,
+      LinkUnlistedStaffPositionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof linkUnlistedStaffPosition>>,
+  TError,
+  LinkUnlistedStaffPositionMutationVariables,
+  TContext
+> => {
+  return useMutation(getLinkUnlistedStaffPositionMutationOptions(options), queryClient);
+};
+
 export const getResendInviteUrl = (id: string) => {
   return `/api/v1/admin/users/${id}/invite`;
 };
@@ -52129,7 +52481,7 @@ export const getCloseCrmLeadUrl = (lead: string) => {
 };
 
 /**
- * CRM `POST /leads/{id}/actions/close_won` и `close_lost` (LH-1). Раздел `crm.leads` полный; закрывает тот, кто ведёт лида (или администратор). `outcome = lost` — `lost_reason` обязательна и берётся из `getCrmCloseOptions`; `reason` — комментарий в заметку команды. Лид не забран — 409 `CONFLICT` (`take_first`), лид у другого — 403 (`not_lead_owner`), с коннектором ERP итог «заключена» решает бэк-офис — 409 (`won_decided_by_erp`). После закрытия бот снова ведёт диалог; у клиента лид остаётся клиентом.
+ * CRM `POST /leads/{id}/actions/close_won` и `close_lost` (LH-1). Раздел `crm.leads` полный; закрывает тот, кто ведёт лида (или администратор). `outcome = lost` — `lost_reason` обязательна: это код причины из `reasons` ответа `getCrmCloseOptions` (справочник ERP); `reason` — комментарий в заметку команды. Лид не забран — 409 `CONFLICT` (`take_first`), лид у другого — 403 (`not_lead_owner`), с коннектором ERP итог «заключена» решает бэк-офис — 409 (`won_decided_by_erp`). После закрытия бот снова ведёт диалог; у клиента лид остаётся клиентом.
  * @summary Закрыть лид: «Сделка заключена» или «Отказ» с причиной
  */
 export const closeCrmLead = async (
@@ -74669,155 +75021,39 @@ export const useUpdateSupplierOffer = <
   return useMutation(getUpdateSupplierOfferMutationOptions(options), queryClient);
 };
 
-export const getDownloadPriceImportTemplateUrl = () => {
-  return `/api/v1/erp/catalog/price-import/template`;
-};
+export const getGetImportReviewUrl = (id: string, params?: GetImportReviewParams) => {
+  const normalizedParams = new URLSearchParams();
 
-/**
- * ERP `sourcing/catalog-template/` потоком: колонки, пример строки и лист допустимых кодов (валюты, наличие, единицы, категории). Вложением с `nosniff`. Раздел `erp.stock` — чтение.
- * @summary Расчёт · Загрузка прайса: шаблон xlsx
- */
-export const downloadPriceImportTemplate = async (
-  options?: Parameters<typeof http>[1],
-): Promise<Blob> => {
-  return http<Blob>(getDownloadPriceImportTemplateUrl(), {
-    ...options,
-    method: "GET",
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
   });
-};
 
-export const getDownloadPriceImportTemplateQueryKey = () => {
-  return [`/api/v1/erp/catalog/price-import/template`] as const;
-};
+  const stringifiedParams = normalizedParams.toString();
 
-export const getDownloadPriceImportTemplateQueryOptions = <
-  TData = Awaited<ReturnType<typeof downloadPriceImportTemplate>>,
-  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
->(options?: {
-  query?: Partial<
-    UseQueryOptions<Awaited<ReturnType<typeof downloadPriceImportTemplate>>, TError, TData>
-  >;
-  request?: SecondParameter<typeof http>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getDownloadPriceImportTemplateQueryKey();
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadPriceImportTemplate>>> = ({
-    signal,
-  }) => downloadPriceImportTemplate({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof downloadPriceImportTemplate>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type DownloadPriceImportTemplateQueryResult = NonNullable<
-  Awaited<ReturnType<typeof downloadPriceImportTemplate>>
->;
-export type DownloadPriceImportTemplateQueryError = ErrorType<
-  SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse
->;
-
-export function useDownloadPriceImportTemplate<
-  TData = Awaited<ReturnType<typeof downloadPriceImportTemplate>>,
-  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
->(
-  options: {
-    query: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof downloadPriceImportTemplate>>, TError, TData>
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof downloadPriceImportTemplate>>,
-          TError,
-          Awaited<ReturnType<typeof downloadPriceImportTemplate>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof http>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useDownloadPriceImportTemplate<
-  TData = Awaited<ReturnType<typeof downloadPriceImportTemplate>>,
-  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof downloadPriceImportTemplate>>, TError, TData>
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof downloadPriceImportTemplate>>,
-          TError,
-          Awaited<ReturnType<typeof downloadPriceImportTemplate>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof http>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useDownloadPriceImportTemplate<
-  TData = Awaited<ReturnType<typeof downloadPriceImportTemplate>>,
-  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof downloadPriceImportTemplate>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof http>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Расчёт · Загрузка прайса: шаблон xlsx
- */
-
-export function useDownloadPriceImportTemplate<
-  TData = Awaited<ReturnType<typeof downloadPriceImportTemplate>>,
-  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof downloadPriceImportTemplate>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof http>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getDownloadPriceImportTemplateQueryOptions(options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getGetImportReviewUrl = (id: string) => {
-  return `/api/v1/erp/imports/${id}/review`;
+  return stringifiedParams.length > 0
+    ? `/api/v1/erp/imports/${id}/review?${stringifiedParams}`
+    : `/api/v1/erp/imports/${id}/review`;
 };
 
 /**
- * ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+ * ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Строки приходят **страницей** (`offset`, `limit`; по умолчанию первые 100), итоги — по всем строкам в `counts`, `revision` меняется, когда меняются значения или принятие строк. Подбор «Похоже» и «уже есть» считает ERP фоном при разборе и проверке и хранит у строки: чтение окна его не считает и не зависит от размера прайса и каталога; пока `counts.matched` меньше `counts.rows`, у части строк `match = null`. Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
  * @summary Импорт · Окно проверки
  */
 export const getImportReview = async (
   id: string,
+  params?: GetImportReviewParams,
   options?: Parameters<typeof http>[1],
 ): Promise<ImportReview> => {
-  return http<ImportReview>(getGetImportReviewUrl(id), {
+  return http<ImportReview>(getGetImportReviewUrl(id, params), {
     ...options,
     method: "GET",
   });
 };
 
-export const getGetImportReviewQueryKey = (id: string) => {
-  return [`/api/v1/erp/imports/${id}/review`] as const;
+export const getGetImportReviewQueryKey = (id: string, params?: GetImportReviewParams) => {
+  return [`/api/v1/erp/imports/${id}/review`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetImportReviewQueryOptions = <
@@ -74827,6 +75063,7 @@ export const getGetImportReviewQueryOptions = <
   >,
 >(
   id: string,
+  params?: GetImportReviewParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>>;
     request?: SecondParameter<typeof http>;
@@ -74834,10 +75071,10 @@ export const getGetImportReviewQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetImportReviewQueryKey(id);
+  const queryKey = queryOptions?.queryKey ?? getGetImportReviewQueryKey(id, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getImportReview>>> = ({ signal }) =>
-    getImportReview(id, { signal, ...requestOptions });
+    getImportReview(id, params, { signal, ...requestOptions });
 
   return {
     queryKey,
@@ -74861,6 +75098,7 @@ export function useGetImportReview<
   >,
 >(
   id: string,
+  params: undefined | GetImportReviewParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>> &
       Pick<
@@ -74882,6 +75120,7 @@ export function useGetImportReview<
   >,
 >(
   id: string,
+  params?: GetImportReviewParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>> &
       Pick<
@@ -74903,6 +75142,7 @@ export function useGetImportReview<
   >,
 >(
   id: string,
+  params?: GetImportReviewParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>>;
     request?: SecondParameter<typeof http>;
@@ -74920,13 +75160,14 @@ export function useGetImportReview<
   >,
 >(
   id: string,
+  params?: GetImportReviewParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>>;
     request?: SecondParameter<typeof http>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetImportReviewQueryOptions(id, options);
+  const queryOptions = getGetImportReviewQueryOptions(id, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -76746,425 +76987,6 @@ export function useGetCatalogItemProvenance<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetCatalogItemProvenanceQueryOptions(id, options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getStartPriceImportUrl = (params: StartPriceImportParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/api/v1/erp/catalog/price-import?${stringifiedParams}`
-    : `/api/v1/erp/catalog/price-import`;
-};
-
-/**
- * ERP `POST sourcing/import-catalog/` (`mode=xlsx`) или `sourcing/import-catalog-ai/` (`mode=ai`) с `supplier_company_id`, сроком цен на весь файл и `dry_run`. Проверка (`check=true`) ничего не пишет и возвращает тот же отчёт. Чужие и опубликованные карточки прайс не меняет — расхождения уходят в изменения на одобрение. BFF читает тело до 21 МБ и передаёт multipart как есть (B-D23-6). Нужны поле `supplier_prices` (иначе 403) и раздел `erp.stock` — полный. ИИ выключен — 503.
- * @summary Расчёт · Загрузка прайса: проверить или применить файл
- */
-export const startPriceImport = async (
-  priceImportUpload: PriceImportUpload,
-  params: StartPriceImportParams,
-  options?: Parameters<typeof http>[1],
-): Promise<PriceImportJob> => {
-  const formData = new FormData();
-  formData.append(`file`, priceImportUpload.file);
-
-  return http<PriceImportJob>(getStartPriceImportUrl(params), {
-    ...options,
-    method: "POST",
-    body: formData,
-  });
-};
-
-export const getStartPriceImportMutationKey = () => ["startPriceImport"] as const;
-
-export const getStartPriceImportMutationOptions = <
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | Error
-    | ValidationFailedResponse
-    | BackendUnavailableResponse
-  >,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof startPriceImport>>,
-    TError,
-    StartPriceImportMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof http>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof startPriceImport>>,
-  TError,
-  StartPriceImportMutationVariables,
-  TContext
-> => {
-  const mutationKey = getStartPriceImportMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof startPriceImport>>,
-    StartPriceImportMutationVariables
-  > = (props) => {
-    const { data, params } = props ?? {};
-
-    return startPriceImport(data, params, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type StartPriceImportMutationResult = NonNullable<
-  Awaited<ReturnType<typeof startPriceImport>>
->;
-export type StartPriceImportMutationBody = PriceImportUpload;
-export type StartPriceImportMutationError = ErrorType<
-  | SessionExpiredResponse
-  | ForbiddenResponse
-  | Error
-  | ValidationFailedResponse
-  | BackendUnavailableResponse
->;
-export type StartPriceImportMutationVariables = {
-  data: PriceImportUpload;
-  params: StartPriceImportParams;
-};
-
-/**
- * @summary Расчёт · Загрузка прайса: проверить или применить файл
- */
-export const useStartPriceImport = <
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | Error
-    | ValidationFailedResponse
-    | BackendUnavailableResponse
-  >,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof startPriceImport>>,
-      TError,
-      StartPriceImportMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof http>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof startPriceImport>>,
-  TError,
-  StartPriceImportMutationVariables,
-  TContext
-> => {
-  return useMutation(getStartPriceImportMutationOptions(options), queryClient);
-};
-
-export const getApplyCheckedPriceImportUrl = () => {
-  return `/api/v1/erp/catalog/price-import/apply-checked`;
-};
-
-/**
- * ERP `POST sourcing/import-catalog-ai/` с `rows_token` из отчёта проверки: применяются ровно строки, которые сотрудник видел, без второго вызова ИИ. Токен другого сотрудника или истёкший — 422. Раздел `erp.stock` — полный, поле `supplier_prices`.
- * @summary Расчёт · Загрузка прайса: применить проверенные строки (ИИ)
- */
-export const applyCheckedPriceImport = async (
-  priceImportApplyIn: PriceImportApplyIn,
-  options?: Parameters<typeof http>[1],
-): Promise<PriceImportJob> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  return http<PriceImportJob>(getApplyCheckedPriceImportUrl(), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(priceImportApplyIn),
-  });
-};
-
-export const getApplyCheckedPriceImportMutationKey = () => ["applyCheckedPriceImport"] as const;
-
-export const getApplyCheckedPriceImportMutationOptions = <
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | ValidationFailedResponse
-    | BackendUnavailableResponse
-  >,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof applyCheckedPriceImport>>,
-    TError,
-    ApplyCheckedPriceImportMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof http>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof applyCheckedPriceImport>>,
-  TError,
-  ApplyCheckedPriceImportMutationVariables,
-  TContext
-> => {
-  const mutationKey = getApplyCheckedPriceImportMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof applyCheckedPriceImport>>,
-    ApplyCheckedPriceImportMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return applyCheckedPriceImport(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type ApplyCheckedPriceImportMutationResult = NonNullable<
-  Awaited<ReturnType<typeof applyCheckedPriceImport>>
->;
-export type ApplyCheckedPriceImportMutationBody = PriceImportApplyIn;
-export type ApplyCheckedPriceImportMutationError = ErrorType<
-  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
->;
-export type ApplyCheckedPriceImportMutationVariables = { data: PriceImportApplyIn };
-
-/**
- * @summary Расчёт · Загрузка прайса: применить проверенные строки (ИИ)
- */
-export const useApplyCheckedPriceImport = <
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | ValidationFailedResponse
-    | BackendUnavailableResponse
-  >,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof applyCheckedPriceImport>>,
-      TError,
-      ApplyCheckedPriceImportMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof http>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof applyCheckedPriceImport>>,
-  TError,
-  ApplyCheckedPriceImportMutationVariables,
-  TContext
-> => {
-  return useMutation(getApplyCheckedPriceImportMutationOptions(options), queryClient);
-};
-
-export const getGetPriceImportUrl = (jobId: string, params?: GetPriceImportParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/api/v1/erp/catalog/price-import/${jobId}?${stringifiedParams}`
-    : `/api/v1/erp/catalog/price-import/${jobId}`;
-};
-
-/**
- * ERP `sourcing/import-status/{id}/` (`mode=xlsx`) или `sourcing/ai-status/{id}/` (`mode=ai`) — только своя загрузка. Пока идёт — `state = running`; готово — отчёт: новые позиции и цены, обновлённые цены, изменения на одобрение, ошибки по строкам. Раздел `erp.stock` — чтение.
- * @summary Расчёт · Загрузка прайса: состояние и отчёт
- */
-export const getPriceImport = async (
-  jobId: string,
-  params?: GetPriceImportParams,
-  options?: Parameters<typeof http>[1],
-): Promise<PriceImportStatus> => {
-  return http<PriceImportStatus>(getGetPriceImportUrl(jobId, params), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetPriceImportQueryKey = (jobId: string, params?: GetPriceImportParams) => {
-  return [`/api/v1/erp/catalog/price-import/${jobId}`, ...(params ? [params] : [])] as const;
-};
-
-export const getGetPriceImportQueryOptions = <
-  TData = Awaited<ReturnType<typeof getPriceImport>>,
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | ValidationFailedResponse
-    | BackendUnavailableResponse
-  >,
->(
-  jobId: string,
-  params?: GetPriceImportParams,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceImport>>, TError, TData>>;
-    request?: SecondParameter<typeof http>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetPriceImportQueryKey(jobId, params);
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPriceImport>>> = ({ signal }) =>
-    getPriceImport(jobId, params, { signal, ...requestOptions });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: jobId !== null && jobId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof getPriceImport>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
-  };
-};
-
-export type GetPriceImportQueryResult = NonNullable<Awaited<ReturnType<typeof getPriceImport>>>;
-export type GetPriceImportQueryError = ErrorType<
-  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
->;
-
-export function useGetPriceImport<
-  TData = Awaited<ReturnType<typeof getPriceImport>>,
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | ValidationFailedResponse
-    | BackendUnavailableResponse
-  >,
->(
-  jobId: string,
-  params: undefined | GetPriceImportParams,
-  options: {
-    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceImport>>, TError, TData>> &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getPriceImport>>,
-          TError,
-          Awaited<ReturnType<typeof getPriceImport>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof http>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetPriceImport<
-  TData = Awaited<ReturnType<typeof getPriceImport>>,
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | ValidationFailedResponse
-    | BackendUnavailableResponse
-  >,
->(
-  jobId: string,
-  params?: GetPriceImportParams,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceImport>>, TError, TData>> &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getPriceImport>>,
-          TError,
-          Awaited<ReturnType<typeof getPriceImport>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof http>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetPriceImport<
-  TData = Awaited<ReturnType<typeof getPriceImport>>,
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | ValidationFailedResponse
-    | BackendUnavailableResponse
-  >,
->(
-  jobId: string,
-  params?: GetPriceImportParams,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceImport>>, TError, TData>>;
-    request?: SecondParameter<typeof http>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary Расчёт · Загрузка прайса: состояние и отчёт
- */
-
-export function useGetPriceImport<
-  TData = Awaited<ReturnType<typeof getPriceImport>>,
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | ValidationFailedResponse
-    | BackendUnavailableResponse
-  >,
->(
-  jobId: string,
-  params?: GetPriceImportParams,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceImport>>, TError, TData>>;
-    request?: SecondParameter<typeof http>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetPriceImportQueryOptions(jobId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

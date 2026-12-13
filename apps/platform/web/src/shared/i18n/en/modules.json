@@ -444,7 +444,26 @@
         "eds": "documents",
         "crm": "mail",
         "erp": "Calculation"
-      }
+      },
+      "positions": {
+        "title": "Not from the dictionary",
+        "aria": "Employee positions that are not from the dictionary",
+        "text": "Position on employees",
+        "count": "Employees",
+        "code": "Code",
+        "add": "Add to dictionary",
+        "isThis": "It is…",
+        "isThisLabel": "Link to an existing position",
+        "empty": "All employee positions come from the dictionary.",
+        "loadError": "Could not load the list.",
+        "bound": "Employees linked: {{count}}",
+        "skipped": "Not linked: {{count}} — their access is above yours.",
+        "codeTaken": "This code is taken. Change the code.",
+        "nameTaken": "This position already exists. Pick it with “It is…”.",
+        "isThisName": "It is: {{name}}",
+        "failed": "It did not work. Try again."
+      },
+      "staff": "Staff"
     },
     "notifications": {
       "personal": "Personal notifications are set in Profile.",
@@ -657,6 +676,7 @@
           "rejected": "Access not granted: the account was not accepted. Check the employee's email and roles, then press Retry."
         },
         "erpNotGranted": "Access is not granted.",
+        "above": "Access above yours",
         "erpRetry": "Retry",
         "disabledNote": "The employee is disabled and cannot sign in. Roles and position are kept."
       },
@@ -747,7 +767,10 @@
         "LAST_ADMIN": "You cannot remove the administrator role or disable the last administrator. Appoint another administrator first.",
         "LAST_DIRECTOR": "You cannot remove the Director role from the last employee who has it, or disable them. Give the Director role to another employee first.",
         "GRANT_EXCEEDS": "You cannot grant more than you have yourself: {{list}}.",
-        "GRANT_OWNER": "platform owner",
+        "GRANT_OWNER": "platform owner rights",
+        "GRANT_MORE": "and {{count}} more",
+        "GRANT_LEVEL_full": "full access",
+        "GRANT_LEVEL_read": "read only",
         "GRANT_TARGET": "You cannot change an employee whose access is higher than yours.",
         "GRANT_HOLDER": "This role is held by an employee whose access is higher than yours: it cannot be changed.",
         "ROLES_REQUIRED": "At least one role is required. To close the employee's access, disable them.",
@@ -762,7 +785,8 @@
         "deputy_period_reversed": "The end date is before the start date.",
         "deputy_period_past": "The period is already over.",
         "deputy_period_too_long": "The period cannot be longer than a year.",
-        "deputy_not_colleague": "This employee cannot take the queue. Choose another."
+        "deputy_not_colleague": "This employee cannot take the queue. Choose another.",
+        "position_unknown": "This position is not in the dictionary. Reload the page and choose from the list."
       },
       "deputy": {
         "title": "Deputy",
@@ -792,6 +816,13 @@
       "showTest": {
         "label": "Sees test",
         "hint": "This employee has showing test companies turned on"
+      },
+      "position": {
+        "placeholder": "Choose a position",
+        "notFound": "No such position",
+        "loadError": "Could not load the positions.",
+        "empty": "The positions list is empty.",
+        "fill": "Fill it in: Dictionaries · Positions"
       }
     },
     "roles": {
@@ -815,7 +846,6 @@
         "off": "hidden"
       },
       "noModules": "No sections yet",
-      "adminNote": "",
       "employeesCount": "Employees: {{count}}",
       "create": "Create role",
       "createdToast": "Role “{{name}}” created",
@@ -868,7 +898,9 @@
         "failed": "Could not work out the consequences: the server did not respond. Saving will still show the result."
       },
       "delete": "Delete role",
-      "deleteBlocked": "Cannot delete: the role is held by employees ({{count}}). Give them other roles in Employees first.",
+      "deleteBlocked": "Cannot delete: the role is held by employees ({{count}}). Give them other roles on their cards:",
+      "holders": "Who holds the role",
+      "holdersMore": "and {{count}} more",
       "deleteTitle": "Delete the role?",
       "deleteResult": "The role disappears from the matrix and the role list in Employees. Nobody holds it — nobody's rights change.",
       "deleteConfirm": "Delete",

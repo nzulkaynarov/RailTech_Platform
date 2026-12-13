@@ -12,7 +12,6 @@ import { useDocumentTitle } from "../../shared/lib/useDocumentTitle";
 import { canEdit as canEditSection } from "../../app/access";
 import { useAuth } from "../../app/auth/useAuth";
 import { anyErpPending } from "../../entities/employee/status";
-import { isSystemAdmin } from "../../entities/role/roles";
 import { EmployeeStatusTag } from "../../modules/admin/org/EmployeeCells";
 import {
   EmployeeAccount,
@@ -56,7 +55,7 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
   });
   const employee = staff.data?.items.find((item) => item.id === id);
   const otherActiveAdmins = (staff.data?.items ?? []).filter(
-    (e) => e.id !== id && e.status !== "disabled" && e.roles.some(isSystemAdmin),
+    (e) => e.id !== id && e.status !== "disabled" && e.is_owner === true,
   ).length;
   const editing = Boolean(employee) && canEdit && employee?.status !== "disabled";
   const name = query.data?.employee.name ?? employee?.name ?? "";
@@ -112,20 +111,25 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
                 <EmployeeContacts employee={employee} canEdit={canEdit} />
               </div>
             ) : null}
-            <div className="pf-cap-box">
-              <ZonesBlock
-                title={t("card.responsibleTitle")}
-                known={data.zones_known}
-                items={data.zones}
-              />
-            </div>
-            <div className="pf-cap-box">
-              <SigningBlock
-                title={t("card.signingTitle")}
-                known={data.signing_known}
-                items={data.signing}
-              />
-            </div>
+            {data.zones_known ? (
+              <div className="pf-cap-box">
+                <ZonesBlock
+                  title={t("card.responsibleTitle")}
+                  known={data.zones_known}
+                  items={data.zones}
+                />
+              </div>
+            ) : null}
+            {/* Реестр подписей не прочитался — блока нет, и рамки вокруг пустоты тоже */}
+            {data.signing_known ? (
+              <div className="pf-cap-box">
+                <SigningBlock
+                  title={t("card.signingTitle")}
+                  known={data.signing_known}
+                  items={data.signing}
+                />
+              </div>
+            ) : null}
             <div className="pf-cap-box">
               {employee && editing ? (
                 <EmployeeDeputyEdit employee={employee} selfId={me.id} />
@@ -137,7 +141,8 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
                 />
               )}
             </div>
-            {employee && editing ? (
+            {/* Роли отключённого меняются без включения: сначала выдать роли, потом решать, включать ли */}
+            {employee && canEdit ? (
               <div className="pf-cap-box">
                 <EmployeeRoles
                   employee={employee}

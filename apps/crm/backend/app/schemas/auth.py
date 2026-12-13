@@ -149,6 +149,14 @@ class TelegramCheckOut(BaseModel):
     checked_at: datetime
 
 
+class PositionNames(BaseModel):
+    """Названия должности на трёх языках (пустой перевод — показывать русский)."""
+
+    ru: str
+    uz: str = ""
+    en: str = ""
+
+
 class UserOut(BaseModel):
     id: int
     email: str
@@ -184,7 +192,12 @@ class UserOut(BaseModel):
     # `not_applicable` — доступа к ERP нет.
     erp_sync: ErpSyncStatus = "not_applicable"
     erp_sync_error: str | None = None
+    # Должность: выбрана из справочника — название на языке читающего (пустой перевод — русский),
+    # иначе прежняя строка как есть.
     position: str | None = None
+    # DM-POSITIONS-1: код должности справочника ERP и её названия на трёх языках (если выбрана).
+    position_code: str | None = None
+    position_names: PositionNames | None = None
     # Служебная учётная запись (ДОСТ-1п): не показывается в командных экранах.
     is_service: bool = False
     # Язык интерфейса сотрудника (CRM-01b): ru|uz|en, по умолчанию ru.
@@ -202,6 +215,9 @@ class UserOut(BaseModel):
     deputy_to: date | None = None
     # Приветствие и тур первого входа уже показаны («Пропустить» / «Больше не показывать», W15-H7).
     onboarding_done: bool = True
+    # Подсказка экрану (ADR-0033 п. 6): читающий может менять этого сотрудника. Только в
+    # `GET /users` и `GET /users/{id}`; в остальных ответах `null`. Отказ при записи решает сервер.
+    can_manage: bool | None = None
 
 
 class PlatformRoleGrantRef(PlatformRoleRef):
@@ -216,6 +232,8 @@ class PlatformRoleGrantRef(PlatformRoleRef):
     access: dict[str, Literal["full", "read"]]
     # Поля с ограничением, которые роль видит.
     restricted_fields: list[str]
+    # Набор даёт пометку «владелец платформы» (ADR-0033 п. 5)
+    grants_owner: bool = False
 
 
 class MeOut(UserOut):
@@ -314,6 +332,11 @@ class UserCreate(BaseModel):
     roles: list[Role] | None = Field(default=None, min_length=1)
     platform_role_ids: list[int] | None = None
     position: str | None = Field(default=None, max_length=POSITION_MAX_LEN)
+    position_code: str | None = Field(
+        default=None,
+        max_length=50,
+        description="Код должности из справочника ERP; неизвестный — 422 `position_unknown`",
+    )
 
     @model_validator(mode="after")
     def _has_roles(self) -> "UserCreate":
@@ -374,6 +397,14 @@ class UserUpdate(BaseModel):
     )
     # Должность (SPEC-v3 §4.3): пустая строка очищает.
     position: str | None = Field(default=None, max_length=POSITION_MAX_LEN)
+    position_code: str | None = Field(
+        default=None,
+        max_length=50,
+        description=(
+            "Код должности из справочника ERP; пустая строка снимает код; "
+            "неизвестный — 422 `position_unknown`"
+        ),
+    )
     language: Language | None = None
     # Служебная учётная запись (ДОСТ-1п): тестовый или технический вход, не показывается в команде.
     is_service: bool | None = None

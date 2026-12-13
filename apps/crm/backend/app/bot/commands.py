@@ -12,6 +12,7 @@ import structlog
 from aiogram import Bot
 from aiogram.types import BotCommand, BotCommandScopeChat
 
+from app.domain import staff_telegram as staff_rules
 from app.domain.bot_menu import MENUS, Command, MenuVariant
 from app.schemas.settings import AppSettings, Language, LocalizedText
 from app.services.client_bot import ChatStatus
@@ -53,6 +54,36 @@ async def publish_chat_menu(
         logger.warning("bot_chat_menu_not_published", chat_id=chat_id, exc_info=True)
         return False
     logger.info("bot_chat_menu_published", chat_id=chat_id, variant=variant)
+    return True
+
+
+async def publish_staff_menu(bot: Bot, chat_id: int, language: str | None) -> bool:
+    """Личное меню чата сотрудника: одна команда.
+
+    Список области чата обязан быть непустым: пустой список удаляет область и возвращает чат к
+    общему клиентскому меню (порядок выбора Bot API). Сбой Telegram — в лог, не исключение.
+    """
+    command = BotCommand(
+        command=staff_rules.MENU_COMMAND,
+        description=staff_rules.text(staff_rules.MENU_LABEL, language),
+    )
+    try:
+        await bot.set_my_commands([command], scope=BotCommandScopeChat(chat_id=chat_id))
+    except Exception:
+        logger.warning("bot_staff_menu_not_published", chat_id=chat_id, exc_info=True)
+        return False
+    logger.info("bot_staff_menu_published", chat_id=chat_id)
+    return True
+
+
+async def remove_chat_menu(bot: Bot, chat_id: int) -> bool:
+    """Снять личное меню чата: чат снова на общем клиентском меню. Сбой — в лог."""
+    try:
+        await bot.delete_my_commands(scope=BotCommandScopeChat(chat_id=chat_id))
+    except Exception:
+        logger.warning("bot_chat_menu_not_removed", chat_id=chat_id, exc_info=True)
+        return False
+    logger.info("bot_chat_menu_removed", chat_id=chat_id)
     return True
 
 

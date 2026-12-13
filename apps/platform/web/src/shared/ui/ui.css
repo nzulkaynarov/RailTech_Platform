@@ -51,6 +51,12 @@ tr > td.pf-col-num {
   line-height: 20px;
 }
 
+/* «Доступ выше вашего»: вторичный текст (контраст не ниже 4.5:1), в том числе внутри затенённого флажка antd */
+.pf-above-note,
+.ant-checkbox-wrapper-disabled .pf-above-note {
+  color: var(--rt-color-text-secondary);
+}
+
 .pf-card {
   background: var(--rt-color-surface-background);
   border: 1px solid var(--rt-color-surface-split);
@@ -938,4 +944,43 @@ tr > td.pf-col-num {
 
 .pf-alerts-unreachable {
   margin-bottom: 16px;
+}
+
+/* Должности сотрудников (DM-POSITIONS-1): выбор должности и очередь «Не из справочника» под списком */
+.pf-position-select {
+  width: 100%;
+}
+
+.pf-position-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.pf-unlisted {
+  margin-top: 1rem;
+}
+
+.pf-unlisted-actions {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.pf-unlisted-actions .ant-select {
+  width: 11.25rem;
+}
+
+/* Список «карточка · поле · было → стало» (итог прайса в окне «Импорт») */
+.pf-rv-changes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.pf-rv-changes-was {
+  color: var(--rt-color-text-secondary);
+  text-decoration: line-through;
 }

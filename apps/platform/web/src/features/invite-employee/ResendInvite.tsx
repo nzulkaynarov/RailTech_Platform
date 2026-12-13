@@ -2,9 +2,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Button } from "antd";
 import { useTranslation } from "react-i18next";
 
+import { grantDeniedText } from "../../entities/employee/errors";
 import { ApiError } from "../../shared/api/errors";
 import type { Employee } from "../../shared/api/generated/model";
 import { getListEmployeesQueryKey, useResendInvite } from "../../shared/api/generated/platform-bff";
+import { accountAboveId, isAboveYou } from "../assign-role/aboveYou";
 
 /**
  * «Отправить приглашение снова» у сотрудника со статусом «Приглашён» (Q-PLT-15-1 п. 3, BFF 0.3.0; ДВ-7). В письме
@@ -30,6 +32,8 @@ export function ResendInvite({ employee }: { employee: Employee }) {
       <Button
         block
         loading={resend.isPending}
+        disabled={isAboveYou(employee)}
+        aria-describedby={isAboveYou(employee) ? accountAboveId(employee) : undefined}
         onClick={() => {
           resend.mutate({ id: employee.id });
         }}
@@ -44,13 +48,16 @@ export function ResendInvite({ employee }: { employee: Employee }) {
           type="error"
           showIcon
           role="alert"
-          message={t(
-            notSent
-              ? "admin.org.invite.resendNotSent"
-              : tooMany
-                ? "admin.org.invite.tooMany"
-                : "admin.org.errors.DEFAULT",
-          )}
+          message={
+            grantDeniedText(t, resend.error) ??
+            t(
+              notSent
+                ? "admin.org.invite.resendNotSent"
+                : tooMany
+                  ? "admin.org.invite.tooMany"
+                  : "admin.org.errors.DEFAULT",
+            )
+          }
         />
       ) : null}
     </div>

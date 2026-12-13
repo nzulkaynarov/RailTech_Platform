@@ -1,19 +1,27 @@
-"""Настройка `deals`: справочник причин отказа и валюта (Q-013, ADR-0019)."""
+"""Настройка `deals`: валюта новых сделок (Q-013, ADR-0019).
 
-from typing import Final
+Причины отказа лида — не здесь: справочник один, в ERP (REF-08, DM-CLOSE-REASONS-1); CRM хранит код.
+"""
 
-from pydantic import Field
+from typing import Any
+
+from pydantic import Field, ValidationInfo, model_validator
 
 from app.schemas.settings_base import StrictModel
 
-_LOST_REASONS: Final = ("Дорого", "Выбрали конкурента", "Нет бюджета", "Не актуально")
-_LOST_REASONS_TAIL: Final = ("Не вышли на связь", "Другое")
+# Ключ прежней схемы (список строк причин): сохранённое читается терпимо, форма — строго (422).
+LEGACY_DEALS_KEYS = frozenset({"lost_reasons"})
 
 
 class DealsSettings(StrictModel):
-    """Справочник причин отказа и валюта новых сделок (Q-013, ADR-0019)."""
+    """Валюта новых сделок (Q-013, ADR-0019)."""
 
-    lost_reasons: list[str] = Field(
-        default_factory=lambda: [*_LOST_REASONS, *_LOST_REASONS_TAIL], min_length=1
-    )
     currency: str = Field(default="UZS", pattern="^[A-Z]{3}$")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_legacy_keys(cls, data: Any, info: ValidationInfo) -> Any:
+        """Сохранённое прежней схемы читается без `lost_reasons`: валюта не теряется."""
+        if (info.context or {}).get("lenient") and isinstance(data, dict):
+            return {k: v for k, v in data.items() if k not in LEGACY_DEALS_KEYS}
+        return data

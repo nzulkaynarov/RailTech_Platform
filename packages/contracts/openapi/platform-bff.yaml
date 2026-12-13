@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.140.0
+  version: 0.141.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -8111,6 +8111,114 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /admin/staff-positions/unlisted:
+    get:
+      tags: [admin]
+      operationId: listUnlistedStaffPositions
+      summary: Должности «не из справочника»
+      description: >-
+        Тексты должностей сотрудников без должности из справочника и число людей с каждым (DM-POSITIONS-1,
+        правило модели `raw_and_queue`). Данные о сотрудниках ERP не хранит — BFF берёт сводку у CRM
+        (`GET /users/positions/unlisted`) и предлагает код из текста латиницей. Раздел `admin` — чтение.
+      responses:
+        '200':
+          description: Очередь по убыванию числа сотрудников
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnlistedPositionList'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: '`BACKEND_UNAVAILABLE` — CRM не ответила'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /admin/staff-positions/unlisted/add:
+    post:
+      tags: [admin]
+      operationId: addUnlistedStaffPosition
+      summary: Добавить должность в справочник и привязать сотрудников
+      description: >-
+        Создаёт должность в ERP (название по-русски — этот текст) и привязывает к ней всех сотрудников с этим
+        текстом без учёта регистра и крайних пробелов (CRM `POST /users/positions/link`). Занятый код — 409
+        `CONFLICT` с `details.reason = code_taken`. Права справочника проверяет ERP, правило «не выше своего
+        уровня» — CRM: недоступных сотрудников не привязывает и называет числом в `skipped`. Раздел `admin` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PositionAddIn'
+      responses:
+        '200':
+          description: Должность создана, сотрудники привязаны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PositionLinkResult'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: '`CONFLICT` с `details.reason = code_taken` — такой код уже есть'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          description: '`BACKEND_UNAVAILABLE` — ERP или CRM не ответила'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /admin/staff-positions/unlisted/link:
+    post:
+      tags: [admin]
+      operationId: linkUnlistedStaffPosition
+      summary: Привязать сотрудников к должности из справочника
+      description: >-
+        Привязывает всех сотрудников с этим текстом к существующей должности, ничего не создавая (CRM
+        `POST /users/positions/link`). Неизвестный код — 422 `details.reason = position_unknown`. Сотрудников выше
+        уровня правящего не привязывает и называет числом в `skipped`. Раздел `admin` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PositionLinkIn'
+      responses:
+        '200':
+          description: Итог привязки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PositionLinkResult'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          description: '`BACKEND_UNAVAILABLE` — CRM не ответила'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /admin/users/{id}/invite:
     post:
       tags: [admin]
@@ -13657,7 +13765,7 @@ paths:
       summary: 'Закрыть лид: «Сделка заключена» или «Отказ» с причиной'
       description: >-
         CRM `POST /leads/{id}/actions/close_won` и `close_lost` (LH-1). Раздел `crm.leads` полный; закрывает тот, кто ведёт лида (или
-        администратор). `outcome = lost` — `lost_reason` обязательна и берётся из `getCrmCloseOptions`; `reason` — комментарий
+        администратор). `outcome = lost` — `lost_reason` обязательна: это код причины из `reasons` ответа `getCrmCloseOptions` (справочник ERP); `reason` — комментарий
         в заметку команды. Лид не забран — 409 `CONFLICT` (`take_first`), лид у другого — 403 (`not_lead_owner`), с коннектором ERP
         итог «заключена» решает бэк-офис — 409 (`won_decided_by_erp`). После закрытия бот снова ведёт диалог; у клиента лид
         остаётся клиентом.
@@ -18788,34 +18896,25 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
-  /erp/catalog/price-import/template:
-    get:
-      tags: [erp-catalog]
-      operationId: downloadPriceImportTemplate
-      summary: 'Расчёт · Загрузка прайса: шаблон xlsx'
-      description: >-
-        ERP `sourcing/catalog-template/` потоком: колонки, пример строки и лист допустимых кодов (валюты, наличие, единицы, категории). Вложением с `nosniff`. Раздел `erp.stock` — чтение.
-      responses:
-        '200':
-          description: Файл xlsx
-          content:
-            application/octet-stream:
-              schema: {type: string, format: binary}
-        '401':
-          $ref: '#/components/responses/SessionExpired'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '503':
-          $ref: '#/components/responses/BackendUnavailable'
   /erp/imports/{id}/review:
     get:
       tags: [imports]
       operationId: getImportReview
       summary: 'Импорт · Окно проверки'
       description: >-
-        ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+        ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Строки приходят **страницей** (`offset`, `limit`; по умолчанию первые 100), итоги — по всем строкам в `counts`, `revision` меняется, когда меняются значения или принятие строк. Подбор «Похоже» и «уже есть» считает ERP фоном при разборе и проверке и хранит у строки: чтение окна его не считает и не зависит от размера прайса и каталога; пока `counts.matched` меньше `counts.rows`, у части строк `match = null`. Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
       parameters:
         - $ref: '#/components/parameters/ImportId'
+        - name: offset
+          in: query
+          required: false
+          description: 'С какой строки отдавать страницу (по порядку); по умолчанию 0'
+          schema: {type: integer, minimum: 0, maximum: 5000, default: 0}
+        - name: limit
+          in: query
+          required: false
+          description: 'Сколько строк отдавать; по умолчанию 100, не больше 5000'
+          schema: {type: integer, minimum: 1, maximum: 5000, default: 100}
       responses:
         '200':
           description: Окно проверки
@@ -19277,103 +19376,6 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
-  /erp/catalog/price-import:
-    post:
-      tags: [erp-catalog]
-      operationId: startPriceImport
-      summary: 'Расчёт · Загрузка прайса: проверить или применить файл'
-      description: >-
-        ERP `POST sourcing/import-catalog/` (`mode=xlsx`) или `sourcing/import-catalog-ai/` (`mode=ai`) с `supplier_company_id`, сроком цен на весь файл и `dry_run`. Проверка (`check=true`) ничего не пишет и возвращает тот же отчёт. Чужие и опубликованные карточки прайс не меняет — расхождения уходят в изменения на одобрение. BFF читает тело до 21 МБ и передаёт multipart как есть (B-D23-6). Нужны поле `supplier_prices` (иначе 403) и раздел `erp.stock` — полный. ИИ выключен — 503.
-      parameters:
-        - $ref: '#/components/parameters/CsrfToken'
-        - {name: supplier_id, in: query, required: true, description: Поставщик, schema: {$ref: '#/components/schemas/CompanyItemRef'}}
-        - {name: mode, in: query, required: false, description: '`xlsx` — по шаблону; `ai` — любой файл, строки предлагает ИИ', schema: {$ref: '#/components/schemas/PriceImportMode'}}
-        - {name: check, in: query, required: false, description: '`true` — только проверка, без записи', schema: {type: boolean, default: true}}
-        - {name: valid_from, in: query, required: false, description: Цены действуют с, schema: {type: string, format: date}}
-        - {name: valid_until, in: query, required: false, description: Цены действуют до, schema: {type: string, format: date}}
-        - {name: import_id, in: query, required: false, description: 'Импорт реестра, заведённый на шаге «Проверить» (`registered_import.import_id`). BFF сверяет: свой импорт прежнего входа, иначе параметр отбрасывается. ERP пишет карточки и цены с началом `import` и публикует `erp.import.applied`', schema: {type: string, format: uuid}}
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PriceImportUpload'
-      responses:
-        '202':
-          description: Загрузка поставлена в очередь
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PriceImportJob'
-        '401':
-          $ref: '#/components/responses/SessionExpired'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '413':
-          description: '`PAYLOAD_TOO_LARGE` — файл больше 20 МБ'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          $ref: '#/components/responses/ValidationFailed'
-        '503':
-          $ref: '#/components/responses/BackendUnavailable'
-  /erp/catalog/price-import/apply-checked:
-    post:
-      tags: [erp-catalog]
-      operationId: applyCheckedPriceImport
-      summary: 'Расчёт · Загрузка прайса: применить проверенные строки (ИИ)'
-      description: >-
-        ERP `POST sourcing/import-catalog-ai/` с `rows_token` из отчёта проверки: применяются ровно строки, которые сотрудник видел, без второго вызова ИИ. Токен другого сотрудника или истёкший — 422. Раздел `erp.stock` — полный, поле `supplier_prices`.
-      parameters:
-        - $ref: '#/components/parameters/CsrfToken'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PriceImportApplyIn'
-      responses:
-        '202':
-          description: Поставлено в очередь
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PriceImportJob'
-        '401':
-          $ref: '#/components/responses/SessionExpired'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationFailed'
-        '503':
-          $ref: '#/components/responses/BackendUnavailable'
-  /erp/catalog/price-import/{job_id}:
-    get:
-      tags: [erp-catalog]
-      operationId: getPriceImport
-      summary: 'Расчёт · Загрузка прайса: состояние и отчёт'
-      description: >-
-        ERP `sourcing/import-status/{id}/` (`mode=xlsx`) или `sourcing/ai-status/{id}/` (`mode=ai`) — только своя загрузка. Пока идёт — `state = running`; готово — отчёт: новые позиции и цены, обновлённые цены, изменения на одобрение, ошибки по строкам. Раздел `erp.stock` — чтение.
-      parameters:
-        - {name: job_id, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9-]{1,64}$'}}
-        - {name: mode, in: query, required: false, description: '`xlsx` — по шаблону; `ai` — любой файл, строки предлагает ИИ', schema: {$ref: '#/components/schemas/PriceImportMode'}}
-      responses:
-        '200':
-          description: Готово
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PriceImportStatus'
-        '401':
-          $ref: '#/components/responses/SessionExpired'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationFailed'
-        '503':
-          $ref: '#/components/responses/BackendUnavailable'
   /erp/catalog/brigades:
     get:
       tags: [erp-catalog]
@@ -20992,6 +20994,23 @@ components:
         updated_at:
           type: string
           format: date-time
+        can_grant:
+          type: boolean
+          description: >-
+            Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI): читающий может выдать этот набор. `false` — набор выше
+            вашего уровня по какому-либо разделу или даёт права владельца платформы: в форме выдачи он затенён с причиной.
+            Решающая проверка — в CRM (403 `grant_exceeds_own`). Поля нет — не считалось (ответы на запись и одиночное чтение)
+        can_edit:
+          type: boolean
+          description: >-
+            Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI-2): читающий может менять этот набор. `false` — набор держит
+            сотрудник с доступом выше вашего: название, описание и уровни затенены. Считается той же проверкой держателей, что и
+            при записи. Решающая проверка — в CRM (403 `grant_exceeds_own`). Поля нет — не считалось
+        grants_owner:
+          type: boolean
+          description: >-
+            Набор даёт пометку «владелец платформы» (ADR-0033 п. 5; системный «Администратор»). Экран отличает такой набор по
+            признаку, а не по коду. Нет поля — не даёт
 
     ZoneText:
       type: object
@@ -22934,6 +22953,11 @@ components:
           description: >-
             Приветствие и тур первого входа уже показаны («Пропустить» или «Больше не показывать»); `false` — SPA показывает
             карточку «Добро пожаловать». Флаг хранит CRM (`PUT /me/onboarding`), а не браузер.
+        is_owner:
+          type: boolean
+          description: >-
+            Владелец платформы — пометка на человеке (CRM `users.is_platform_owner`, ADR-0033 п. 5). У владельца нет
+            ограничения «не выше своего уровня» в экранах правил; нет поля — не владелец
         whats_new_shown:
           description: >-
             W-REL. Дата записи «Что нового» (`2026-10-28`), о которой окно «Платформа обновлена» уже показано; `null` — ни
@@ -23469,6 +23493,86 @@ components:
         подтверждения нет и задачи нет («не выдан», текста нет: админ может повторить); `not_applicable` — у сотрудника
         нет доступа к ERP или он отключён.
 
+    PositionNames:
+      type: object
+      additionalProperties: false
+      required: [ru]
+      description: Названия должности на трёх языках; пустой перевод — показывать русский
+      properties:
+        ru: {type: string}
+        uz: {type: string}
+        en: {type: string}
+
+    UnlistedPosition:
+      type: object
+      additionalProperties: false
+      required: [text, count, suggested_code]
+      properties:
+        text:
+          type: string
+          description: Текст должности сотрудников без должности из справочника
+        count:
+          type: integer
+          minimum: 1
+          description: Сколько сотрудников с этим текстом (без учёта регистра и крайних пробелов)
+        suggested_code:
+          type: string
+          pattern: '^[a-z][a-z0-9_-]*$'
+          maxLength: 50
+          description: Предложенный код новой должности — из текста латиницей; можно поправить
+
+    UnlistedPositionList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnlistedPosition'
+
+    PositionAddIn:
+      type: object
+      additionalProperties: false
+      required: [text, code]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 120
+        code:
+          type: string
+          pattern: '^[a-z][a-z0-9_-]*$'
+          maxLength: 50
+
+    PositionLinkIn:
+      type: object
+      additionalProperties: false
+      required: [text, code]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 120
+        code:
+          type: string
+          pattern: '^[a-z][a-z0-9_-]*$'
+          maxLength: 50
+
+    PositionLinkResult:
+      type: object
+      additionalProperties: false
+      required: [bound, skipped]
+      properties:
+        bound:
+          type: integer
+          minimum: 0
+          description: Сколько сотрудников привязано
+        skipped:
+          type: integer
+          minimum: 0
+          description: Сколько осталось без должности из справочника — они выше уровня правящего
+
     Employee:
       type: object
       additionalProperties: false
@@ -23487,7 +23591,14 @@ components:
         position:
           type: string
           maxLength: 120
-          description: Должность — текст, не роль
+          description: >-
+            Должность: выбрана из справочника — её название на языке читающего (пустой перевод — русский), иначе
+            прежняя строка как есть (DM-POSITIONS-1)
+        position_code:
+          type: string
+          description: Код должности справочника ERP; нет — должность не выбрана из справочника
+        position_names:
+          $ref: '#/components/schemas/PositionNames'
         roles:
           type: array
           items:
@@ -23536,6 +23647,18 @@ components:
         show_test:
           type: boolean
           description: ТЕСТ-2. У сотрудника включено «Показывать тестовые» (одна малая отметка в «Сотрудники и возможности»)
+        can_manage:
+          type: boolean
+          description: >-
+            Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI): читающий может менять этого сотрудника. `false` — доступ
+            сотрудника выше вашего: действия над ним затеняются с причиной, код подтверждения не запрашивается. Тот же разбор
+            уровня, что у проверки в CRM; она остаётся решающей (403 `FORBIDDEN`, `details.reason = grant_exceeds_own`). Поля нет —
+            не считалось (ответы на запись)
+        is_owner:
+          type: boolean
+          description: >-
+            Владелец платформы — пометка на человеке (CRM `users.is_platform_owner`, ADR-0033 п. 5); последнего активного
+            владельца не отключить и не лишить пометки. Нет поля — не владелец
 
     TelegramRefusalReason:
       type: string
@@ -23604,6 +23727,11 @@ components:
         position:
           type: string
           maxLength: 120
+        position_code:
+          type: string
+          pattern: '^[a-z][a-z0-9_-]*$'
+          maxLength: 50
+          description: Должность из справочника ERP; неизвестный код — 422 с `details.reason = position_unknown`
         role_ids:
           type: array
           minItems: 1
@@ -23818,6 +23946,13 @@ components:
         position:
           type: string
           maxLength: 120
+        position_code:
+          type: string
+          pattern: '^([a-z][a-z0-9_-]*)?$'
+          maxLength: 50
+          description: >-
+            Должность из справочника ERP; пустая строка снимает код (прежняя строка остаётся); неизвестный код —
+            422 с `details.reason = position_unknown`
         is_active:
           type: boolean
         is_service:
@@ -24125,7 +24260,14 @@ components:
           format: email
         position:
           type: string
-          description: Должность — только чтение, задаёт администратор
+          description: >-
+            Должность — только чтение, задаёт администратор; выбрана из справочника — название на вашем языке,
+            иначе прежняя строка
+        position_code:
+          type: string
+          description: Код должности справочника ERP, если выбрана из справочника
+        position_names:
+          $ref: '#/components/schemas/PositionNames'
         phone:
           type: string
           description: '`+` и цифры без пробелов'
@@ -30751,17 +30893,20 @@ components:
     ImportReviewCounts:
       type: object
       additionalProperties: false
-      required: [rows, proposed, problems, exists, similar]
+      required: [rows, proposed, problems, exists, similar, accepted, units_missing, matched]
       properties:
         rows: {type: integer, minimum: 0}
         proposed: {type: integer, minimum: 0, description: 'Предложения модели, ещё не принятые'}
         problems: {type: integer, minimum: 0}
         exists: {type: integer, minimum: 0}
         similar: {type: integer, minimum: 0}
+        accepted: {type: integer, minimum: 0, description: 'Строки, которые попадут в базу: из документа, внесённые, принятые'}
+        units_missing: {type: integer, minimum: 0, description: 'Заявка: принятые строки без единицы справочника'}
+        matched: {type: integer, minimum: 0, description: 'Прайс: у скольких строк подбор «Похоже» уже посчитан; меньше строк — ещё считается'}
     ImportReview:
       type: object
       additionalProperties: false
-      required: [import_id, number, state, reason, file_name, type, header, recognized_header, rows, counts, editable, can_apply, applied_at, result]
+      required: [import_id, number, state, reason, file_name, type, header, recognized_header, rows, offset, revision, counts, editable, can_apply, applied_at, result]
       properties:
         import_id: {type: string, format: uuid}
         number: {type: string}
@@ -30776,7 +30921,10 @@ components:
           description: 'Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; у прайса пусто'
         rows:
           type: array
+          description: 'Страница строк (`offset`, `limit`); итоги по всем строкам — в `counts`'
           items: {$ref: '#/components/schemas/ImportReviewRow'}
+        offset: {type: integer, minimum: 0, description: 'С какой строки начинается страница'}
+        revision: {type: string, description: 'Меняется, когда меняются значения строк или их принятие'}
         counts: {$ref: '#/components/schemas/ImportReviewCounts'}
         editable: {type: boolean, description: 'Только «Ждёт проверки»; завершённый и отменённый — для просмотра'}
         can_apply: {type: boolean}
@@ -30868,6 +31016,7 @@ components:
       properties:
         job_id: {type: string}
         kind: {type: string, enum: [check, apply]}
+        joined: {type: boolean, default: false, description: 'Запись уже шла (её запустили раньше): вы присоединились к ней, второй записи нет'}
     ImportJob:
       type: object
       additionalProperties: false
@@ -30886,6 +31035,12 @@ components:
             - $ref: '#/components/schemas/ImportApplied'
             - type: 'null'
         error: {type: [string, 'null']}
+        done: {type: [integer, 'null'], minimum: 0, description: 'Пока идёт: сколько строк обработано'}
+        total: {type: [integer, 'null'], minimum: 0, description: 'Пока идёт: сколько строк всего'}
+        restarted:
+          type: boolean
+          default: false
+          description: 'Работа потерялась (обработчик перезапущен) и запущена снова один раз: на экране «Продолжаю…». Вторая потеря подряд — `error = JOB_LOST`'
     ImportRowValues:
       type: object
       additionalProperties: false
@@ -31144,6 +31299,7 @@ components:
           description: '`generated` — код создаёт домен из названия (EDS, CRM); `given` — код задаёт человек или файл (ERP)'
         name: {$ref: '#/components/schemas/LocalizedName'}
         closed: {type: boolean, description: Закрытый список поведения — только переименовать и переставить}
+        no_delete: {type: boolean, default: false, description: 'Значение не удаляют, только выключают (на него ссылаются записи других систем): пункта «Удалить» нет'}
         attrs:
           type: array
           items: {$ref: '#/components/schemas/DictionaryAttr'}
@@ -32377,7 +32533,7 @@ components:
         lost_reason:
           type: [string, 'null']
           maxLength: 120
-          description: Причина отказа из `getCrmCloseOptions`; для `lost` обязательна
+          description: Код причины отказа из `reasons` ответа `getCrmCloseOptions`; список пуст или поле не передано — отказ без причины, система запишет «Другое» (код OTHER)
         reason:
           type: [string, 'null']
           maxLength: 1000
@@ -32456,13 +32612,35 @@ components:
       additionalProperties: false
       required: [lost_reasons, won_by_erp]
       properties:
+        reasons:
+          type: array
+          items: {$ref: '#/components/schemas/CloseReasonOption'}
+          description: Причины отказа — единый справочник ERP, значения «для лида» (действующие, по порядку показа)
         lost_reasons:
           type: array
           items: {type: string}
-          description: Справочник причин отказа из «Настроек»
+          description: Устарело — русские подписи `reasons`; остаётся для клиентов прежней версии
         won_by_erp:
           type: boolean
           description: Итог «заключена» решает бэк-офис ERP — кнопки «Сделка заключена» нет
+
+    LostReasonNames:
+      type: object
+      additionalProperties: false
+      required: [ru, uz, en]
+      properties:
+        ru: {type: string}
+        uz: {type: string}
+        en: {type: string}
+
+    CloseReasonOption:
+      type: object
+      additionalProperties: false
+      required: [code, name]
+      properties:
+        code: {type: string, description: Код значения справочника ERP — его хранит запись}
+        name: {$ref: '#/components/schemas/LostReasonNames'}
+        requires_comment: {type: boolean, default: false}
 
     LeadContactsIn:
       type: object
@@ -34781,7 +34959,15 @@ components:
             - type: 'null'
         lost_reason:
           type: [string, 'null']
-          description: 'Причина отказа, выбранная при закрытии лида; null — не отказ или спам, тест, дубль'
+          description: 'Причина отказа, выбранная при закрытии лида (текст записи); null — не отказ или спам, тест, дубль'
+        lost_reason_code:
+          type: [string, 'null']
+          description: Код значения справочника ERP; null — запись прежняя (только текст)
+        lost_reason_names:
+          description: Подписи значения на трёх языках; null — нет кода или справочник недоступен, показывается `lost_reason`
+          oneOf:
+            - {$ref: '#/components/schemas/LostReasonNames'}
+            - type: 'null'
 
     PeopleLead:
       type: object
@@ -35036,9 +35222,17 @@ components:
             - type: 'null'
         lost_reason:
           description: >-
-            Причина отказа из справочника «Настроек», выбранная при закрытии лида; `null` — лид не закрыт отказом или
+            Причина отказа, выбранная при закрытии лида (текст записи); `null` — лид не закрыт отказом или
             отброшен как спам, тест или дубль.
           type: [string, 'null']
+        lost_reason_code:
+          description: Код значения справочника ERP; `null` — запись прежняя, показывается текст.
+          type: [string, 'null']
+        lost_reason_names:
+          description: Подписи значения на трёх языках; `null` — нет кода или справочник недоступен.
+          oneOf:
+            - {$ref: '#/components/schemas/LostReasonNames'}
+            - type: 'null'
         partner_application:
           description: >-
             Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в
@@ -37025,80 +37219,6 @@ components:
               delivery_basis: {type: [string, 'null']}
               source: {$ref: '#/components/schemas/CatalogOfferSource'}
               by: {type: [string, 'null'], description: Кто изменил}
-    PriceImportMode:
-      type: string
-      enum: [xlsx, ai]
-    PriceImportUpload:
-      type: object
-      required: [file]
-      properties:
-        file: {type: string, format: binary, description: 'xlsx по шаблону; для `mode=ai` — xlsx, PDF, PNG, JPEG; до 20 МБ'}
-    PriceImportApplyIn:
-      type: object
-      additionalProperties: false
-      required: [supplier_id, rows_token]
-      properties:
-        supplier_id: {$ref: '#/components/schemas/CompanyItemRef'}
-        rows_token: {type: string, pattern: '^[0-9a-f]{32}$'}
-        valid_from: {type: [string, 'null'], format: date}
-        valid_until: {type: [string, 'null'], format: date}
-        import_id: {type: [string, 'null'], format: uuid, description: 'Импорт реестра с шага «Проверить» (ИМП-1б-2); см. `startPriceImport`'}
-    PriceImportJob:
-      type: object
-      additionalProperties: false
-      required: [job_id, mode]
-      properties:
-        job_id: {type: string}
-        mode: {$ref: '#/components/schemas/PriceImportMode'}
-        registered_import:
-          $ref: '#/components/schemas/LegacyImportRef'
-    PriceImportRowNote:
-      type: object
-      additionalProperties: false
-      required: [row, code, value]
-      properties:
-        row: {type: integer, minimum: 0, description: Номер строки файла (с заголовком — 1)}
-        code: {type: string, description: 'Код: UNKNOWN_CURRENCY, PRICE_NOT_A_NUMBER, VALID_DATE_INVALID…'}
-        value: {type: string, description: 'Значение из файла, если есть'}
-    PriceImportProposal:
-      type: object
-      additionalProperties: false
-      required: [row, product_id, product_name, field, current, proposed]
-      properties:
-        row: {type: integer, minimum: 0}
-        product_id: {$ref: '#/components/schemas/CompanyItemRef'}
-        product_name: {type: string}
-        field: {$ref: '#/components/schemas/CatalogProposalField'}
-        current: {type: string}
-        proposed: {type: string}
-    PriceImportReport:
-      type: object
-      additionalProperties: false
-      required: [checked, items_created, items_matched, offers_created, offers_updated, proposal_count, proposals, error_count, errors, warning_count, warnings, rows_truncated, unpublishable, rows_token, ai_used]
-      properties:
-        checked: {type: boolean, description: '`true` — проверка, ничего не записано'}
-        items_created: {type: integer, minimum: 0, description: Новые позиции (черновики)}
-        items_matched: {type: integer, minimum: 0, description: Найдены в номенклатуре}
-        offers_created: {type: integer, minimum: 0, description: Новые цены поставщика}
-        offers_updated: {type: integer, minimum: 0, description: Обновлённые цены}
-        proposal_count: {type: integer, minimum: 0, description: Изменений карточек на одобрение}
-        proposals: {type: array, items: {$ref: '#/components/schemas/PriceImportProposal'}, description: Первые 200}
-        error_count: {type: integer, minimum: 0}
-        errors: {type: array, items: {$ref: '#/components/schemas/PriceImportRowNote'}, description: Первые 200 строк с ошибкой — не загружены}
-        warning_count: {type: integer, minimum: 0}
-        warnings: {type: array, items: {$ref: '#/components/schemas/PriceImportRowNote'}, description: 'Загружены, но есть вопрос'}
-        rows_truncated: {type: integer, minimum: 0, description: Строк сверх предела 50 000}
-        unpublishable: {type: integer, minimum: 0, description: Позиций не пройдут порог публикации}
-        rows_token: {type: [string, 'null'], description: 'ИИ: строки проверки для «Применить» без второго вызова'}
-        ai_used: {type: [boolean, 'null'], description: 'ИИ: файл разобран моделью (`false` — шаблон, без ИИ)'}
-    PriceImportStatus:
-      type: object
-      additionalProperties: false
-      required: [state, report, error]
-      properties:
-        state: {type: string, enum: [running, done, failed]}
-        report: {oneOf: [{$ref: '#/components/schemas/PriceImportReport'}, {type: 'null'}]}
-        error: {type: [string, 'null'], description: 'Код ошибки файла: NAME_COLUMN_NOT_FOUND, AI_EXTRACT_FAILED, AI_EXTRACT_EMPTY, ROWS_TOKEN_EXPIRED…'}
     SupplierOfferUpdate:
       type: object
       additionalProperties: false

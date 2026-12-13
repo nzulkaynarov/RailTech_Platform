@@ -95,6 +95,10 @@ class User(TimestampMixin, Base):
     # набор вычисляет `user_roles`, `platform_access` и права ERP (`domain/platform_roles.py`).
     # Должность текстом (SPEC-v3 §4.3), ≤ 120 символов.
     position: Mapped[str | None] = mapped_column(String(120))
+    # Код должности в справочнике ERP (DM-POSITIONS-1, PTY-15): расширить → перенести → сузить.
+    # Выбран код —
+    # `position` хранит русское название как снимок; нет кода — `position` остаётся текстом как был.
+    position_code: Mapped[str | None] = mapped_column(String(50))
     # Служебная учётная запись (ДОСТ-1п): тестовая или технический вход; в командных экранах её нет.
     is_service: Mapped[bool] = mapped_column(Boolean, server_default=sql("false"))
     # Владелец платформы (ДОСТ-2, ADR-0033 п. 5): пометка на человеке; к ней привязаны

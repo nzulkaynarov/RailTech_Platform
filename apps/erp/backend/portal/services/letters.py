@@ -21,6 +21,7 @@ import httpx
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Q, QuerySet
+from django.utils import timezone
 from parties.models import Company
 from portal.models import LetterDirection, LetterState, PortalLetter
 from sales.models import Deal
@@ -116,7 +117,7 @@ def apply_document_registered(data: dict[str, Any]) -> Outcome:
         "state": LetterState.SENT,
         "number": document["number"],
         "subject": document["subject"],
-        "date": registered_at.date(),
+        "date": timezone.localtime(registered_at).date() if timezone.is_aware(registered_at) else registered_at.date(),
         "registered_at": registered_at,
         "reply_number": reply_to.get("number") or "",
         "in_reply_to_eds_id": reply_to.get("eds_letter_id"),

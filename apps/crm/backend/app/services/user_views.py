@@ -33,6 +33,10 @@ class UserView:
     is_platform_owner: bool = False
     applied_set_id: int | None = None
     position: str | None = None
+    # DM-POSITIONS-1: код должности справочника ERP; названия на трёх языках — из сохранённой копии
+    # (`None`, пока должность не выбрана из справочника или копии нет).
+    position_code: str | None = None
+    position_names: dict[str, str] | None = None
     is_service: bool = False
     language: str = "ru"
     # Ведёт лиды (`user_platform.leads_handled`); отдаётся только в `/me`.
@@ -57,6 +61,9 @@ class UserView:
     # «Что нового» (W-REL): до какой записи показано окно и открыт раздел; None — ничего.
     whats_new_shown: str | None = None
     whats_new_read: str | None = None
+    # Подсказка экрану: может ли читающий менять этого сотрудника (правило ADR-0033 п. 6); `None` —
+    # не считалось. Решает сервер при записи, признак его не заменяет.
+    can_manage: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +79,10 @@ class UserPatch:
     # Роли Платформы по id: `None` — не менять; пустой набор — 422 `roles_required` (R3-D-1).
     platform_role_ids: Sequence[int] | None = None
     position: str | None = None  # `""` очищает
+    # Код должности из справочника ERP (DM-POSITIONS-1): `""` снимает код, `None` — не менять.
+    # Сервис проверяет
+    # код по справочнику и подставляет `position` — русское название как снимок.
+    position_code: str | None = None
     language: str | None = None  # ru|uz|en (CRM-01b); None — не менять
     is_service: bool | None = None  # служебная учётная запись; None — не менять
 
@@ -106,6 +117,7 @@ def view_of(
         is_platform_owner=bool(user.is_platform_owner),
         applied_set_id=user.applied_set_id,
         position=user.position,
+        position_code=user.position_code,
         is_service=user.is_service,
         language=user.language,
         handles_leads=leads_handled(platform or None, roles),
@@ -160,6 +172,7 @@ def audit_of(view: UserView) -> dict[str, object]:
         "platform_role_ids": view.platform_role_ids,
         "platform_role_names": [r.name for r in view.platform_role_refs],
         "position": view.position,
+        "position_code": view.position_code,
         "is_service": view.is_service,
         "language": view.language,
     }

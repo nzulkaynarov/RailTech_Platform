@@ -8,12 +8,43 @@ import pyotp
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.domain.close_reasons import CloseReason
 from app.models.qualification import Escalation
 from app.repositories import leads as repo
 from app.security.audit import Actor
 from app.services.users import UserService
 
 PASSWORD = "Str0ng-password-42"
+
+
+def _lead_reason(code: str, ru: str, uz: str, en: str, order: int, **kw: Any) -> CloseReason:
+    return CloseReason(
+        code=code, name_ru=ru, name_uz=uz, name_en=en, sort_order=order, applies_to_lead=True, **kw
+    )
+
+
+# Справочник причин закрытия ERP (REF-08) так, как его отдаёт ERP после миграции sales 0035.
+ERP_CLOSE_REASONS = [
+    _lead_reason("PRICE", "Дорого", "Qimmat", "Too expensive", 110),
+    _lead_reason(
+        "COMPETITOR", "Выбрали конкурента", "Raqobatçini tanladi", "Chose a competitor", 120
+    ),
+    _lead_reason("NO_BUDGET", "Нет бюджета", "Byudjet yöq", "No budget", 130),
+    _lead_reason("NOT_RELEVANT", "Не актуально", "Dolzarb emas", "Not relevant", 140),
+    _lead_reason("NO_CONTACT", "Не вышли на связь", "Aloqaga çiqmadi", "Could not be reached", 150),
+    _lead_reason("OTHER", "Другое — комментарий", "Boşqa — izoh", "Other — comment", 60),
+    CloseReason(code="ERROR", name_ru="Оформлена по ошибке", name_uz="", name_en="", sort_order=10),
+]
+
+
+class FakeCloseReasons:
+    """Справочник причин закрытия вместо чтения из ERP (`Container.close_reasons`)."""
+
+    def __init__(self, reasons: list[CloseReason] | None = None) -> None:
+        self.reasons = ERP_CLOSE_REASONS if reasons is None else reasons
+
+    async def get(self) -> list[CloseReason]:
+        return list(self.reasons)
 
 
 class FakeSender:

@@ -1580,6 +1580,7 @@ components:
           - maxLength: 120
             type: string
           - type: 'null'
+          description: Код причины из `reasons` окна «Закрыть»; подпись прежней версии принимается
           title: Lost Reason
         reason:
           anyOf:
@@ -1593,9 +1594,16 @@ components:
       description: 'Что нужно окну «Закрыть» (LH-1): причины отказа из «Настроек» и решает ли итог ERP.'
       properties:
         lost_reasons:
+          description: 'Устарело: русские подписи `reasons`, остаётся для клиентов прежней версии'
           items:
             type: string
           title: Lost Reasons
+          type: array
+        reasons:
+          description: 'Причины отказа: справочник ERP, значения «для лида»'
+          items:
+            $ref: '#/components/schemas/CloseReasonOption'
+          title: Reasons
           type: array
         won_by_erp:
           title: Won By Erp
@@ -1604,6 +1612,23 @@ components:
       - lost_reasons
       - won_by_erp
       title: CloseOptions
+      type: object
+    CloseReasonOption:
+      description: 'Значение для выбора: код хранится в записи, подпись берётся на языке интерфейса.'
+      properties:
+        code:
+          title: Code
+          type: string
+        name:
+          $ref: '#/components/schemas/LocalizedName'
+        requires_comment:
+          default: false
+          title: Requires Comment
+          type: boolean
+      required:
+      - code
+      - name
+      title: CloseReasonOption
       type: object
     ComponentStatusOut:
       properties:
@@ -2148,9 +2173,16 @@ components:
           title: Currency
           type: string
         lost_reasons:
+          description: 'Устарело: русские подписи `reasons`, остаётся для клиентов прежней версии'
           items:
             type: string
           title: Lost Reasons
+          type: array
+        reasons:
+          description: 'Причины отказа: справочник ERP, значения «для лида»'
+          items:
+            $ref: '#/components/schemas/CloseReasonOption'
+          title: Reasons
           type: array
       required:
       - lost_reasons
@@ -2236,6 +2268,11 @@ components:
           - type: string
           - type: 'null'
           title: Lost Reason
+        lost_reason_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lost Reason Code
         owner_name:
           anyOf:
           - type: string
@@ -2302,7 +2339,7 @@ components:
       title: DealOut
       type: object
     DealUpdate:
-      description: Только переданные поля меняются; `stage=lost` без причины → «Другое».
+      description: Только переданные поля меняются; `stage=lost` без причины → код OTHER.
       properties:
         amount:
           anyOf:
@@ -2329,6 +2366,7 @@ components:
           - maxLength: 120
             type: string
           - type: 'null'
+          description: Код причины из справочника ERP (или подпись прежней версии)
           title: Lost Reason
         owner_user_id:
           anyOf:
@@ -6463,6 +6501,15 @@ components:
           - type: string
           - type: 'null'
           title: Lost Reason
+        lost_reason_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lost Reason Code
+        lost_reason_names:
+          anyOf:
+          - $ref: '#/components/schemas/LocalizedName'
+          - type: 'null'
         my_access:
           anyOf:
           - $ref: '#/components/schemas/LeadMyAccess'
@@ -6767,6 +6814,15 @@ components:
           - type: string
           - type: 'null'
           title: Lost Reason
+        lost_reason_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lost Reason Code
+        lost_reason_names:
+          anyOf:
+          - $ref: '#/components/schemas/LocalizedName'
+          - type: 'null'
         need_summary:
           anyOf:
           - type: string
@@ -7309,6 +7365,11 @@ components:
           - type: integer
           - type: 'null'
           title: Avatar Version
+        can_manage:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Can Manage
         deputy_from:
           anyOf:
           - format: date
@@ -7443,6 +7504,15 @@ components:
           - type: string
           - type: 'null'
           title: Position
+        position_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Position Code
+        position_names:
+          anyOf:
+          - $ref: '#/components/schemas/PositionNames'
+          - type: 'null'
         roles:
           items:
             type: string
@@ -8390,6 +8460,10 @@ components:
           - type: string
           - type: 'null'
           title: Code
+        grants_owner:
+          default: false
+          title: Grants Owner
+          type: boolean
         id:
           title: Id
           type: integer
@@ -8422,6 +8496,16 @@ components:
             type: string
           title: Access
           type: object
+        can_edit:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Can Edit
+        can_grant:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Can Grant
         code:
           anyOf:
           - type: string
@@ -8443,6 +8527,10 @@ components:
           description: Сколько сотрудников имеют роль
           title: Employees
           type: integer
+        grants_owner:
+          default: false
+          title: Grants Owner
+          type: boolean
         id:
           title: Id
           type: integer
@@ -8548,6 +8636,56 @@ components:
       required:
       - version
       title: PlatformRoleUpdate
+      type: object
+    PositionLinkIn:
+      description: Привязать всех сотрудников с этим текстом (без учёта регистра и пробелов) к должности.
+      properties:
+        code:
+          maxLength: 50
+          minLength: 1
+          title: Code
+          type: string
+        text:
+          maxLength: 120
+          minLength: 1
+          title: Text
+          type: string
+      required:
+      - text
+      - code
+      title: PositionLinkIn
+      type: object
+    PositionLinkOut:
+      description: 'Итог: сколько привязано; `skipped` — выше уровня правящего, не привязаны.'
+      properties:
+        bound:
+          title: Bound
+          type: integer
+        skipped:
+          title: Skipped
+          type: integer
+      required:
+      - bound
+      - skipped
+      title: PositionLinkOut
+      type: object
+    PositionNames:
+      description: Названия должности на трёх языках (пустой перевод — показывать русский).
+      properties:
+        en:
+          default: ''
+          title: En
+          type: string
+        ru:
+          title: Ru
+          type: string
+        uz:
+          default: ''
+          title: Uz
+          type: string
+      required:
+      - ru
+      title: PositionNames
       type: object
     PreviewIn:
       description: 'Черновик роли: с `role_id` — изменение существующей, без него — новая (без последствий).'
@@ -8884,6 +9022,7 @@ components:
       - invalid_email
       - invalid_phone
       - telegram_taken
+      - position_unknown
       - telegram_linked_elsewhere
       - telegram_unknown
       - telegram_not_linked
@@ -10890,6 +11029,15 @@ components:
           - type: string
           - type: 'null'
           title: Position
+        position_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Position Code
+        position_names:
+          anyOf:
+          - $ref: '#/components/schemas/PositionNames'
+          - type: 'null'
         roles:
           default: []
           items:
@@ -11724,6 +11872,20 @@ components:
       - reason
       title: TransitionItem
       type: object
+    UnlistedPositionOut:
+      description: Текст должности сотрудников без кода и число людей с ним.
+      properties:
+        count:
+          title: Count
+          type: integer
+        text:
+          title: Text
+          type: string
+      required:
+      - text
+      - count
+      title: UnlistedPositionOut
+      type: object
     UserCreate:
       properties:
         email:
@@ -11749,6 +11911,13 @@ components:
             type: string
           - type: 'null'
           title: Position
+        position_code:
+          anyOf:
+          - maxLength: 50
+            type: string
+          - type: 'null'
+          description: Код должности из справочника ERP; неизвестный — 422 `position_unknown`
+          title: Position Code
         roles:
           anyOf:
           - items:
@@ -11791,6 +11960,11 @@ components:
           - type: integer
           - type: 'null'
           title: Avatar Version
+        can_manage:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Can Manage
         deputy_from:
           anyOf:
           - format: date
@@ -11916,6 +12090,15 @@ components:
           - type: string
           - type: 'null'
           title: Position
+        position_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Position Code
+        position_names:
+          anyOf:
+          - $ref: '#/components/schemas/PositionNames'
+          - type: 'null'
         roles:
           items:
             type: string
@@ -12063,6 +12246,13 @@ components:
             type: string
           - type: 'null'
           title: Position
+        position_code:
+          anyOf:
+          - maxLength: 50
+            type: string
+          - type: 'null'
+          description: Код должности из справочника ERP; пустая строка снимает код; неизвестный — 422 `position_unknown`
+          title: Position Code
         roles:
           anyOf:
           - items:
@@ -12355,7 +12545,7 @@ components:
       type: http
 info:
   title: RailTech CRM API
-  version: 0.35.0
+  version: 0.36.0
 openapi: 3.1.0
 paths:
   /api/v1/admin/ai-spend:
@@ -21186,6 +21376,67 @@ paths:
       security:
       - HTTPBearer: []
       summary: Create User
+      tags:
+      - users
+  /api/v1/users/positions/link:
+    post:
+      description: 'Привязать всех сотрудников с этим текстом к должности из справочника.
+
+
+        Права и правило «не выше своего уровня» — как у правки карточки: выше уровня правящего
+
+        не привязываем, их число — в `skipped`. Неизвестный код — 422 `position_unknown`.'
+      operationId: link_positions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PositionLinkIn'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PositionLinkOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Link Positions
+      tags:
+      - users
+  /api/v1/users/positions/unlisted:
+    get:
+      description: 'Очередь «не из справочника» (DM-POSITIONS-1): тексты должностей без кода и число сотрудников.
+
+
+        Для экрана «Справочники → Должности»: данных о сотрудниках в ERP нет, очередь собирает BFF.'
+      operationId: unlisted_positions
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/UnlistedPositionOut'
+                title: Response Unlisted Positions
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Unlisted Positions
       tags:
       - users
   /api/v1/users/telegram-signal:

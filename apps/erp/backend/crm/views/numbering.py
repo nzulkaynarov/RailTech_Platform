@@ -18,7 +18,7 @@ from rest_framework.views import APIView
 
 from accounts.services.document_profile import is_company_owner
 from accounts.services.permissions import primary_seller_company_id
-from core.permissions import RoleGatedViewMixin
+from core.permissions import ROLE_NOT_PERMITTED, RoleGatedViewMixin
 
 from ..serializers import (
     NumberingPreviewRequestSerializer,
@@ -26,6 +26,7 @@ from ..serializers import (
     NumberingSchemeSerializer,
     NumberingSchemeWriteSerializer,
 )
+from ..services import registry_numbering
 from ..services.numbering import get_company_scheme_view, preview_scheme_numbers, set_company_scheme
 
 
@@ -68,6 +69,7 @@ def _invalid_scheme_response(error) -> Response:
 def _scheme_view_payload(company) -> dict:
     """Flatten the SchemeView dataclass into the serializer's field shape."""
     view = get_company_scheme_view(company)
+    registry = registry_numbering.registry_settings()
     return {
         "pattern": view.scheme.pattern,
         "padding": view.scheme.padding,
@@ -76,6 +78,8 @@ def _scheme_view_payload(company) -> dict:
         "prefix": view.prefix,
         "is_effective": view.is_effective,
         "type_labels": view.scheme.type_labels,
+        "registry_labels": {k: v["label"] for k, v in registry.items() if "label" in v},
+        "registry_templates": {k: v["template"] for k, v in registry.items() if "template" in v},
     }
 
 
@@ -112,7 +116,9 @@ class NumberingSchemeView(RoleGatedViewMixin, APIView):
             "Upsert the seller company's numbering scheme. An invalid mask (missing {seq}, "
             'empty) → 400 {"detail": "INVALID_NUMBERING_PATTERN"}; a label outside Latin A-Z 0-9 (1-16) → '
             '400 {"detail": "INVALID_NUMBERING_LABEL", "type_labels": [...]}. Applies to FUTURE numbers '
-            "only; already-issued numbers are snapshots and never change. settings.edit + seller."
+            "only; already-issued numbers are snapshots and never change. `registry_labels`/`registry_templates` "
+            "(EDS registry kinds, SET-01) are not written here: always 403 — EDS writes them, ERP stores and publishes. "
+            "settings.edit + seller."
         ),
         request=NumberingSchemeWriteSerializer,
         responses={
@@ -130,8 +136,14 @@ class NumberingSchemeView(RoleGatedViewMixin, APIView):
             return denied
         write = NumberingSchemeWriteSerializer(data=request.data)
         write.is_valid(raise_exception=True)
+        data = dict(write.validated_data)
+        registry_fields = (data.pop("registry_labels", None), data.pop("registry_templates", None))
+        if any(registry_fields):
+            # SET-01, срез 1: ERP хранит и раздаёт настройку реестра, а пишет её EDS (`bus.manage`, снимок `apply`);
+            # прямой записи человеком нет ни у кого — права не шире прежних. Право ERP — вопрос среза «сузить».
+            return Response({"detail": ROLE_NOT_PERMITTED}, status=status.HTTP_403_FORBIDDEN)
         try:
-            set_company_scheme(company, **write.validated_data)
+            set_company_scheme(company, **data)
         except DjangoValidationError as error:
             return _invalid_scheme_response(error)
         return Response(NumberingSchemeSerializer(_scheme_view_payload(company)).data)

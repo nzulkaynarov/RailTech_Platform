@@ -4398,6 +4398,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/admin/staff-positions/unlisted": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Должности «не из справочника»
+     * @description Тексты должностей сотрудников без должности из справочника и число людей с каждым (DM-POSITIONS-1, правило модели `raw_and_queue`). Данные о сотрудниках ERP не хранит — BFF берёт сводку у CRM (`GET /users/positions/unlisted`) и предлагает код из текста латиницей. Раздел `admin` — чтение.
+     */
+    get: operations["listUnlistedStaffPositions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/staff-positions/unlisted/add": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Добавить должность в справочник и привязать сотрудников
+     * @description Создаёт должность в ERP (название по-русски — этот текст) и привязывает к ней всех сотрудников с этим текстом без учёта регистра и крайних пробелов (CRM `POST /users/positions/link`). Занятый код — 409 `CONFLICT` с `details.reason = code_taken`. Права справочника проверяет ERP, правило «не выше своего уровня» — CRM: недоступных сотрудников не привязывает и называет числом в `skipped`. Раздел `admin` — полный.
+     */
+    post: operations["addUnlistedStaffPosition"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/staff-positions/unlisted/link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Привязать сотрудников к должности из справочника
+     * @description Привязывает всех сотрудников с этим текстом к существующей должности, ничего не создавая (CRM `POST /users/positions/link`). Неизвестный код — 422 `details.reason = position_unknown`. Сотрудников выше уровня правящего не привязывает и называет числом в `skipped`. Раздел `admin` — полный.
+     */
+    post: operations["linkUnlistedStaffPosition"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/admin/users/{id}/invite": {
     parameters: {
       query?: never;
@@ -7349,7 +7409,7 @@ export interface paths {
     put?: never;
     /**
      * Закрыть лид: «Сделка заключена» или «Отказ» с причиной
-     * @description CRM `POST /leads/{id}/actions/close_won` и `close_lost` (LH-1). Раздел `crm.leads` полный; закрывает тот, кто ведёт лида (или администратор). `outcome = lost` — `lost_reason` обязательна и берётся из `getCrmCloseOptions`; `reason` — комментарий в заметку команды. Лид не забран — 409 `CONFLICT` (`take_first`), лид у другого — 403 (`not_lead_owner`), с коннектором ERP итог «заключена» решает бэк-офис — 409 (`won_decided_by_erp`). После закрытия бот снова ведёт диалог; у клиента лид остаётся клиентом.
+     * @description CRM `POST /leads/{id}/actions/close_won` и `close_lost` (LH-1). Раздел `crm.leads` полный; закрывает тот, кто ведёт лида (или администратор). `outcome = lost` — `lost_reason` обязательна: это код причины из `reasons` ответа `getCrmCloseOptions` (справочник ERP); `reason` — комментарий в заметку команды. Лид не забран — 409 `CONFLICT` (`take_first`), лид у другого — 403 (`not_lead_owner`), с коннектором ERP итог «заключена» решает бэк-офис — 409 (`won_decided_by_erp`). После закрытия бот снова ведёт диалог; у клиента лид остаётся клиентом.
      */
     post: operations["closeCrmLead"];
     delete?: never;
@@ -10394,26 +10454,6 @@ export interface paths {
     patch: operations["updateSupplierOffer"];
     trace?: never;
   };
-  "/erp/catalog/price-import/template": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Расчёт · Загрузка прайса: шаблон xlsx
-     * @description ERP `sourcing/catalog-template/` потоком: колонки, пример строки и лист допустимых кодов (валюты, наличие, единицы, категории). Вложением с `nosniff`. Раздел `erp.stock` — чтение.
-     */
-    get: operations["downloadPriceImportTemplate"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/erp/imports/{id}/review": {
     parameters: {
       query?: never;
@@ -10423,7 +10463,7 @@ export interface paths {
     };
     /**
      * Импорт · Окно проверки
-     * @description ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+     * @description ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Строки приходят **страницей** (`offset`, `limit`; по умолчанию первые 100), итоги — по всем строкам в `counts`, `revision` меняется, когда меняются значения или принятие строк. Подбор «Похоже» и «уже есть» считает ERP фоном при разборе и проверке и хранит у строки: чтение окна его не считает и не зависит от размера прайса и каталога; пока `counts.matched` меньше `counts.rows`, у части строк `match = null`. Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
      */
     get: operations["getImportReview"];
     put?: never;
@@ -10690,66 +10730,6 @@ export interface paths {
      * @description ERP `GET catalog/products/{id}/provenance/` (ADR-0034 §5, §6). Начало записи и по каждому полю текущее значение с началом, автором и прежними значениями; ссылка на начало — вид и `import_id` (номер для показа берёт экран из реестра EDS). `prices` — только тому, кому открыты цены поставщиков. Раздел `erp.stock` или `erp.calc` — чтение.
      */
     get: operations["getCatalogItemProvenance"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/erp/catalog/price-import": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Расчёт · Загрузка прайса: проверить или применить файл
-     * @description ERP `POST sourcing/import-catalog/` (`mode=xlsx`) или `sourcing/import-catalog-ai/` (`mode=ai`) с `supplier_company_id`, сроком цен на весь файл и `dry_run`. Проверка (`check=true`) ничего не пишет и возвращает тот же отчёт. Чужие и опубликованные карточки прайс не меняет — расхождения уходят в изменения на одобрение. BFF читает тело до 21 МБ и передаёт multipart как есть (B-D23-6). Нужны поле `supplier_prices` (иначе 403) и раздел `erp.stock` — полный. ИИ выключен — 503.
-     */
-    post: operations["startPriceImport"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/erp/catalog/price-import/apply-checked": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Расчёт · Загрузка прайса: применить проверенные строки (ИИ)
-     * @description ERP `POST sourcing/import-catalog-ai/` с `rows_token` из отчёта проверки: применяются ровно строки, которые сотрудник видел, без второго вызова ИИ. Токен другого сотрудника или истёкший — 422. Раздел `erp.stock` — полный, поле `supplier_prices`.
-     */
-    post: operations["applyCheckedPriceImport"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/erp/catalog/price-import/{job_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Расчёт · Загрузка прайса: состояние и отчёт
-     * @description ERP `sourcing/import-status/{id}/` (`mode=xlsx`) или `sourcing/ai-status/{id}/` (`mode=ai`) — только своя загрузка. Пока идёт — `state = running`; готово — отчёт: новые позиции и цены, обновлённые цены, изменения на одобрение, ошибки по строкам. Раздел `erp.stock` — чтение.
-     */
-    get: operations["getPriceImport"];
     put?: never;
     post?: never;
     delete?: never;
@@ -11326,6 +11306,12 @@ export interface components {
       employees: number;
       /** Format: date-time */
       updated_at: string;
+      /** @description Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI): читающий может выдать этот набор. `false` — набор выше вашего уровня по какому-либо разделу или даёт права владельца платформы: в форме выдачи он затенён с причиной. Решающая проверка — в CRM (403 `grant_exceeds_own`). Поля нет — не считалось (ответы на запись и одиночное чтение) */
+      can_grant?: boolean;
+      /** @description Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI-2): читающий может менять этот набор. `false` — набор держит сотрудник с доступом выше вашего: название, описание и уровни затенены. Считается той же проверкой держателей, что и при записи. Решающая проверка — в CRM (403 `grant_exceeds_own`). Поля нет — не считалось */
+      can_edit?: boolean;
+      /** @description Набор даёт пометку «владелец платформы» (ADR-0033 п. 5; системный «Администратор»). Экран отличает такой набор по признаку, а не по коду. Нет поля — не даёт */
+      grants_owner?: boolean;
     };
     ZoneText: {
       ru: string;
@@ -12738,6 +12724,8 @@ export interface components {
       };
       /** @description Приветствие и тур первого входа уже показаны («Пропустить» или «Больше не показывать»); `false` — SPA показывает карточку «Добро пожаловать». Флаг хранит CRM (`PUT /me/onboarding`), а не браузер. */
       onboarding_done: boolean;
+      /** @description Владелец платформы — пометка на человеке (CRM `users.is_platform_owner`, ADR-0033 п. 5). У владельца нет ограничения «не выше своего уровня» в экранах правил; нет поля — не владелец */
+      is_owner?: boolean;
       /** @description W-REL. Дата записи «Что нового» (`2026-10-28`), о которой окно «Платформа обновлена» уже показано; `null` — ни одной. Запись новее — SPA один раз показывает окно. Хранит CRM (`PUT /me/whats-new`). */
       whats_new_shown?: components["schemas"]["WhatsNewDate"] | null;
       /** @description W-REL. Дата последней открытой записи «Что нового»; запись новее — у «?» отметка «Новое», пока сотрудник её не откроет. `null` — не открывал ни одной. */
@@ -12998,14 +12986,48 @@ export interface components {
      * @enum {string}
      */
     ErpSyncState: "ok" | "pending" | "error" | "not_applicable";
+    /** @description Названия должности на трёх языках; пустой перевод — показывать русский */
+    PositionNames: {
+      ru: string;
+      uz?: string;
+      en?: string;
+    };
+    UnlistedPosition: {
+      /** @description Текст должности сотрудников без должности из справочника */
+      text: string;
+      /** @description Сколько сотрудников с этим текстом (без учёта регистра и крайних пробелов) */
+      count: number;
+      /** @description Предложенный код новой должности — из текста латиницей; можно поправить */
+      suggested_code: string;
+    };
+    UnlistedPositionList: {
+      items: components["schemas"]["UnlistedPosition"][];
+    };
+    PositionAddIn: {
+      text: string;
+      code: string;
+    };
+    PositionLinkIn: {
+      text: string;
+      code: string;
+    };
+    PositionLinkResult: {
+      /** @description Сколько сотрудников привязано */
+      bound: number;
+      /** @description Сколько осталось без должности из справочника — они выше уровня правящего */
+      skipped: number;
+    };
     Employee: {
       id: string;
       name: string;
       initials: string;
       /** Format: email */
       email: string;
-      /** @description Должность — текст, не роль */
+      /** @description Должность: выбрана из справочника — её название на языке читающего (пустой перевод — русский), иначе прежняя строка как есть (DM-POSITIONS-1) */
       position?: string;
+      /** @description Код должности справочника ERP; нет — должность не выбрана из справочника */
+      position_code?: string;
+      position_names?: components["schemas"]["PositionNames"];
       roles: components["schemas"]["RoleRef"][];
       access: {
         crm: boolean;
@@ -13032,6 +13054,10 @@ export interface components {
       is_service?: boolean;
       /** @description ТЕСТ-2. У сотрудника включено «Показывать тестовые» (одна малая отметка в «Сотрудники и возможности») */
       show_test?: boolean;
+      /** @description Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI): читающий может менять этого сотрудника. `false` — доступ сотрудника выше вашего: действия над ним затеняются с причиной, код подтверждения не запрашивается. Тот же разбор уровня, что у проверки в CRM; она остаётся решающей (403 `FORBIDDEN`, `details.reason = grant_exceeds_own`). Поля нет — не считалось (ответы на запись) */
+      can_manage?: boolean;
+      /** @description Владелец платформы — пометка на человеке (CRM `users.is_platform_owner`, ADR-0033 п. 5); последнего активного владельца не отключить и не лишить пометки. Нет поля — не владелец */
+      is_owner?: boolean;
     };
     /**
      * @description `not_started` — бот не запущен у сотрудника (чата с ботом нет); `blocked` — сотрудник остановил бота; `other` — прочий отказ Telegram (например, учётная запись удалена). Временный сбой связи отказом не считается.
@@ -13071,6 +13097,8 @@ export interface components {
       email: string;
       name: string;
       position?: string;
+      /** @description Должность из справочника ERP; неизвестный код — 422 с `details.reason = position_unknown` */
+      position_code?: string;
       role_ids: components["schemas"]["RoleId"][];
     };
     /** @description Сотрудник и его временный пароль — показывается администратору один раз, повторно получить нельзя */
@@ -13176,6 +13204,8 @@ export interface components {
       /** @description Полный новый набор ролей, хотя бы одна; пустой набор — 422 `ROLES_REQUIRED` (0.6.0) */
       role_ids?: components["schemas"]["RoleId"][];
       position?: string;
+      /** @description Должность из справочника ERP; пустая строка снимает код (прежняя строка остаётся); неизвестный код — 422 с `details.reason = position_unknown` */
+      position_code?: string;
       is_active?: boolean;
       /** @description Служебная учётная запись (ДОСТ-1п) — не показывать в команде */
       is_service?: boolean;
@@ -13346,8 +13376,11 @@ export interface components {
       name: string;
       /** Format: email */
       email: string;
-      /** @description Должность — только чтение, задаёт администратор */
+      /** @description Должность — только чтение, задаёт администратор; выбрана из справочника — название на вашем языке, иначе прежняя строка */
       position?: string;
+      /** @description Код должности справочника ERP, если выбрана из справочника */
+      position_code?: string;
+      position_names?: components["schemas"]["PositionNames"];
       /** @description `+` и цифры без пробелов */
       phone?: string;
       language: components["schemas"]["Language"];
@@ -17856,6 +17889,12 @@ export interface components {
       problems: number;
       exists: number;
       similar: number;
+      /** @description Строки, которые попадут в базу: из документа, внесённые, принятые */
+      accepted: number;
+      /** @description Заявка: принятые строки без единицы справочника */
+      units_missing: number;
+      /** @description Прайс: у скольких строк подбор «Похоже» уже посчитан; меньше строк — ещё считается */
+      matched: number;
     };
     ImportReview: {
       /** Format: uuid */
@@ -17871,7 +17910,12 @@ export interface components {
       recognized_header: {
         [key: string]: unknown;
       };
+      /** @description Страница строк (`offset`, `limit`); итоги по всем строкам — в `counts` */
       rows: components["schemas"]["ImportReviewRow"][];
+      /** @description С какой строки начинается страница */
+      offset: number;
+      /** @description Меняется, когда меняются значения строк или их принятие */
+      revision: string;
       counts: components["schemas"]["ImportReviewCounts"];
       /** @description Только «Ждёт проверки»; завершённый и отменённый — для просмотра */
       editable: boolean;
@@ -17928,6 +17972,11 @@ export interface components {
       job_id: string;
       /** @enum {string} */
       kind: "check" | "apply";
+      /**
+       * @description Запись уже шла (её запустили раньше): вы присоединились к ней, второй записи нет
+       * @default false
+       */
+      joined: boolean;
     };
     ImportJob: {
       /** @enum {string} */
@@ -17937,6 +17986,15 @@ export interface components {
       checked: components["schemas"]["ImportChecked"] | null;
       applied: components["schemas"]["ImportApplied"] | null;
       error: string | null;
+      /** @description Пока идёт: сколько строк обработано */
+      done?: number | null;
+      /** @description Пока идёт: сколько строк всего */
+      total?: number | null;
+      /**
+       * @description Работа потерялась (обработчик перезапущен) и запущена снова один раз: на экране «Продолжаю…». Вторая потеря подряд — `error = JOB_LOST`
+       * @default false
+       */
+      restarted: boolean;
     };
     ImportRowValues: {
       values: {
@@ -18151,6 +18209,11 @@ export interface components {
       name: components["schemas"]["LocalizedName"];
       /** @description Закрытый список поведения — только переименовать и переставить */
       closed: boolean;
+      /**
+       * @description Значение не удаляют, только выключают (на него ссылаются записи других систем): пункта «Удалить» нет
+       * @default false
+       */
+      no_delete: boolean;
       attrs: components["schemas"]["DictionaryAttr"][];
       /** @description Открытый источник, который ведёт список (валюты — ЦБ); нет — список ведут руками */
       source?: components["schemas"]["DictionarySource"] | null;
@@ -19075,7 +19138,7 @@ export interface components {
     CloseLeadIn: {
       /** @enum {string} */
       outcome: "won" | "lost";
-      /** @description Причина отказа из `getCrmCloseOptions`; для `lost` обязательна */
+      /** @description Код причины отказа из `reasons` ответа `getCrmCloseOptions`; список пуст или поле не передано — отказ без причины, система запишет «Другое» (код OTHER) */
       lost_reason?: string | null;
       /** @description Комментарий — в заметку команды, клиенту не уходит */
       reason?: string | null;
@@ -19118,10 +19181,24 @@ export interface components {
       period: "hour" | "day" | "three_days";
     };
     CloseOptions: {
-      /** @description Справочник причин отказа из «Настроек» */
+      /** @description Причины отказа — единый справочник ERP, значения «для лида» (действующие, по порядку показа) */
+      reasons?: components["schemas"]["CloseReasonOption"][];
+      /** @description Устарело — русские подписи `reasons`; остаётся для клиентов прежней версии */
       lost_reasons: string[];
       /** @description Итог «заключена» решает бэк-офис ERP — кнопки «Сделка заключена» нет */
       won_by_erp: boolean;
+    };
+    LostReasonNames: {
+      ru: string;
+      uz: string;
+      en: string;
+    };
+    CloseReasonOption: {
+      /** @description Код значения справочника ERP — его хранит запись */
+      code: string;
+      name: components["schemas"]["LostReasonNames"];
+      /** @default false */
+      requires_comment: boolean;
     };
     LeadContactsIn: {
       name?: string;
@@ -20827,8 +20904,12 @@ export interface components {
       company?: string | null;
       /** @description Закрытый лид отброшен как «Спам», «Тест» или «Дубль»; статус в «Закрытых» — по нему, не «Отказ» */
       discarded?: ("spam" | "test" | "duplicate") | null;
-      /** @description Причина отказа, выбранная при закрытии лида; null — не отказ или спам, тест, дубль */
+      /** @description Причина отказа, выбранная при закрытии лида (текст записи); null — не отказ или спам, тест, дубль */
       lost_reason?: string | null;
+      /** @description Код значения справочника ERP; null — запись прежняя (только текст) */
+      lost_reason_code?: string | null;
+      /** @description Подписи значения на трёх языках; null — нет кода или справочник недоступен, показывается `lost_reason` */
+      lost_reason_names?: components["schemas"]["LostReasonNames"] | null;
     };
     PeopleLead: {
       lead: string;
@@ -21009,8 +21090,12 @@ export interface components {
       discarded?: ("spam" | "test" | "duplicate") | null;
       /** @description Номер оставшегося лида, если `discarded = duplicate` */
       duplicate_of?: string | null;
-      /** @description Причина отказа из справочника «Настроек», выбранная при закрытии лида; `null` — лид не закрыт отказом или отброшен как спам, тест или дубль. */
+      /** @description Причина отказа, выбранная при закрытии лида (текст записи); `null` — лид не закрыт отказом или отброшен как спам, тест или дубль. */
       lost_reason?: string | null;
+      /** @description Код значения справочника ERP; `null` — запись прежняя, показывается текст. */
+      lost_reason_code?: string | null;
+      /** @description Подписи значения на трёх языках; `null` — нет кода или справочник недоступен. */
+      lost_reason_names?: components["schemas"]["LostReasonNames"] | null;
       /** @description Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в списках его нет, карточка открывается по номеру. */
       partner_application?: number | null;
       /** @description Исход «Передан партнёру» (LEAD-CLOSE-2): компания ERP, которой отдан лид, и комментарий; иначе `null`. Лид закрыт, в списках его нет; в карточке «Передан партнёру: <компания>» со ссылкой на карточку контрагента. */
@@ -22901,86 +22986,6 @@ export interface components {
         /** @description Кто изменил */
         by: string | null;
       }[];
-    };
-    /** @enum {string} */
-    PriceImportMode: "xlsx" | "ai";
-    PriceImportUpload: {
-      /**
-       * Format: binary
-       * @description xlsx по шаблону; для `mode=ai` — xlsx, PDF, PNG, JPEG; до 20 МБ
-       */
-      file: string;
-    };
-    PriceImportApplyIn: {
-      supplier_id: components["schemas"]["CompanyItemRef"];
-      rows_token: string;
-      /** Format: date */
-      valid_from?: string | null;
-      /** Format: date */
-      valid_until?: string | null;
-      /**
-       * Format: uuid
-       * @description Импорт реестра с шага «Проверить» (ИМП-1б-2); см. `startPriceImport`
-       */
-      import_id?: string | null;
-    };
-    PriceImportJob: {
-      job_id: string;
-      mode: components["schemas"]["PriceImportMode"];
-      registered_import?: components["schemas"]["LegacyImportRef"];
-    };
-    PriceImportRowNote: {
-      /** @description Номер строки файла (с заголовком — 1) */
-      row: number;
-      /** @description Код: UNKNOWN_CURRENCY, PRICE_NOT_A_NUMBER, VALID_DATE_INVALID… */
-      code: string;
-      /** @description Значение из файла, если есть */
-      value: string;
-    };
-    PriceImportProposal: {
-      row: number;
-      product_id: components["schemas"]["CompanyItemRef"];
-      product_name: string;
-      field: components["schemas"]["CatalogProposalField"];
-      current: string;
-      proposed: string;
-    };
-    PriceImportReport: {
-      /** @description `true` — проверка, ничего не записано */
-      checked: boolean;
-      /** @description Новые позиции (черновики) */
-      items_created: number;
-      /** @description Найдены в номенклатуре */
-      items_matched: number;
-      /** @description Новые цены поставщика */
-      offers_created: number;
-      /** @description Обновлённые цены */
-      offers_updated: number;
-      /** @description Изменений карточек на одобрение */
-      proposal_count: number;
-      /** @description Первые 200 */
-      proposals: components["schemas"]["PriceImportProposal"][];
-      error_count: number;
-      /** @description Первые 200 строк с ошибкой — не загружены */
-      errors: components["schemas"]["PriceImportRowNote"][];
-      warning_count: number;
-      /** @description Загружены, но есть вопрос */
-      warnings: components["schemas"]["PriceImportRowNote"][];
-      /** @description Строк сверх предела 50 000 */
-      rows_truncated: number;
-      /** @description Позиций не пройдут порог публикации */
-      unpublishable: number;
-      /** @description ИИ: строки проверки для «Применить» без второго вызова */
-      rows_token: string | null;
-      /** @description ИИ: файл разобран моделью (`false` — шаблон, без ИИ) */
-      ai_used: boolean | null;
-    };
-    PriceImportStatus: {
-      /** @enum {string} */
-      state: "running" | "done" | "failed";
-      report: components["schemas"]["PriceImportReport"] | null;
-      /** @description Код ошибки файла: NAME_COLUMN_NOT_FOUND, AI_EXTRACT_FAILED, AI_EXTRACT_EMPTY, ROWS_TOKEN_EXPIRED… */
-      error: string | null;
     };
     SupplierOfferUpdate: {
       price?: components["schemas"]["CatalogMoneyIn"];
@@ -31035,6 +31040,124 @@ export interface operations {
       };
       422: components["responses"]["ValidationFailed"];
       /** @description `BACKEND_UNAVAILABLE` — CRM не ответила; если сотрудник уже создан — `details.invite = not_sent` */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  listUnlistedStaffPositions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Очередь по убыванию числа сотрудников */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UnlistedPositionList"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      /** @description `BACKEND_UNAVAILABLE` — CRM не ответила */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  addUnlistedStaffPosition: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PositionAddIn"];
+      };
+    };
+    responses: {
+      /** @description Должность создана, сотрудники привязаны */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PositionLinkResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      /** @description `CONFLICT` с `details.reason = code_taken` — такой код уже есть */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      422: components["responses"]["ValidationFailed"];
+      /** @description `BACKEND_UNAVAILABLE` — ERP или CRM не ответила */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  linkUnlistedStaffPosition: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PositionLinkIn"];
+      };
+    };
+    responses: {
+      /** @description Итог привязки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PositionLinkResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      /** @description `BACKEND_UNAVAILABLE` — CRM не ответила */
       503: {
         headers: {
           [name: string]: unknown;
@@ -42199,32 +42322,14 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
-  downloadPriceImportTemplate: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Файл xlsx */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/octet-stream": string;
-        };
-      };
-      401: components["responses"]["SessionExpired"];
-      403: components["responses"]["Forbidden"];
-      503: components["responses"]["BackendUnavailable"];
-    };
-  };
   getImportReview: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description С какой строки отдавать страницу (по порядку); по умолчанию 0 */
+        offset?: number;
+        /** @description Сколько строк отдавать; по умолчанию 100, не больше 5000 */
+        limit?: number;
+      };
       header?: never;
       path: {
         id: components["parameters"]["ImportId"];
@@ -42686,119 +42791,6 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
-      503: components["responses"]["BackendUnavailable"];
-    };
-  };
-  startPriceImport: {
-    parameters: {
-      query: {
-        /** @description Поставщик */
-        supplier_id: components["schemas"]["CompanyItemRef"];
-        /** @description `xlsx` — по шаблону; `ai` — любой файл, строки предлагает ИИ */
-        mode?: components["schemas"]["PriceImportMode"];
-        /** @description `true` — только проверка, без записи */
-        check?: boolean;
-        /** @description Цены действуют с */
-        valid_from?: string;
-        /** @description Цены действуют до */
-        valid_until?: string;
-        /** @description Импорт реестра, заведённый на шаге «Проверить» (`registered_import.import_id`). BFF сверяет: свой импорт прежнего входа, иначе параметр отбрасывается. ERP пишет карточки и цены с началом `import` и публикует `erp.import.applied` */
-        import_id?: string;
-      };
-      header: {
-        /** @description Значение cookie `rt_pf_csrf` */
-        "X-CSRF-Token": components["parameters"]["CsrfToken"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "multipart/form-data": components["schemas"]["PriceImportUpload"];
-      };
-    };
-    responses: {
-      /** @description Загрузка поставлена в очередь */
-      202: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PriceImportJob"];
-        };
-      };
-      401: components["responses"]["SessionExpired"];
-      403: components["responses"]["Forbidden"];
-      /** @description `PAYLOAD_TOO_LARGE` — файл больше 20 МБ */
-      413: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      422: components["responses"]["ValidationFailed"];
-      503: components["responses"]["BackendUnavailable"];
-    };
-  };
-  applyCheckedPriceImport: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Значение cookie `rt_pf_csrf` */
-        "X-CSRF-Token": components["parameters"]["CsrfToken"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PriceImportApplyIn"];
-      };
-    };
-    responses: {
-      /** @description Поставлено в очередь */
-      202: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PriceImportJob"];
-        };
-      };
-      401: components["responses"]["SessionExpired"];
-      403: components["responses"]["Forbidden"];
-      422: components["responses"]["ValidationFailed"];
-      503: components["responses"]["BackendUnavailable"];
-    };
-  };
-  getPriceImport: {
-    parameters: {
-      query?: {
-        /** @description `xlsx` — по шаблону; `ai` — любой файл, строки предлагает ИИ */
-        mode?: components["schemas"]["PriceImportMode"];
-      };
-      header?: never;
-      path: {
-        job_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Готово */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PriceImportStatus"];
-        };
-      };
-      401: components["responses"]["SessionExpired"];
-      403: components["responses"]["Forbidden"];
-      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

@@ -1,0 +1,25 @@
+{
+  "specversion": "1.0",
+  "id": "8e3b5d14-9a62-5c07-b1f8-40d7a6e2c953",
+  "source": "rt://eds",
+  "type": "uz.railtech.eds.numbering.snapshot.v1",
+  "time": "2026-12-13T08:30:00Z",
+  "subject": "numbering",
+  "datacontenttype": "application/json",
+  "dataschema": "rt://contracts/events/eds/numbering.snapshot/v1",
+  "tenant": "railtech",
+  "correlationid": "f92c4e71-5b08-5a46-9d13-6e8a1c7b3f25",
+  "data": {
+    "registry": {
+      "outgoing": {
+        "label": "ISX"
+      },
+      "import": {
+        "label": "IMP",
+        "template": "{label}/{yy}/{seq:5}"
+      }
+    },
+    "mode": "apply",
+    "written_at": "2026-12-13T08:29:58Z"
+  }
+}

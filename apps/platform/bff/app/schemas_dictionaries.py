@@ -86,6 +86,8 @@ class Dictionary(BaseModel):
     #: `generated` — код создаёт домен из названия (EDS, CRM); `given` — код задаёт человек или
     #: файл (ERP)
     codes: Literal["generated", "given"] = "generated"
+    #: `True` — значение не удаляют, только выключают (на него ссылаются записи других систем)
+    no_delete: bool = False
     attrs: list[DictionaryAttr]
     #: Открытый источник, который ведёт список; нет — список ведут руками
     source: DictionarySource | None = None

@@ -20,6 +20,8 @@ class NumberCounter(Base):
 
 class NumberLabel(Base):
     """Обозначение вида номера (задача «Н», решение владельца 2026-11-13): задаёт владелец в «Настройки · Нумерация».
+    SET-01: источник настройки — ERP (`erp.numbering.updated`), эта таблица — копия для выдачи номера: она работает и
+    при недоступной ERP (срез «расширить»: PUT в EDS пока остаётся, убирается срезом «сузить»).
     Строки нет — умолчание из кода. Только латиница и цифры; выданный номер меняет лишь разовая перенумерация (СЦ-5)."""
 
     __tablename__ = "number_labels"
@@ -31,3 +33,6 @@ class NumberLabel(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+    # SET-01 (DM-NUMBERING-1): время события ERP, значением которого строка записана; пусто — правили здесь (PUT).
+    # Событие старше этого времени строку не перезаписывает.
+    source_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

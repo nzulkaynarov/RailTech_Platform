@@ -1,6 +1,7 @@
-import { Alert } from "antd";
-import { createContext, useContext } from "react";
+import { Alert, Button } from "antd";
+import { createContext, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import type { ImportCheckRow } from "../../../../shared/api/generated/model";
 
@@ -25,6 +26,8 @@ const REASON_CODES = new Set([
   "HS_CODE_NOT_IN_CLASSIFIER",
   "HS_CODE_RETIRED",
   "UNIT_NOT_RECOGNIZED",
+  "DUPLICATE_ROW",
+  "NO_PRICE",
 ]);
 
 /** Код причины ERP (`КОД:значение`) словами; незнакомый код — как есть. */
@@ -99,6 +102,7 @@ export function PriceReport({
           {num(report, "proposal_count") > 0 ? (
             <p className="pf-hint">{t("review.report.proposalsHint")}</p>
           ) : null}
+          <CardChanges report={report} mode={mode} />
           {unpublishable > 0 ? (
             <p className="pf-hint">
               {t("review.report.unpublishable", { count: unpublishable })}
@@ -110,5 +114,117 @@ export function PriceReport({
         </>
       }
     />
+  );
+}
+
+interface CardChange {
+  row: number;
+  product_id: string;
+  product_name: string;
+  product_mpn: string;
+  field: string;
+  current: string;
+  proposed: string;
+}
+
+/** Строки «изменится в карточках» из отчёта движка; чужое в списке пропускается, а не выдумывается. */
+function changesOf(report: Record<string, unknown>): CardChange[] {
+  const raw = report["proposals"];
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item: unknown) => {
+    const p = item as Partial<Record<keyof CardChange, unknown>> | null;
+    return p && typeof p.product_name === "string" && typeof p.field === "string"
+      ? [
+          {
+            row: typeof p.row === "number" ? p.row : 0,
+            product_id:
+              typeof p.product_id === "number" || typeof p.product_id === "string"
+                ? String(p.product_id)
+                : "",
+            product_name: p.product_name,
+            product_mpn: typeof p.product_mpn === "string" ? p.product_mpn : "",
+            field: p.field,
+            current: typeof p.current === "string" ? p.current : "",
+            proposed: typeof p.proposed === "string" ? p.proposed : "",
+          },
+        ]
+      : [];
+  });
+}
+
+/** Сколько строк «изменится в карточках» окно показывает сразу и добавляет по «Ещё» (как строки окна проверки). */
+const CHANGES_PAGE = 20;
+
+/**
+ * Что движок предлагает изменить в существующих карточках: «карточка · поле · было → стало». Карточку это не меняет
+ * (чужие и опубликованные утверждают в самой карточке) — и в проверке, и в итоге список один и тот же.
+ */
+function CardChanges({
+  report,
+  mode,
+}: {
+  report: Record<string, unknown>;
+  mode: "check" | "done";
+}) {
+  const { t } = useTranslation("imports");
+  const [shown, setShown] = useState(CHANGES_PAGE);
+  const changes = changesOf(report);
+  const total = num(report, "proposal_count");
+  if (total === 0 || changes.length === 0) return null;
+  return (
+    <section aria-labelledby="pf-rv-changes-title">
+      <h4 id="pf-rv-changes-title">{t(`review.report.changes.title.${mode}`, { count: total })}</h4>
+      <ul className="pf-rv-changes-list" data-testid="card-changes">
+        {changes.slice(0, shown).map((change, index) => (
+          <li key={`${change.product_name}-${change.field}-${String(index)}`}>
+            {change.row > 0 ? (
+              <span>{t("review.report.changes.row", { n: change.row })} · </span>
+            ) : null}
+            {change.product_id ? (
+              <Link to={`/erp/catalog?item=${change.product_id}`}>
+                <strong>{change.product_name}</strong>
+              </Link>
+            ) : (
+              <strong>{change.product_name}</strong>
+            )}
+            {change.product_mpn ? <span> {change.product_mpn}</span> : null}
+            <span aria-hidden="true"> · </span>
+            <span>
+              {t(`review.report.changes.field.${change.field}`, { defaultValue: change.field })}
+            </span>
+            <span aria-hidden="true"> · </span>
+            <span className="pf-rv-changes-was">
+              <span className="pf-sr-only">{t("review.report.changes.was")} </span>
+              {change.current || "—"}
+            </span>
+            <span aria-hidden="true"> → </span>
+            <strong>
+              <span className="pf-sr-only">{t("review.report.changes.now")} </span>
+              {change.proposed || "—"}
+            </strong>
+          </li>
+        ))}
+      </ul>
+      {mode === "done" ? (
+        <Link to="/erp/catalog?part=items&proposals=pending">
+          {t("review.report.changes.openPending")}
+        </Link>
+      ) : null}
+      {shown < changes.length ? (
+        <Button
+          type="link"
+          onClick={() => {
+            setShown((n) => n + CHANGES_PAGE);
+          }}
+        >
+          {t("review.more", { count: changes.length - shown })}
+        </Button>
+      ) : null}
+      {total > changes.length ? (
+        <p className="pf-hint">
+          {t("review.report.changes.truncated", { shown: changes.length, total })}
+        </p>
+      ) : null}
+    </section>
   );
 }

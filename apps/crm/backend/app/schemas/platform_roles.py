@@ -26,6 +26,13 @@ class PlatformRoleOut(BaseModel):
     updated_by: int | None
     created_at: datetime
     updated_at: datetime
+    # Подсказка экрану (ADR-0033 п. 6): читающий может выдать набор. Только в списке; отказ при
+    # записи решает сервер.
+    can_grant: bool | None = None
+    # Подсказка экрану: читающий может менять набор (держатели не выше его уровня). Только в списке.
+    can_edit: bool | None = None
+    # Набор даёт пометку «владелец платформы» (ADR-0033 п. 5): выдача пометки — только владельцем.
+    grants_owner: bool = False
 
 
 class PlatformRoleCreate(BaseModel):

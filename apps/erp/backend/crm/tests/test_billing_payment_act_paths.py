@@ -127,6 +127,17 @@ def _issued_invoice(world):
     return invoice
 
 
+def test_invoice_from_contract_term_is_counted_from_the_company_day(world, monkeypatch):
+    """INVOICE-DUE-LOCALDATE: 03:30 Tashkent = 22:30 UTC the day before — the term still starts on the 13th."""
+    import datetime
+
+    moment = datetime.datetime(2026, 12, 12, 22, 30, tzinfo=datetime.timezone.utc)
+    monkeypatch.setattr("django.utils.timezone.now", lambda: moment)
+    invoice, error = generate_invoice_from_contract(world["contract"].id, actor=None, due_days=7)
+    assert error is None, error
+    assert invoice.due_date == datetime.date(2026, 12, 20)
+
+
 # ── Деньги на входе ───────────────────────────────────────────────────────────
 
 

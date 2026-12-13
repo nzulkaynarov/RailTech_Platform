@@ -48,6 +48,7 @@ _FIELDS = {
     "platform_role_ids": "role_ids",
     "email": "email",
     "position": "position",
+    "position_code": "position_code",
     "transfer_to_user_id": "transfer_to_user_id",
 }
 
@@ -107,6 +108,7 @@ def crm_error(response: httpx.Response) -> PlatformError:
         details = _details(response)
         sections = [str(x) for x in details.get("sections") or []]
         fields = [str(x) for x in details.get("fields") or []]
+        levels = details.get("levels")
         kind = details.get("kind")
         message = {"target": GRANT_TARGET_MESSAGE, "holder": GRANT_HOLDER_MESSAGE}.get(
             str(kind), GRANT_EXCEEDS_MESSAGE
@@ -119,11 +121,12 @@ def crm_error(response: httpx.Response) -> PlatformError:
             kind=str(kind or "grant"),
             sections=sections,
             fields=fields,
+            levels={str(k): str(v) for k, v in levels.items()} if isinstance(levels, dict) else {},
         )
     if status == 422 and code == "roles_required":
         fields = ["role_ids"]
         return _replace(base, "ROLES_REQUIRED", ROLES_REQUIRED_MESSAGE, reason=code, fields=fields)
-    if status == 422 and reason is not None and reason.startswith("deputy_"):
+    if status == 422 and reason is not None and reason.startswith(("deputy_", "position_")):
         # Замещение (СОТР-1): `deputy_is_self`, `deputy_period_past`… — причина словами на экране
         base.body.details = {**(base.body.details or {}), "reason": reason}
     if status == 422 and (fields := _fields(response)):

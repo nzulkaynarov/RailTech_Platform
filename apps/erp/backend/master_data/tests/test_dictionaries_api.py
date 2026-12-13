@@ -31,6 +31,7 @@ def test_catalog_lists_the_kinds_with_fields(operator):  # noqa: F811
     assert list(kinds) == [
         "countries",
         "currencies",
+        "staff-positions",
         "units",
         "banks",
         "delivery-basis",

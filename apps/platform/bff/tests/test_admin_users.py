@@ -54,6 +54,7 @@ def crm_user(
         "platform_access": ["crm", "erp"],
         "erp_role_codes": [],
         "platform_role_ids": [ROLE_IDS[c] for c in roles],
+        "is_platform_owner": "ADMIN" in roles,
         "erp_sync": "ok",
         "erp_sync_error": None,
         "position": "Менеджер по продажам",
@@ -192,6 +193,7 @@ class CrmUsers:
                 "grant_exceeds_own",
                 sections=["admin.system", "owner"],
                 fields=[],
+                levels={"admin.system": "full"},
                 kind=self.grant_denied,
             )
         was_admin = ADMIN in user["platform_role_ids"]
@@ -294,6 +296,44 @@ async def test_list_carries_the_staff_photo_address_only_for_active_people(
     assert "avatar_url" not in rows["12"]
     assert "avatar_url" not in rows[str(ADMIN_ID)]
     assert "avatar_version" not in response.text
+
+
+async def test_list_passes_the_manage_hint_and_leaves_it_out_when_unknown(
+    web: Web, crm: CrmUsers, check: ContractChecker
+) -> None:
+    """ACCESS-GRANT-LIMIT-UI: «могу менять» — подсказка CRM; BFF её не считает и не выдумывает."""
+    crm.users[11]["can_manage"] = False
+    crm.users[12]["can_manage"] = True
+    await login_as(web, "ADMIN")
+    response = check(await web.client.get("/api/v1/admin/users"), "/admin/users", "get")
+    rows = {row["id"]: row for row in response.json()["items"]}
+    assert rows["11"]["can_manage"] is False
+    assert rows["12"]["can_manage"] is True
+    assert "can_manage" not in rows[str(ADMIN_ID)]
+
+
+async def test_owner_is_the_mark_on_the_person_not_the_code_of_a_set(
+    web: Web, crm: CrmUsers, check: ContractChecker
+) -> None:
+    """ACCESS-CAPS-1: `is_owner` — пометка CRM; BFF не выводит её из кода набора «Администратор»."""
+    crm.users[11]["is_platform_owner"] = False
+    crm.users[11]["platform_role_ids"] = [ROLE_IDS["ADMIN"]]  # набор есть, пометки нет
+    crm.users[12]["is_platform_owner"] = True
+    crm.users[12]["platform_role_ids"] = [ROLE_IDS["MANAGER"]]  # набора нет, пометка есть
+    login = await web.login(["ADMIN"])
+    assert login.json()["me"]["is_owner"] is True
+    response = check(await web.client.get("/api/v1/admin/users"), "/admin/users", "get")
+    rows = {row["id"]: row for row in response.json()["items"]}
+    assert rows["11"]["is_owner"] is False
+    assert rows["12"]["is_owner"] is True
+    assert rows[str(ADMIN_ID)]["is_owner"] is True
+
+
+async def test_me_is_not_owner_without_the_mark_even_with_the_admin_set(web: Web) -> None:
+    web.be.set_roles(["ADMIN"])
+    web.be.profile["is_platform_owner"] = False
+    login = await web.login()
+    assert login.json()["me"]["is_owner"] is False
 
 
 async def test_list_never_leaks_crm_internals(web: Web, crm: CrmUsers) -> None:
@@ -645,6 +685,7 @@ async def test_granting_above_own_level_is_forbidden_with_sections(
     assert "Вы не можете выдать больше, чем имеете сами" in body["message"]
     assert body["details"]["reason"] == "grant_exceeds_own"
     assert body["details"]["sections"] == ["admin.system", "owner"]
+    assert body["details"]["levels"] == {"admin.system": "full"}  # уровень, которого не хватает
     assert "admin.system" not in body["message"]  # сырые ключи разделов в тексте не показываем
 
 
@@ -1124,3 +1165,68 @@ async def test_the_deputy_of_somebody_else_needs_the_admin_section_on_write(
 
     assert response.status_code == 403
     assert crm.patch_route.call_count == 0
+
+
+# --- DM-POSITIONS-1: должность из справочника ---
+
+
+async def test_position_code_and_names_are_passed_through_and_stay_additive(
+    web: Web, crm: CrmUsers, check: ContractChecker
+) -> None:
+    crm.users[11].update(
+        position="Engineer",
+        position_code="engineer",
+        position_names={"ru": "Инженер", "uz": "Muhandis", "en": "Engineer"},
+    )
+    await login_as(web, "ADMIN")
+
+    response = await web.client.get("/api/v1/admin/users/11")
+
+    check(response, "/admin/users/{id}", "get")
+    body = response.json()
+    assert body["position"] == "Engineer"  # строка, как её отдал CRM для читающего
+    assert body["position_code"] == "engineer"
+    assert body["position_names"] == {"ru": "Инженер", "uz": "Muhandis", "en": "Engineer"}
+    old = (await web.client.get("/api/v1/admin/users/12")).json()
+    assert "position_code" not in old
+    assert "position_names" not in old
+
+
+async def test_update_sends_the_code_and_an_empty_code_clears_it(
+    web: Web, crm: CrmUsers, check: ContractChecker
+) -> None:
+    await login_as(web, "ADMIN")
+
+    set_code = await web.send("PATCH", "/api/v1/admin/users/11", json={"position_code": "chief"})
+    assert set_code.status_code == 200
+    check(set_code, "/admin/users/{id}", "patch")
+    assert json.loads(crm.patch_route.calls.last.request.content) == {"position_code": "chief"}
+    await web.send("PATCH", "/api/v1/admin/users/11", json={"position_code": ""})
+    assert json.loads(crm.patch_route.calls.last.request.content) == {"position_code": ""}
+    bad = await web.send("PATCH", "/api/v1/admin/users/11", json={"position_code": "Не Код"})
+    assert bad.status_code == 422
+
+
+async def test_unknown_position_code_is_a_422_with_the_reason(web: Web, crm: CrmUsers) -> None:
+    crm.update_error = crm._error(
+        422, "validation_failed", reason="position_unknown", field="position_code"
+    )
+    await login_as(web, "ADMIN")
+
+    response = await web.send("PATCH", "/api/v1/admin/users/11", json={"position_code": "ghost"})
+
+    assert response.status_code == 422
+    details = response.json()["details"]
+    assert details["reason"] == "position_unknown"
+    assert details["fields"] == ["position_code"]
+
+
+async def test_invite_with_a_position_code(web: Web, crm: CrmUsers) -> None:
+    await login_as(web, "ADMIN")
+
+    response = await web.send(
+        "POST", "/api/v1/admin/users/invite", json={**INVITE, "position_code": "engineer"}
+    )
+
+    assert response.status_code == 201
+    assert json.loads(crm.create_route.calls.last.request.content)["position_code"] == "engineer"

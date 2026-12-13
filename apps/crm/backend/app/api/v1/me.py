@@ -30,6 +30,7 @@ from app.schemas.leads import ActionResult
 from app.security.principal import Principal
 from app.security.rbac import Rbac
 from app.services.staff_notifier import StaffNotifier
+from app.services.user_platform import ADMIN_CODE
 from app.services.user_views import UserView
 
 router = APIRouter(prefix="/api/v1/me", tags=["me"])
@@ -46,7 +47,7 @@ Settled = Annotated[Principal, Depends(_settled)]
 
 
 async def _me_out(view: UserView, container: Container) -> MeOut:
-    base = to_out(view).model_dump(exclude={"platform_role_refs"})
+    base = to_out(view, view.language).model_dump(exclude={"platform_role_refs"})
     refs = [
         PlatformRoleGrantRef(
             id=r.id,
@@ -55,6 +56,7 @@ async def _me_out(view: UserView, container: Container) -> MeOut:
             code=r.code,
             access=dict(r.access),
             restricted_fields=list(r.restricted_fields),
+            grants_owner=r.system and r.code == ADMIN_CODE,
         )
         for r in view.platform_role_refs
     ]

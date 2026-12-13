@@ -1,6 +1,6 @@
 import { Alert, Button, Input, Radio } from "antd";
 import type { TFunction } from "i18next";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { TEMPLATES } from "../../../app/rbac.generated";
@@ -116,6 +116,14 @@ export interface RoleEditorProps {
   onDelete: () => void;
   deleting: boolean;
   deleteError: unknown;
+  /** Кому выдана роль: ссылки на карточки; показываются, пока удалить роль нельзя */
+  holders?: ReactNode;
+  /** Набор держит сотрудник выше вашего уровня (`can_edit = false`): поля и «Сохранить роль» затенены, причина — строкой */
+  locked?: boolean;
+  /** Id строки с причиной: поля ссылаются на неё через `aria-describedby` */
+  lockedNoteId?: string;
+  /** Причина затенения словами отказа сервера */
+  lockedReason?: string;
 }
 
 /**
@@ -136,6 +144,10 @@ export function RoleEditor({
   onDelete,
   deleting,
   deleteError,
+  holders,
+  locked = false,
+  lockedNoteId,
+  lockedReason,
 }: RoleEditorProps) {
   const { t, i18n } = useTranslation("modules");
   const nameId = useId();
@@ -147,7 +159,6 @@ export function RoleEditor({
   const changes = changesOf(base, draft);
   const isNew = role === null;
   const nameMissing = draft.name.trim() === "";
-  const access = rolesAccess([{ access: draft.access, system: false }]);
 
   // «Что произойдёт» для существующей роли: предпросмотр CRM по черновику матрицы (после паузы ввода).
   const preview = usePreviewRole();
@@ -179,7 +190,6 @@ export function RoleEditor({
   if (isNew) {
     items.push(t("admin.roles.new.created"));
     items.push(t("admin.roles.modules", { modules: modulesLine(t, draft.access) || "—" }));
-    if (access.adminWithoutSystem) items.push(t("admin.roles.adminNote"));
     items.push(t("admin.roles.new.assign"));
   } else {
     if (changes.name) {
@@ -190,7 +200,6 @@ export function RoleEditor({
       else if (preview.isError) items.push(t("admin.roles.preview.failed"));
       else if (preview.data) items.push(...previewLines(t, i18n.language, preview.data));
       items.push(t("admin.roles.modules", { modules: modulesLine(t, draft.access) || "—" }));
-      if (access.adminWithoutSystem) items.push(t("admin.roles.adminNote"));
       items.push(t("admin.roles.applied"));
     }
     if (!changes.name && !matrixChanged && changes.description) {
@@ -257,6 +266,8 @@ export function RoleEditor({
           autoComplete="off"
           status={nameMissing && (changes.name || isNew) ? "error" : undefined}
           aria-invalid={nameMissing}
+          disabled={locked}
+          aria-describedby={locked ? lockedNoteId : undefined}
           onChange={(event) => {
             onDraft({ ...draft, name: event.target.value });
           }}
@@ -271,17 +282,22 @@ export function RoleEditor({
           value={draft.description}
           maxLength={1000}
           autoSize={{ minRows: 2, maxRows: 5 }}
+          disabled={locked}
+          aria-describedby={locked ? lockedNoteId : undefined}
           onChange={(event) => {
             onDraft({ ...draft, description: event.target.value });
           }}
         />
       </div>
-      <p className="pf-hint" style={{ margin: 0 }}>
-        {t("admin.roles.matrixHint")}
+      <p
+        id={locked ? lockedNoteId : undefined}
+        className={locked ? "pf-hint pf-above-note" : "pf-hint"}
+        style={{ margin: 0 }}
+      >
+        {locked
+          ? (lockedReason ?? t("admin.org.errors.GRANT_HOLDER"))
+          : t("admin.roles.matrixHint")}
       </p>
-      {access.adminWithoutSystem ? (
-        <Alert type="info" showIcon message={t("admin.roles.adminNote")} />
-      ) : null}
       {saveError ? (
         <Alert
           type="error"
@@ -297,9 +313,14 @@ export function RoleEditor({
           }
         />
       ) : null}
+      {locked ? (
+        <Button type="primary" block disabled aria-describedby={lockedNoteId}>
+          {t("admin.roles.save")}
+        </Button>
+      ) : null}
       {/* Новая роль: бар виден сразу («Создать роль» и «Отмена»), вопрос при уходе — когда есть название */}
       <ContextualSaveBar
-        visible={isNew || changes.any}
+        visible={!locked && (isNew || changes.any)}
         guard={isNew ? Boolean(draft.name) : changes.any}
         message={isNew ? t("admin.roles.new.unsaved") : undefined}
         saveLabel={isNew ? t("admin.roles.new.submit") : t("admin.roles.save")}
@@ -320,6 +341,7 @@ export function RoleEditor({
               {t("admin.roles.deleteBlocked", { count: role.employees })}
             </p>
           ) : null}
+          {inUse ? holders : null}
           {confirmDelete && !inUse ? (
             <div
               className="pf-panel-stack"

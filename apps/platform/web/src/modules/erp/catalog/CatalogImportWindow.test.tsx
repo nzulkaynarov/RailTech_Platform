@@ -63,3 +63,24 @@ describe("Каталог → «Загрузить прайс» открывае�
     expect(within(dialog).queryByText(/Импорт IMP-/)).toBeNull();
   });
 });
+
+describe("Прежняя вкладка «Загрузка прайса» удалена (IMPORT-PRICE-2)", () => {
+  it("старый адрес `?part=import` открывает общее окно «Импорт», вкладки и её заголовка нет", async () => {
+    resetImports();
+    signIn("supply@demo.example");
+    renderAt("/erp/catalog?part=import");
+    const dialog = await screen.findByRole("dialog", { name: "Импорт" });
+    expect(within(dialog).getByRole("button", { name: "Скачать шаблон xlsx" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Загрузка прайса" })).toBeNull();
+    expect(screen.queryByLabelText("Файл прайса")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Товары" })).toBeInTheDocument();
+  });
+
+  it("без права на каталог старый адрес показывает «Загрузка прайса недоступна», а не каталог без окна", async () => {
+    resetImports();
+    signIn("manager@demo.example");
+    renderAt("/erp/catalog?part=import");
+    expect(await screen.findByText("Загрузка прайса недоступна")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Импорт" })).toBeNull();
+  });
+});

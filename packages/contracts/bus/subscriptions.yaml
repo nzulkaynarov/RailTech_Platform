@@ -98,6 +98,8 @@ subscribers:
       - uz.railtech.eds.signing.decided.v1
       # Х-1: состояние виз перед подписью — ERP не отправляет договор клиенту, пока визы не собраны.
       - uz.railtech.eds.signing.visas_changed.v1
+      # SET-01 (DM-NUMBERING-1): разовый перенос настройки нумерации реестра из EDS — ERP кладёт значение вида, только если своего нет.
+      - uz.railtech.eds.numbering.snapshot.v1
       # W18A-P1: итог доставки письма, запрошенного ERP с notify = true (журнал писем ERP, Quote.send_report КП).
       - uz.railtech.crm.mail.*.v1
       # CHAT-1 (ADR-0023): ответ менеджера в чат кабинета — лента кабинета компании; обезличивание лида, который вёл
@@ -159,6 +161,8 @@ subscribers:
       - uz.railtech.erp.act.returned.v1
       # P4 волны 18a (письмо на бланке): проекция бланка своей компании (реквизиты, подписант, логотип) — владелец ERP.
       - uz.railtech.erp.letterhead.updated.v1
+      # SET-01 (DM-NUMBERING-1): настройка нумерации реестра — владелец ERP, `number_labels` EDS — её копия для выдачи номера.
+      - uz.railtech.erp.numbering.updated.v1
       # ТЕСТ-1: отметка «Тестовая» компании-контрагента — проекция; реестр и списки скрывают её документы по умолчанию.
       - uz.railtech.erp.company.updated.v1
       # P4 (B-W18AP1-1): итог письма адресату, запрошенного EDS с notify = true — журнал отправки письма на бланке.

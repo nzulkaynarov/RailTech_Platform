@@ -444,7 +444,26 @@
         "eds": "hujjatlar",
         "crm": "poçta",
         "erp": "Hisob-kitob"
-      }
+      },
+      "positions": {
+        "title": "Röyxatda yöq",
+        "aria": "Röyxatda yöq xodim lavozimlari",
+        "text": "Xodimlardagi lavozim",
+        "count": "Xodimlar",
+        "code": "Kod",
+        "add": "Röyxatga qöşiş",
+        "isThis": "Bu…",
+        "isThisLabel": "Mavjud lavozimga boğlaş",
+        "empty": "Xodimlarning barça lavozimlari röyxatdan.",
+        "loadError": "Röyxatni yuklab bölmadi.",
+        "bound": "Boğlangan xodimlar: {{count}}",
+        "skipped": "Boğlanmadi: {{count}} — ularning ruxsati sizinikidan yuqori.",
+        "codeTaken": "Bunday kod bor. Kodni tuzating.",
+        "nameTaken": "Bunday lavozim bor. «Bu…» orqali tanlang.",
+        "isThisName": "Bu: {{name}}",
+        "failed": "Bölmadi. Qayta urinib körin."
+      },
+      "staff": "Xodimlar"
     },
     "notifications": {
       "personal": "Şaxsiy bildirişnomalar — Profilda.",
@@ -657,6 +676,7 @@
           "rejected": "Kiriş berilmadi: hisob qabul qilinmadi. Xodimning poçtasi va rollarini tekşiring va «Qayta uriniş» tugmasini bosing."
         },
         "erpNotGranted": "Kiriş berilmagan.",
+        "above": "Kirişi sizdan yuqori",
         "erpRetry": "Qayta uriniş",
         "disabledNote": "Xodim öçirilgan va kira olmaydi. Rollar va lavozim saqlangan."
       },
@@ -747,7 +767,10 @@
         "LAST_ADMIN": "Administrator rolini olib bölmaydi va oxirgi administratorni öçirib bölmaydi. Avval boşqa xodimni administrator qiling.",
         "LAST_DIRECTOR": "«Direktor» roli bor oxirgi xodimdan bu rolni olib bölmaydi va uni öçirib bölmaydi. Avval «Direktor» rolini boşqa xodimga bering.",
         "GRANT_EXCEEDS": "Siz özingizda bor bölganidan köpini bera olmaysiz: {{list}}.",
-        "GRANT_OWNER": "platforma egasi",
+        "GRANT_OWNER": "platforma egasining huquqlari",
+        "GRANT_MORE": "yana {{count}} ta",
+        "GRANT_LEVEL_full": "töliq kiriş",
+        "GRANT_LEVEL_read": "faqat öqiş",
         "GRANT_TARGET": "Kirişi sizdan yuqori bölgan xodimni özgartirib bölmaydi.",
         "GRANT_HOLDER": "Bu rol kirişi sizdan yuqori bölgan xodimda bor: uni özgartirib bölmaydi.",
         "ROLES_REQUIRED": "Kamida bitta rol kerak. Xodimga kirişni yopiş uçun uni öçiring.",
@@ -762,7 +785,8 @@
         "deputy_period_reversed": "Tugaş sanasi boşlaniş sanasidan oldin.",
         "deputy_period_past": "Davr allaqaçon tugagan.",
         "deputy_period_too_long": "Davr bir yildan uzun bölmasligi kerak.",
-        "deputy_not_colleague": "Bu xodim navbatni yurita olmaydi. Boşqasini tanlang."
+        "deputy_not_colleague": "Bu xodim navbatni yurita olmaydi. Boşqasini tanlang.",
+        "position_unknown": "Bunday lavozim röyxatda yöq. Sahifani yangilang va röyxatdan tanlang."
       },
       "deputy": {
         "title": "Almaştiriş",
@@ -792,6 +816,13 @@
       "showTest": {
         "label": "Sinovlarni köradi",
         "hint": "Xodimda sinov kompaniyalarini körsatiş yoqilgan"
+      },
+      "position": {
+        "placeholder": "Lavozimni tanlang",
+        "notFound": "Bunday lavozim yöq",
+        "loadError": "Lavozimlarni yuklab bölmadi.",
+        "empty": "Lavozimlar röyxati böş.",
+        "fill": "Töldiriş: Röyxatlar · Lavozimlar"
       }
     },
     "roles": {
@@ -815,7 +846,6 @@
         "off": "körmaydi"
       },
       "noModules": "Hozirça bölimlar yöq",
-      "adminNote": "",
       "employeesCount": "Xodimlar: {{count}}",
       "create": "Rol yaratiş",
       "createdToast": "«{{name}}» roli yaratildi",
@@ -868,7 +898,9 @@
         "failed": "Oqibatlarni hisoblab bölmadi: server javob bermadi. Saqlaş baribir natijani körsatadi."
       },
       "delete": "Rolni öçiriş",
-      "deleteBlocked": "Öçirib bölmaydi: rol xodimlarga berilgan ({{count}}). Avval «Xodimlar» bölimida ularga boşqa rollar bering.",
+      "deleteBlocked": "Öçirib bölmaydi: rol xodimlarga berilgan ({{count}}). Ularga boşqa rollarni kartoçkalarida bering:",
+      "holders": "Rol kimlarga berilgan",
+      "holdersMore": "yana {{count}} ta",
       "deleteTitle": "Rol öçirilsinmi?",
       "deleteResult": "Rol matritsadan va «Xodimlar» bölimidagi rollar röyxatidan yöqoladi. U bilan xodimlar yöq — heç kimning huquqlari özgarmaydi.",
       "deleteConfirm": "Öçiriş",

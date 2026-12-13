@@ -45,7 +45,7 @@ ASYNCAPI = yaml.safe_load((EVENTS / "asyncapi.yaml").read_text(encoding="utf-8")
 def test_types_present() -> None:
     domains = {t.domain for t in TYPES}
     assert {"erp", "crm", "identity", "eds"} <= domains
-    assert len([t for t in TYPES if t.domain == "erp"]) == 40
+    assert len([t for t in TYPES if t.domain == "erp"]) == 41
     # + import.parsed (ИМП-1б), import.applied (ИМП-1б-2), import.cancelled (IMP-UNDO),
     # contract.status_changed (D2-5), mail.requested (W18A-P1),
     # letterhead.updated (W18A-P4), FX-4, CHAT-1,
@@ -184,6 +184,9 @@ ERP_EVENTS_ENTITIES = {"company.updated", "company.client_role_removed"}
 #: ИМП-1б (ADR-0034): итог чтения файла импорта — получает EDS (состояние и проекция типа в реестре).
 ERP_EVENTS_IMPORT = {"import.parsed", "import.applied", "import.cancelled"}
 
+#: SET-01 (DM-NUMBERING-1): настройка нумерации реестра — источник ERP, копию держит EDS; CRM тип не получает.
+ERP_EVENTS_NUMBERING = {"numbering.updated"}
+
 
 def test_erp_types_are_the_22_events_of_the_former_webhook_and_the_c1_ones() -> None:
     """22 события бывшего вебхука (events.schema.json удалён в B4) — по-прежнему uz.railtech.erp.<тип>.v1; плюс C1."""
@@ -201,6 +204,7 @@ def test_erp_types_are_the_22_events_of_the_former_webhook_and_the_c1_ones() -> 
         | ERP_EVENTS_SIGN
         | ERP_EVENTS_ENTITIES
         | ERP_EVENTS_IMPORT
+        | ERP_EVENTS_NUMBERING
     )
 
 
@@ -233,6 +237,8 @@ EDS_EVENTS = {
     "signing.decided",
     # Х-1: состояние виз перед подписью (ERP не отправляет договор клиенту до виз).
     "signing.visas_changed",
+    # SET-01 (DM-NUMBERING-1): разовый перенос настройки нумерации реестра из EDS в ERP.
+    "numbering.snapshot",
 }
 
 
@@ -471,6 +477,7 @@ def test_initial_subscriptions_v1() -> None:
         "uz.railtech.eds.letter.rejected.v2",
         "uz.railtech.eds.letter.resolved.v1",
         "uz.railtech.eds.letter.resolved.v2",
+        "uz.railtech.eds.numbering.snapshot.v1",  # SET-01: разовый перенос настройки нумерации из EDS
         "uz.railtech.eds.signing.decided.v1",
         "uz.railtech.eds.signing.visas_changed.v1",
     ]
@@ -490,6 +497,7 @@ def test_crm_gets_every_erp_event_except_those_for_eds() -> None:
         "uz.railtech.erp.import.parsed.v1",
         "uz.railtech.erp.import.applied.v1",
         "uz.railtech.erp.import.cancelled.v1",
+        "uz.railtech.erp.numbering.updated.v1",
     }
     # от EDS — запрос письма (W18A-P1), уведомления сотрудникам (P8b) и ВХ из очереди «Входящая почта» (W18A-P2)
     assert _gets(crm) - erp_got == {
@@ -542,6 +550,8 @@ def test_eds_subscription_c1() -> None:
         "uz.railtech.erp.letterhead.updated.v1",
         # ТЕСТ-1: отметка «Тестовая» компании-контрагента — реестр и письма без тестовых компаний.
         "uz.railtech.erp.company.updated.v1",
+        # SET-01: настройка нумерации реестра — источник ERP, `number_labels` — копия для выдачи номера.
+        "uz.railtech.erp.numbering.updated.v1",
         "uz.railtech.crm.mail.sent.v1",
         "uz.railtech.crm.mail.failed.v1",
         # PD-BIZ: политика защиты данных для ИИ — проекция для «Заполнить из файла».

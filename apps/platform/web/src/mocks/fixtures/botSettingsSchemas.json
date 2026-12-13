@@ -242,9 +242,8 @@
   },
   "deals": {
     "additionalProperties": false,
-    "description": "Справочник причин отказа и валюта новых сделок (Q-013, ADR-0019).",
+    "description": "Валюта новых сделок (Q-013, ADR-0019).",
     "properties": {
-      "lost_reasons": { "items": { "type": "string" }, "minItems": 1, "type": "array" },
       "currency": { "pattern": "^[A-Z]{3}$", "type": "string" }
     },
     "type": "object"

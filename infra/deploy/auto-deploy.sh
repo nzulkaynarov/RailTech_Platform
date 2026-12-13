@@ -18,7 +18,8 @@
 #      тик уважает как прежде: не стирает и до его срока не выкладывает;
 #      миграции есть или разницу определить не удалось - в Платформе никого нет за 30 минут (activity-check.sh) - сразу (deploy-now), иначе баннер на
 #      3 минуты (banner-3m): тик сам ждёт срок в том же запуске под тем же замком (релиз скачивается до баннера) и выкладывает;
-#   7. релиз (infra/ этого sha) скачивается тарболом GitHub, проверяется, что это коммит main; deploy.sh (дамп, миграции, up, smoke);
+#   7. релиз (только нужные пути этого sha: infra/, casbin CRM, mcp-tools.json, maintenance-notice.sh) скачивается по файлам с проверкой git-хеша
+#      blob'ов (при сбое - прежний тарбол, одна попытка), проверяется, что это коммит main; deploy.sh (дамп, миграции, up, smoke);
 #      сбой после переключения - rollback.sh и sha в failed_tags; три сбоя до переключения - sha в failed_tags; баннер снимается всегда.
 # Журнал: state/auto-deploy.log (одна JSON-строка на тик: ts, sha, decision, result, duration_s), состояние: state/auto-deploy.status.json.
 # GITHUB_TOKEN обязателен (без него тик пишет no-token и ничего не делает): анонимный лимит 60 запросов/час не покрывает даже штатный день.
@@ -39,9 +40,9 @@ AD_LOG="$RT_STATE/auto-deploy.log"
 AD_MAX_ATTEMPTS="${AUTO_DEPLOY_MAX_ATTEMPTS:-3}"
 AD_BANNER_LEAD=180   # баннер для людей - за 3 минуты до выкладки (минуты в файле предупреждения - те же 3: текст «работа прервётся на 2-3 минуты»)
 AD_SCAN_LIMIT=8   # сколько незелёных коммитов проверять за тик. Худший тик с токеном: 1 commits + 8 check-runs + до 30 statuses + 1 stand-ok перед баннером
-                  # + 1 compare + 1 stand-ok перед выкладкой + 1 tarball = 43 запроса; 6 тиков в час = 258 из 5000 (304 с токеном лимит не тратит)
+                  # + 1 compare + 1 stand-ok перед выкладкой + 2 (коммит и дерево) + 1 tarball (откат после них) = 45 запросов; 6 тиков в час = 270 из 5000 (304 с токеном лимит не тратит)
 
-AD_SHA="-"; AD_DECISION="-"; AD_RESULT="-"; AD_T0=0; CAND=""; REL=""
+AD_SHA="-"; AD_DECISION="-"; AD_RESULT="-"; AD_T0=0; CAND=""; REL=""; AD_FETCH="-"
 
 now_epoch() { echo "${AD_NOW:-$(date +%s)}"; }
 
@@ -59,8 +60,8 @@ journal() {
   local now ts
   now="$(now_epoch)"; ts="$(date -u -d "@$now" +%Y-%m-%dT%H:%M:%SZ)"
   mkdir -p "$RT_STATE"; rotate_log
-  printf '{"ts":"%s","sha":"%s","decision":"%s","result":"%s","duration_s":%s}\n' \
-    "$ts" "$AD_SHA" "$AD_DECISION" "$AD_RESULT" "$((now - AD_T0))" >> "$AD_LOG"
+  printf '{"ts":"%s","sha":"%s","decision":"%s","result":"%s","duration_s":%s,"fetch":"%s"}\n' \
+    "$ts" "$AD_SHA" "$AD_DECISION" "$AD_RESULT" "$((now - AD_T0))" "$AD_FETCH" >> "$AD_LOG"
   local paused=false tmp="$RT_STATE/.auto-deploy.status.$$"
   [[ -e "$RT_STATE/auto-deploy.paused" ]] && paused=true
   printf '{"ts":"%s","paused":%s,"current_tag":"%s","previous_tag":"%s","last_sha":"%s","last_decision":"%s","last_result":"%s","last_deploy_ts":"%s"}\n' \
@@ -112,28 +113,121 @@ ghcr_images_complete() {
   return 0
 }
 
-# Кладёт infra/ этого sha в $RT_RELEASES/<sha>; печатает ничего, путь - в REL. Тарбол GitHub: sha обязан быть в имени каталога.
+# Кладёт нужные пути этого sha в $RT_RELEASES/<sha>; путь - в REL. AD_FETCH - как скачано (slim | tarball), идёт в журнал.
+# Основной путь (DEPLOY-FETCH-SLIM): только curl и python3, без git и без тарбола всего репозитория (~657 МБ, в основном docs/screens; два из пяти
+# тиков за сутки не успевали за 600 с). Цепочка проверки: commit sha -> его tree sha (API git/commits) -> дерево (git/trees, recursive) -> нужные blob'ы
+# с raw.githubusercontent.com по sha коммита; у каждого файла сверяется git-хеш blob'а, поэтому содержимое точно из этого коммита. Любой сбой
+# основного пути - одна попытка прежним тарболом, отметка в stderr и AD_FETCH=tarball. Счётчик попыток (attempts_*) ведёт do_deploy.
+AD_FETCH_PREFIXES="${AUTO_DEPLOY_FETCH_PREFIXES:-infra/ apps/crm/infra/casbin/ packages/contracts/mcp-tools.json scripts/maintenance-notice.sh}"
+AD_FETCH_TIMEOUT="${AUTO_DEPLOY_FETCH_TIMEOUT:-120}"
+
+# Файл заголовка с токеном (не в командной строке); печатает путь или ничего без токена.
+ad_authfile() {
+  local f
+  [[ -n "${GITHUB_TOKEN:-}" ]] || return 0
+  f="$(mktemp)"; chmod 600 "$f"; printf 'Authorization: Bearer %s\n' "$GITHUB_TOKEN" > "$f"; printf '%s' "$f"
+}
+
+# fetch_slim <sha> <work>: кладёт файлы в <work>/x. 0 - успех, 1 - сбой (сообщение в stderr).
+fetch_slim() {
+  local sha="$1" work="$2" authf="" rc=0 csha tsha mode bsha path got
+  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "slim $sha: нужен полный sha коммита" >&2; return 1; }
+  authf="$(ad_authfile)"
+  local base=(-fsS --compressed --max-time 60 -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28')
+  [[ -z "$authf" ]] || base+=(-H "@$authf")
+  curl "${base[@]}" -o "$work/commit.json" "https://api.github.com/repos/$AD_REPO/git/commits/$sha" 2>/dev/null || rc=$?
+  if [[ $rc -eq 0 ]]; then
+    read -r csha tsha < <(python3 -I -c 'import sys,json
+d=json.load(open(sys.argv[1])); print(d.get("sha",""), (d.get("tree") or {}).get("sha",""))' "$work/commit.json" 2>/dev/null)
+    if [[ "${csha:-}" != "$sha" || ! "${tsha:-}" =~ ^[0-9a-f]{40}$ ]]; then
+      [[ -z "$authf" ]] || rm -f "$authf"; echo "slim $sha: коммит в ответе '${csha:-}' не соответствует" >&2; return 1
+    fi
+    curl "${base[@]}" -o "$work/tree.json" "https://api.github.com/repos/$AD_REPO/git/trees/$tsha?recursive=1" 2>/dev/null || rc=$?
+  fi
+  [[ -z "$authf" ]] || rm -f "$authf"
+  if [[ $rc -ne 0 ]]; then echo "slim $sha: curl $rc (коммит или дерево)" >&2; return 1; fi
+  # манифест «режим blob путь» и конфиг curl; пути - только из безопасного набора символов, дерево не обрезано
+  # shellcheck disable=SC2086
+  if ! python3 -I - "$work/tree.json" "$work/manifest" "$work/curl.cfg" "$work/x" "$AD_REPO" "$sha" $AD_FETCH_PREFIXES 2>"$work/py.err" <<'PY'
+import sys, json, re
+tree, man, cfg, dest, repo, sha, *pref = sys.argv[1:]
+d = json.load(open(tree))
+if d.get("truncated") or not isinstance(d.get("tree"), list):
+    sys.exit("дерево обрезано или не разобрано")
+ok = re.compile(r"^[A-Za-z0-9._@+=,/-]+$")
+m = open(man, "w"); c = open(cfg, "w"); n = 0
+for e in d["tree"]:
+    p = e.get("path", "")
+    if not any(p == x or (x.endswith("/") and p.startswith(x)) for x in pref):
+        continue
+    if e.get("type") == "tree":
+        continue   # запись каталога (mode 040000): сами файлы идут отдельными blob-записями
+    if e.get("type") != "blob" or e.get("mode") not in ("100644", "100755"):
+        sys.exit("не обычный файл: " + p)
+    if not ok.match(p) or ".." in p.split("/") or p.startswith("/"):
+        sys.exit("недопустимый путь: " + p)
+    m.write("%s %s %s\n" % (e["mode"], e["sha"], p))
+    c.write('url = "https://raw.githubusercontent.com/%s/%s/%s"\noutput = "%s/%s"\n' % (repo, sha, p, dest, p))
+    n += 1
+if n == 0:
+    sys.exit("нужных путей в дереве нет")
+PY
+  then echo "slim $sha: $(head -n1 "$work/py.err")" >&2; return 1; fi
+  authf="$(ad_authfile)"
+  local dl=(-fsS --max-time "$AD_FETCH_TIMEOUT" --retry 2 --create-dirs --fail-early -K "$work/curl.cfg")
+  [[ -z "$authf" ]] || dl+=(-H "@$authf")
+  curl "${dl[@]}" 2>/dev/null; rc=$?
+  [[ -z "$authf" ]] || rm -f "$authf"
+  if [[ $rc -ne 0 ]]; then echo "slim $sha: загрузка файлов, curl $rc" >&2; return 1; fi
+  while read -r mode bsha path; do
+    got="$({ printf 'blob %s\0' "$(stat -c %s "$work/x/$path")"; cat "$work/x/$path"; } | sha1sum | cut -d' ' -f1)"
+    if [[ "$got" != "$bsha" ]]; then echo "slim $sha: $path - содержимое не соответствует blob коммита" >&2; return 1; fi
+    if [[ "$mode" == 100755 ]]; then chmod 755 "$work/x/$path"; else chmod 644 "$work/x/$path"; fi
+  done < "$work/manifest"
+  [[ -f "$work/x/infra/deploy/deploy.sh" ]] || { echo "slim $sha: нет infra/deploy/deploy.sh" >&2; return 1; }
+  return 0
+}
+
+# fetch_tarball <sha> <work>: прежний путь, весь тарбол GitHub; sha обязан быть в имени каталога. Файлы - в <work>/x.
+fetch_tarball() {
+  local sha="$1" work="$2" src top authf="" rc
+  src="$work/src.tgz"
+  local args=(-fsSL --max-time 600 -o "$src")
+  authf="$(ad_authfile)"; [[ -z "$authf" ]] || args+=(-H "@$authf")
+  curl "${args[@]}" "https://api.github.com/repos/$AD_REPO/tarball/$sha" 2>/dev/null; rc=$?
+  [[ -z "$authf" ]] || rm -f "$authf"
+  if [[ $rc -ne 0 ]]; then echo "tarball $sha: curl $rc" >&2; return 1; fi
+  top="$(tar -tzf "$src" 2>/dev/null | head -n1 | cut -d/ -f1)"
+  if [[ -z "$top" || "$top" != *"-${sha:0:7}" ]]; then echo "tarball $sha: каталог '$top' не соответствует коммиту" >&2; return 1; fi
+  mkdir -p "$work/x"
+  tar -xzf "$src" -C "$work/x" --strip-components=1 --wildcards \
+    "$top/infra/*" "$top/apps/crm/infra/casbin/*" "$top/packages/contracts/mcp-tools.json" "$top/scripts/maintenance-notice.sh" 2>/dev/null
+  [[ -f "$work/x/infra/deploy/deploy.sh" ]] || { echo "tarball $sha: нет infra/deploy/deploy.sh" >&2; return 1; }
+  return 0
+}
+
+# normalize_release_perms <каталог>: права не зависят от umask пользователя deploy (027 на сервере): контейнер CRM монтирует
+# apps/crm/infra/casbin и работает под другим uid, каталог 750 даёт PermissionError на model.conf (DEPLOY-FETCH-PERMS).
+# Каталоги - 755; файлы - 755 если исполняемые (по режиму дерева git / архива), иначе 644. Общее для slim и tarball.
+normalize_release_perms() {
+  find "$1" -type d -exec chmod 755 {} + && find "$1" -type f -perm /111 -exec chmod 755 {} + \
+    && find "$1" -type f ! -perm /111 -exec chmod 644 {} +
+}
+
 fetch_release() {
-  local sha="$1" work src top
+  local sha="$1" work
   REL="$RT_RELEASES/$sha"
   [[ -f "$REL/infra/deploy/deploy.sh" ]] && return 0
   mkdir -p "$RT_RELEASES"
   work="$(mktemp -d "$RT_RELEASES/.fetch.XXXXXX")" || return 1
-  src="$work/src.tgz"
-  local args=(-fsSL --max-time 600 -o "$src")
-  local authf=""
-  if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-    authf="$(mktemp)"; chmod 600 "$authf"; printf 'Authorization: Bearer %s\n' "$GITHUB_TOKEN" > "$authf"; args+=(-H "@$authf")
+  AD_FETCH=slim
+  if ! fetch_slim "$sha" "$work"; then
+    echo "fetch $sha: основной путь не удался, одна попытка тарболом" >&2
+    rm -rf "$work"; work="$(mktemp -d "$RT_RELEASES/.fetch.XXXXXX")" || return 1
+    AD_FETCH=tarball
+    fetch_tarball "$sha" "$work" || { rm -rf "$work"; return 1; }
   fi
-  curl "${args[@]}" "https://api.github.com/repos/$AD_REPO/tarball/$sha" 2>/dev/null; local rc=$?
-  [[ -z "$authf" ]] || rm -f "$authf"
-  if [[ $rc -ne 0 ]]; then rm -rf "$work"; echo "tarball $sha: curl $rc" >&2; return 1; fi
-  top="$(tar -tzf "$src" 2>/dev/null | head -n1 | cut -d/ -f1)"
-  if [[ -z "$top" || "$top" != *"-${sha:0:7}" ]]; then rm -rf "$work"; echo "tarball $sha: каталог '$top' не соответствует коммиту" >&2; return 1; fi
-  mkdir -p "$work/x"
-  tar -xzf "$src" -C "$work/x" --strip-components=1 --wildcards \
-    "$top/infra/*" "$top/apps/crm/infra/casbin/*" "$top/packages/contracts/mcp-tools.json" "$top/scripts/maintenance-notice.sh" 2>/dev/null
-  if [[ ! -f "$work/x/infra/deploy/deploy.sh" ]]; then rm -rf "$work"; echo "tarball $sha: нет infra/deploy/deploy.sh" >&2; return 1; fi
+  normalize_release_perms "$work/x" || { echo "fetch $sha: не удалось выставить права каталогов" >&2; rm -rf "$work"; return 1; }
   rm -rf "$REL"; mv "$work/x" "$REL"; rm -rf "$work"
   return 0
 }
