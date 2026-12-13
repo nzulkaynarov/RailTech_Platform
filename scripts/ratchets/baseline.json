@@ -446,8 +446,8 @@
       }
     },
     "tables-as-is": {
-      "value": 279,
-      "raised_because": "DECISIONS 2026-12-03: справочник должностей — новая сущность PTY-15, принятая владельцем; таблица erp.core_staffposition (DM-POSITIONS-1, модель 0.3.2)"
+      "value": 280,
+      "raised_because": "DECISIONS 2026-12-13: сущность «человек» PTY-16 принята владельцем (2026-12-12) и заведена раньше закрытия D1; таблица erp.parties_person (PTY-16-PERSON-1, модель 0.3.4). Прежнее: DECISIONS 2026-12-03, справочник должностей PTY-15, таблица erp.core_staffposition (DM-POSITIONS-1)"
     },
     "template-editors": {
       "value": 7,

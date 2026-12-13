@@ -5,7 +5,7 @@
 # Эта проверка сверяет «записано = вычислено»; рост расхождений ловят счётчики-храповики `dm-…`
 # в scripts/ratchets (читают counts.deviations отсюда): python scripts/ratchets/check.py.
 generated_from:
-  model_version: 0.3.3
+  model_version: 0.3.4
   as_is: packages/contracts/data-model/as-is
 counts:
   deviations:
@@ -42,6 +42,9 @@ D1_split_store:
   tables:
   - crm.client_contacts
   - erp.parties_contact
+  in_transition: 'PTY-16, срез 1 из 3 («расширить») сделан: в ERP заведена запись «человек» (erp.parties_person), у связи с организацией (erp.parties_contact)
+    — ссылка person_id; существующие люди контрагента перенесены по ключу, событие erp.person.upserted публикуется при создании и правке. Срез
+    2: CRM хранит только ссылку на человека (crm.client_contacts перестаёт быть вторым местом записи). Срез 3: таблица crm.client_contacts удаляется.'
 - entity: PTY-11
   code: client_in_sales
   system_of_record: crm
