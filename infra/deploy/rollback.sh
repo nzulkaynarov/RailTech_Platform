@@ -14,6 +14,7 @@ target="${1:-$(state_get previous_tag)}"
 [[ "$target" != "$cur" ]] || die "тег $target уже текущий"
 rel="$(release_dir "$target")"
 [[ -d "$rel/infra/compose" ]] || die "каталог релиза $rel не найден (хранятся последние пять релизов)"
+release_readable "$rel" || die "не удалось открыть каталоги релиза $rel на чтение (нужны 755/644)"
 
 require_env_file
 export RT_IMAGE_TAG="$target"

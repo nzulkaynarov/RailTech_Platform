@@ -19,4 +19,5 @@ while IFS= read -r d; do [[ "$(stat -c %a "$d")" == 755 ]] || fail "dir $d is $(
 [[ "$(stat -c %a "$w/rel/apps/crm/infra/casbin/model.conf")" == 644 ]] || fail "model.conf is $(stat -c %a "$w/rel/apps/crm/infra/casbin/model.conf")"
 [[ -x "$w/rel/infra/deploy/deploy.sh" ]] || fail "deploy.sh lost its executable bit"
 grep -q 'release_readable "\$rel"' "$here/../deploy.sh" || fail "deploy.sh does not call release_readable"
+grep -q 'release_readable "\$rel"' "$here/../rollback.sh" || fail "rollback.sh does not call release_readable"
 echo "release-readable: ok"
