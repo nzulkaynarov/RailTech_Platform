@@ -54,6 +54,7 @@ def crm_user(
         "platform_access": ["crm", "erp"],
         "erp_role_codes": [],
         "platform_role_ids": [ROLE_IDS[c] for c in roles],
+        "is_platform_owner": "ADMIN" in roles,
         "erp_sync": "ok",
         "erp_sync_error": None,
         "position": "Менеджер по продажам",
@@ -309,6 +310,30 @@ async def test_list_passes_the_manage_hint_and_leaves_it_out_when_unknown(
     assert rows["11"]["can_manage"] is False
     assert rows["12"]["can_manage"] is True
     assert "can_manage" not in rows[str(ADMIN_ID)]
+
+
+async def test_owner_is_the_mark_on_the_person_not_the_code_of_a_set(
+    web: Web, crm: CrmUsers, check: ContractChecker
+) -> None:
+    """ACCESS-CAPS-1: `is_owner` — пометка CRM; BFF не выводит её из кода набора «Администратор»."""
+    crm.users[11]["is_platform_owner"] = False
+    crm.users[11]["platform_role_ids"] = [ROLE_IDS["ADMIN"]]  # набор есть, пометки нет
+    crm.users[12]["is_platform_owner"] = True
+    crm.users[12]["platform_role_ids"] = [ROLE_IDS["MANAGER"]]  # набора нет, пометка есть
+    login = await web.login(["ADMIN"])
+    assert login.json()["me"]["is_owner"] is True
+    response = check(await web.client.get("/api/v1/admin/users"), "/admin/users", "get")
+    rows = {row["id"]: row for row in response.json()["items"]}
+    assert rows["11"]["is_owner"] is False
+    assert rows["12"]["is_owner"] is True
+    assert rows[str(ADMIN_ID)]["is_owner"] is True
+
+
+async def test_me_is_not_owner_without_the_mark_even_with_the_admin_set(web: Web) -> None:
+    web.be.set_roles(["ADMIN"])
+    web.be.profile["is_platform_owner"] = False
+    login = await web.login()
+    assert login.json()["me"]["is_owner"] is False
 
 
 async def test_list_never_leaks_crm_internals(web: Web, crm: CrmUsers) -> None:

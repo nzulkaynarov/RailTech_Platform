@@ -77,7 +77,7 @@ describe("DisableEmployee", () => {
   it("последнего администратора отключить нельзя: текст и неактивная кнопка", () => {
     renderUi(
       <DisableEmployee
-        employee={{ ...employee, id: "7", roles: [ref("ADMIN")] }}
+        employee={{ ...employee, id: "7", roles: [ref("ADMIN")], is_owner: true }}
         selfId="7"
         otherActiveAdmins={0}
       />,
@@ -89,6 +89,18 @@ describe("DisableEmployee", () => {
     ).toBeVisible();
   });
 
+  it("владелец — пометка на человеке, а не код набора: с набором «Администратор» без пометки блока нет", () => {
+    renderUi(
+      <DisableEmployee
+        employee={{ ...employee, id: "7", roles: [ref("ADMIN")], is_owner: false }}
+        selfId="7"
+        otherActiveAdmins={0}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Отключить сотрудника" })).toBeEnabled();
+  });
+
   it("409 LAST_ADMIN от CRM — понятная ошибка", async () => {
     server.use(
       http.patch("*/admin/users/:id", () =>
@@ -97,7 +109,7 @@ describe("DisableEmployee", () => {
     );
     renderUi(
       <DisableEmployee
-        employee={{ ...employee, roles: [ref("ADMIN")] }}
+        employee={{ ...employee, roles: [ref("ADMIN")], is_owner: true }}
         selfId="7"
         otherActiveAdmins={1}
       />,

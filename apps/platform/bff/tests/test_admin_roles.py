@@ -218,6 +218,22 @@ async def test_list_roles_passes_the_edit_hint_and_leaves_it_out_when_unknown(
     assert [r.get("can_edit") for r in response.json()["items"]] == [False, None, True]
 
 
+async def test_list_roles_passes_grants_owner_from_crm_not_from_the_code(
+    web: Web, roles: CrmRoles, check: ContractChecker
+) -> None:
+    """ACCESS-CAPS-1: набор, дающий пометку владельца, определяет CRM; BFF код не сравнивает."""
+    items = roles.roles
+    items[3]["grants_owner"] = True
+    await web.login(["ADMIN"])
+
+    response = await web.client.get("/api/v1/admin/roles")
+
+    check(response, "/admin/roles", "get")
+    flags = {r["id"]: r["grants_owner"] for r in response.json()["items"]}
+    assert flags.pop("3") is True
+    assert not any(flags.values())  # набор «Администратор» без признака CRM владельца не даёт
+
+
 WRITES: tuple[tuple[str, str, dict[str, Any] | None], ...] = (
     ("POST", "/api/v1/admin/roles", {"name": "Х", "access": {}, "restricted_fields": []}),
     ("PATCH", "/api/v1/admin/roles/3", {"name": "Х", "version": 1}),

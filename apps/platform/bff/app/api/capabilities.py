@@ -69,6 +69,7 @@ def _person(user: dict[str, Any], roles: dict[int, RoleView], names: dict[str, s
         avatar_url=avatar_url(user["id"], version if isinstance(version, int) else None),
         roles=held,
         deputy=deputy_of(user, names),
+        is_owner=bool(user.get("is_platform_owner")),
     )
 
 
@@ -217,6 +218,7 @@ async def get_my_capabilities(authed: AuthedDep) -> EmployeeCapabilities:
         avatar_url=avatar_url(data.user_id, data.avatar_version),
         roles=roles,
         deputy=deputy,
+        is_owner=data.is_owner,
     )
     prepare([me])
     extras = await _extras(authed, mine=True)

@@ -86,6 +86,7 @@ describe("«Роли и права»: набор, который держит ч
         HttpResponse.json({
           ...real,
           roles: real.roles.filter((r) => r.code !== "ADMIN"),
+          is_owner: false,
           resources: { admin: "full" },
         }),
       ),

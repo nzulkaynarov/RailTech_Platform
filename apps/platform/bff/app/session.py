@@ -82,6 +82,8 @@ class SessionData(BaseModel):
     avatar_version: int | None = None
     # Приветствие и тур первого входа показаны (CRM `onboarding_done`, W15-H7); без поля — да.
     onboarding_done: bool = True
+    # Владелец платформы (CRM `is_platform_owner`, ADR-0033 п. 5): пометка на человеке.
+    is_owner: bool = False
     # ТЕСТ-2: «Показывать тестовые» (CRM `show_test`): BFF добавляет `test=all` к чтению бэкендов;
     # значение — из снимка профиля на сервере, а не из запроса браузера.
     show_test: bool = False

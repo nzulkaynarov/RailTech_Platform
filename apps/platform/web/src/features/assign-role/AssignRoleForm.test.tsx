@@ -97,7 +97,7 @@ describe("AssignRoleForm: выдача ролей", () => {
   });
 
   it("«Что произойдёт» строится из матриц ролей: модули новых ролей и потерянные", async () => {
-    setup({ employee: { ...employee, roles: [ref("ADMIN")] } });
+    setup({ employee: { ...employee, roles: [ref("ADMIN")], is_owner: true } });
 
     fireEvent.click(await screen.findByRole("checkbox", { name: /^Администратор/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /^Снабженец/ }));
@@ -201,7 +201,7 @@ describe("AssignRoleForm: выдача ролей", () => {
 
   it("снять роль у единственного администратора нельзя: текст и неактивная кнопка", async () => {
     setup({
-      employee: { ...employee, id: "7", roles: [ref("ADMIN")] },
+      employee: { ...employee, id: "7", roles: [ref("ADMIN")], is_owner: true },
       otherActiveAdmins: 0,
     });
 
@@ -232,7 +232,10 @@ describe("AssignRoleForm: выдача ролей", () => {
         ),
       ),
     );
-    setup({ employee: { ...employee, id: "7", roles: [ref("ADMIN")] }, otherActiveAdmins: 1 });
+    setup({
+      employee: { ...employee, id: "7", roles: [ref("ADMIN")], is_owner: true },
+      otherActiveAdmins: 1,
+    });
 
     fireEvent.click(await screen.findByRole("checkbox", { name: /^Менеджер(?!-)/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /^Администратор/ }));

@@ -2244,6 +2244,7 @@ schemas:
       "created_by": {"nullable": true, "required": true, "type": "integer"}
       "description": {"required": true, "type": "string"}
       "employees": {"description": "Сколько сотрудников имеют роль", "required": true, "type": "integer"}
+      "grants_owner": {"default": false, "required": false, "type": "boolean"}
       "id": {"required": true, "type": "integer"}
       "is_system": {"required": true, "type": "boolean"}
       "name": {"required": true, "type": "string"}

@@ -8523,6 +8523,10 @@ components:
           description: Сколько сотрудников имеют роль
           title: Employees
           type: integer
+        grants_owner:
+          default: false
+          title: Grants Owner
+          type: boolean
         id:
           title: Id
           type: integer
