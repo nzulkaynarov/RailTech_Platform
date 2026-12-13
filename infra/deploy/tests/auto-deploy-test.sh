@@ -382,7 +382,10 @@ for u, o in pairs:
         body = json.dumps({"sha": os.environ.get("FX_COMMIT_REPLY", sha), "tree": {"sha": tsha}})
     elif "/git/trees/" in u:
         body = json.dumps({"truncated": bool(os.environ.get("FX_TRUNC")), "tree": [
-            {"path": p, "type": "blob", "mode": m, "sha": bsha(c)} for p, (m, c) in files.items()]})
+            {"path": p, "type": "blob", "mode": m, "sha": bsha(c)} for p, (m, c) in files.items()]
+            + [{"path": d, "type": "tree", "mode": "040000", "sha": "9" * 40} for d in ("infra", "infra/deploy", "apps", "apps/crm/infra", "docs")]
+            + ([{"path": "infra/sub", "type": "commit", "mode": "160000", "sha": "8" * 40}] if os.environ.get("FX_SUBMODULE") else [])
+            + ([{"path": "infra/link", "type": "blob", "mode": "120000", "sha": "8" * 40}] if os.environ.get("FX_SYMLINK") else [])})
     elif "raw.githubusercontent" in u:
         p = u.split("/" + sha + "/", 1)[1]; c = files[p][1]
         if os.environ.get("FX_CORRUPT") and p.endswith("deploy.sh"): c += "x"
@@ -421,7 +424,7 @@ fetch_case() { # <имя>; дальше env FX_* ; результат: rc в $FR
   ); FRC=$?; FERR="$(cat "$fx/err")"
 }
 fassert() { if ! "${@:2}"; then echo "FAIL [fetch] $1"; fails=$((fails + 1)); fi; }
-unset FX_FAIL_ALL FX_RAW_FAIL FX_CORRUPT FX_TRUNC FX_COMMIT_REPLY FX_TAR_TOP
+unset FX_SUBMODULE FX_SYMLINK FX_FAIL_ALL FX_RAW_FAIL FX_CORRUPT FX_TRUNC FX_COMMIT_REPLY FX_TAR_TOP
 fetch_case ok
 fassert "успех, режим slim" test "$FRC" = 0 -a "$(cat "$fx/mode")" = slim
 fassert "нужные пути на месте" test -f "$FREL/infra/deploy/deploy.sh" -a -f "$FREL/infra/compose/a.yml" -a -f "$FREL/apps/crm/infra/casbin/model.conf" -a -f "$FREL/packages/contracts/mcp-tools.json" -a -f "$FREL/scripts/maintenance-notice.sh"
@@ -443,6 +446,11 @@ fassert "после отказа временного каталога нет" b
 # содержимое не по хешу blob
 FX_CORRUPT=1 fetch_case corrupt
 fassert "подмена содержимого -> откат на tarball" test "$FRC" = 0 -a "$(cat "$fx/mode")" = tarball
+# подмодуль или симлинк под infra/ - отказ основного пути
+FX_SUBMODULE=1 fetch_case submod
+fassert "подмодуль -> откат на tarball" test "$FRC" = 0 -a "$(cat "$fx/mode")" = tarball
+FX_SYMLINK=1 fetch_case symlink
+fassert "симлинк -> откат на tarball" test "$FRC" = 0 -a "$(cat "$fx/mode")" = tarball
 # дерево обрезано
 FX_TRUNC=1 fetch_case trunc
 fassert "обрезанное дерево -> откат на tarball" test "$FRC" = 0 -a "$(cat "$fx/mode")" = tarball

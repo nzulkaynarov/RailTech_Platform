@@ -40,7 +40,7 @@ AD_LOG="$RT_STATE/auto-deploy.log"
 AD_MAX_ATTEMPTS="${AUTO_DEPLOY_MAX_ATTEMPTS:-3}"
 AD_BANNER_LEAD=180   # баннер для людей - за 3 минуты до выкладки (минуты в файле предупреждения - те же 3: текст «работа прервётся на 2-3 минуты»)
 AD_SCAN_LIMIT=8   # сколько незелёных коммитов проверять за тик. Худший тик с токеном: 1 commits + 8 check-runs + до 30 statuses + 1 stand-ok перед баннером
-                  # + 1 compare + 1 stand-ok перед выкладкой + 2 (коммит и дерево; при откате вместо них 1 tarball) = 44 запроса; 6 тиков в час = 264 из 5000 (304 с токеном лимит не тратит)
+                  # + 1 compare + 1 stand-ok перед выкладкой + 2 (коммит и дерево) + 1 tarball (откат после них) = 45 запросов; 6 тиков в час = 270 из 5000 (304 с токеном лимит не тратит)
 
 AD_SHA="-"; AD_DECISION="-"; AD_RESULT="-"; AD_T0=0; CAND=""; REL=""; AD_FETCH="-"
 
@@ -160,6 +160,8 @@ for e in d["tree"]:
     p = e.get("path", "")
     if not any(p == x or (x.endswith("/") and p.startswith(x)) for x in pref):
         continue
+    if e.get("type") == "tree":
+        continue   # запись каталога (mode 040000): сами файлы идут отдельными blob-записями
     if e.get("type") != "blob" or e.get("mode") not in ("100644", "100755"):
         sys.exit("не обычный файл: " + p)
     if not ok.match(p) or ".." in p.split("/") or p.startswith("/"):
