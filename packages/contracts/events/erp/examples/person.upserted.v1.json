@@ -1,0 +1,43 @@
+{
+  "specversion": "1.0",
+  "id": "b3a9d1c4-6e27-4f58-9a10-4d2c7e8f5b61",
+  "source": "rt://erp",
+  "type": "uz.railtech.erp.person.upserted.v1",
+  "time": "2026-12-13T10:00:00Z",
+  "subject": "person/17",
+  "datacontenttype": "application/json",
+  "dataschema": "rt://contracts/events/erp/person.upserted/v1",
+  "tenant": "railtech",
+  "correlationid": "0f6e2d84-3a1c-4b79-8d55-91c7a2e4b3d0",
+  "data": {
+    "erp_person_id": 17,
+    "actor": {
+      "type": "staff",
+      "name": "Менеджер Демо"
+    },
+    "person": {
+      "name": "Анна Пример",
+      "email": "anna@example.test",
+      "phone": "+998 90 123-45-67",
+      "phone_e164": "+998901234567",
+      "language": "ru",
+      "updated_at": "2026-12-13T10:00:00Z"
+    },
+    "links": [
+      {
+        "erp_contact_id": 41,
+        "erp_company_id": 42,
+        "crm_contact_id": 308,
+        "position": "Менеджер по закупкам",
+        "archived": false
+      },
+      {
+        "erp_contact_id": 57,
+        "erp_company_id": 63,
+        "crm_contact_id": null,
+        "position": null,
+        "archived": false
+      }
+    ]
+  }
+}

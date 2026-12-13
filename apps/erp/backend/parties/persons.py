@@ -1,0 +1,287 @@
+"""«Человек» отдельной записью (PTY-16, решение владельца 2026-12-13): срез 1 «расширить».
+
+`Contact` остаётся тем, что видят экраны и API людей контрагента, — связью «человек — организация» (PTY-06): организация,
+должность, главный. Здесь к каждой такой связи подбирается `Person` по ключу — e-mail в нижнем регистре, затем телефон E.164
+(`person_keys`); совпавшие ключи — один человек и несколько связей, без ключа — отдельный человек без слияния. Сигнал
+`post_save` вызывает `sync_contact` после каждого сохранения связи; изменение человека или его связей уходит событием
+`uz.railtech.erp.person.upserted.v1` в outbox той же транзакции (`publish_person`). Схема — `packages/contracts/events/erp/`.
+
+Что пишется куда: имя, e-mail, телефон, язык человека берутся из связи, если она у него единственная; у человека с
+несколькими связями непустое значение не затирается (связи не сливаются, DECISIONS 2026-11-24). Telegram — копия колонок
+связи для сведения: привязка принадлежит CRM (ADR-0023 п. 2).
+"""
+
+from __future__ import annotations
+
+import logging
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Any, Dict, Optional
+
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.db.models.signals import post_save, pre_save
+from django.utils import timezone
+
+from core import provenance
+from parties.person_keys import normalize_email, normalize_phone, person_key
+
+logger = logging.getLogger(__name__)
+
+PERSON_UPSERTED = "uz.railtech.erp.person.upserted.v1"
+
+_quiet: ContextVar[bool] = ContextVar("rt_person_events_quiet", default=False)
+
+
+@contextmanager
+def quiet():
+    """Люди заводятся и связываются как обычно, но событий нет: загрузка прошлых записей не запускает процессы."""
+    token = _quiet.set(True)
+    try:
+        yield
+    finally:
+        _quiet.reset(token)
+
+#: Колонки связи, из которых строится человек и снимок события
+_LINK_TRACKED = (
+    "person_id",
+    "company_id",
+    "name",
+    "email",
+    "phone",
+    "position",
+    "language",
+    "archived_at",
+    "telegram_user_id",
+    "telegram_username",
+    "telegram_name",
+)
+#: Поля человека, которые берутся из связи
+_PERSON_FIELDS = ("name", "email", "phone", "phone_e164", "language")
+_TELEGRAM_FIELDS = ("telegram_user_id", "telegram_username", "telegram_name")
+
+
+def _text(value: Any, limit: int) -> Optional[str]:
+    text = str(value or "").strip()
+    return text[:limit] or None
+
+
+def person_data(person, user=None) -> Dict[str, Any]:
+    """`data` события: человек и все его связи целиком."""
+    from integration.models import CrmContactMapping
+    from integration.services.event_builders import build_actor
+
+    links = list(person.links.order_by("pk"))
+    mapped = dict(
+        CrmContactMapping.objects.filter(contact_id__in=[link.pk for link in links]).values_list(
+            "contact_id", "crm_contact_id"
+        )
+    )
+    return {
+        "erp_person_id": int(person.pk),
+        "actor": build_actor(user),
+        "person": {
+            "name": _text(person.name, 255) or str(person.pk),
+            "email": _text(person.email, 254),
+            "phone": _text(person.phone, 50),
+            "phone_e164": person.phone_e164 or None,
+            "language": person.language,
+            "updated_at": person.updated_at.isoformat(),
+        },
+        "links": [
+            {
+                "erp_contact_id": int(link.pk),
+                "erp_company_id": int(link.company_id),
+                "crm_contact_id": mapped.get(link.pk),
+                "position": _text(link.position, 255),
+                "archived": link.archived_at is not None,
+            }
+            for link in links
+        ],
+    }
+
+
+def publish_person(person, user=None):
+    """Снимок человека в outbox текущей транзакции."""
+    from integration.bus import get_bus
+
+    if _quiet.get():
+        return None
+    with transaction.atomic():
+        return get_bus().publish(PERSON_UPSERTED, person_data(person, user), subject=f"person/{int(person.pk)}")
+
+
+def _author(contact):
+    creator = getattr(contact, "created_by", None)
+    if creator is not None and getattr(creator, "pk", None):
+        return provenance.Author.employee(creator)
+    return provenance.Author.system("person_sync")
+
+
+def _from_contact(contact) -> Dict[str, Any]:
+    email = normalize_email(contact.email)
+    return {
+        "name": (contact.name or "").strip()[:255] or "—",
+        "email": email,
+        "phone": (contact.phone or "").strip()[:50],
+        "phone_e164": normalize_phone(contact.phone),
+        "language": contact.language or "ru",
+    }
+
+
+def _find(kind: str, key: str):
+    from parties.models import Person
+
+    if kind == "email":
+        return Person.objects.select_for_update().filter(email=key).first()
+    if kind == "phone":
+        return Person.objects.select_for_update().filter(email="", phone_e164=key).first()
+    return None
+
+
+def _create(contact, values: Dict[str, Any], kind: str, key: str):
+    from parties.models import Person
+
+    origin = provenance.Origin.record("parties.contact", contact.pk)
+    fields = {**values, **{name: getattr(contact, name) for name in _TELEGRAM_FIELDS}}
+    try:
+        with transaction.atomic():
+            return provenance.create(Person, origin=origin, author=_author(contact), fields=fields), True
+    except IntegrityError:
+        # Параллельная связь с тем же ключом успела раньше: берём её человека
+        found = _find(kind, key)
+        if found is None:
+            raise
+        return found, False
+
+
+def _fits(person, kind: str, key: str) -> bool:
+    if kind == "email":
+        return person.email == key
+    if kind == "phone":
+        return person.email == "" and person.phone_e164 == key
+    return True  # у связи нет ключа (оба поля пусты): остаётся у своего человека
+
+
+def _key_free(kind: str, key: str, person) -> bool:
+    from parties.models import Person
+
+    q = Q(email=key) if kind == "email" else Q(email="", phone_e164=key)
+    return not Person.objects.filter(q).exclude(pk=person.pk).exists()
+
+
+def _links_count(person) -> int:
+    return person.links.count()
+
+
+def _refresh(person, contact, values: Dict[str, Any]) -> bool:
+    """Подтянуть поля человека из связи; `True` — что-то изменилось."""
+    sole = _links_count(person) <= 1
+    changes: Dict[str, Any] = {}
+    for name, value in (*values.items(), *((n, getattr(contact, n)) for n in _TELEGRAM_FIELDS)):
+        current = getattr(person, name)
+        if value in (None, "") or current == value:
+            continue
+        if sole or current in (None, ""):
+            changes[name] = value
+    # ключ человека держит база: e-mail и телефон-ключ не отнимаем у чужого
+    if "phone_e164" in changes and not person.email and not _key_free("phone", changes["phone_e164"], person):
+        changes.pop("phone_e164")
+        changes.pop("phone", None)
+    if not changes:
+        return False
+    provenance.update(
+        person,
+        origin=provenance.Origin.record("parties.contact", contact.pk),
+        author=_author(contact),
+        fields=changes,
+        partial=True,
+    )
+    return True
+
+
+def _touch(person) -> None:
+    from parties.models import Person
+
+    Person.objects.filter(pk=person.pk).update(updated_at=timezone.now())
+    person.refresh_from_db(fields=["updated_at"])
+
+
+def sync_contact(contact, *, link_changed: bool = True) -> None:
+    """Привести человека связи в порядок: подобрать по ключу или завести, обновить поля, при изменении — событие.
+
+    `link_changed` — менялось ли то, что уходит в снимок связи (организация, должность, архив, человек); без изменений и без
+    правок человека событие не публикуется.
+    """
+    from parties.models import Contact, Person
+
+    values = _from_contact(contact)
+    kind, key = person_key(contact.email, contact.phone)
+    with transaction.atomic():
+        person = Person.objects.select_for_update().filter(pk=contact.person_id).first() if contact.person_id else None
+        left = None  # человек, от которого связь ушла
+        changed = False
+        if person is not None and not _fits(person, kind, key):
+            # Ключ связи изменился. Единственная связь (или человек без e-mail, которому пришёл e-mail) — тот же человек
+            # с новым ключом, если ключ свободен; иначе связь уходит к человеку с таким ключом.
+            adopt = _key_free(kind, key, person) and (
+                _links_count(person) <= 1 or (kind == "email" and person.email == "")
+            )
+            if adopt:
+                fields = {"email": values["email"]} if kind == "email" else {"email": "", "phone_e164": key}
+                provenance.update(
+                    person,
+                    origin=provenance.Origin.record("parties.contact", contact.pk),
+                    author=_author(contact),
+                    fields=fields,
+                    partial=True,
+                )
+                changed = True
+            else:
+                left, person = person, None
+        if person is None:
+            person = _find(kind, key) if key else None
+            created = False
+            if person is None:
+                person, created = _create(contact, values, kind, key)
+            Contact.objects.filter(pk=contact.pk).update(person=person)
+            contact.person = person
+            changed = changed or created
+            link_changed = True
+        changed = _refresh(person, contact, values) or changed
+        if changed or link_changed:
+            if not changed:
+                _touch(person)  # связи изменились, поля нет: порядок снимков — по `updated_at`
+            publish_person(person)
+        if left is not None:
+            _touch(left)
+            publish_person(left)
+
+
+def _remember(sender, instance, **kwargs) -> None:
+    if instance.pk is None:
+        instance._rt_person_before = None
+        return
+    row = sender.objects.filter(pk=instance.pk).values(*_LINK_TRACKED).first()
+    instance._rt_person_before = row
+
+
+def _sync_after_save(sender, instance, created, raw=False, **kwargs) -> None:
+    if raw:  # загрузка фикстур
+        return
+    before = getattr(instance, "_rt_person_before", None)
+    current = {name: getattr(instance, name) for name in _LINK_TRACKED}
+    if created or before is None:
+        link_changed = True
+    else:
+        link_changed = any(before[name] != current[name] for name in ("company_id", "position", "archived_at", "person_id"))
+    if not created and before is not None and before == current:
+        return
+    sync_contact(instance, link_changed=link_changed)
+
+
+def connect() -> None:
+    from parties.models import Contact
+
+    pre_save.connect(_remember, sender=Contact, dispatch_uid="rt_person_before")
+    post_save.connect(_sync_after_save, sender=Contact, dispatch_uid="rt_person_after")

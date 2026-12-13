@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/erp/person.upserted.v1.json",
+  "title": "Человек создан или изменён",
+  "description": "Тип uz.railtech.erp.person.upserted.v1, источник rt://erp. Поле data конверта (envelope.v1.json). PTY-16 (единая модель данных, срез 1 «расширить», решение владельца 2026-12-13): «человек» — отдельная запись ERP (ключ: e-mail в нижнем регистре, затем телефон E.164) от связи с организацией; одна запись на человека, связей с организациями — сколько угодно, в том числе ни одной. Событие — полный снимок человека и всех его связей (`parties.Contact`); публикуется в той же транзакции, что создание или правка человека либо его связи (новая организация, должность, архив, перенос на другого человека). Более старый снимок новый не перезаписывает: порядок — `person.updated_at`. Telegram в событие не входит: привязка принадлежит CRM (ADR-0023 п. 2). Подписчиков в этом срезе нет: CRM переходит на ссылку на человека во втором срезе. Удаления человека нет: человек без связей остаётся записью.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "erp_person_id",
+    "person",
+    "links"
+  ],
+  "properties": {
+    "erp_person_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Человек в ERP"
+    },
+    "actor": {
+      "$ref": "_defs.v1.json#/$defs/Actor"
+    },
+    "person": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "email",
+        "phone",
+        "phone_e164",
+        "language",
+        "updated_at"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 254,
+          "description": "Нижний регистр; первый ключ тождества; null — нет"
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 50,
+          "description": "Как введён; null — нет"
+        },
+        "phone_e164": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\+[1-9][0-9]{7,14}$",
+          "description": "Второй ключ тождества; null — телефона нет или он не приводится к E.164"
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "ru",
+            "uz",
+            "en"
+          ]
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Когда ERP изменила человека или его связи — порядок снимков"
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "description": "Связи с организациями (строки `parties.Contact`); пусто — человек без организации",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "erp_contact_id",
+          "erp_company_id",
+          "crm_contact_id",
+          "position",
+          "archived"
+        ],
+        "properties": {
+          "erp_contact_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Связь «человек — организация» в ERP"
+          },
+          "erp_company_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "crm_contact_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Контакт CRM, сопоставленный со связью (`CrmContactMapping`); null — сопоставления нет"
+          },
+          "position": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255,
+            "description": "Должность в этой организации, текстом (справочник должностей — для сотрудников, не для людей контрагента)"
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "Связь в архиве (контакт удалён в CRM): запись остаётся как след"
+          }
+        }
+      }
+    }
+  }
+}

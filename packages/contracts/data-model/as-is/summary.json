@@ -12,11 +12,11 @@
       "text_record_columns": 2
     },
     "erp": {
-      "tables": 175,
+      "tables": 176,
       "views": 1,
-      "columns": 2306,
-      "foreign_keys": 428,
-      "constraints": 158,
+      "columns": 2322,
+      "foreign_keys": 429,
+      "constraints": 163,
       "indexes": 27,
       "soft_delete_tables": 39,
       "text_record_columns": 42
@@ -33,11 +33,11 @@
     }
   },
   "total": {
-    "tables": 279,
+    "tables": 280,
     "views": 1,
-    "columns": 3551,
-    "foreign_keys": 552,
-    "constraints": 299,
+    "columns": 3567,
+    "foreign_keys": 553,
+    "constraints": 304,
     "indexes": 172,
     "soft_delete_tables": 50,
     "text_record_columns": 55

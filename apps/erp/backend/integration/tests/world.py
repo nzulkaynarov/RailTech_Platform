@@ -13,6 +13,7 @@ from decimal import Decimal
 
 from django.utils import timezone
 from integration.models import CrmClientMapping
+from parties import persons
 from parties.models import Company, CompanyType, Contact
 from portal.tests.contract_world import make_quote
 
@@ -71,9 +72,11 @@ def make_company(name="ООО Клиент", crm_client_id=7001, inn=None) -> Co
     company.types.add(CompanyType.objects.get_or_create(code="CLIENT", defaults={"name": "Клиент"})[0])
     if crm_client_id is not None:
         CrmClientMapping.objects.create(crm_client_id=crm_client_id, company=company)
-    Contact.objects.create(
-        company=company, name="Иван", email=f"i{company.pk}@client.uz", is_primary=True, can_act=True
-    )
+    # PTY-16: связь с организацией сама заводит человека и публикует `person.upserted`; тесты шины считают только свои события
+    with persons.quiet():
+        Contact.objects.create(
+            company=company, name="Иван", email=f"i{company.pk}@client.uz", is_primary=True, can_act=True
+        )
     return company
 
 

@@ -352,6 +352,9 @@ def test_every_event_type_is_published_by_its_service(deal, buyer, manager, mapp
         for short in events.VALID_EVENT_TYPES
         - {"partner.client_requested", "partner.client_rejected", "company.client_role_removed"}
     }
+    # person.upserted (PTY-16) — связь с организацией сама заводит человека, снимок уходит в outbox той же транзакции;
+    # типа нет в VALID_EVENT_TYPES (публикует `parties/persons.py`, подписчиков пока нет), конверт сверяется с контрактом ниже
+    expected.add("uz.railtech.erp.person.upserted.v1")
     assert seen == expected, f"не опубликованы: {sorted(expected - seen)}; лишние: {sorted(seen - expected)}"
     for envelope in published:
         bus_support.assert_matches_contract(

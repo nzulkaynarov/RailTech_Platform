@@ -49,6 +49,8 @@ NOT_FOR_CRM: Final = frozenset(
         "uz.railtech.erp.import.cancelled.v1",
         # SET-01: настройка нумерации реестра адресована EDS (копия для выдачи номера).
         "uz.railtech.erp.numbering.updated.v1",
+        # PTY-16 (срез 1): снимок человека ERP; CRM подпишется во втором срезе (ссылка на человека).
+        "uz.railtech.erp.person.upserted.v1",
     }
 )
 #: Типы ERP со своим обработчиком вне `ErpEventsService`: запрос письма почтовому сервису CRM

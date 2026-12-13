@@ -232,7 +232,7 @@
       "names": {
         "actor_email": 1,
         "client_email": 2,
-        "email": 107,
+        "email": 108,
         "email_log_id": 5,
         "email_problem": 2,
         "email_request_key": 2,
@@ -249,7 +249,7 @@
         "uploaded_by_email": 1,
         "user_email": 1
       },
-      "occurrences": 173,
+      "occurrences": 174,
       "pattern": "(.*_)?(e_?mail)(_.*)?"
     },
     "inn": {
@@ -327,7 +327,7 @@
         "member_id": 6,
         "owner": 10,
         "owner_name": 1,
-        "person": 21,
+        "person": 22,
         "person_id": 2,
         "responsible": 16,
         "responsible_id": 4,
@@ -340,7 +340,7 @@
         "user_name": 2,
         "username": 15
       },
-      "occurrences": 274,
+      "occurrences": 275,
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
@@ -348,15 +348,15 @@
       "names": {
         "client_phone_e164": 1,
         "company_phone": 2,
-        "phone": 71,
+        "phone": 72,
         "phone_code": 1,
-        "phone_e164": 4,
+        "phone_e164": 5,
         "phone_mask": 1,
         "phone_placeholder": 1,
         "phone_requested_at": 2,
         "require_phone_for_human_request": 2
       },
-      "occurrences": 85,
+      "occurrences": 87,
       "pattern": "(.*_)?(phone|tel|telephone|mobile|msisdn)(_.*)?"
     },
     "product_ref": {
@@ -368,14 +368,14 @@
         "line": 5,
         "line_id": 8,
         "line_ids": 4,
-        "position": 75,
+        "position": 76,
         "position_code": 9,
         "product": 20,
         "product_id": 28,
         "product_name": 5,
         "sku": 14
       },
-      "occurrences": 201,
+      "occurrences": 202,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -497,35 +497,35 @@
         "password_updated_at": 4,
         "token_updated_at": 2,
         "updated": 3,
-        "updated_at": 65,
+        "updated_at": 66,
         "webhook_secret_previous_updated_at": 1,
         "webhook_secret_updated_at": 1
       },
-      "occurrences": 80,
+      "occurrences": 81,
       "pattern": "(updated|modified|update_date|date_updated)(_(at|on|date))?|.*_(updated|modified)_at"
     }
   },
   "counts": {
     "envelope_properties": 12,
     "event_defs": 97,
-    "event_types": 93,
+    "event_types": 94,
     "events_without_subscribers": 1,
     "openapi_extensions": 132,
     "openapi_files": 6,
     "openapi_schemas": 2643,
     "operations": 1744,
     "operations_with_operation_id": 1744,
-    "properties_all_nested": 14672,
-    "properties_all_nested_events": 768,
-    "properties_with_description": 4843,
+    "properties_all_nested": 14687,
+    "properties_all_nested_events": 783,
+    "properties_with_description": 4853,
     "properties_with_extension": 19,
-    "properties_with_max_length": 1444,
-    "properties_with_pattern": 418
+    "properties_with_max_length": 1448,
+    "properties_with_pattern": 419
   },
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 924,
+      "lower": 925,
       "mixed": 10,
       "other": 5
     },
@@ -552,7 +552,7 @@
       },
       "events": {
         "UPPER": 1,
-        "lower": 79,
+        "lower": 80,
         "other": 1
       },
       "platform-bff": {
@@ -565,7 +565,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3554,
+      "lower": 3557,
       "other": 59
     }
   },
@@ -681,6 +681,7 @@
         "object{crm_user_id,full_name,position}": 1,
         "object{crm_user_id,name}": 2,
         "object{email,id,name}": 1,
+        "object{email,language,name,phone,phone_e164,updated_at}": 1,
         "object{kind,ref}": 2,
         "object{}": 2,
         "ref:CapabilityPerson": 3,
@@ -728,7 +729,7 @@
         "ref:ItemRef": 14,
         "ref:ProductRef": 1,
         "ref:StockTraceProduct": 1,
-        "string": 100
+        "string": 101
       }
     }
   },
