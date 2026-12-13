@@ -160,7 +160,9 @@ def _seller():
     from accounts.services.roles import ensure_default_company_roles
 
     ws = WorkspaceRole.objects.get_or_create(code="OWNER", defaults={"name": "Owner", "sort_order": 10})[0]
-    user = CustomUser.objects.create_user(email="o@seller.test", username="o@seller.test", password="pw", is_active=True)
+    user = CustomUser.objects.create_user(
+        email="o@seller.test", username="o@seller.test", password="pw", is_active=True
+    )
     CompanyMember.objects.create(
         user=user,
         company=company,
@@ -178,7 +180,9 @@ def _seller():
 def test_editor_saves_registry_values_and_reads_them_back():
     client = _seller()
     body = client.patch(
-        URL, {"registry_labels": {"outgoing": "ISX"}, "registry_templates": {"import": "{label}-{year}-{seq:4}"}}, format="json"
+        URL,
+        {"registry_labels": {"outgoing": "ISX"}, "registry_templates": {"import": "{label}-{year}-{seq:4}"}},
+        format="json",
     ).json()
     assert body["registry_labels"] == {"outgoing": "ISX"}
     assert body["registry_templates"] == {"import": "{label}-{year}-{seq:4}"}

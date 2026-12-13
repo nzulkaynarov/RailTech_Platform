@@ -24,9 +24,7 @@ def _migrate(targets):
 def test_schemes_survive_both_ways_and_registry_settings_starts_empty():
     old = _migrate(BEFORE)
     Scheme = old.get_model("documents", "DocumentNumberingScheme")
-    Scheme.objects.create(
-        company=None, pattern="{type}-{YYYY}/{seq}", padding=4, type_labels={"KP": "RFQ", "CT": "CT"}
-    )
+    Scheme.objects.create(company=None, pattern="{type}-{YYYY}/{seq}", padding=4, type_labels={"KP": "RFQ", "CT": "CT"})
 
     new = _migrate(AFTER)
     Scheme = new.get_model("documents", "DocumentNumberingScheme")
