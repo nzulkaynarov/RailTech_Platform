@@ -177,41 +177,87 @@ def _seller(permissions=None):
     return client
 
 
-def test_editor_saves_registry_values_and_reads_them_back():
-    client = _seller()
-    body = client.patch(
-        URL,
-        {"registry_labels": {"outgoing": "ISX"}, "registry_templates": {"import": "{label}-{year}-{seq:4}"}},
-        format="json",
-    ).json()
-    assert body["registry_labels"] == {"outgoing": "ISX"}
-    assert body["registry_templates"] == {"import": "{label}-{year}-{seq:4}"}
-    assert client.get(URL).json()["registry_labels"] == {"outgoing": "ISX"}
-    assert only("numbering.updated")["data"]["registry"]["outgoing"] == {"label": "ISX"}
+@pytest.mark.parametrize("permissions", [None, ["settings.edit"], ["settings.edit", "team.manage"]])
+def test_nobody_writes_the_registry_numbering_directly_in_erp(permissions):
+    """SET-01, срез 1: ERP хранит и раздаёт, пишет EDS (`bus.manage`). Прямой PATCH `registry_*` — 403 всем, в том числе
+    «Руководителю» и держателю `team.manage`: права не шире прежних (прежде — только `bus.manage` в EDS)."""
+    client = _seller(permissions=permissions)
 
+    by_label = client.patch(URL, {"registry_labels": {"outgoing": "ISX"}}, format="json")
+    by_template = client.patch(URL, {"registry_templates": {"import": "{label}-{year}-{seq:4}"}}, format="json")
+    mixed = client.patch(URL, {"type_labels": {"KP": "RFQ"}, "registry_labels": {"outgoing": "ISX"}}, format="json")
 
-def test_editor_refuses_a_bad_registry_label_with_a_code_and_saves_no_part_of_the_request():
-    client = _seller()
-    resp = client.patch(URL, {"type_labels": {"KP": "RFQ"}, "registry_labels": {"outgoing": "Исх"}}, format="json")
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == "INVALID_NUMBERING_REGISTRY"
-    assert "registry_labels.outgoing" in resp.json()["fields"]
+    assert by_label.status_code == by_template.status_code == mixed.status_code == 403
+    assert rn.registry_settings() == {}
+    assert published("numbering.updated") == []
     assert not DocumentNumberingScheme.objects.exists(), "отказ — запрос не сохранён ни частично"
+    assert client.get(URL).status_code == 200, "читать можно"
+
+
+def test_editor_still_saves_other_labels_and_reads_registry_values_that_eds_wrote():
+    client = _seller()
+    _apply({"outgoing": {"label": "ISX"}}, T1)
+    assert client.patch(URL, {"type_labels": {"KP": "RFQ"}}, format="json").status_code == 200
+    body = client.get(URL).json()
+    assert body["registry_labels"] == {"outgoing": "ISX"}
+    assert rn.registry_settings() == {"outgoing": {"label": "ISX"}}
+
+
+# ── запись из EDS: снимок «принять как есть» ─────────────────────────────────────────
+
+T1 = "2026-12-13T08:00:00Z"
+T2 = "2026-12-13T09:00:00Z"
+
+
+def _apply(registry, written_at):
+    on_numbering_snapshot(SimpleNamespace(data={"registry": registry, "mode": "apply", "written_at": written_at}))
+
+
+def test_apply_snapshot_replaces_the_values_and_publishes_them_back():
+    _snapshot({"outgoing": {"label": "OLD"}})
+    reset()
+    _apply({"outgoing": {"label": "ISX"}, "import": {"label": "IMP", "template": "{label}/{yy}/{seq:5}"}}, T1)
+    assert rn.registry_settings() == {
+        "outgoing": {"label": "ISX"},
+        "import": {"label": "IMP", "template": "{label}/{yy}/{seq:5}"},
+    }
+    assert_matches_contract(only("numbering.updated"))
+
+
+def test_an_old_apply_snapshot_after_a_newer_one_does_not_roll_it_back():
+    _apply({"outgoing": {"label": "ISX"}}, T2)
+    reset()
+    _apply({"outgoing": {"label": "OLD"}}, T1)  # запоздавший снимок (шина лежала, доставка повторена)
+    assert rn.registry_settings() == {"outgoing": {"label": "ISX"}}
     assert published("numbering.updated") == []
 
 
-def test_settings_edit_alone_is_not_enough_to_change_the_registry_numbering():
-    """Прежде обозначения реестра правил только держатель `bus.manage` (EDS); одного `settings.edit` ERP мало."""
-    client = _seller(permissions=["settings.edit"])
+def test_if_absent_transfer_after_an_apply_does_not_roll_it_back():
+    """Воркер EDS перезапущен и повторил перенос со старой настройкой: новая запись ERP остаётся."""
+    _apply({"outgoing": {"label": "ISX"}}, T2)
+    reset()
+    _snapshot({"outgoing": {"label": "OLD"}})
+    assert rn.registry_settings() == {"outgoing": {"label": "ISX"}}
+    assert published("numbering.updated") == []
 
-    refused = client.patch(URL, {"registry_labels": {"outgoing": "ISX"}}, format="json")
-    refused_template = client.patch(URL, {"registry_templates": {"import": "{label}-{year}-{seq:4}"}}, format="json")
-    allowed = client.patch(URL, {"type_labels": {"KP": "RFQ"}}, format="json")
 
-    assert refused.status_code == refused_template.status_code == 403
-    assert allowed.status_code == 200, "прочие обозначения ERP — по-прежнему с `settings.edit`"
-    assert rn.registry_settings() == {} and published("numbering.updated") == []
-    assert client.get(URL).status_code == 200, "читать можно"
+def test_resent_state_after_lost_event_brings_erp_to_the_same_values():
+    """Событие первого сохранения (outgoing=ISX) потеряно; второе сохранение (только шаблон) несёт всё состояние EDS."""
+    rn.set_registry_settings({"outgoing": "OLD"})
+    _apply({"outgoing": {"label": "ISX"}, "import": {"label": "IMP", "template": "{label}/{yy}/{seq:5}"}}, T2)
+    assert rn.registry_settings()["outgoing"] == {"label": "ISX"}
+
+
+def test_apply_snapshot_may_swap_labels_of_two_kinds_in_one_write():
+    _apply({"outgoing": {"label": "AA"}, "memo": {"label": "BB"}}, T1)
+    _apply({"outgoing": {"label": "BB"}, "memo": {"label": "AA"}}, T2)
+    assert rn.registry_settings() == {"outgoing": {"label": "BB"}, "memo": {"label": "AA"}}
+
+
+def test_apply_snapshot_skips_what_is_taken_or_invalid_and_keeps_the_rest():
+    _apply({"outgoing": {"label": "ISX"}}, T1)
+    _apply({"memo": {"label": "ISX"}, "report": {"label": "RPT"}, "application": {"label": "Зя"}}, T2)
+    assert rn.registry_settings() == {"outgoing": {"label": "ISX"}, "report": {"label": "RPT"}}
 
 
 @pytest.mark.parametrize(

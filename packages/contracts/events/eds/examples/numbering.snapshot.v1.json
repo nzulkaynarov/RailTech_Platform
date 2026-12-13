@@ -12,8 +12,14 @@
   "data": {
     "registry": {
       "outgoing": {
-        "label": "OUT"
+        "label": "ISX"
+      },
+      "import": {
+        "label": "IMP",
+        "template": "{label}/{yy}/{seq:5}"
       }
-    }
+    },
+    "mode": "apply",
+    "written_at": "2026-12-13T08:29:58Z"
   }
 }

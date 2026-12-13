@@ -17,5 +17,6 @@ async def publish_snapshot(bus: AsyncBus, session_factory: async_sessionmaker[As
         registry = await numbering.configured_registry(session)
         if not registry:
             return False
-        await events.publish(bus, session, "numbering.snapshot", {"registry": registry}, subject="numbering")
+        data = {"registry": registry, "mode": "if_absent"}
+        await events.publish(bus, session, "numbering.snapshot", data, subject="numbering")
         return True

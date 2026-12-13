@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://railtech.uz/contracts/events/eds/numbering.snapshot.v1.json",
   "title": "Нумерация реестра, значения EDS",
-  "description": "Тип uz.railtech.eds.numbering.snapshot.v1, источник rt://eds. Поле data конверта (envelope.v1.json). SET-01 (DM-NUMBERING-1, срез «расширить»): разовый перенос текущей настройки нумерации из EDS в ERP — единственного источника. EDS публикует снимок видов, заданных человеком (строки `number_labels`), при старте воркера; ERP кладёт значение вида, только если у неё значения этого вида нет, и ничего не заменяет. Повтор безопасен. После переноса ERP публикует `erp.numbering.updated`. Выданные номера и счётчики не переносятся.",
+  "description": "Тип uz.railtech.eds.numbering.snapshot.v1, источник rt://eds. Поле data конверта (envelope.v1.json). SET-01 (DM-NUMBERING-1, срез «расширить»). Два режима. `if_absent` (по умолчанию) — разовый перенос: EDS при старте воркера публикует виды, заданные человеком; ERP кладёт значение вида, только если у неё значения этого вида нет, и ничего не заменяет; повтор безопасен. `apply` — человек сохранил «Настройки · Нумерация» в EDS (право bus.manage проверила EDS): в registry действующее состояние всех видов; ERP принимает значения как есть, если written_at не старше уже принятой записи, и не откатывает более новое. В срезе 1 пишущая сторона фактически EDS, ERP хранит и раздаёт. После приёма ERP публикует `erp.numbering.updated`. Выданные номера и счётчики не переносятся.",
   "type": "object",
   "required": [
     "registry"
@@ -32,6 +32,20 @@
         }
       },
       "additionalProperties": false
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "if_absent",
+        "apply"
+      ],
+      "default": "if_absent",
+      "description": "if_absent — разовый перенос (положить, только если у ERP нет); apply — принять как есть, если запись не старше принятой"
+    },
+    "written_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Время записи в EDS (режим apply); снимок старше уже принятой записи ERP игнорирует. Нет — время события"
     }
   },
   "additionalProperties": false,

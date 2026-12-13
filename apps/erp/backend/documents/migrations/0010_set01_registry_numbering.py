@@ -32,6 +32,16 @@ class Migration(migrations.Migration):
                 verbose_name="Нумерация реестра EDS",
             ),
         ),
+        migrations.AddField(
+            model_name="documentnumberingscheme",
+            name="registry_updated_at",
+            field=models.DateTimeField(
+                blank=True,
+                help_text="SET-01: время записи в EDS, которой установлена нынешняя настройка реестра; снимок EDS старше этого времени её не откатывает.",
+                null=True,
+                verbose_name="Время записи нумерации реестра",
+            ),
+        ),
         migrations.RunPython(refuse_duplicate_platform_rows, migrations.RunPython.noop),
         migrations.AddConstraint(
             model_name="documentnumberingscheme",

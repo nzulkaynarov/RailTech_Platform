@@ -10,16 +10,14 @@ company. A pure buyer / non-seller has no such company → 403.
 """
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import transaction
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.constants import Permission
 from accounts.services.document_profile import is_company_owner
-from accounts.services.permissions import primary_seller_company_id, staff_has_permission
+from accounts.services.permissions import primary_seller_company_id
 from core.permissions import ROLE_NOT_PERMITTED, RoleGatedViewMixin
 
 from ..serializers import (
@@ -66,11 +64,6 @@ def _invalid_scheme_response(error) -> Response:
             status=status.HTTP_400_BAD_REQUEST,
         )
     return Response({"detail": "INVALID_NUMBERING_PATTERN"}, status=status.HTTP_400_BAD_REQUEST)
-
-
-def _may_change_registry_numbering(user) -> bool:
-    """Администратор ERP или сотрудник с `team.manage` — как прежний `bus.manage` у `PUT /numbering-labels` в EDS."""
-    return bool(user.is_superuser or staff_has_permission(user, Permission.TEAM_MANAGE.value))
 
 
 def _scheme_view_payload(company) -> dict:
@@ -123,7 +116,9 @@ class NumberingSchemeView(RoleGatedViewMixin, APIView):
             "Upsert the seller company's numbering scheme. An invalid mask (missing {seq}, "
             'empty) → 400 {"detail": "INVALID_NUMBERING_PATTERN"}; a label outside Latin A-Z 0-9 (1-16) → '
             '400 {"detail": "INVALID_NUMBERING_LABEL", "type_labels": [...]}. Applies to FUTURE numbers '
-            "only; already-issued numbers are snapshots and never change. settings.edit + seller."
+            "only; already-issued numbers are snapshots and never change. `registry_labels`/`registry_templates` "
+            "(EDS registry kinds, SET-01) are not written here: always 403 — EDS writes them, ERP stores and publishes. "
+            "settings.edit + seller."
         ),
         request=NumberingSchemeWriteSerializer,
         responses={
@@ -142,27 +137,14 @@ class NumberingSchemeView(RoleGatedViewMixin, APIView):
         write = NumberingSchemeWriteSerializer(data=request.data)
         write.is_valid(raise_exception=True)
         data = dict(write.validated_data)
-        registry_labels = data.pop("registry_labels", None)
-        registry_templates = data.pop("registry_templates", None)
-        if (registry_labels or registry_templates) and not _may_change_registry_numbering(request.user):
-            # Не шире прежнего: обозначения реестра EDS правил держатель `bus.manage` (раздел «Администрирование»
-            # `admin: full`); в ERP тот же раздел — `team.manage`. Одного `settings.edit` недостаточно.
+        registry_fields = (data.pop("registry_labels", None), data.pop("registry_templates", None))
+        if any(registry_fields):
+            # SET-01, срез 1: ERP хранит и раздаёт настройку реестра, а пишет её EDS (`bus.manage`, снимок `apply`);
+            # прямой записи человеком нет ни у кого — права не шире прежних. Право ERP — вопрос среза «сузить».
             return Response({"detail": ROLE_NOT_PERMITTED}, status=status.HTTP_403_FORBIDDEN)
         try:
-            with transaction.atomic():
-                if data or not (registry_labels or registry_templates):
-                    set_company_scheme(company, **data)
-                if registry_labels or registry_templates:
-                    registry_numbering.set_registry_settings(registry_labels, registry_templates)
+            set_company_scheme(company, **data)
         except DjangoValidationError as error:
-            if registry_labels or registry_templates:
-                fields = error.message_dict if hasattr(error, "error_dict") else {}
-                bad = [name for name in fields if name.startswith("registry_")]
-                if bad:
-                    return Response(
-                        {"detail": "INVALID_NUMBERING_REGISTRY", "fields": {name: fields[name] for name in bad}},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
             return _invalid_scheme_response(error)
         return Response(NumberingSchemeSerializer(_scheme_view_payload(company)).data)
 

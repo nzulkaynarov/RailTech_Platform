@@ -6,12 +6,17 @@
 (в той же транзакции, что и сохранение). Счётчиков здесь нет: их держит каждый домен (SET-13, SET-14); выданные номера не
 меняются.
 
+Запись: в срезе 1 пишущая сторона фактически EDS — человек правит настройку там (проверка `bus.manage`), EDS публикует
+`eds.numbering.snapshot` в режиме `apply` с временем записи; ERP хранит и раздаёт (`apply_snapshot`), снимок старше
+`registry_updated_at` не откатывает. Права ERP на запись нет ни у кого — это вопрос среза «сузить».
+
 Перенос: до этого среза настройку держал только EDS. Его снимок `eds.numbering.snapshot` ERP принимает так, что значение
 вида кладётся, ТОЛЬКО если своего у ERP нет, — первая публикация ERP не затирает настроенные в EDS обозначения.
 Номер по обозначению не разбирается: обозначение — латиница и цифры, до 16 знаков (СЦ-5).
 """
 
 import re
+from datetime import datetime
 from typing import Any, Dict, Mapping, Optional
 
 from django.core.exceptions import ValidationError
@@ -99,10 +104,14 @@ def _publish(settings: Mapping[str, Mapping[str, str]]) -> None:
 
 
 def set_registry_settings(
-    labels: Optional[Mapping[str, str]] = None, templates: Optional[Mapping[str, str]] = None
+    labels: Optional[Mapping[str, str]] = None,
+    templates: Optional[Mapping[str, str]] = None,
+    *,
+    written_at: Optional[datetime] = None,
 ) -> bool:
-    """Правка редактора: обозначения и шаблоны видов. Неизвестный вид, не латиница или негодный шаблон — `ValidationError`
-    (ничего не сохраняется). Публикует снимок в той же транзакции, если что-то изменилось; `True` — изменилось."""
+    """Запись обозначений и шаблонов видов. Неизвестный вид, не латиница или негодный шаблон — `ValidationError`
+    (ничего не сохраняется). `written_at` — время записи в EDS: запись старше уже принятой не применяется (`False`).
+    Публикует снимок в той же транзакции, если что-то изменилось; `True` — изменилось."""
     labels, templates = labels or {}, templates or {}
     wanted: Dict[str, Dict[str, str]] = {}
     for kind, value in labels.items():
@@ -117,6 +126,8 @@ def set_registry_settings(
         return False
     with transaction.atomic():
         row = _row(lock=True)
+        if written_at is not None and row.registry_updated_at is not None and written_at < row.registry_updated_at:
+            return False
         current = {k: dict(v) for k, v in (row.registry_settings or {}).items()}
         changed = False
         for kind, parts in wanted.items():
@@ -126,10 +137,45 @@ def set_registry_settings(
         for kind, parts in wanted.items():
             if "label" in parts and _label_taken(kind, current, parts["label"]):
                 raise _invalid(f"registry_labels.{kind}", "label_taken")
-        if changed:
+        stamp = written_at is not None and written_at != row.registry_updated_at
+        if changed or stamp:
             row.registry_settings = current
-            row.save(update_fields=["registry_settings", "updated_at"])
+            if written_at is not None:
+                row.registry_updated_at = written_at
+            row.save(update_fields=["registry_settings", "registry_updated_at", "updated_at"])
+        if changed:
             _publish(registry_settings())
+    return changed
+
+
+def apply_snapshot(registry: Mapping[str, Mapping[str, Any]], written_at: datetime) -> bool:
+    """Снимок EDS в режиме `apply`: человек правил настройку в EDS — значения кладутся как есть, но не старше уже принятой
+    записи. Негодное значение или вид, обозначение которого занято, пропускается, остальное принимается. `True` — изменилось."""
+    labels: Dict[str, str] = {}
+    templates: Dict[str, str] = {}
+    for kind, parts in (registry or {}).items():
+        if kind not in REGISTRY_KINDS or not isinstance(parts, Mapping):
+            continue
+        for part, check, target in (("label", _check_label, labels), ("template", _check_template, templates)):
+            if part not in parts or (part == "template" and kind not in TEMPLATE_KINDS):
+                continue
+            try:
+                target[kind] = check(kind, parts[part])
+            except ValidationError:
+                continue
+    try:
+        return set_registry_settings(labels, templates, written_at=written_at)
+    except ValidationError:
+        pass
+    # Что-то из присланного занято другим видом: берём по одному значению, занятое пропускаем.
+    changed = False
+    for kind, value in labels.items():
+        try:
+            changed = set_registry_settings({kind: value}, written_at=written_at) or changed
+        except ValidationError:
+            continue
+    for kind, value in templates.items():
+        changed = set_registry_settings(None, {kind: value}, written_at=written_at) or changed
     return changed
 
 

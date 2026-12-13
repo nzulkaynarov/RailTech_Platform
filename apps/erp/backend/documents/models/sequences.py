@@ -161,6 +161,15 @@ class DocumentNumberingScheme(models.Model):
             "хранится в платформенной строке (company=NULL), EDS держит копию. Нет вида — действует умолчание EDS."
         ),
     )
+    registry_updated_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("Время записи нумерации реестра"),
+        help_text=_(
+            "SET-01: время записи в EDS, которой установлена нынешняя настройка реестра; снимок EDS старше этого времени "
+            "её не откатывает."
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Создан"))
     updated_at = models.DateTimeField(auto_now=True, verbose_name=_("Обновлён"))
 

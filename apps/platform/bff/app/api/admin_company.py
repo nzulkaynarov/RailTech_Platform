@@ -10,7 +10,6 @@ BFF не решает: данные и права на операции — в E
 """
 
 import re
-from collections.abc import Mapping
 from typing import Annotated, Any
 
 import httpx
@@ -422,25 +421,6 @@ async def _ticket_label(
     raise from_backend("crm", response)
 
 
-def _registry_changes(
-    erp_scheme: Mapping[str, Any], labels: Mapping[str, str], templates: Mapping[str, str]
-) -> dict[str, dict[str, str]]:
-    """Что ERP (источник настройки реестра, SET-01) ещё не держит: форма сверяется с ERP, не с EDS —
-    отказ ERP после приёма EDS не теряется, следующее сохранение досылает."""
-    have_labels = erp_scheme.get("registry_labels") or {}
-    have_templates = erp_scheme.get("registry_templates") or {}
-    out: dict[str, dict[str, str]] = {}
-    new_labels = {k: v.strip() for k, v in labels.items() if v.strip() != have_labels.get(k)}
-    new_templates = {
-        k: v.strip() for k, v in templates.items() if v.strip() != have_templates.get(k)
-    }
-    if new_labels:
-        out["registry_labels"] = new_labels
-    if new_templates:
-        out["registry_templates"] = new_templates
-    return out
-
-
 def _with_eds(
     scheme: NumberingScheme, rows: list[Any], ticket: tuple[str, str] | None = None
 ) -> NumberingScheme:
@@ -493,13 +473,11 @@ async def update_numbering(body: NumberingUpdate, authed: Writer) -> NumberingSc
         if (
             eds_part or templates
         ):  # сначала EDS: отказ EDS (обозначение занято) не оставляет ERP наполовину сохранённым
-            erp_now = await erp.data("GET", "crm/numbering-scheme/")
             eds_body: dict[str, Any] = {"labels": eds_part}
             if templates:
                 eds_body["templates"] = templates
             eds_rows = await _eds_labels(authed, "PUT", json=eds_body)
-            # SET-01: ERP — источник; ей досылается всё, чего у неё ещё нет (сравнение с ERP).
-            sent.update(_registry_changes(erp_now, eds_part, templates))
+            # SET-01, срез 1: в ERP реестр не пишется — снимок публикует EDS.
         erp_part = labels_to_erp(labels)
         if erp_part:
             sent["type_labels"] = erp_part

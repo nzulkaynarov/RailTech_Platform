@@ -5,12 +5,14 @@
 """
 
 import copy
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
 import pytest
 from alembic import command
+from jsonschema import Draft202012Validator, FormatChecker
 from sqlalchemy import create_engine, text
 
 from app.config import Settings
@@ -20,7 +22,7 @@ from app.services.numbering import NumberKind, allocate
 from app.services.numbering_transfer import publish_snapshot
 from tests.conftest import alembic_config
 from tests.domain import Person, deliver_erp, outbox
-from tests.helpers import example
+from tests.helpers import EVENTS, example
 
 pytestmark = pytest.mark.pg
 T = datetime(2026, 12, 13, 9, 0, tzinfo=UTC)
@@ -122,8 +124,12 @@ async def test_snapshot_carries_only_what_a_person_set_and_matches_the_contract(
 
     assert await publish_snapshot(container.bus, container.session_factory) is True
     events = await outbox(container, "numbering.snapshot")
-    assert [e["data"] for e in events] == [
-        {"registry": {"import": {"template": "{label}-{year}-{seq:5}"}, "memo": {"label": "SZ"}}}
+    transfer = [e["data"] for e in events if e["data"]["mode"] == "if_absent"]
+    assert transfer == [
+        {
+            "registry": {"import": {"template": "{label}-{year}-{seq:5}"}, "memo": {"label": "SZ"}},
+            "mode": "if_absent",
+        }
     ]
 
 
@@ -144,7 +150,9 @@ async def test_event_then_transfer_roundtrip_keeps_the_values(
     """Настроено здесь → снимок → ERP подтверждает теми же значениями → копия прежняя."""
     await put_labels(client, staff, memo="SZ")
     await publish_snapshot(container.bus, container.session_factory)
-    sent = (await outbox(container, "numbering.snapshot"))[0]["data"]["registry"]
+    sent = next(e for e in await outbox(container, "numbering.snapshot") if e["data"]["mode"] == "if_absent")["data"][
+        "registry"
+    ]
 
     await deliver_erp(client, container, erp_event(sent))  # что ERP вернёт после приёма
 
@@ -180,3 +188,60 @@ def test_migration_keeps_values_both_ways(database: str, settings: Settings) -> 
     finally:
         command.upgrade(cfg, "head")
         engine.dispose()
+
+
+# ── запись здесь: снимок «принять как есть» (срез 1: пишущая сторона фактически EDS) ───────────────────────────────
+
+
+async def put_body(client: httpx.AsyncClient, staff: dict[str, Person], body: dict[str, Any]) -> None:
+    response = await client.put("/api/v1/numbering-labels", json=body, headers=staff["admin"].headers)
+    assert response.status_code == 200, response.text
+
+
+async def test_every_save_publishes_the_whole_state_as_an_apply_snapshot(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    before = datetime.now(UTC)
+    await put_body(client, staff, {"labels": {"outgoing": "ISX"}})
+
+    (event,) = await outbox(container, "numbering.snapshot")
+    data = event["data"]
+    assert data["mode"] == "apply"
+    assert before - timedelta(seconds=1) <= datetime.fromisoformat(data["written_at"]) <= datetime.now(UTC)
+    assert data["registry"]["outgoing"] == {"label": "ISX"}
+    assert data["registry"]["memo"] == {"label": "MEMO"}, "состояние целиком, в том числе умолчания"
+    assert data["registry"]["import"] == {"label": "IMP", "template": "{label}-{year}-{seq:4}"}
+    schema = json.loads((EVENTS / "eds" / "numbering.snapshot.v1.json").read_text(encoding="utf-8"))
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(data)
+
+
+async def test_bus_was_down_then_a_template_only_save_still_brings_erp_to_the_same_label(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """Первое сохранение (outgoing=ISX) до ERP не дошло; второе меняет только шаблон `import` — и всё равно несёт ISX,
+    а не только шаблон: ERP не опубликует старое обозначение поверх."""
+    await put_body(client, staff, {"labels": {"outgoing": "ISX"}})
+    async with container.session_factory() as session, session.begin():
+        await session.execute(text("DELETE FROM rt_bus_outbox"))  # событие потеряно
+    await put_body(client, staff, {"labels": {}, "templates": {"import": "{label}/{yy}/{seq:5}"}})
+
+    (event,) = await outbox(container, "numbering.snapshot")
+    assert event["data"]["registry"]["outgoing"] == {"label": "ISX"}
+    assert event["data"]["registry"]["import"]["template"] == "{label}/{yy}/{seq:5}"
+
+
+async def test_erp_event_older_than_a_save_here_does_not_roll_the_save_back(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    now = datetime.now(UTC)
+    await deliver_erp(client, container, erp_event({"outgoing": {"label": "FIRST"}}, now - timedelta(hours=2)))
+    await put_body(client, staff, {"labels": {"outgoing": "ISX"}})  # строка уже есть: запись обновляет её
+    await deliver_erp(client, container, erp_event({"outgoing": {"label": "OLD"}}, now - timedelta(hours=1)))
+    async with container.session_factory() as session:
+        assert (await numbering.labels(session))[NumberKind.OUTGOING] == "ISX"
+
+    await deliver_erp(
+        client, container, erp_event({"outgoing": {"label": "ISX2"}}, datetime.now(UTC) + timedelta(minutes=1))
+    )
+    async with container.session_factory() as session:
+        assert (await numbering.labels(session))[NumberKind.OUTGOING] == "ISX2", "более новое от ERP применяется"

@@ -10,9 +10,13 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+from datetime import timezone as dt_timezone
 from typing import Optional
 from uuid import UUID
 
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rt_bus import Event, subscribe
 
 from .services import company_profile, crm_projections, eds_inbound, partner_client, telegram_bot
@@ -167,10 +171,28 @@ def on_signing_visas_changed(event: Event) -> None:
     apply_visas_changed(event.data)
 
 
+def _moment(value) -> datetime:
+    """Время записи из тела или события; нет или нечитаемо — сейчас (запись применится как новейшая)."""
+    if isinstance(value, datetime):
+        found = value
+    else:
+        found = parse_datetime(str(value)) if value else None
+    if found is None:
+        return timezone.now()
+    return found if found.tzinfo else found.replace(tzinfo=dt_timezone.utc)
+
+
 @subscribe("uz.railtech.eds.numbering.snapshot.v1")
 def on_numbering_snapshot(event: Event) -> None:
-    """SET-01 (DM-NUMBERING-1): разовый перенос настройки нумерации реестра из EDS — значение вида кладётся, только если у
-    ERP его нет; настроенное в ERP и в EDS не затирается."""
+    """SET-01 (DM-NUMBERING-1). Режим `if_absent` (по умолчанию, разовый перенос): значение вида кладётся, только если у
+    ERP его нет. Режим `apply`: человек правил настройку в EDS (право `bus.manage` проверила EDS) — значения принимаются
+    как есть, если запись не старше уже принятой (`written_at`, иначе время события)."""
     from crm.services import registry_numbering
 
-    registry_numbering.accept_transfer((event.data or {}).get("registry") or {})
+    data = event.data or {}
+    registry = data.get("registry") or {}
+    if data.get("mode") != "apply":
+        registry_numbering.accept_transfer(registry)
+        return
+    written_at = _moment(data.get("written_at") or getattr(event, "time", None))
+    registry_numbering.apply_snapshot(registry, written_at)
