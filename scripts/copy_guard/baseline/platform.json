@@ -299,7 +299,6 @@
  "L|platform|apps/platform/web/src/shared/i18n/ru/catalog.json|catalog:docs.form.product|ru|jargon|номенклатуры",
  "L|platform|apps/platform/web/src/shared/i18n/ru/catalog.json|catalog:errors.reason.product_incomplete|ru|retelling|затем",
  "L|platform|apps/platform/web/src/shared/i18n/ru/catalog.json|catalog:errors.reason.tech_doc_link_required|ru|jargon|номенклатуры",
- "L|platform|apps/platform/web/src/shared/i18n/ru/catalog.json|catalog:import.stats.itemsMatched|ru|jargon|номенклатуре",
  "L|platform|apps/platform/web/src/shared/i18n/ru/catalog.json|catalog:items.empty.text|ru|jargon|номенклатуру",
  "L|platform|apps/platform/web/src/shared/i18n/ru/catalog.json|catalog:items.form.addSteps[0]|ru|jargon|номенклатуре",
  "L|platform|apps/platform/web/src/shared/i18n/ru/catalog.json|catalog:items.table|ru|jargon|номенклатуры",

@@ -465,7 +465,7 @@
         "title": "Kartalarda özgaradi: {{count}}",
         "was": "edi",
         "now": "böladi",
-        "truncated": "Birinchi {{shown}} ta körsatildi, jami {{total}}; qolgani kartalarning özida.",
+        "truncated": "Birinçi {{shown}} ta körsatildi, jami {{total}}; qolgani kartalarning özida.",
         "field": {
           "name": "Nomi",
           "description": "Tavsif",
