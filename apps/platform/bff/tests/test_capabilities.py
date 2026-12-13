@@ -241,7 +241,7 @@ def test_the_only_decider_without_a_deputy_is_warned() -> None:
 
 def test_exceptional_actions_come_only_from_the_set_that_gives_the_owner_mark() -> None:
     """ACCESS-CAPS-1: у владельца с набором «Администратор» и своим набором `admin: full`
-    «Принудительные действия» приписываются только первому: ERP-суперпользователь идёт от пометки."""
+    «Принудительные действия» только у первого: ERP-суперпользователь идёт от пометки."""
     admin = view("ADMIN")
     admin = RoleView(
         admin.id, admin.name, admin.system, admin.code, admin.access, admin.restricted_fields, True
