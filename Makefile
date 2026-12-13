@@ -42,8 +42,13 @@ check-platform: ## Платформа: ruff, mypy, pytest (bff); eslint, tsc, vi
 	$(MAKE) -C $(PLATFORM) check
 
 .PHONY: check-eds
-check-eds: ## EDS: ruff, mypy --strict, pytest на PostgreSQL — миграции, шина, вход, права (apps/eds/Makefile; без EDS_TEST_DATABASE_URL — одноразовый postgres:17 в Docker)
+check-eds: ## EDS: ruff, mypy --strict, pytest на PostgreSQL — миграции, шина, вход, права (apps/eds/Makefile; без EDS_TEST_DATABASE_URL — одноразовый postgres:17 в Docker); пакет rt-ai, который EDS ставит по пути, проверяется тут же (отдельного задания ci_local у него нет)
+	$(MAKE) check-rt-ai
 	$(MAKE) -C $(EDS) check
+
+.PHONY: check-rt-ai
+check-rt-ai: ## Клиент шлюза ИИ (rt-ai): ruff, mypy --strict, pytest (packages/rt-ai/Makefile; без базы и Docker)
+	$(MAKE) -C packages/rt-ai check
 
 .PHONY: check-rt-bus
 check-rt-bus: ## Библиотека шины: ruff, mypy, миграция Django, pytest на PostgreSQL (packages/rt-bus/Makefile; без RT_BUS_TEST_DATABASE_URL — одноразовый postgres:17 в Docker)

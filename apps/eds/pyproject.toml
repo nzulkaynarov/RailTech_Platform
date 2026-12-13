@@ -15,6 +15,7 @@ dependencies = [
     "pyjwt>=2.15.1",
     "pypdf>=6.1.0",
     "python-multipart>=0.0.20",
+    "rt-ai",
     "rt-bus[fastapi,sqlalchemy]",
     "rt-contracts",
     "rt-docs",
@@ -78,3 +79,5 @@ rt-bus = { path = "../../packages/rt-bus", editable = true }
 rt-contracts = { path = "../../packages/contracts/generated/python", editable = true }
 # Документы на бланке (ADR-0020, P4): тело → PDF (WeasyPrint); pango и harfbuzz — в образе, рендер — только в воркере.
 rt-docs = { path = "../../packages/rt-docs", editable = true }
+# Клиент шлюза ИИ (ADR-0035, ИИ-2): паспорт вызова, маска, ретраи; в образе приходит именованным контекстом `rtai`.
+rt-ai = { path = "../../packages/rt-ai", editable = true }

@@ -1,5 +1,5 @@
 {
-  "description": "Общие векторы маски ПД перед моделью (PD-BIZ): одинаковые строки — одинаковый результат у CRM (apps/crm/backend/app/security/pii.py) и EDS (apps/eds/app/security/pii.py). business_hidden/strict_hidden — подстроки, которых не должно остаться в тексте после маски политики; business_kept — подстроки, которые обязаны остаться. Данные вымышленные.",
+  "description": "Общие векторы маски ПД перед моделью (PD-BIZ): одинаковые строки — одинаковый результат у CRM (apps/crm/backend/app/security/pii.py) и общей маски клиента ИИ (packages/rt-ai/rt_ai/masking.py; тесты — packages/rt-ai/tests/test_masking_client.py). business_hidden/strict_hidden — подстроки, которых не должно остаться в тексте после маски политики; business_kept — подстроки, которые обязаны остаться. Данные вымышленные.",
   "vectors": [
     {
       "text": "паспорт AA1234567 выдан",

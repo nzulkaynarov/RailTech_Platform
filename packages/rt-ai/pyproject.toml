@@ -1,0 +1,64 @@
+[project]
+name = "rt-ai"
+version = "0.1.0"
+description = "rt_ai: единый клиент шлюза ИИ ансамбля — паспорт вызова, маска персональных данных, ретраи и разбор ответа (ADR-0035)"
+readme = "README.md"
+requires-python = ">=3.12"
+# Только httpx: модели зовутся через LiteLLM-шлюз по алиасу, SDK провайдеров в пакете нет. Маска — стандартная библиотека.
+dependencies = [
+    "httpx>=0.28.1",
+]
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.26.0",
+    "mypy>=2.4.0",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "ruff>=0.17.0",
+    "types-jsonschema>=4.26.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["rt_ai"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = ["-ra", "--strict-markers"]
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "S", "BLE", "C4", "PT", "RUF", "ASYNC", "T20", "N"]
+ignore = ["RUF001", "RUF002", "RUF003", "SIM905"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "PT018"]
+# masking.py — копия образа шлюза (совпадение проверяет packages/contracts/tests): не переформатируется.
+"rt_ai/masking.py" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["rt_ai", "tests"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "."
+explicit_package_bases = true
+
+[tool.ruff.format]
+exclude = ["rt_ai/masking.py"]
+
+[[tool.mypy.overrides]]
+module = ["rt_ai_gateway.*"]  # обработчик образа шлюза: подключается в тесте по пути, без типов
+ignore_missing_imports = true
