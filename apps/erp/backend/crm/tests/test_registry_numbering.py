@@ -11,8 +11,8 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from integration.bus_handlers import on_numbering_snapshot
 from integration.tests.bus_support import assert_matches_contract, reset
-from rt_bus.django.models import Outbox
 from rest_framework.test import APIClient
+from rt_bus.django.models import Outbox
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
 from crm.models import DocumentNumberingScheme
