@@ -51,6 +51,19 @@ describe("Окно проверки на 1000 строк (IMPORT-REVIEW-FAST)", 
     });
   });
 
+  it("«Изменится в карточках»: 1000 строк — список идёт страницами по «Ещё N», число — по всем расхождениям", async () => {
+    await openBig();
+    const report = await screen.findByTestId("price-report-check", {}, SLOW);
+    expect(report).toHaveTextContent("Изменится в карточках: 45");
+    const list = within(report).getByTestId("card-changes");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(20);
+    fireEvent.click(within(report).getByRole("button", { name: "Ещё 25" }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(40);
+    fireEvent.click(within(report).getByRole("button", { name: "Ещё 5" }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(45);
+    expect(within(report).queryByRole("button", { name: /^Ещё/ })).toBeNull();
+  });
+
   it("цена «договорная» видна целиком и с причиной, а не обрезанной в поле", async () => {
     await openBig();
     const note = screen.getAllByTestId("price-value-note")[0];

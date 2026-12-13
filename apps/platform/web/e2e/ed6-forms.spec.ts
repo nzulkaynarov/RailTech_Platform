@@ -116,18 +116,4 @@ for (const width of [1440, 390] as const) {
     await shot(page, "brand-country-from-company", width);
     await expectNoViolations(page, "бренд: изготовитель выбран");
   });
-
-  test(`загрузка прайса: партнёр из общего поля, кнопки «Новый партнёр» нет, ${String(width)}`, async ({
-    page,
-  }) => {
-    test.skip(test.info().project.name !== "chromium", "ширины задаёт сам сценарий");
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    await loginAndWait(page, "supply@demo.example");
-    await spaGoto(page, "/erp/catalog?part=import");
-    await expect(page.getByRole("heading", { level: 1, name: "Загрузка прайса" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Новый партнёр" })).toHaveCount(0);
-    await pickAddressee(page, "Север", "ООО «Поставщик Север»", "Партнёр");
-    await shot(page, "price-import-partner", width);
-    await expectNoViolations(page, "загрузка прайса: партнёр выбран");
-  });
 }

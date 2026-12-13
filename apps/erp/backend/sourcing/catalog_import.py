@@ -54,6 +54,11 @@ MAX_EXCEL_ROWS = 50_000
 MAX_REPORTED_ERRORS = 200
 #: Предупреждения живут по тем же правилам, что и ошибки: показываем первые N, считаем все.
 MAX_REPORTED_WARNINGS = MAX_REPORTED_ERRORS
+#: Список «Изменится в карточках» окна «Импорт» длиннее списков ошибок: сотрудник листает его страницами; `proposal_count`
+#: считает все расхождения, остальное после записи лежит в самой карточке (предложения на одобрение).
+MAX_REPORTED_PROPOSALS = 1000
+#: Длинные «Описание» не раздувают отчёт: в списке расхождений значение обрезается.
+REPORTED_VALUE_MAX = 200
 
 # Logical field -> substring aliases (matched against lower-cased headers).
 # Order matters: more specific fields claim their column before generic ones
@@ -128,7 +133,7 @@ class ImportResult:
 
     def add_proposal(self, row_number: int, proposal: dict) -> None:
         self.proposal_count += 1
-        if len(self.proposals) < MAX_REPORTED_ERRORS:
+        if len(self.proposals) < MAX_REPORTED_PROPOSALS:
             self.proposals.append({"row": row_number, **proposal})
 
     def as_dict(self) -> dict:
@@ -524,9 +529,11 @@ def _propose_differences(ctx: _Ctx, existing, fields: dict, uom) -> list:
                 {
                     "product_id": existing.pk,
                     "product_name": existing.name,
+                    "product_mpn": existing.manufacturer_part_number or "",
                     "field": field_name,
-                    "current": current,
-                    "proposed": proposed,
+                    # в отчёт (и в `ImportDraft.result`) — не длиннее REPORTED_VALUE_MAX; предложение в базе хранится целиком
+                    "current": current[:REPORTED_VALUE_MAX],
+                    "proposed": proposed[:REPORTED_VALUE_MAX],
                 }
             )
     return proposals

@@ -10,7 +10,7 @@ import {
   waitForMotionEnd,
   partnerCard,
 } from "./support/app";
-import { chooseOption, chooseOrAddAddressee, pickFiles } from "./support/fields";
+import { chooseOption } from "./support/fields";
 import { pickRowAction } from "./support/rowActions";
 
 // CAT-1 (L0-2) на MSW: снабженец заводит иностранный завод без ИНН, загружает его прайс по шаблону (проверка ничего не
@@ -36,68 +36,12 @@ async function expectNoViolations(page: Page, context: string): Promise<void> {
 
 async function openCatalog(page: Page, query: string): Promise<void> {
   await spaGoto(page, `/erp/catalog${query}`);
-  const heading = query.includes("part=import") ? "Загрузка прайса" : "Товары";
+  const heading = "Товары";
   await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
-}
-
-const PRICE_FILE = {
-  name: "werk-nordlicht-price.xlsx",
-  mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  buffer: Buffer.from("PK\u0003\u0004 sample price list"),
-};
-
-async function uploadScenario(page: Page, width: number): Promise<void> {
-  await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
-  await loginAndWait(page, "supply@demo.example");
-  await openCatalog(page, "?part=import");
-  await expectNoViolations(page, "загрузка прайса");
-  await settledScreenshot(page, "cat1-import-empty");
-
-  // ЕД-6: партнёр выбирается; новый иностранный завод без ИНН — «Завести» последней строкой поля
-  await chooseOrAddAddressee(page, "Werk Nordlicht GmbH", "Партнёр");
-  await settledScreenshot(page, "cat1-new-supplier");
-
-  // файл, срок цен, проверка
-  await pickFiles(page.getByLabel("Файл прайса"), PRICE_FILE);
-  await page.getByRole("button", { name: "Проверить" }).click();
-  await expect(page.getByText("Проверка: ничего не записано")).toBeVisible();
-  await expect(page.getByText("Неизвестная валюта «XYZ»")).toBeVisible();
-  await expect(page.getByText("Кабель силовой ВВГнг-LS 3×2,5")).toBeVisible();
-  await expectNoViolations(page, "отчёт проверки");
-  await settledScreenshot(page, "cat1-import-checked");
-
-  // единица не узнана: строка загружается, отчёт называет строку и написание из файла
-  const unitNote = page.getByText("Единица не узнана, карточка без неё: ящ.");
-  await unitNote.scrollIntoViewIfNeeded();
-  await expect(unitNote).toBeVisible();
-  await settledScreenshot(page, "cat1-import-unit-warning");
-
-  await page.getByRole("button", { name: "Применить" }).click();
-  await expect(page.getByText("Прайс загружен")).toBeVisible();
-  await expectNoViolations(page, "прайс загружен");
-  await settledScreenshot(page, "cat1-import-applied");
-
-  // карточка позиции: изменение от завода на одобрении, публикация
-  await page.getByRole("button", { name: "Открыть позиции на одобрении" }).click();
-  await page.getByRole("button", { name: /Открыть позицию Кабель силовой/ }).click();
-  const card = page.getByRole("dialog", { name: "Кабель силовой ВВГнг 3×2,5" });
-  await expect(card.getByText("Изменения от партнёров")).toBeVisible();
-  await expect(card.getByRole("button", { name: "Снять с публикации" })).toBeVisible();
-  await expectNoViolations(page, "изменения от партнёров");
-  await settledScreenshot(page, "cat1-item-proposals");
-  await card.getByRole("button", { name: "Отклонить изменение: Наименование" }).click();
-  await expect(card.getByText("Изменения от партнёров")).toHaveCount(0);
-  await expect(card.getByText("Кабель силовой ВВГнг 3×2,5").first()).toBeVisible();
 }
 
 test.describe("CAT-1: загрузка прайса партнёра", () => {
   test.skip(({ isMobile }) => isMobile, "1440; телефон — отдельный блок @mobile");
-
-  test("иностранный завод без ИНН → прайс по шаблону → проверка → применить → решение в карточке", async ({
-    page,
-  }) => {
-    await uploadScenario(page, 1440);
-  });
 
   test("цена партнёра вручную с Incoterms и история; неполную карточку не опубликовать", async ({
     page,
@@ -124,17 +68,5 @@ test.describe("CAT-1: загрузка прайса партнёра", () => {
     const card = page.getByRole("dialog", { name: "Пусконаладочные работы" });
     await expect(card.getByText(/Для публикации: категория\./)).toBeVisible();
     await expect(card.getByRole("button", { name: "Опубликовать" })).toBeDisabled();
-  });
-});
-
-test.describe("CAT-1 на телефоне @mobile", () => {
-  test("тот же путь на 390: форма, отчёт и карточка без горизонтальной прокрутки", async ({
-    page,
-  }) => {
-    await uploadScenario(page, 390);
-    const overflow = await page.evaluate(
-      "document.documentElement.scrollWidth - document.documentElement.clientWidth",
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
   });
 });

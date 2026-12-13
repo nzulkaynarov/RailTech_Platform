@@ -461,6 +461,26 @@
       "proposals": "kartalardan farqlar: {{count}}",
       "warnings": "izohlar: {{count}}",
       "proposalsHint": "Boşqa kompaniyalar va naşr etilgan kartalardan farqlar kartani özgartirmaydi: ularni kartaning özida tasdiqlang.",
+      "changes": {
+        "title": {
+          "check": "Kartalarda özgaradi: {{count}}",
+          "done": "Kartalarda qaror kütilmoqda: {{count}}"
+        },
+        "row": "{{n}}-satr",
+        "openPending": "Tasdiq kütayotgan pozitsiyalarni oçiş",
+        "was": "edi",
+        "now": "böladi",
+        "truncated": "Birinçi {{shown}} ta körsatildi, jami {{total}}; qolgani kartalarning özida.",
+        "field": {
+          "name": "Nomi",
+          "description": "Tavsif",
+          "category": "Toifa",
+          "hs_code": "TIF TN kodi",
+          "uom": "Birlik",
+          "domain_type": "Yönaliş",
+          "gost_drawing": "Artikul (GOST / çizma)"
+        }
+      },
       "unpublishable": "Hozirça naşr etib bölmaydigan kartalar: {{count}}. Yetişmaydi:"
     },
     "rowErrorLabel": "Katalogga tüşmaydi",
