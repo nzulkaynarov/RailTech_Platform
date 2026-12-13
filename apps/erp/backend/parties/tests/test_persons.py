@@ -11,8 +11,8 @@ from django.db import IntegrityError, transaction
 from integration.models import CrmContactMapping
 from integration.tests.bus_support import assert_matches_contract
 from parties.models import Company, Contact, Person
-from rt_bus.django.models import Outbox
 from parties.person_keys import normalize_email, normalize_phone, person_key
+from rt_bus.django.models import Outbox
 
 pytestmark = pytest.mark.django_db
 
@@ -205,7 +205,9 @@ def test_the_database_keeps_the_key_of_living_people():
     with pytest.raises(IntegrityError), transaction.atomic():
         provenance.create(Person, fields={"name": "D", "phone_e164": "+998901234567"}, **provenance_args)
     # телефон — ключ только человека без e-mail
-    provenance.create(Person, fields={"name": "E", "email": "e@example.test", "phone_e164": "+998901234567"}, **provenance_args)
+    provenance.create(
+        Person, fields={"name": "E", "email": "e@example.test", "phone_e164": "+998901234567"}, **provenance_args
+    )
 
 
 def test_a_rolled_back_contact_leaves_no_person_and_no_event():
@@ -217,8 +219,9 @@ def test_a_rolled_back_contact_leaves_no_person_and_no_event():
 
 
 def test_counterparty_people_api_does_not_change():
-    from accounts.views.clients import ContactSerializer
     from portal.serializers import TeamMemberSerializer
+
+    from accounts.views.clients import ContactSerializer
 
     assert "person" not in ContactSerializer().fields and "person" not in TeamMemberSerializer().fields
     assert list(TeamMemberSerializer().fields) == [

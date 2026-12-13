@@ -1361,6 +1361,29 @@ class LineNo(RootModel[int]):
     root: Annotated[int, Field(ge=1)]
 
 
+class Link(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    erp_contact_id: Annotated[int, Field(ge=1)]
+    """
+    Связь «человек — организация» в ERP
+    """
+    erp_company_id: Annotated[int, Field(ge=1)]
+    crm_contact_id: Annotated[int | None, Field(ge=1)]
+    """
+    Контакт CRM, сопоставленный со связью (`CrmContactMapping`); null — сопоставления нет
+    """
+    position: Annotated[str | None, Field(max_length=255)]
+    """
+    Должность в этой организации, текстом (справочник должностей — для сотрудников, не для людей контрагента)
+    """
+    archived: bool
+    """
+    Связь в архиве (контакт удалён в CRM): запись остаётся как след
+    """
+
+
 class Logo(BaseModel):
     """
     Логотип документов байтами; null — логотипа нет или он не подходит (logo_omitted)
@@ -1635,6 +1658,50 @@ class Payload(BaseModel):
     posted_at: AwareDatetime
     """
     Время записи строки ленты в ERP
+    """
+
+
+class Person(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    name: Annotated[str, Field(max_length=255, min_length=1)]
+    email: Annotated[str | None, Field(max_length=254)]
+    """
+    Нижний регистр; первый ключ тождества; null — нет
+    """
+    phone: Annotated[str | None, Field(max_length=50)]
+    """
+    Как введён; null — нет
+    """
+    phone_e164: Annotated[str | None, Field(pattern="^\\+[1-9][0-9]{7,14}$")]
+    """
+    Второй ключ тождества; null — телефона нет или он не приводится к E.164
+    """
+    language: Language5
+    updated_at: AwareDatetime
+    """
+    Когда ERP изменила человека или его связи — порядок снимков
+    """
+
+
+class PersonUpsertedV1(BaseModel):
+    """
+    Тип uz.railtech.erp.person.upserted.v1, источник rt://erp. Поле data конверта (envelope.v1.json). PTY-16 (единая модель данных, срез 1 «расширить», решение владельца 2026-12-13): «человек» — отдельная запись ERP (ключ: e-mail в нижнем регистре, затем телефон E.164) от связи с организацией; одна запись на человека, связей с организациями — сколько угодно, в том числе ни одной. Событие — полный снимок человека и всех его связей (`parties.Contact`); публикуется в той же транзакции, что создание или правка человека либо его связи (новая организация, должность, архив, перенос на другого человека). Более старый снимок новый не перезаписывает: порядок — `person.updated_at`. Telegram в событие не входит: привязка принадлежит CRM (ADR-0023 п. 2). Подписчиков в этом срезе нет: CRM переходит на ссылку на человека во втором срезе. Удаления человека нет: человек без связей остаётся записью.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    erp_person_id: Annotated[int, Field(ge=1)]
+    """
+    Человек в ERP
+    """
+    actor: Actor | None = None
+    person: Person
+    links: list[Link]
+    """
+    Связи с организациями (строки `parties.Contact`); пусто — человек без организации
     """
 
 

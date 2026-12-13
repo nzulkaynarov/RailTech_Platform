@@ -59,7 +59,9 @@ def test_people_are_linked_by_key_and_nobody_is_lost_or_merged():
     assert Contact.objects.count() == 7  # связи на месте
     assert person_of[ids[0]] == person_of[ids[1]] == person_of[ids[2]]  # e-mail без учёта регистра, обе организации
     assert person_of[ids[3]] == person_of[ids[4]]  # без e-mail — по телефону E.164
-    assert len({person_of[ids[5]], person_of[ids[6]], person_of[ids[0]], person_of[ids[3]]}) == 4  # без ключа — отдельно
+    assert (
+        len({person_of[ids[5]], person_of[ids[6]], person_of[ids[0]], person_of[ids[3]]}) == 4
+    )  # без ключа — отдельно
     assert Person.objects.count() == 4
     anna = Person.objects.get(pk=person_of[ids[0]])
     assert (anna.name, anna.email, anna.phone_e164) == ("Анна Пример", "anna@example.test", "+998901234567")

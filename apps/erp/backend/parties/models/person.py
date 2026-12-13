@@ -18,7 +18,10 @@ class Person(ProvenanceMixin, models.Model):
     email = models.EmailField(blank=True, verbose_name=_("Email"), help_text=_("Нижний регистр; первый ключ тождества"))
     phone = models.CharField(max_length=50, blank=True, verbose_name=_("Телефон"), help_text=_("Как введён"))
     phone_e164 = models.CharField(
-        max_length=16, blank=True, verbose_name=_("Телефон E.164"), help_text=_("Второй ключ тождества; пусто — не приводится")
+        max_length=16,
+        blank=True,
+        verbose_name=_("Телефон E.164"),
+        help_text=_("Второй ключ тождества; пусто — не приводится"),
     )
     language = models.CharField(
         max_length=10,
@@ -43,9 +46,7 @@ class Person(ProvenanceMixin, models.Model):
         constraints = [
             *ProvenanceMixin.Meta.constraints,
             # База держит ключ: e-mail один на человека; телефон — ключ только у человека без e-mail
-            models.UniqueConstraint(
-                Lower("email"), condition=~models.Q(email=""), name="parties_person_email_key"
-            ),
+            models.UniqueConstraint(Lower("email"), condition=~models.Q(email=""), name="parties_person_email_key"),
             models.UniqueConstraint(
                 fields=["phone_e164"],
                 condition=models.Q(email="") & ~models.Q(phone_e164=""),

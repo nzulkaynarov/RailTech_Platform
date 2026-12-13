@@ -22,9 +22,9 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.db.models.signals import post_save, pre_save
 from django.utils import timezone
+from parties.person_keys import normalize_email, normalize_phone, person_key
 
 from core import provenance
-from parties.person_keys import normalize_email, normalize_phone, person_key
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +41,7 @@ def quiet():
         yield
     finally:
         _quiet.reset(token)
+
 
 #: Колонки связи, из которых строится человек и снимок события
 _LINK_TRACKED = (
@@ -274,7 +275,9 @@ def _sync_after_save(sender, instance, created, raw=False, **kwargs) -> None:
     if created or before is None:
         link_changed = True
     else:
-        link_changed = any(before[name] != current[name] for name in ("company_id", "position", "archived_at", "person_id"))
+        link_changed = any(
+            before[name] != current[name] for name in ("company_id", "position", "archived_at", "person_id")
+        )
     if not created and before is not None and before == current:
         return
     sync_contact(instance, link_changed=link_changed)
