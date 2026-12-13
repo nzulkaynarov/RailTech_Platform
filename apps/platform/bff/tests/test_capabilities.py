@@ -46,7 +46,7 @@ def view(code: str) -> RoleView:
 
 
 def level_of(roles: list[str], key: str) -> str:
-    return evaluate(held_by([view(c) for c in roles]))[key].level
+    return evaluate(held_by([view(c) for c in roles], owner="ADMIN" in roles))[key].level
 
 
 # --- (1) независимый пересчёт кодов -----------------------------------------------------------
@@ -86,7 +86,7 @@ COMBOS = [[c] for c in ROLES] + [
 
 @pytest.mark.parametrize("roles", COMBOS, ids="+".join)
 def test_codes_match_an_independent_recount_from_the_contract(roles: list[str]) -> None:
-    held = held_by([view(c) for c in roles])
+    held = held_by([view(c) for c in roles], owner="ADMIN" in roles)
     expected = oracle_codes(roles)
     assert {b: set(c) for b, c in held.codes.items()} == expected
 
@@ -186,10 +186,16 @@ def test_cost_margin_follows_the_field_not_the_section() -> None:
 
 
 def test_erp_superuser_is_shown_as_what_erp_really_allows() -> None:
-    held = held_by([view("ADMIN")])
+    held = held_by([view("ADMIN")], owner=True)
     assert held.codes["erp"] == ERP_ALL
     # Платформа администратору лидов и расчёта не открывает: строка «нет», хотя ERP разрешает всё.
     assert level_of(["ADMIN"], "calc") == "none"
+
+
+def test_erp_superuser_follows_the_owner_mark_not_the_admin_code() -> None:
+    """ACCESS-CAPS-1: суперпользователь ERP — владелец платформы (пометка), а не код набора."""
+    assert held_by([view("ADMIN")], owner=False).codes["erp"] != ERP_ALL
+    assert held_by([view("MANAGER")], owner=True).codes["erp"] == ERP_ALL
 
 
 def test_a_custom_role_with_full_settings_is_not_the_exceptional_actions() -> None:
@@ -231,6 +237,23 @@ def test_the_only_decider_without_a_deputy_is_warned() -> None:
     assert not [f for f in found if f[0] == "only_decider" and f[1] == "exceptional"]
     only = [w for w in warnings(team, Extras(), date(2026, 11, 27)) if w.capability == "quote"]
     assert only[0].has_deputy is False
+
+
+def test_exceptional_actions_come_only_from_the_set_that_gives_the_owner_mark() -> None:
+    """ACCESS-CAPS-1: у владельца с набором «Администратор» и своим набором `admin: full`
+    «Принудительные действия» только у первого: ERP-суперпользователь идёт от пометки."""
+    admin = view("ADMIN")
+    admin = RoleView(
+        admin.id, admin.name, admin.system, admin.code, admin.access, admin.restricted_fields, True
+    )
+    own = RoleView(99, "Своя", False, None, {"admin": "full"}, [])
+    owner = person("1", [], is_owner=True)
+    owner.roles = [admin, own]
+    team = prepare([owner])
+    rows = {
+        r.key: r for g in card(team[0], team, Extras(), date(2026, 11, 27)).groups for r in g.rows
+    }
+    assert [r.name for r in rows["exceptional"].from_roles] == [admin.name]
 
 
 def test_nobody_decides_when_no_one_holds_the_level() -> None:
@@ -281,7 +304,7 @@ def _action(cap_key: str, action_key: str) -> dict[str, Any]:
 async def test_bff_gates_agree_with_the_real_routes(web: Web, be: Backends, role: str) -> None:
     """Условие BFF действия выполнено ⇔ маршрут не отвечает 403 (бэкенды не подняты)."""
     await web.login([role])
-    held = held_by([view(role)])
+    held = held_by([view(role)], owner=role == "ADMIN")
     for url, cap, key in PROBES:
         action = _action(cap, key)
         gates_ok = all(

@@ -127,6 +127,20 @@ async def test_the_owner_sees_everything_and_a_manager_sees_the_limits(stand: St
     assert hr_users["hr@railtech.uz"] is True  # свою карточку правит любой
 
 
+async def test_only_the_system_admin_set_grants_the_owner_mark(stand: Stand) -> None:
+    """ACCESS-CAPS-1: экран спрашивает `grants_owner`, а не код набора; признак есть у системного
+    «Администратора» и больше ни у кого (в том числе у созданного набора с таким же названием)."""
+    actors = await _world(stand)
+    await stand.roles.create(SYSTEM, "ADMIN", "", {"admin": "full"}, [])
+    roles = await stand.roles.list_roles(actors["owner"])
+    flags = {(r.code, r.name): r.grants_owner for r in roles}
+    assert flags[("ADMIN", "Администратор")] is True
+    assert [key for key, value in flags.items() if value] == [("ADMIN", "Администратор")]
+    # и в ответе без читающего (одиночное чтение) признак тот же
+    admin = next(r for r in roles if r.code == "ADMIN")
+    assert (await stand.roles.get(admin.id)).grants_owner is True
+
+
 async def test_without_an_actor_there_are_no_hints(stand: Stand) -> None:
     await _world(stand)
     assert all(u.can_manage is None for u in await stand.users.list_all())

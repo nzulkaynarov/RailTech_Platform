@@ -71,6 +71,8 @@ class Employee(BaseModel):
     # Подсказка экрану (ADR-0033 п. 6): читающий может менять сотрудника; `false` — действия над ним
     # затеняются. Нет поля — не считалось (после записи). Отказ при записи решает CRM.
     can_manage: bool | None = None
+    # Владелец платформы (пометка на человеке, ADR-0033 п. 5)
+    is_owner: bool = False
 
 
 class EmployeeList(BaseModel):
@@ -240,6 +242,7 @@ def to_employee(user: dict[str, Any], names: Mapping[str, str] | None = None) ->
         is_service=bool(user.get("is_service")),
         show_test=bool(user.get("show_test")),
         can_manage=user["can_manage"] if isinstance(user.get("can_manage"), bool) else None,
+        is_owner=bool(user.get("is_platform_owner")),
     )
 
 
@@ -264,6 +267,8 @@ class Role(BaseModel):
     # Подсказка экрану: читающий может менять набор (его держат не выше его уровня); `false` — форма
     # набора затеняется с причиной. Нет поля — не считалось. Отказ при записи решает CRM.
     can_edit: bool | None = None
+    # Набор даёт пометку «владелец платформы»; экран отличает его по признаку, а не по коду
+    grants_owner: bool = False
 
 
 class RoleList(BaseModel):
@@ -360,6 +365,7 @@ def to_role(raw: dict[str, Any]) -> Role:
         updated_at=raw["updated_at"],
         can_grant=raw["can_grant"] if isinstance(raw.get("can_grant"), bool) else None,
         can_edit=raw["can_edit"] if isinstance(raw.get("can_edit"), bool) else None,
+        grants_owner=bool(raw.get("grants_owner")),
     )
 
 

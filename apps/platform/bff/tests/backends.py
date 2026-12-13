@@ -37,6 +37,8 @@ def profile(
         "platform_access": list(access),
         "platform_role_ids": [r["id"] for r in held],
         "platform_role_refs": held,
+        # Пометка владельца CRM ставит держателю набора «Администратор» (ADR-0033 п. 5)
+        "is_platform_owner": any(r.get("code") == "ADMIN" for r in held),
         "position": "Менеджер по продажам",
         "language": "ru",
     }
@@ -108,6 +110,7 @@ class Backends:
         held = refs(roles)
         self.profile["platform_role_ids"] = [r["id"] for r in held]
         self.profile["platform_role_refs"] = held
+        self.profile["is_platform_owner"] = any(r.get("code") == "ADMIN" for r in held)
 
     # --- CRM ---
     def _crm_tokens(self) -> tuple[str, str]:

@@ -56,6 +56,8 @@ class RoleView:
     code: str | None
     access: Mapping[str, str]
     restricted_fields: Sequence[str]
+    # Набор даёт пометку владельца: только он «приносит» суперпользователя ERP в «из каких ролей»
+    grants_owner: bool = False
 
     def ref(self) -> RoleRef:
         return RoleRef(id=str(self.id), name=self.name, system=self.system, code=self.code)
@@ -70,6 +72,7 @@ class Person:
     avatar_url: str | None
     roles: list[RoleView]
     deputy: DeputyPeriod | None = None
+    is_owner: bool = False
     states: dict[str, RowState] = field(default_factory=dict)
 
     def ref(self) -> CapabilityPerson:
@@ -100,7 +103,7 @@ def prepare(people: Iterable[Person]) -> list[Person]:
     """Считает строки каталога каждого сотрудника по объединению его ролей."""
     out = list(people)
     for person in out:
-        person.states = evaluate(held_by(person.roles))
+        person.states = evaluate(held_by(person.roles, owner=person.is_owner))
     return out
 
 
@@ -108,7 +111,8 @@ def _from_roles(person: Person, cap_key: str) -> list[RoleRef]:
     """Роли, каждая из которых сама по себе даёт этой строке уровень выше «нет»."""
     refs: list[RoleRef] = []
     for role in person.roles:
-        if evaluate(held_by([role]))[cap_key].level != "none":
+        owner = person.is_owner and role.grants_owner
+        if evaluate(held_by([role], owner=owner))[cap_key].level != "none":
             refs.append(role.ref())
     return refs
 

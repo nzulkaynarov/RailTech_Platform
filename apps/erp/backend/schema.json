@@ -28565,7 +28565,7 @@
             },
             "patch": {
                 "operationId": "crm_numbering_scheme_partial_update",
-                "description": "Upsert the seller company's numbering scheme. An invalid mask (missing {seq}, empty) → 400 {\"detail\": \"INVALID_NUMBERING_PATTERN\"}; a label outside Latin A-Z 0-9 (1-16) → 400 {\"detail\": \"INVALID_NUMBERING_LABEL\", \"type_labels\": [...]}. Applies to FUTURE numbers only; already-issued numbers are snapshots and never change. settings.edit + seller.",
+                "description": "Upsert the seller company's numbering scheme. An invalid mask (missing {seq}, empty) → 400 {\"detail\": \"INVALID_NUMBERING_PATTERN\"}; a label outside Latin A-Z 0-9 (1-16) → 400 {\"detail\": \"INVALID_NUMBERING_LABEL\", \"type_labels\": [...]}. Applies to FUTURE numbers only; already-issued numbers are snapshots and never change. `registry_labels`/`registry_templates` (EDS registry kinds, SET-01) are not written here: always 403 — EDS writes them, ERP stores and publishes. settings.edit + seller.",
                 "summary": "Update numbering scheme",
                 "tags": [
                     "CRM"

@@ -232,6 +232,8 @@ class PlatformRoleGrantRef(PlatformRoleRef):
     access: dict[str, Literal["full", "read"]]
     # Поля с ограничением, которые роль видит.
     restricted_fields: list[str]
+    # Набор даёт пометку «владелец платформы» (ADR-0033 п. 5)
+    grants_owner: bool = False
 
 
 class MeOut(UserOut):

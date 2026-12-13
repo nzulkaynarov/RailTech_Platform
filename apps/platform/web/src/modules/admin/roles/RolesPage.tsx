@@ -6,7 +6,6 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { canEdit } from "../../../app/access";
 import { grantExceedsText } from "../../../entities/employee/errors";
-import { isSystemAdmin } from "../../../entities/role/roles";
 import { useAuth } from "../../../app/auth/useAuth";
 import { PanelPortal } from "../../../app/shell/PanelSlot";
 import { useViewport } from "../../../app/shell/useViewport";
@@ -132,7 +131,7 @@ export function RolesPage() {
       title={title}
       selfRoleIds={me.roles.map((r) => r.id)}
       readOnly={readOnly}
-      limit={me.roles.some(isSystemAdmin) ? null : me.resources}
+      limit={me.is_owner === true ? null : me.resources}
     />
   );
 }

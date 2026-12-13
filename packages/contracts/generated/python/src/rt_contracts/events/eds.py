@@ -1394,6 +1394,15 @@ class MarginPctV2(RootModel[str]):
     """
 
 
+class Mode(StrEnum):
+    """
+    if_absent — разовый перенос (положить, только если у ERP нет); apply — принять как есть, если запись не старше принятой
+    """
+
+    if_absent = "if_absent"
+    apply = "apply"
+
+
 class Money(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -1536,7 +1545,7 @@ class NoticeRequestedV2(BaseModel):
 
 class NumberingSnapshotV1(BaseModel):
     """
-    Тип uz.railtech.eds.numbering.snapshot.v1, источник rt://eds. Поле data конверта (envelope.v1.json). SET-01 (DM-NUMBERING-1, срез «расширить»): разовый перенос текущей настройки нумерации из EDS в ERP — единственного источника. EDS публикует снимок видов, заданных человеком (строки `number_labels`), при старте воркера; ERP кладёт значение вида, только если у неё значения этого вида нет, и ничего не заменяет. Повтор безопасен. После переноса ERP публикует `erp.numbering.updated`. Выданные номера и счётчики не переносятся.
+    Тип uz.railtech.eds.numbering.snapshot.v1, источник rt://eds. Поле data конверта (envelope.v1.json). SET-01 (DM-NUMBERING-1, срез «расширить»). Два режима. `if_absent` (по умолчанию) — разовый перенос: EDS при старте воркера публикует виды, заданные человеком; ERP кладёт значение вида, только если у неё значения этого вида нет, и ничего не заменяет; повтор безопасен. `apply` — человек сохранил «Настройки · Нумерация» в EDS (право bus.manage проверила EDS): в registry действующее состояние всех видов; ERP принимает значения как есть, если written_at не старше уже принятой записи, и не откатывает более новое. В срезе 1 пишущая сторона фактически EDS, ERP хранит и раздаёт. После приёма ERP публикует `erp.numbering.updated`. Выданные номера и счётчики не переносятся.
     """
 
     model_config = ConfigDict(
@@ -1545,6 +1554,14 @@ class NumberingSnapshotV1(BaseModel):
     registry: Registry
     """
     Настройка по видам номеров реестра EDS: только виды, у которых значение задано человеком (нет вида — значение не задано, действует умолчание кода EDS)
+    """
+    mode: Mode | None = "if_absent"
+    """
+    if_absent — разовый перенос (положить, только если у ERP нет); apply — принять как есть, если запись не старше принятой
+    """
+    written_at: AwareDatetime | None = None
+    """
+    Время записи в EDS (режим apply); снимок старше уже принятой записи ERP игнорирует. Нет — время события
     """
 
 
