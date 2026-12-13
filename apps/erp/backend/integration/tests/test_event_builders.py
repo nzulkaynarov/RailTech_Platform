@@ -84,6 +84,7 @@ def test_the_33_types_of_the_erp_are_the_files_of_the_contract():
         "import.parsed",
         "import.applied",
         "import.cancelled",
+        "person.upserted",  # PTY-16: снимок человека и его связей, публикует `parties/persons.py`
         "numbering.updated",  # SET-01: настройка нумерации реестра для EDS, публикует `crm/services/registry_numbering.py`
     }
     # СУЩ-2.7: company.updated — снимок реквизитов компании-контрагента для CRM (`parties/company_events.py`).

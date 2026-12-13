@@ -44,7 +44,12 @@ MESSAGE_ADDED = "uz.railtech.crm.lead.message_added.v1"
 # письмо — не сделка и не документ. Подсказки нет (иначе каждое письмо дёргало бы счётчики
 # и очередь).
 NO_HINT: frozenset[str] = frozenset(
-    {"uz.railtech.erp.mail.requested.v1", "uz.railtech.eds.mail.requested.v1"}
+    {
+        "uz.railtech.erp.mail.requested.v1",
+        "uz.railtech.eds.mail.requested.v1",
+        # PTY-16: снимок человека экранов не меняет, персональные данные подсказке не нужны
+        "uz.railtech.erp.person.upserted.v1",
+    }
 )
 _MESSAGE_TOPICS: tuple[str, ...] = ("messages",)
 _HANDOFF_MESSAGE_TOPICS: tuple[str, ...] = ("counters", "queue", "messages")

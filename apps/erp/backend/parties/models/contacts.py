@@ -28,6 +28,17 @@ class Contact(models.Model):
         verbose_name=_("Компания"),
         help_text=_("Организация, к которой относится контакт"),
     )
+    person = models.ForeignKey(
+        "parties.Person",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="links",
+        verbose_name=_("Человек"),
+        help_text=_(
+            "Человек отдельной записью (PTY-16): эта строка — его связь с организацией. Ведёт `parties.persons.sync_contact`"
+        ),
+    )
     name = models.CharField(max_length=255, verbose_name=_("ФИО"))
     email = models.EmailField(blank=True, verbose_name=_("Email"))
     phone = models.CharField(max_length=50, blank=True, verbose_name=_("Телефон"))

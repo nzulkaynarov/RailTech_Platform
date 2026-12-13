@@ -97,6 +97,7 @@ async def test_mail_request_is_accepted_without_a_hint(web: Web) -> None:
     """W18A-P1: запрос письма почтовому сервису CRM приходит по маске ERP, но экранов не меняет."""
     assert topics_for("uz.railtech.erp.mail.requested.v1") == ()
     assert topics_for("uz.railtech.eds.mail.requested.v1") == ()
+    assert topics_for("uz.railtech.erp.person.upserted.v1") == ()  # PTY-16
     headers, raw = delivery(envelope("erp", "mail.requested"))
     status, body = await post(web, headers, raw)
     assert (status, body["status"]) == (200, "processed")

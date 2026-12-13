@@ -14,6 +14,7 @@ from .partner_applications import (
     PartnerContractApproval,
     PartnerContractSource,
 )
+from .person import Person
 from .relationships import CompanyRelationship, PartnerKind, RelationshipRole, RelationshipStatus
 
 __all__ = [
@@ -32,6 +33,7 @@ __all__ = [
     "PartnerContractApproval",
     "PartnerContractSource",
     "PartnerKind",
+    "Person",
     "RelationshipRole",
     "RelationshipStatus",
     "active_company_q",

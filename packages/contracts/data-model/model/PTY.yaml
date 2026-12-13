@@ -206,7 +206,7 @@ entities:
     definition: "Человек, представляющий организацию: с кем общаемся и кто действует в Cabinet. Организация обязательна; «главный» — отметка."
     system_of_record: erp
     business_owner: "ответственный за контрагента"
-    key: {rule: "в пределах организации: e-mail → телефон (E.164); идентификатор Telegram сегодня уникален на всю базу ERP; цель — PTY-16", status: proposed}
+    key: {rule: "в пределах организации: e-mail → телефон (E.164); идентификатор Telegram сегодня уникален на всю базу ERP; человек как таковой — PTY-16 (ключ тот же, без организации)", status: proposed}
     decisions: ["ADR-0028 п. 2", "DECISIONS 2026-11-10 (один список людей)", "DECISIONS 2026-11-24 (связываются, не сливаются)"]
     tables:
       record: [erp.parties_contact, crm.client_contacts]
@@ -222,6 +222,7 @@ entities:
         columns:
           id: staff/client,partner
           company_id: staff/none
+          person_id: staff/none
           name: staff/client,partner+pd
           email: staff/client,partner+pd
           phone: staff/client,partner+pd
@@ -242,7 +243,7 @@ entities:
           photo: staff/none+pd
           created_at: staff/none
           updated_at: staff/none
-        unreviewed: [id, company_id, is_primary, created_by_id, language, preferred_channel, invited_at, archived_at, created_at, updated_at]
+        unreviewed: [id, company_id, person_id, is_primary, created_by_id, language, preferred_channel, invited_at, archived_at, created_at, updated_at]
       - table: crm.client_contacts
         complete: true
         columns:
@@ -259,8 +260,9 @@ entities:
           created_at: staff/none
           updated_at: staff/none
         unreviewed: [id, client_id, telegram_identity_id, is_primary, preferred_channel, created_at, updated_at]
+    transition: "PTY-16, срез 1 из 3 («расширить») сделан: в ERP заведена запись «человек» (erp.parties_person), у связи с организацией (erp.parties_contact) — ссылка person_id; существующие люди контрагента перенесены по ключу, событие erp.person.upserted публикуется при создании и правке. Срез 2: CRM хранит только ссылку на человека (crm.client_contacts перестаёт быть вторым местом записи). Срез 3: таблица crm.client_contacts удаляется."
     since: "0.2.0"
-    notes: "Рождается в двух системах: в ERP (приглашение в команду, форма сотрудника, заявитель) и в CRM (карточка клиента, «Создать заявку», бот); из ERP в CRM не идёт. Список людей контрагента — один, в ERP (ADR-0028 п. 2); crm.client_contacts — вторая запись, в которой создают и правят: расхождение D1, не вопрос. «Человек» как отдельная запись от связи с организацией принят владельцем 2026-12-12 (PTY-16)."
+    notes: "Рождается в двух системах: в ERP (приглашение в команду, форма сотрудника, заявитель) и в CRM (карточка клиента, «Создать заявку», бот); из ERP в CRM не идёт. Список людей контрагента — один, в ERP (ADR-0028 п. 2); crm.client_contacts — вторая запись, в которой создают и правят: расхождение D1, не вопрос. «Человек» как отдельная запись от связи с организацией принят владельцем 2026-12-12 (PTY-16); заведён раньше закрытия D1 (решение 2026-12-13, 0.3.4): эта строка — связь «человек — организация» со ссылкой person_id."
 
   - id: PTY-07
     area: PTY
@@ -514,11 +516,35 @@ entities:
     code: person
     name: Человек
     kind: master
-    status: planned
-    definition: "Человек как отдельная запись (ФИО, контакты, фото, язык) от его связи с организацией; одна запись на человека, связи с организациями отдельно."
+    status: exists
+    definition: "Человек как отдельная запись (ФИО, контакты, язык) от его связи с организацией; одна запись на человека, связи с организациями — отдельно (PTY-06), в том числе ни одной."
     system_of_record: erp
     business_owner: "ответственный за контрагента"
-    key: {rule: "e-mail в нижнем регистре, затем телефон (E.164)", status: accepted}
-    decisions: ["DECISIONS 2026-11-04 (идея владельца B-DATA-1)", "DECISIONS 2026-12-12 (единая модель данных утверждена): сущность принята (Q-01)"]
+    key: {rule: "e-mail в нижнем регистре, затем телефон (E.164); человек без e-mail и телефона — отдельная запись без слияния", status: accepted}
+    decisions: ["DECISIONS 2026-11-04 (идея владельца B-DATA-1)", "DECISIONS 2026-12-12 (единая модель данных утверждена): сущность принята (Q-01)", "DECISIONS 2026-12-13 (человек заводится раньше закрытия D1: контакт рождается в CRM раньше, чем у клиента есть организация в ERP)"]
+    tables:
+      record: [erp.parties_person]
+    contracts:
+      events: [erp.person.upserted.v1]
+    attributes:
+      - table: erp.parties_person
+        complete: true
+        columns:
+          id: staff/none
+          name: staff/none+pd
+          email: staff/none+pd
+          phone: staff/none+pd
+          phone_e164: staff/none+pd
+          language: staff/none
+          telegram_user_id: staff/none+pd
+          telegram_username: staff/none+pd
+          telegram_name: staff/none+pd
+          origin_kind: staff/none
+          origin_ref: staff/none
+          author_kind: staff/none
+          author_ref: staff/none
+          created_at: staff/none
+          updated_at: staff/none
+        unreviewed: [id, language, origin_kind, origin_ref, author_kind, author_ref, created_at, updated_at]
     since: "0.3.0"
-    notes: "Заводится срезом после закрытия расхождения D1 по людям контрагента (вторая запись crm.client_contacts); таблиц в коде пока нет, PTY-06 остаётся связью «человек — организация»."
+    notes: "Заведена срезом 1 (0.3.4) по решению владельца 2026-12-13: человек заводится РАНЬШЕ закрытия расхождения D1 по людям контрагента, потому что контакт рождается в CRM (карточка клиента, «Создать заявку», бот) раньше, чем у клиента есть организация в ERP, а ERP без организации человека не принимает; свести копии можно только через «Человека» без обязательной организации. Связь «человек — организация» — прежняя строка erp.parties_contact (PTY-06: организация, должность текстом, «главный»); у связи — ссылка person_id, человек без связей остаётся записью. Должность у человека контрагента — текст связи: справочник должностей (PTY-15) ведётся для сотрудников. Telegram у человека — копия колонок связи для сведения, привязка принадлежит CRM (ADR-0023 п. 2). Происхождение перенесённых — «заведено до учёта происхождения»; новые записи ведёт core.provenance. Строки связи с одним ключом внутри организации не сливаются (слияние — «Похоже на», AUD-06)."

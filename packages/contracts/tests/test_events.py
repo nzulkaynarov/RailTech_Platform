@@ -45,7 +45,7 @@ ASYNCAPI = yaml.safe_load((EVENTS / "asyncapi.yaml").read_text(encoding="utf-8")
 def test_types_present() -> None:
     domains = {t.domain for t in TYPES}
     assert {"erp", "crm", "identity", "eds"} <= domains
-    assert len([t for t in TYPES if t.domain == "erp"]) == 41
+    assert len([t for t in TYPES if t.domain == "erp"]) == 42
     # + import.parsed (ИМП-1б), import.applied (ИМП-1б-2), import.cancelled (IMP-UNDO),
     # contract.status_changed (D2-5), mail.requested (W18A-P1),
     # letterhead.updated (W18A-P4), FX-4, CHAT-1,
@@ -187,6 +187,9 @@ ERP_EVENTS_IMPORT = {"import.parsed", "import.applied", "import.cancelled"}
 #: SET-01 (DM-NUMBERING-1): настройка нумерации реестра — источник ERP, копию держит EDS; CRM тип не получает.
 ERP_EVENTS_NUMBERING = {"numbering.updated"}
 
+#: PTY-16 (PTY-16-PERSON-1): снимок человека и его связей — источник ERP; подписчиков в срезе 1 нет (CRM — срез 2).
+ERP_EVENTS_PERSON = {"person.upserted"}
+
 
 def test_erp_types_are_the_22_events_of_the_former_webhook_and_the_c1_ones() -> None:
     """22 события бывшего вебхука (events.schema.json удалён в B4) — по-прежнему uz.railtech.erp.<тип>.v1; плюс C1."""
@@ -205,6 +208,7 @@ def test_erp_types_are_the_22_events_of_the_former_webhook_and_the_c1_ones() -> 
         | ERP_EVENTS_ENTITIES
         | ERP_EVENTS_IMPORT
         | ERP_EVENTS_NUMBERING
+        | ERP_EVENTS_PERSON
     )
 
 
@@ -498,6 +502,7 @@ def test_crm_gets_every_erp_event_except_those_for_eds() -> None:
         "uz.railtech.erp.import.applied.v1",
         "uz.railtech.erp.import.cancelled.v1",
         "uz.railtech.erp.numbering.updated.v1",
+        "uz.railtech.erp.person.upserted.v1",
     }
     # от EDS — запрос письма (W18A-P1), уведомления сотрудникам (P8b) и ВХ из очереди «Входящая почта» (W18A-P2)
     assert _gets(crm) - erp_got == {

@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 175, "views": 1, "columns": 2306, "foreign_keys": 428, "constraints": 158, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
+counts: {"tables": 176, "views": 1, "columns": 2322, "foreign_keys": 429, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -2174,6 +2174,7 @@ tables:
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "person_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "parties_person", "column": "id", "on_delete": "SET_NULL"}}
       - {"name": "name", "type": "string(255)", "native": "varchar(255)", "null": false}
       - {"name": "email", "type": "string(254)", "native": "varchar(254)", "null": false}
       - {"name": "phone", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -2291,6 +2292,33 @@ tables:
       - {"name": "signed_scan", "type": "file", "native": "varchar(100)", "null": true}
     constraints:
       - {"kind": "unique", "name": "part_pkg_one_per_role", "columns": ["application_id", "base_role"]}
+  - name: "parties_person"
+    kind: "table"
+    origin: "project"
+    model: "parties.Person"
+    provenance: "covered"
+    columns:
+      - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
+      - {"name": "origin_kind", "type": "enum", "native": "varchar(24)", "null": false, "choices": ["import", "letter", "channel", "cabinet", "record", "manual", "bus_event", "before_provenance"]}
+      - {"name": "origin_ref", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}
+      - {"name": "author_kind", "type": "enum", "native": "varchar(16)", "null": false, "choices": ["employee", "cabinet_user", "external_sender", "system_rule"]}
+      - {"name": "author_ref", "type": "string(255)", "native": "varchar(255)", "null": false}
+      - {"name": "name", "type": "string(255)", "native": "varchar(255)", "null": false}
+      - {"name": "email", "type": "string(254)", "native": "varchar(254)", "null": false}
+      - {"name": "phone", "type": "string(50)", "native": "varchar(50)", "null": false}
+      - {"name": "phone_e164", "type": "string(16)", "native": "varchar(16)", "null": false}
+      - {"name": "language", "type": "enum", "native": "varchar(10)", "null": false, "default": "ru", "choices": ["ru", "uz", "en"]}
+      - {"name": "telegram_user_id", "type": "bigint", "native": "bigint", "null": true}
+      - {"name": "telegram_username", "type": "string(255)", "native": "varchar(255)", "null": false}
+      - {"name": "telegram_name", "type": "string(255)", "native": "varchar(255)", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
+    constraints:
+      - {"kind": "check", "name": "parties_person_author_kind_valid", "condition": "(AND: ('author_kind__in', ['', 'employee', 'cabinet_user', 'external_sender', 'system_rule']))"}
+      - {"kind": "check", "name": "parties_person_author_set", "condition": "(OR: ('origin_kind', 'before_provenance'), (NOT (AND: ('author_kind', ''))))"}
+      - {"kind": "check", "name": "parties_person_origin_kind_valid", "condition": "(AND: ('origin_kind__in', ['import', 'letter', 'channel', 'cabinet', 'record', 'manual', 'bus_event', 'before_provenance']))"}
+      - {"kind": "unique", "name": "parties_person_email_key", "condition": "(NOT (AND: ('email', '')))", "expressions": ["Lower(F(email))"]}
+      - {"kind": "unique", "name": "parties_person_phone_key", "columns": ["phone_e164"], "condition": "(AND: ('email', ''), (NOT (AND: ('phone_e164', ''))))"}
   - name: "pghistory_context"
     kind: "table"
     origin: "third_party"
