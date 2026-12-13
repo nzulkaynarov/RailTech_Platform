@@ -264,3 +264,22 @@ async def test_keep_masked_fields_do_not_reveal_values() -> None:
         keep_masked=frozenset({"summary"}),
     )
     assert result.data == {"summary": "пишет [email-1]", "subject": "a@b.org"}
+
+
+def test_loose_tokens_keep_tolerant_forms() -> None:
+    from rt_ai.client import literal_tokens, restore_loose
+
+    tokens = {"[phone-7]": "+998 90 000 00 00", "[x-0]": "zero"}
+    text = "call [ PHONE_007 ] or [phone-7], [x-00], [x-0] and [mail-3]"
+    assert restore_loose(text, tokens) == "call +998 90 000 00 00 or +998 90 000 00 00, zero, zero and [mail-3]"
+    assert literal_tokens(text) == frozenset({"[phone-7]", "[x-0]", "[mail-3]"})
+
+
+def test_loose_tokens_run_in_linear_time_on_long_zero_runs() -> None:
+    from rt_ai.client import literal_tokens, restore_loose
+
+    hostile = "[A-" + "0" * 100_000 + "x"
+    started = time.perf_counter()
+    assert literal_tokens(hostile) == frozenset()
+    assert restore_loose(hostile, {"[a-1]": "v"}) == hostile
+    assert time.perf_counter() - started < 1.0

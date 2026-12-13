@@ -60,7 +60,8 @@ class Result:
     usage: Usage = field(default_factory=Usage)
 
 
-_LOOSE_TOKEN = re.compile(r"\[\s*([A-Za-z]+)\s*[-_]\s*0*(\d+)\s*\]")
+# Число без неоднозначности (`0*` и `[1-9]\d*|0` не делят нули): на «[A-000…» без «]» разбор линейный.
+_LOOSE_TOKEN = re.compile(r"\[\s*([A-Za-z]+)\s*[-_]\s*0*([1-9]\d*|0)\s*\]")
 
 
 def _norm(match: re.Match[str]) -> str:
