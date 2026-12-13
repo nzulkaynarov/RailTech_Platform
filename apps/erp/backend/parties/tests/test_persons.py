@@ -38,6 +38,26 @@ def _contact(company=None, **extra) -> Contact:
     return Contact.objects.create(company=company or _company(), **extra)
 
 
+PHONE_CASES = {
+    "+998 90 123-45-67": "+998901234567",
+    "998901234567": "+998901234567",
+    "998 90 123 45 67": "+998901234567",
+    "00998901234567": "+998901234567",
+    "90 123 45 67": "+998901234567",
+    "+7 495 123-45-67": "+74951234567",
+    "74951234567": "+74951234567",
+    "(998) 90 777 66 55": "+998907776655",
+    "8 90 123 45 67": "",  # местный префикс «8»: страна неизвестна
+    "8 495 123 45 67": "",
+    "0012345": "",  # «00» и слишком короткий номер
+    "99890123456": "",  # 998 и не 12 цифр
+    "+998 90 123": "",
+    "1": "",
+    "abc": "",
+    "": "",
+}
+
+
 def test_keys_email_lowercase_then_phone_e164():
     assert normalize_email("  Anna@Example.TEST ") == "anna@example.test"
     assert normalize_email("not an email") == ""
@@ -50,6 +70,18 @@ def test_keys_email_lowercase_then_phone_e164():
     assert person_key("Anna@Example.test", "+998901234567") == ("email", "anna@example.test")
     assert person_key("", "90 123 45 67") == ("phone", "+998901234567")
     assert person_key("", "1") == ("", "")
+    # те же исходы, что у CRM `normalize_phone_e164` (копия набора входов, без импорта CRM)
+    for raw, expected in PHONE_CASES.items():
+        assert normalize_phone(raw) == expected, raw
+    for raw, expected in {
+        "@": "",
+        "a@": "",
+        "@b.test": "",
+        "a@@b.test": "",
+        "a b@c.test": "",
+        "a@b.test": "a@b.test",
+    }.items():
+        assert normalize_email(raw) == expected, raw
 
 
 def test_a_new_contact_gets_a_person_with_the_beginning_and_the_event():
@@ -237,3 +269,77 @@ def test_quiet_loading_links_people_but_publishes_nothing():
         contact = _contact(email="anna@example.test")
     contact.refresh_from_db()
     assert contact.person_id and not published()
+
+
+def test_the_same_phone_written_in_different_ways_is_one_person():
+    first = _contact(phone="998 90 777 66 55")
+    second = _contact(_company("300100201"), phone="+998907776655")
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert first.person_id == second.person_id and Person.objects.count() == 1
+
+
+def test_relinked_contact_does_not_fill_the_empty_fields_of_the_other_person():
+    other = _contact(_company("300100201"), name="Другой", email="other@example.test", language="en")
+    Person.objects.filter(pk=other.person_id).update(phone="", phone_e164="")
+    mine = _contact(email="old@example.test", phone="+998 90 111-22-33")
+    kept = mine.person_id
+    _contact(mine.company, name="Третий", email="old@example.test")  # у человека две связи: он не «единственная»
+    mine.email = "other@example.test"
+    mine.save()
+    mine.refresh_from_db()
+    assert mine.person_id == other.person_id != kept
+    person = Person.objects.get(pk=other.person_id)
+    assert (person.phone, person.phone_e164, person.name) == ("", "", "Другой")
+
+
+def test_deleting_a_link_publishes_the_person_without_it():
+    first = _contact(email="anna@example.test")
+    second = _contact(_company("300100201"), email="anna@example.test")
+    before = len(published())
+    second.delete()
+    assert len(published()) == before + 1
+    data = published()[-1]["data"]
+    assert [link["erp_contact_id"] for link in data["links"]] == [first.pk]
+    assert Person.objects.filter(pk=data["erp_person_id"]).exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_parallel_contacts_with_one_email_make_one_person(monkeypatch):
+    import threading
+
+    from django.db import connection
+    from parties import persons
+
+    companies = [_company("300100301"), _company("300100302")]
+    barrier = threading.Barrier(2, timeout=10)
+    seen = threading.local()
+    real_find = persons._find
+
+    def find(kind, key):
+        found = real_find(kind, key)
+        if found is None and not getattr(seen, "waited", False):
+            seen.waited = True
+            barrier.wait()  # обе связи проверили «такого человека нет» до того, как кто-то его завёл
+        return found
+
+    monkeypatch.setattr(persons, "_find", find)
+    errors: list[BaseException] = []
+
+    def work(company):
+        try:
+            Contact.objects.create(company=company, name="Анна", email="Anna@example.test")
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+        finally:
+            connection.close()
+
+    threads = [threading.Thread(target=work, args=(company,)) for company in companies]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(30)
+
+    assert errors == []
+    assert Person.objects.count() == 1
+    assert set(Contact.objects.values_list("person_id", flat=True)) == {Person.objects.get().pk}

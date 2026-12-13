@@ -20,7 +20,7 @@ from typing import Any, Dict, Optional
 
 from django.db import IntegrityError, transaction
 from django.db.models import Q
-from django.db.models.signals import post_save, pre_save
+from django.db.models.signals import post_delete, post_save, pre_save
 from django.utils import timezone
 from parties.person_keys import normalize_email, normalize_phone, person_key
 
@@ -221,6 +221,7 @@ def sync_contact(contact, *, link_changed: bool = True) -> None:
     with transaction.atomic():
         person = Person.objects.select_for_update().filter(pk=contact.person_id).first() if contact.person_id else None
         left = None  # человек, от которого связь ушла
+        joined_existing = False
         changed = False
         if person is not None and not _fits(person, kind, key):
             # Ключ связи изменился. Единственная связь (или человек без e-mail, которому пришёл e-mail) — тот же человек
@@ -249,7 +250,10 @@ def sync_contact(contact, *, link_changed: bool = True) -> None:
             contact.person = person
             changed = changed or created
             link_changed = True
-        changed = _refresh(person, contact, values) or changed
+            joined_existing = not created and left is not None
+        # Связь перешла к другому существующему человеку: его поля не дописываются из чужой связи (связи не сливаются)
+        if not joined_existing:
+            changed = _refresh(person, contact, values) or changed
         if changed or link_changed:
             if not changed:
                 _touch(person)  # связи изменились, поля нет: порядок снимков — по `updated_at`
@@ -283,8 +287,21 @@ def _sync_after_save(sender, instance, created, raw=False, **kwargs) -> None:
     sync_contact(instance, link_changed=link_changed)
 
 
+def _after_delete(sender, instance, **kwargs) -> None:
+    """Связь снята (контакт удалён): снимок человека без неё; сам человек остаётся записью."""
+    from parties.models import Person
+
+    person = Person.objects.filter(pk=instance.person_id).first() if instance.person_id else None
+    if person is None:
+        return
+    with transaction.atomic():
+        _touch(person)
+        publish_person(person)
+
+
 def connect() -> None:
     from parties.models import Contact
 
     pre_save.connect(_remember, sender=Contact, dispatch_uid="rt_person_before")
     post_save.connect(_sync_after_save, sender=Contact, dispatch_uid="rt_person_after")
+    post_delete.connect(_after_delete, sender=Contact, dispatch_uid="rt_person_deleted")

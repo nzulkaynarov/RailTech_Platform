@@ -13,17 +13,21 @@ _PHONE_CHARS = re.compile(r"[(\s]*\+?[\d\s()\-.]+", re.ASCII)
 _NON_DIGITS = re.compile(r"\D", re.ASCII)
 _UZ_COUNTRY = "998"
 _UZ_LOCAL_LEN = 9
-_E164_MIN, _E164_MAX = 8, 15
+_INTL_MIN_AFTER_00 = 10
+_E164 = re.compile(r"[1-9]\d{7,14}")
 
 
 def normalize_email(raw: str | None) -> str:
-    """Нижний регистр без пробелов по краям; без «@» — не e-mail, ключа нет."""
+    """Нижний регистр без пробелов по краям; ключ — только форма `локальная@домен` с непустыми частями, иначе пусто."""
     value = (raw or "").strip().lower()
-    return value if "@" in value else ""
+    local, sep, domain = value.partition("@")
+    if not sep or not local or not domain or "@" in domain or any(ch.isspace() for ch in value):
+        return ""
+    return value
 
 
 def normalize_phone(raw: str | None) -> str:
-    """Телефон → E.164 (`+998901234567`); не получилось — пустая строка."""
+    """Телефон → E.164 (`+998901234567`) теми же исходами, что у CRM (`lead_sources.normalize_phone_e164`); не вышло — пусто."""
     text = (raw or "").strip()
     if not text or not _PHONE_CHARS.fullmatch(text):
         return ""
@@ -31,15 +35,15 @@ def normalize_phone(raw: str | None) -> str:
     if not text.lstrip("( ").startswith("+"):
         if digits.startswith("00"):
             digits = digits[2:]
+            if len(digits) < _INTL_MIN_AFTER_00:
+                return ""
         elif len(digits) == _UZ_LOCAL_LEN:
             digits = _UZ_COUNTRY + digits
-        else:
-            return ""
+        elif digits.startswith("8") and len(digits) in (_UZ_LOCAL_LEN + 1, _UZ_LOCAL_LEN + 2):
+            return ""  # местный префикс «8»: страна неизвестна
     if digits.startswith(_UZ_COUNTRY) and len(digits) != len(_UZ_COUNTRY) + _UZ_LOCAL_LEN:
         return ""
-    if not (_E164_MIN <= len(digits) <= _E164_MAX) or digits.startswith("0"):
-        return ""
-    return f"+{digits}"
+    return f"+{digits}" if _E164.fullmatch(digits) else ""
 
 
 def person_key(email: str | None, phone: str | None) -> tuple[str, str]:

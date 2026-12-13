@@ -41,6 +41,8 @@ def _seed(old):
         (second, "Без e-mail", "", "91 000 00 01"),  # тот же телефон, нет e-mail
         (first, "Никак", "", ""),  # ни e-mail, ни телефона
         (second, "Никак", "", "1"),  # телефон, который не привести к E.164
+        (first, "Тот же номер", "", "998 90 777 66 55"),  # без «+» — тот же номер, что у CRM
+        (second, "Тот же номер", "", "+998907776655"),
     ]
     return [
         Contact.objects.create(company_id=company, name=name, email=email, phone=phone).pk
@@ -56,13 +58,14 @@ def test_people_are_linked_by_key_and_nobody_is_lost_or_merged():
     Contact = new.get_model("parties", "Contact")
     person_of = {pk: Contact.objects.get(pk=pk).person_id for pk in ids}
 
-    assert Contact.objects.count() == 7  # связи на месте
+    assert Contact.objects.count() == 9  # связи на месте
     assert person_of[ids[0]] == person_of[ids[1]] == person_of[ids[2]]  # e-mail без учёта регистра, обе организации
     assert person_of[ids[3]] == person_of[ids[4]]  # без e-mail — по телефону E.164
     assert (
         len({person_of[ids[5]], person_of[ids[6]], person_of[ids[0]], person_of[ids[3]]}) == 4
     )  # без ключа — отдельно
-    assert Person.objects.count() == 4
+    assert person_of[ids[7]] == person_of[ids[8]]  # 998… без «+» и «+998…» — один человек
+    assert Person.objects.count() == 5
     anna = Person.objects.get(pk=person_of[ids[0]])
     assert (anna.name, anna.email, anna.phone_e164) == ("Анна Пример", "anna@example.test", "+998901234567")
     assert anna.origin_kind == "before_provenance" and anna.author_kind == ""
@@ -88,5 +91,5 @@ def test_down_and_up_again_keep_the_people_of_the_counterparty():
     assert not hasattr(Contact, "person")
 
     again = _migrate(AFTER)
-    assert again.get_model("parties", "Person").objects.count() == 4
+    assert again.get_model("parties", "Person").objects.count() == 5
     assert not again.get_model("parties", "Contact").objects.filter(person__isnull=True).exists()
