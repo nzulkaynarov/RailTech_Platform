@@ -21,6 +21,16 @@ NUMBERING_UPDATED = "uz.railtech.erp.numbering.updated.v1"
 # Виды номеров реестра EDS (`app/services/numbering.py` EDS) и виды, шаблон которых правится.
 REGISTRY_KINDS = ("letter_in", "outgoing", "memo", "application", "report", "import")
 TEMPLATE_KINDS = ("import",)
+# Умолчания EDS (`DEFAULT_LABELS` в `apps/eds/app/services/numbering.py`): нужны, чтобы повторить правило EDS «обозначение не
+# совпадает с обозначением другого вида» и для видов, у которых значение не задано.
+EDS_DEFAULT_LABELS = {
+    "letter_in": "IN",
+    "outgoing": "OUT",
+    "memo": "MEMO",
+    "application": "APP",
+    "report": "REP",
+    "import": "IMP",
+}
 _LABEL = re.compile(r"[A-Z0-9]{1,16}")
 # Шаблон: части {label}, {year}|{yy}, {seq:N} и разделители - / . ; ширину столбца вида проверяет EDS при применении.
 _PART = re.compile(r"\{(label|year|yy|seq:[1-9])\}")
@@ -58,9 +68,18 @@ def _row(*, lock: bool = False):
     from documents.models import DocumentNumberingScheme
 
     rows = DocumentNumberingScheme.objects.select_for_update() if lock else DocumentNumberingScheme.objects
-    # Платформенная строка с умолчаниями действует так же, как её отсутствие (`numbering._resolve_scheme`).
+    # Платформенная строка с умолчаниями действует так же, как её отсутствие (`numbering._resolve_scheme`). Она одна:
+    # частичный уникальный индекс `docnumscheme_one_platform_row`; параллельное создание повторяет чтение.
     row, _ = rows.get_or_create(company=None)
     return row
+
+
+def _label_taken(kind: str, current: Mapping[str, Mapping[str, str]], label: str) -> bool:
+    """Обозначение уже у другого вида реестра (как в EDS: без учёта регистра, умолчания тоже считаются)."""
+    return any(
+        other != kind and label.casefold() == current.get(other, {}).get("label", default).casefold()
+        for other, default in EDS_DEFAULT_LABELS.items()
+    )
 
 
 def registry_settings() -> Dict[str, Dict[str, str]]:
@@ -104,6 +123,9 @@ def set_registry_settings(
             merged = {**current.get(kind, {}), **parts}
             if merged != current.get(kind):
                 current[kind], changed = merged, True
+        for kind, parts in wanted.items():
+            if "label" in parts and _label_taken(kind, current, parts["label"]):
+                raise _invalid(f"registry_labels.{kind}", "label_taken")
         if changed:
             row.registry_settings = current
             row.save(update_fields=["registry_settings", "updated_at"])
@@ -129,6 +151,8 @@ def accept_transfer(registry: Mapping[str, Mapping[str, Any]]) -> bool:
                 try:
                     value = check(kind, parts[part])
                 except ValidationError:
+                    continue
+                if part == "label" and _label_taken(kind, current, value):
                     continue
                 current.setdefault(kind, {})[part] = value
                 accepted.setdefault(kind, {})[part] = value

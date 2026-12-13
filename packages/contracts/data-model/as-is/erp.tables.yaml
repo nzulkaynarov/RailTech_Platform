@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 175, "views": 1, "columns": 2305, "foreign_keys": 428, "constraints": 157, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
+counts: {"tables": 175, "views": 1, "columns": 2305, "foreign_keys": 428, "constraints": 158, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -1132,6 +1132,7 @@ tables:
       - {"name": "updated_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
     constraints:
       - {"kind": "unique", "columns": ["company_id"]}
+      - {"kind": "unique", "name": "docnumscheme_one_platform_row", "condition": "(AND: ('company__isnull', True))", "expressions": ["Value(1)"]}
   - name: "documents_documentsequence"
     kind: "table"
     origin: "project"

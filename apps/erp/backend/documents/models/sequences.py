@@ -165,6 +165,12 @@ class DocumentNumberingScheme(models.Model):
     updated_at = models.DateTimeField(auto_now=True, verbose_name=_("Обновлён"))
 
     class Meta:
+        constraints = [
+            # Платформенная схема (company=NULL) одна: на ней лежит настройка реестра EDS (SET-01).
+            models.UniqueConstraint(
+                models.Value(1), condition=models.Q(company__isnull=True), name="docnumscheme_one_platform_row"
+            ),
+        ]
         verbose_name = _("Схема нумерации документов")
         verbose_name_plural = _("Схемы нумерации документов")
 

@@ -153,24 +153,24 @@ def test_issued_numbers_and_counters_do_not_change():
 # ── редактор: GET/PATCH схемы ────────────────────────────────────────────────────────
 
 
-def _seller():
+def _seller(permissions=None):
+    """Продавец со своей компанией; по умолчанию — «Руководитель» (есть `team.manage`), иначе роль с заданными правами."""
     CompanyType.objects.get_or_create(code="SUPPLIER", defaults={"name": "Supplier", "sort_order": 20})
     company = Company.objects.create(name="Seller", inn="6200000900")
     company.types.add(CompanyType.objects.get(code="SUPPLIER"))
+    from accounts.models import CompanyRole
     from accounts.services.roles import ensure_default_company_roles
 
     ws = WorkspaceRole.objects.get_or_create(code="OWNER", defaults={"name": "Owner", "sort_order": 10})[0]
     user = CustomUser.objects.create_user(
         email="o@seller.test", username="o@seller.test", password="pw", is_active=True
     )
+    if permissions is None:
+        role = ensure_default_company_roles(company)["HEAD"]
+    else:
+        role = CompanyRole.objects.create(company=company, name="Only settings", permissions=permissions)
     CompanyMember.objects.create(
-        user=user,
-        company=company,
-        role=ws,
-        is_primary=True,
-        is_active=True,
-        can_sell=True,
-        company_roles=[ensure_default_company_roles(company)["HEAD"]],
+        user=user, company=company, role=ws, is_primary=True, is_active=True, can_sell=True, company_roles=[role]
     )
     client = APIClient()
     client.force_authenticate(user)
@@ -198,3 +198,56 @@ def test_editor_refuses_a_bad_registry_label_with_a_code_and_saves_no_part_of_th
     assert "registry_labels.outgoing" in resp.json()["fields"]
     assert not DocumentNumberingScheme.objects.exists(), "отказ — запрос не сохранён ни частично"
     assert published("numbering.updated") == []
+
+
+def test_settings_edit_alone_is_not_enough_to_change_the_registry_numbering():
+    """Прежде обозначения реестра правил только держатель `bus.manage` (EDS); одного `settings.edit` ERP мало."""
+    client = _seller(permissions=["settings.edit"])
+
+    refused = client.patch(URL, {"registry_labels": {"outgoing": "ISX"}}, format="json")
+    refused_template = client.patch(URL, {"registry_templates": {"import": "{label}-{year}-{seq:4}"}}, format="json")
+    allowed = client.patch(URL, {"type_labels": {"KP": "RFQ"}}, format="json")
+
+    assert refused.status_code == refused_template.status_code == 403
+    assert allowed.status_code == 200, "прочие обозначения ERP — по-прежнему с `settings.edit`"
+    assert rn.registry_settings() == {} and published("numbering.updated") == []
+    assert client.get(URL).status_code == 200, "читать можно"
+
+
+@pytest.mark.parametrize(
+    ("labels", "taken"),
+    [
+        ({"memo": "OUT"}, "memo"),  # обозначение другого вида (умолчание EDS)
+        ({"letter_in": "SAME", "report": "SAME"}, "report"),  # два вида одним запросом
+    ],
+)
+def test_label_of_another_registry_kind_is_refused_and_nothing_is_saved(labels, taken):  # noqa: ARG001
+    with pytest.raises(ValidationError) as caught:
+        rn.set_registry_settings(labels)
+    assert any(name.startswith("registry_labels.") for name in caught.value.message_dict)
+    assert rn.registry_settings() == {} and published("numbering.updated") == []
+
+
+def test_a_kind_may_keep_its_own_label_and_swap_after_the_other_is_freed():
+    rn.set_registry_settings({"outgoing": "OUT"})  # своё же — можно
+    rn.set_registry_settings({"outgoing": "ISX"})
+    assert rn.set_registry_settings({"memo": "OUT"}) is True, "OUT освободили"
+
+
+def test_transfer_skips_a_label_taken_by_another_kind():
+    rn.set_registry_settings({"outgoing": "ISX"})
+    reset()
+    _snapshot({"memo": {"label": "ISX"}, "report": {"label": "RPT"}})
+    assert rn.registry_settings() == {"outgoing": {"label": "ISX"}, "report": {"label": "RPT"}}
+
+
+def test_the_platform_row_is_one_even_when_two_writers_meet():
+    from django.db import IntegrityError
+
+    DocumentNumberingScheme.objects.create(company=None)
+    with pytest.raises(IntegrityError), transaction.atomic():
+        DocumentNumberingScheme.objects.create(company=None)
+    rn.set_registry_settings({"memo": "NOTE"})  # get_or_create находит единственную строку, не создаёт вторую
+    _snapshot({"report": {"label": "RPT"}})
+    assert DocumentNumberingScheme.objects.filter(company__isnull=True).count() == 1
+    assert rn.registry_settings() == {"memo": {"label": "NOTE"}, "report": {"label": "RPT"}}

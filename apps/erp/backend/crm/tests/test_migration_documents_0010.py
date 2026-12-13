@@ -40,3 +40,17 @@ def test_schemes_survive_both_ways_and_registry_settings_starts_empty():
 
     again = _migrate(AFTER)
     assert again.get_model("documents", "DocumentNumberingScheme").objects.get().registry_settings == {}
+
+
+def test_migration_refuses_two_platform_rows_instead_of_merging_them_silently():
+    import importlib
+
+    module = importlib.import_module("documents.migrations.0010_set01_registry_numbering")
+    old = _migrate(BEFORE)
+    Scheme = old.get_model("documents", "DocumentNumberingScheme")
+    Scheme.objects.create(company=None)
+    module.refuse_duplicate_platform_rows(old, None)  # одна — можно
+    Scheme.objects.create(company=None)  # до индекса дубль возможен
+
+    with pytest.raises(RuntimeError, match="2 платформенных строк"):
+        module.refuse_duplicate_platform_rows(old, None)

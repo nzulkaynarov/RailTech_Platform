@@ -16,7 +16,7 @@
       "views": 1,
       "columns": 2305,
       "foreign_keys": 428,
-      "constraints": 157,
+      "constraints": 158,
       "indexes": 27,
       "soft_delete_tables": 39,
       "text_record_columns": 42
@@ -37,7 +37,7 @@
     "views": 1,
     "columns": 3550,
     "foreign_keys": 552,
-    "constraints": 298,
+    "constraints": 299,
     "indexes": 172,
     "soft_delete_tables": 50,
     "text_record_columns": 55

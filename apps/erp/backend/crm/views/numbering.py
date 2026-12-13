@@ -17,9 +17,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.constants import Permission
 from accounts.services.document_profile import is_company_owner
-from accounts.services.permissions import primary_seller_company_id
-from core.permissions import RoleGatedViewMixin
+from accounts.services.permissions import primary_seller_company_id, staff_has_permission
+from core.permissions import ROLE_NOT_PERMITTED, RoleGatedViewMixin
 
 from ..serializers import (
     NumberingPreviewRequestSerializer,
@@ -65,6 +66,11 @@ def _invalid_scheme_response(error) -> Response:
             status=status.HTTP_400_BAD_REQUEST,
         )
     return Response({"detail": "INVALID_NUMBERING_PATTERN"}, status=status.HTTP_400_BAD_REQUEST)
+
+
+def _may_change_registry_numbering(user) -> bool:
+    """Администратор ERP или сотрудник с `team.manage` — как прежний `bus.manage` у `PUT /numbering-labels` в EDS."""
+    return bool(user.is_superuser or staff_has_permission(user, Permission.TEAM_MANAGE.value))
 
 
 def _scheme_view_payload(company) -> dict:
@@ -138,6 +144,10 @@ class NumberingSchemeView(RoleGatedViewMixin, APIView):
         data = dict(write.validated_data)
         registry_labels = data.pop("registry_labels", None)
         registry_templates = data.pop("registry_templates", None)
+        if (registry_labels or registry_templates) and not _may_change_registry_numbering(request.user):
+            # Не шире прежнего: обозначения реестра EDS правил держатель `bus.manage` (раздел «Администрирование»
+            # `admin: full`); в ERP тот же раздел — `team.manage`. Одного `settings.edit` недостаточно.
+            return Response({"detail": ROLE_NOT_PERMITTED}, status=status.HTTP_403_FORBIDDEN)
         try:
             with transaction.atomic():
                 if data or not (registry_labels or registry_templates):

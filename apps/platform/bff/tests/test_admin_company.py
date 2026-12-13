@@ -33,6 +33,11 @@ def erp_company(be: Backends, own: int | None = CID) -> respx.Route:
 @pytest.fixture
 def erp(be: Backends) -> respx.MockRouter:
     erp_company(be)
+    be.router.get(f"{API}/crm/numbering-scheme/").mock(
+        return_value=httpx.Response(
+            200, json=scheme_json()
+        )  # схема нужна сохранению нумерации (SET-01)
+    )
     return be.router
 
 
@@ -748,6 +753,8 @@ def scheme_json(**extra: Any) -> dict[str, Any]:
         "prefix": "DEMO",
         "is_effective": True,
         "type_labels": {"KP": "КП", "CT": "ДОГ", "INV": "СЧ", "ACT": "АКТ", "DOC": "ПИС", "X": "?"},
+        "registry_labels": {},
+        "registry_templates": {},
         **extra,
     }
 
@@ -2585,13 +2592,18 @@ async def test_numbering_patch_splits_labels_between_erp_and_eds(
     assert response.json()["type_labels"]["letter_in"] == "INC"
 
 
-async def test_numbering_patch_sends_to_erp_only_the_registry_values_that_changed(
+async def test_numbering_patch_sends_to_erp_what_erp_does_not_hold_yet(
     web: Web, erp: respx.MockRouter
 ) -> None:
-    """SET-01: в ERP уходит изменённое, а не вся форма с умолчаниями."""
+    """SET-01: форма сравнивается со значениями ERP; то, что ERP уже держит, повторно не уходит."""
     await web.login(["DIRECTOR"])
     erp.put(EDS_LABELS_URL).mock(
         return_value=httpx.Response(200, json=eds_labels_json(letter_in="INC", memo="NOTE"))
+    )
+    erp.get(f"{API}/crm/numbering-scheme/").mock(
+        return_value=httpx.Response(
+            200, json=scheme_json(registry_labels={"outgoing": "OUT", "memo": "OLD"})
+        )
     )
     erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(
         return_value=httpx.Response(200, json=scheme_json())
@@ -2605,6 +2617,70 @@ async def test_numbering_patch_sends_to_erp_only_the_registry_values_that_change
 
     assert response.status_code == 200, response.text
     assert sent(erp_patch) == {"registry_labels": {"letter_in": "INC", "memo": "NOTE"}}
+
+
+async def test_numbering_retry_after_erp_unavailable_delivers_the_value_to_erp(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """EDS приняла, ERP ответила 503: повтор доставляет значение в ERP (иначе её следующая
+    публикация вернула бы EDS старое обозначение, и номер вышел бы со старым)."""
+    await web.login(["DIRECTOR"])
+    erp.put(EDS_LABELS_URL).mock(
+        return_value=httpx.Response(200, json=eds_labels_json(outgoing="ISX"))
+    )
+    erp.get(f"{API}/crm/numbering-scheme/").mock(
+        return_value=httpx.Response(200, json=scheme_json())
+    )
+    erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(
+        side_effect=[
+            httpx.Response(503, json={"detail": "down"}),
+            httpx.Response(200, json=scheme_json()),
+        ]
+    )
+    body = {"type_labels": {"outgoing": "ISX"}}
+
+    first = await web.send("PATCH", "/api/v1/admin/company/numbering", json=body)
+    # EDS уже приняла ISX: при повторе она ответит теми же значениями
+    second = await web.send("PATCH", "/api/v1/admin/company/numbering", json=body)
+
+    assert first.status_code >= 500
+    assert second.status_code == 200
+    assert erp_patch.call_count == 2
+    assert sent(erp_patch) == {"registry_labels": {"outgoing": "ISX"}}
+
+
+async def test_numbering_retry_after_erp_refused_another_field_delivers_the_value(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """ERP отказала по другому полю, EDS обозначение приняла: повтор после исправления досылает."""
+    await web.login(["DIRECTOR"])
+    erp.put(EDS_LABELS_URL).mock(
+        return_value=httpx.Response(200, json=eds_labels_json(outgoing="ISX"))
+    )
+    erp.get(f"{API}/crm/numbering-scheme/").mock(
+        return_value=httpx.Response(200, json=scheme_json())
+    )
+    erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(
+        side_effect=[
+            httpx.Response(400, json={"detail": "INVALID_NUMBERING_PATTERN"}),
+            httpx.Response(200, json=scheme_json()),
+        ]
+    )
+
+    bad = await web.send(
+        "PATCH",
+        "/api/v1/admin/company/numbering",
+        json={"pattern": "{type}", "type_labels": {"outgoing": "ISX"}},
+    )
+    fixed = await web.send(
+        "PATCH",
+        "/api/v1/admin/company/numbering",
+        json={"pattern": "{type}-{seq}", "type_labels": {"outgoing": "ISX"}},
+    )
+
+    assert bad.status_code == 422
+    assert fixed.status_code == 200
+    assert sent(erp_patch) == {"pattern": "{type}-{seq}", "registry_labels": {"outgoing": "ISX"}}
 
 
 async def test_numbering_patch_writes_eds_first_and_erp_registry_after_it(
