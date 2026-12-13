@@ -12,6 +12,7 @@ tag="${1:?usage: deploy.sh <тег-образов>}"
 [[ "$tag" =~ ^[A-Za-z0-9_.-]+$ ]] || die "недопустимый тег: $tag"
 rel="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 [[ "$(basename "$rel")" == "$tag" ]] || log "внимание: каталог релиза ($(basename "$rel")) не совпадает с тегом образов ($tag)"
+release_readable "$rel" || die "не удалось открыть каталоги релиза $rel на чтение (нужны 755/644)"
 
 # Автоматические секреты (REDIS_PROBE_PASSWORD, W15-H8b; ключ S3 offsite-backup S3_OFFSITE_*, OPS-GDRIVE) создаются здесь, до проверки CHANGE_ME: руками их на сервере не вписывают.
 [[ ! -f "$RT_ENV_FILE" ]] || "$rel/infra/deploy/make-env-prod.sh" ensure-secrets "$RT_ENV_FILE"
