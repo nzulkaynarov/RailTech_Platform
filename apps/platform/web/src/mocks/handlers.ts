@@ -240,6 +240,7 @@ export const handlers = [
         ...me,
         roles: me.roles.filter((role) => role.code !== "ADMIN"),
         resources: reader as Me["resources"],
+        is_owner: false,
       });
     }
     return me ? HttpResponse.json(me) : sessionExpired();

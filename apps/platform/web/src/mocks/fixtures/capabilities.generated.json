@@ -1991,7 +1991,7 @@
    },
    "contract_templates": {
     "edit": true,
-    "approve": true
+    "approve": false
    },
    "invoices": {
     "read": false,
@@ -2083,7 +2083,7 @@
     "keep": true
    },
    "exceptional": {
-    "force": true
+    "force": false
    }
   },
   "DIRECTOR": {
