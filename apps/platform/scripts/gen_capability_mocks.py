@@ -28,7 +28,9 @@ def build() -> dict[str, object]:
         view = RoleView(
             0, code, system, code if system else f"tpl:{code}", role["access"], role["restricted_fields"]
         )
-        roles[code] = {key: state.on for key, state in evaluate(held_by([view])).items()}
+        # Системный «Администратор» даёт пометку владельца: у него суперпользователь ERP (ADR-0033 п. 5)
+        owner = system and code == "ADMIN"
+        roles[code] = {key: state.on for key, state in evaluate(held_by([view], owner=owner)).items()}
     return {
         "free_for_all": FREE_FOR_ALL,
         "groups": GROUPS,
