@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 from core.permissions import SELF_SERVICE, RoleGatedViewMixin
 
 from ..serializers.calc import (
+    CalcParseRequestFileStateSerializer,
     CalcCatalogSerializer,
     CalcCloseInSerializer,
     CalcCloseReasonListSerializer,
@@ -551,7 +552,26 @@ class CalcParseRequestFileView(RoleGatedViewMixin, APIView):
     этому файлу идёт, повтор возвращает его же `task_id` (`running: true`); `import_id` — как у `parse/`."""
 
     permission_classes = [IsAuthenticated]
-    required_permissions = {"POST": "quote.build"}
+    required_permissions = {"GET": "quote.build", "POST": "quote.build"}
+
+    @extend_schema(
+        tags=TAGS,
+        responses={200: CalcParseRequestFileStateSerializer, **READ_ERRORS},
+        description="Идёт ли сейчас разбор этого файла этим сотрудником и под каким импортом реестра (метку не ставит).",
+    )
+    def get(self, request, deal_id: int, file_id: int):
+        try:
+            calc.parse_request_file_check_access(deal_id, request.user, file_id)
+        except CalcError as exc:
+            return _fail(exc)
+        running = calc.parse_request_file_running(deal_id, file_id, request.user)
+        return Response(
+            {
+                "running": running is not None,
+                "task_id": running["task"] if running else None,
+                "import_id": running.get("import") if running else None,
+            }
+        )
 
     @extend_schema(
         operation_id="calc_parse_request_file",
@@ -589,12 +609,17 @@ class CalcParseRequestFileView(RoleGatedViewMixin, APIView):
             return refused
         claim = calc.parse_request_file_claim(deal_id, file_id, request.user)
         if claim.running_task:
-            return Response({"task_id": claim.running_task, "running": True}, status=status.HTTP_202_ACCEPTED)
+            return Response(
+                {"task_id": claim.running_task, "running": True, "import_id": claim.running_import},
+                status=status.HTTP_202_ACCEPTED,
+            )
         if claim.busy:
             return Response({"detail": "PARSE_IN_PROGRESS"}, status=status.HTTP_409_CONFLICT)
         response = enqueue_ai_job("calc_parse_text", payload, request.user)
         if response.status_code == status.HTTP_202_ACCEPTED:
-            calc.parse_request_file_remember(deal_id, file_id, request.user, response.data["task_id"])
+            calc.parse_request_file_remember(
+                deal_id, file_id, request.user, response.data["task_id"], payload.get("import_id")
+            )
         else:
             calc.parse_request_file_forget(deal_id, file_id, request.user)
         return response

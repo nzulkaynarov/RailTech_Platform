@@ -5036,6 +5036,45 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/calc/{deal_id}/parse-request-file/{file_id}/:
+    get:
+      operationId: calc_parse_request_file_retrieve
+      description: Идёт ли сейчас разбор этого файла этим сотрудником и под каким импортом реестра (метку не ставит).
+      parameters:
+      - in: path
+        name: deal_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: file_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Calc
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcParseRequestFileState'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Нет права (зона строки, роль) или не сотрудник
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Заявки, задания расчёта или строки нет
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
     post:
       operationId: calc_parse_request_file
       description: |-
@@ -26939,6 +26978,10 @@ components:
         running:
           type: boolean
           description: 'Это задание уже шло: повторный запрос вернул его же'
+        import_id:
+          type: string
+          nullable: true
+          description: Импорт реестра, под которым идёт это задание (если был передан)
       required:
       - task_id
     CalcLine:
@@ -27278,6 +27321,19 @@ components:
           type: string
           format: binary
           description: docx, xlsx, xls, pdf, png, jpg, csv, txt — до 10 МБ
+    CalcParseRequestFileState:
+      type: object
+      properties:
+        running:
+          type: boolean
+        task_id:
+          type: string
+          nullable: true
+        import_id:
+          type: string
+          nullable: true
+      required:
+      - running
     CalcPartnerExpired:
       type: object
       properties:

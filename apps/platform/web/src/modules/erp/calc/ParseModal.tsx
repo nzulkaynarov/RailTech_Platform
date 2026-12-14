@@ -62,22 +62,30 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
   // Одно окно разбора — один импорт в архиве: прежний, не доведённый до «Добавить выбранные», закрывается
   // существующей отменой (по нему ничего не создано). Отказ отмены (уже применён, закрыт) не мешает работе.
   const open = useRef<string | null>(null);
-  const release = () => {
+  // Задание ещё идёт: закрытие окна его импорт не отменяет — повторное окно по тому же файлу получит этот же
+  // импорт (ERP хранит его при задании), а результат дойдёт до импорта и без окна.
+  const running = useRef(false);
+  const release = (keepalive = false) => {
     const previous = open.current;
     open.current = null;
-    if (previous) void cancelEdsImport(previous).catch(() => undefined);
+    if (previous)
+      void cancelEdsImport(previous, keepalive ? { keepalive } : {}).catch(() => undefined);
   };
   useEffect(() => {
     // Уход со страницы (закрытие вкладки, «назад», внешняя ссылка) — тоже закрытие окна без добавления
     const leave = () => {
-      const previous = open.current;
-      open.current = null;
-      if (previous) void cancelEdsImport(previous, { keepalive: true }).catch(() => undefined);
+      if (!running.current) release(true);
+    };
+    // Страница вернулась из кеша переходов: отменённый при уходе импорт больше не наш
+    const back = (event: PageTransitionEvent) => {
+      if (event.persisted && !open.current) setRegistered(null);
     };
     window.addEventListener("pagehide", leave);
+    window.addEventListener("pageshow", back);
     return () => {
       window.removeEventListener("pagehide", leave);
-      release(); // окно закрыто без «Добавить выбранные»
+      window.removeEventListener("pageshow", back);
+      if (!running.current) release(); // окно закрыто без «Добавить выбранные»
     };
   }, []);
 
@@ -85,7 +93,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
     onSuccess: (job: { job_id: string; registered_import?: LegacyImportRef }) => {
       // Повтор по уже идущему разбору: тот же номер, нового импорта нет — прежний остаётся за окном
       if (job.job_id === jobId && !job.registered_import) return;
-      release();
+      release(); // новый разбор в этом окне — прежний импорт закрывается
       open.current = job.registered_import?.import_id ?? null;
       setJobId(job.job_id);
       setRegistered(job.registered_import ?? null);
@@ -116,11 +124,12 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
   const add = useAddCalcLines({
     mutation: {
       onSuccess: (next) => {
-        open.current = null; // импорт использован: строки добавлены под его номером
         apply(next);
         onClose();
       },
-      onError: (error) => {
+      onError: (error, variables) => {
+        // не записалось: импорт снова за окном (его отменит закрытие без добавления)
+        open.current = variables.data.import_id ?? open.current;
         void message.error(errorText(error));
       },
     },
@@ -139,11 +148,14 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
   const fits = (name: string) =>
     FILE_TYPES.split(",").some((type) => name.toLowerCase().endsWith(type));
   const fitting = attached.filter((file) => fits(file.name));
-  const running =
+  const busy =
     startAttached.isPending ||
     startFile.isPending ||
     // упавший опрос результата не держит кнопки заблокированными
     (jobId !== null && !result.isError && (data === undefined || data.status === "pending"));
+  useEffect(() => {
+    running.current = busy;
+  }, [busy]);
 
   return (
     <FormSheet
@@ -156,6 +168,8 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
       readOnly={lines.length === 0}
       submitDisabled={chosen.length === 0}
       onSubmit={() => {
+        // Импорт уходит со строками: с этого момента окно его не отменяет, даже если закрыть до ответа
+        open.current = null;
         add.mutate({
           number: calcRef(sheet.number),
           data: {
@@ -175,7 +189,10 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
           },
         });
       }}
-      onCancel={onClose}
+      // пока строки записываются, окно не закрывается: ответ ещё придёт
+      onCancel={() => {
+        if (!add.isPending) onClose();
+      }}
     >
       <p>{t(attached.length ? "parse.introAttached" : "parse.intro")}</p>
       {attached.length ? (
@@ -197,7 +214,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
                     : "default"
                 }
                 aria-label={t("parse.parseFileLabel", { name: file.name })}
-                disabled={!fits(file.name) || running}
+                disabled={!fits(file.name) || busy}
                 loading={startAttached.isPending && startAttached.variables.fileId === file.id}
                 title={fits(file.name) ? undefined : t("parse.unsupportedFile")}
                 onClick={() => {
@@ -228,7 +245,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
           <Button
             type={lines.length === 0 && attached.length === 0 ? "primary" : "default"}
             loading={startFile.isPending}
-            disabled={running && !startFile.isPending}
+            disabled={busy && !startFile.isPending}
           >
             {t("parse.file")}
           </Button>

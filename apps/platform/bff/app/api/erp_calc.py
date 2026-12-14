@@ -19,7 +19,12 @@ from fastapi.responses import StreamingResponse
 
 from app.clients.erp_company import ErpCompany, erp_error
 from app.deps import Authed, require, require_any
-from app.eds_legacy_import import discard_legacy, own_legacy_import, register_legacy
+from app.eds_legacy_import import (
+    discard_legacy,
+    live_legacy_import,
+    own_legacy_import,
+    register_legacy,
+)
 from app.erp_request_files import stream_request_file
 from app.errors import PlatformError
 from app.feeds.numbers import deal_number
@@ -746,27 +751,50 @@ async def parse_request_file(
     без нового импорта."""
     erp = _erp(authed)
     deal_id = await erp.deal_id(number)
-    upstream = await authed.call(
-        "erp", "GET", f"/api/v1/crm/deals/{deal_id}/request-files/{file_id}/"
-    )
-    if upstream.status_code != 200:
-        raise erp_error(upstream)
-    name = _stored_name(upstream.headers.get("content-disposition", ""))
+    path = f"{deal_id}/parse-request-file/{file_id}/"
+    # Разбор файла уже идёт (второе окно, повтор): отдаём его задание и живой импорт, нового нет
+    state = await erp.call_calc("GET", path)
+    if state.get("running") is True and state.get("task_id"):
+        return _job(
+            {"task_id": state["task_id"]}, await live_legacy_import(authed, state.get("import_id"))
+        )
+    name, content = await _read_stored_file(authed, deal_id, file_id)
     kind = mimetypes.guess_type(name)[0] or "application/octet-stream"
     registered = await register_legacy(
-        authed, "request", file=(name, upstream.content, kind), request_number=number
+        authed, "request", file=(name, content, kind), request_number=number
     )
     try:
-        data = await erp.call_calc(
-            "POST",
-            f"{deal_id}/parse-request-file/{file_id}/",
-            params=_import_params(registered),
-        )
+        data = await erp.call_calc("POST", path, params=_import_params(registered))
     except BaseException:
         await discard_legacy(authed, registered)
         raise
     if data.get("running") is True:
-        # Тот же разбор уже идёт под своим импортом: второй не нужен
+        # Гонка двух окон: задание уже идёт под другим импортом — наш лишний отменяем, берём живой
         await discard_legacy(authed, registered)
-        registered = None
+        registered = await live_legacy_import(authed, data.get("import_id"))
     return _job(data, registered)
+
+
+async def _read_stored_file(authed: Builder, deal_id: int, file_id: int) -> tuple[str, bytes]:
+    """Сохранённый файл заявки у ERP, не больше `MAX_PARSE_FILE_BYTES`: размер сверяется с
+    заголовком до чтения, чтение обрывается на пределе (422 `file_too_large`)."""
+    upstream = await authed.call(
+        "erp", "GET", f"/api/v1/crm/deals/{deal_id}/request-files/{file_id}/", stream=True
+    )
+    try:
+        if upstream.status_code != 200:
+            await upstream.aread()
+            raise erp_error(upstream)
+        declared = upstream.headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > MAX_PARSE_FILE_BYTES:
+            raise _file_too_large()
+        chunks: list[bytes] = []
+        total = 0
+        async for chunk in upstream.aiter_bytes():
+            total += len(chunk)
+            if total > MAX_PARSE_FILE_BYTES:
+                raise _file_too_large()
+            chunks.append(chunk)
+        return _stored_name(upstream.headers.get("content-disposition", "")), b"".join(chunks)
+    finally:
+        await upstream.aclose()

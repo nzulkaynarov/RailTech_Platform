@@ -207,8 +207,8 @@
   "types": {
     "supplier_quote": "Yetkazib beruvçi TT",
     "price_list": "Narxnoma",
-    "client_request": "Mijoz sörovi",
-    "request": "Mijoz sörovi"
+    "client_request": "Mijoz arizasi",
+    "request": "Mijoz arizasi"
   },
   "legacy": {
     "link": "Import {{number}}",
@@ -217,7 +217,7 @@
     "request": "Buyurtmani tahlil qiliş",
     "section": {
       "price_list": "Narxnoma",
-      "request": "Mijoz sörovi"
+      "request": "Mijoz arizasi"
     }
   },
   "review": {

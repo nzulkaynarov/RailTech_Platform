@@ -1160,6 +1160,15 @@ async def test_parse_file_needs_multipart_and_the_calc_section(
     assert refused.status_code == 403
 
 
+def idle(erp: respx.MockRouter, file_id: int = 7) -> None:
+    """ERP: разбор этого файла сейчас не идёт."""
+    erp.get(f"{CALC}/104/parse-request-file/{file_id}/").mock(
+        return_value=httpx.Response(
+            200, json={"running": False, "task_id": None, "import_id": None}
+        )
+    )
+
+
 def stored_file(erp: respx.MockRouter, file_id: int = 7, status: int = 200) -> respx.Route:
     """ERP отдаёт сохранённый файл заявки (скачивание, права на файл решает она)."""
     return erp.get(f"{API}/crm/deals/104/request-files/{file_id}/").mock(
@@ -1175,6 +1184,7 @@ async def test_parse_request_file_takes_the_stored_file_and_runs_the_same_job(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:
     await web.login(["SUPPLY"])
+    idle(erp)
     stored = stored_file(erp)
     route = erp.post(f"{CALC}/104/parse-request-file/7/").mock(
         return_value=httpx.Response(202, json={"task_id": "job-9"})
@@ -1200,6 +1210,7 @@ async def test_parse_request_file_of_another_request_is_404(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:
     await web.login(["SUPPLY"])
+    idle(erp, 99)
     stored_file(erp, 99, status=404)
     response = await web.client.post(
         f"/api/v1/erp/calc/{ENCODED}/parse-request-file/99", headers={"X-CSRF-Token": web.csrf}

@@ -2610,9 +2610,17 @@ def parse_file_check(filename: str, content: bytes) -> str:
     return extension
 
 
+def parse_request_file_check_access(deal_id: int, user, file_id: int) -> None:
+    """Права и принадлежность файла — как у разбора, без чтения байтов (чужой файл или заявка — 404)."""
+    from .draft_quote import deal_request_file
+
+    parse_payload(deal_id, user, None, has_file=True)
+    deal_request_file(_deal_or_404(deal_id), file_id)
+
+
 def parse_request_file_payload(deal_id: int, user, file_id: int) -> dict:
     """Задание разбора для файла, уже приложенного к заявке: права и заявка — как у `parse_payload`, файл — исходник
-    ЭТОЙ заявки (чужой или не исходник — 404, как при скачивании); байты читаются из хранилища, копия не создаётся.
+    ЭТОЙ заявки (чужой или не исходник — 404, как при скачивании); байты читаются из хранилища ERP (в ERP копия не создаётся).
     Размер — по сохранённому файлу до чтения; файла нет в хранилище — 404 `FILE_MISSING`."""
     import base64
 
@@ -2641,41 +2649,69 @@ def parse_request_file_payload(deal_id: int, user, file_id: int) -> dict:
 
 @dataclass
 class ParseClaim:
-    """Итог попытки занять «разбор этого файла этим сотрудником»: `running_task` — идёт задание (вернуть его номер),
-    `busy` — соседний запрос ставит задание прямо сейчас; иначе метка занята нами."""
+    """Итог попытки занять «разбор этого файла этим сотрудником»: `running_task` — идёт задание (вернуть его номер и
+    импорт реестра, под которым оно идёт), `busy` — соседний запрос ставит задание прямо сейчас; иначе метка занята
+    нами."""
 
     running_task: Optional[str] = None
+    running_import: Optional[str] = None
     busy: bool = False
 
 
-_PARSE_PENDING = "pending"
+_PARSE_PENDING = {"pending": True}
+_PARSE_PENDING_SECONDS = 120
+_PARSE_RUNNING_SECONDS = 600
 
 
 def _parse_request_file_key(deal_id: int, file_id: int, user) -> str:
     return f"calc-parse-request-file:{deal_id}:{file_id}:{user.pk}"
 
 
-def parse_request_file_claim(deal_id: int, file_id: int, user) -> ParseClaim:
-    """Атомарно (`cache.add`) занять метку разбора файла: повторное нажатие, пока задание идёт, не плодит второе."""
+def _running(current) -> Optional[dict]:
+    """Метка идущего задания (`{"task", "import"}`), если оно ещё не закончилось; иначе `None`."""
     from celery.result import AsyncResult
+
+    if isinstance(current, dict) and current.get("task") and not AsyncResult(current["task"]).ready():
+        return current
+    return None
+
+
+def parse_request_file_running(deal_id: int, file_id: int, user) -> Optional[dict]:
+    """Идёт ли разбор этого файла этим сотрудником: `{"task", "import"}` или `None` (чтение, метку не ставит)."""
+    from django.core.cache import cache
+
+    return _running(cache.get(_parse_request_file_key(deal_id, file_id, user)))
+
+
+def parse_request_file_claim(deal_id: int, file_id: int, user) -> ParseClaim:
+    """Атомарно (`cache.add`) занять метку разбора файла: повторное нажатие, пока задание идёт, не плодит второе.
+    Метка закончившегося задания не мешает: её перезаписывает следующий разбор."""
     from django.core.cache import cache
 
     key = _parse_request_file_key(deal_id, file_id, user)
-    if cache.add(key, _PARSE_PENDING, timeout=120):
+    if cache.add(key, _PARSE_PENDING, timeout=_PARSE_PENDING_SECONDS):
         return ParseClaim()
     current = cache.get(key)
     if current == _PARSE_PENDING:
         return ParseClaim(busy=True)
-    if current and not AsyncResult(current).ready():
-        return ParseClaim(running_task=current)
-    cache.set(key, _PARSE_PENDING, timeout=120)  # прежнее задание закончилось (или метка устарела): занимаем заново
-    return ParseClaim()
+    live = _running(current)
+    if live:
+        return ParseClaim(running_task=live["task"], running_import=live.get("import"))
+    # прежнее задание закончилось (или метка устарела): снимаем и занимаем заново атомарно
+    cache.delete(key)
+    if cache.add(key, _PARSE_PENDING, timeout=_PARSE_PENDING_SECONDS):
+        return ParseClaim()
+    return ParseClaim(busy=True)
 
 
-def parse_request_file_remember(deal_id: int, file_id: int, user, task_id: str) -> None:
+def parse_request_file_remember(deal_id: int, file_id: int, user, task_id: str, import_id: Optional[str]) -> None:
     from django.core.cache import cache
 
-    cache.set(_parse_request_file_key(deal_id, file_id, user), task_id, timeout=600)
+    cache.set(
+        _parse_request_file_key(deal_id, file_id, user),
+        {"task": task_id, "import": import_id},
+        timeout=_PARSE_RUNNING_SECONDS,
+    )
 
 
 def parse_request_file_forget(deal_id: int, file_id: int, user) -> None:

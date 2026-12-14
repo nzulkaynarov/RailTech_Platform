@@ -11,6 +11,7 @@ from unittest import mock
 
 import pytest
 from django.core.cache import cache
+from kombu.exceptions import OperationalError
 
 from crm.models import Deal, DealStage
 from crm.tests import test_calc
@@ -151,7 +152,7 @@ def test_a_concurrent_request_that_lost_the_claim_is_409_not_a_second_job(world,
     settings.AI_IMPORT_ENABLED = True
     spec = attach(world["deal"], "заявка.xlsx", _xlsx())
     key = calculation._parse_request_file_key(world["deal"].pk, spec.pk, world["supply"])
-    cache.set(key, "pending", timeout=60)  # соседний запрос ставит задание прямо сейчас
+    cache.set(key, {"pending": True}, timeout=60)  # соседний запрос ставит задание прямо сейчас
 
     with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async") as queued:
         response = _post(world, spec.pk)
@@ -194,3 +195,44 @@ def test_the_import_number_goes_to_the_job_like_in_the_upload_path(world, settin
     assert queued.call_args.kwargs["args"][1]["import_id"] == import_id
     bad = _api(world["supply"]).post(_url(world, f"parse-request-file/{spec.pk}/?import_id=nope"))
     assert bad.status_code == 400 and bad.json() == {"detail": "IMPORT_ID_INVALID"}
+
+
+def test_a_repeat_while_running_returns_the_import_of_the_running_job_and_state_shows_it(world, settings):
+    settings.AI_IMPORT_ENABLED = True
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+    first_import = str(uuid.uuid4())
+    url = f"parse-request-file/{spec.pk}/"
+
+    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async"), mock.patch(
+        "celery.result.AsyncResult.ready", return_value=False
+    ):
+        first = _api(world["supply"]).post(_url(world, f"{url}?import_id={first_import}"))
+        state = _api(world["supply"]).get(_url(world, url))
+        second = _api(world["supply"]).post(_url(world, f"{url}?import_id={uuid.uuid4()}"))
+
+    assert first.status_code == 202, first.content
+    assert state.json() == {"running": True, "task_id": first.json()["task_id"], "import_id": first_import}
+    assert second.json()["running"] is True
+    assert second.json()["import_id"] == first_import  # второе окно получает живой импорт, а не новый
+
+
+def test_state_of_a_finished_or_unknown_parse_is_not_running(world, settings):
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+
+    response = _api(world["supply"]).get(_url(world, f"parse-request-file/{spec.pk}/"))
+
+    assert response.status_code == 200
+    assert response.json() == {"running": False, "task_id": None, "import_id": None}
+
+
+def test_a_failed_enqueue_releases_the_claim(world, settings):
+    settings.AI_IMPORT_ENABLED = True
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+    from crm.services import calculation
+
+    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async", side_effect=OperationalError("queue down")):
+        response = _post(world, spec.pk)
+
+    assert response.status_code == 500
+    key = calculation._parse_request_file_key(world["deal"].pk, spec.pk, world["supply"])
+    assert cache.get(key) is None

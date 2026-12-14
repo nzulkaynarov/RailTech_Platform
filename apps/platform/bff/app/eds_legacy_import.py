@@ -126,6 +126,29 @@ async def own_legacy_import(
         return None
 
 
+async def live_legacy_import(authed: Authed, import_id: str | None) -> LegacyImportRef | None:
+    """Живой (не закрытый) свой импорт прежнего входа по номеру из ERP — второе окно разбора того же
+    файла получает импорт идущего задания, а не заводит ещё один. Нет, чужой, закрыт или EDS не
+    ответил — `None`."""
+    if not import_id:
+        return None
+    try:
+        response = await EdsProxy(authed.call).raw("GET", f"{BASE}/{import_id}")
+        if response.status_code != 200:
+            return None
+        raw = response.json()
+        author = raw["author"]
+        mine = author["kind"] == "employee" and int(author["ref"]) == int(authed.data.user_id)
+        live = raw.get("state") not in ("done", "cancelled")
+        legacy = str(raw.get("source_ref") or "").startswith(_REF_PREFIX)
+        if not (mine and live and legacy):
+            return None
+        return LegacyImportRef(import_id=raw["import_id"], number=raw["number"])
+    except Exception as exc:  # noqa: BLE001 — реестр не должен ронять разбор
+        log.warning("legacy_import_live_check_failed", error=type(exc).__name__)
+        return None
+
+
 async def discard_legacy(authed: Authed, registered: LegacyImportRef | None) -> None:
     """ERP отклонила запрос после регистрации: отменить только что созданный импорт."""
     if registered is None:

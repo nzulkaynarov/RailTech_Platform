@@ -32,6 +32,7 @@ test.describe("ИМП-1г-2: прежние входы регистрируют 
       await expectNoViolations(page, `заявка ${String(width)}`);
       await settledScreenshot(page, `legacy-request-${String(width)}`);
 
+      await expect(dialog.getByRole("button", { name: /Добавить выбранные/ })).toBeVisible(); // разбор закончился
       // Окно закрыто без «Добавить выбранные»: импорт окна отменён (CALC-PARSE-REQUEST-FILE).
       // Путь «добавил выбранные → импорт завершён» — imp1b2-import-applied.spec.ts.
       await dialog.getByRole("button", { name: "Отмена" }).click();

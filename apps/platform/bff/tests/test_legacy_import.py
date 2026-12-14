@@ -246,6 +246,11 @@ async def test_no_link_when_the_calc_is_missing_or_unreadable_and_no_error(
 
 
 def stored(erp: respx.MockRouter) -> None:  # noqa: F811
+    erp.get(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(
+            200, json={"running": False, "task_id": None, "import_id": None}
+        )
+    )
     erp.get(f"{API}/crm/deals/104/request-files/7/").mock(
         return_value=httpx.Response(
             200,
@@ -319,3 +324,116 @@ async def test_a_refusal_of_erp_cancels_the_import_of_an_attached_file(
     )
     assert refused.status_code == 409
     assert len(eds.made("PATCH", f"imports/{IMPORT_ID}")) == 1
+
+
+def running_state(router: respx.MockRouter, import_id: str | None = IMPORT_ID) -> None:
+    router.get(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(
+            200, json={"running": True, "task_id": "job-7", "import_id": import_id}
+        )
+    )
+
+
+async def test_a_second_window_gets_the_live_import_of_the_running_job_and_registers_nothing(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    """Два окна на один файл: второе получает идущий разбор и его импорт, новой записи нет."""
+    eds = eds_for(be)
+    eds.answer("GET", f"imports/{IMPORT_ID}", own_import(source_ref="legacy:request:RQ-2026-104"))
+    stored_route = erp.get(f"{API}/crm/deals/104/request-files/7/")
+    running_state(erp)
+    post = erp.post(f"{CALC}/104/parse-request-file/7/")
+    await web.login(["SUPPLY", "REGISTRAR"])
+    response = await web.client.post(
+        "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert response.status_code == 202, response.text
+    assert response.json() == {"job_id": "job-7", "registered_import": REGISTERED}
+    assert eds.made("POST", "imports") == []
+    assert stored_route.call_count == 0
+    assert post.call_count == 0
+
+
+async def test_a_closed_import_of_the_running_job_is_not_handed_to_the_second_window(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    eds = eds_for(be)
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        own_import(state="cancelled", source_ref="legacy:request:RQ-2026-104"),
+    )
+    running_state(erp)
+    await web.login(["SUPPLY", "REGISTRAR"])
+    response = await web.client.post(
+        "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert response.status_code == 202, response.text
+    assert response.json() == {"job_id": "job-7"}
+
+
+async def test_a_race_of_two_windows_cancels_the_extra_import_and_returns_the_live_one(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    eds = eds_for(be)
+    live_id = "0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d"
+    eds.answer(
+        "GET",
+        f"imports/{live_id}",
+        own_import(
+            import_id=live_id, number="IMP-2026-0099", source_ref="legacy:request:RQ-2026-104"
+        ),
+    )
+    eds.answer("PATCH", f"imports/{IMPORT_ID}", httpx.Response(200, json=EDS_IMPORT))
+    stored(erp)
+    erp.post(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(
+            202, json={"task_id": "job-7", "running": True, "import_id": live_id}
+        )
+    )
+    await web.login(["SUPPLY", "REGISTRAR"])
+    response = await web.client.post(
+        "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert response.status_code == 202, response.text
+    assert response.json() == {
+        "job_id": "job-7",
+        "registered_import": {"import_id": live_id, "number": "IMP-2026-0099"},
+    }
+    assert len(eds.made("PATCH", f"imports/{IMPORT_ID}")) == 1
+
+
+@pytest.mark.parametrize("declared", [True, False])
+async def test_a_file_over_the_limit_is_refused_before_it_is_registered_in_eds(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+    declared: bool,
+) -> None:
+    """Большой файл → 422 `file_too_large`, EDS не вызван (с заголовком длины и без него)."""
+    eds = eds_for(be)
+    big = b"x" * (10 * 1024 * 1024 + 1)
+    erp.get(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(
+            200, json={"running": False, "task_id": None, "import_id": None}
+        )
+    )
+    headers = {"content-disposition": "attachment; filename=big.xlsx"}
+    if declared:
+        headers["content-length"] = str(len(big))
+    erp.get(f"{API}/crm/deals/104/request-files/7/").mock(
+        return_value=httpx.Response(200, content=big, headers=headers)
+    )
+    await web.login(["SUPPLY", "REGISTRAR"])
+    response = await web.client.post(
+        "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert response.status_code == 422, response.text
+    assert response.json()["details"]["reason"] == "file_too_large"
+    assert eds.made("POST", "imports") == []

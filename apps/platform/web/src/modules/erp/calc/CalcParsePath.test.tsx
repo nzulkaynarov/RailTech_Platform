@@ -189,7 +189,88 @@ describe("«Разобрать заявку»: одно окно — один и
     const { dialog } = await open();
     text(dialog, "Насос 2 шт");
     await within(dialog).findByTestId("legacy-import");
+    await within(dialog).findByRole("button", { name: /Добавить выбранные/ }); // разбор закончился
     cleanup();
+    await waitFor(() => {
+      expect(cancelled).toHaveLength(1);
+    });
+  });
+
+  it("закрытие, пока разбор ещё идёт, импорт не отменяет: повторное окно получит его же", async () => {
+    watch();
+    server.use(
+      http.get("*/api/v1/erp/calc-jobs/:id", () => HttpResponse.json({ status: "pending" })),
+    );
+    const { dialog } = await open();
+    text(dialog, "Насос 2 шт");
+    await within(dialog).findByTestId("legacy-import");
+    cleanup();
+    await new Promise((resolve) => setTimeout(resolve, 150)); // запрос отмены ушёл бы за это время
+    expect(cancelled).toHaveLength(0);
+  });
+
+  it("два окна подряд на идущий разбор: второе получает тот же импорт, ни одно его не отменяет", async () => {
+    watch();
+    server.use(
+      http.get("*/api/v1/erp/calc-jobs/:id", () => HttpResponse.json({ status: "pending" })),
+      http.post("*/api/v1/erp/calc/:number/parse", () =>
+        HttpResponse.json(
+          {
+            job_id: "job-live",
+            registered_import: {
+              import_id: "6f1b8c1e-2d3a-4f55-9a66-0b7c8d9e1f23",
+              number: "IMP-2026-0300",
+            },
+          },
+          { status: 202 },
+        ),
+      ),
+    );
+    const first = await open();
+    text(first.dialog, "Насос 2 шт");
+    expect(await within(first.dialog).findByTestId("legacy-import")).toHaveTextContent(
+      "IMP-2026-0300",
+    );
+    cleanup(); // первое окно закрыто, пока разбор идёт
+    const second = await open();
+    text(second.dialog, "Насос 2 шт");
+    expect(await within(second.dialog).findByTestId("legacy-import")).toHaveTextContent(
+      "IMP-2026-0300",
+    );
+    cleanup();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(cancelled).toHaveLength(0);
+  });
+
+  it("«Добавить выбранные» и сразу закрыть: окно не закрывается до ответа, импорт не отменяется", async () => {
+    watch();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.post("*/api/v1/erp/calc/:number/lines", async () => {
+        await gate;
+        return HttpResponse.json({ code: "BACKEND_UNAVAILABLE", message: "нет" }, { status: 503 });
+      }),
+    );
+    const { dialog } = await open();
+    text(dialog, "Насос 2 шт");
+    await within(dialog).findByTestId("legacy-import");
+    const submit = await within(dialog).findByRole("button", { name: /Добавить выбранные/ });
+    fireEvent.click(submit);
+    await waitFor(() => {
+      expect(submit).toHaveClass("ant-btn-loading"); // запрос ушёл и ждёт ответа
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отмена" }));
+    window.dispatchEvent(new Event("pagehide"));
+    expect(screen.getByRole("dialog", { name: "Разбор заявки" })).toBeVisible();
+    expect(cancelled).toHaveLength(0);
+    release(); // строки не записались: импорт снова за окном
+    await waitFor(() => {
+      expect(submit).not.toHaveClass("ant-btn-loading");
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отмена" }));
     await waitFor(() => {
       expect(cancelled).toHaveLength(1);
     });
@@ -205,6 +286,7 @@ describe("«Разобрать заявку»: одно окно — один и
       expect(screen.queryByRole("dialog", { name: "Разбор заявки" })).toBeNull();
     });
     cleanup();
+    await new Promise((resolve) => setTimeout(resolve, 150));
     expect(cancelled).toHaveLength(0);
   });
 });
@@ -261,6 +343,7 @@ describe("«Разобрать заявку»: приложенный файл �
     const dialog = await open();
     fireEvent.click(within(dialog).getByRole("button", { name: "Разобрать файл spec.pdf" }));
     await within(dialog).findByTestId("legacy-import");
+    await within(dialog).findByText(/Обследование насосного агрегата/); // разбор закончился
     window.dispatchEvent(new Event("pagehide"));
     await waitFor(() => {
       expect(cancelled).toHaveLength(1);
