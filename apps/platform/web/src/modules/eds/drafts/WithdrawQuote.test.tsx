@@ -77,7 +77,8 @@ describe("Отозвать и исправить", () => {
         HttpResponse.json(
           {
             code: "CONFLICT",
-            message: "КП уже не ждёт решения клиента: оно принято, отклонено, закрыто или заменено новой версией. Обновите экран.",
+            message:
+              "КП уже не ждёт решения клиента: оно принято, отклонено, закрыто или заменено новой версией. Обновите экран.",
             source: "erp",
             details: { reason: "quote_not_awaiting_client" },
           },
@@ -95,7 +96,9 @@ describe("Отозвать и исправить", () => {
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Отозвать" }));
 
-    expect(await within(dialog).findByText(/Не отозвано: КП уже не ждёт решения клиента/)).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(/Не отозвано: КП уже не ждёт решения клиента/),
+    ).toBeInTheDocument();
   });
 
   it("без права кнопки нет", async () => {

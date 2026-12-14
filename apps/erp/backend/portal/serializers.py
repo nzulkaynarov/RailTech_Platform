@@ -1081,6 +1081,7 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
     validity = serializers.SerializerMethodField()
     valid_until = serializers.SerializerMethodField()
     superseded_at = serializers.SerializerMethodField()
+    superseded_by_version = serializers.SerializerMethodField()
     version = serializers.SerializerMethodField()
     recipient = serializers.SerializerMethodField()
     total = serializers.SerializerMethodField()
@@ -1132,20 +1133,30 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
         quote = self._quote(obj)
         return quote.valid_until if quote else None
 
-    @extend_schema_field(serializers.DateField(allow_null=True))
-    def get_superseded_at(self, obj):
-        """День, когда клиент получил новую версию (заморозка ближайшей выпущенной); None, если не заменено."""
+    def _newer_sent(self, obj):
+        """Ближайшая выпущенная (замороженная) версия после этой; None, если не заменено."""
         quote = self._quote(obj)
         if quote is None:
             return None
         from sales.models import Quote
 
-        newer = (
+        return (
             Quote.objects.filter(deal_id=quote.deal_id, version__gt=quote.version, frozen_at__isnull=False)
             .order_by("version")
             .first()
         )
+
+    @extend_schema_field(serializers.DateField(allow_null=True))
+    def get_superseded_at(self, obj):
+        """День, когда клиент получил новую версию (заморозка ближайшей выпущенной); None, если не заменено."""
+        newer = self._newer_sent(obj)
         return timezone.localtime(newer.frozen_at).date() if newer else None
+
+    @extend_schema_field(serializers.IntegerField(allow_null=True))
+    def get_superseded_by_version(self, obj):
+        """Номер версии, которая заменила эту; None, если не заменено."""
+        newer = self._newer_sent(obj)
+        return newer.version if newer else None
 
     @extend_schema_field(serializers.IntegerField(allow_null=True))
     def get_version(self, obj):
@@ -1204,6 +1215,7 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
             "validity",
             "valid_until",
             "superseded_at",
+            "superseded_by_version",
             "version",
             "recipient",
             "total",

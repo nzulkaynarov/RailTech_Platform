@@ -1155,6 +1155,7 @@ schemas:
       "validity": {"description": "Только для коммерческого предложения (kind=quote), считается на момент запроса: по приоритету: вышла новая версия (superseded, даже если эту отклонил клиент) / клиент отклонил (declined) / закрыто нами (withdrawn, только оно отзыв) / срок истёк (expired) / действует (valid). У остальных видов — null.", "enum": ["valid", "expired", "superseded", "declined", "withdrawn", null], "nullable": true, "required": false, "type": "string"}
       "valid_until": {"description": "Дата окончания действия предложения (только kind=quote)", "format": "date", "nullable": true, "required": false, "type": "string"}
       "superseded_at": {"description": "День, когда клиент получил новую версию предложения (только kind=quote, validity=superseded)", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "superseded_by_version": {"description": "Номер версии, которая заменила эту (только kind=quote, validity=superseded); «заменено» показывается сильнее «отозвано»", "nullable": true, "required": false, "type": "integer"}
       "version": {"description": "Номер версии предложения (только kind=quote)", "nullable": true, "required": false, "type": "integer"}
       "recipient": {"description": "Кому адресовано предложение (только kind=quote)", "nullable": true, "required": false, "type": "string"}
       "total": {"description": "Итог предложения с НДС, десятичная строка (только kind=quote)", "nullable": true, "required": false, "type": "string"}

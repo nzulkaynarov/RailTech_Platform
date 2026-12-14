@@ -1933,6 +1933,7 @@
       "expiredSub": "Срок действия предложения закончился {{date}} — попросите у менеджера новое предложение",
       "supersededBadge": "Заменено новой версией",
       "supersededSub": "Новая версия выпущена {{date}}",
+      "supersededByVersionSub": "Заменено версией {{version}} от {{date}}",
       "version": "Версия предложения",
       "authenticBadge": "Документ подлинный",
       "recipient": "Кому",

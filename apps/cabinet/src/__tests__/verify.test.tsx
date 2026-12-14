@@ -38,7 +38,7 @@ describe('публичная проверка документа (/v/:code)', ()
   it.each([
     ['quote-valid', 'status-valid', 'Документ подлинный', /^Предложение действует до 20 дек\. 2026 г\.$/, 'Действует'],
     ['quote-expired', 'status-expired', 'Срок истёк', /закончился/, 'Срок истёк'],
-    ['quote-superseded', 'status-superseded', 'Заменено новой версией', /^Новая версия выпущена 24 нояб\. 2026 г\.$/, 'Заменено новой версией'],
+    ['quote-superseded', 'status-superseded', 'Заменено новой версией', /^Заменено версией 2 от 24 нояб\. 2026 г\.$/, 'Заменено новой версией'],
   ])('коммерческое предложение %s: показывает своё состояние', async (code, testId, badge, sub, state) => {
     const { container } = renderApp(`/v/${code}`);
 
@@ -79,7 +79,7 @@ describe('публичная проверка документа (/v/:code)', ()
     expect(screen.getByTestId('quote-state')).toHaveTextContent(
       superseded ? 'Заменено новой версией' : 'Клиент отклонил предложение',
     );
-    if (superseded) expect(screen.getByText(/^Новая версия выпущена 24 нояб\. 2026 г\.$/)).toBeInTheDocument();
+    if (superseded) expect(screen.getByText(/^Заменено версией 2 от 24 нояб\. 2026 г\.$/)).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
   });
 
@@ -90,6 +90,18 @@ describe('публичная проверка документа (/v/:code)', ()
     expect(screen.queryByTestId('status-valid')).not.toBeInTheDocument();
     expect(screen.getByText('Предложение закрыто вместе с заявкой', { exact: false })).toBeInTheDocument();
     expect(screen.getByTestId('quote-state')).toHaveTextContent('Документ отозван');
+  });
+
+  it('отозванное нами КП (без новой версии) — «отозвано», не «действителен»; причина — кодом', async () => {
+    const { default: i18n } = await import('@/i18n');
+    try {
+      renderApp('/v/quote-withdrawn-ours');
+      expect(await screen.findByTestId('status-revoked')).toBeInTheDocument();
+      expect(screen.queryByTestId('status-valid')).not.toBeInTheDocument();
+      expect(screen.getAllByText('Предложение отозвано', { exact: false }).length).toBeGreaterThan(0);
+    } finally {
+      await i18n.changeLanguage('ru');
+    }
   });
 
   it('причина отзыва КП приходит кодом и показывается на языке клиента (uz/en)', async () => {

@@ -192,3 +192,78 @@ def test_a_withdrawn_quote_still_counts_as_sent_to_the_client_for_closing(world)
     assert _withdraw(world).status_code == 200
     Deal.objects.filter(pk=world["deal"].pk).update(stage=type(world["deal"].stage).objects.get(code="CALCULATING"))
     assert calc.quote_sent_to_client(Deal.objects.get(pk=world["deal"].pk)) is True
+
+
+# ── Что видит клиент с PDF версии 1 на руках (проверка по QR, личная ссылка) ──────────────────────────────────────
+
+
+def _verify(quote):
+    from rest_framework.test import APIClient
+
+    from crm.services.quotes.verification import ensure_quote_verification
+
+    code = ensure_quote_verification(quote)
+    response = APIClient().get(f"/api/portal/v1/verify/{code}")
+    assert response.status_code == 200
+    return response.json()
+
+
+def _issue_version_2(world):  # noqa: F811
+    """Версия 2 выпущена клиенту: заморожена и отправлена."""
+    v2 = Quote.objects.get(deal=world["deal"], version=2)
+    Quote.objects.filter(pk=v2.pk).update(frozen_at=timezone.now())
+    _set_quote_status(Quote.objects.get(pk=v2.pk), "SENT")
+    return Quote.objects.get(pk=v2.pk)
+
+
+def test_verify_of_the_withdrawn_version_is_withdrawn_until_the_new_one_is_issued(world):  # noqa: F811
+    quote, _goods, _raw = _sent(world)
+    Quote.objects.filter(pk=quote.pk).update(frozen_at=timezone.now())
+    quote.refresh_from_db()
+    assert _verify(quote)["validity"] == "valid"
+    assert _withdraw(world).status_code == 200
+    data = _verify(quote)
+    assert data["validity"] == "withdrawn" and data["status"] == "revoked"
+    assert data["revocation_reason"] == "quote_withdrawn" and data["superseded_by_version"] is None
+
+
+def test_verify_says_replaced_not_withdrawn_once_the_new_version_is_issued(world):  # noqa: F811
+    quote, _goods, _raw = _sent(world)
+    Quote.objects.filter(pk=quote.pk).update(frozen_at=timezone.now())
+    quote.refresh_from_db()
+    assert _withdraw(world).status_code == 200
+    _issue_version_2(world)
+    data = _verify(quote)
+    assert data["validity"] == "superseded", "«заменено» сильнее «отозвано»"
+    assert data["superseded_by_version"] == 2 and data["superseded_at"] and data["status"] != "revoked"
+
+
+def test_revoking_only_the_link_does_not_touch_the_public_verification(world):  # noqa: F811
+    quote, _goods, _raw = _sent(world)
+    Quote.objects.filter(pk=quote.pk).update(frozen_at=timezone.now())
+    quote.refresh_from_db()
+    from crm.services import QuoteLifecycleService
+
+    QuoteLifecycleService.revoke_public_link(quote.pk, world["supply"])
+    assert _verify(quote)["validity"] == "valid"
+
+
+def test_old_personal_link_says_replaced_after_withdraw_and_new_version(world):  # noqa: F811
+    quote, _goods, raw = _sent(world)
+    Quote.objects.filter(pk=quote.pk).update(frozen_at=timezone.now())
+    quote.refresh_from_db()
+    assert _withdraw(world).status_code == 200
+    link = DocumentLink.objects.get(quote=quote)
+    assert doc_links.link_gone_reason(link) == "revoked", "пока новой нет — «отозвано»"
+    _issue_version_2(world)
+    link = DocumentLink.objects.get(pk=link.pk)
+    assert doc_links.link_gone_reason(link) == "superseded", "новая выпущена — «заменено новой версией»"
+
+
+def test_withdraw_does_not_rerender_or_replace_the_stored_pdf_of_the_old_version(world):  # noqa: F811
+    quote, _goods, _raw = _sent(world)
+    Quote.objects.filter(pk=quote.pk).update(pdf_file="quotes/v1-keep.pdf")
+    assert _withdraw(world).status_code == 200
+    quote.refresh_from_db()
+    assert quote.pdf_file.name == "quotes/v1-keep.pdf"
+    assert Quote.objects.get(deal=world["deal"], version=2).pdf_file.name in ("", None)
