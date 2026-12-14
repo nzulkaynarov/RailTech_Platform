@@ -1,4 +1,4 @@
-import { Alert, App, Button } from "antd";
+import { Alert, Button } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -7,8 +7,10 @@ import { isAboveYou } from "../assign-role/aboveYou";
 import { useEmployeeUpdate } from "../assign-role/useEmployeeMutations";
 import { employeeErrorText } from "../../entities/employee/errors";
 import type { Employee } from "../../shared/api/generated/model";
+import { useNotify } from "../../shared/notify/NotifyProvider";
 import { PositionSelect } from "./PositionSelect";
 
+import "../../shared/ui/capability-edit.css";
 import "../assign-role/assign-role.css";
 
 /**
@@ -17,7 +19,7 @@ import "../assign-role/assign-role.css";
  */
 export function EmployeePosition({ employee, selfId }: { employee: Employee; selfId: string }) {
   const { t } = useTranslation("modules");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const fieldId = useId();
   const aboveId = useId();
   const above = isAboveYou(employee);
@@ -26,7 +28,7 @@ export function EmployeePosition({ employee, selfId }: { employee: Employee; sel
   const update = useEmployeeUpdate(selfId, () => {
     setDraft(null);
     setOpen(false);
-    void message.success(t("admin.org.form.saved"));
+    notify.success(t("admin.org.form.saved"));
   });
   const code = draft ?? employee.position_code ?? "";
   const dirty = code !== (employee.position_code ?? "");
@@ -79,7 +81,7 @@ export function EmployeePosition({ employee, selfId }: { employee: Employee; sel
       }}
     >
       <div>
-        <label htmlFor={fieldId} style={{ display: "block", marginBottom: 4 }}>
+        <label htmlFor={fieldId} className="pf-cap-edit-label">
           {t("admin.org.form.positionLabel")}
         </label>
         <PositionSelect

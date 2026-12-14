@@ -1,4 +1,4 @@
-import { Alert, App, Button, Skeleton } from "antd";
+import { Alert, Button } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,6 +15,7 @@ import {
   usePreviewEmployeeCapabilities,
   useSetEmployeeCapabilities,
 } from "../../shared/api/generated/platform-bff";
+import { useNotify } from "../../shared/notify/NotifyProvider";
 import { isStepUpError, useStepUp } from "../step-up/useStepUp";
 import { LevelTag } from "./LevelTag";
 import { RowDetails } from "./CapabilityRows";
@@ -22,6 +23,7 @@ import { type Draft, changesOf, levelAllowed, reasonOf, scaleOf } from "./capabi
 import { areaLevel } from "./areas";
 import { pickText } from "./model";
 
+import "../../shared/ui/capability-edit.css";
 import "./capabilities.css";
 
 export interface CapabilityEditorProps {
@@ -41,7 +43,7 @@ export interface CapabilityEditorProps {
  */
 export function CapabilityEditor({ id, data, above, readerIsOwner }: CapabilityEditorProps) {
   const { t, i18n } = useTranslation(["capabilities", "modules"]);
-  const { message } = App.useApp();
+  const notify = useNotify();
   const queryClient = useQueryClient();
   const stepUp = useStepUp();
   const [draft, setDraft] = useState<Draft>({});
@@ -82,7 +84,7 @@ export function CapabilityEditor({ id, data, above, readerIsOwner }: CapabilityE
           queryClient.setQueryData(getGetEmployeeCapabilitiesQueryKey(id), card);
           void queryClient.invalidateQueries({ queryKey: getListEmployeesQueryKey() });
           setDraft({});
-          void message.success(t("capabilities:edit.saved"));
+          notify.success(t("capabilities:edit.saved"));
         },
         onError: (error) => {
           // Повышение: окно просит свежий код и повторяет сохранение
@@ -186,9 +188,6 @@ export function CapabilityEditor({ id, data, above, readerIsOwner }: CapabilityE
                       .join(", ")}`
                   : ""}
               </p>
-              {preview.isPending && count > 0 ? (
-                <Skeleton.Input active size="small" style={{ width: 200 }} />
-              ) : null}
               {together.length > 0 ? (
                 <p className="pf-hint" data-testid="cap-together">
                   {t("capabilities:edit.together")}{" "}
