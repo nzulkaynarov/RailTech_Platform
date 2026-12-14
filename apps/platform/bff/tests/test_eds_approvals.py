@@ -1050,7 +1050,7 @@ async def test_evidence_of_an_online_decision_is_not_found(web: Web, eds: Approv
 
 
 async def test_quote_pdf_is_streamed_to_a_card_reader(web: Web, eds: ApprovalsFake) -> None:
-    """Читающий карточку КП получает файл ERP потоком; файл берёт ERP по КП маршрута (клиентская проекция)."""
+    """Читающий карточку КП получает файл ERP потоком (`download-pdf` — клиентская проекция)."""
     _approved(eds, "SENT", {})
     reader = custom(96, "Только КП", {"eds.drafts": "read"})
     assert (await web.login([reader])).status_code == 200

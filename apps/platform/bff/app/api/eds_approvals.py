@@ -172,7 +172,7 @@ async def download_quote_hand_over_file(id: ApprovalId, authed: QuoteReader) -> 
     operation_id="downloadQuotePdf",
 )
 async def download_quote_pdf(id: ApprovalId, authed: QuoteReader) -> Response:
-    """PDF КП потоком: отправленное — файл, ушедший клиенту; неотправленное — текущая отрисовка с пометкой «Проект» (ERP)."""
+    """PDF КП потоком: отправленное — файл клиента, неотправленное — отрисовка «Проект»."""
     proxy = _proxy(authed)
     path = await quote_pdf_path(authed, proxy, str(id))
     upstream = await authed.call("erp", "GET", path, stream=True)

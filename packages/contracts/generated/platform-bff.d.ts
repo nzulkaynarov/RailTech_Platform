@@ -2634,6 +2634,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/quotes/{id}/pdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · PDF коммерческого предложения
+     * @description PDF потоком (ERP `download-pdf` КП этого маршрута): у отправленного КП — тот же сохранённый файл, что получил клиент; у ещё не отправленного — текущая отрисовка тем же генератором с пометкой «Проект». Всегда клиентская проекция: себестоимости и маржи в файле нет. Читает тот, кто читает карточку КП (раздел `eds.drafts` — чтение). PDF ещё готовится — 202 с `Retry-After`. Маршрут не КП — 404.
+     */
+    get: operations["downloadQuotePdf"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/memo-approvals": {
     parameters: {
       query?: never;
@@ -28212,6 +28232,43 @@ export interface operations {
         };
         content: {
           "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  downloadQuotePdf: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description UUID маршрута согласования EDS (`id` карточки КП, `approval_id` карточки документа) */
+        id: components["parameters"]["ApprovalIdPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description PDF коммерческого предложения */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+        };
+      };
+      /** @description PDF ещё готовится — повторите через `retry_after` секунд */
+      202: {
+        headers: {
+          "Retry-After"?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectFileGenerating"];
         };
       };
       401: components["responses"]["SessionExpired"];
