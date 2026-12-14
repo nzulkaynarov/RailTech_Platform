@@ -74,7 +74,8 @@ info:
 
     **0.52.0 (справочники файлом, решение владельца 2026-11-11).** `GET /dictionaries/{kind}/export` — выгрузка
     xlsx или csv, она же шаблон; `POST /dictionaries/{kind}/import` — загрузка файла с проверкой без записи и
-    применением через обычные действия домена.
+    применением через обычные действия домена (справочники ERP — окном «Импорт», IMPORT-DICT-1: здесь 409
+    `use_import_window`).
 
     **0.51.0 (справочники ERP на общем ресурсе, решение владельца 2026-11-11) — ломающее по oasdiff (до 1.0 допустимо):
     шаблон кода значения шире.** `/dictionaries` отдаёт и справочники «Расчёта» ERP (`owner = erp`, `area = calc`):
@@ -30991,6 +30992,51 @@ components:
         company_name: {type: [string, 'null'], description: 'Заявка: название компании'}
         contact_id: {type: [integer, 'null'], description: 'Заявка: выбранный человек'}
         needed_by: {type: [string, 'null'], format: date, description: 'Заявка: принятый срок «Нужно к»'}
+        dictionary_kind: {type: [string, 'null'], description: 'Справочник: вид, куда пишет импорт'}
+    DictionaryName:
+      type: object
+      additionalProperties: false
+      required: [ru, uz, en]
+      properties:
+        ru: {type: string}
+        uz: {type: string}
+        en: {type: string}
+    DictionaryKindOption:
+      type: object
+      additionalProperties: false
+      required: [kind, name]
+      properties:
+        kind: {type: string}
+        name: {$ref: '#/components/schemas/DictionaryName'}
+    DictionaryColumn:
+      type: object
+      additionalProperties: false
+      required: [key, name]
+      properties:
+        key: {type: string}
+        name:
+          description: 'Название поля вида; null — общий столбец'
+          oneOf:
+            - $ref: '#/components/schemas/DictionaryName'
+            - type: 'null'
+    ImportReviewDictionary:
+      type: object
+      additionalProperties: false
+      required: [kind, name, columns, kinds]
+      properties:
+        kind: {type: [string, 'null'], description: 'Выбранный вид справочника; null — ещё не выбран'}
+        name:
+          oneOf:
+            - $ref: '#/components/schemas/DictionaryName'
+            - type: 'null'
+        columns:
+          type: array
+          items: {$ref: '#/components/schemas/DictionaryColumn'}
+          description: 'Столбцы файла и окна — из описания вида (одно на вид)'
+        kinds:
+          type: array
+          items: {$ref: '#/components/schemas/DictionaryKindOption'}
+          description: 'Виды справочников ERP, которые загружаются файлом'
     RequestCompany:
       type: object
       additionalProperties: false
@@ -31111,6 +31157,11 @@ components:
           description: 'Только у заявки: для кого и что будет создано'
           oneOf:
             - $ref: '#/components/schemas/RequestTarget'
+            - type: 'null'
+        dictionary:
+          description: 'Только у справочника: вид и столбцы'
+          oneOf:
+            - $ref: '#/components/schemas/ImportReviewDictionary'
             - type: 'null'
         result:
           type: [object, 'null']
@@ -31253,6 +31304,7 @@ components:
         company_id: {type: [integer, 'null'], description: 'Заявка: компания, выбранная из записей'}
         contact_id: {type: [integer, 'null'], description: 'Заявка: человек этой компании'}
         needed_by: {type: [string, 'null'], format: date, description: 'Заявка: принятый срок «Нужно к» (ключ не прислан — прежний остаётся)'}
+        dictionary_kind: {type: [string, 'null'], maxLength: 64, pattern: '^[a-z0-9-]+$', description: 'Справочник: вид, куда пишет импорт'}
     ProvenanceEntry:
       type: object
       additionalProperties: false
@@ -31582,7 +31634,6 @@ components:
         name: {$ref: '#/components/schemas/LocalizedNameIn'}
         attrs: {$ref: '#/components/schemas/DictionaryAttrValues'}
         active: {type: boolean}
-
     DictionaryImportError:
       type: object
       additionalProperties: false

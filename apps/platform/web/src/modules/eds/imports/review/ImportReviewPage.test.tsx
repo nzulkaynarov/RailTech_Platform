@@ -251,8 +251,15 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     expect(screen.getByText("Werk Nordlicht")).toBeVisible();
   });
 
-  it("отмена созданного: вопрос, затем отказ со ссылкой на карточку, если она уже используется", async () => {
+  it("отмена созданного: кнопки нет у держателя одного «Импорта» (правило сервера — склад)", async () => {
     await openReview(PRICE_DONE);
+    expect(screen.queryByRole("button", { name: "Отменить созданное" })).toBeNull();
+  });
+
+  it("отмена созданного: вопрос, затем отказ со ссылкой на карточку, если она уже используется", async () => {
+    signIn("supply@demo.example");
+    renderAt(`/eds/imports?review=${PRICE_DONE}`);
+    await screen.findByRole("table");
     fireEvent.click(screen.getByRole("button", { name: "Отменить созданное" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Отменить созданное" }));
@@ -274,7 +281,7 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
         return HttpResponse.json({ ...review, state: "cancelled" });
       }),
     );
-    signIn("registrar@demo.example");
+    signIn("supply@demo.example");
     const { queryClient } = renderAt(`/eds/imports?review=${PRICE_DONE}`);
     await screen.findByRole("table");
     const spy = vi.spyOn(queryClient, "invalidateQueries");

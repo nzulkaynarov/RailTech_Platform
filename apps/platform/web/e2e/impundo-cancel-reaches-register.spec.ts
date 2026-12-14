@@ -16,7 +16,7 @@ test.describe("IMP-UNDO: отмена созданного в реестре и�
       page,
     }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
-      await loginAndWait(page, "registrar@demo.example");
+      await loginAndWait(page, "all@demo.example"); // отмена прайса — у держателя склада (erp.stock); карточку реестра видит держатель архива
       await spaGoto(page, `/eds/imports?review=${AWAITING}`);
       await expect(page.getByRole("heading", { level: 1, name: "Проверка импорта" })).toBeVisible();
       await chooseOrAddAddressee(page, "Werk Nordlicht GmbH", "Поставщик");

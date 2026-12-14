@@ -57,6 +57,9 @@ class ReviewHeaderSerializer(serializers.Serializer):
     company_name = serializers.CharField(allow_null=True, required=False, help_text="Заявка: название компании")
     contact_id = serializers.IntegerField(allow_null=True, required=False, help_text="Заявка: выбранный человек")
     needed_by = serializers.DateField(allow_null=True, required=False, help_text="Заявка: принятый срок «Нужно к»")
+    dictionary_kind = serializers.CharField(
+        allow_null=True, required=False, help_text="Справочник: вид, куда пишет импорт"
+    )
 
 
 class RequestCompanySerializer(serializers.Serializer):
@@ -130,6 +133,29 @@ class ReviewCountsSerializer(serializers.Serializer):
     )
 
 
+class DictionaryNameSerializer(serializers.Serializer):
+    ru = serializers.CharField()
+    uz = serializers.CharField()
+    en = serializers.CharField()
+
+
+class DictionaryKindSerializer(serializers.Serializer):
+    kind = serializers.CharField()
+    name = DictionaryNameSerializer()
+
+
+class DictionaryColumnSerializer(serializers.Serializer):
+    key = serializers.CharField()
+    name = DictionaryNameSerializer(allow_null=True, help_text="Название поля вида; null — общий столбец")
+
+
+class ReviewDictionarySerializer(serializers.Serializer):
+    kind = serializers.CharField(allow_null=True, help_text="Выбранный вид справочника; null — ещё не выбран")
+    name = DictionaryNameSerializer(allow_null=True)
+    columns = DictionaryColumnSerializer(many=True, help_text="Столбцы файла и окна — из описания вида (одно на вид)")
+    kinds = DictionaryKindSerializer(many=True, help_text="Виды справочников ERP, которые загружаются файлом")
+
+
 class ImportReviewSerializer(serializers.Serializer):
     import_id = serializers.UUIDField()
     number = serializers.CharField()
@@ -152,6 +178,7 @@ class ImportReviewSerializer(serializers.Serializer):
     can_apply = serializers.BooleanField()
     applied_at = serializers.DateTimeField(allow_null=True)
     request = RequestTargetSerializer(allow_null=True, help_text="Только у заявки: для кого и что будет создано")
+    dictionary = ReviewDictionarySerializer(allow_null=True, help_text="Только у справочника: вид и столбцы")
     result = serializers.DictField(allow_null=True)
 
 

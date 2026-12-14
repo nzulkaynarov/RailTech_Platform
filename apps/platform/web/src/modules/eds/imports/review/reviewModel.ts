@@ -7,6 +7,7 @@ import type { ImportReview, ImportReviewRow } from "../../../../shared/api/gener
  */
 export const PRICE_LIST = "price_list";
 export const REQUEST = "request";
+export const DICTIONARY = "dictionary";
 
 export type ColumnKey = "name" | "maker" | "quantity" | "unit" | "price";
 
