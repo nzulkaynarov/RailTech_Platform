@@ -2,7 +2,7 @@
 # Обновить: make data-model-as-is-interfaces. Формат — packages/contracts/data-model/README.interfaces.md
 openapi: "3.1.0"
 source: "openapi/eds.yaml"
-operations: {"total": 110, "with_operation_id": 110}
+operations: {"total": 113, "with_operation_id": 113}
 extensions:
   "/components/schemas/OutgoingLetterIn/properties/signatory_name": {"x-record-snapshot-of": "signer_crm_user_id"}
   "/components/schemas/OutgoingLetterIn/properties/signatory_position": {"x-free-text": "должность в письме вписывают по смыслу («и. о.»)"}
@@ -98,6 +98,7 @@ extensions:
   "/paths//api/v1/signing/authorities/{authority_id}/patch": {"x-rt-permissions": ["signing.manage"]}
   "/paths//api/v1/signing/authorities/{authority_id}/revoke/post": {"x-rt-permissions": ["signing.manage"]}
   "/paths//api/v1/signing/mine/get": {"x-rt-permissions": []}
+  "/paths//api/v1/signing/people/get": {"x-rt-permissions": ["signing.manage"]}
   "/paths//api/v1/signing/resolve/get": {"x-rt-permissions": ["signing.manage"]}
   "/paths//api/v1/signing/setup-hint/get": {"x-rt-permissions": ["signing.manage"]}
   "/paths//api/v1/template-previews/post": {"x-rt-permissions": ["memos.create", "letters.register", "bus.manage"]}
@@ -135,7 +136,7 @@ schemas:
       "labels": {"additionalProperties": {"max_length": 16, "type": "string"}, "description": "Вид номера -> обозначение; только меняемые виды", "required": true, "type": "object"}
       "templates": {"additionalProperties": {"max_length": 64, "type": "string"}, "description": "Вид номера -> шаблон (ADR-0034 §2); пока только вид `import`. Ровно один `{seq:N}` (N от 1 до 9), обязательно `{label}`", "required": false, "type": "object"}
   "Error":
-    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "assistLetterText", "busDeliveries", "busInbox", "busOverview", "busRetryDead", "busRetryDelivery", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDictionaryItem", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteDictionaryItem", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadImportSource", "downloadLetterTemplatePreview", "downloadRequestFileForErp", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "exportRegistry", "findLetterDuplicates", "getApproval", "getCallNote", "getDocflowSettings", "getDocument", "getDocumentPdf", "getImport", "getImportCounts", "getLetter", "getLetterTemplate", "getLetterTemplatePreview", "getLetterhead", "getMe", "getNumberLabels", "getSigningAuthority", "getSigningSetupHint", "importDictionaryItems", "listActiveEmployees", "listApprovals", "listDictionaries", "listDictionaryItems", "listDocuments", "listFileVersions", "listImports", "listLetterKinds", "listLetterSigners", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "previewLetterTemplate", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "reorderDictionaryItems", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "setNumberLabels", "signDocument", "ssoExchange", "submitDocument", "suggestLetterFromFile", "updateDictionaryItem", "updateDocflowSettings", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "assistLetterText", "busDeliveries", "busInbox", "busOverview", "busRetryDead", "busRetryDelivery", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "checkPaperSignerForErp", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDictionaryItem", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteDictionaryItem", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadImportSource", "downloadLetterTemplatePreview", "downloadRequestFileForErp", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "exportRegistry", "findLetterDuplicates", "getApproval", "getCallNote", "getDocflowSettings", "getDocument", "getDocumentPdf", "getImport", "getImportCounts", "getLetter", "getLetterTemplate", "getLetterTemplatePreview", "getLetterhead", "getMe", "getNumberLabels", "getSigningAuthority", "getSigningSetupHint", "importDictionaryItems", "listActiveEmployees", "listApprovals", "listDictionaries", "listDictionaryItems", "listDocuments", "listFileVersions", "listImports", "listLetterKinds", "listLetterSigners", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listPaperSignersForErp", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSigningPeople", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "previewLetterTemplate", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "reorderDictionaryItems", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "setNumberLabels", "signDocument", "ssoExchange", "submitDocument", "suggestLetterFromFile", "updateDictionaryItem", "updateDocflowSettings", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "code": {"description": "Стабильный код (`UNAUTHORIZED`, `INVALID_SSO_TOKEN`, `USER_NOT_PROVISIONED`, `USER_INACTIVE`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `CONFLICT`, `RATE_LIMITED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `BAD_REQUEST`, `INTERNAL_ERROR`)", "required": true, "type": "string"}
@@ -248,7 +249,7 @@ schemas:
     used_by: {"request": [], "response": ["decideApproval", "getApproval", "getMe", "listApprovals"]}
     meta: {"description": "Код права EDS v1 (runbook волны 12 §2.2; `platform-rbac.yaml`, `backend.eds`). `payments.confirm` — шаг «бухгалтер»", "enum": ["letters.read", "letters.register", "letters.resolve", "memos.create", "memos.approve", "approvals.decide", "registry.read", "registry.export", "payments.confirm", "bus.manage", "files.upload", "signing.manage", "approvals.visa_finance", "approvals.visa_legal", "imports.manage"], "type": "string"}
   "Uuid":
-    used_by: {"request": ["acknowledgeLetter", "addCoExecutor", "busInbox", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createDocument", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadImportSource", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "getApproval", "getCallNote", "getDocument", "getDocumentPdf", "getImport", "getLetter", "getLetterTemplate", "getSigningAuthority", "listFileVersions", "listSimilarLetters", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "suggestLetterFromFile", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"], "response": ["acknowledgeLetter", "addCoExecutor", "busDeliveries", "busInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideApproval", "decideInstructionExtension", "findLetterDuplicates", "getApproval", "getCallNote", "getDocument", "getImport", "getLetter", "getLetterTemplate", "getSigningAuthority", "listApprovals", "listDocuments", "listFileVersions", "listImports", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "suggestLetterFromFile", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    used_by: {"request": ["acknowledgeLetter", "addCoExecutor", "busInbox", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createDocument", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadImportSource", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "getApproval", "getCallNote", "getDocument", "getDocumentPdf", "getImport", "getLetter", "getLetterTemplate", "getSigningAuthority", "listFileVersions", "listSimilarLetters", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "suggestLetterFromFile", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"], "response": ["acknowledgeLetter", "addCoExecutor", "busDeliveries", "busInbox", "changeDocumentSigner", "checkLetterDuplicates", "checkPaperSignerForErp", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideApproval", "decideInstructionExtension", "findLetterDuplicates", "getApproval", "getCallNote", "getDocument", "getImport", "getLetter", "getLetterTemplate", "getSigningAuthority", "listApprovals", "listDocuments", "listFileVersions", "listImports", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listPaperSignersForErp", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "suggestLetterFromFile", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"format": "uuid", "type": "string"}
   "BusSubscriberName":
     used_by: {"request": ["busDeliveries", "busRetryDead"], "response": []}
@@ -345,10 +346,10 @@ schemas:
     properties:
       "retried": {"minimum": 0, "required": true, "type": "integer"}
   "Amount":
-    used_by: {"request": ["createDocument", "createSigningAuthority", "payDocument", "resolveSigners", "submitDocument", "updateDocument", "updateSigningAuthority"], "response": ["changeDocumentSigner", "createDocument", "createSigningAuthority", "decideApproval", "getApproval", "getDocument", "getSigningAuthority", "listDocuments", "listMySigningAuthorities", "listRegistry", "listSigningAuthorities", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "resolveSigners", "revokeSigningAuthority", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateSigningAuthority", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    used_by: {"request": ["checkPaperSignerForErp", "createDocument", "createSigningAuthority", "listPaperSignersForErp", "payDocument", "resolveSigners", "submitDocument", "updateDocument", "updateSigningAuthority"], "response": ["changeDocumentSigner", "checkPaperSignerForErp", "createDocument", "createSigningAuthority", "decideApproval", "getApproval", "getDocument", "getSigningAuthority", "listDocuments", "listMySigningAuthorities", "listPaperSignersForErp", "listRegistry", "listSigningAuthorities", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "resolveSigners", "revokeSigningAuthority", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateSigningAuthority", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"description": "Деньги строкой с двумя знаками", "pattern": "^-?\\d+\\.\\d{2}$", "type": "string"}
   "Currency":
-    used_by: {"request": ["createDocument", "createSigningAuthority", "payDocument", "resolveSigners", "submitDocument", "updateDocument", "updateSigningAuthority"], "response": ["changeDocumentSigner", "createDocument", "createSigningAuthority", "decideApproval", "getApproval", "getDocument", "getSigningAuthority", "listDocuments", "listMySigningAuthorities", "listRegistry", "listSigningAuthorities", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "resolveSigners", "revokeSigningAuthority", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateSigningAuthority", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    used_by: {"request": ["checkPaperSignerForErp", "createDocument", "createSigningAuthority", "listPaperSignersForErp", "payDocument", "resolveSigners", "submitDocument", "updateDocument", "updateSigningAuthority"], "response": ["changeDocumentSigner", "checkPaperSignerForErp", "createDocument", "createSigningAuthority", "decideApproval", "getApproval", "getDocument", "getSigningAuthority", "listDocuments", "listMySigningAuthorities", "listPaperSignersForErp", "listRegistry", "listSigningAuthorities", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "resolveSigners", "revokeSigningAuthority", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateSigningAuthority", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"pattern": "^[A-Z]{3}$", "type": "string"}
   "Money":
     used_by: {"request": ["createDocument", "payDocument", "submitDocument", "updateDocument"], "response": ["changeDocumentSigner", "createDocument", "getDocument", "listDocuments", "listRegistry", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
@@ -913,19 +914,20 @@ schemas:
     properties:
       "items": {"items": {"ref": "ResolutionTemplate"}, "required": true, "type": "array"}
   "SigningBasis":
-    used_by: {"request": ["createSigningAuthority", "updateSigningAuthority"], "response": ["createSigningAuthority", "getSigningAuthority", "listMySigningAuthorities", "listSigningAuthorities", "resolveSigners", "revokeSigningAuthority", "updateSigningAuthority", "uploadSigningBasisFile"]}
+    used_by: {"request": ["createSigningAuthority", "updateSigningAuthority"], "response": ["checkPaperSignerForErp", "createSigningAuthority", "getSigningAuthority", "listMySigningAuthorities", "listPaperSignersForErp", "listSigningAuthorities", "resolveSigners", "revokeSigningAuthority", "updateSigningAuthority", "uploadSigningBasisFile"]}
     meta: {"description": "Устав (без номера), приказ (номер и дата), доверенность (номер, дата, срок — не больше 3 лет, ГК РУз ст. 139)", "enum": ["charter", "order", "power_of_attorney"], "type": "string"}
   "SigningKindCode":
-    used_by: {"request": ["createSigningAuthority", "updateSigningAuthority"], "response": ["createSigningAuthority", "getSigningAuthority", "listMySigningAuthorities", "listSigningAuthorities", "resolveSigners", "revokeSigningAuthority", "updateSigningAuthority", "uploadSigningBasisFile"]}
+    used_by: {"request": ["checkPaperSignerForErp", "createSigningAuthority", "listPaperSignersForErp", "updateSigningAuthority"], "response": ["createSigningAuthority", "getSigningAuthority", "listMySigningAuthorities", "listSigningAuthorities", "resolveSigners", "revokeSigningAuthority", "updateSigningAuthority", "uploadSigningBasisFile"]}
     meta: {"description": "Код значения справочника `signing-kinds` (открытый каталог видов; стартовые — letter_out, quote, contract, invoice, act, memo)", "pattern": "^[a-z][a-z_]{0,31}$", "type": "string"}
   "SigningAuthorityStatus":
     used_by: {"request": [], "response": ["createSigningAuthority", "getSigningAuthority", "listMySigningAuthorities", "listSigningAuthorities", "revokeSigningAuthority", "updateSigningAuthority", "uploadSigningBasisFile"]}
     meta: {"enum": ["active", "expiring", "scheduled", "expired", "revoked"], "type": "string"}
   "SigningAuthorityIn":
     used_by: {"request": ["createSigningAuthority"], "response": []}
-    meta: {"additionalProperties": false, "type": "object"}
+    meta: {"additionalProperties": false, "description": "Держатель — РОВНО один из двух (иначе 422): сотрудник с учётной записью (`crm_user_id`) или человек без неё", "type": "object"}
     properties:
-      "crm_user_id": {"required": true, "type": "integer"}
+      "crm_user_id": {"nullable": true, "required": false, "type": "integer"}
+      "erp_person_id": {"minimum": 1, "nullable": true, "required": false, "type": "integer"}
       "kinds": {"items": {"ref": "SigningKindCode"}, "required": true, "type": "array"}
       "limit_amount": {"nullable": true, "ref": "Amount", "required": false}
       "limit_currency": {"nullable": true, "ref": "Currency", "required": false}
@@ -967,12 +969,25 @@ schemas:
       "at": {"format": "date-time", "required": true, "type": "string"}
       "by": {"ref": "PersonRef", "required": true}
       "reason": {"required": true, "type": "string"}
+  "SigningOffSystemHolder":
+    used_by: {"request": [], "response": ["createSigningAuthority", "getSigningAuthority", "listMySigningAuthorities", "listSigningAuthorities", "listSigningPeople", "revokeSigningAuthority", "updateSigningAuthority", "uploadSigningBasisFile"]}
+    meta: {"additionalProperties": false, "description": "Человек без учётной записи (PTY-16): имя и должность из проекции `people`, не набранные", "type": "object"}
+    properties:
+      "erp_person_id": {"minimum": 1, "required": true, "type": "integer"}
+      "full_name": {"required": true, "type": "string"}
+      "position": {"nullable": true, "required": true, "type": "string"}
+  "SigningPeople":
+    used_by: {"request": [], "response": ["listSigningPeople"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "SigningOffSystemHolder"}, "required": true, "type": "array"}
   "SigningAuthority":
     used_by: {"request": [], "response": ["listMySigningAuthorities", "listSigningAuthorities"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "id": {"ref": "Uuid", "required": true}
-      "holder": {"ref": "PersonRef", "required": true}
+      "holder": {"description": "Сотрудник с учётной записью; у держателя без неё `null` и заполнен `off_system_holder` (OBL-1)", "nullable": true, "ref": "PersonRef", "required": true}
+      "off_system_holder": {"nullable": true, "ref": "SigningOffSystemHolder", "required": false}
       "holder_position": {"nullable": true, "required": true, "type": "string"}
       "holder_active": {"required": true, "type": "boolean"}
       "kinds": {"items": {"ref": "SigningKindCode"}, "required": true, "type": "array"}
@@ -1006,7 +1021,8 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "id": {"ref": "Uuid", "required": true}
-      "holder": {"ref": "PersonRef", "required": true}
+      "holder": {"description": "Сотрудник с учётной записью; у держателя без неё `null` и заполнен `off_system_holder` (OBL-1)", "nullable": true, "ref": "PersonRef", "required": true}
+      "off_system_holder": {"nullable": true, "ref": "SigningOffSystemHolder", "required": false}
       "holder_position": {"nullable": true, "required": true, "type": "string"}
       "holder_active": {"required": true, "type": "boolean"}
       "kinds": {"items": {"ref": "SigningKindCode"}, "required": true, "type": "array"}
@@ -1041,7 +1057,7 @@ schemas:
       "signatory_position": {"nullable": true, "required": true, "type": "string"}
       "director": {"nullable": true, "ref": "PersonRef", "required": true}
   "SigningResolvedAuthority":
-    used_by: {"request": [], "response": ["resolveSigners"]}
+    used_by: {"request": [], "response": ["checkPaperSignerForErp", "listPaperSignersForErp", "resolveSigners"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "id": {"ref": "Uuid", "required": true}
@@ -1062,7 +1078,7 @@ schemas:
       "authorities": {"description": "Все подходящие полномочия; первое — основное (устав, затем приказ, затем доверенность)", "items": {"ref": "SigningResolvedAuthority"}, "required": true, "type": "array"}
       "basis_text": {"description": "Основание для отметки на документе («Действует по доверенности № … от … (до …)»); у устава — `null`. Формулу уточняет юрист (Q-SIGN-1)", "nullable": true, "required": true, "type": "string"}
   "SigningRejectReason":
-    used_by: {"request": [], "response": ["resolveSigners"]}
+    used_by: {"request": [], "response": ["checkPaperSignerForErp", "resolveSigners"]}
     meta: {"enum": ["revoked", "not_started", "expired", "limit_exceeded", "currency_mismatch", "holder_inactive", "absent", "deputy_without_authority", "deputy_loop"], "type": "string"}
   "SigningRejected":
     used_by: {"request": [], "response": ["resolveSigners"]}
@@ -1076,9 +1092,71 @@ schemas:
     used_by: {"request": [], "response": ["resolveSigners"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "code": {"description": "Причина из `SigningRejectReason`, `candidate`, `candidate_deputy`, `no_authority` (никому не выдано) или `no_signer`", "required": true, "type": "string"}
+      "code": {"description": "Причина из `SigningRejectReason`, `candidate`, `candidate_deputy`, `candidate_off_system`, `off_system_rejected`, `no_authority` (никому не выдано) или `no_signer`", "required": true, "type": "string"}
       "crm_user_id": {"nullable": true, "required": true, "type": "integer"}
+      "erp_person_id": {"nullable": true, "required": false, "type": "integer"}
       "text": {"required": true, "type": "string"}
+  "SigningOffSystemSigner":
+    used_by: {"request": [], "response": ["resolveSigners"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "erp_person_id": {"minimum": 1, "required": true, "type": "integer"}
+      "full_name": {"required": true, "type": "string"}
+      "position": {"nullable": true, "required": true, "type": "string"}
+      "signs_off_system": {"const": true, "description": "Нет учётной записи — подписывает вне системы", "required": true, "type": "boolean"}
+      "authority": {"ref": "SigningResolvedAuthority", "required": true}
+      "authorities": {"items": {"ref": "SigningResolvedAuthority"}, "required": true, "type": "array"}
+      "basis_text": {"nullable": true, "required": true, "type": "string"}
+  "SigningOffSystemRejected":
+    used_by: {"request": [], "response": ["resolveSigners"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "erp_person_id": {"minimum": 1, "required": true, "type": "integer"}
+      "full_name": {"required": true, "type": "string"}
+      "authority_id": {"ref": "Uuid", "required": true}
+      "reason": {"ref": "SigningRejectReason", "required": true}
+      "message": {"required": true, "type": "string"}
+  "SigningPaperSignerRef":
+    used_by: {"request": ["checkPaperSignerForErp"], "response": []}
+    meta: {"additionalProperties": false, "description": "Ровно один из двух (иначе 422)", "type": "object"}
+    properties:
+      "crm_user_id": {"nullable": true, "required": false, "type": "integer"}
+      "erp_person_id": {"minimum": 1, "nullable": true, "required": false, "type": "integer"}
+  "SigningPaperSigner":
+    used_by: {"request": [], "response": ["checkPaperSignerForErp", "listPaperSignersForErp"]}
+    meta: {"additionalProperties": false, "description": "Кто подписал оригинал от нас — имя, должность и основание как в реестре и справочнике людей", "type": "object"}
+    properties:
+      "crm_user_id": {"nullable": true, "required": true, "type": "integer"}
+      "erp_person_id": {"nullable": true, "required": true, "type": "integer"}
+      "full_name": {"required": true, "type": "string"}
+      "position": {"nullable": true, "required": true, "type": "string"}
+      "signs_off_system": {"required": true, "type": "boolean"}
+      "authority": {"ref": "SigningResolvedAuthority", "required": true}
+      "basis_text": {"nullable": true, "required": true, "type": "string"}
+  "SigningPaperSignerOptions":
+    used_by: {"request": [], "response": ["listPaperSignersForErp"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"required": true, "type": "string"}
+      "on_date": {"format": "date", "required": true, "type": "string"}
+      "signers": {"items": {"ref": "SigningPaperSigner"}, "required": true, "type": "array"}
+  "SigningPaperSignerCheckIn":
+    used_by: {"request": ["checkPaperSignerForErp"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"ref": "SigningKindCode", "required": true}
+      "amount": {"nullable": true, "ref": "Amount", "required": false}
+      "currency": {"nullable": true, "ref": "Currency", "required": false}
+      "on_date": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "signer": {"ref": "SigningPaperSignerRef", "required": true}
+  "SigningPaperSignerCheck":
+    used_by: {"request": [], "response": ["checkPaperSignerForErp"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "allowed": {"required": true, "type": "boolean"}
+      "signer": {"nullable": true, "ref": "SigningPaperSigner", "required": true}
+      "reason": {"nullable": true, "oneOf": [{"ref": "SigningRejectReason"}, {"const": "no_authority", "type": "string"}], "required": true}
+      "message": {"required": true, "type": "string"}
   "SigningResolution":
     used_by: {"request": [], "response": ["resolveSigners"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -1090,6 +1168,8 @@ schemas:
       "resolved": {"required": true, "type": "boolean"}
       "candidates": {"items": {"ref": "SignerCandidate"}, "required": true, "type": "array"}
       "rejected": {"items": {"ref": "SigningRejected"}, "required": true, "type": "array"}
+      "off_system": {"description": "Уполномоченные без учётной записи (OBL-1): подписывают вне системы, кликом — не могут; не входят в `candidates` и не влияют на `resolved`", "items": {"ref": "SigningOffSystemSigner"}, "required": false, "type": "array"}
+      "off_system_rejected": {"items": {"ref": "SigningOffSystemRejected"}, "required": false, "type": "array"}
       "explanation": {"description": "Пошаговое объяснение по-русски — для экрана и будущего помощника", "items": {"ref": "SigningResolveStep"}, "required": true, "type": "array"}
   "ResolutionDraftIn":
     used_by: {"request": ["registerLetter", "saveResolutionDraft"], "response": []}

@@ -4,7 +4,7 @@ import datetime as dt
 import uuid
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.schemas.common import Amount, Currency, FileRef, PersonRef, Strict
 
@@ -21,7 +21,11 @@ REMINDER_DAYS = 14
 
 
 class SigningAuthorityIn(Strict):
-    crm_user_id: int
+    """Держатель — РОВНО один из двух: сотрудник с учётной записью (`crm_user_id`) или человек без неё
+    (`erp_person_id`, сущность «человек» PTY-16; такой человек подписывает вне системы, OBL-1)."""
+
+    crm_user_id: int | None = None
+    erp_person_id: int | None = None
     kinds: Annotated[list[KindCode], Field(min_length=1, max_length=30)]
     limit_amount: Amount | None = None
     limit_currency: Currency | None = None
@@ -32,6 +36,12 @@ class SigningAuthorityIn(Strict):
     valid_to: dt.date | None = None
     vakolat_url: Annotated[Text | None, Field(max_length=500)] = None
     note: Annotated[Text | None, Field(max_length=2000)] = None
+
+    @model_validator(mode="after")
+    def _one_holder(self) -> "SigningAuthorityIn":
+        if (self.crm_user_id is None) == (self.erp_person_id is None):
+            raise ValueError("Укажите ровно одного держателя: сотрудника или человека без учётной записи.")
+        return self
 
 
 class SigningAuthorityPatch(Strict):
@@ -60,9 +70,19 @@ class SigningRevoked(BaseModel):
     reason: str
 
 
+class OffSystemHolder(BaseModel):
+    """Человек без учётной записи (PTY-16): имя и должность — из проекции `people`, не набранные."""
+
+    erp_person_id: int
+    full_name: str
+    position: str | None
+
+
 class SigningAuthority(BaseModel):
     id: uuid.UUID
-    holder: PersonRef
+    # Нет у держателя без учётной записи — тогда заполнен `off_system_holder` (ровно одно из двух).
+    holder: PersonRef | None
+    off_system_holder: OffSystemHolder | None = None
     holder_position: str | None
     holder_active: bool
     kinds: list[str]
@@ -154,10 +174,32 @@ class RejectedSigner(BaseModel):
     message: str
 
 
+class OffSystemSigner(BaseModel):
+    """Уполномоченный без учётной записи: кликом подписать не может (входа нет), подписывает вне системы — бумагой —
+    и выбирается подписантом внесённого оригинала (OBL-1)."""
+
+    erp_person_id: int
+    full_name: str
+    position: str | None
+    signs_off_system: Literal[True] = True
+    authority: ResolvedAuthority
+    authorities: list[ResolvedAuthority]
+    basis_text: str | None
+
+
+class RejectedOffSystemSigner(BaseModel):
+    erp_person_id: int
+    full_name: str
+    authority_id: uuid.UUID
+    reason: RejectReason
+    message: str
+
+
 class ResolveStep(BaseModel):
     code: str
     crm_user_id: int | None
     text: str
+    erp_person_id: int | None = None
 
 
 class SigningResolution(BaseModel):
@@ -170,6 +212,10 @@ class SigningResolution(BaseModel):
     resolved: bool
     candidates: list[SignerCandidate]
     rejected: list[RejectedSigner]
+    # OBL-1: полномочные без учётной записи (подпись вне системы) и отклонённые из них; не входят в `candidates`,
+    # потому что шаг «Подписать» им выдать нельзя.
+    off_system: list[OffSystemSigner] = []
+    off_system_rejected: list[RejectedOffSystemSigner] = []
     explanation: list[ResolveStep]
 
 
@@ -180,3 +226,57 @@ class SignerCheck(BaseModel):
     candidate: SignerCandidate | None
     reason: RejectReason | Literal["no_authority"] | None
     message: str
+
+
+class PaperSignerIn(Strict):
+    """Подписант бумажного оригинала: сотрудник с учётной записью или человек без неё — ровно один."""
+
+    crm_user_id: int | None = None
+    erp_person_id: int | None = None
+
+    @model_validator(mode="after")
+    def _one(self) -> "PaperSignerIn":
+        if (self.crm_user_id is None) == (self.erp_person_id is None):
+            raise ValueError("Укажите ровно одного подписанта.")
+        return self
+
+
+class PaperSignerCheckIn(Strict):
+    kind: KindCode
+    amount: Amount | None = None
+    currency: Currency | None = None
+    on_date: dt.date | None = None
+    signer: PaperSignerIn
+
+
+class PaperSigner(BaseModel):
+    """Кто подписал оригинал от нас: имя, должность и основание — как записаны в реестре и справочнике людей."""
+
+    crm_user_id: int | None
+    erp_person_id: int | None
+    full_name: str
+    position: str | None
+    signs_off_system: bool
+    authority: ResolvedAuthority
+    basis_text: str | None
+
+
+class PaperSignerCheck(BaseModel):
+    allowed: bool
+    signer: PaperSigner | None
+    reason: RejectReason | Literal["no_authority"] | None
+    message: str
+
+
+class PaperSignerOptions(BaseModel):
+    """Из кого выбирать подписанта бумажного оригинала вида X на сумму Y: уполномоченные с учётной записью и без."""
+
+    kind: str
+    on_date: dt.date
+    signers: list[PaperSigner]
+
+
+class SigningPeople(BaseModel):
+    """Люди своей компании (проекция PTY-16) для выбора держателя полномочия без учётной записи."""
+
+    items: list[OffSystemHolder]

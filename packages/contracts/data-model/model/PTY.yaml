@@ -526,6 +526,7 @@ entities:
     decisions: ["DECISIONS 2026-11-04 (идея владельца B-DATA-1)", "DECISIONS 2026-12-12 (единая модель данных утверждена): сущность принята (Q-01)", "DECISIONS 2026-12-13 (человек заводится раньше закрытия D1: контакт рождается в CRM раньше, чем у клиента есть организация в ERP)"]
     tables:
       record: [erp.parties_person]
+      copy: [eds.people]
     contracts:
       events: [erp.person.upserted.v1]
     attributes:

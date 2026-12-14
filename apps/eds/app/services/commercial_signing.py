@@ -258,6 +258,17 @@ async def handle_signing_request(
                 session, bus, snap, fallback, check.message or "Нет полномочий подписать документ.", None
             )
         signer_id = check.candidate.signer.crm_user_id
+    elif len(resolution.candidates) > 1:
+        # OBL-1: подписанта не выбирает порядок в списке — его называет тот, кто отправляет на подпись.
+        names = ", ".join(c.signer.full_name for c in resolution.candidates)
+        return await _publish_rejected(
+            session,
+            bus,
+            snap,
+            fallback,
+            f"Подписать вправе несколько человек: {names}. Выберите подписанта и отправьте документ на подпись снова.",
+            None,
+        )
     elif resolution.candidates:
         signer_id = resolution.candidates[0].signer.crm_user_id
     else:

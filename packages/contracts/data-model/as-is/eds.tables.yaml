@@ -2,7 +2,7 @@
 schema_version: 1
 system: eds
 source: "apps/eds/app/models (SQLAlchemy metadata)"
-counts: {"tables": 38, "views": 0, "columns": 452, "foreign_keys": 32, "constraints": 55, "indexes": 59, "soft_delete_tables": 4, "text_record_columns": 11}
+counts: {"tables": 39, "views": 0, "columns": 458, "foreign_keys": 32, "constraints": 56, "indexes": 60, "soft_delete_tables": 4, "text_record_columns": 11}
 tables:
   - name: "ai_suggestions"
     kind: "table"
@@ -648,6 +648,16 @@ tables:
       - {"name": "template", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
       - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
       - {"name": "source_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+  - name: "people"
+    kind: "table"
+    origin: "project"
+    model: "app.models.person.Person"
+    columns:
+      - {"name": "erp_person_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true}
+      - {"name": "name", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
+      - {"name": "links", "type": "json", "native": "JSONB", "null": false, "db_default": "'[]'::jsonb"}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "synced_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
   - name: "project_documents"
     kind: "table"
     origin: "project"
@@ -782,7 +792,8 @@ tables:
     doc: "Полномочие одного сотрудника на подпись видов документов. Пересечения допустимы (устав и доверенность вместе)."
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
-      - {"name": "crm_user_id", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "erp_person_id", "type": "bigint", "native": "BIGINT", "null": true}
       - {"name": "kinds", "type": "array", "native": "VARCHAR(32)[]", "null": false}
       - {"name": "limit_amount", "type": "decimal(18,2)", "native": "NUMERIC(18, 2)", "null": true}
       - {"name": "limit_currency", "type": "string(3)", "native": "VARCHAR(3)", "null": true}
@@ -804,6 +815,7 @@ tables:
     constraints:
       - {"kind": "check", "name": "ck_signing_authorities_basis", "condition": "basis IN ('charter', 'order', 'power_of_attorney')"}
       - {"kind": "check", "name": "ck_signing_authorities_charter_without_number", "condition": "basis <> 'charter' OR basis_number IS NULL"}
+      - {"kind": "check", "name": "ck_signing_authorities_holder_exactly_one", "condition": "(crm_user_id IS NULL) <> (erp_person_id IS NULL)"}
       - {"kind": "check", "name": "ck_signing_authorities_kinds_not_empty", "condition": "cardinality(kinds) > 0"}
       - {"kind": "check", "name": "ck_signing_authorities_limit_pair", "condition": "(limit_amount IS NULL) = (limit_currency IS NULL)"}
       - {"kind": "check", "name": "ck_signing_authorities_limit_positive", "condition": "limit_amount IS NULL OR limit_amount > 0"}
@@ -813,6 +825,7 @@ tables:
       - {"kind": "check", "name": "ck_signing_authorities_revoked_pair", "condition": "(revoked_at IS NULL) = (revoked_by IS NULL)"}
     indexes:
       - {"name": "ix_signing_authorities_kinds", "columns": ["kinds"], "method": "gin"}
+      - {"name": "ix_signing_authorities_person", "columns": ["erp_person_id", "valid_from"]}
       - {"name": "ix_signing_authorities_user", "columns": ["crm_user_id", "valid_from"]}
   - name: "signing_authority_events"
     kind: "history"
