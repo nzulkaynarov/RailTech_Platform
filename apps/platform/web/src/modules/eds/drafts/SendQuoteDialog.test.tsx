@@ -63,7 +63,8 @@ describe("Карточка КП: «Открыть PDF» в шапке", () => {
   });
 
   it("PDF ещё готовится (202): сообщение «повторите», файла нет", async () => {
-    URL.createObjectURL = vi.fn(() => "blob:quote");
+    const createUrl = vi.fn(() => "blob:quote");
+    URL.createObjectURL = createUrl;
     server.use(
       http.get("*/eds/quotes/:id/pdf", () =>
         HttpResponse.json(
@@ -76,7 +77,7 @@ describe("Карточка КП: «Открыть PDF» в шапке", () => {
     renderAt(QUOTE(113));
     fireEvent.click(await screen.findByRole("button", { name: "Открыть PDF" }));
     expect(await screen.findByText(/ещё готовится/i)).toBeVisible();
-    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(createUrl).not.toHaveBeenCalled();
   });
 });
 
