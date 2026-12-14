@@ -365,27 +365,6 @@
 }
 
 /* План 1.1: файл заявки — первым в окне разбора */
-.pf-calc-parse-attached-title {
-  margin: 0 0 8px;
-}
-
-.pf-calc-parse-attached {
-  display: grid;
-  gap: 8px;
-  margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
-}
-
-.pf-calc-parse-attached li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  overflow-wrap: anywhere;
-}
-
 .pf-calc-parse-file {
   display: flex;
   flex-wrap: wrap;
