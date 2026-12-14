@@ -38,7 +38,7 @@ function open(channels: QuoteChannels, selected: ("telegram" | "email" | "cabine
 describe("Окно отправки КП: получатель не выбран", () => {
   it("нет контакта — «Получатель не выбран», «Отправить» недоступна, есть ссылка выбрать контакт сделки", () => {
     open(CHANNELS, ["email"]);
-    expect(screen.getByText("Получатель не выбран")).toBeInTheDocument();
+    expect(screen.getByText(/Получатель не выбран/)).toBeInTheDocument();
     expect(screen.queryByText("контакт клиента")).toBeNull();
     expect(screen.getByRole("button", { name: "Отправить" })).toBeDisabled();
     expect(screen.getByRole("link", { name: "Выбрать контакт сделки" })).toHaveAttribute(

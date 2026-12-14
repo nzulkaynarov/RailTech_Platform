@@ -57,23 +57,34 @@ export function SendQuoteDialog({
             ? [
                 {
                   label: t("card.sendDialog.to"),
-                  value: noRecipient ? t("card.sendDialog.toNone") : (info.contact_name ?? ""),
+                  value: noRecipient ? (
+                    <>
+                      {t("card.sendDialog.toNone")}
+                      {info.company_id != null ? (
+                        <>
+                          {" · "}
+                          <Link
+                            className="pf-dec-add-email pf-focusable"
+                            to={partnerPath(info.company_id, null)}
+                          >
+                            {t("card.sendDialog.pick")}
+                          </Link>
+                        </>
+                      ) : null}
+                    </>
+                  ) : (
+                    (info.contact_name ?? "")
+                  ),
                 },
               ]
             : []),
           { label: t("card.sendDialog.channels"), value: names.join(", ") },
+          {
+            label: t("card.sendDialog.file"),
+            value: <QuotePdfLink quoteId={quote.id} number={quote.number} />,
+          },
         ]}
       />
-      {noRecipient && info.company_id != null ? (
-        <div className="pf-dec-row pf-dec-row--below">
-          <Link className="pf-dec-add-email pf-focusable" to={partnerPath(info.company_id, null)}>
-            {t("card.sendDialog.pick")}
-          </Link>
-        </div>
-      ) : null}
-      <div className="pf-dec-row pf-dec-row--below">
-        <QuotePdfLink quoteId={quote.id} number={quote.number} />
-      </div>
     </Dialog>
   );
 }

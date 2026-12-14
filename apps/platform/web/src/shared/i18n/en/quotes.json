@@ -264,7 +264,8 @@
       "ok": "Send",
       "toNone": "No recipient selected",
       "pick": "Choose the deal contact",
-      "telegram": "Telegram: the company chats in the bot"
+      "telegram": "Telegram: the company chats in the bot",
+      "file": "File"
     }
   },
   "panel": {

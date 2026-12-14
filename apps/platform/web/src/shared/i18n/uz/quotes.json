@@ -264,7 +264,8 @@
       "ok": "Yuboriş",
       "toNone": "Qabul qiluvçi tanlanmagan",
       "pick": "Bitim kontaktini tanlang",
-      "telegram": "Telegram: kompaniya çatlari botda"
+      "telegram": "Telegram: kompaniya çatlari botda",
+      "file": "Fayl"
     }
   },
   "panel": {
