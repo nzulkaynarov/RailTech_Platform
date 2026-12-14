@@ -59,6 +59,21 @@ def clean_access(raw: Mapping[str, Any]) -> Access:
     return result
 
 
+def intersect(
+    access: Mapping[str, Any], fields: Iterable[str], personal: RoleMatrix
+) -> tuple[Access, list[str]]:
+    """Матрица набора в пределах личной строки: раздел учитывается, только если он есть и в наборе,
+    и в строке (уровень — меньший), поле — только если оно есть в обоих."""
+    mine = clean_access(personal.access)
+    kept: Access = {}
+    for key, level in clean_access(access).items():
+        other = mine.get(key)
+        if other is not None:
+            kept[key] = level if _RANK[level] <= _RANK[other] else other
+    held = set(personal.restricted_fields)
+    return kept, [name for name in RESTRICTED_FIELDS if name in held and name in set(fields)]
+
+
 def merge(roles: Iterable[RoleMatrix]) -> Access:
     """Объединение матриц ролей: максимум по разделу (full > read), порядок каталога."""
     best: dict[str, Level] = {}
@@ -126,8 +141,12 @@ class View:
     fields: tuple[str, ...]
 
     @classmethod
-    def of(cls, roles: Iterable[RoleMatrix]) -> "View":
+    def of(cls, roles: Iterable[RoleMatrix], personal: RoleMatrix | None = None) -> "View":
+        """Права — личная строка человека, когда она есть (ADR-0033 п. 2); роли (наборы) остаются
+        «откуда» и для потребителей по роли: решающий/исполнитель, «из какой роли», `?role=`."""
         held = tuple(roles)
+        if personal is not None:
+            return cls(held, clean_access(personal.access), tuple(fields_of([personal])))
         return cls(held, merge(held), tuple(fields_of(held)))
 
     @property

@@ -608,18 +608,22 @@ async def test_a_set_edit_that_only_narrows_does_not_ask(stand: Stand) -> None:
     assert stand.asked == asked
 
 
-async def test_me_reports_the_personal_row_not_the_set(stand: Stand, client: TestClient) -> None:
+async def test_me_reports_the_lowered_row_next_to_the_unchanged_sets(
+    stand: Stand, client: TestClient
+) -> None:
     _, owner = await stand.owner()
     role = await stand.roles.create(
         SYSTEM, "Склад", "", {"erp.stock": "read", "dashboard.queue": "read"}, ["supplier_prices"]
     )
-    await stand.person("x@railtech.uz", role.id)
     x_id = (await stand.person("y@railtech.uz", role.id))[0]
     await stand.write(owner, x_id, {"dashboard.queue": "read"}, [])
     me = client.get("/api/v1/me", headers=login(client, "y@railtech.uz", PASSWORD)).json()
-    refs = me["platform_role_refs"]
-    assert all("supplier_prices" not in r["restricted_fields"] for r in refs), refs
-    assert all("erp.stock" not in r["access"] for r in refs), refs
+    # BFF считает права по `personal_access`, наборы остаются «откуда»: их матрицы как в main
+    assert me["personal_access"]["access"] == {"dashboard.queue": "read"}
+    assert me["personal_access"]["restricted_fields"] == []
+    (ref,) = me["platform_role_refs"]
+    assert ref["access"] == {"erp.stock": "read", "dashboard.queue": "read"}
+    assert ref["restricted_fields"] == ["supplier_prices"]
 
 
 async def test_an_admin_clone_set_cannot_take_the_only_owner(stand: Stand) -> None:
@@ -629,3 +633,26 @@ async def test_an_admin_clone_set_cannot_take_the_only_owner(stand: Stand) -> No
     )
     with pytest.raises(LastAdminError):
         await stand.users.update(owner, owner_id, UserPatch(platform_role_ids=[clone.id]))
+
+
+async def test_a_granter_with_a_lowered_row_cannot_grant_by_his_set(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    hr_id, hr = await stand.hr()
+    target, _ = await stand.person("t@railtech.uz", await stand.code_id("MANAGER"))
+    # набор HR даёт `crm.leads: read`, но владелец понизил его строку: по набору выдавать нельзя
+    await stand.write(owner, hr_id, {"admin": "full", "dashboard.queue": "read"})
+    with pytest.raises(GrantExceedsError):
+        await stand.write(hr, target, {"dashboard.queue": "read", "crm.leads": "read"})
+    await stand.write(hr, target, {"dashboard.queue": "read"})  # в пределах строки — можно
+
+
+async def test_the_row_check_skips_rows_edited_by_hand(stand: Stand) -> None:
+    from app.cli.verify_personal_rows import verify
+
+    _, owner = await stand.owner()
+    x, _ = await stand.with_set("x@railtech.uz", {"crm.leads": "full", "dashboard.queue": "full"})
+    async with stand.sessions() as session:
+        assert await verify(session) == []
+    await stand.write(owner, x, {"dashboard.queue": "read"})
+    async with stand.sessions() as session:
+        assert await verify(session) == []  # ручная правка — не расхождение

@@ -281,9 +281,12 @@ class CrmRoles:
         role: dict[str, Any] = await self._users._json("POST", ROLES, 201, json=payload)
         return role
 
-    async def update(self, role_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    async def update(
+        self, role_id: str, payload: dict[str, Any], step_up: str | None = None
+    ) -> dict[str, Any]:
+        """Правка набора: если она поднимает строку держателя — `step_up` (код второго фактора)."""
         role: dict[str, Any] = await self._users._json(
-            "PATCH", f"{ROLES}/{role_id}", 200, json=payload
+            "PATCH", f"{ROLES}/{role_id}", 200, json=payload, step_up=step_up
         )
         return role
 

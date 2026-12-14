@@ -41,6 +41,7 @@ from app.session import (
     BackendTokens,
     Language,
     SessionData,
+    SessionPersonal,
     SessionRole,
     SessionStore,
     new_secret,
@@ -367,6 +368,7 @@ class AuthService:
             whats_new_read=_whats_new(profile, "whats_new_read"),
             language=_language(profile),
             roles=roles,
+            personal=personal_of(profile),
             platform_access=access,
             must_change_password=must_change_password or bool(profile.get("must_change_password")),
             profile_checked_at=created,
@@ -845,6 +847,18 @@ def _avatar_version(profile: dict[str, Any]) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
 
 
+def personal_of(profile: dict[str, Any]) -> SessionPersonal | None:
+    """Личная строка из `/me` CRM (`personal_access`); нет строки (старые записи) — `None`."""
+    raw = profile.get("personal_access")
+    if not isinstance(raw, dict):
+        return None
+    try:
+        return SessionPersonal.model_validate(raw)
+    except ValueError:
+        log.warning("personal_access_unreadable")
+        return None
+
+
 def roles_of(profile: dict[str, Any]) -> list[SessionRole]:
     """Роли Платформы из `/me` CRM (`platform_role_refs` с матрицами, R-2). Битая запись не роняет
     вход: такая роль пропускается (права всё равно решает CRM)."""
@@ -898,6 +912,7 @@ def _apply_profile(data: SessionData, profile: dict[str, Any]) -> None:
     data.whats_new_read = _whats_new(profile, "whats_new_read")
     data.language = _language(profile)
     data.roles = roles
+    data.personal = personal_of(profile)
     data.platform_access = access
     data.must_change_password = bool(profile.get("must_change_password"))
     data.profile_checked_at = now()

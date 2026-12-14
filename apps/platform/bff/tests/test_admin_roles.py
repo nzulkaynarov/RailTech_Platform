@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 import pytest
 
+from app.cookies import CSRF_HEADER
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
 from tests.consts import CRM_URL
@@ -373,6 +374,23 @@ async def test_create_role_body_is_validated(
     assert response.status_code == 422
     assert response.json()["code"] == "VALIDATION_FAILED"
     assert roles.create_route.call_count == 0
+
+
+async def test_a_role_edit_forwards_the_second_factor_header_to_crm(
+    web: Web, roles: CrmRoles
+) -> None:
+    """Правка набора, поднимающая строки держателей, просит код (ДВ-4б): заголовок идёт в CRM."""
+    await web.login(["ADMIN"])
+    response = await web.client.request(
+        "PATCH",
+        "/api/v1/admin/roles/3",
+        json={"name": "Продажи", "version": 1},
+        headers={CSRF_HEADER: web.csrf, "X-Step-Up-Token": "fresh-token"},
+    )
+    assert response.status_code == 200, response.text
+    assert roles.patch_route.calls.last.request.headers["X-Step-Up-Token"] == "fresh-token"
+    await web.send("PATCH", "/api/v1/admin/roles/3", json={"name": "Снова", "version": 2})
+    assert "X-Step-Up-Token" not in roles.patch_route.calls.last.request.headers
 
 
 async def test_rename_role_sends_only_the_changed_fields(

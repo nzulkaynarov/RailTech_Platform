@@ -15,7 +15,7 @@ from app.clients.base import Backend
 from app.config import Settings
 from app.cookies import CSRF_HEADER, SESSION_COOKIE
 from app.errors import PlatformError, session_expired
-from app.rbac import Access, Need, allows, fields_of, merge
+from app.rbac import Access, Need, View, allows
 from app.rbac_generated import RESOURCE_MODULE
 from app.reset_limit import HourlyLimiter
 from app.session import SessionData, SessionRole
@@ -98,17 +98,22 @@ class Authed:
     @property
     def roles(self) -> list[SessionRole]:
         """Все роли сотрудника: права на операции считаются по ним (активная роль не влияет)."""
-        return list(self.data.roles)
+        return self.data.effective_roles()
+
+    @property
+    def view(self) -> View:
+        """Права по личной строке, когда она есть; наборы (в её пределах) — «откуда»."""
+        return View.of(self.roles, self.data.personal)
 
     @property
     def access(self) -> Access:
         """Объединение матриц всех ролей сотрудника (права операций)."""
-        return merge(self.data.roles)
+        return self.view.access
 
     @property
     def fields(self) -> list[str]:
         """Поля с ограничением по объединению ролей (вырезание из ответов бэкендов)."""
-        return fields_of(self.data.roles)
+        return list(self.view.fields)
 
     async def call(
         self,

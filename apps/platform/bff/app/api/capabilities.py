@@ -365,6 +365,18 @@ async def get_my_capabilities(authed: AuthedDep) -> EmployeeCapabilities:
         roles=roles,
         deputy=deputy,
         is_owner=data.is_owner,
+        personal=(
+            None
+            if data.personal is None
+            else RoleView(
+                id=0,
+                name="",
+                system=False,
+                code=None,
+                access=dict(data.personal.access),
+                restricted_fields=list(data.personal.restricted_fields),
+            )
+        ),
     )
     prepare([me])
     extras = await _extras(authed, mine=True)

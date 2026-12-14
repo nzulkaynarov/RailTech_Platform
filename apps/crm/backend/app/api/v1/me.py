@@ -48,37 +48,18 @@ Settled = Annotated[Principal, Depends(_settled)]
 
 async def _me_out(view: UserView, container: Container) -> MeOut:
     base = to_out(view, view.language).model_dump(exclude={"platform_role_refs"})
-    # Права человека — его личная строка (ADR-0033 п. 2), не наборы: BFF режет поля и пускает
-    # по этим матрицам. Наборы остаются именами; матрица строки лежит на первой записи.
-    personal = view.personal_access
     refs = [
         PlatformRoleGrantRef(
             id=r.id,
             name=r.name,
             system=r.system,
             code=r.code,
-            access=(dict(personal.access) if i == 0 else {}) if personal else dict(r.access),
-            restricted_fields=(
-                (list(personal.restricted_fields) if i == 0 else [])
-                if personal
-                else list(r.restricted_fields)
-            ),
+            access=dict(r.access),
+            restricted_fields=list(r.restricted_fields),
             grants_owner=r.system and r.code == ADMIN_CODE,
         )
-        for i, r in enumerate(view.platform_role_refs)
+        for r in view.platform_role_refs
     ]
-    if personal is not None and not refs:
-        refs = [
-            PlatformRoleGrantRef(
-                id=0,
-                name="",
-                system=False,
-                code=None,
-                access=dict(personal.access),
-                restricted_fields=list(personal.restricted_fields),
-                grants_owner=False,
-            )
-        ]
     return MeOut(
         **base,
         platform_role_refs=refs,

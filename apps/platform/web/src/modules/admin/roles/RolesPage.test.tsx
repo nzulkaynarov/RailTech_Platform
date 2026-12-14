@@ -1,10 +1,12 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 
 import { usePanelsStore } from "../../../app/shell/panelsStore";
 import { writeEmployees, readEmployees } from "../../../mocks/fixtures/employees";
 import { ROLE_ID, readRoles, writeRoles } from "../../../mocks/fixtures/roles";
+import { findUser } from "../../../mocks/fixtures/users";
 import { endSession } from "../../../mocks/mockSession";
+import { MOCK_TOTP_CODE } from "../../../mocks/secondFactor";
 import i18n from "../../../shared/i18n";
 import { chooseOption } from "../../../test/fields";
 import { renderApp, signInAs } from "../../../test/renderApp";
@@ -260,6 +262,42 @@ describe("Admin · Ролевая матрица (R-2, ADR-0012)", () => {
     });
     await waitFor(() => {
       expect(within(panel).getByLabelText("Название")).toHaveValue("Менеджер продаж");
+    });
+  });
+
+  it("правка, требующая свежего кода: окно кода, затем сохранение повторяется само", async () => {
+    window.localStorage.setItem("rt-pf-mock-step-up", "1");
+    onTestFinished(() => {
+      window.localStorage.removeItem("rt-pf-mock-step-up");
+      window.localStorage.removeItem("rt-pf-mock-2fa");
+    });
+    const admin = findUser("admin@demo.example");
+    window.localStorage.setItem(
+      "rt-pf-mock-2fa",
+      JSON.stringify({
+        [admin?.id ?? ""]: { enabled: true, enabledAt: null, backup: [], remembered: false },
+      }),
+    );
+    signInAs("admin@demo.example");
+    renderApp(`/admin/roles?role=${ROLE_ID.MANAGER}&panel=open&tab=role`);
+    const panel = await panelEl();
+    fireEvent.change(await within(panel).findByLabelText("Название"), {
+      target: { value: "Продажи" },
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: "Сохранить роль" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(readRoles().find((r) => r.id === ROLE_ID.MANAGER)?.version).toBe(1);
+    fireEvent.change(within(dialog).getByLabelText("Код из приложения или резервный"), {
+      target: { value: MOCK_TOTP_CODE },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Подтвердить/ }));
+
+    await waitFor(() => {
+      expect(readRoles().find((r) => r.id === ROLE_ID.MANAGER)).toMatchObject({
+        name: "Продажи",
+        version: 2,
+      });
     });
   });
 

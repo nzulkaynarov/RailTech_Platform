@@ -420,9 +420,7 @@ async def _published_of(
         if user is None:
             continue
         # действующие права — личная строка (после ручной правки она расходится с наборами)
-        roles = await repo.roles_of_user(session, user_id) or await repo.set_links_of_user(
-            session, user_id
-        )
+        roles = await repo.roles_of_user(session, user_id)
         active = bool(user.is_active)
         result[user_id] = {
             "eds": snapshots.eds_permissions(roles, is_active=active),

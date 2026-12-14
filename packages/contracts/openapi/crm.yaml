@@ -19973,6 +19973,14 @@ paths:
         schema:
           title: Role Id
           type: integer
+      - in: header
+        name: x-step-up-token
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Step-Up-Token
       requestBody:
         content:
           application/json:

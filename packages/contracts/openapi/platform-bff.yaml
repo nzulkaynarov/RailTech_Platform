@@ -8621,9 +8621,12 @@ paths:
         роли, которую видел клиент. Права сотрудников с этой
         ролью CRM пересчитывает сразу (CRM) и фоном (ERP). Системную роль изменить нельзя — 409 `ROLE_SYSTEM`; изменение,
         после которого не остаётся ни одного администратора, — 409 `LAST_ADMIN`; роль изменена после чтения клиентом — 409
-        `CONFLICT` с `details.reason = role_version_conflict` (SPA предлагает обновить страницу).
+        `CONFLICT` с `details.reason = role_version_conflict` (SPA предлагает обновить страницу). Правка, после которой
+        личная строка хотя бы одного держателя окажется выше прежней, требует свежий код второго фактора
+        (`X-Step-Up-Token`, ДВ-4б) — иначе 403 `STEP_UP_REQUIRED`.
       parameters:
         - $ref: '#/components/parameters/RoleIdPath'
+        - $ref: '#/components/parameters/StepUpToken'
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
         required: true

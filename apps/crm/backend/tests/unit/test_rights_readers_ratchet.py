@@ -1,35 +1,113 @@
 """Храповик: права человека читают только по личной строке (ADR-0033 п. 2).
 
-Связь «человек — набор» (`set_links_of_user`, `set_links_by_user`, `set_link_ids_of_user`) нужна
-только тем, кто пишет саму связь или показывает «какие наборы назначены»; прочие читатели прав
-берут `roles_of_user` / `roles_by_user`. Новый вызов вне списка — красный тест."""
+Связь «человек — набор» (модель `UserPlatformRoleReserve`, таблица `user_platform_roles_reserve`,
+функции `set_links_*`, `holders_of_set`, `holders_by_role`, `member_counts`) нужна только тем, кто
+пишет саму связь или показывает «какие наборы назначены»; прочие читатели прав берут
+`roles_of_user` / `roles_by_user`. Разрешение — по паре «файл::функция»: новый читатель связи
+(в том числе сырым SQL или по строковому имени) вне списка — красный тест, а не вопрос на ревью."""
 
+import ast
 import re
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[2] / "app"
-LINK_READERS = re.compile(r"\b(set_links_of_user|set_links_by_user|set_link_ids_of_user)\b")
+LINKS = re.compile(
+    r"UserPlatformRoleReserve|user_platform_roles_reserve|set_links_of_user|set_links_by_user"
+    r"|set_link_ids_of_user|holders_of_set|holders_by_role|member_counts|set_links"
+)
 ALLOWED = {
-    # владелец функций
-    "repositories/platform_roles.py",
-    # материализация, превью правки набора, держатели набора
-    "services/platform_roles.py",
-    # назначение наборов в карточке и «какие наборы назначены» (показ)
-    "services/users.py",
-    "services/user_positions.py",
-    # коды наборов в событии и снимке (показ, не права)
-    "bus/snapshots.py",
-    "services/user_access.py",
-    "services/user_platform.py",
+    # владелец связи: функции чтения и записи
+    "repositories/platform_roles.py::member_counts",
+    "repositories/platform_roles.py::set_link_ids_of_user",
+    "repositories/platform_roles.py::set_links_of_user",
+    "repositories/platform_roles.py::set_links_by_user",
+    "repositories/platform_roles.py::holders_by_role",
+    "repositories/platform_roles.py::holders_of_set",
+    "repositories/platform_roles.py::set_user_roles",
+    "repositories/platform_roles.py::materialize_personal",
+    # модель
+    "models/platform_roles.py::UserPlatformRoleReserve",
+    # материализация, превью правки набора, держатели набора, «сколько держит набор»
+    "services/platform_roles.py::PlatformRoleService.list_roles",
+    "services/platform_roles.py::PlatformRoleService.get",
+    "services/platform_roles.py::PlatformRoleService.update",
+    "services/platform_roles.py::PlatformRoleService.delete",
+    "services/platform_roles.py::_guard_holders_of_set",
+    "services/platform_roles.py::_recompute_holders",
+    "services/platform_roles.py::_impact",
+    # карточка: «какие наборы назначены», выдача наборов, коды наборов в событии
+    "services/users.py::UserService.list_all",
+    "services/users.py::UserService.update",
+    "services/users.py::_adds_roles",
+    "services/users.py::_upsert_admin",
+    "services/users.py::_loaded_view",
+    "services/user_positions.py::UserPositionService.bind",
+    "bus/snapshots.py::user_snapshot",
+    "services/user_access.py::_published",
     # сверка строк с наборами
-    "cli/verify_personal_rows.py",
+    "cli/verify_personal_rows.py::verify",
 }
 
 
+class _Finder(ast.NodeVisitor):
+    def __init__(self) -> None:
+        self.scope: list[str] = []
+        self.found: set[str] = set()
+        self.docstrings: set[int] = set()
+
+    def _scoped(self, node: ast.AST, name: str) -> None:
+        body = getattr(node, "body", [])
+        if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+            self.docstrings.add(id(body[0].value))  # docstring — не чтение связи
+        self.scope.append(name)
+        self.generic_visit(node)
+        self.scope.pop()
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        self._scoped(node, node.name)
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self._scoped(node, node.name)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self._scoped(node, node.name)
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        return  # импорт имени — не чтение связи
+
+    def _hit(self, text: str) -> None:
+        if LINKS.search(text):
+            self.found.add(".".join(self.scope) or "<module>")
+
+    def visit_Name(self, node: ast.Name) -> None:
+        self._hit(node.id)
+
+    def visit_Attribute(self, node: ast.Attribute) -> None:
+        self._hit(node.attr)
+        self.generic_visit(node)
+
+    def visit_Constant(self, node: ast.Constant) -> None:
+        if isinstance(node.value, str) and id(node) not in self.docstrings:
+            self._hit(node.value)  # строка: `getattr(repo, "set_links…")`, сырой SQL
+
+    def visit_arg(self, node: ast.arg) -> None:
+        self._hit(node.arg)
+
+
+def _used() -> set[str]:
+    used: set[str] = set()
+    for path in APP.rglob("*.py"):
+        finder = _Finder()
+        finder.visit(ast.parse(path.read_text()))
+        rel = str(path.relative_to(APP))
+        used |= {f"{rel}::{scope}" for scope in finder.found}
+    return used
+
+
 def test_set_links_are_read_only_where_the_link_itself_is_needed() -> None:
-    offenders = sorted(
-        str(path.relative_to(APP))
-        for path in APP.rglob("*.py")
-        if str(path.relative_to(APP)) not in ALLOWED and LINK_READERS.search(path.read_text())
-    )
-    assert offenders == []
+    used = _used()
+    assert sorted(used - ALLOWED) == []
+
+
+def test_the_allowed_list_has_no_stale_entries() -> None:
+    assert sorted(ALLOWED - _used()) == []

@@ -20,6 +20,7 @@ from app.capabilities import (
     summarize,
 )
 from app.capability_write import max_grantable, settable_levels
+from app.rbac import intersect
 from app.schemas import RoleRef
 from app.schemas_capabilities import (
     CapabilityAction,
@@ -133,6 +134,9 @@ def _from_roles(person: Person, cap_key: str) -> list[RoleRef]:
         return refs  # ручная правка могла забрать то, что давал набор
     for role in person.roles:
         owner = person.is_owner and role.grants_owner
+        if person.personal is not None:  # набор — только в пределах личной строки
+            access, fields = intersect(role.access, role.restricted_fields, person.personal)
+            role = replace(role, access=access, restricted_fields=fields)
         if evaluate(held_by([role], owner=owner))[cap_key].level != "none":
             refs.append(role.ref())
     return refs

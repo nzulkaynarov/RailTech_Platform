@@ -869,16 +869,11 @@ async def test_me_gives_the_employee_the_matrices_of_his_roles_and_users_does_no
 
     me = client.get("/api/v1/me", headers=login(client, account.email, password)).json()
 
-    # Права — личная строка (union наборов после выдачи): матрица лежит на первой записи,
-    # наборы остаются именами с пустыми матрицами.
-    refs = me["platform_role_refs"]
-    assert {r["id"] for r in refs} == {role["id"], director}
-    assert all(r["access"] == {} for r in refs[1:])
-    union = dict(ROLE_ACCESS["DIRECTOR"])
-    union.update({"crm.leads": "full", "eds.payments": "full"})
-    assert refs[0]["access"] == me["personal_access"]["access"]
-    assert refs[0]["access"]["eds.payments"] == "full"
-    assert set(refs[0]["restricted_fields"]) == {"totals_only", *ROLE_RESTRICTED_FIELDS["DIRECTOR"]}
-    assert {r["id"]: r["system"] for r in refs}[role["id"]] is False
+    by_id = {r["id"]: r for r in me["platform_role_refs"]}
+    assert by_id[role["id"]]["access"] == {"crm.leads": "full", "eds.payments": "full"}
+    assert by_id[role["id"]]["restricted_fields"] == ["totals_only"]
+    assert by_id[role["id"]]["system"] is False
+    assert by_id[director]["access"] == dict(ROLE_ACCESS["DIRECTOR"])
+    assert by_id[director]["restricted_fields"] == list(ROLE_RESTRICTED_FIELDS["DIRECTOR"])
     listed = client.get(f"/api/v1/users/{account.id}", headers=boss).json()
     assert all(set(r) == {"id", "name", "system", "code"} for r in listed["platform_role_refs"])
