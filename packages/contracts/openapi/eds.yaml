@@ -3922,7 +3922,7 @@ components:
     erpService:
       type: http
       scheme: bearer
-      description: Сервисный токен ERP → EDS (`SERVICE_TOKEN_ERP_TO_EDS`, до двух через запятую для ротации) — чтение PDF отправленных писем (ADR-0026), файла письма по заявке и исходного файла зарегистрированного импорта (ADR-0034)
+      description: Сервисный токен ERP → EDS (`SERVICE_TOKEN_ERP_TO_EDS`, до двух через запятую для ротации) — чтение PDF отправленных писем (ADR-0026), файла письма по заявке, исходного файла зарегистрированного импорта (ADR-0034) и подбора и проверки подписанта бумажного оригинала (OBL-1)
     edsAccess:
       type: http
       scheme: bearer
