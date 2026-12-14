@@ -116,3 +116,74 @@ def collect_visas(contract, visas=None, *, status="pending", comment=""):
         visas=VISAS_APPROVED if visas is None else visas,
         visas_changed_at=timezone.now(),
     )
+
+
+class FakeSigningRegistry:
+    """Реестр полномочий EDS в тестах ERP (OBL-1): кто вправе подписать договор; без сети.
+
+    `add_person` — человек без учётной записи (`erp_person_id`), `add_user` — сотрудник (`crm_user_id`); `down()` — EDS не
+    отвечает. `checks` — что ERP спрашивал у EDS (вид, сумма, дата, кого проверял).
+    """
+
+    def __init__(self) -> None:
+        self.people: dict[tuple, dict] = {}
+        self.is_down = False
+        self.checks: list[dict] = []
+
+    def add_person(self, erp_person_id: int, name: str, position: str | None = "Директор") -> dict:
+        item = {
+            "crm_user_id": None,
+            "erp_person_id": erp_person_id,
+            "full_name": name,
+            "position": position,
+            "signs_off_system": True,
+            "basis_text": "на основании Устава",
+            "authority": {"basis": "charter"},
+        }
+        self.people[("p", erp_person_id)] = item
+        return item
+
+    def add_user(self, crm_user_id: int, name: str, position: str | None = "Директор") -> dict:
+        item = {
+            "crm_user_id": crm_user_id,
+            "erp_person_id": None,
+            "full_name": name,
+            "position": position,
+            "signs_off_system": False,
+            "basis_text": None,
+            "authority": {"basis": "order"},
+        }
+        self.people[("u", crm_user_id)] = item
+        return item
+
+    def down(self) -> None:
+        self.is_down = True
+
+    def _check(self, kind, amount, currency, on_date, *, crm_user_id=None, erp_person_id=None):
+        from integration.services.eds_signing import EdsSigningUnavailable
+
+        if self.is_down:
+            raise EdsSigningUnavailable("down")
+        key = ("u", crm_user_id) if crm_user_id else ("p", erp_person_id)
+        self.checks.append({"kind": kind, "amount": amount, "currency": currency, "on_date": on_date, "key": key})
+        found = self.people.get(key)
+        if found is None:
+            return {"allowed": False, "signer": None, "reason": "no_authority", "message": "Нет полномочия подписи."}
+        return {"allowed": True, "signer": found, "reason": None, "message": None}
+
+    def _list(self, kind, amount, currency, on_date):
+        from integration.services.eds_signing import EdsSigningUnavailable
+
+        if self.is_down:
+            raise EdsSigningUnavailable("down")
+        return list(self.people.values())
+
+
+@pytest.fixture
+def eds_registry(monkeypatch) -> FakeSigningRegistry:
+    from integration.services import eds_signing
+
+    registry = FakeSigningRegistry()
+    monkeypatch.setattr(eds_signing, "check_paper_signer", registry._check)
+    monkeypatch.setattr(eds_signing, "paper_signers", registry._list)
+    return registry

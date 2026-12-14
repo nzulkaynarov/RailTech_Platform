@@ -31,7 +31,7 @@ from crm.serializers import (
     InvoiceSerializer,
     PaymentSerializer,
 )
-from crm.serializers.projects import ContractFlowSerializer
+from crm.serializers.projects import ContractFlowSerializer, ContractSignerInSerializer
 from crm.views.billing_filters import ActFilter, ContractFilter, FulfillmentFilter, InvoiceFilter, PaymentFilter
 from crm.views.billing_flow import ActFlowMixin, ContractFlowMixin
 from crm.views.document_links import DocumentLinksMixin
@@ -203,6 +203,9 @@ class ContractViewSet(
         "mark_issued": "contract.sign",
         "attach_scan": "contract.sign",
         "mark_signed": "contract.sign",
+        # OBL-1: оригинал, подписанный на бумаге, и подписанты из реестра полномочий
+        "record_original": "contract.sign",
+        "paper_signers": "contract.sign",
         # ДП-1: ответственных и директора определяет сервис (автор КП, «Право», подпись), а не одно право роли
         "remark_vote": SELF_SERVICE,
         "remark_decide": SELF_SERVICE,
@@ -348,21 +351,32 @@ class ContractViewSet(
     def _template_flow(self, fn, *args, **kwargs):
         contract, err = fn(*args, **kwargs)
         if err:
+            from crm.views.billing_flow import _fail
+
+            if str(err).startswith("SIGN") and str(err) != "SIGNATURE":
+                return _fail(err)
             forbidden = err in {"MEMBER_REQUIRED_FOR_ACTION", "DEVIATION_DECISION_FORBIDDEN"}
             return Response({"detail": err}, status=403 if forbidden else 409)
         return Response(ContractFlowSerializer(contract).data)
 
     @extend_schema(
         summary="Sign a template contract by the company before sending (ДОК-10)",
+        description=(
+            "Подписант — из реестра полномочий EDS (OBL-1): `signer_crm_user_id` или `signer_person_id` (ровно один). "
+            "Нажавший подписантом не записывается — он «кто отметил»."
+        ),
         tags=["CRM"],
-        request=None,
+        request=ContractSignerInSerializer,
         responses={200: ContractFlowSerializer},
     )
     @action(detail=True, methods=["post"], url_path="sign-ours")
     def sign_ours(self, request, pk=None):
         from crm.services import contract_templates
 
-        return self._template_flow(contract_templates.sign_by_company, self.get_object().pk, request.user)
+        body = ContractSignerInSerializer(data=request.data if isinstance(request.data, dict) else {})
+        data = body.validated_data if body.is_valid() else {}
+        signer = {"crm_user_id": data.get("signer_crm_user_id"), "erp_person_id": data.get("signer_person_id")}
+        return self._template_flow(contract_templates.sign_by_company, self.get_object().pk, request.user, signer)
 
     @extend_schema(
         summary="Request a deviation from the approved template (ДОК-10)",
