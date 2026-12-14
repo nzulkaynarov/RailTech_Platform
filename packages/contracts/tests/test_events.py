@@ -187,7 +187,7 @@ ERP_EVENTS_IMPORT = {"import.parsed", "import.applied", "import.cancelled"}
 #: SET-01 (DM-NUMBERING-1): настройка нумерации реестра — источник ERP, копию держит EDS; CRM тип не получает.
 ERP_EVENTS_NUMBERING = {"numbering.updated"}
 
-#: PTY-16 (PTY-16-PERSON-1): снимок человека и его связей — источник ERP; в срезе 2 подписана CRM (ссылка на человека у контакта).
+#: PTY-16 (PTY-16-PERSON-1): снимок человека и его связей — источник ERP; с среза 2 подписана CRM (ссылка у контакта).
 ERP_EVENTS_PERSON = {"person.upserted"}
 
 
