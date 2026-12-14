@@ -203,8 +203,9 @@ def test_a_repeat_while_running_returns_the_import_of_the_running_job_and_state_
     first_import = str(uuid.uuid4())
     url = f"parse-request-file/{spec.pk}/"
 
-    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async"), mock.patch(
-        "celery.result.AsyncResult.ready", return_value=False
+    with (
+        mock.patch("sourcing.ai_jobs.run_ai_job.apply_async"),
+        mock.patch("celery.result.AsyncResult.ready", return_value=False),
     ):
         first = _api(world["supply"]).post(_url(world, f"{url}?import_id={first_import}"))
         state = _api(world["supply"]).get(_url(world, url))
