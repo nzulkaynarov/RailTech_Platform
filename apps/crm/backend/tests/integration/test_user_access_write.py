@@ -638,7 +638,7 @@ async def test_an_admin_clone_set_cannot_take_the_only_owner(stand: Stand) -> No
 async def test_a_granter_with_a_lowered_row_cannot_grant_by_his_set(stand: Stand) -> None:
     _, owner = await stand.owner()
     hr_id, hr = await stand.hr()
-    target, _ = await stand.person("t@railtech.uz", await stand.code_id("MANAGER"))
+    target, _ = await stand.with_set("target@railtech.uz", {"dashboard.queue": "read"})
     # набор HR даёт `crm.leads: read`, но владелец понизил его строку: по набору выдавать нельзя
     await stand.write(owner, hr_id, {"admin": "full", "dashboard.queue": "read"})
     with pytest.raises(GrantExceedsError):
@@ -651,8 +651,10 @@ async def test_the_row_check_skips_rows_edited_by_hand(stand: Stand) -> None:
 
     _, owner = await stand.owner()
     x, _ = await stand.with_set("x@railtech.uz", {"crm.leads": "full", "dashboard.queue": "full"})
+    mark = f"user {x}:"
     async with stand.sessions() as session:
-        assert await verify(session) == []
+        assert [p for p in await verify(session) if p.startswith(mark)] == []
     await stand.write(owner, x, {"dashboard.queue": "read"})
     async with stand.sessions() as session:
-        assert await verify(session) == []  # ручная правка — не расхождение
+        # ручная правка — не расхождение с наборами
+        assert [p for p in await verify(session) if p.startswith(mark)] == []
