@@ -7,8 +7,10 @@
 читает тело потоком до предела, multipart не разбирает; скачивание — потоком.
 """
 
+import datetime as dt
 import uuid
 from collections.abc import Callable
+from decimal import Decimal
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Query, Request, status
@@ -35,6 +37,7 @@ from app.schemas_eds_signing import (
     to_hint,
     to_resolution,
 )
+from app.signing_limit import SELF, Terms, exceeding, refusal, terms_of, widened
 
 router = APIRouter(prefix="/eds/signing", tags=["signing"])
 
@@ -53,6 +56,39 @@ def _safe[T](make: Callable[[Any], T], raw: Any) -> T:
         return make(raw)
     except ValidationError as exc:
         raise backend_unavailable("eds", "bad_signing") from exc
+
+
+async def _own_terms(authed: Authed) -> list[Terms]:
+    """Действующие полномочия самого выдающего: потолок того, что он может выдать."""
+    params = {"status": "active", "crm_user_id": authed.data.user_id}
+    raw = await _proxy(authed).request("GET", f"{BASE}/authorities", params=params)
+    items = raw.get("items") if isinstance(raw, dict) else None
+    if not isinstance(items, list):
+        raise backend_unavailable("eds", "bad_signing")
+    return [terms_of(item) for item in items]
+
+
+async def _guard_grant(authed: Authed, holder_id: int, want: Terms) -> None:
+    """Выдача и расширение полномочия (ADR-0033 п. 6): себе — только владелец платформы, другому —
+    не больше, чем действует у выдающего. Владелец выдаёт любое."""
+    if authed.data.is_owner:
+        return
+    if holder_id == authed.data.user_id:
+        raise refusal(SELF)
+    if fields := exceeding(await _own_terms(authed), want):
+        raise refusal("grant", fields)
+
+
+def _money_terms(
+    kinds: list[str], limit: Any, valid_to: dt.date | None, valid_from: dt.date | None
+) -> Terms:
+    return Terms(
+        tuple(kinds),
+        Decimal(limit.amount) if limit else None,
+        limit.currency if limit else None,
+        valid_to,
+        valid_from,
+    )
 
 
 @router.get(
@@ -80,6 +116,11 @@ async def list_authorities(
     operation_id="createSigningAuthority",
 )
 async def create_authority(authed: Keeper, body: SigningAuthorityIn) -> SigningAuthorityDetail:
+    await _guard_grant(
+        authed,
+        int(body.holder_id),
+        _money_terms(body.kinds, body.limit, body.valid_to, body.valid_from),
+    )
     raw = await _proxy(authed).request(
         "POST", f"{BASE}/authorities", expected=201, json=body.for_eds()
     )
@@ -102,6 +143,18 @@ async def get_authority(authed: Keeper, authority_id: AuthorityId) -> SigningAut
 async def update_authority(
     authed: Keeper, authority_id: AuthorityId, body: SigningAuthorityPatch
 ) -> SigningAuthorityDetail:
+    if not authed.data.is_owner:
+        current = await _proxy(authed).request("GET", f"{BASE}/authorities/{authority_id}")
+        old, sent = terms_of(current), body.model_fields_set
+        new = Terms(
+            tuple(body.kinds) if "kinds" in sent and body.kinds else old.kinds,
+            (Decimal(body.limit.amount) if body.limit else None) if "limit" in sent else old.limit,
+            (body.limit.currency if body.limit else None) if "limit" in sent else old.currency,
+            body.valid_to if "valid_to" in sent else old.valid_to,
+            (body.valid_from or old.valid_from) if "valid_from" in sent else old.valid_from,
+        )
+        if widened(old, new):
+            await _guard_grant(authed, int(current["holder"]["crm_user_id"]), new)
     raw = await _proxy(authed).request(
         "PATCH", f"{BASE}/authorities/{authority_id}", json=body.for_eds()
     )

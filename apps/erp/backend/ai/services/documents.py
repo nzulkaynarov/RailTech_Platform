@@ -167,7 +167,6 @@ def extract_document_fields(content: bytes, filename: str) -> dict:
             user_content=_document_content(content, filename),
             schema=DOC_RESULT_SCHEMA,
             max_tokens=4000,
-            mask_input=True,
         )
     )
     if result.status in ("error", "disabled"):

@@ -28,10 +28,10 @@ def test_job_calls_carry_the_job_session_and_owner(fake_gateway, owner):
 
     # Без опубликованного каталога сопоставление не зовёт модель (шорт-лист пуст).
     assert [item["name"] for item in result["items"]] == ["Болт М12"]
-    metadata = fake_gateway.last_body["metadata"]
-    assert metadata["session_id"] == JOB_ID
-    assert metadata["trace_user_id"] == f"erp-staff-{owner.id}"
-    assert metadata["trace_name"] == "erp.compose"
+    passport = fake_gateway.last_body["metadata"]["passport"]
+    assert passport["session_id"] == JOB_ID
+    assert passport["author"] == {"kind": "employee", "id": f"erp-staff-{owner.id}"}
+    assert passport["function"] == "compose"
     row = AICall.objects.get()
     assert (row.session_id, row.user_id) == (JOB_ID, owner.id)
 

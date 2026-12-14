@@ -125,6 +125,13 @@
       "limit_amount": "Enter the limit amount.",
       "limit_currency": "Choose the limit currency.",
       "vakolat_url": "The link must point to the power of attorney registry."
+    },
+    "grantSelf": "Only the platform owner can issue authority to themselves.",
+    "grantExceeds": "You cannot issue more than you have yourself: {{list}}.",
+    "grantField": {
+      "kinds": "document kinds",
+      "limit": "limit",
+      "valid_to": "term"
     }
   },
   "revoke": {

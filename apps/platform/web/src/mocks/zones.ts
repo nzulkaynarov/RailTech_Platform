@@ -374,6 +374,15 @@ export const zonesHandlers = [
     if (!zone) return failure(404, "NOT_FOUND", "Зоны нет.");
     if (!zone.active) return failure(409, "CONFLICT", "Зона выключена.");
     const body = (await request.json()) as ZoneUpdate;
+    if (window.localStorage.getItem("rt-pf-mock-grant-denied") === "zone") {
+      return failure(403, "FORBIDDEN", "Вы не можете выдать больше, чем имеете сами.", {
+        reason: "grant_exceeds_own",
+        kind: "grant",
+        sections: zone.sections.slice(0, 1),
+        fields: [],
+        levels: Object.fromEntries(zone.sections.slice(0, 1).map((key) => [key, "read"])),
+      });
+    }
     const next: Stored = { ...zone };
     const people: [keyof ZoneUpdate, "responsibleId" | "deputyId" | "curatorId"][] = [
       ["responsible_id", "responsibleId"],

@@ -62,6 +62,16 @@ const FIELD_NAMES: Record<string, keyof FormValues> = {
   vakolat_url: "vakolatUrl",
 };
 
+/** Отказ правила «не больше, чем имеешь сам» (403 `grant_exceeds_own`): причина одной строкой. */
+function grantText(t: (key: string, options?: Record<string, string>) => string, error: ApiError) {
+  if (error.details["kind"] === "self") return t("errors.grantSelf");
+  const fields = error.details["fields"];
+  const list = (Array.isArray(fields) ? fields : [])
+    .map((name) => t(`errors.grantField.${String(name)}`))
+    .join(", ");
+  return t("errors.grantExceeds", { list });
+}
+
 function failure(
   t: (key: string) => string,
   error: unknown,
@@ -69,6 +79,7 @@ function failure(
   if (error instanceof ApiError) {
     const reason = error.details["reason"];
     if (reason === "revoked") return { text: t("errors.revoked"), fields: {} };
+    if (reason === "grant_exceeds_own") return { text: grantText(t, error), fields: {} };
     if (error.code === "PAYLOAD_TOO_LARGE" || error.code === "UNSUPPORTED_MEDIA_TYPE") {
       return { text: t(`errors.${error.code}`), fields: {} };
     }

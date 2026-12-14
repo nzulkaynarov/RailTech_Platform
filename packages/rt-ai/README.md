@@ -13,5 +13,5 @@
   `masking.py` и `__init__.py` правятся только вместе с копией.
 
 Промпты, схемы ответа и решения остаются в доменах. Подключение: `rt-ai = { path = "../../packages/rt-ai", editable = true }`
-в `pyproject.toml` приложения, в образе — именованный контекст сборки `rtai` (`apps/eds/Dockerfile`). Проверка:
+в `pyproject.toml` приложения, в образе — именованный контекст сборки `rtai` (`apps/eds/Dockerfile`; ERP — копией каталога в site-packages, `apps/erp/backend/Dockerfile`, как rt_bus и rt_docs). Проверка:
 `make check-rt-ai` (входит в `make check-eds`).

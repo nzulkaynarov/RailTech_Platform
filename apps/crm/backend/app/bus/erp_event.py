@@ -49,8 +49,6 @@ NOT_FOR_CRM: Final = frozenset(
         "uz.railtech.erp.import.cancelled.v1",
         # SET-01: настройка нумерации реестра адресована EDS (копия для выдачи номера).
         "uz.railtech.erp.numbering.updated.v1",
-        # PTY-16 (срез 1): снимок человека ERP; CRM подпишется во втором срезе (ссылка на человека).
-        "uz.railtech.erp.person.upserted.v1",
     }
 )
 #: Типы ERP со своим обработчиком вне `ErpEventsService`: запрос письма почтовому сервису CRM
@@ -71,6 +69,9 @@ OWN_HANDLER: Final = frozenset(
         # MAIL-SIG-1: бланк своей компании — проекция для подписи и колонтитула писем
         # (`app/services/company_letterhead.py`).
         "uz.railtech.erp.letterhead.updated.v1",
+        # PTY-16 (срез 2): снимок человека ERP — ссылка на человека у контакта CRM
+        # (`app/services/person_projection.py`).
+        "uz.railtech.erp.person.upserted.v1",
     }
 )
 #: Партнёр приглашён в кабинет (PART-CRM): CRM заводит клиента — `app/services/partner_clients.py`.

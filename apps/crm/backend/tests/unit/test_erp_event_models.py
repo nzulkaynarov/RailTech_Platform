@@ -64,6 +64,7 @@ def test_mail_request_of_erp_goes_to_the_mail_service_not_to_the_deal_feed() -> 
         on_contact_telegram_unlink,
         on_letterhead_updated,
         on_mail_requested,
+        on_person_upserted,
     )
 
     own = {"uz.railtech.erp.mail.requested.v1": on_mail_requested}
@@ -75,6 +76,8 @@ def test_mail_request_of_erp_goes_to_the_mail_service_not_to_the_deal_feed() -> 
     own["uz.railtech.erp.company.client_role_removed.v1"] = on_company_client_role_removed
     # MAIL-SIG-1: бланк своей компании — проекция для подписи писем, не лента сделки.
     own["uz.railtech.erp.letterhead.updated.v1"] = on_letterhead_updated
+    # PTY-16 (срез 2): снимок человека — ссылка на человека у контакта, не лента сделки.
+    own["uz.railtech.erp.person.upserted.v1"] = on_person_upserted
     assert set(own) == OWN_HANDLER - {POSTED_TYPE}
     for event_type, func in {**own, "uz.railtech.eds.mail.requested.v1": on_mail_requested}.items():
         (handler,) = default_registry.match(event_type)
