@@ -40,12 +40,14 @@ from app.services.erp_enqueue import ErpSyncEnqueue, enqueue_sync
 from app.services.platform_policies import write_role_policies
 from app.services.user_platform import (
     HOLDER,
+    HolderAfter,
     can_edit_role,
     can_grant,
     enforce_spec_limit,
     enforce_target_limit,
     grants_of,
     grants_owner,
+    guard_holders,
     standing_from,
     standing_of,
 )
@@ -235,6 +237,7 @@ class PlatformRoleService:
     async def update(self, actor: Actor, role_id: int, patch: RolePatch) -> RoleView:
         async with self._sessions() as session, session.begin():
             await users_repo.lock_admin_set(session)
+            await repo.lock_system_roles(session)
             role = await _required(session, role_id, for_update=True)
             if role.is_system:
                 raise RoleSystemError("a system role cannot be changed")
@@ -264,6 +267,7 @@ class PlatformRoleService:
                 after["restricted_fields"],
             )
             if access_changed:
+                await _guard_holders_of_set(session, holders)
                 await write_role_policies(session, role_id, role.access)
                 for holder in holders:
                     await repo.materialize_personal(session, holder, actor.user_id)
@@ -354,6 +358,27 @@ async def _required(
     return role
 
 
+async def _guard_holders_of_set(session: AsyncSession, holders: Sequence[int]) -> None:
+    """Правка набора перезаписывает личные строки его держателей: каждый — через единое узкое место
+    «последнего владельца и директора» (набор уже изменён в сессии, строки ещё прежние)."""
+    after: list[HolderAfter] = []
+    for user_id in holders:
+        user = await users_repo.get(session, user_id)
+        if user is None:
+            continue
+        sets = await repo.sets_of_user(session, user_id)
+        after.append(
+            HolderAfter(
+                user_id,
+                bool(user.is_active),
+                bool(user.is_service),
+                user.is_platform_owner,
+                repo.sets_matrix(sets),
+            )
+        )
+    await guard_holders(session, after)
+
+
 async def _recompute_holders(session: AsyncSession, actor: Actor, holders: Sequence[int]) -> None:
     """Роли CRM держателей по новой матрице (старый фронт до T4); админов остаётся ≥ 1."""
     for user_id in holders:
@@ -384,7 +409,10 @@ async def _published_of(
         user = await users_repo.get(session, user_id)
         if user is None:
             continue
-        roles = await repo.sets_of_user(session, user_id)
+        # действующие права — личная строка (после ручной правки она расходится с наборами)
+        roles = await repo.roles_of_user(session, user_id) or await repo.sets_of_user(
+            session, user_id
+        )
         active = bool(user.is_active)
         result[user_id] = {
             "eds": snapshots.eds_permissions(roles, is_active=active),

@@ -53,6 +53,14 @@ class Crm:
             return self.put_response
         body = json.loads(request.content)
         user_id = int(request.url.path.split("/")[-2])
+        current = self.users[user_id]["personal_access"]["version"]
+        if body["version"] != current:  # как CRM: чужая версия — 409 с текущей
+            detail = {
+                "code": "access_version_conflict",
+                "message": "x",
+                "details": {"current": current},
+            }
+            return httpx.Response(409, json=detail)
         self.users[user_id]["personal_access"] = personal(
             body["access"], body["restricted_fields"], body["version"] + 1
         )
@@ -308,27 +316,37 @@ async def test_preview_matches_a_hand_written_expectation(web: Web, crm: Crm) ->
     }
 
 
-async def test_write_with_a_version_ahead_of_the_card_is_a_conflict(web: Web, crm: Crm) -> None:
+@pytest.mark.parametrize("sent", [2, 4])
+async def test_write_with_a_version_other_than_the_card_is_a_conflict(
+    web: Web, crm: Crm, sent: int
+) -> None:
+    """Версия «назад» и «вперёд»: CRM получает заведомо чужую версию и ничего не пишет."""
     await web.login(["ADMIN"])
     response = await web.send(
         "PUT",
         f"/api/v1/admin/users/{PERSON}/capabilities",
-        json={"version": 4, "levels": {"leads": "view"}},
+        json={"version": sent, "levels": {"leads": "view"}},
     )
     assert response.status_code == 409
-    assert response.json()["code"] == "CONFLICT"
     assert response.json()["details"]["reason"] == "access_version_conflict"
     assert response.json()["details"]["current_version"] == 3
-    assert crm.puts == []
+    assert json.loads(crm.puts[-1].content)["version"] != sent
+    assert crm.users[PERSON]["personal_access"]["version"] == 3  # ничего не записано
 
 
-async def test_write_with_a_version_behind_the_card_is_a_conflict(web: Web, crm: Crm) -> None:
+async def test_the_right_is_refused_before_the_stale_version(web: Web, crm: Crm) -> None:
     await web.login(["ADMIN"])
+    crm.put_response = httpx.Response(
+        403,
+        json={
+            "code": "grant_exceeds_own",
+            "message": "x",
+            "details": {"sections": ["crm.clients"]},
+        },
+    )
     response = await web.send(
         "PUT",
         f"/api/v1/admin/users/{PERSON}/capabilities",
-        json={"version": 2, "levels": {"leads": "view"}},
+        json={"version": 9, "levels": {"leads": "view"}},
     )
-    assert response.status_code == 409
-    assert response.json()["details"]["current_version"] == 3
-    assert crm.puts == []
+    assert response.status_code == 403

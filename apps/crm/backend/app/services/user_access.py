@@ -22,12 +22,10 @@ from app.domain.errors import (
     AccessNotMaterializedError,
     AccessVersionConflictError,
     LastAdminError,
-    LastDirectorError,
     NotFoundError,
     ValidationFailedError,
 )
 from app.domain.platform_roles import RoleGrant, check_spec, crm_policies, derive_access
-from app.domain.platform_roles_generated import ROLE_ACCESS, ROLE_RESTRICTED_FIELDS
 from app.models.auth import User
 from app.models.platform_roles import PlatformRole
 from app.repositories import platform_roles as repo
@@ -36,12 +34,11 @@ from app.security import audit
 from app.security.audit import Actor
 from app.services.erp_enqueue import ErpSyncEnqueue, enqueue_sync
 from app.services.user_platform import (
-    DIRECTOR_CODE,
-    Matrix,
+    HolderAfter,
     above,
     enforce_spec_limit,
     enforce_target_limit,
-    other_holders,
+    guard_holders,
 )
 
 StepUp = Callable[[], Awaitable[None]]
@@ -70,30 +67,6 @@ def checked_matrix(
         raise ValidationFailedError(
             text, field="restricted_fields" if "field" in text else "access"
         ) from exc
-
-
-async def guard_last_holders(session: AsyncSession, user: User, old: Matrix, new: Matrix) -> None:
-    """Нельзя понизить последнего активного владельца платформы и последнего активного директора
-    ниже матрицы их роли: тогда у компании никого, кто ведёт сотрудников или решает за директора
-    (ADR-0033 п. 7: прежние отказы `last_admin` и `last_director`). Держатель — тот, чья ДЕЙСТВУЮЩАЯ
-    личная строка не ниже матрицы роли; служебные и неактивные не в счёт. Счёт идёт под замками
-    записи."""
-    if not user.is_active or user.is_service:
-        return
-    owner_matrix = (ROLE_ACCESS["ADMIN"], ROLE_RESTRICTED_FIELDS["ADMIN"])
-    if (
-        user.is_platform_owner
-        and above(new, owner_matrix)
-        and await other_holders(session, owner_matrix, owners=True, excluding=user.id) == 0
-    ):
-        raise LastAdminError("the last active platform owner cannot lose the ownership rights")
-    director_matrix = (ROLE_ACCESS[DIRECTOR_CODE], ROLE_RESTRICTED_FIELDS[DIRECTOR_CODE])
-    if (
-        not above(old, director_matrix)
-        and above(new, director_matrix)
-        and await other_holders(session, director_matrix, owners=False, excluding=user.id) == 0
-    ):
-        raise LastDirectorError("the last active director cannot lose the director rights")
 
 
 class UserAccessService:
@@ -130,7 +103,14 @@ class UserAccessService:
                 )
             old = (dict(personal.access), list(personal.restricted_fields))
             new = (new_access, new_fields)
-            await guard_last_holders(session, user, old, new)
+            await guard_holders(
+                session,
+                [
+                    HolderAfter(
+                        user.id, user.is_active, user.is_service, user.is_platform_owner, new
+                    )
+                ],
+            )
             if above(old, new):
                 await step_up()
             if old == new:

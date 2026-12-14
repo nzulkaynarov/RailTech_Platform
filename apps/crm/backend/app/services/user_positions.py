@@ -80,7 +80,8 @@ class UserPositionService:
                     skipped += 1
                     continue
                 held = await prepo.sets_of_user(session, user.id)
-                fields_before = snapshots.user_fields(user, held)
+                personal = await prepo.roles_of_user(session, user.id)
+                fields_before = snapshots.user_fields(user, held, personal)
                 before = {"position": user.position, "position_code": user.position_code}
                 user.position, user.position_code = found.name_ru, found.code
                 await session.flush()
@@ -95,7 +96,7 @@ class UserPositionService:
                     after=after,
                 )
                 changed = snapshots.changed_user_fields(
-                    fields_before, snapshots.user_fields(user, held)
+                    fields_before, snapshots.user_fields(user, held, personal)
                 )
                 if changed:
                     await bus_events.user_updated(session, user, actor, changed)

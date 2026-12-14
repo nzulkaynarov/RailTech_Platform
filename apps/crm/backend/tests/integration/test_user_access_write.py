@@ -22,10 +22,11 @@ from app.domain.errors import (
     LastDirectorError,
     StepUpRequiredError,
 )
+from app.domain.platform_roles_generated import ROLE_ACCESS, ROLE_RESTRICTED_FIELDS
 from app.repositories import platform_roles as prepo
 from app.repositories import users as users_repo
 from app.security.audit import Actor
-from app.services.platform_roles import PlatformRoleService
+from app.services.platform_roles import PlatformRoleService, RolePatch
 from app.services.user_access import AccessWritten, UserAccessService
 from app.services.user_views import UserPatch
 from app.services.users import UserService
@@ -285,6 +286,122 @@ async def test_changed_fields_follow_the_personal_row_after_a_manual_edit(
     await stand.users.update(owner, target, UserPatch(platform_role_ids=[two.id]))
     for data in await events(sessions):  # без изменений в правах `changed_fields` может не быть
         assert "permissions" not in data.get("changed_fields", []), data
+
+
+def director_matrix() -> dict[str, str]:
+    return dict(ROLE_ACCESS["DIRECTOR"])
+
+
+DIRECTOR_FIELDS = list(ROLE_RESTRICTED_FIELDS["DIRECTOR"])
+
+
+PATCHES = {
+    "deactivate": lambda other: UserPatch(is_active=False),
+    "service": lambda other: UserPatch(is_service=True),
+    "same_set": lambda other: UserPatch(platform_role_ids=[other[0]]),
+    "other_set": lambda other: UserPatch(platform_role_ids=[other[1]]),
+}
+
+
+@pytest.mark.parametrize("variant", sorted(PATCHES))
+async def test_the_director_raised_by_a_write_is_the_last_one_after_the_old_is_lowered(
+    stand: Stand, variant: str
+) -> None:
+    """X стал директором записью матрицы (его набор ниже), D1 понижен — X теперь последний."""
+    _, owner = await stand.owner()
+    first, _ = await stand.person("dir1@railtech.uz", await stand.code_id("DIRECTOR"))
+    low = await stand.roles.create(SYSTEM, "Низкий", "", {"dashboard.queue": "read"}, [])
+    other = await stand.roles.create(SYSTEM, "Другой", "", {"crm.leads": "read"}, [])
+    x, _ = await stand.person("x@railtech.uz", low.id)
+    await stand.write(owner, x, director_matrix(), DIRECTOR_FIELDS)
+    await stand.write(owner, first, {"dashboard.queue": "read"})
+    with pytest.raises(LastDirectorError):
+        await stand.users.update(owner, x, PATCHES[variant]((low.id, other.id)))
+
+
+@pytest.mark.parametrize("variant", ["deactivate", "service", "other_set"])
+async def test_the_director_held_by_an_ordinary_set_is_the_last_one(
+    stand: Stand, variant: str
+) -> None:
+    _, owner = await stand.owner()
+    first, _ = await stand.person("dir1@railtech.uz", await stand.code_id("DIRECTOR"))
+    held = await stand.roles.create(SYSTEM, "Как директор", "", director_matrix(), DIRECTOR_FIELDS)
+    other = await stand.roles.create(SYSTEM, "Другой", "", {"crm.leads": "read"}, [])
+    x, _ = await stand.person("x@railtech.uz", held.id)
+    await stand.write(owner, first, {"dashboard.queue": "read"})
+    with pytest.raises(LastDirectorError):
+        await stand.users.update(owner, x, PATCHES[variant]((held.id, other.id)))
+
+
+@pytest.mark.parametrize("variant", ["deactivate", "service"])
+async def test_the_owner_cannot_leave_after_the_other_is_lowered_a_little(
+    stand: Stand, variant: str
+) -> None:
+    first_id, first = await stand.owner()
+    second_id, _ = await stand.person("owner2@railtech.uz", await stand.code_id("ADMIN"))
+    await stand.write(first, second_id, {"admin": "full", "dashboard.queue": "read"})
+    with pytest.raises(LastAdminError):
+        await stand.users.update(first, first_id, PATCHES[variant]((0, 0)))
+
+
+async def test_editing_an_ordinary_set_cannot_drop_the_last_director(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    held = await stand.roles.create(SYSTEM, "Как директор", "", director_matrix(), DIRECTOR_FIELDS)
+    await stand.person("x@railtech.uz", held.id)
+    with pytest.raises(LastDirectorError):
+        await stand.roles.update(
+            owner, held.id, RolePatch(version=held.version, access={"dashboard.queue": "read"})
+        )
+
+
+async def test_an_edit_of_a_set_publishes_the_loss_of_a_manually_raised_right(
+    stand: Stand, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    _, owner = await stand.owner()
+    role = await stand.roles.create(SYSTEM, "Набор", "", {"eds.inbox": "read"}, [])
+    target, _ = await stand.person("target@railtech.uz", role.id)
+    await stand.write(owner, target, {"eds.inbox": "full"})
+    await clear_outbox(sessions)
+    await stand.roles.update(
+        owner,
+        role.id,
+        RolePatch(version=role.version, access={"eds.inbox": "read", "crm.leads": "read"}),
+    )
+    (data,) = await events(sessions)
+    assert data["changed_fields"] == ["permissions"]
+    assert data["user"]["permissions"]["sections"] == {"eds.inbox": "read"}
+
+
+async def test_a_non_owner_with_the_full_matrix_is_not_a_second_owner(stand: Stand) -> None:
+    """X без пометки с полной матрицей ADMIN не держатель владельца: единственного владельца
+    понизить нельзя."""
+    owner_id, owner = await stand.owner()
+    x, _ = await stand.with_set("x@railtech.uz", {"dashboard.queue": "read"})
+    await stand.write(owner, x, dict(ROLE_ACCESS["ADMIN"]), list(ROLE_RESTRICTED_FIELDS["ADMIN"]))
+    with pytest.raises(LastAdminError):
+        await stand.write(owner, owner_id, {"dashboard.queue": "read"})
+
+
+async def test_raising_the_trimmed_row_of_the_only_owner_is_not_a_loss(stand: Stand) -> None:
+    owner_id, owner = await stand.owner()
+    async with stand.sessions() as session, session.begin():
+        (personal,) = await prepo.roles_of_user(session, owner_id)
+        personal.access = {"admin": "read"}  # урезана в обход записи (старые данные)
+    # владелец уже не держатель: повышение (даже не до полной матрицы) ничего не «теряет»
+    await stand.write(owner, owner_id, {"admin": "full", "dashboard.queue": "read"})
+
+
+async def test_restoring_a_lowered_row_by_the_same_set_is_a_raise(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    role = await stand.roles.create(
+        SYSTEM, "Набор", "", {"dashboard.queue": "full", "crm.leads": "read"}, []
+    )
+    target, _ = await stand.person("target@railtech.uz", role.id)
+    patch = UserPatch(platform_role_ids=[role.id])
+    assert await stand.users.adds_roles(target, patch) is False
+    await stand.write(owner, target, {"dashboard.queue": "read"})
+    # вернуть строку к матрице набора — значит поднять её: нужен второй фактор
+    assert await stand.users.adds_roles(target, patch) is True
 
 
 async def test_the_right_on_the_person_is_checked_before_the_row_is_read(stand: Stand) -> None:

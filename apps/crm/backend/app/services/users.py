@@ -47,12 +47,13 @@ from app.services.user_handover import hand_over_work
 from app.services.user_parts import check_roles, normalize_email
 from app.services.user_platform import (
     ADMIN_CODE,
+    above,
     can_manage,
     checked_position,
     enforce_grant_limit,
     enforce_target_limit,
     grants_of,
-    guard_system_holders,
+    guard_patch_holder,
     resolve_patch,
     resolve_requested,
     standing_from,
@@ -255,7 +256,18 @@ class UserService:
         async with self._sessions() as session:
             if patch.platform_role_ids is not None:
                 held_ids = set(await prepo.role_ids_of_user(session, user_id))
-                return bool(set(patch.platform_role_ids) - held_ids)
+                if set(patch.platform_role_ids) - held_ids:
+                    return True
+                # те же наборы переписывают личную строку матрицей наборов: поднимает — тоже выдача
+                personal = next(iter(await prepo.roles_of_user(session, user_id)), None)
+                wanted = await prepo.by_ids(session, sorted(set(patch.platform_role_ids)))
+                return bool(
+                    personal is not None
+                    and wanted
+                    and above(
+                        (personal.access, personal.restricted_fields), prepo.sets_matrix(wanted)
+                    )
+                )
             if patch.roles is not None:
                 return bool(set(patch.roles) - set(await repo.roles_of(session, user_id)))
         return False
@@ -298,16 +310,7 @@ class UserService:
                     and (patch.platform_access is not None or patch.erp_role_codes is not None)
                 ),
             )
-            await guard_system_holders(
-                session,
-                user_id=user_id,
-                user_active=user.is_active,
-                held=held,
-                requested=requested,
-                deactivating=patch.is_active is False,
-                user_service=user.is_service,
-                becoming_service=patch.is_service is True,
-            )
+            await guard_patch_holder(session, user, patch, requested)
             patch = resolve_patch(held, requested, patch)
             if patch.roles is not None:
                 check_roles(patch.roles)

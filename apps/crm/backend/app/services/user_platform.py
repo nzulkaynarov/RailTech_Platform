@@ -41,6 +41,7 @@ from app.repositories import users as users_repo
 from app.security.audit import Actor
 
 if TYPE_CHECKING:
+    from app.models.auth import User
     from app.services.users import UserPatch
 
 ADMIN_CODE = "ADMIN"
@@ -146,61 +147,94 @@ def above(have: Matrix, want: Matrix) -> bool:
     return bool(sections or fields)
 
 
-async def other_holders(
-    session: AsyncSession, matrix: Matrix, *, owners: bool, excluding: int
-) -> int:
-    """Сколько ДРУГИХ активных неслужебных людей действительно держат `matrix` — единое правило
-    «последнего» для всех путей записи: их ДЕЙСТВУЮЩАЯ личная строка не ниже матрицы роли (связь с
-    набором после ручной записи ничего не значит). Владелец — ещё и пометка на человеке. Человек
-    без личной строки не держатель. Звать под замками записи."""
-    count = 0
-    for other, personal in await repo.active_people_with_personal(session, excluding=excluding):
-        if personal is None or (owners and not other.is_platform_owner):
-            continue
-        if not above((personal.access, personal.restricted_fields), matrix):
-            count += 1
-    return count
-
-
 _OWNER_MATRIX: Matrix = (ROLE_ACCESS["ADMIN"], ROLE_RESTRICTED_FIELDS["ADMIN"])
 _DIRECTOR_MATRIX: Matrix = (ROLE_ACCESS[DIRECTOR_CODE], ROLE_RESTRICTED_FIELDS[DIRECTOR_CODE])
 
 
-async def guard_system_holders(
-    session: AsyncSession,
-    *,
-    user_id: int,
-    user_active: bool,
-    held: Sequence[PlatformRole],
-    requested: Sequence[PlatformRole] | None,
-    deactivating: bool,
-    user_service: bool = False,
-    becoming_service: bool = False,
-) -> None:
-    """Нельзя оставить компанию без активного администратора или директора (409).
+@dataclass(frozen=True, slots=True)
+class HolderAfter:
+    """Каким станет человек после изменения: активен, служебный, пометка владельца и ЛИЧНАЯ
+    матрица (`None` — личной строки не будет)."""
 
-    Служебная учётная запись в счёт не идёт: пометка последнего настоящего держателя служебным —
-    такая же потеря роли, как снятие или отключение."""
-    if not user_active or user_service:
-        return  # неактивный и служебный сотрудник в счёт «последнего» не идёт
-    keep = None if requested is None else {r.id for r in requested}
-    for role in held:
-        if not role.is_system:
+    user_id: int
+    active: bool
+    service: bool
+    owner: bool
+    matrix: Matrix | None
+
+
+def _holds(active: bool, service: bool, matrix: Matrix | None, want: Matrix) -> bool:
+    return active and not service and matrix is not None and not above(matrix, want)
+
+
+async def guard_holders(session: AsyncSession, changes: Sequence[HolderAfter]) -> None:
+    """ЕДИНОЕ узкое место «последнего владельца и директора»: каждая запись, что меняет личную
+    строку человека или выводит его из счёта (PUT матрицы, PATCH сотрудника — активность, служебная
+    пометка, наборы; правка набора — каждый держатель), зовёт его ДО записи, под `lock_admin_set` и
+    `lock_system_roles`.
+
+    Держатель — активный неслужебный человек, чья действующая личная строка не ниже матрицы роли
+    (владелец — плюс пометка). Для каждой матрицы: кто был держателем и перестал, а держателей после
+    изменения не осталось, — 409 `last_admin` / `last_director`. Не держатель, которого записью
+    только поднимают (но не до полной матрицы), ничего не «теряет»."""
+    changed = {c.user_id: c for c in changes}
+    owners_before: set[int] = set()
+    directors_before: set[int] = set()
+    for user, personal in await repo.active_people_with_personal(session):
+        if personal is None:
             continue
-        leaving = deactivating or becoming_service or (keep is not None and role.id not in keep)
-        if not leaving:
-            continue
-        # Владелец платформы — пометка (ДОСТ-2, ADR-0033 п. 5, 7); держатели — по личной строке.
-        if (
-            grants_owner(role)
-            and await other_holders(session, _OWNER_MATRIX, owners=True, excluding=user_id) == 0
-        ):
-            raise LastAdminError("the last active platform owner cannot lose the ownership")
-        if (
-            role.code == DIRECTOR_CODE
-            and await other_holders(session, _DIRECTOR_MATRIX, owners=False, excluding=user_id) == 0
-        ):
-            raise LastDirectorError("the last active director cannot lose the DIRECTOR role")
+        matrix: Matrix = (personal.access, personal.restricted_fields)
+        if user.is_platform_owner and not above(matrix, _OWNER_MATRIX):
+            owners_before.add(user.id)
+        if not above(matrix, _DIRECTOR_MATRIX):
+            directors_before.add(user.id)
+
+    def after(before: set[int], want: Matrix, *, owners: bool) -> set[int]:
+        kept = before - set(changed)
+        gained = {
+            c.user_id
+            for c in changed.values()
+            if (c.owner or not owners) and _holds(c.active, c.service, c.matrix, want)
+        }
+        return kept | gained
+
+    owners_after = after(owners_before, _OWNER_MATRIX, owners=True)
+    if (owners_before & set(changed)) - owners_after and not owners_after:
+        raise LastAdminError("the last active platform owner cannot lose the ownership rights")
+    directors_after = after(directors_before, _DIRECTOR_MATRIX, owners=False)
+    if (directors_before & set(changed)) - directors_after and not directors_after:
+        raise LastDirectorError("the last active director cannot lose the director rights")
+
+
+async def guard_patch_holder(
+    session: AsyncSession,
+    user: "User",
+    patch: "UserPatch",
+    requested: Sequence[PlatformRole] | None,
+) -> None:
+    """Узкое место для `PATCH /users/{id}`: что станет с человеком после правки (активность,
+    служебная пометка, наборы: пометка владельца и матрица берутся из наборов, как при записи)."""
+    if requested is None:
+        personal = next(iter(await repo.roles_of_user(session, user.id)), None)
+        matrix: Matrix | None = (
+            None if personal is None else (personal.access, personal.restricted_fields)
+        )
+        owner = user.is_platform_owner
+    else:
+        matrix = repo.sets_matrix(requested)
+        owner = any(grants_owner(r) for r in requested)
+    await guard_holders(
+        session,
+        [
+            HolderAfter(
+                user.id,
+                user.is_active if patch.is_active is None else patch.is_active,
+                user.is_service if patch.is_service is None else patch.is_service,
+                owner,
+                matrix,
+            )
+        ],
+    )
 
 
 OWNER_KEY = "owner"  # в `details.sections` отказа: пометка «владелец платформы»

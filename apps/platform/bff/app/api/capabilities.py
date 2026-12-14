@@ -28,7 +28,7 @@ from app.capability_views import (
     zones_by_person,
 )
 from app.capability_write import NotSettableError, apply_changes, preview, raises_access
-from app.clients.crm_users import ACCESS_VERSION_MESSAGE, CrmRoles, CrmUsers
+from app.clients.crm_users import CrmRoles, CrmUsers
 from app.clients.crm_zones import CrmZones
 from app.deps import Authed, AuthedDep, StepUpDep, require
 from app.eds_documents import API, EdsProxy
@@ -292,6 +292,9 @@ async def preview_employee_capabilities(
     )
 
 
+STALE_VERSION_SHIFT = 1_000_000  # версия, которой у личной строки не бывает
+
+
 @router.put(
     "/admin/users/{id}/capabilities",
     response_model=EmployeeCapabilities,
@@ -309,22 +312,18 @@ async def set_employee_capabilities(
     версию, второй фактор и «последнего» решает CRM."""
     found, _, _ = await _found(authed, id)
     access, fields = _own_matrix(found)
-    if found.version != body.version:
-        # дельта накладывается на матрицу, которую прочитали сейчас, — версия клиента должна быть её
-        raise PlatformError(
-            "CONFLICT",
-            ACCESS_VERSION_MESSAGE,
-            status_code=409,
-            source="crm",
-            details={"reason": "access_version_conflict", "current_version": found.version},
-        )
+    # Дельта накладывается на матрицу, которую BFF прочитал сейчас, поэтому версия клиента должна
+    # быть её версией. Не совпала — всё равно спрашиваем CRM, но с заведомо чужой версией: он
+    # сначала проверяет право на человека (403), потом версию (409 с текущей), и ничего не пишет.
+    stale = found.version != body.version
+    version = (found.version or 0) + STALE_VERSION_SHIFT if stale else body.version
     try:
         new_access, new_fields = apply_changes(access, fields, body.levels, body.flags)
     except NotSettableError as exc:
         raise _not_settable(exc) from exc
     await CrmUsers(authed.call).set_access(
         id,
-        {"access": new_access, "restricted_fields": new_fields, "version": body.version},
+        {"access": new_access, "restricted_fields": new_fields, "version": version},
         step_up,
     )
     return await _card(authed, id)
