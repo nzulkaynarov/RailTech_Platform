@@ -60,44 +60,51 @@ def resolve_cover_letter(profile, *, buyer_name: str = "", deal_ref: str = "", s
     return substitute_tokens(text, buyer=buyer_name or "", deal=deal_ref or "", seller=seller_name or "")
 
 
-def build_quote_terms(
-    *,
-    shipment_place: str = "",
-    lead_days=None,
-    delivery_note: str = "",
-    payment: str = "",
-    incoterm: str = "",
-    warranty_months=None,
-    valid_until: str = "",
-    other: str = "",
-) -> list:
-    """The structured «Условия поставки» rows (label:value) for the КП blank.
+def quote_condition_pairs(data: dict, lang: str = "ru", *, lead_in_column: bool = False) -> list[tuple[str, str]]:
+    """«Условия поставки» КП парами (метка, значение) на языке документа; пустое не печатается. ОДИН источник для листа КП
+    (PDF) и онлайн-страницы (стандарт §6 п. 4): оплата; базис («DDP, г. Ташкент» — место через запятую, когда оно задано);
+    срок поставки одной формулировкой (если у позиций есть своя колонка срока — здесь только пометка поставки); срок
+    действия; гарантия."""
+    from rt_docs import format_date
+    from rt_docs.labels import quote_label
 
-    Everything except «Прочие условия» is DYNAMIC — sourced from КП / seller data, not retyped.
-    Empty values are skipped so a blank line never prints. ONE builder (Rule 8) shared by the
-    real render and the settings preview, so the two can't drift.
-    """
-    rows = []
+    basis = ", ".join(
+        part for part in ((data.get("incoterm") or "").strip(), (data.get("place") or "").strip()) if part
+    )
+    lead_days = data.get("lead_days")
+    lead_parts = [
+        quote_label("lead_days", lang).format(n=lead_days) if lead_days and not lead_in_column else "",
+        (data.get("delivery_note") or "").strip(),
+    ]
+    warranty = data.get("warranty_months")
+    valid_until = data.get("valid_until")
+    return [
+        (quote_label("payment", lang), (data.get("payment") or "").strip()),
+        (quote_label("basis", lang), basis),
+        (quote_label("lead", lang), " · ".join(part for part in lead_parts if part)),
+        (quote_label("valid", lang), format_date(valid_until, lang, long=False) if valid_until else ""),
+        (quote_label("warranty", lang), quote_label("warranty_months", lang).format(n=warranty) if warranty else ""),
+    ]
 
-    def add(label, value):
-        if value not in (None, "", 0):
-            rows.append({"label": label, "value": value})
 
-    add("Место отгрузки", shipment_place)
-    if lead_days:
-        srok = f"до {lead_days} дн."
-        if delivery_note:
-            srok = f"{srok} · {delivery_note}"
-        add("Сроки поставки", srok)
-    elif delivery_note:
-        add("Сроки поставки", delivery_note)
-    add("Условия оплаты", payment)
-    add("Базис поставки", incoterm)
-    if warranty_months:
-        add("Гарантия", f"{warranty_months} мес.")
-    add("Срок действия предложения", valid_until)
-    add("Прочие условия", other)
-    return rows
+def build_quote_terms(data: dict, lang: str = "ru") -> list:
+    """Строки «Условий поставки» для онлайн-страницы, Django-шаблона и образца: те же пары, что на листе КП."""
+    return [{"label": label, "value": value} for label, value in quote_condition_pairs(data, lang) if value]
+
+
+def quote_cover_text(
+    doc_profile, *, lang: str, seller_name: str, buyer_name: str, deal_ref: str = "", request_text: str = ""
+) -> str:
+    """Вводный текст КП (стандарт §4 зона 6) — один для листа и онлайн-страницы. Галочка «Печатать сопроводительный
+    текст» в профиле выключена — текста нет (даже при пустом поле). Включена: свой текст профиля, пустой — текст по
+    умолчанию на языке документа (`defaults`). Профиля нет — текст по умолчанию."""
+    from .defaults import COVER_REQUEST_FORMAT, DEFAULT_COVER_TEXT
+
+    if doc_profile is not None and not getattr(doc_profile, "show_cover_letter", False):
+        return ""
+    text = (getattr(doc_profile, "cover_letter_text", "") or "").strip() or DEFAULT_COVER_TEXT[lang]
+    request = COVER_REQUEST_FORMAT[lang].format(date=request_text) if request_text else ""
+    return substitute_tokens(text, seller=seller_name, buyer=buyer_name, deal=deal_ref, request=request)
 
 
 def quote_pdf_filename(quote) -> str:
@@ -113,56 +120,37 @@ def quote_pdf_filename(quote) -> str:
     return f"{safe}_v{quote.version}.pdf"
 
 
-def quote_document_extras(quote, seller_company, *, profile_row=None) -> dict:
-    """The «фирменный бланк» extras shared by the КП PDF *and* its online twin (D1c): the resolved
-    cover letter, the structured «Условия поставки», and the unified 3-line VAT totals. ONE builder
-    so the PDF and the public page — the «оригинал» a client reaches by scanning the QR — can never
-    diverge. Read-only (never creates a profile/settings row). `profile_row` — an in-memory profile with unsaved
-    blank settings (sample document); without it the saved profile is read."""
+def quote_document_extras(quote, seller_company, *, profile_row=None, lang: str = "ru") -> dict:
+    """The «фирменный бланк» extras shared by the КП PDF *and* its online twin (D1c): the cover text, the structured
+    «Условия поставки», the numbered notes and the unified 3-line VAT totals. ONE builder so the PDF and the public page —
+    the «оригинал» a client reaches by scanning the QR — can never diverge. Read-only (never creates a profile/settings
+    row). `profile_row` — an in-memory profile with unsaved blank settings (sample document); without it the saved
+    profile is read."""
     from accounts.models import CompanyDocumentProfile, CompanySettings
+    from crm.services.document_blocks import format_document_date
 
     doc_profile = profile_row
     if doc_profile is None and seller_company:
         doc_profile = CompanyDocumentProfile.objects.filter(company=seller_company).first()
     seller_settings = CompanySettings.objects.filter(company=seller_company).first() if seller_company else None
     buyer = quote.deal.company
-    from crm.services.document_blocks import format_document_date
-
     deal_created = getattr(quote.deal, "created_at", None)
-    cover_text = resolve_cover_letter(
-        doc_profile,
-        buyer_name=getattr(buyer, "name", "") or "",
-        deal_ref=format_document_date(deal_created),
-        seller_name=getattr(seller_company, "name", "") or "",
-    )
-    incoterm = ""
-    if quote.delivery_basis:
-        incoterm = quote.delivery_basis.code
-        if quote.delivery_basis.name:
-            incoterm = f"{incoterm} ({quote.delivery_basis.name})"
-    quote_terms = build_quote_terms(
-        shipment_place=(
-            getattr(doc_profile, "legal_address", "") or getattr(seller_company, "legal_address", "") or ""
-        ),
-        lead_days=quote.effective_delivery_lead_time_days,
-        delivery_note=quote.delivery_note or "",
-        payment=quote.payment_terms or getattr(seller_settings, "default_payment_terms", "") or "",
-        incoterm=incoterm,
-        warranty_months=getattr(seller_settings, "default_warranty_months", None),
-        valid_until=quote.valid_until.strftime("%d.%m.%Y") if quote.valid_until else "",
-        other=quote.notes or "",
-    )
-    totals = quote_document_totals(quote)
+    request_date = getattr(quote.deal, "requested_on", None)
+    seller_name = getattr(doc_profile, "legal_name", "") or getattr(seller_company, "name", "") or ""
+    terms_data = quote_terms_data(quote, seller_settings)
     return {
-        "cover_text": cover_text,
-        "quote_terms": quote_terms,
-        "totals": totals,
-        # Исходные данные листа КП на сетке документа (rt_documents): язык и подпись условий выбирает печать, не этот сборщик.
-        "cover_template": {
-            "text": (getattr(doc_profile, "cover_letter_text", "") or "").strip(),
-            "enabled": bool(getattr(doc_profile, "show_cover_letter", False)),
-        },
-        "terms_data": quote_terms_data(quote, seller_settings),
+        "cover_text": quote_cover_text(
+            doc_profile,
+            lang=lang,
+            seller_name=seller_name,
+            buyer_name=getattr(buyer, "name", "") or "",
+            deal_ref=format_document_date(deal_created),
+            request_text=format_document_date(request_date) if request_date else "",
+        ),
+        "quote_terms": build_quote_terms(terms_data, lang),
+        "quote_notes": terms_data["notes"],
+        "totals": quote_document_totals(quote),
+        "terms_data": terms_data,
     }
 
 

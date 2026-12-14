@@ -206,20 +206,10 @@ def _para(*parts: Any) -> dict[str, Any]:
 
 
 def _party(title: str, name: str, lines: list[str]) -> list[dict[str, Any]]:
-    return [
-        _para(_text(title, bold=True)),
-        _para(_text(name or "—", bold=True)),
-        *[_para(line) for line in lines],
-    ]
+    return [_para(_text(title, bold=True)), _para(_text(name or "—", bold=True)), *[_para(line) for line in lines]]
 
 
-def _parties(
-    seller,
-    profile,
-    buyer,
-    buyer_title: str | None = None,
-    seller_title: str | None = None,
-) -> dict[str, Any]:
+def _parties(seller, profile, buyer, buyer_title: str | None = None, seller_title: str | None = None) -> dict[str, Any]:
     """Две колонки без линий: «Поставщик» и «Плательщик» (у акта — «Покупатель») — как в прежних счёте и акте."""
     seller_name = (getattr(profile, "legal_name", "") or getattr(seller, "name", "") or "").strip()
     seller_inn = (getattr(profile, "inn", "") or getattr(seller, "inn", "") or "").strip()
@@ -240,17 +230,10 @@ def _parties(
             {
                 "type": "tableRow",
                 "content": [
+                    {"type": "tableCell", "content": _party(seller_title or _("Поставщик"), seller_name, seller_lines)},
                     {
                         "type": "tableCell",
-                        "content": _party(seller_title or _("Поставщик"), seller_name, seller_lines),
-                    },
-                    {
-                        "type": "tableCell",
-                        "content": _party(
-                            buyer_title or _("Плательщик"),
-                            getattr(buyer, "name", ""),
-                            buyer_lines,
-                        ),
+                        "content": _party(buyer_title or _("Плательщик"), getattr(buyer, "name", ""), buyer_lines),
                     },
                 ],
             }
@@ -258,18 +241,29 @@ def _parties(
     }
 
 
+def _addressee_person(company, contact):
+    """Человек-адресат: получатель сделки, иначе контакт компании с отметкой «главный» (`is_primary`). Первого попавшегося
+    контакта по алфавиту не берём — без отметки адресат только организация."""
+    if contact is not None:
+        return contact
+    from parties.models import Company, Contact
+    from parties.models.contacts import active_contact_q
+
+    if isinstance(company, Company) and company.pk is not None:
+        return Contact.objects.filter(active_contact_q(), company=company, is_primary=True).order_by("pk").first()
+    return None
+
+
 def window_of(company, contact=None, *, lang: str = "ru", subdivision: str = "") -> tuple[tuple[str, ...], int | None]:
     """Адресат в окне конверта (стандарт §4 зона 4, Б1): организация полужирным, [подразделение], должность и имя человека
-    из записи контрагента, адрес, ИНН; строка без значения не печатается. Человек — получатель сделки, иначе главный контакт
-    компании. Подразделение — параметр: сущности «подразделение» пока нет, источник пуст (следующая задача)."""
+    из записи контрагента, адрес, ИНН; строка без значения не печатается. Человек — только получатель сделки или контакт с
+    отметкой «главный»; нет такого — одна организация. Подразделение — параметр: сущности «подразделение» пока нет,
+    источник пуст (следующая задача)."""
     from parties.models import Company
-    from parties.people import primary_contact
     from rt_docs.labels import footer_label
 
     if company is not None:
-        person = contact
-        if person is None and isinstance(company, Company):
-            person = primary_contact(company)
+        person = _addressee_person(company, contact)
         position = (getattr(person, "position", "") or "").strip()
         name = (getattr(person, "name", "") or "").strip()
         if not name and not isinstance(company, Company):  # образец предпросмотра: текстовое поле «контактное лицо»
@@ -407,15 +401,7 @@ def _template_body(body_html: str, *, scalars: dict[str, Any], blocks: dict[str,
     return html_to_body(PLACEHOLDER_RE.sub(sub, body_html or ""), lang=lang, catalog=load_catalog()).body
 
 
-def invoice_pdf(
-    invoice,
-    items,
-    totals: dict[str, Any],
-    brand: dict[str, Any],
-    *,
-    draft: bool,
-    body_html: str,
-) -> bytes:
+def invoice_pdf(invoice, items, totals: dict[str, Any], brand: dict[str, Any], *, draft: bool, body_html: str) -> bytes:
     """Счёт на rt_docs: рамка прежнего счёта (оплата до, договор, «Поставщик» и «Плательщик») и тело по шаблону
     компании, замороженной редакции или образцу платформы; блоки — позиции, итоги с НДС и прописью, платёжные
     реквизиты с назначением, примечание, подписи руководителя и главного бухгалтера."""
@@ -467,10 +453,7 @@ def invoice_pdf(
             purpose=purpose,
         ),
         "doc.notes": (
-            [
-                _para(_text(_("Примечание:"), bold=True)),
-                *[_para(line) for line in _lines(invoice.notes)],
-            ]
+            [_para(_text(_("Примечание:"), bold=True)), *[_para(line) for line in _lines(invoice.notes)]]
             if (invoice.notes or "").strip()
             else [_para()]
         ),
@@ -479,10 +462,7 @@ def invoice_pdf(
                 "type": "signature",
                 "attrs": {
                     "parties": [
-                        {
-                            "role": _("Руководитель:"),
-                            **({"name": signer} if signer else {}),
-                        },
+                        {"role": _("Руководитель:"), **({"name": signer} if signer else {})},
                         {"role": _("Главный бухгалтер:")},
                     ],
                     "stamp": True,
@@ -535,12 +515,7 @@ def _invoice_grid_meta(invoice, issued, *, draft: bool = False):
     if invoice.due_date:
         info.append(InfoRow(_("Оплатить до"), _date_text(invoice.due_date)))
     if invoice.contract_id:
-        info.append(
-            InfoRow(
-                _("Договор"),
-                f"№ {invoice.contract.number}" + _dated(invoice.contract.created_at),
-            )
-        )
+        info.append(InfoRow(_("Договор"), f"№ {invoice.contract.number}" + _dated(invoice.contract.created_at)))
     if getattr(deal, "number", ""):
         info.append(InfoRow(_("Проект"), deal.number, code=True))
     addressee, strong = window_of(deal.company, getattr(deal, "contact", None))
@@ -609,11 +584,7 @@ def _act_signatures(act, seller, profile) -> list[dict[str, Any]]:
 
     company, contact = act.deal.company, getattr(act.deal, "contact", None)
     buyer = company.name if company else (getattr(contact, "name", "") or "—")
-    buyer_cell = [
-        _para(_text(_("От Покупателя:"), bold=True)),
-        _para(buyer),
-        _para(_SIGN_LINE),
-    ]
+    buyer_cell = [_para(_text(_("От Покупателя:"), bold=True)), _para(buyer), _para(_SIGN_LINE)]
     if act.acceptor_signer_id:
         buyer_cell += [
             _para(f"{_('Простая электронная подпись')} · {_moment(act.acceptor_signed_at)}"),
@@ -729,12 +700,7 @@ def _act_grid_meta(act, invoice, *, draft: bool, verification_code, verification
         InfoRow(_("Дата"), _date_text(issued), role="date"),
     ]
     if act.contract_id:
-        info.append(
-            InfoRow(
-                _("Договор"),
-                f"№ {act.contract.number}" + _dated(act.contract.created_at),
-            )
-        )
+        info.append(InfoRow(_("Договор"), f"№ {act.contract.number}" + _dated(act.contract.created_at)))
     if invoice is not None:
         info.append(InfoRow(_("Счёт"), invoice.number or "—", code=True))
     if getattr(deal, "number", ""):
@@ -760,10 +726,7 @@ def _two_columns(left: list[dict[str, Any]], right: list[dict[str, Any]]) -> dic
         "content": [
             {
                 "type": "tableRow",
-                "content": [
-                    {"type": "tableCell", "content": left},
-                    {"type": "tableCell", "content": right},
-                ],
+                "content": [{"type": "tableCell", "content": left}, {"type": "tableCell", "content": right}],
             }
         ],
     }
@@ -790,11 +753,7 @@ def _requisites(title: str, name: str, org, profile=None) -> list[dict[str, Any]
     if signer:
         position = (getattr(profile, "signatory_position", "") or "").strip()
         lines.append(f"{position}: {signer}" if position else signer)
-    return [
-        _para(_text(title, bold=True)),
-        _para(_text(name or "—", bold=True)),
-        *[_para(line) for line in lines],
-    ]
+    return [_para(_text(title, bold=True)), _para(_text(name or "—", bold=True)), *[_para(line) for line in lines]]
 
 
 def _pep(signer, signed_at) -> list[dict[str, Any]]:
@@ -844,11 +803,7 @@ def _contract_tail(contract, seller, profile, article_no: str, frame=None) -> li
         },
         _two_columns(
             _requisites(frame.first_party, seller_name, seller, profile),
-            _requisites(
-                frame.second_party,
-                getattr(company, "name", "") or frame.second_party,
-                company,
-            ),
+            _requisites(frame.second_party, getattr(company, "name", "") or frame.second_party, company),
         ),
         _two_columns(seller_sign, buyer_sign),
     ]
@@ -866,14 +821,7 @@ def _contract_tail(contract, seller, profile, article_no: str, frame=None) -> li
 
 
 def contract_pdf(
-    contract,
-    items,
-    totals: dict[str, Any],
-    brand: dict[str, Any],
-    *,
-    draft: bool,
-    body_html: str,
-    template=None,
+    contract, items, totals: dict[str, Any], brand: dict[str, Any], *, draft: bool, body_html: str, template=None
 ) -> bytes:
     """Договор поставки на rt_docs: стороны в шапке, статьи по шаблону компании, замороженной редакции или образцу;
     блоки — спецификация (Приложение № 1), итоги, формулировки приёмки и ответственности, особые условия, примечание,
@@ -920,20 +868,13 @@ def contract_pdf(
         spec = items_table(lines, ccy, lang, with_unit=True)
         totals_nodes = totals_block(_sums(totals), ccy, lang)
     blocks: dict[str, Any] = {
-        "doc.spec_table": [
-            _para(_text(_("Приложение № 1. Спецификация"), bold=True)),
-            *spec,
-        ],
+        "doc.spec_table": [_para(_text(_("Приложение № 1. Спецификация"), bold=True)), *spec],
         "doc.totals": totals_nodes,
         "doc.contract_acceptance": wording("contract_acceptance_text"),
         "doc.contract_liability": wording("contract_liability_text"),
         "doc.extra_terms_article": (
             [
-                {
-                    "type": "heading",
-                    "attrs": {"level": 2},
-                    "content": [_text(_("10. Особые условия"))],
-                },
+                {"type": "heading", "attrs": {"level": 2}, "content": [_text(_("10. Особые условия"))]},
                 *[_para(line) for line in _lines(extra_terms)],
             ]
             if extra_terms
@@ -975,13 +916,7 @@ def contract_pdf(
     )
     body = _template_body(body_html, scalars=scalars, blocks=blocks, lang=lang)
     body["doc"]["content"] = [
-        _parties(
-            seller,
-            profile,
-            contract.deal.company,
-            frame.second_party,
-            frame.first_party,
-        )
+        _parties(seller, profile, contract.deal.company, frame.second_party, frame.first_party)
     ] + body["doc"]["content"]
     code = "" if draft else (contract.verification_code or "")
     cabinet = (getattr(django_settings, "CABINET_URL", "") or "").rstrip("/")
@@ -989,15 +924,7 @@ def contract_pdf(
         body,
         letterhead=letterhead_of(seller, profile),
         layout=Layout.COMMERCIAL,
-        meta=_contract_meta(
-            contract,
-            quote,
-            draft=draft,
-            grid=grid,
-            code=code,
-            cabinet=cabinet,
-            frame=frame,
-        ),
+        meta=_contract_meta(contract, quote, draft=draft, grid=grid, code=code, cabinet=cabinet, frame=frame),
         blocks=blocks,
         draft=draft,
         highlight_missing=False,
@@ -1015,10 +942,7 @@ def _contract_meta(contract, quote, *, draft: bool, grid: bool, code: str, cabin
     }
     if not grid:
         return DocumentMeta(
-            title=frame.title,
-            number=contract.number,
-            date=_local_date(contract.created_at),
-            **verification,
+            title=frame.title, number=contract.number, date=_local_date(contract.created_at), **verification
         )
     info = [
         InfoRow(_("Договор №"), contract.number or "—", code=True, role="number"),
@@ -1026,12 +950,7 @@ def _contract_meta(contract, quote, *, draft: bool, grid: bool, code: str, cabin
         InfoRow(_("Место"), _("г. Ташкент")),
     ]
     if frame.supply and quote is not None and quote.number:
-        info.append(
-            InfoRow(
-                _("Основание"),
-                _("Коммерческое предложение № %(number)s") % {"number": quote.number},
-            )
-        )
+        info.append(InfoRow(_("Основание"), _("Коммерческое предложение № %(number)s") % {"number": quote.number}))
     if getattr(contract.deal, "number", ""):
         info.append(InfoRow(_("Проект"), contract.deal.number, code=True))
     return DocumentMeta(
@@ -1045,23 +964,11 @@ def _contract_meta(contract, quote, *, draft: bool, grid: bool, code: str, cabin
 
 
 def _cell(
-    content: list[dict[str, Any]] | str,
-    *,
-    header: bool = False,
-    numeric: bool = False,
-    colspan: int = 1,
-    **attrs,
+    content: list[dict[str, Any]] | str, *, header: bool = False, numeric: bool = False, colspan: int = 1, **attrs
 ) -> dict[str, Any]:
     paras = [_para(content)] if isinstance(content, str) else content
-    node: dict[str, Any] = {
-        "type": "tableHeader" if header else "tableCell",
-        "content": paras or [_para()],
-    }
-    cell_attrs = {
-        **({"numeric": True} if numeric else {}),
-        **({"colspan": colspan} if colspan > 1 else {}),
-        **attrs,
-    }
+    node: dict[str, Any] = {"type": "tableHeader" if header else "tableCell", "content": paras or [_para()]}
+    cell_attrs = {**({"numeric": True} if numeric else {}), **({"colspan": colspan} if colspan > 1 else {}), **attrs}
     if cell_attrs:
         node["attrs"] = cell_attrs
     return node
@@ -1087,12 +994,7 @@ def _quote_lines_table(rows: list[dict[str, Any]], quote, *, lead: bool, numbere
             return _("до %(days)s дн.") % {"days": quote.effective_delivery_lead_time_days}
         return _("уточняется") if item.get("lead_pending") else _("В наличии")
 
-    columns = [
-        _("№"),
-        _("Наименование"),
-        _("Кол-во"),
-        *([_("Срок / наличие")] if lead else []),
-    ]
+    columns = [_("№"), _("Наименование"), _("Кол-во"), *([_("Срок / наличие")] if lead else [])]
     # Заголовки сумм — вправо, но с переносом (числовая ячейка не переносится и наползает на соседнюю).
     header = [_cell(title, header=True) for title in columns] + [
         _cell(_("Цена за ед. без НДС"), header=True, align="right"),
@@ -1107,14 +1009,8 @@ def _quote_lines_table(rows: list[dict[str, Any]], quote, *, lead: bool, numbere
                 {
                     "type": "tableRow",
                     "content": [
-                        _cell(
-                            [_para(_text(item.get("imported_raw_name") or "—", bold=True))],
-                            colspan=width - 1,
-                        ),
-                        _cell(
-                            [_para(_text(money(item.get("section_subtotal")), bold=True))],
-                            numeric=True,
-                        ),
+                        _cell([_para(_text(item.get("imported_raw_name") or "—", bold=True))], colspan=width - 1),
+                        _cell([_para(_text(money(item.get("section_subtotal")), bold=True))], numeric=True),
                     ],
                 }
             )
@@ -1147,11 +1043,7 @@ def _quote_lines_table(rows: list[dict[str, Any]], quote, *, lead: bool, numbere
         ]
         out.append({"type": "tableRow", "content": cells})
     widths = [5, 43, 10, 12, 15, 15] if lead else [5, 55, 10, 15, 15]
-    return {
-        "type": "table",
-        "attrs": {"columnWidths": widths, "variant": "grid"},
-        "content": out,
-    }
+    return {"type": "table", "attrs": {"columnWidths": widths, "variant": "grid"}, "content": out}
 
 
 def _note_para(*parts: Any) -> dict[str, Any]:
@@ -1165,6 +1057,22 @@ def _quote_lead_phrase(days, lang: str) -> str:
     from rt_docs.labels import quote_label
 
     return quote_label("lead_days", lang).format(n=days)
+
+
+def _unit_label(unit, lang: str) -> str:
+    """Единица измерения на языке документа: справочник единиц (`UnitOfMeasure`, названия uz/en) по коду или русскому
+    названию; нет записи или перевода — как записано в строке (текст из данных не переводим)."""
+    text = (unit or "").strip()
+    if not text or lang == "ru":
+        return text
+    from django.db.models import Q
+
+    from core.models import UnitOfMeasure
+
+    key = text.rstrip(".")
+    row = UnitOfMeasure.objects.filter(Q(code__iexact=key) | Q(name__iexact=key) | Q(name__iexact=text)).first()
+    translated = (getattr(row, f"name_{lang}", "") or "").strip() if row is not None else ""
+    return translated or text
 
 
 def _quote_grid_table(
@@ -1192,7 +1100,7 @@ def _quote_grid_table(
     def qty(item) -> str:
         from crm.templatetags.document_format import qty as qty_filter
 
-        return qty_filter(item.get("quantity"), item.get("unit"))
+        return qty_filter(item.get("quantity"), _unit_label(item.get("unit"), lang))
 
     def lead_text(item) -> str:
         if item.get("lead_time_days"):
@@ -1265,7 +1173,7 @@ def _quote_grid_table(
             ),
             _para(name),
         ]
-        unit = (item.get("unit") or "").strip()
+        unit = _unit_label(item.get("unit"), lang)
         price = [_para(money(item.get("final_price_excl_vat")))] + (
             [_note_para(f"{stacked['per']} {unit}")] if unit else []
         )
@@ -1291,10 +1199,7 @@ def _label_rows(rows: list[tuple[str, str]], widths: tuple[int, int] = (35, 65))
         "type": "table",
         "attrs": {"columnWidths": list(widths), "variant": "plain"},
         "content": [
-            {
-                "type": "tableRow",
-                "content": [_cell([_para(_text(label, bold=True))]), _cell(value)],
-            }
+            {"type": "tableRow", "content": [_cell([_para(_text(label, bold=True))]), _cell(value)]}
             for label, value in rows
             if value
         ],
@@ -1484,96 +1389,23 @@ def quote_request_number(deal) -> str:
     return deal_numbers.request_number_of(deal) if getattr(deal, "number", "") else ""
 
 
-def _quote_conditions(data: dict[str, Any], *, lang: str, lead_in_column: bool) -> list[tuple[str, str]]:
-    """Условия КП парами (стандарт §6 п. 4), пустое не печатается: оплата; базис («DDP, г. Ташкент» — место через запятую,
-    когда оно задано; без него только базис); срок поставки — одной формулировкой и в одном месте (есть колонка срока у
-    позиций — здесь только пометка поставки, если она есть); срок действия; гарантия."""
-    from rt_docs import format_date
-    from rt_docs.labels import quote_label
-
-    basis = ", ".join(
-        part
-        for part in (
-            (data.get("incoterm") or "").strip(),
-            (data.get("place") or "").strip(),
-        )
-        if part
-    )
-    lead_parts = [
-        "" if lead_in_column or not data.get("lead_days") else _quote_lead_phrase(data["lead_days"], lang),
-        (data.get("delivery_note") or "").strip(),
-    ]
-    warranty = data.get("warranty_months")
-    valid_until = data.get("valid_until")
-    return [
-        (quote_label("payment", lang), (data.get("payment") or "").strip()),
-        (quote_label("basis", lang), basis),
-        (quote_label("lead", lang), " · ".join(part for part in lead_parts if part)),
-        (
-            quote_label("valid", lang),
-            format_date(valid_until, lang, long=False) if valid_until else "",
-        ),
-        (
-            quote_label("warranty", lang),
-            quote_label("warranty_months", lang).format(n=warranty) if warranty else "",
-        ),
-    ]
+def _company_default_signer(profile, lang: str) -> tuple[str, str]:
+    """Подписант профиля документов компании на языке документа: должность (перевод uz/en, иначе русская) и имя."""
+    name = (getattr(profile, "signatory_name", "") or "").strip()
+    if not name:
+        return "", ""
+    return _profile_text(profile, "signatory_position", lang), name
 
 
-def _quote_cover_paragraphs(
-    extras: dict[str, Any],
-    *,
-    lang: str,
-    seller_name: str,
-    buyer_name: str,
-    deal_ref: str,
-    request_text: str,
-) -> list[str]:
-    """Вводный текст КП (стандарт §4 зона 6): текст профиля документов, если он задан и включён; профиль без текста —
-    текст по умолчанию на языке документа (`defaults.DEFAULT_COVER_TEXT`). Профиль с текстом, но выключенный, — без вводного
-    текста: настройку не обходим."""
-    from .blank import substitute_tokens
-    from .defaults import COVER_REQUEST_FORMAT, DEFAULT_COVER_TEXT
-
-    template = extras.get("cover_template") or {}
-    custom = (template.get("text") or "").strip()
-    if custom and not template.get("enabled"):
-        return []
-    text = custom or DEFAULT_COVER_TEXT[lang]
-    request = COVER_REQUEST_FORMAT[lang].format(date=request_text) if request_text else ""
-    return _lines(substitute_tokens(text, seller=seller_name, buyer=buyer_name, deal=deal_ref, request=request))
-
-
-def _company_head(seller):
-    """Руководитель из карточки компании — единственный сотрудник с ролью HEAD; их несколько или нет ни одного — никого
-    (одного человека вместо другого не подставляем)."""
-    if seller is None or getattr(seller, "pk", None) is None:
-        return None
-    from accounts.models import CompanyMember
-
-    heads = list(
-        CompanyMember.objects.filter(company=seller, is_active=True, company_roles__code="HEAD")
-        .select_related("user")
-        .distinct()[:2]
-    )
-    return heads[0].user if len(heads) == 1 else None
-
-
-def quote_signer(quote, seller, profile, lang: str) -> tuple[str, str]:
+def quote_signer(quote, profile, lang: str) -> tuple[str, str]:
     """Должность и имя в ряду подписи КП — только то, что записано (стандарт §4, Б3). Подписано в системе — запись подписанта
-    КП; иначе — подписант профиля документов (на языке документа); профиль пуст — руководитель из карточки компании, имя и
-    должность как записаны (нет должности — одно имя); нет и его — пусто. Слов по умолчанию нет."""
+    КП; иначе — подписант профиля документов (на языке документа); профиль пуст — пусто. Сотрудника по роли и слов по
+    умолчанию не подставляем: роль — набор прав, а не подписант."""
     from crm.services.quotes.verification import quote_is_signed
 
     if quote_is_signed(quote):
         return (quote.signatory_position or "").strip(), (quote.signatory_name or "").strip()
-    name = (getattr(profile, "signatory_name", "") or "").strip()
-    if name:
-        return _profile_text(profile, "signatory_position", lang), name
-    head = _company_head(seller)
-    if head is not None:
-        return (getattr(head, "position", "") or "").strip(), (head.get_full_name() or "").strip()
-    return "", ""
+    return _company_default_signer(profile, lang)
 
 
 def _profile_row(seller, brand):
@@ -1613,6 +1445,8 @@ def _quote_grid_pdf(
     from rt_docs.pdf import render_pdf
 
     from crm.services.quotes.verification import ensure_quote_verification, quote_is_signed
+
+    from .blank import quote_condition_pairs, quote_cover_text
 
     seller, profile = brand.get("seller"), brand.get("seller_profile")
     totals = extras["totals"]
@@ -1656,17 +1490,15 @@ def _quote_grid_pdf(
             info.append(InfoRow(grid_label("email", lang), manager.email))
 
     deal_created = getattr(deal, "created_at", None)
-    content: list[dict[str, Any]] = [
-        _para(line)
-        for line in _quote_cover_paragraphs(
-            extras,
-            lang=lang,
-            seller_name=_seller_name(seller, profile),
-            buyer_name=getattr(company, "name", "") or "",
-            deal_ref=_date_text(deal_created) if deal_created else "",
-            request_text=request_text,
-        )
-    ]
+    cover = quote_cover_text(
+        _profile_row(seller, brand),
+        lang=lang,
+        seller_name=_seller_name(seller, profile),
+        buyer_name=getattr(company, "name", "") or "",
+        deal_ref=_date_text(deal_created) if deal_created else "",
+        request_text=request_text,
+    )
+    content: list[dict[str, Any]] = [_para(line) for line in _lines(cover)]
     content.append(_quote_grid_table(items, quote, lead=lead, numbered=False, lang=lang, ccy=ccy))
     content += grid_totals_block(_sums(totals), ccy, lang, total_label=TOTALS[lang]["offer_total"])
     if optional_items:
@@ -1686,7 +1518,7 @@ def _quote_grid_pdf(
             ),
         ]
     data = extras.get("terms_data") or {}
-    content += conditions_block(_quote_conditions(data, lang=lang, lead_in_column=lead))
+    content += conditions_block(quote_condition_pairs(data, lang, lead_in_column=lead))
     if data.get("notes"):
         content.append(
             {
@@ -1695,8 +1527,11 @@ def _quote_grid_pdf(
             }
         )
 
-    position, signer = quote_signer(quote, seller, _profile_row(seller, brand), lang)
+    position, signer = quote_signer(quote, _profile_row(seller, brand), lang)
     party = {key: value for key, value in (("position", position), ("name", signer)) if value}
+    basis = (quote.signatory_basis_text or "").strip()
+    # Основание полномочий: доверенность, приказ — печатается (ADR-0024 п. 5); «Устав» по умолчанию не возвращаем.
+    basis_text = basis if quote_is_signed(quote) and quote.signatory_basis != "charter" and basis else None
     content.append({"type": "signature", "attrs": {"parties": [party], "stamp": True}})
 
     code = "" if draft else ensure_quote_verification(quote)
@@ -1721,6 +1556,7 @@ def _quote_grid_pdf(
             verification_code=code or None,
             verification_url=verify_url or None,
             closing=quote_label("regards", lang),
+            basis_text=basis_text,
             signed_text=_moment(quote.signed_at) if signed else None,
         ),
         draft=draft,

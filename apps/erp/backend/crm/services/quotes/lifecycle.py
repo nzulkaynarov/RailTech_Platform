@@ -115,6 +115,7 @@ class QuoteLifecycleService:
                 "totals": extras["totals"],
                 "cover_text": extras["cover_text"],
                 "quote_terms": extras["quote_terms"],
+                "quote_notes": extras["quote_notes"],
                 # Governance: a КП is an OFFER only once frozen on send. Until then (draft or
                 # internally-approved-but-unsent) the PDF carries the «ПРОЕКТ» mark (SIGN-1: the one
                 # mechanism for every blank document, `draft_context`) with «не является офертой»,

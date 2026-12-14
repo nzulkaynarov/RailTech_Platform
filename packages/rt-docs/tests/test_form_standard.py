@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import replace
 from typing import Any
 
@@ -134,3 +135,81 @@ def test_phone_one_form() -> None:
     assert format_phone("+998 90 123-45-67") == "+998 90 123 45 67"
     assert format_phone("(71) 123-45-67") == "71 123 45 67"
     assert format_phone("") == ""
+
+
+def test_footer_emails_phones_accounts_and_codes_are_never_broken() -> None:
+    from rt_docs import FooterColumn
+
+    letterhead = replace(
+        samples.GRID_LETTERHEAD,
+        footer_columns=(
+            FooterColumn(title="ООО «Тест»", lines=("г. Ташкент, ул. Образцовая, 46",)),
+            FooterColumn(lines=("info@very-long-demo-supply.example", "+998 71 123 45 67", "demo-supply.example")),
+            FooterColumn(title="АКБ «Банк-Образец»", lines=("МФО 00421", "р/с 2020 8000 2053 7430 2001")),
+            FooterColumn(lines=("ИНН 300 000 001", "Код НДС 3260 1000 0001")),
+        ),
+    )
+    body = samples.body([samples.para("Текст")])
+    resolved = resolve(body, values={}, blocks={}, catalog=load_catalog())
+    html = build_html(
+        resolved.content,
+        lang="ru",
+        letterhead=letterhead,
+        meta=META,
+        setup=page_setup(Layout.COMMERCIAL, __import__("rt_docs").Orientation.PORTRAIT, None, Tuning()),
+        options=HtmlOptions(page_numbers=True, highlight_missing=False, draft=False),
+    ).split("</style>", 1)[1]
+    for text in (
+        "info@very-long-demo-supply.example",
+        "demo-supply.example",
+        "+998 71 123 45 67",
+        "МФО 00421",
+        "р/с 2020 8000 2053 7430 2001",
+        "ИНН 300 000 001",
+        "Код НДС 3260 1000 0001",
+    ):
+        assert (
+            f'<div class="rt-nw">{text}</div>' in html or f'<div class="rt-nw">{text.replace(" ", NBSP)}</div>' in html
+        ), text
+    assert f"<div>г.{NBSP}Ташкент" in html, "адрес первой колонки переносится по запятой"
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ('1/2" латунный', '1/2" латунный'),
+        ('3/4" x 2"', '3/4" x 2"'),
+        ('27" для ООО "Альфа"', '27" для ООО «Альфа»'),
+        ('ООО "Альфа" и "Бета"', "ООО «Альфа» и «Бета»"),
+    ],
+)
+def test_inch_sign_after_a_digit_is_not_a_quote(source: str, expected: str) -> None:
+    assert quotes(source, "ru") == expected
+
+
+def _uz_strings(node: Any) -> Iterator[str]:
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "uz" and isinstance(value, str):
+                yield value
+            else:
+                yield from _uz_strings(value)
+    elif isinstance(node, (list, tuple)):
+        for value in node:
+            yield from _uz_strings(value)
+
+
+def test_uzbek_strings_of_the_sheet_use_the_new_latin_alphabet() -> None:
+    """Узбекский — латиница нового алфавита (Ö Ğ Ş Ç): ни sh, ch, oʻ, gʻ, ни кириллицы (владелец 2026-11-17)."""
+    from rt_docs import commercial, labels
+
+    old = re.compile(r"sh|ch|o[ʻ'’`]|g[ʻ'’`]|[Ѐ-ӿ]", re.IGNORECASE)
+    checked = 0
+    for module in (labels, commercial):
+        for name, value in vars(module).items():
+            if name.startswith("_") or not isinstance(value, (dict, list, tuple)):
+                continue
+            for text in _uz_strings(value):
+                checked += 1
+                assert not old.search(text), f"{module.__name__}.{name}: {text!r}"
+    assert checked > 40

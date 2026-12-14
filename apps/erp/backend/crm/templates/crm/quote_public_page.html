@@ -336,6 +336,7 @@
         </table>
       </div>
       {% endif %}
+      {% if quote_notes %}<ol class="quote-notes">{% for note in quote_notes %}<li>{{ note }}</li>{% endfor %}</ol>{% endif %}
     </div>
 
     {% if quote_verify_url %}

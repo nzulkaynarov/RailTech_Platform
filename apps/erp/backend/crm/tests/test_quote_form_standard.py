@@ -18,6 +18,7 @@ from django.utils import timezone, translation
 from accounts.models import CompanyDocumentProfile, CompanyMember
 from crm.models import QuoteItem
 from crm.services.documents import defaults, rt_documents
+from crm.services.documents.blank import quote_condition_pairs
 from crm.tests.test_sign_draft_mark import world  # noqa: F401 — общий мир продавца, сделки и КП
 
 NBSP = " "
@@ -314,15 +315,11 @@ def test_a6_lead_time_is_one_wording_in_one_place(world):
 
 
 def test_a7_basis_with_place_and_without_a_dangling_comma():
-    pairs = dict(
-        rt_documents._quote_conditions({"incoterm": "DDP", "place": "г. Ташкент"}, lang="ru", lead_in_column=True)
-    )
+    pairs = dict(quote_condition_pairs({"incoterm": "DDP", "place": "г. Ташкент"}, lang="ru", lead_in_column=True))
     assert pairs["Базис поставки"] == "DDP, г. Ташкент"
-    pairs = dict(rt_documents._quote_conditions({"incoterm": "DDP", "place": ""}, lang="ru", lead_in_column=True))
+    pairs = dict(quote_condition_pairs({"incoterm": "DDP", "place": ""}, lang="ru", lead_in_column=True))
     assert pairs["Базис поставки"] == "DDP"
-    pairs = dict(
-        rt_documents._quote_conditions({"incoterm": "", "place": "г. Ташкент"}, lang="ru", lead_in_column=True)
-    )
+    pairs = dict(quote_condition_pairs({"incoterm": "", "place": "г. Ташкент"}, lang="ru", lead_in_column=True))
     assert pairs["Базис поставки"] == "г. Ташкент"
 
 
@@ -508,9 +505,7 @@ def test_b3_profile_signer_without_a_position_prints_the_name_only(world):
 
 
 @pytest.mark.django_db
-def test_b3_company_head_is_used_only_when_the_profile_is_empty_and_only_as_recorded(
-    world,
-):
+def test_b3_head_role_is_a_set_of_rights_not_a_signer_the_row_stays_empty(world):
     from accounts.services.roles import ensure_default_company_roles
 
     _dress(world)
@@ -520,11 +515,114 @@ def test_b3_company_head_is_used_only_when_the_profile_is_empty_and_only_as_reco
     world["user"].position = "Исполнительный директор"
     world["user"].save()
     html = _render(world["quote"])["html"]
-    assert "Исполнительный директор" in html and "Алексей Менеджеров" in html
-    world["user"].position = ""
-    world["user"].save()
-    row = _sign_row(_render(world["quote"])["html"])
-    assert "Алексей Менеджеров" in row and "Директор" not in row
+    row = _sign_row(html)
+    assert '<td class="rt-sign-who"></td>' in row and '<td class="rt-sign-name"></td>' in row
+    assert "Менеджеров" not in row and "Исполнительный директор" not in row
+    assert rt_documents.quote_signer(world["quote"], None, "ru") == ("", "")
+
+
+@pytest.mark.django_db
+def test_b3_signed_with_a_power_of_attorney_prints_the_basis_but_charter_does_not(world):
+    _dress(world)
+    _items(world["quote"])
+    quote = world["quote"]
+    quote.signatory_name, quote.signatory_position, quote.signed_at = (
+        "Игорь Записанный",
+        "Главный инженер",
+        timezone.now(),
+    )
+    quote.signatory_basis, quote.signatory_basis_text = "power_of_attorney", "доверенность № 7 от 01.12.2026"
+    quote.save()
+    assert "доверенность № 7 от 01.12.2026" in _sign_row(_render(quote)["html"]).replace(NBSP, " ")
+    quote.signatory_basis, quote.signatory_basis_text = "charter", "на основании Устава"
+    quote.save()
+    row = _sign_row(_render(quote)["html"])
+    assert "Устав" not in row and "Игорь Записанный" in row, "«на основании Устава» по умолчанию не возвращаем"
+
+
+@pytest.mark.django_db
+def test_a1_without_the_deal_contact_or_a_primary_flag_the_addressee_is_the_organization_only(world):
+    from parties.models import Contact
+
+    _dress(world, contact=False)
+    Contact.objects.create(company=world["buyer"], name="Абдуллаев Алишер", position="Инженер")  # первый по алфавиту
+    Contact.objects.create(company=world["buyer"], name="Яковлев Пётр", position="Директор")
+    lines, strong = rt_documents.window_of(world["buyer"], None)
+    assert lines[0] == 'АО "Пример-Клиент"' and strong == 0
+    assert "Абдуллаев Алишер" not in lines and "Яковлев Пётр" not in lines
+    primary = Contact.objects.get(name="Яковлев Пётр")
+    primary.is_primary = True
+    primary.save()
+    lines, _strong = rt_documents.window_of(world["buyer"], None)
+    assert lines[1:3] == ("Директор", "Яковлев Пётр")
+    deal_person = Contact.objects.get(name="Абдуллаев Алишер")
+    lines, _strong = rt_documents.window_of(world["buyer"], deal_person)
+    assert lines[1:3] == ("Инженер", "Абдуллаев Алишер"), "получатель сделки важнее отметки «главный»"
+
+
+def test_acts_and_contract_requisites_print_a_signer_without_a_position_as_the_bare_name():
+    from types import SimpleNamespace
+
+    profile = SimpleNamespace(
+        signatory_name="Аскар Подписантов", signatory_position="", legal_name="", inn="", legal_address=""
+    )
+    seller = SimpleNamespace(name="ООО Демо", inn="", legal_address="", phone="+998711234567", registration_number="")
+    act = SimpleNamespace(
+        verification_code="",
+        issuer_signer_id=None,
+        acceptor_signer_id=None,
+        deal=SimpleNamespace(company=None, contact=None),
+    )
+    nodes = rt_documents._act_signatures(act, seller, profile)
+    text = str(nodes)
+    assert "Аскар Подписантов" in text and "Подписант:" not in text and "Директор" not in text
+    requisites = str(rt_documents._requisites("Поставщик", "ООО Демо", seller, profile))
+    assert "Аскар Подписантов" in requisites and "Подписант:" not in requisites and "Директор" not in requisites
+    assert "+998 71 123 45 67" in requisites, "телефон одним видом и в реквизитах договора"
+    profile.signatory_position = "Начальник отдела"
+    assert "Начальник отдела: Аскар Подписантов" in str(
+        rt_documents._requisites("Поставщик", "ООО Демо", seller, profile)
+    )
+
+
+def test_uzbek_defaults_of_the_erp_side_use_the_new_latin_alphabet():
+    old = re.compile(r"sh|ch|o[ʻ'’`]|g[ʻ'’`]|[\u0400-\u04ff]", re.IGNORECASE)
+    assert not old.search(defaults.DEFAULT_COVER_TEXT["uz"].replace("{{seller}}", "").replace("{{request}}", ""))
+    assert not old.search(defaults.COVER_REQUEST_FORMAT["uz"])
+
+
+@pytest.mark.django_db
+def test_a3_cover_checkbox_off_means_no_intro_even_with_an_empty_profile_text(world):
+    _dress(world)
+    _items(world["quote"])
+    _profile(world["seller"], cover_letter_text="", show_cover_letter=False)
+    html = _render(world["quote"])["html"]
+    assert "благодарит Вас" not in html
+    _profile(world["seller"], cover_letter_text="", show_cover_letter=True)
+    assert "благодарит Вас" in _render(world["quote"])["html"]
+
+
+@pytest.mark.django_db
+def test_online_page_and_pdf_show_the_same_terms_notes_and_intro(world):
+    from crm.services.documents import quote_document_extras
+
+    _dress(world, requested_on=date(2026, 12, 5))
+    _items(world["quote"])
+    quote = world["quote"]
+    quote.notes = "В цену включена доставка.\nГарантия — 12 месяцев."
+    quote.delivery_note = "партиями"
+    quote.save()
+    QuoteItem.objects.filter(quote=quote).update(lead_time_days=0)  # колонки срока нет → срок в условиях
+    extras = quote_document_extras(quote, quote.seller_company)
+    html = _render(quote)["html"].replace(NBSP, " ")
+    for row in extras["quote_terms"]:
+        assert row["label"] in html and row["value"] in html, row
+    for note in extras["quote_notes"]:
+        assert note in html
+    assert all("Место отгрузки" not in str(row) and "Прочие условия" not in str(row) for row in extras["quote_terms"])
+    assert "благодарит Вас за проявленный интерес к нашей продукции и услугам." in html
+    assert "благодарит Вас за проявленный интерес" in extras["cover_text"]
+    assert "Seller LLC" not in str(extras["quote_terms"]), "адрес продавца как место отгрузки больше не выдумывается"
 
 
 @pytest.mark.django_db
@@ -580,3 +678,22 @@ def test_document_language_is_a_parameter_not_the_staff_interface_language(world
 
     assert seen["meta"].kind_label == QUOTE_LABELS["kind"][lang]
     assert seen["meta"].closing == QUOTE_LABELS["regards"][lang]
+
+
+@pytest.mark.django_db
+def test_unit_is_taken_from_the_units_dictionary_in_the_document_language(world):
+    from core.models import UnitOfMeasure
+
+    UnitOfMeasure.objects.create(code="PCE", name="шт.", name_uz="dona", name_en="pcs")
+    _dress(world)
+    _items(world["quote"])
+    assert "2 dona" in _render(world["quote"], lang="uz")["html"]
+    assert "2 pcs" in _render(world["quote"], lang="en")["html"]
+    assert "2 шт." in _render(world["quote"], lang="ru")["html"]
+
+
+@pytest.mark.django_db
+def test_unit_without_a_translation_stays_as_recorded(world):
+    _dress(world)
+    _items(world["quote"])
+    assert "2 шт." in _render(world["quote"], lang="uz")["html"]

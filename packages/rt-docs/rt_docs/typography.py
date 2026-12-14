@@ -60,7 +60,9 @@ def quotes(text: str, lang: Lang) -> str:
     depth = 0
     previous = ""
     for char in text:
-        if char in '"“”„':
+        if char == '"' and depth == 0 and previous.isdigit():
+            out.append(char)  # прямая кавычка сразу после цифры вне кавычек — знак дюйма (1/2", 27"), не трогаем
+        elif char in '"“”„':
             if char in "“„":
                 opening = True
             elif char == "”":

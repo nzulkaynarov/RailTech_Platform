@@ -211,9 +211,11 @@ h1.rt-title { font-size: 13pt; font-weight: 600; color: #475569; margin: 0 0 3mm
 .rt-runhead { position: running(rtrunhead); }
 .rt-idfoot { position: running(rtidfoot); color: #475569; font-size: 6.5pt; line-height: 1.3; }
 .rt-pn { text-align: right; height: 3mm; font-size: 7pt; }
-table.rt-fcols { width: 100%; border-collapse: collapse; table-layout: fixed; border-top: 0.75pt solid #cbd5e1; }
-table.rt-fcols td { vertical-align: top; padding: 1.2mm 2.5mm 0 0; overflow-wrap: break-word; }
-table.rt-fcols td:nth-child(4) { width: 23%; }
+table.rt-fcols { width: 100%; border-collapse: collapse; table-layout: auto; border-top: 0.75pt solid #cbd5e1; }
+table.rt-fcols td { vertical-align: top; padding: 1.2mm 2.5mm 0 0; }
+table.rt-fcols td:first-child { width: 24%; }
+.rt-nw { white-space: nowrap; }
+main.rt-body ol, main.rt-body ol li { break-inside: avoid; }
 .rt-id-note { border-top: 0.75pt solid #cbd5e1; padding-top: 1.2mm; font-size: 7pt; }
 .rt-sign-wrap { margin: 1.6em 0 0; break-inside: avoid; break-before: avoid; }
 .rt-regards { margin-bottom: 1.2em; break-after: avoid; }
@@ -230,7 +232,7 @@ table.rt-foot > tbody > tr > td, table.rt-foot > tr > td { padding: 0; vertical-
 td.rt-foot-main { width: 100%; }
 td.rt-foot-qr { width: 14mm; padding-left: 3mm; }
 td.rt-foot-qr svg { width: 14mm; height: 14mm; display: block; }
-.rt-foot-verify { text-align: right; padding-top: 0.8mm; font-size: 6.5pt; }
+.rt-foot-verify { text-align: right; padding-top: 0.8mm; font-size: 6.5pt; white-space: nowrap; }
 /* Без автопереноса слов с дефисом в заголовках, адресах, подвале и инфоблоке (стандарт §4а). */
 header.rt-id, .rt-idfoot, .rt-runhead, h1, h2, h3, table.rt-table th, table.rt-table td { hyphens: manual; }
 .rt-id-executor { margin-top: 8mm; font-size: 7.5pt; color: #475569; }

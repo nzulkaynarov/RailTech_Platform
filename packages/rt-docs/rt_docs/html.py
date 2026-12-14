@@ -439,11 +439,19 @@ def _identity_running(w: _Writer, letterhead: Letterhead, meta: DocumentMeta, la
         w.w(f'<div class="rt-id-note">{w.t(note)}</div>')
     if columns:
         w.w('<table class="rt-fcols"><tr>')
-        for column in columns[:5]:
+        for index, column in enumerate(columns[:5]):
             w.w("<td>")
             if column.title:
                 w.w(f'<div class="rt-strong">{w.t(column.title)}</div>')
-            w.w("".join(f"<div>{w.addr(line)}</div>" for line in column.lines))
+            # Почта, телефон, счета, ИНН, МФО, коды — одной строкой; адрес первой колонки — по запятой.
+            w.w(
+                "".join(
+                    f'<div class="rt-nw">{w.addr(line)}</div>'
+                    if index and _atomic_line(line)
+                    else f"<div>{w.addr(line)}</div>"
+                    for line in column.lines
+                )
+            )
             w.w("</td>")
         w.w("</tr></table>")
     if qr:
@@ -454,6 +462,14 @@ def _identity_running(w: _Writer, letterhead: Letterhead, meta: DocumentMeta, la
         # Подлинность (Б3): QR 14 мм в подвале каждой страницы; адрес и код проверки — те же, что выдавались прежде.
         w.w(f'<td class="rt-foot-qr">{generate_qr_svg(url)}</td>')
     w.w("</tr></table></div>")
+
+
+def _atomic_line(line: str) -> bool:
+    """Строка подвала, которую нельзя переносить: короткая (должность, имя), слово без пробелов (почта, сайт) либо
+    строка с номером (3+ цифры). Переносится только длинный текст без цифр."""
+    text = line.strip()
+    single_word = " " not in text and "\u00a0" not in text
+    return bool(text) and (single_word or len(text) <= 32 or sum(ch.isdigit() for ch in text) >= 3)
 
 
 def _verify_url(meta: DocumentMeta) -> str:
