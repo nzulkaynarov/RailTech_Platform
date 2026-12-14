@@ -12828,6 +12828,7 @@ paths:
         - name: holder_id
           in: query
           required: false
+          description: 'Id сотрудника; человека без учётной записи (`holder_kind=person`) фильтр не ищет'
           schema: {type: string, pattern: '^[1-9][0-9]*$'}
       responses:
         '200':
@@ -22762,7 +22763,7 @@ components:
       properties:
         id:
           type: string
-          description: '`crm_user_id` сотрудника'
+          description: '`crm_user_id` сотрудника; у человека без учётной записи (OBL-1) — служебная ссылка `person-<n>`, ключ человека — `erp_person_id` у полномочия'
         name:
           type: string
         initials:
@@ -26074,7 +26075,7 @@ components:
           description: |
             Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
             `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,
-            `currency_mismatch`, `holder_inactive`, `absent`, `deputy_without_authority`, `deputy_loop`
+            `currency_mismatch`, `holder_inactive`, `holder_unlinked`, `absent`, `deputy_without_authority`, `deputy_loop`
         signer:
           oneOf: [{$ref: '#/components/schemas/EdsPerson'}, {type: 'null'}]
           description: Кто подпишет по реестру (выбранный автором или первый, кто не автор); `null` — подписать некому
@@ -30546,6 +30547,8 @@ components:
       properties:
         id: {type: string, format: uuid}
         holder: {$ref: '#/components/schemas/PersonRef'}
+        holder_kind: {type: string, enum: [employee, person], default: employee, description: '`person` — человек без учётной записи (OBL-1): подписывает вне системы, `holder.id` = `person-<n>`'}
+        erp_person_id: {type: [integer, 'null'], description: 'Ключ человека (PTY-16) при `holder_kind=person`'}
         holder_position: {type: [string, 'null']}
         holder_active: {type: boolean, description: 'Держатель отключён — полномочие не действует, пока он не включён'}
         kinds:
@@ -30597,6 +30600,8 @@ components:
       properties:
         id: {type: string, format: uuid}
         holder: {$ref: '#/components/schemas/PersonRef'}
+        holder_kind: {type: string, enum: [employee, person], default: employee, description: '`person` — человек без учётной записи (OBL-1)'}
+        erp_person_id: {type: [integer, 'null'], description: 'Ключ человека (PTY-16) при `holder_kind=person`'}
         holder_position: {type: [string, 'null']}
         holder_active: {type: boolean}
         kinds:
@@ -31237,7 +31242,7 @@ components:
         authority_id: {type: [string, 'null'], format: uuid}
         reason:
           type: string
-          enum: [revoked, not_started, expired, limit_exceeded, currency_mismatch, holder_inactive, absent, deputy_without_authority, deputy_loop]
+          enum: [revoked, not_started, expired, limit_exceeded, currency_mismatch, holder_inactive, holder_unlinked, absent, deputy_without_authority, deputy_loop]
         message: {type: string}
     SigningResolveStep:
       type: object

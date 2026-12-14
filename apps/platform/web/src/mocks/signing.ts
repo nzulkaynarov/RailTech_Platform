@@ -464,6 +464,7 @@ const REASON_TEXT: Record<SigningRejected["reason"], string> = {
   limit_exceeded: "сумма превышает лимит.",
   currency_mismatch: "лимит задан в другой валюте.",
   holder_inactive: "сотрудник отключён.",
+  holder_unlinked: "человек больше не связан с организацией.",
   absent: "отсутствует, задача переходит заместителю.",
   deputy_without_authority: "замещение прав не даёт.",
   deputy_loop: "цепочка заместителей замкнулась.",

@@ -46,5 +46,6 @@ ROUTERS: tuple[APIRouter, ...] = (
     signing.upload_router,
     ai.router,
     service.router,
+    service.signing_router,
     waiting.router,
 )

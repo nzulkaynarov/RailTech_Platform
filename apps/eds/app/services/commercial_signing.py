@@ -259,7 +259,20 @@ async def handle_signing_request(
             )
         signer_id = check.candidate.signer.crm_user_id
     elif resolution.candidates:
+        # Прежний выбор (первый по порядку) остаётся до OBL-1b: ERP пока не передаёт `requested_signer`, и без него
+        # при двух держателях каждое «На подпись» упёрлось бы в отказ. Выбор подписанта — в OBL-1b.
         signer_id = resolution.candidates[0].signer.crm_user_id
+    elif resolution.off_system:
+        names = ", ".join(o.full_name for o in resolution.off_system)
+        return await _publish_rejected(
+            session,
+            bus,
+            snap,
+            fallback,
+            f"Подписать вправе только люди без учётной записи ({names}): подпись ставится вне системы, "
+            "оригинал вносится на карточке документа.",
+            None,
+        )
     else:
         return await _publish_rejected(
             session,

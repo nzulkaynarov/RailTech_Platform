@@ -13,6 +13,7 @@ export const SigningRejectedReason = {
   limit_exceeded: "limit_exceeded",
   currency_mismatch: "currency_mismatch",
   holder_inactive: "holder_inactive",
+  holder_unlinked: "holder_unlinked",
   absent: "absent",
   deputy_without_authority: "deputy_without_authority",
   deputy_loop: "deputy_loop",

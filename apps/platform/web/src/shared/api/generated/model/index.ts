@@ -1418,6 +1418,8 @@ export * from "./signingApprovalRowAction";
 export * from "./signingApprovalRowKind";
 export * from "./signingAuthority";
 export * from "./signingAuthorityDetail";
+export * from "./signingAuthorityDetailHolderKind";
+export * from "./signingAuthorityHolderKind";
 export * from "./signingAuthorityIn";
 export * from "./signingAuthorityList";
 export * from "./signingAuthorityPatch";

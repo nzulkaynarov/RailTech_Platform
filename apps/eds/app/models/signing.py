@@ -60,12 +60,17 @@ class SigningAuthority(Base):
         ),
         CheckConstraint("basis <> 'charter' OR basis_number IS NULL", name="charter_without_number"),
         CheckConstraint("(revoked_at IS NULL) = (revoked_by IS NULL)", name="revoked_pair"),
+        # OBL-1: держатель — сотрудник с учётной записью ИЛИ человек без неё (PTY-16), ровно одно из двух.
+        CheckConstraint("(crm_user_id IS NULL) <> (erp_person_id IS NULL)", name="holder_exactly_one"),
         Index("ix_signing_authorities_user", "crm_user_id", "valid_from"),
+        Index("ix_signing_authorities_person", "erp_person_id", "valid_from"),
         Index("ix_signing_authorities_kinds", "kinds", postgresql_using="gin"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    crm_user_id: Mapped[int] = mapped_column(BigInteger)
+    crm_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    # Человек без учётной записи: ключ сущности «человек» (PTY-16, проекция `people`); подписывает вне системы.
+    erp_person_id: Mapped[int | None] = mapped_column(BigInteger)
     kinds: Mapped[list[str]] = mapped_column(ARRAY(String(32)))
     limit_amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
     limit_currency: Mapped[str | None] = mapped_column(String(3))
