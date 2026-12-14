@@ -16,7 +16,6 @@ from rest_framework.views import APIView
 from core.permissions import SELF_SERVICE, RoleGatedViewMixin
 
 from ..serializers.calc import (
-    CalcParseRequestFileStateSerializer,
     CalcCatalogSerializer,
     CalcCloseInSerializer,
     CalcCloseReasonListSerializer,
@@ -30,6 +29,7 @@ from ..serializers.calc import (
     CalcLinesInSerializer,
     CalcLostInSerializer,
     CalcParseInSerializer,
+    CalcParseRequestFileStateSerializer,
     CalcPreviousListSerializer,
     CalcRequestCardSerializer,
     CalcSheetSerializer,
