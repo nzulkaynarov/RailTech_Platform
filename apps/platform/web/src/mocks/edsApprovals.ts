@@ -333,6 +333,20 @@ export const edsApprovalsHandlers = [
     });
   }),
 
+  // PDF КП для сотрудника: тот же раздел, что и карточка; файл — клиентская проекция (без себестоимости и маржи).
+  http.get("*/eds/quotes/:id/pdf", ({ params }) => {
+    const ok = guard(QUOTES, "read");
+    if (ok.error) return ok.error;
+    const card = findQuote(String(params["id"]));
+    if (!card) return failure(404, "NOT_FOUND", "КП не найдено.", "eds", { backend_status: 404 });
+    return new HttpResponse(new Blob(["%PDF-1.4 demo"]), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${card.number.replace("/", "-")}.pdf"`,
+      },
+    });
+  }),
+
   http.get("*/eds/quotes/*", ({ request }) => {
     const ok = guard(QUOTES, "read");
     if (ok.error) return ok.error;

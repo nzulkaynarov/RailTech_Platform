@@ -1049,6 +1049,57 @@ async def test_evidence_of_an_online_decision_is_not_found(web: Web, eds: Approv
     assert response.status_code == 404
 
 
+async def test_quote_pdf_is_streamed_to_a_card_reader(web: Web, eds: ApprovalsFake) -> None:
+    """Читающий карточку КП получает файл ERP потоком; файл берёт ERP по КП маршрута (клиентская проекция)."""
+    _approved(eds, "SENT", {})
+    reader = custom(96, "Только КП", {"eds.drafts": "read"})
+    assert (await web.login([reader])).status_code == 200
+    response = await web.client.get(f"{QUOTE}/pdf")
+    assert response.status_code == 200
+    assert response.content == b"%PDF-1.4 quote"
+    assert response.headers["content-type"].startswith("application/pdf")
+    assert response.headers["content-disposition"].startswith("attachment;")
+    assert eds.erp_paths[-1] == "/api/v1/crm/quotes/1203/download-pdf/", "КП — из маршрута"
+
+
+async def test_quote_pdf_is_denied_to_one_who_cannot_read_the_card(
+    web: Web, eds: ApprovalsFake
+) -> None:
+    _approved(eds, "SENT", {})
+    outsider = custom(97, "Без КП", {"crm.clients": "read"})
+    assert (await web.login([outsider])).status_code == 200
+    assert (await web.client.get(QUOTE)).status_code == 403
+    response = await web.client.get(f"{QUOTE}/pdf")
+    assert response.status_code == 403
+    assert not any(path.endswith("download-pdf/") for path in eds.erp_paths)
+
+
+async def test_quote_pdf_still_generating_answers_202(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "READY_TO_SEND", {})
+    eds.pdf_status = 202
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await web.client.get(f"{QUOTE}/pdf")
+    assert response.status_code == 202
+    assert response.json() == {"detail": "GENERATING", "retry_after": 2}
+    assert response.headers["retry-after"] == "2"
+
+
+async def test_quote_pdf_of_a_foreign_number_is_not_found(web: Web, eds: ApprovalsFake) -> None:
+    """Маршрут служебной записки — не КП: ERP не спрашиваем."""
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await web.client.get(f"{BASE}/quotes/{MEMO_ROUTE}/pdf")
+    assert response.status_code == 404
+    assert not any(path.endswith("download-pdf/") for path in eds.erp_paths)
+
+
+async def test_quote_pdf_erp_refusal_is_passed_on(web: Web, eds: ApprovalsFake) -> None:
+    """КП вне видимости сотрудника для ERP (404) — файла нет."""
+    _approved(eds, "SENT", {})
+    eds.pdf_status = 404
+    assert (await web.login(["MANAGER"])).status_code == 200
+    assert (await web.client.get(f"{QUOTE}/pdf")).status_code == 404
+
+
 async def test_quote_stage_follows_the_deal(web: Web, eds: ApprovalsFake) -> None:
     await _director(web)
     for stage, expected in (

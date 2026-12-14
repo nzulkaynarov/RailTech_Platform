@@ -247,6 +247,16 @@
         },
         "failed": "Yozilmadi: {{reason}}"
       }
+    },
+    "pdf": {
+      "open": "PDF ochiş"
+    },
+    "sendDialog": {
+      "title": "{{number}} mijozga yuborilsinmi?",
+      "to": "Kimga",
+      "channels": "Kanallar",
+      "toUnknown": "mijoz kontakti",
+      "ok": "Yuboriş"
     }
   },
   "panel": {

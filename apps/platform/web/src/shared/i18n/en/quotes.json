@@ -247,6 +247,16 @@
         },
         "failed": "Not recorded: {{reason}}"
       }
+    },
+    "pdf": {
+      "open": "Open PDF"
+    },
+    "sendDialog": {
+      "title": "Send {{number}} to the client?",
+      "to": "To",
+      "channels": "Channels",
+      "toUnknown": "client contact",
+      "ok": "Send"
     }
   },
   "panel": {

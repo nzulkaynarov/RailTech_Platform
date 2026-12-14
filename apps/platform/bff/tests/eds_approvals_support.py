@@ -373,6 +373,11 @@ class ApprovalsFake(EdsFake):
         be.router.post(url__regex=rf"^{re.escape(ERP_URL)}/api/v1/crm/quotes/\d+/hand-over/$").mock(
             side_effect=self._hand_over
         )
+        # КП-PDF: ERP `download-pdf`; None — файл, 202 — ещё готовится, иначе код отказа.
+        self.pdf_status: int | None = None
+        be.router.get(url__regex=rf"^{re.escape(ERP_URL)}/api/v1/crm/quotes/\d+/download-pdf/$").mock(
+            side_effect=self._pdf
+        )
         be.router.get(
             url__regex=rf"^{re.escape(ERP_URL)}/api/v1/sourcing/attachments/\d+/download/$"
         ).mock(side_effect=self._evidence)
@@ -458,6 +463,16 @@ class ApprovalsFake(EdsFake):
                 "client_decision": staff_decision("accept" if accept else "reject"),
             }
         return httpx.Response(200, json={"id": 1203})
+
+    def _pdf(self, request: httpx.Request) -> httpx.Response:
+        self.erp_paths.append(request.url.path)
+        if self.pdf_status == 202:
+            return httpx.Response(
+                202, json={"detail": "GENERATING", "retry_after": 2}, headers={"Retry-After": "2"}
+            )
+        if self.pdf_status is not None:
+            return httpx.Response(self.pdf_status, json={"detail": "x"})
+        return httpx.Response(200, content=b"%PDF-1.4 quote", headers={"content-type": "application/pdf"})
 
     def _erp(self, request: httpx.Request, value: Any) -> httpx.Response:
         self.erp_paths.append(request.url.path)

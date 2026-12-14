@@ -1055,6 +1055,12 @@ async def evidence_path(
     return f"/api/v1/sourcing/attachments/{attachment_id}/download/"
 
 
+async def quote_pdf_path(authed: Authed, proxy: EdsProxy, approval_id: str) -> str:
+    """Путь PDF КП в ERP: КП берётся из маршрута, не из адреса (чужой номер — 404); отдаёт файл ERP."""
+    _, quote_id = await _route_quote_id(authed, proxy, approval_id)
+    return f"/api/v1/crm/quotes/{quote_id}/download-pdf/"
+
+
 def _mail_ready(body: Any) -> bool | None:
     """CRM `smtp/ready`: почта настроена; не ответила или отказала — неизвестно (`None`)."""
     configured = body.get("configured") if isinstance(body, dict) else None

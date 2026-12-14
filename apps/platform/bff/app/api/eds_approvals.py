@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.api.eds_documents import FileStream
 from app.api.eds_projects import _scan_body
@@ -28,6 +28,7 @@ from app.eds_approvals import (
     not_found,
     quote_card,
     quote_page,
+    quote_pdf_path,
     quote_route_id,
     record_client_decision,
     revoke_client_link,
@@ -49,6 +50,7 @@ from app.schemas_eds_approvals import (
     SigningApprovalPage,
     SigningDecisionIn,
 )
+from app.schemas_eds_projects import FileGenerating
 
 router = APIRouter(prefix="/eds", tags=["eds-approvals"])
 
@@ -161,6 +163,43 @@ async def download_quote_hand_over_file(id: ApprovalId, authed: QuoteReader) -> 
         "Cache-Control": "private, no-store",
     }
     return FileStream(upstream, headers, "application/octet-stream")
+
+
+@router.get(
+    "/quotes/{id}/pdf",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"application/pdf": {}}}, 202: {"model": FileGenerating}},
+    operation_id="downloadQuotePdf",
+)
+async def download_quote_pdf(id: ApprovalId, authed: QuoteReader) -> Response:
+    """PDF КП потоком: отправленное — файл, ушедший клиенту; неотправленное — текущая отрисовка с пометкой «Проект» (ERP)."""
+    proxy = _proxy(authed)
+    path = await quote_pdf_path(authed, proxy, str(id))
+    upstream = await authed.call("erp", "GET", path, stream=True)
+    if upstream.status_code == 202:
+        try:
+            await upstream.aread()
+            retry = int(upstream.headers.get("retry-after", "2") or 2)
+        finally:
+            await upstream.aclose()
+        return JSONResponse(
+            {"detail": "GENERATING", "retry_after": retry},
+            status_code=202,
+            headers={"Retry-After": str(retry), "Cache-Control": "no-store"},
+        )
+    if upstream.status_code != 200:
+        try:
+            await upstream.aread()
+            raise project_error(upstream)
+        finally:
+            await upstream.aclose()
+    headers = {
+        "Content-Disposition": f'attachment; filename="quote-{id}.pdf"',
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+    }
+    return FileStream(upstream, headers, "application/pdf")
 
 
 @router.get(
