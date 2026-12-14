@@ -6,7 +6,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas import RoleRef
 from app.schemas_eds_documents import EdsMoney
@@ -59,6 +59,10 @@ class CapabilityRow(BaseModel):
     # Кто ещё держит строку на этом же уровне или выше (карточка человека); не более пяти
     others: list[CapabilityPerson] = []
     others_total: int = Field(default=0, ge=0)
+    # Только карточка человека: строку можно выставить на его странице; самый высокий уровень,
+    # который может выдать читающий (по его матрице; владелец платформы — любой).
+    editable: bool | None = None
+    max_level: CapabilityLevel | None = None
 
 
 class CapabilityGroup(BaseModel):
@@ -115,6 +119,8 @@ class EmployeeCapabilities(BaseModel):
     free_for_all: CapabilityText
     # «Нет доступа»: кто выдаёт («Сотрудники и возможности: работать»); нет поля — не известно
     grantors: list[CapabilityPerson] | None = None
+    # Версия личной строки прав человека: её присылает запись (`PUT`); нет строки — нет поля
+    version: int | None = Field(default=None, ge=1)
 
 
 class MatrixCell(BaseModel):
@@ -151,3 +157,37 @@ class CapabilityMatrix(BaseModel):
     zones_known: bool
     warnings: list[CapabilityWarning]
     free_for_all: CapabilityText
+
+
+class EmployeeCapabilitiesChange(BaseModel):
+    """Правка уровней строк каталога одному человеку (предпросмотр)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    levels: dict[str, CapabilityLevel] = Field(default_factory=dict)
+    flags: dict[str, bool] = Field(default_factory=dict)
+
+
+class EmployeeCapabilitiesUpdate(EmployeeCapabilitiesChange):
+    """Запись правки: версия личной строки, которую прочитал клиент."""
+
+    version: int = Field(ge=1)
+
+
+class CapabilityEffect(BaseModel):
+    """Строка, которую не правили, но она изменилась вместе с правленой."""
+
+    key: str
+    before: CapabilityLevel
+    after: CapabilityLevel
+    partial_before: bool
+    partial_after: bool
+
+
+class CapabilityChangePreview(BaseModel):
+    reached: dict[str, CapabilityLevel]
+    together: list[CapabilityEffect]
+    # Правка что-то повышает: запись потребует свежий второй фактор
+    raises: bool
+    # Новые предупреждения, которых до правки не было
+    warnings: list[CapabilityWarning]

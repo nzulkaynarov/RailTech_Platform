@@ -157,6 +157,7 @@ import type {
   CalendarLink,
   CalendarLinkIssued,
   CallNoteView,
+  CapabilityChangePreview,
   CapabilityMatrix,
   CardProvenance,
   CatalogCategory,
@@ -26437,6 +26438,11 @@ export const getGetEmployeeCapabilitiesResponseMock = (
             }),
           ),
           others_total: faker.number.int({ min: 0 }),
+          editable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          max_level: faker.helpers.arrayElement([
+            faker.helpers.arrayElement(Object.values(CapabilityLevel)),
+            undefined,
+          ]),
         }),
       ),
     }),
@@ -26521,6 +26527,7 @@ export const getGetEmployeeCapabilitiesResponseMock = (
     uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
     en: faker.string.alpha({ length: { min: 10, max: 20 } }),
   },
+  version: faker.helpers.arrayElement([faker.number.int({ min: 1 }), undefined]),
   grantors: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -26537,6 +26544,285 @@ export const getGetEmployeeCapabilitiesResponseMock = (
     })),
     undefined,
   ]),
+  ...overrideResponse,
+});
+
+export const getSetEmployeeCapabilitiesResponseMock = (
+  overrideResponse: Partial<Extract<EmployeeCapabilities, object>> = {},
+): EmployeeCapabilities => ({
+  employee: {
+    id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+    avatar_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+  },
+  roles: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    system: faker.datatype.boolean(),
+    code: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+  })),
+  summary: {
+    does: faker.helpers.arrayElement([
+      {
+        ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      undefined,
+    ]),
+    decides: faker.helpers.arrayElement([
+      {
+        ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      undefined,
+    ]),
+    lacks: faker.helpers.arrayElement([
+      {
+        ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      undefined,
+    ]),
+  },
+  groups: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      step: {
+        ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      name: {
+        ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          group: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          name: {
+            ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          },
+          level: faker.helpers.arrayElement(Object.values(CapabilityLevel)),
+          partial: faker.datatype.boolean(),
+          levels: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            level: faker.helpers.arrayElement(Object.values(CapabilityActionLevel)),
+            actions: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => ({
+              key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              text: {
+                ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              },
+              on: faker.datatype.boolean(),
+              gates: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1,
+              ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+            })),
+          })),
+          from_roles: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            system: faker.datatype.boolean(),
+            code: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          })),
+          others: Array.from({ length: faker.number.int({ min: 1, max: 5 }) }, (_, i) => i + 1).map(
+            () => ({
+              id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
+              name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+              position: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+              avatar_url: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+            }),
+          ),
+          others_total: faker.number.int({ min: 0 }),
+          editable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          max_level: faker.helpers.arrayElement([
+            faker.helpers.arrayElement(Object.values(CapabilityLevel)),
+            undefined,
+          ]),
+        }),
+      ),
+    }),
+  ),
+  signing_known: faker.datatype.boolean(),
+  signing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kinds: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      limit: faker.helpers.arrayElement([
+        {
+          amount: faker.helpers.fromRegExp("^\\d+\\.\\d{2}$"),
+          currency: faker.helpers.fromRegExp("^[A-Z]{3}$"),
+        },
+        undefined,
+      ]),
+      basis: faker.helpers.arrayElement(["charter", "order", "power_of_attorney"] as const),
+      basis_number: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      valid_to: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+    }),
+  ),
+  zones_known: faker.datatype.boolean(),
+  zones: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    name: {
+      ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    role: faker.helpers.arrayElement(["responsible", "deputy", "curator"] as const),
+    valid_to: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+  })),
+  deputy: faker.helpers.arrayElement([
+    {
+      user_id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_from: faker.date.past().toISOString().slice(0, 10),
+      date_to: faker.date.past().toISOString().slice(0, 10),
+    },
+    undefined,
+  ]),
+  warnings: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      code: faker.helpers.arrayElement(["only_decider", "nobody_decides"] as const),
+      capability: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      person: faker.helpers.arrayElement([
+        {
+          id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
+          avatar_url: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
+        },
+        undefined,
+      ]),
+      has_deputy: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    }),
+  ),
+  free_for_all: {
+    ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  version: faker.helpers.arrayElement([faker.number.int({ min: 1 }), undefined]),
+  grantors: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      avatar_url: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+    })),
+    undefined,
+  ]),
+  ...overrideResponse,
+});
+
+export const getPreviewEmployeeCapabilitiesResponseMock = (
+  overrideResponse: Partial<Extract<CapabilityChangePreview, object>> = {},
+): CapabilityChangePreview => ({
+  reached: {
+    [faker.string.alphanumeric(5)]: faker.helpers.arrayElement(Object.values(CapabilityLevel)),
+  },
+  together: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      before: faker.helpers.arrayElement(Object.values(CapabilityLevel)),
+      after: faker.helpers.arrayElement(Object.values(CapabilityLevel)),
+      partial_before: faker.datatype.boolean(),
+      partial_after: faker.datatype.boolean(),
+    }),
+  ),
+  raises: faker.datatype.boolean(),
+  warnings: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      code: faker.helpers.arrayElement(["only_decider", "nobody_decides"] as const),
+      capability: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      person: faker.helpers.arrayElement([
+        {
+          id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
+          avatar_url: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
+        },
+        undefined,
+      ]),
+      has_deputy: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    }),
+  ),
   ...overrideResponse,
 });
 
@@ -26665,6 +26951,11 @@ export const getGetMyCapabilitiesResponseMock = (
             }),
           ),
           others_total: faker.number.int({ min: 0 }),
+          editable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          max_level: faker.helpers.arrayElement([
+            faker.helpers.arrayElement(Object.values(CapabilityLevel)),
+            undefined,
+          ]),
         }),
       ),
     }),
@@ -26749,6 +27040,7 @@ export const getGetMyCapabilitiesResponseMock = (
     uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
     en: faker.string.alpha({ length: { min: 10, max: 20 } }),
   },
+  version: faker.helpers.arrayElement([faker.number.int({ min: 1 }), undefined]),
   grantors: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -66711,6 +67003,54 @@ export const getGetEmployeeCapabilitiesMockHandler = (
   );
 };
 
+export const getSetEmployeeCapabilitiesMockHandler = (
+  overrideResponse?:
+    | EmployeeCapabilities
+    | ((
+        info: Parameters<Parameters<typeof http.put>[1]>[0],
+      ) => Promise<EmployeeCapabilities> | EmployeeCapabilities),
+  options?: RequestHandlerOptions,
+) => {
+  return http.put(
+    "*/admin/users/:id/capabilities",
+    async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getSetEmployeeCapabilitiesResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getPreviewEmployeeCapabilitiesMockHandler = (
+  overrideResponse?:
+    | CapabilityChangePreview
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<CapabilityChangePreview> | CapabilityChangePreview),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/admin/users/:id/capabilities/preview",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getPreviewEmployeeCapabilitiesResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetMyCapabilitiesMockHandler = (
   overrideResponse?:
     | EmployeeCapabilities
@@ -75537,6 +75877,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getCreateResponsibilityZoneMockHandler(),
   getGetCapabilityMatrixMockHandler(),
   getGetEmployeeCapabilitiesMockHandler(),
+  getSetEmployeeCapabilitiesMockHandler(),
+  getPreviewEmployeeCapabilitiesMockHandler(),
   getGetMyCapabilitiesMockHandler(),
   getGetResponsibilityZonesSummaryMockHandler(),
   getGetResponsibilityZoneMockHandler(),

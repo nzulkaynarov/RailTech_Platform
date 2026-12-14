@@ -23,6 +23,7 @@ from app.schemas.auth import (
 )
 from app.schemas.integrations import EmailQueuedOut
 from app.schemas.staff_positions import PositionLinkIn, PositionLinkOut, UnlistedPositionOut
+from app.schemas.user_access import UserAccessIn, UserAccessOut
 from app.security import audit
 from app.security.principal import Principal
 from app.security.rbac import Rbac
@@ -237,6 +238,29 @@ async def update_user(
             await container.user_service.get(user_id), await _reader_language(container, who)
         )
     return out
+
+
+@router.put("/{user_id}/access", response_model=UserAccessOut)
+async def set_user_access(
+    user_id: int,
+    body: UserAccessIn,
+    who: Writer,
+    container: ContainerDep,
+    rbac: Annotated[Rbac, Depends(get_rbac)],
+    x_step_up_token: StepUpHeader = None,
+) -> UserAccessOut:
+    """Записать личную строку прав сотрудника: матрица разделов и поля целиком (ADR-0033 п. 2, 6).
+
+    Выдача — по правилу «не выше своего уровня»: владелец платформы выдаёт любое, держатель
+    «вести сотрудников» — только разделы и поля, которые у него самого на уровне не ниже,
+    невладелец не правит владельца и человека выше себя — 403 `grant_exceeds_own`. Любое
+    повышение требует свежий код второго фактора в `X-Step-Up-Token` (иначе 403
+    `step_up_required`), понижение — нет. Устаревшая версия — 409 `access_version_conflict`;
+    оставить компанию без владельца платформы или директора — 409 `last_admin` /
+    `last_director`; нет личной строки (человек без ролей Платформы) — 409
+    `access_not_materialized`. Набор, которым строка была заполнена, не сбрасывается."""
+
+    raise NotImplementedError  # запись — следующим коммитом
 
 
 @router.post("/{user_id}/telegram-check", response_model=TelegramCheckOut)

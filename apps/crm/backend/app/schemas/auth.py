@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.domain.erp_roles import ErpRoleCode, normalize_erp_roles
 from app.domain.platform_roles import POSITION_MAX_LEN
+from app.schemas.user_access import PersonalAccessOut
 
 Role = Literal["admin", "manager", "viewer"]
 PlatformSystem = Literal["crm", "erp"]
@@ -188,6 +189,8 @@ class UserOut(BaseModel):
     # (запомнен, живой связи нет; пусто — набор не один).
     is_platform_owner: bool = False
     applied_set_id: int | None = None
+    # Личная строка прав: действующая матрица человека (ADR-0033 п. 2); нет строки — `None`.
+    personal_access: PersonalAccessOut | None = None
     # Итог синхронизации с ERP: `pending` — задача в очереди, `error` — см. `erp_sync_error`,
     # `not_applicable` — доступа к ERP нет.
     erp_sync: ErpSyncStatus = "not_applicable"
