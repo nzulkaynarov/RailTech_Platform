@@ -134,12 +134,8 @@ def fetch_duties(hs_code: str, origin_numeric: str, timeout: int = CALC_REQUEST_
     import certifi
     import httpx
 
-    from .tnved import TARIF_INTERMEDIATE_CA
-
-    # Тот же изъян TLS, что и у классификатора: сервер не отдаёт промежуточный сертификат,
-    # браузер дотягивает цепочку по AIA, Python — нет. Сертификат уже лежит в репозитории.
+    # Цепочка сертификатов у таможенного сайта теперь полная — достаточно хранилища certifi.
     ssl_context = ssl.create_default_context(cafile=certifi.where())
-    ssl_context.load_verify_locations(cafile=str(TARIF_INTERMEDIATE_CA))
 
     payload = {
         "tnved": hs_code,

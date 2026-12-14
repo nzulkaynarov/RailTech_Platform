@@ -1,6 +1,7 @@
 import os
 
 from celery import Celery
+from celery.schedules import crontab
 from celery.signals import after_setup_logger, after_setup_task_logger
 
 # Set the default Django settings module for the 'celery' program.
@@ -60,4 +61,11 @@ app.conf.beat_schedule = {
     "portal.send_due_notice_emails": {"task": "portal.send_due_notice_emails", "schedule": 60.0},
     # PTY-16 (срез 2): разовая выдача снимков людей; есть отметка «выдано» — задача ничего не делает (`parties/snapshot_issue.py`).
     "parties.issue_person_snapshots": {"task": "parties.issue_person_snapshots", "schedule": 600.0},
+    # HS-SYNC-2: обход классификатора ТН ВЭД по частям раз в сутки в 03:00 (суточный лимит сайта ~500 запросов, полный
+    # обход ~6 тыс.). Имя — то же, что у записи сида (core/seeds/beat.py): DatabaseScheduler при старте обновляет
+    # существующую еженедельную запись на суточную, миграции не нужно.
+    "Sync TN VED classifier": {
+        "task": "master_data.tasks.refresh_tnved_codes",
+        "schedule": crontab(minute=0, hour=3),
+    },
 }

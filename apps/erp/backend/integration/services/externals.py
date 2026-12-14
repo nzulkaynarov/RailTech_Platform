@@ -24,7 +24,7 @@ from core import external_status as ext
 
 logger = logging.getLogger(__name__)
 
-#: Плановые задачи: давно не было успеха — «degraded». Курсы — раз в сутки, ТН ВЭД — раз в неделю.
+#: Плановые задачи: давно не было успеха — «degraded». Курсы — раз в сутки, ТН ВЭД — обход по частям раз в сутки, цикл с паузой до 7 дней.
 CBU_STALE_AFTER = timedelta(days=3)
 TNVED_STALE_AFTER = timedelta(days=14)
 #: Справочник банков из файла ЦБ — раз в месяц (1-го числа); свой порог, чтобы не искажать состояние курсов.
@@ -80,12 +80,23 @@ def _cbu_rates(now: datetime) -> Facts:
 
 
 def _customs_tariff(now: datetime) -> Facts:
+    # Пока идёт обход по частям (несколько суток из-за суточного лимита сайта), сбоев нет: «обновляется».
+    # Сбой — только если обход не двигался дольше TNVED_STALL_AFTER. Карточка контракта не несёт текста
+    # «пройдено N групп из 96» — сводка лежит в `tnved_crawl.progress_summary` (см. QUESTIONS).
+    from master_data.tnved_crawl import TNVED_STALL_AFTER, cached_progress
+
+    progress = cached_progress()
+    if progress and progress.get("active") and progress.get("progress_at"):
+        moved_at = datetime.fromisoformat(progress["progress_at"])
+        if now - moved_at > TNVED_STALL_AFTER:
+            return Facts(True, None, moved_at, "обход ТН ВЭД не двигался более 3 суток", 0, 0, None)
+        return Facts(True, moved_at, None, None, 0, 0, None)
     facts = _from_marks("customs_tariff", configured=True, now=now, stale_after=TNVED_STALE_AFTER)
     if facts.last_success_at is None and facts.last_error_at is None:
         from catalog.models import HSCode
-        from master_data.tnved import TNVED_SOURCE
+        from master_data.tnved import TNVED_SOURCES
 
-        newest = HSCode.objects.filter(source=TNVED_SOURCE).aggregate(at=Max("updated_at"))["at"]
+        newest = HSCode.objects.filter(source__in=TNVED_SOURCES).aggregate(at=Max("updated_at"))["at"]
         if newest is not None:
             return Facts(True, newest, None, None, 0, 0, None)
     return facts
