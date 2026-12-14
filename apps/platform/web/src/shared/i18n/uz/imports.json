@@ -538,7 +538,7 @@
     },
     "errors": {
       "IMPORT_FAILED": "Bölmadi. Heç nima yozilmadi.",
-      "dictionary_errors": "Faylda xatolar bor: ularni töğrilab, faylni qayta yükläng.",
+      "dictionary_errors": "Faylda xatolar bor: ularni töğrilab, faylni qayta yuklang.",
       "dictionary_rejected": "Maʼlumotnoma satrni qabul qilmadi: heç nima yozilmadi.",
       "dictionary_kind_required": "Maʼlumotnomani tanlang.",
       "no_rows": "Faylda satrlar yöq.",

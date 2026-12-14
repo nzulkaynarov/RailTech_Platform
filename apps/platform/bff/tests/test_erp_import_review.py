@@ -557,3 +557,46 @@ async def test_dictionary_header_takes_the_kind(web: Web, be: Any, eds: EdsFake)
     response = await call(web, "PUT", f"{BASE}/header", {"dictionary_kind": "countries"})
     assert response.status_code == 200, response.text
     assert json.loads(route.calls.last.request.content) == {"dictionary_kind": "countries"}
+
+
+@pytest.mark.parametrize("route", ["type", "manual"])
+async def test_dictionary_editor_cannot_move_an_import_to_another_type(
+    web: Web, be: Any, eds: EdsFake, route: str
+) -> None:
+    """Раунд 2 IMPORT-DICT-1: тип, который назвал реестр, чужого права не открывает — смена типа
+    проверяется по целевому типу; до ERP запрос не доходит."""
+    erp = (
+        mock(be)
+        .put(f"{API}/{IMPORT_ID}/type/")
+        .mock(return_value=httpx.Response(200, json=DICT_REVIEW))
+    )
+    manual = (
+        mock(be)
+        .post(f"{API}/{IMPORT_ID}/manual/")
+        .mock(return_value=httpx.Response(200, json=DICT_REVIEW))
+    )
+    eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json={"type_code": "dictionary"}))
+    editor = custom(41, "Справочники", {"company.settings": "full"})
+    assert (await web.login([editor])).status_code == 200
+    method = "PUT" if route == "type" else "POST"
+    for target in ("request", "price_list"):
+        response = await call(web, method, f"{BASE}/{route}", {"type_code": target})
+        assert response.status_code == 403, (target, response.text)
+    assert not erp.called
+    assert not manual.called
+
+
+async def test_section_holder_cannot_move_an_import_to_a_dictionary(
+    web: Web, be: Any, eds: EdsFake
+) -> None:
+    erp = (
+        mock(be)
+        .put(f"{API}/{IMPORT_ID}/type/")
+        .mock(return_value=httpx.Response(200, json=DICT_REVIEW))
+    )
+    eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json={"type_code": "price_list"}))
+    calc = custom(42, "Расчёт", {"erp.calc": "full"})
+    assert (await web.login([calc])).status_code == 200
+    response = await call(web, "PUT", f"{BASE}/type", {"type_code": "dictionary"})
+    assert response.status_code == 403
+    assert not erp.called

@@ -50,16 +50,37 @@ def _refuse(code: str, http_status=status.HTTP_403_FORBIDDEN) -> Response:
     return Response({"detail": code}, status=http_status)
 
 
+#: Право на работу с импортом ЭТОГО типа — то же, что у ручной работы с такими данными. Автору импорта его не хватает:
+#: тип можно сменить, а запись идёт от имени сотрудника, поэтому проверка идёт по типу черновика в базе при каждом
+#: действии и по целевому типу при его смене (`_type_denied`).
+TYPE_PERMISSIONS = {
+    review.PRICE_LIST_TYPE: ("supply.manage",),
+    review.REQUEST_TYPE: ("quote.build",),
+    review.DICTIONARY_TYPE: ("settings.edit",),
+}
+
+
+def _holds(user, permissions: tuple[str, ...]) -> bool:
+    return bool(user.is_superuser or staff_has_permission(user, permissions))
+
+
+def _type_denied(user, type_code: str | None) -> Response | None:
+    """Смена типа (в том числе «ввести строки вручную»): нужно право на ЦЕЛЕВОЙ тип, иначе тип чужого права не открыть."""
+    needed = TYPE_PERMISSIONS.get(type_code or "")
+    if needed is not None and not _holds(user, needed):
+        return _refuse("ROLE_NOT_PERMITTED")
+    return None
+
+
 def _gate(user, draft: ImportDraft, *, applying: bool = False) -> Response | None:
     author = review.is_author(user, draft)
     if not (author or user.is_superuser or staff_has_permission(user, READERS)):
         return _refuse("ROLE_NOT_PERMITTED")
-    if review.effective_type(draft) == review.DICTIONARY_TYPE:
-        # справочник правит тот же круг, что и вручную: `settings.edit` (автору импорта этого права мало)
-        if not (user.is_superuser or staff_has_permission(user, ("settings.edit",))):
-            return _refuse("ROLE_NOT_PERMITTED")
-        return None
-    is_price_list = review.effective_type(draft) == review.PRICE_LIST_TYPE
+    current = review.effective_type(draft)
+    if current in (review.DICTIONARY_TYPE, review.REQUEST_TYPE):
+        # справочник и заявку ведёт тот же круг, что и вручную; автору импорта права на тип недостаточно
+        return _type_denied(user, current)
+    is_price_list = current == review.PRICE_LIST_TYPE
     if is_price_list and (applying or not author) and not can_view_supplier_prices(user):
         return _refuse("SUPPLIER_PRICES_REQUIRED")
     return None
@@ -232,9 +253,11 @@ class ImportTypeView(_ImportView):
         request=ImportTypeIn,
     )
     def put(self, request, import_id: uuid.UUID):
-        return self.handle(
-            request, import_id, lambda draft: review.confirm_type(import_id, str(request.data.get("type_code") or ""))
-        )
+        target = str(request.data.get("type_code") or "")
+        denied = _type_denied(request.user, target)
+        if denied is not None:
+            return denied
+        return self.handle(request, import_id, lambda draft: review.confirm_type(import_id, target))
 
 
 class ImportManualView(_ImportView):
@@ -246,9 +269,11 @@ class ImportManualView(_ImportView):
         request=ImportTypeIn,
     )
     def post(self, request, import_id: uuid.UUID):
-        return self.handle(
-            request, import_id, lambda draft: review.start_manual(import_id, str(request.data.get("type_code") or ""))
-        )
+        target = str(request.data.get("type_code") or "")
+        denied = _type_denied(request.user, target)
+        if denied is not None:
+            return denied
+        return self.handle(request, import_id, lambda draft: review.start_manual(import_id, target))
 
 
 def _supplier_options(user, supplier_company_id):

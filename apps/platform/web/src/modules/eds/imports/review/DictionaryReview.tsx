@@ -239,7 +239,13 @@ export function DictionaryReview({ review }: { review: ImportReview }) {
                   id: "name",
                   header: t("dictionary.name"),
                   width: null,
-                  cell: (row) => row.name || row.code || "—",
+                  // «было → стало» — под названием: на телефоне столбец справа уходил за край экрана
+                  cell: (row) => (
+                    <>
+                      <div>{row.name || row.code || "—"}</div>
+                      <div className="pf-hint">{detail(row)}</div>
+                    </>
+                  ),
                 },
                 {
                   id: "action",
@@ -247,7 +253,6 @@ export function DictionaryReview({ review }: { review: ImportReview }) {
                   width: null,
                   cell: (row) => t(`dictionary.actions.${row.action}`),
                 },
-                { id: "details", header: t("dictionary.details"), width: null, cell: detail },
               ]}
             />
           ) : null}

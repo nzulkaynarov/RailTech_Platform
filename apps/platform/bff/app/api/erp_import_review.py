@@ -89,6 +89,17 @@ async def _visible(
     return authed
 
 
+def _may_move_to(authed: Authed, target: str) -> None:
+    """Смена типа: право на ЦЕЛЕВОЙ тип (справочник — настройки, прайс и заявка — снабжение
+    или расчёт); тип, который назвал реестр, чужого права не открывает. Окончательно
+    решает ERP — по типу черновика в своей базе."""
+    rules = _DICT_CHANGE_RULES if target == "dictionary" else _CHANGE_RULES
+    if not _has(authed, rules):
+        raise PlatformError(
+            "FORBIDDEN", "Раздел или действие не положены вашей роли.", status_code=403
+        )
+
+
 async def _shown(request: Request, import_id: ImportId, authed: AnyOpen) -> Authed:
     return await _visible(request, import_id, authed, _OPEN_RULES, _DICT_OPEN_RULES)
 
@@ -292,6 +303,7 @@ async def accept_proposals(
 
 @router.put("/erp/imports/{id}/type", response_model=ImportReview, operation_id="confirmImportType")
 async def confirm_type(import_id: ImportId, body: ImportTypeBody, authed: Writer) -> ImportReview:
+    _may_move_to(authed, body.type_code)
     return await _send(
         authed, ImportReview, "PUT", f"ai/imports/{import_id}/type/", json=_body(body)
     )  # type: ignore[return-value]
@@ -301,6 +313,7 @@ async def confirm_type(import_id: ImportId, body: ImportTypeBody, authed: Writer
     "/erp/imports/{id}/manual", response_model=ImportReview, operation_id="startManualImport"
 )
 async def start_manual(import_id: ImportId, body: ImportTypeBody, authed: Writer) -> ImportReview:
+    _may_move_to(authed, body.type_code)
     return await _send(
         authed, ImportReview, "POST", f"ai/imports/{import_id}/manual/", json=_body(body)
     )  # type: ignore[return-value]
