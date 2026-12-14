@@ -12,7 +12,9 @@ from parties.persons import publish_all_snapshots
 
 
 class Command(BaseCommand):
-    help = "Опубликовать снимки всех людей (или одного) событием person.upserted — разовая выдача подписчикам (CRM, EDS)."
+    help = (
+        "Опубликовать снимки всех людей (или одного) событием person.upserted — разовая выдача подписчикам (CRM, EDS)."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument("--batch", type=int, default=200, help="Размер пачки (одна транзакция), по умолчанию 200")
