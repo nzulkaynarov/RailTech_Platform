@@ -125,6 +125,13 @@
       "limit_amount": "Limit summasini kiriting.",
       "limit_currency": "Limit valyutasini tanlang.",
       "vakolat_url": "Havola işonçnomalar reyestriga olib borişi kerak."
+    },
+    "grantSelf": "Vakolatni özingizga faqat platforma egasi bera oladi.",
+    "grantExceeds": "Özingizda borligidan köproq berib bölmaydi: {{list}}.",
+    "grantField": {
+      "kinds": "hujjat turlari",
+      "limit": "limit",
+      "valid_to": "muddat"
     }
   },
   "revoke": {
