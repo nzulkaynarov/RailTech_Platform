@@ -307,7 +307,9 @@ def test_a_withdrawn_quote_link_is_never_visible_even_if_one_exists(world):  # n
     assert doc_links.link_gone_reason(DocumentLink.objects.get(pk=link.pk)) == "revoked"
 
 
-def test_replaced_wording_is_the_same_on_verification_and_personal_link_when_version_2_is_withdrawn_too(world):  # noqa: F811
+def test_replaced_wording_is_the_same_on_verification_and_personal_link_when_version_2_is_withdrawn_too(
+    world,  # noqa: F811
+):
     quote, _goods, _raw = _sent(world)
     Quote.objects.filter(pk=quote.pk).update(frozen_at=timezone.now())
     quote.refresh_from_db()

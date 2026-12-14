@@ -40,7 +40,8 @@ def _locked_quote(quote_id) -> Quote:
     """Заявка, затем КП под блокировкой до конца транзакции решения (гонка онлайн-решения и записи «со слов»).
 
     Порядок «заявка → КП» один для всех путей, меняющих статус КП (принятие, отказ, «Отозвать и исправить», новая версия):
-    иначе принятие в Кабинете и отзыв сотрудником ждут друг друга и Postgres обрывает одну из транзакций (`deadlock`)."""
+    иначе принятие в Кабинете и отзыв сотрудником ждут друг друга и Postgres обрывает одну из транзакций (`deadlock`).
+    """
     deal_id = Quote.objects.filter(pk=quote_id).values_list("deal_id", flat=True).first()
     if deal_id is not None:
         Deal.objects.select_for_update(of=("self",)).filter(pk=deal_id).first()

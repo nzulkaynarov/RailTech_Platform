@@ -215,7 +215,8 @@ def client_role_plan(company: Company) -> dict[str, Any]:
         else:
             open_requests.append(deal.number or f"#{deal.pk}")
     quotes_sent = Quote.objects.filter(
-        deal__company=company, status__code__in=(QuoteStatusCode.SENT, QuoteStatusCode.APPROVED, QuoteStatusCode.WITHDRAWN)
+        deal__company=company,
+        status__code__in=(QuoteStatusCode.SENT, QuoteStatusCode.APPROVED, QuoteStatusCode.WITHDRAWN),
     ).count()
     history = {
         "quotes_sent": quotes_sent,

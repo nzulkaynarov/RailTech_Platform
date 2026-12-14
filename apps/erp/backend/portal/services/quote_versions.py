@@ -10,8 +10,9 @@ def newer_issued_quote(quote):
 
     «Отозвано нами» версия клиента не заменяет: он получил документ и тут же узнал, что тот отозван, а исправленного нет.
     Черновик не в счёт: у него нет `frozen_at`."""
-    from crm.constants import QuoteStatusCode
     from sales.models import Quote
+
+    from crm.constants import QuoteStatusCode
 
     return (
         Quote.objects.filter(deal_id=quote.deal_id, version__gt=quote.version, frozen_at__isnull=False)
