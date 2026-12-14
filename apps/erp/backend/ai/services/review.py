@@ -961,7 +961,11 @@ def cancel(import_id: uuid.UUID, user=None, *, may_cancel_applied: bool = True) 
         draft = _load_locked(import_id)
         if draft.state == ImportDraft.STATE_CANCELLED:
             return read(draft)
-        if draft.state == ImportDraft.STATE_APPLIED and effective_type(draft) == PRICE_LIST_TYPE and not may_cancel_applied:
+        if (
+            draft.state == ImportDraft.STATE_APPLIED
+            and effective_type(draft) == PRICE_LIST_TYPE
+            and not may_cancel_applied
+        ):
             raise ReviewError("ROLE_NOT_PERMITTED", 403)
         if draft.state == ImportDraft.STATE_PARSING:
             raise ReviewError("import_parsing", state=draft.state)

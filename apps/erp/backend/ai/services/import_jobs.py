@@ -107,7 +107,9 @@ def restart_if_lost(task_id: str) -> bool | None:
     ImportTask.objects.filter(pk=row.pk).update(created_at=timezone.now())
     from ai.tasks import run_import_job
 
-    run_import_job.apply_async(args=[kind_of(task_id), str(import_id), row.owner_id, launched_type or None], task_id=task_id)
+    run_import_job.apply_async(
+        args=[kind_of(task_id), str(import_id), row.owner_id, launched_type or None], task_id=task_id
+    )
     return True
 
 
