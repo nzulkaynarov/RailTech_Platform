@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Card, Input, Select, Tag } from "antd";
+import { Button, Card, Input, Select, Space, Tag } from "antd";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -20,6 +20,7 @@ import { CompanyCell } from "../../../shared/ui/EntityCell";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { QueryState } from "../../../shared/ui/FormParts";
+import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { TabsBar } from "../../../shared/ui/TabsBar";
 import { StatusTag } from "../../../shared/ui/StatusTag";
@@ -384,6 +385,16 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
     </>
   );
 
+  // Клиент заводится вместе с заявкой: тот же адрес и то же право, что у «Создать · Заявка»
+  const newRequestTo = mobile
+    ? "/crm/clients?create=1"
+    : "/crm/clients?create=1&panel=open&tab=card";
+  const newRequestButton = canEdit(me, "crm.clients") ? (
+    <LinkButton type="primary" to={newRequestTo}>
+      {t("clients:newRequestAction")}
+    </LinkButton>
+  ) : undefined;
+
   const table = (
     <Card styles={{ body: { padding: 0 } }}>
       <QueryState query={list} labels={labels} rows={20}>
@@ -392,6 +403,7 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
             <EmptyState
               title={t(q ? "clients:empty.filteredTitle" : "clients:empty.title")}
               text={t(q ? "clients:empty.filteredText" : "clients:empty.text")}
+              action={q ? undefined : newRequestButton}
             />
           ) : (
             <>
@@ -504,20 +516,25 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
         <PageHeader
           title={title}
           extra={
-            canEdit(me, "erp.stock") ? (
-              <Button
-                onClick={() => {
-                  change({
-                    client: null,
-                    partner: "new",
-                    create: null,
-                    panel: mobile ? null : "open",
-                    tab: mobile ? null : "card",
-                  });
-                }}
-              >
-                {t("clients:addPartner")}
-              </Button>
+            newRequestButton || canEdit(me, "erp.stock") ? (
+              <Space wrap>
+                {newRequestButton}
+                {canEdit(me, "erp.stock") ? (
+                  <Button
+                    onClick={() => {
+                      change({
+                        client: null,
+                        partner: "new",
+                        create: null,
+                        panel: mobile ? null : "open",
+                        tab: mobile ? null : "card",
+                      });
+                    }}
+                  >
+                    {t("clients:addPartner")}
+                  </Button>
+                ) : null}
+              </Space>
             ) : undefined
           }
         />
