@@ -1214,39 +1214,7 @@
       "file": {
         "download": "Yuklab oliş",
         "upload": "Yuklaş",
-        "title": "{{name}}: faylni yuklaş",
-        "summary": "Qöşiladi: {{added}}, özgaradi: {{updated}}, özgarişsiz: {{unchanged}}, xato bilan: {{failed}}",
-        "line": "Qator",
-        "action": "Natija",
-        "details": "Batafsil",
-        "apply": "Qöllaş",
-        "cancel": "Bekor qiliş",
-        "failed": "Fayl yuklanmadi. Qayta urinib köring.",
-        "done": "Yuklandi: {{added}} qöşildi, {{updated}} özgardi",
-        "actions": {
-          "add": "Qöşiladi",
-          "update": "Özgaradi",
-          "unchanged": "Özgarişsiz",
-          "error": "Xato"
-        },
-        "reasons": {
-          "required": "{{field}}: töldirilmagan",
-          "invalid": "{{field}}: notöğri qiymat",
-          "unknown": "bunday kod yöq",
-          "duplicate": "kod takrorlangan",
-          "closed": "bu röyxatga qöşib bölmaydi",
-          "too_long": "nom 120 belgidan uzun",
-          "rejected": "qator qabul qilinmadi"
-        },
-        "columns": {
-          "code": "Kod",
-          "name": "Nomi",
-          "name_ru": "Nomi (rus.)",
-          "name_uz": "Nomi (özb.)",
-          "name_en": "Nomi (ingl.)",
-          "active": "Faol",
-          "file": "Fayl"
-        }
+        "failed": "Fayl yuklanmadi. Qayta urinib köring."
       }
     },
     "templates": {

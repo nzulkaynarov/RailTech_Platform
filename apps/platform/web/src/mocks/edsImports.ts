@@ -69,6 +69,14 @@ function seed(): Stored[] {
       createdAt: ago(2),
     }),
     row({
+      id: "c0000000-0000-4000-8000-000000000160",
+      number: n(160),
+      fileName: "countries.xlsx",
+      typeCode: "dictionary",
+      state: "awaiting_review",
+      createdAt: ago(3),
+    }),
+    row({
       id: "c0000000-0000-4000-8000-000000000143",
       number: n(143),
       fileName: "Прайс насосы и арматура, декабрь.xlsx",

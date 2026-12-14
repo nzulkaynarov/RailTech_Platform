@@ -54,6 +54,11 @@ def _gate(user, draft: ImportDraft, *, applying: bool = False) -> Response | Non
     author = review.is_author(user, draft)
     if not (author or user.is_superuser or staff_has_permission(user, READERS)):
         return _refuse("ROLE_NOT_PERMITTED")
+    if review.effective_type(draft) == review.DICTIONARY_TYPE:
+        # справочник правит тот же круг, что и вручную: `settings.edit` (автору импорта этого права мало)
+        if not (user.is_superuser or staff_has_permission(user, ("settings.edit",))):
+            return _refuse("ROLE_NOT_PERMITTED")
+        return None
     is_price_list = review.effective_type(draft) == review.PRICE_LIST_TYPE
     if is_price_list and (applying or not author) and not can_view_supplier_prices(user):
         return _refuse("SUPPLIER_PRICES_REQUIRED")
@@ -288,11 +293,16 @@ class ImportHeaderView(_ImportView):
                 "company_id": serializers.IntegerField(required=False, allow_null=True),
                 "contact_id": serializers.IntegerField(required=False, allow_null=True),
                 "needed_by": serializers.DateField(required=False, allow_null=True),
+                "dictionary_kind": serializers.CharField(
+                    required=False, help_text="Справочник: вид, куда пишет импорт"
+                ),
             },
         ),
     )
     def put(self, request, import_id: uuid.UUID):
         def run(draft):
+            if review.effective_type(draft) == review.DICTIONARY_TYPE:
+                return review.set_dictionary_header(import_id, str(request.data.get("dictionary_kind") or ""))
             if review.effective_type(draft) == review.REQUEST_TYPE:
                 changes: dict = {}
                 if "company_id" in request.data:
@@ -365,7 +375,7 @@ class ImportJobView(_ImportView):
             return _refuse("job_kind_invalid", status.HTTP_422_UNPROCESSABLE_ENTITY)
 
         def run(draft):
-            if review.effective_type(draft) != review.PRICE_LIST_TYPE:
+            if review.effective_type(draft) not in (review.PRICE_LIST_TYPE, review.DICTIONARY_TYPE):
                 raise ReviewError("check_not_supported" if kind == "check" else "apply_not_supported", 422)
             if kind == "check":
                 review._need_open(draft)

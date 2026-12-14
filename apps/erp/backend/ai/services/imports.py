@@ -25,7 +25,7 @@ from integration.services import eds_files
 from ..models import ImportDraft, ImportDraftRow
 from .ai_policy import current_policy
 from .context import trace_scope
-from .recognition import STATE_REVIEW, STATE_UNREADABLE, Recognition, recognize
+from .recognition import STATE_REVIEW, STATE_UNREADABLE, TYPE_DICTIONARY, Recognition, recognize
 
 logger = logging.getLogger(__name__)
 
@@ -216,7 +216,7 @@ def run_parse(import_id: uuid.UUID) -> bool:
         logger.exception("import %s: read failed", import_id)
         result = Recognition(STATE_UNREADABLE, reason="read_failed")
     finished = finish(import_id, result, hint=hint)
-    if finished and result.state == STATE_REVIEW:
+    if finished and result.state == STATE_REVIEW and result.type_code != TYPE_DICTIONARY:
         fill_matches_safely(import_id)
     return finished
 

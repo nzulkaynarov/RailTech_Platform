@@ -13,10 +13,10 @@ from dataclasses import dataclass
 from typing import Annotated, Any, Final, Literal
 
 import httpx
-from fastapi import APIRouter, Depends, Path, Query, Request, Response
+from fastapi import APIRouter, Depends, Path, Query, Response
 from pydantic import BaseModel, ValidationError
 
-from app import dictionary_files as files
+from app import dictionary_export as files
 from app.clients.base import Backend
 from app.clients.eds import eds_error
 from app.deps import Authed, AuthedDep, Rule, require, require_any, require_any_section
@@ -27,9 +27,6 @@ from app.schemas_dictionaries import (
     KIND,
     Dictionary,
     DictionaryAttrOption,
-    DictionaryImportError,
-    DictionaryImportResult,
-    DictionaryImportRow,
     DictionaryItem,
     DictionaryItemIn,
     DictionaryItemList,
@@ -47,11 +44,8 @@ class Owner:
     domain: Backend
     area: str
     readers: tuple[Rule, ...]
-    #: Кто правит вручную; загрузку файла запускает только администратор (решение 2026-11-11)
+    #: Кто правит вручную (загрузка файла — окно «Импорт», тот же круг; пока для видов ERP)
     writers: tuple[Rule, ...] = (("admin", "full"),)
-    #: Домен применяет файл одной транзакцией (`POST /dictionaries/{kind}/import`, план 2.9);
-    #: иначе BFF пишет строки по одной.
-    atomic_import: bool = False
 
 
 # Справочники документооборота читают те, кто работает с письмами, и администратор;
@@ -60,16 +54,13 @@ _DOCUMENTS = Owner(
     "eds",
     "documents",
     (("eds.inbox", "read"), ("eds.inbox.register", "full"), ("admin", "read")),
-    atomic_import=True,
 )
 # Типы писем читает первая линия (она ставит и меняет тип), правит администратор.
-_MAIL = Owner("crm", "mail", (("crm.leads.triage", "read"), ("admin", "read")), atomic_import=True)
+_MAIL = Owner("crm", "mail", (("crm.leads.triage", "read"), ("admin", "read")))
 # Виды документов полномочий подписи (SIGN-2): читает держатель реестра, правит администратор.
-_SIGNING = Owner(
-    "eds", "documents", (("eds.signing.manage", "full"), ("admin", "read")), atomic_import=True
-)
+_SIGNING = Owner("eds", "documents", (("eds.signing.manage", "full"), ("admin", "read")))
 # Причины «Закрыть без ответа» читает любой сотрудник (исполнитель поручения), правит администратор.
-_CLOSE_REASONS = Owner("eds", "documents", (), atomic_import=True)
+_CLOSE_REASONS = Owner("eds", "documents", ())
 # Справочники «Расчёта» (ERP; решение владельца 2026-11-11 — один механизм): читает тот, кто
 # видит настройки компании, и администратор; правит администратор (ERP проверяет `settings.edit`).
 _CALC = Owner(
@@ -235,15 +226,6 @@ async def list_dictionary_items(
 # --- файл: выгрузка и загрузка с проверкой (решение владельца 2026-11-11) ---------------------
 
 _XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-_FILE_REASONS: Final = {
-    "empty_file": "Файл пустой.",
-    "file_too_large": "Файл больше 1 МБ.",
-    "unreadable_file": "Файл не читается: нужен xlsx или csv.",
-    "not_utf8": "csv должен быть в кодировке UTF-8.",
-    "too_many_rows": "В файле больше {detail} строк.",
-    "missing_columns": "В шапке нет столбцов: {detail}.",
-    "unknown_columns": "В шапке лишние столбцы: {detail}. Скачайте шаблон — это выгрузка списка.",
-}
 
 
 async def _dictionary(authed: Authed, kind: str) -> tuple[Owner, Dictionary]:
@@ -285,113 +267,6 @@ async def export_dictionary(
         content=body,
         media_type=_XLSX if format == "xlsx" else "text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{kind}.{format}"'},
-    )
-
-
-class _AtomicRow(BaseModel):
-    line: int
-    code: str | None
-    field: str | None = None
-    reason: str | None = None
-
-
-class _AtomicResult(BaseModel):
-    applied: bool
-    rows: list[_AtomicRow]
-
-
-async def _apply_atomic(
-    authed: Authed, owner: Owner, kind: str, plans: list[files.RowPlan]
-) -> bool:
-    """Файл одной транзакцией домена: ошибка в одной строке — не записано ничего, строки с ошибкой
-    помечаются причиной домена."""
-    rows = [
-        {"line": p.line, "code": p.code, "create": p.create}
-        if p.create is not None
-        else {"line": p.line, "code": p.code, "patch": p.patch}
-        for p in plans
-        if p.create is not None or (p.patch is not None and p.code)
-    ]
-    if not rows:
-        return True
-    response = await _call(authed, owner, "POST", f"/{kind}/import", json={"rows": rows})
-    result = _parse(_AtomicResult, response, owner)
-    by_line = {p.line: p for p in plans}
-    for row in result.rows:
-        item = by_line.get(row.line)
-        if item is None:
-            continue
-        if row.reason:
-            item.action = "error"
-            item.errors.append((row.field or "name", _CRM_REASONS.get(row.reason, row.reason)))
-        elif item.create is not None:
-            item.code = row.code
-    return result.applied
-
-
-@router.post(
-    "/{kind}/import", response_model=DictionaryImportResult, operation_id="importDictionary"
-)
-async def import_dictionary(
-    authed: Admin,
-    kind: Kind,
-    request: Request,
-    dry_run: Annotated[bool, Query()] = True,
-) -> DictionaryImportResult:
-    """Загрузка файла (тело — xlsx или csv как есть). `dry_run` — только проверка; иначе
-    применяются строки, если в файле нет ни одной ошибки. Пишет домен своими обычными действиями;
-    строк, которых нет в файле, загрузка не касается."""
-    owner, dictionary = await _dictionary(authed, kind)
-    raw = await request.body()
-    try:
-        header, rows = files.read(raw)
-        plans = files.plan(dictionary, await _rows(authed, owner, kind), header, rows)
-    except files.FileProblemError as exc:
-        message = _FILE_REASONS.get(exc.reason, "Файл не подходит.").format(detail=exc.detail)
-        raise PlatformError(
-            "VALIDATION_FAILED",
-            message,
-            status_code=422,
-            details={"fields": ["file"], "reason": exc.reason},
-        ) from exc
-    failed = sum(1 for p in plans if p.action == "error")
-    applied = False
-    if not dry_run and failed == 0 and owner.atomic_import:
-        applied = await _apply_atomic(authed, owner, kind, plans)
-        failed = sum(1 for p in plans if p.action == "error")
-    elif not dry_run and failed == 0:
-        applied = True
-        for item in plans:
-            try:
-                if item.create is not None:
-                    created = await _call(
-                        authed, owner, "POST", f"/{kind}", ok=201, json=item.create
-                    )
-                    item.code = _parse(DictionaryItem, created, owner).code
-                elif item.patch is not None and item.code:
-                    await _call(authed, owner, "PATCH", f"/{kind}/{item.code}", json=item.patch)
-            except PlatformError as exc:
-                item.action = "error"
-                reason = (exc.body.details or {}).get("reason")
-                item.errors.append(("name", str(reason) if reason else "rejected"))
-        failed = sum(1 for p in plans if p.action == "error")
-    return DictionaryImportResult(
-        applied=applied,
-        added=sum(1 for p in plans if p.action == "add"),
-        updated=sum(1 for p in plans if p.action == "update"),
-        unchanged=sum(1 for p in plans if p.action == "unchanged"),
-        failed=failed,
-        rows=[
-            DictionaryImportRow(
-                line=p.line,
-                code=p.code,
-                name=p.name,
-                action=p.action,
-                fields=p.fields,
-                errors=[DictionaryImportError(field=f, reason=r) for f, r in p.errors],
-            )
-            for p in plans
-        ],
     )
 
 

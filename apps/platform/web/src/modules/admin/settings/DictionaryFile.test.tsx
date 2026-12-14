@@ -1,8 +1,7 @@
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../../app/shell/panelsStore";
-import { readDictionaries } from "../../../mocks/dictionaries";
 import { resetFeedMocks } from "../../../mocks/feedHandlers";
 import { endSession } from "../../../mocks/mockSession";
 import { resetTicketsMock } from "../../../mocks/ticketsStore";
@@ -24,52 +23,26 @@ afterEach(() => {
   endSession();
 });
 
-const PAGE = "/admin/dictionaries?list=doc%3Amail-types";
+const MAIL = "/admin/dictionaries?list=doc%3Amail-types";
+const ERP = "/admin/dictionaries?list=currencies";
 
-function upload(text: string): void {
-  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
-  if (!input) throw new Error("нет поля загрузки");
-  const file = new File([text], "types.csv", { type: "text/csv" });
-  fireEvent.change(input, { target: { files: [file] } });
-}
-
-describe("Справочники файлом (решение владельца 2026-11-11)", () => {
-  it("загрузка сначала проверяется: видно, что добавится и где ошибка; с ошибкой «Применить» недоступно", async () => {
+describe("Справочники файлом: загрузка — окно «Импорт» (IMPORT-DICT-1, ADR-0034)", () => {
+  it("«Загрузить» у справочника ERP открывает окно «Импорт» с шаблоном этого справочника, прежнего разбора файла нет", async () => {
     signInAs("admin@demo.example");
-    renderApp(PAGE);
-    expect(await screen.findByRole("button", { name: "Скачать" })).toBeVisible();
-    upload("code;name_ru\n;Жалоба покупателя\nnope;Ошибка\n");
-    const dialog = await screen.findByRole("dialog", {
-      name: "Типы входящих писем: загрузка файла",
-    });
-    expect(
-      await within(dialog).findByText("Добавится: 1, изменится: 0, без изменений: 0, с ошибкой: 1"),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByText("нет такого кода")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: /Применить/ })).toBeDisabled();
-    expect(readDictionaries()["mail-types"]).toHaveLength(9);
+    renderApp(ERP);
+    expect(await screen.findByRole("button", { name: "Скачать" })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Загрузить" }));
+    const dialog = await screen.findByRole("dialog", { name: "Импорт" });
+    expect(within(dialog).getByRole("button", { name: "Скачать шаблон xlsx" })).toBeInTheDocument();
+    // выбор файла в окне — это загрузка в реестр импортов, а не проверка на экране справочников
+    expect(within(dialog).getByText("Документы → Импорт")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: /загрузка файла/ })).toBeNull();
   });
 
-  it("файл без ошибок применяется, список обновляется", async () => {
+  it("у справочников EDS и CRM кнопки загрузки нет (только «Скачать»), а не серая", async () => {
     signInAs("admin@demo.example");
-    renderApp(PAGE);
-    await screen.findByRole("button", { name: "Скачать" });
-    upload("code;name_ru;name_uz;name_en\nspam;Спам;Spam;Junk mail\n");
-    const dialog = await screen.findByRole("dialog", {
-      name: "Типы входящих писем: загрузка файла",
-    });
-    expect(
-      await within(dialog).findByText("Добавится: 0, изменится: 1, без изменений: 0, с ошибкой: 0"),
-    ).toBeInTheDocument();
-    const apply = within(dialog).getByRole("button", { name: /Применить/ });
-    await waitFor(() => {
-      expect(apply).toBeEnabled();
-    });
-    fireEvent.click(apply);
-    await waitFor(() => {
-      expect(readDictionaries()["mail-types"].find((t) => t.code === "spam")?.name.en).toBe(
-        "Junk mail",
-      );
-    });
+    renderApp(MAIL);
+    expect(await screen.findByRole("button", { name: "Скачать" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Загрузить" })).toBeNull();
   });
 });

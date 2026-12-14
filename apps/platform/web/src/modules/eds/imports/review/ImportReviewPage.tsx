@@ -33,10 +33,11 @@ import { importPath } from "../importPath";
 import { useUnreadReason } from "../useUnreadReason";
 import { typeLabel } from "../params";
 import { CompareSheet } from "./CompareSheet";
+import { DictionaryReview } from "./DictionaryReview";
 import { OriginalPane } from "./OriginalPane";
 import { ReviewHeader } from "./ReviewHeader";
 import { ReviewRows } from "./ReviewRows";
-import { LINKS_POLL_LIMIT, PRICE_LIST, REQUEST, nextLinksPoll } from "./reviewModel";
+import { DICTIONARY, LINKS_POLL_LIMIT, PRICE_LIST, REQUEST, nextLinksPoll } from "./reviewModel";
 
 import "./review.css";
 
@@ -673,15 +674,19 @@ export function ImportReviewPage({ id, onClose }: { id: string; onClose: () => v
           <EmptyState title={labels.forbidden.title} text={labels.forbidden.text} />
         ) : (
           <QueryState query={query} labels={labels}>
-            {(data) => (
-              <ReviewBody
-                key={data.import_id}
-                review={data}
-                onMoreRows={(count) => {
-                  setRowsLimit(Math.max(count, ROWS_PAGE));
-                }}
-              />
-            )}
+            {(data) =>
+              data.type.code === DICTIONARY ? (
+                <DictionaryReview key={data.import_id} review={data} />
+              ) : (
+                <ReviewBody
+                  key={data.import_id}
+                  review={data}
+                  onMoreRows={(count) => {
+                    setRowsLimit(Math.max(count, ROWS_PAGE));
+                  }}
+                />
+              )
+            }
           </QueryState>
         )}
       </div>

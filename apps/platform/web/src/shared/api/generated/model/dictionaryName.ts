@@ -3,6 +3,8 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 
-export type ImportDictionaryParams = {
-  dry_run?: boolean;
-};
+export interface DictionaryName {
+  ru: string;
+  uz: string;
+  en: string;
+}

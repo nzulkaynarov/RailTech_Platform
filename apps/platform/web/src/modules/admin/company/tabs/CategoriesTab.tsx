@@ -139,17 +139,7 @@ function CategoryTree() {
               {items.length > 0 || fileOf ? (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                   {items.length > 0 ? add : null}
-                  {fileOf ? (
-                    <DictionaryFile
-                      dictionary={fileOf}
-                      readOnly={readOnly}
-                      onApplied={() => {
-                        void queryClient.invalidateQueries({
-                          queryKey: getListCatalogCategoriesQueryKey(),
-                        });
-                      }}
-                    />
-                  ) : null}
+                  {fileOf ? <DictionaryFile dictionary={fileOf} readOnly={readOnly} /> : null}
                 </div>
               ) : null}
               {items.length === 0 ? (

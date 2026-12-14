@@ -285,7 +285,7 @@
       "value": 15
     },
     "import-entries": {
-      "value": 11,
+      "value": 9,
       "items": {
         "apps/eds/app/api/v1/ai.py": 2,
         "apps/erp/backend/core/urls.py": 5,
@@ -293,10 +293,8 @@
         "apps/erp/backend/portal/services/partner_price_list.py": 1,
         "apps/erp/backend/sourcing/views_ai.py": 3,
         "apps/erp/backend/sourcing/views_imports.py": 3,
-        "apps/platform/bff/app/api/dictionaries.py": 1,
         "apps/platform/bff/app/api/eds_letter_intake.py": 3,
         "apps/platform/bff/app/api/erp_calc.py": 1,
-        "apps/platform/bff/app/dictionary_files.py": 1,
         "apps/platform/web/src/modules/eds/register/AiFillBar.tsx": 1
       }
     },

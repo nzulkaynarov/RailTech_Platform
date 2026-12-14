@@ -156,7 +156,6 @@ import type {
   CreatedId,
   CsrfFailedResponse,
   DeputyUpdate,
-  DictionaryImportResult,
   DictionaryItem,
   DictionaryItemIn,
   DictionaryItemList,
@@ -272,7 +271,6 @@ import type {
   ImportCompare,
   ImportCounts,
   ImportDetail,
-  ImportDictionaryParams,
   ImportHeaderBody,
   ImportJob,
   ImportJobBody,
@@ -43829,152 +43827,6 @@ export function useExportDictionary<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-export const getImportDictionaryUrl = (kind: string, params?: ImportDictionaryParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/api/v1/dictionaries/${kind}/import?${stringifiedParams}`
-    : `/api/v1/dictionaries/${kind}/import`;
-};
-
-/**
- * Решение владельца 2026-11-11. Раздел `admin` — полный. Тело — файл xlsx или csv (UTF-8, `;` или `,`) как есть, до 1 МБ и 2000 строк. Ключ — `code`: найден — строка меняется (пустая ячейка значение не меняет); пусто — создаётся, код даёт домен из названия; неизвестный код — ошибка строки. Удалять файлом нельзя. `dry_run=true` (по умолчанию) — только проверка; `dry_run=false` применяет строки, если в файле нет ни одной ошибки: справочники EDS и CRM — одной транзакцией домена (`POST /dictionaries/{kind}/import`, план 2.9; отказ домена в одной строке — не записано ничего, у строки причина домена), остальные — обычными действиями домена по строке. Файл целиком не подходит (пустой, не xlsx/csv, шапка) — 422, `details.reason`.
- * @summary Справочники · загрузка файла с проверкой
- */
-export const importDictionary = async (
-  kind: string,
-  importDictionaryBody: Blob,
-  params?: ImportDictionaryParams,
-  options?: Parameters<typeof http>[1],
-): Promise<DictionaryImportResult> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  return http<DictionaryImportResult>(getImportDictionaryUrl(kind, params), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/octet-stream", ...getHeaders(options?.headers) },
-    body: importDictionaryBody,
-  });
-};
-
-export const getImportDictionaryMutationKey = () => ["importDictionary"] as const;
-
-export const getImportDictionaryMutationOptions = <
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | NotFoundResponse
-    | ValidationFailedResponse
-    | BackendUnavailableResponse
-  >,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof importDictionary>>,
-    TError,
-    ImportDictionaryMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof http>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof importDictionary>>,
-  TError,
-  ImportDictionaryMutationVariables,
-  TContext
-> => {
-  const mutationKey = getImportDictionaryMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof importDictionary>>,
-    ImportDictionaryMutationVariables
-  > = (props) => {
-    const { kind, data, params } = props ?? {};
-
-    return importDictionary(kind, data, params, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type ImportDictionaryMutationResult = NonNullable<
-  Awaited<ReturnType<typeof importDictionary>>
->;
-export type ImportDictionaryMutationBody = Blob;
-export type ImportDictionaryMutationError = ErrorType<
-  | SessionExpiredResponse
-  | ForbiddenResponse
-  | NotFoundResponse
-  | ValidationFailedResponse
-  | BackendUnavailableResponse
->;
-export type ImportDictionaryMutationVariables = {
-  kind: string;
-  data: Blob;
-  params?: ImportDictionaryParams;
-};
-
-/**
- * @summary Справочники · загрузка файла с проверкой
- */
-export const useImportDictionary = <
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | NotFoundResponse
-    | ValidationFailedResponse
-    | BackendUnavailableResponse
-  >,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof importDictionary>>,
-      TError,
-      ImportDictionaryMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof http>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof importDictionary>>,
-  TError,
-  ImportDictionaryMutationVariables,
-  TContext
-> => {
-  return useMutation(getImportDictionaryMutationOptions(options), queryClient);
-};
 
 export const getUpdateDictionaryItemUrl = (kind: string, code: string) => {
   return `/api/v1/dictionaries/${kind}/${code}`;

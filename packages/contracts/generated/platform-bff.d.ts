@@ -6209,26 +6209,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/dictionaries/{kind}/import": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Справочники · загрузка файла с проверкой
-     * @description Решение владельца 2026-11-11. Раздел `admin` — полный. Тело — файл xlsx или csv (UTF-8, `;` или `,`) как есть, до 1 МБ и 2000 строк. Ключ — `code`: найден — строка меняется (пустая ячейка значение не меняет); пусто — создаётся, код даёт домен из названия; неизвестный код — ошибка строки. Удалять файлом нельзя. `dry_run=true` (по умолчанию) — только проверка; `dry_run=false` применяет строки, если в файле нет ни одной ошибки: справочники EDS и CRM — одной транзакцией домена (`POST /dictionaries/{kind}/import`, план 2.9; отказ домена в одной строке — не записано ничего, у строки причина домена), остальные — обычными действиями домена по строке. Файл целиком не подходит (пустой, не xlsx/csv, шапка) — 422, `details.reason`.
-     */
-    post: operations["importDictionary"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/dictionaries/{kind}/{code}": {
     parameters: {
       query?: never;
@@ -17816,6 +17796,31 @@ export interface components {
        * @description Заявка: принятый срок «Нужно к»
        */
       needed_by?: string | null;
+      /** @description Справочник: вид, куда пишет импорт */
+      dictionary_kind?: string | null;
+    };
+    DictionaryName: {
+      ru: string;
+      uz: string;
+      en: string;
+    };
+    DictionaryKindOption: {
+      kind: string;
+      name: components["schemas"]["DictionaryName"];
+    };
+    DictionaryColumn: {
+      key: string;
+      /** @description Название поля вида; null — общий столбец */
+      name: components["schemas"]["DictionaryName"] | null;
+    };
+    ImportReviewDictionary: {
+      /** @description Выбранный вид справочника; null — ещё не выбран */
+      kind: string | null;
+      name: components["schemas"]["DictionaryName"] | null;
+      /** @description Столбцы файла и окна — из описания вида (одно на вид) */
+      columns: components["schemas"]["DictionaryColumn"][];
+      /** @description Виды справочников ERP, которые загружаются файлом */
+      kinds: components["schemas"]["DictionaryKindOption"][];
     };
     RequestCompany: {
       id: number;
@@ -17924,6 +17929,8 @@ export interface components {
       applied_at: string | null;
       /** @description Только у заявки: для кого и что будет создано */
       request?: components["schemas"]["RequestTarget"] | null;
+      /** @description Только у справочника: вид и столбцы */
+      dictionary?: components["schemas"]["ImportReviewDictionary"] | null;
       result: {
         [key: string]: unknown;
       } | null;
@@ -18022,6 +18029,8 @@ export interface components {
        * @description Заявка: принятый срок «Нужно к» (ключ не прислан — прежний остаётся)
        */
       needed_by?: string | null;
+      /** @description Справочник: вид, куда пишет импорт */
+      dictionary_kind?: string | null;
     };
     ProvenanceEntry: {
       value: unknown;
@@ -18270,32 +18279,6 @@ export interface components {
       name?: components["schemas"]["LocalizedNameIn"];
       attrs?: components["schemas"]["DictionaryAttrValues"];
       active?: boolean;
-    };
-    DictionaryImportError: {
-      /** @description Столбец файла или `name` */
-      field: string;
-      /** @description `required`, `invalid`, `unknown`, `duplicate`, `closed`, `too_long`, `rejected` или причина домена */
-      reason: string;
-    };
-    DictionaryImportRow: {
-      /** @description Номер строки в файле, шапка — 1 */
-      line: number;
-      code: string | null;
-      name: string;
-      /** @enum {string} */
-      action: "add" | "update" | "unchanged" | "error";
-      /** @description Какие столбцы изменятся */
-      fields: string[];
-      errors: components["schemas"]["DictionaryImportError"][];
-    };
-    DictionaryImportResult: {
-      /** @description false — проверка без записи или в файле есть ошибки */
-      applied: boolean;
-      added: number;
-      updated: number;
-      unchanged: number;
-      failed: number;
-      rows: components["schemas"]["DictionaryImportRow"][];
     };
     DictionaryOrderIn: {
       codes: string[];
@@ -34770,43 +34753,6 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
-      503: components["responses"]["BackendUnavailable"];
-    };
-  };
-  importDictionary: {
-    parameters: {
-      query?: {
-        dry_run?: boolean;
-      };
-      header: {
-        /** @description Значение cookie `rt_pf_csrf` */
-        "X-CSRF-Token": components["parameters"]["CsrfToken"];
-      };
-      path: {
-        /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `mail-types`) */
-        kind: components["parameters"]["DictionaryKindPath"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/octet-stream": string;
-      };
-    };
-    responses: {
-      /** @description Что добавится, изменится, не изменится и где ошибка; `applied` — записано ли */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["DictionaryImportResult"];
-        };
-      };
-      401: components["responses"]["SessionExpired"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };
