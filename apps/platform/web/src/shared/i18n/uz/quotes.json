@@ -252,7 +252,7 @@
       "open": "PDF oçiş",
       "reason": {
         "below_cost": "PDF tayyorlanmadi: narx tannarxdan past.",
-        "fx_missing": "PDF tayyorlanmadi: valyuta kursi yoq.",
+        "fx_missing": "PDF tayyorlanmadi: valyuta kursi yöq.",
         "not_claimed": "PDF tayyorlanmadi: KT sotuvçiga biriktirilmagan.",
         "other": "PDF tayyorlanmadi: KT ni tekşiring."
       }
@@ -261,8 +261,10 @@
       "title": "{{number}} mijozga yuborilsinmi?",
       "to": "Kimga",
       "channels": "Kanallar",
-      "toUnknown": "mijoz kontakti",
-      "ok": "Yuboriş"
+      "ok": "Yuboriş",
+      "toNone": "Qabul qiluvçi tanlanmagan",
+      "pick": "Bitim kontaktini tanlang",
+      "telegram": "Telegram: kompaniya çatlari botda"
     }
   },
   "panel": {

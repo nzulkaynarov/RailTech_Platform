@@ -161,6 +161,19 @@ def _log_quote(
     )
 
 
+def resolve_quote_contact(quote):
+    """The person a КП is addressed to for non-mail channels: the deal's contact, else the company contact
+    marked «главный» (`is_primary`, not archived), else ``None``. No other substitution: never «first in the list»."""
+    deal = quote.deal
+    contact = getattr(deal, "contact", None)
+    if contact is not None:
+        return contact
+    company = getattr(deal, "company", None)
+    if company is None:
+        return None
+    return company.contacts.filter(archived_at__isnull=True, is_primary=True).order_by("pk").first()
+
+
 def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:
     """The КП's outgoing email recipient as ``(email, display_name)``, or ``None``.
 

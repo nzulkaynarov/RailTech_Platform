@@ -1,8 +1,10 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import type { QuoteApprovalCard, QuoteSendChannel } from "../../../shared/api/generated/model";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { Dialog } from "../../../shared/ui/Dialog";
+import { partnerPath } from "../../crm/common/params";
 import { QuotePdfLink } from "./QuotePdfLink";
 
 export interface SendQuoteDialogProps {
@@ -31,26 +33,45 @@ export function SendQuoteDialog({
   onCancel,
 }: SendQuoteDialogProps) {
   const { t } = useTranslation("quotes");
-  const recipient = quote.channels?.contact_name ?? t("card.sendDialog.toUnknown");
+  const info = quote.channels;
+  // Никаких подстановок: нет контакта сделки (и «главного», и покупателя) — «Получатель не выбран», отправки нет.
+  // Кабинет без Telegram и почты контакта не требует.
+  const needsPerson = channels.some((channel) => channel !== "cabinet");
+  const noRecipient = info != null && info.contact_name == null && needsPerson;
+  const names = channels.map((channel) =>
+    channel === "telegram" ? t("card.sendDialog.telegram") : t(`form.channels.${channel}.name`),
+  );
   return (
     <Dialog
       open={open}
       title={t("card.sendDialog.title", { number: quote.number })}
       okLabel={t("card.sendDialog.ok")}
       loading={loading}
+      okDisabled={noRecipient}
       onOk={onConfirm}
       onCancel={onCancel}
     >
       <DefinitionList
         items={[
-          { label: t("card.sendDialog.to"), value: recipient },
-          {
-            label: t("card.sendDialog.channels"),
-            value: channels.map((channel) => t(`form.channels.${channel}.name`)).join(", "),
-          },
+          ...(info
+            ? [
+                {
+                  label: t("card.sendDialog.to"),
+                  value: noRecipient ? t("card.sendDialog.toNone") : (info.contact_name ?? ""),
+                },
+              ]
+            : []),
+          { label: t("card.sendDialog.channels"), value: names.join(", ") },
         ]}
       />
-      <div className="pf-dec-row">
+      {noRecipient && info.company_id != null ? (
+        <div className="pf-dec-row pf-dec-row--below">
+          <Link className="pf-dec-add-email pf-focusable" to={partnerPath(info.company_id, null)}>
+            {t("card.sendDialog.pick")}
+          </Link>
+        </div>
+      ) : null}
+      <div className="pf-dec-row pf-dec-row--below">
         <QuotePdfLink quoteId={quote.id} number={quote.number} />
       </div>
     </Dialog>

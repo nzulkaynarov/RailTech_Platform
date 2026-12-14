@@ -38,6 +38,10 @@
   align-items: center;
   gap: 8px;
 }
+/* Окно отправки КП: ссылка под списком «Кому / Каналы» — отступ от строк списка */
+.pf-dec-row--below {
+  margin-top: 12px;
+}
 .pf-dec-pager {
   padding: 12px 24px;
 }

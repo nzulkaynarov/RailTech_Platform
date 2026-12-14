@@ -81,6 +81,12 @@ def can_resend(row: EmailLog, now: datetime | None = None) -> bool:
     return row.links_expire_at is not None and row.links_expire_at > border
 
 
+def is_document_mail(row: EmailLog) -> bool:
+    """Письмо документа: КП (`quote_sent`) или любое с вложением документа ERP (ссылки на файлы).
+    В пачку «Отправить» не входят: документ уходит из своей карточки через окно подтверждения."""
+    return row.template == "quote_sent" or row.links_ciphertext is not None
+
+
 async def _never_paused() -> bool:
     return False
 
@@ -394,9 +400,11 @@ class MailService:
         logger.info("email_resent", email_log_id=view.id, original_id=email_log_id)
         return view
 
-    async def _missed(self, session: AsyncSession) -> list[EmailLog]:
+    async def _missed(self, session: AsyncSession, *, documents: bool = False) -> list[EmailLog]:
         """Письма, не ушедшие, пока почта не была настроена, и которые можно отправить сейчас
-        (СЦ-3): текст хранится, секрета нет, ссылки живы. Письма EDS отправляются из документа."""
+        (СЦ-3): текст хранится, секрета нет, ссылки живы. Письма EDS — из документа; письма
+        документов ERP (КП, письма с вложением) в пачку не входят (`documents=True` — только они,
+        для строки «Документы отправьте из их карточек»)."""
         now = datetime.now(UTC)
         rows = (
             await session.scalars(
@@ -410,11 +418,16 @@ class MailService:
                 .order_by(EmailLog.id)
             )
         ).all()
-        return [row for row in rows if can_resend(row, now)]
+        return [row for row in rows if is_document_mail(row) is documents and can_resend(row, now)]
 
     async def missed_count(self) -> int:
         async with self._sessions() as session:
             return len(await self._missed(session))
+
+    async def missed_documents_count(self) -> int:
+        """Письма документов, ждущие отправки из своих карточек (в пачку «Отправить» не входят)."""
+        async with self._sessions() as session:
+            return len(await self._missed(session, documents=True))
 
     async def send_missed(self, requested_by: int | None) -> int:
         """«Отправить» пропущенные письма: та же строка журнала снова в очереди — итог уйдёт в шину

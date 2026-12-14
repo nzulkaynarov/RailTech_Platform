@@ -408,3 +408,79 @@ def test_draft_render_finished_before_send_is_kept(world):
         QuoteLifecycleService.generate_pdf(quote.pk)
     quote.refresh_from_db()
     assert quote.pdf_file and MARK in _FakeHTML.last
+
+
+@pytest.mark.django_db(transaction=True)
+def test_send_between_the_check_and_the_write_cannot_leave_a_draft_file(world):
+    """Гонка на настоящих соединениях: отправка (другое соединение) замораживает КП ровно между проверкой состояния и
+    записью файла-проекта. Строка заблокирована `select_for_update` — отправка ждёт конца записи и потом сбрасывает
+    файл; без блокировки она проходит сразу, и файл «Проект» ложится поверх выпущенного КП (мутация: краснеет)."""
+    import threading
+
+    from django.db import connection, connections
+
+    from crm.models import Quote
+    from crm.services import pdf_storage
+
+    quote = world["quote"]
+    quote.frozen_at = None
+    quote.pdf_file = ""
+    quote.save(update_fields=["frozen_at", "pdf_file"])
+    real_save = pdf_storage.save_rendered_pdf
+    sender = {}
+
+    def _send() -> None:
+        try:
+            # то, что делает отправка: заморозить КП и сбросить кэш файла (UPDATE той же строки)
+            Quote.objects.filter(pk=quote.pk).update(frozen_at=timezone.now(), pdf_file="")
+        finally:
+            connections.close_all()
+
+    def _write_while_the_sender_runs(instance, filename, content, field="pdf_file"):
+        thread = threading.Thread(target=_send)
+        sender["thread"] = thread
+        thread.start()
+        thread.join(timeout=2)  # без блокировки отправка успевает здесь; с блокировкой — ждёт
+        real_save(instance, filename, content, field)
+
+    with patch.object(pdf_storage, "save_rendered_pdf", _write_while_the_sender_runs):
+        saved = pdf_storage.save_rendered_quote_pdf(
+            quote, "quote.pdf", ContentFile(b"%PDF draft"), rendered_as_draft=True
+        )
+    sender["thread"].join(timeout=10)
+    assert not sender["thread"].is_alive()
+    connection.close()
+
+    assert saved is True, "проверка прошла до отправки: рендер был проектом"
+    fresh = Quote.objects.get(pk=quote.pk)
+    assert fresh.frozen_at is not None, "отправка заморозила КП"
+    assert not fresh.pdf_file, "файл «Проект» не должен пережить отправку"
+
+
+@pytest.mark.django_db
+def test_draft_render_of_an_older_edit_is_discarded(world):
+    """Запоздавший рендер проекта: пока он шёл, КП поправили (`updated_at` сдвинулся). Файл старой правки не
+    записывается — «Открыть PDF» запросит новый рендер."""
+    from datetime import timedelta
+
+    from crm.models import Quote
+    from crm.services import QuoteLifecycleService
+
+    quote = world["quote"]
+    quote.frozen_at = None
+    quote.pdf_file = ""
+    quote.save(update_fields=["frozen_at", "pdf_file"])
+
+    class _EditDuringRender(_FakeHTML):
+        def write_pdf(self, target) -> None:
+            Quote.objects.filter(pk=quote.pk).update(updated_at=timezone.now() + timedelta(seconds=5))
+            super().write_pdf(target)
+
+    with (
+        patch("weasyprint.HTML", _EditDuringRender),
+        patch("crm.services.quotes.lifecycle.assert_renderable", return_value=world["seller"]),
+    ):
+        QuoteLifecycleService.generate_pdf(quote.pk)
+
+    quote.refresh_from_db()
+    assert not quote.pdf_file, "файл старой правки не должен лечь поверх новой"

@@ -23258,6 +23258,7 @@ export const getGetSmtpConnectorResponseMock = (
   security: faker.helpers.arrayElement(["starttls", "ssl", "none"] as const),
   username: faker.string.alpha({ length: { min: 10, max: 20 } }),
   missed: faker.number.int(),
+  documents_missed: faker.number.int(),
   ...overrideResponse,
 });
 
@@ -23282,6 +23283,7 @@ export const getSaveSmtpConnectorResponseMock = (
   security: faker.helpers.arrayElement(["starttls", "ssl", "none"] as const),
   username: faker.string.alpha({ length: { min: 10, max: 20 } }),
   missed: faker.number.int(),
+  documents_missed: faker.number.int(),
   ...overrideResponse,
 });
 

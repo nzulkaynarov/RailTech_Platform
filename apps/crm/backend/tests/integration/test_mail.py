@@ -2,6 +2,7 @@
 приглашение без SMTP (409 и `skipped_no_smtp`, пароль цел) и с SMTP (письмо через очередь)."""
 
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -339,6 +340,47 @@ async def test_missed_letters_go_out_after_mail_is_connected(
         delivered = await session.get(EmailLog, erp_id)
     assert delivered is not None
     assert delivered.status == "sent"
+
+
+async def test_quote_letter_is_left_out_of_the_missed_batch(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient, harness: Harness
+) -> None:
+    """Письмо КП (и любое с вложением ERP) не уходит пачкой «Отправить» без окна подтверждения:
+    в пачку не входит, считается отдельно (`documents_missed`), ждёт отправки из карточки КП."""
+    auth = await headers(sessions, client, "admin")
+    quote_id = await _skipped_bus_row(sessions, "erp", "quote_sent", "erp-quote-1")
+    invoice_id = await _skipped_bus_row(sessions, "erp", "invoice_issued", "erp-key-2")
+    async with sessions() as session, session.begin():
+        attached = EmailLog(
+            to_email="client@example.test",
+            subject="Акт",
+            template="act_issued",
+            lang="ru",
+            status="skipped_no_smtp",
+            error="smtp_not_configured",
+            attempts=0,
+            source="erp",
+            purpose="act_issued",
+            request_key="erp-key-3",
+            body_ciphertext=SecretCipher(SECRETS_KEY).encrypt("Текст письма"),
+            links_ciphertext=SecretCipher(SECRETS_KEY).encrypt("[]"),
+            links_expire_at=datetime.now(UTC) + timedelta(days=30),
+        )
+        session.add(attached)
+        await session.flush()
+        attached_id = attached.id
+
+    saved = client.put(URL, json=connector_body(), headers=auth).json()
+    assert saved["missed"] == 1
+    assert saved["documents_missed"] == 2
+
+    sent = client.post(f"{URL}/missed", headers=auth)
+    assert sent.json() == {"queued": 1}
+    assert harness.queued == [invoice_id], "в пачке только письмо без документа"
+    async with sessions() as session:
+        rows = {r.id: r for r in (await session.scalars(select(EmailLog))).all()}
+    assert rows[quote_id].status == "skipped_no_smtp"
+    assert rows[attached_id].status == "skipped_no_smtp"
 
 
 async def test_missed_letters_wait_while_mail_is_paused(

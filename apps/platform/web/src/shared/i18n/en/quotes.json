@@ -261,8 +261,10 @@
       "title": "Send {{number}} to the client?",
       "to": "To",
       "channels": "Channels",
-      "toUnknown": "client contact",
-      "ok": "Send"
+      "ok": "Send",
+      "toNone": "No recipient selected",
+      "pick": "Choose the deal contact",
+      "telegram": "Telegram: the company chats in the bot"
     }
   },
   "panel": {

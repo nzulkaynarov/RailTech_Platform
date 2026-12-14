@@ -98,7 +98,9 @@ describe("Окно «Отправить клиенту?»", () => {
     expect(within(dialog).getByText("Отправить КП-2026/115 клиенту?")).toBeInTheDocument();
     expect(within(dialog).getByText("Кому")).toBeInTheDocument();
     expect(within(dialog).getByText("Каналы")).toBeInTheDocument();
-    expect(within(dialog).getByText("Telegram-бот, Кабинет, Почта")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Telegram: чаты компании в боте, Кабинет, Почта"),
+    ).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Открыть PDF" })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Отмена" })).toBeInTheDocument();
     expect(calls.decision).toEqual([]);

@@ -2855,6 +2855,7 @@ schemas:
       "from_name": {"required": true, "type": "string"}
       "host": {"required": true, "type": "string"}
       "missed": {"default": 0, "minimum": 0.0, "required": false, "type": "integer"}
+      "documents_missed": {"default": 0, "minimum": 0.0, "required": false, "type": "integer"}
       "password_configured": {"required": true, "type": "boolean"}
       "password_last4": {"nullable": true, "required": true, "type": "string"}
       "password_source": {"enum": ["db", "env", "none"], "required": true, "type": "string"}

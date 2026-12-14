@@ -255,6 +255,8 @@ class SmtpConnector(_Out):
     username: str
     # СЦ-3: письма и приглашения, не ушедшие, пока почта не была настроена (`POST /smtp/missed`).
     missed: int = 0
+    # Письма документов (КП, с вложением): пачкой не уходят, документ отправляют из его карточки.
+    documents_missed: int = 0
 
 
 class MailMissedQueued(_Out):

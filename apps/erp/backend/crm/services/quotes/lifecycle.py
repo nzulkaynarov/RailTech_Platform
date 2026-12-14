@@ -92,6 +92,7 @@ class QuoteLifecycleService:
         # Состояние «проект / выпущено», с которым идёт рендер: перед записью файла оно сверяется с текущим
         # (отправка могла заморозить КП, пока рендер шёл в очереди), см. save_rendered_quote_pdf.
         rendered_as_draft = quote_is_draft(quote)
+        rendered_updated_at = quote.updated_at  # версия содержимого проекта на начало рендера
 
         # «Фирменный бланк» extras (spec-kp-blank + D1): cover letter, structured «Условия поставки»
         # and the 3-line VAT totals — ONE shared builder (quote_document_extras) also used by the
@@ -110,7 +111,11 @@ class QuoteLifecycleService:
                 draft=rendered_as_draft,
             )
             save_rendered_quote_pdf(
-                quote, quote_pdf_filename(quote), ContentFile(pdf), rendered_as_draft=rendered_as_draft
+                quote,
+                quote_pdf_filename(quote),
+                ContentFile(pdf),
+                rendered_as_draft=rendered_as_draft,
+                rendered_updated_at=rendered_updated_at,
             )
             return quote
         html_string = render_to_string(
@@ -166,6 +171,7 @@ class QuoteLifecycleService:
             quote_pdf_filename(quote),
             ContentFile(pdf_file.getvalue()),
             rendered_as_draft=rendered_as_draft,
+            rendered_updated_at=rendered_updated_at,
         )
 
         return quote

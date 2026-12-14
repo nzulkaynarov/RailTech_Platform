@@ -924,7 +924,8 @@ schemas:
       "secrets_enabled": {"required": true, "type": "boolean"}
       "security": {"enum": ["starttls", "ssl", "none"], "required": true, "type": "string"}
       "username": {"required": true, "type": "string"}
-      "missed": {"default": 0, "description": "Письма и приглашения в кабинет, не ушедшие, пока почта не была настроена, — их можно отправить сейчас (`POST /admin/integrations/smtp/missed`, СЦ-3). Без почты — 0.", "required": false, "type": "integer"}
+      "missed": {"default": 0, "description": "Письма и приглашения в кабинет, не ушедшие, пока почта не была настроена, — их можно отправить сейчас (`POST /admin/integrations/smtp/missed`, СЦ-3). Без почты — 0. Письма документов (КП, с вложением) сюда не входят", "required": false, "type": "integer"}
+      "documents_missed": {"default": 0, "description": "Письма документов (КП и любые с вложением документа ERP), не ушедшие, пока почта не была настроена. Пачкой «Отправить» они не уходят — документ отправляют из его карточки через окно подтверждения; панель показывает число строкой", "required": false, "type": "integer"}
   "MailMissedQueued":
     used_by: {"request": [], "response": ["sendMissedMail"]}
     meta: {"additionalProperties": false, "description": "Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято.", "type": "object"}
@@ -3091,7 +3092,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "channel": {"description": "Кабинет не отправляется — отправленное КП клиент видит в кабинете всегда", "enum": ["telegram", "email"], "required": true, "type": "string"}
-      "idempotency_key": {"description": "Ключ повтора: окно отправки создаёт его на каждое подтверждение. Повтор с тем же ключом (двойной клик, вторая вкладка) возвращает первый результат, второе письмо не уходит", "max_length": 100, "min_length": 8, "required": false, "type": "string"}
+      "idempotency_key": {"description": "Ключ повтора: окно отправки создаёт его при каждом открытии. Повтор с тем же ключом (повторное нажатие в том же окне) возвращает первый результат, второе письмо не уходит. Окно, открытое заново (в том числе во второй вкладке), — новый ключ", "max_length": 100, "min_length": 8, "required": false, "type": "string"}
   "QuoteLetterRef":
     used_by: {"request": [], "response": ["decideQuoteApproval", "getQuoteApproval", "handOverQuoteToClient", "recordQuoteClientDecision", "revokeQuoteClientLink", "sendQuoteByChannel"]}
     meta: {"additionalProperties": false, "type": "object"}

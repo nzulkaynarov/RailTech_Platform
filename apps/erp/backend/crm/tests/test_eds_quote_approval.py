@@ -928,7 +928,7 @@ def test_telegram_is_sent_again_with_a_new_quote_sent_event(world):
 
 
 def test_repeated_deliver_with_the_same_idempotency_key_sends_once(world):
-    """Двойной клик или вторая вкладка: повтор с тем же ключом не даёт второго `quote.sent` и возвращает первый ответ."""
+    """Повторное нажатие в том же окне: повтор с тем же ключом не даёт второго `quote.sent` и возвращает первый ответ."""
     _contact(world, telegram=700210, email="")
     quote, _ = _approve_with(world, ["telegram"])
     assert len(bus_support.published("quote.sent")) == 1
@@ -961,6 +961,36 @@ def test_window_names_the_one_who_gets_the_email(world):
     assert email == "buyer@client.test"
     assert body["channel_availability"]["contact_name"] == name != "Бахтиёр Каримов"
     assert {c["channel"]: c["available"] for c in body["channel_availability"]["channels"]}["email"] is True
+
+
+def test_no_substitute_recipient_two_contacts_without_primary(world):
+    """Без подстановок: у сделки нет контакта и покупателя, у компании два контакта без «главного» — получателя нет
+    (не «первый по алфавиту»): имя пустое, каналы недоступны, отправка отказана с кодом."""
+    from parties.models import Contact
+
+    for number, name in enumerate(("Аброр Алиев", "Бахтиёр Каримов")):
+        Contact.objects.create(
+            company=world["client"],
+            name=name,
+            email=f"x{number}@example.test",
+            telegram_user_id=700300 + number,
+            is_primary=False,
+        )
+    world["deal"].contact = world["deal"].client = None
+    world["deal"].save(update_fields=["contact", "client"])
+    quote, _ = _approve_with(world, ["telegram", "email"])
+    assert quote.status.code == "READY_TO_SEND"
+
+    body = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+
+    assert body["channel_availability"]["contact_name"] is None
+    assert body["channel_availability"]["contact_id"] is None
+    by = {c["channel"]: c for c in body["channel_availability"]["channels"]}
+    assert by["email"]["reason"] == "CONTACT_EMAIL_REQUIRED"
+    assert by["telegram"]["reason"] == "CONTACT_TELEGRAM_REQUIRED"
+    for channel, code in (("email", "CONTACT_EMAIL_REQUIRED"), ("telegram", "CONTACT_TELEGRAM_REQUIRED")):
+        refused = _deliver(world["calc"], quote, channel)
+        assert refused.status_code == 400 and refused.json()["detail"] == code
 
 
 def test_unavailable_channel_cannot_be_sent_and_says_why(world):
