@@ -9,13 +9,15 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Final, Literal
 
 from django.db import transaction
 from django.utils.dateparse import parse_datetime
 
 from ..models import AIPolicyProjection
-from .pii import STRICT, PiiPolicy
 
+PiiPolicy = Literal["business", "strict"]
+STRICT: Final[PiiPolicy] = "strict"
 POLICIES = ("business", "strict")
 
 

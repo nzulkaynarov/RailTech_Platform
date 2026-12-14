@@ -70,7 +70,8 @@ def test_enrich_normalises_and_keeps_category_as_hint(fake_gateway):
     assert isinstance(result["suggested_category_hint"], str)
     body = fake_gateway.last_body
     assert body["model"] == "enrich-model"
-    assert body["metadata"]["tags"] == ["system=erp", "feature=enrich", "model=enrich-model"]
+    assert body["metadata"]["passport"]["function"] == "enrich"
+    assert body["metadata"]["passport"]["model_alias"] == "enrich-model"
 
 
 @pytest.mark.django_db

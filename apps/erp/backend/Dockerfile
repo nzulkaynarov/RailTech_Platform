@@ -39,6 +39,9 @@ COPY --from=rtbus rt_bus /install/lib/python3.12/site-packages/rt_bus
 # rt_docs (план 2.6): общий генератор документов (КП, договор, счёт, акт — как письма EDS) из packages/rt-docs контекстом
 # `rtdocs`; чистый Python, зависимости (python-docx, markdown-it-py, jsonschema, qrcode, weasyprint 70) — в requirements.txt.
 COPY --from=rtdocs rt_docs /install/lib/python3.12/site-packages/rt_docs
+# rt_ai (ADR-0035, AI-CLIENT-ERP): клиент шлюза ИИ — паспорт вызова, маска, ретраи — из packages/rt-ai контекстом `rtai`; единственная
+# зависимость пакета (httpx) уже в requirements.txt под хэшами, поэтому и он кладётся копией каталога.
+COPY --from=rtai rt_ai /install/lib/python3.12/site-packages/rt_ai
 
 # ── Stage 2: Runtime ──────────────────────────────────────────────────────────
 FROM python:3.12-slim AS runtime

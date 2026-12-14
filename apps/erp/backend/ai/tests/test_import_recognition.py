@@ -266,9 +266,9 @@ def _sent_text(fake_gateway) -> str:
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("policy", ["business", "strict"])
-def test_personal_data_from_the_file_is_hidden_by_erp_only_under_strict(enqueued, file_of, fake_gateway, policy):
-    """«Строгая» скрывает необратимо здесь; «Деловая» отдаёт текст шлюзу как есть: шлюз скрывает паспорт и ПИНФЛ
-    обратимо (ADR-0035 §2), поэтому в ответе модели значения возвращаются, а артикулы и штрихкоды не искажаются."""
+def test_personal_data_from_the_file_is_hidden_by_the_shared_client(enqueued, file_of, fake_gateway, policy):
+    """Маска — клиента шлюза `rt-ai` (ADR-0035 §2), обратимая: до модели уходят токены. «Деловая» скрывает паспорт и ПИНФЛ,
+    телефон остаётся; «Строгая» скрывает и телефон."""
     set_policy(policy)
     fake_gateway.reply_json({"items": []})
     fake_gateway.reply_json(HEADER_REPLY)  # шапка заявки — второй вызов, тот же путь маскирования
@@ -276,9 +276,9 @@ def test_personal_data_from_the_file_is_hidden_by_erp_only_under_strict(enqueued
 
     sent = _sent_text(fake_gateway)
     assert fake_gateway.calls == 2 and "Болт М12" in sent
-    assert (PASSPORT in sent and PINFL in sent and PHONE in sent) == (policy == "business")
-    if policy == "strict":
-        assert PASSPORT not in sent and PINFL not in sent and PHONE not in sent
+    assert PASSPORT not in sent and PINFL not in sent
+    assert "[passport-1]" in sent and ("[pinfl-1]" in sent if policy == "business" else "[number-1]" in sent)
+    assert (PHONE in sent) == (policy == "business")
 
 
 def text_pdf(lines: list[str]) -> bytes:
@@ -315,9 +315,10 @@ def test_text_pdf_goes_to_the_gateway_as_text_not_as_the_file(enqueued, file_of,
     assert fake_gateway.calls == (2 if hint == "request" else 1)
     body = json.dumps(fake_gateway.last_body["messages"])
     assert "Bolt M12" in _sent_text(fake_gateway), "модель получает текст файла"
-    assert PASSPORT in body and PINFL in body, "«Деловая»: текст слоя идёт в шлюз как есть, паспорт и ПИНФЛ скроет шлюз"
+    assert PASSPORT not in body and PINFL not in body, "«Деловая»: паспорт и ПИНФЛ скрывает клиент шлюза до отправки"
+    assert "[passport-1]" in body and "[pinfl-1]" in body, "вместо них — токены, значения вернутся в ответе"
     assert base64.standard_b64encode(pdf).decode() not in body and '"file"' not in body, "сам PDF не уходит"
-    assert fake_gateway.last_body["metadata"]["mask_input"] is True
+    assert fake_gateway.last_body["metadata"]["passport"]["function"] in ("letter_header", "price_list")
 
 
 @pytest.mark.django_db
@@ -375,11 +376,10 @@ def test_business_policy_may_send_a_scan_and_the_trace_has_no_file_content(enque
     draft = run("scan.png", b"\x89PNG\r\n\x1a\n" + b"0" * 64, file_of)
     assert fake_gateway.calls == 2
     assert (draft.rows_count, draft.proposals_count) == (1, 1), "строки от модели помечены как предложенные"
-    metadata = fake_gateway.last_body["metadata"]
-    assert metadata["session_id"] == str(IMPORT_ID), "сессия трейса — import_id"
-    assert metadata["trace_user_id"] == "crm-user-5", "автор — идентификатор без имени"
-    assert metadata["trace_metadata"]["import_number"] == "IMP-2026-0001", "номер — только в метаданных"
-    assert metadata["mask_input"] is True, "содержимое файла в Langfuse не копируется"
+    passport = fake_gateway.last_body["metadata"]["passport"]
+    assert passport["session_id"] == str(IMPORT_ID), "сессия трейса — import_id"
+    assert passport["author"] == {"kind": "employee", "id": "crm-user-5"}, "автор — идентификатор без имени"
+    assert passport["record"] == {"kind": "import", "id": str(IMPORT_ID)}, "запись паспорта — сам импорт"
     assert "IMP-2026-0001" not in json.dumps(fake_gateway.last_body["messages"])
 
 

@@ -73,7 +73,7 @@ def _block_real_model_calls(monkeypatch):
     транспорт шлюза заблокирован; нужен ответ модели — фикстура ``fake_gateway``."""
     from ai.testing import blocked_transport
 
-    monkeypatch.setattr("ai.services.gateway._transport", blocked_transport)
+    monkeypatch.setattr("ai.services.gateway.TRANSPORT", blocked_transport)
 
 
 @pytest.fixture
@@ -87,7 +87,7 @@ def fake_gateway(monkeypatch, settings):
     settings.AI_DAILY_BUDGET_USD = 0
     settings.AI_MAX_RETRIES = 0
     gateway = FakeGateway()
-    monkeypatch.setattr("ai.services.gateway._transport", gateway)
+    monkeypatch.setattr("ai.services.gateway.TRANSPORT", gateway)
     return gateway
 
 
