@@ -4663,7 +4663,7 @@ export interface paths {
     head?: never;
     /**
      * Переименовать роль, изменить описание, матрицу или поля с ограничением
-     * @description Не присланное поле не меняется (кроме `version` нужно хотя бы одно — иначе 422); `version` — обязательная версия роли, которую видел клиент. Права сотрудников с этой ролью CRM пересчитывает сразу (CRM) и фоном (ERP). Системную роль изменить нельзя — 409 `ROLE_SYSTEM`; изменение, после которого не остаётся ни одного администратора, — 409 `LAST_ADMIN`; роль изменена после чтения клиентом — 409 `CONFLICT` с `details.reason = role_version_conflict` (SPA предлагает обновить страницу).
+     * @description Не присланное поле не меняется (кроме `version` нужно хотя бы одно — иначе 422); `version` — обязательная версия роли, которую видел клиент. Права сотрудников с этой ролью CRM пересчитывает сразу (CRM) и фоном (ERP). Системную роль изменить нельзя — 409 `ROLE_SYSTEM`; изменение, после которого не остаётся ни одного администратора, — 409 `LAST_ADMIN`; роль изменена после чтения клиентом — 409 `CONFLICT` с `details.reason = role_version_conflict` (SPA предлагает обновить страницу). Правка, после которой личная строка хотя бы одного держателя окажется выше прежней, требует свежий код второго фактора (`X-Step-Up-Token`, ДВ-4б) — иначе 403 `STEP_UP_REQUIRED`.
      */
     patch: operations["updateRole"];
     trace?: never;
@@ -31745,6 +31745,8 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
+        /** @description Свежий код второго фактора (ДВ-4б): токен из `POST /me/second-factor/step-up`, действует 5 минут. Нужен при выдаче роли и подтверждении новых банковских реквизитов; без него или с просроченным — 403 `STEP_UP_REQUIRED` (`details.reason = second_factor_not_enrolled` — фактор ещё не включён) */
+        "X-Step-Up-Token"?: components["parameters"]["StepUpToken"];
         /** @description Значение cookie `rt_pf_csrf` */
         "X-CSRF-Token": components["parameters"]["CsrfToken"];
       };
