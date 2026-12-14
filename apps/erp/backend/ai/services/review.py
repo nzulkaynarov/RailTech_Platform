@@ -834,6 +834,7 @@ def _check_dictionary(draft: ImportDraft, progress=None) -> dict:
     return {"report": dictionary_file.report(spec.kind, plans), "rows": []}
 
 
+@transaction.atomic
 def _apply_dictionary(draft: ImportDraft, user) -> dict:
     """Справочник одной транзакцией: ошибка в любой строке — не записано ничего. У записанных полей в журнале происхождения
     номер импорта. Итог события `erp.import.applied` — без списка записей (виды записей события — карточки, цены, строки
