@@ -76,6 +76,27 @@ def _block_real_model_calls(monkeypatch):
     monkeypatch.setattr("ai.services.gateway._transport", blocked_transport)
 
 
+BLOCKED_CUSTOMS_HOSTS = ("notarif.customs.uz", "tarif.customs.uz")
+
+
+@pytest.fixture(autouse=True)
+def _block_real_customs_site(monkeypatch):
+    """Тесты не ходят на сайт таможни (у него суточный лимит запросов, HS-SYNC-2): настоящий сетевой транспорт httpx
+    к его хостам запрещён. Тесты обхода работают через `httpx.MockTransport` (фикстура ``site`` в master_data)."""
+    import httpx
+
+    real = httpx.HTTPTransport.handle_request
+
+    def guarded(self, request):
+        if request.url.host in BLOCKED_CUSTOMS_HOSTS:
+            raise AssertionError(
+                f"тест пошёл в сеть к {request.url.host}: подмените httpx.Client на MockTransport (фикстура `site`)"
+            )
+        return real(self, request)
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", guarded)
+
+
 @pytest.fixture
 def fake_gateway(monkeypatch, settings):
     """ИИ включён, шлюз — фейк с очередью ответов (``ai.testing.FakeGateway``), бюджет без лимита."""
