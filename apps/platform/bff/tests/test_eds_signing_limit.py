@@ -192,15 +192,15 @@ async def test_holder_kind_tells_a_person_without_account_and_the_filter_ignores
     eds.answer(
         "GET", f"signing/authorities/{AUTHORITY_ID}", httpx.Response(200, json=_off_system_detail())
     )
-    detail = (await web.send("GET", f"{BASE}/authorities/{AUTHORITY_ID}")).json()
+    detail = (await web.client.get(f"{BASE}/authorities/{AUTHORITY_ID}")).json()
     assert (detail["holder_kind"], detail["erp_person_id"], detail["holder"]["id"]) == (
         "person",
         17,
         "person-17",
     )
     eds.answer("GET", "signing/authorities", httpx.Response(200, json={"items": [EDS_AUTHORITY]}))
-    listed = (await web.send("GET", f"{BASE}/authorities")).json()["items"][0]
+    listed = (await web.client.get(f"{BASE}/authorities")).json()["items"][0]
     assert listed["holder_kind"] == "employee"
     assert listed["erp_person_id"] is None
     # Фильтр ищет только сотрудников: ссылка человека без учётной записи — явный 422.
-    assert (await web.send("GET", f"{BASE}/authorities?holder_id=person-17")).status_code == 422
+    assert (await web.client.get(f"{BASE}/authorities?holder_id=person-17")).status_code == 422
