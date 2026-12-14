@@ -365,7 +365,7 @@
         "goods": 2,
         "item": 29,
         "item_id": 2,
-        "line": 4,
+        "line": 5,
         "line_id": 8,
         "line_ids": 4,
         "position": 76,
@@ -375,7 +375,7 @@
         "product_name": 5,
         "sku": 14
       },
-      "occurrences": 201,
+      "occurrences": 202,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -496,12 +496,12 @@
         "key_updated_at": 2,
         "password_updated_at": 4,
         "token_updated_at": 2,
-        "updated": 2,
+        "updated": 3,
         "updated_at": 66,
         "webhook_secret_previous_updated_at": 1,
         "webhook_secret_updated_at": 1
       },
-      "occurrences": 80,
+      "occurrences": 81,
       "pattern": "(updated|modified|update_date|date_updated)(_(at|on|date))?|.*_(updated|modified)_at"
     }
   },
@@ -512,12 +512,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 132,
     "openapi_files": 6,
-    "openapi_schemas": 2648,
-    "operations": 1743,
-    "operations_with_operation_id": 1743,
-    "properties_all_nested": 14701,
+    "openapi_schemas": 2651,
+    "operations": 1744,
+    "operations_with_operation_id": 1744,
+    "properties_all_nested": 14715,
     "properties_all_nested_events": 783,
-    "properties_with_description": 4862,
+    "properties_with_description": 4867,
     "properties_with_extension": 19,
     "properties_with_max_length": 1449,
     "properties_with_pattern": 420
@@ -525,7 +525,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 924,
+      "lower": 925,
       "mixed": 10,
       "other": 5
     },
@@ -557,7 +557,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 414,
+        "lower": 415,
         "mixed": 10,
         "other": 1
       }
@@ -565,7 +565,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3553,
+      "lower": 3557,
       "other": 59
     }
   },
@@ -577,7 +577,7 @@
         "ContractConflict": 16,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3697,
+        "Error": 3702,
         "ErrorDetail": 1527,
         "ErrorOut": 278,
         "Health": 2,
@@ -602,6 +602,7 @@
         "detail,missing_blocks": 1,
         "detail,used": 1,
         "errors,field,reason": 1,
+        "field,reason": 1,
         "is_two_factor_required,maintenance_mode,support_email,vat_rate": 1
       }
     },
@@ -719,7 +720,7 @@
         "array<integer>": 2,
         "array<string>": 2,
         "boolean": 2,
-        "integer": 56,
+        "integer": 57,
         "object{article,id,item,name}": 1,
         "ref:CatalogProductRef": 2,
         "ref:CompanyItemRef": 2,
@@ -789,11 +790,11 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 630,
-      "operations_with_operation_id": 630,
-      "properties_all_nested": 5437,
-      "properties_top_level": 5295,
-      "schemas": 1069
+      "operations": 631,
+      "operations_with_operation_id": 631,
+      "properties_all_nested": 5451,
+      "properties_top_level": 5309,
+      "schemas": 1072
     }
   }
 }
