@@ -107,12 +107,47 @@ class Measured:
     stats: PageStats
 
 
+#: Зазор между низом подвала и краем листа, мм.
+FOOTER_EDGE_MM = 4.0
+_PX_MM = 25.4 / 96
+
+
+def footer_overflow_mm(document: Any) -> float:
+    """Сколько мм подвал (бегущий элемент) выступает за нижнее поле самой высокой страницы; 0 — помещается.
+
+    WeasyPrint не растит поле под бегущий элемент, а лишнее обрезает; поэтому высота подвала измеряется по итогам
+    вёрстки и поле увеличивается на следующем проходе (`_layout`)."""
+    worst = 0.0
+    for page in document.pages:
+        for margin_box in page._page_box.children:
+            if not isinstance(margin_box, boxes.MarginBox) or margin_box.at_keyword != "@bottom-center":
+                continue
+            base = margin_box.position_y
+            used = max(
+                (
+                    child.position_y + child.margin_height() - base
+                    for child in margin_box.descendants()
+                    if not getattr(child, "children", None)  # листья: текст и QR; контейнеры тянутся на всё поле
+                ),
+                default=0.0,
+            )
+            worst = max(worst, (used + FOOTER_EDGE_MM / _PX_MM - margin_box.margin_height()) * _PX_MM)
+    return max(worst, 0.0)
+
+
 def _layout(prepared: Prepared, tuning: Tuning, *, page_numbers: bool) -> tuple[Any, ResourcePolicy]:
+    """Вёрстка; если подвал выше нижнего поля — поле растёт под него (подвал не обрезается, тело уступает место)."""
     policy = ResourcePolicy(logo=prepared.letterhead.logo)
-    html = document_html(prepared, tuning, page_numbers=page_numbers)
-    document = HTML(string=html, base_url=None, url_fetcher=SafeURLFetcher(policy)).render(
-        font_config=IsolatedFontConfiguration()
-    )
+    bottom: float | None = None
+    for _ in range(3):
+        html = document_html(prepared, tuning, page_numbers=page_numbers, bottom_mm=bottom)
+        document = HTML(string=html, base_url=None, url_fetcher=SafeURLFetcher(policy)).render(
+            font_config=IsolatedFontConfiguration()
+        )
+        extra = footer_overflow_mm(document)
+        if extra <= 0.01:
+            break
+        bottom = (bottom or prepared.setup(tuning).margins_mm[2]) + extra + 0.5
     return document, policy
 
 

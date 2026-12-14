@@ -465,11 +465,11 @@ def _identity_running(w: _Writer, letterhead: Letterhead, meta: DocumentMeta, la
 
 
 def _atomic_line(line: str) -> bool:
-    """Строка подвала, которую нельзя переносить: короткая (должность, имя), слово без пробелов (почта, сайт) либо
-    строка с номером (3+ цифры). Переносится только длинный текст без цифр."""
+    """Строка подвала, которую нельзя переносить: короткая (должность, имя, номер, счёт) либо слово без пробелов
+    (почта, сайт). Длинная строка переносится только по запятой (`address`), внутри элемента — нет."""
     text = line.strip()
     single_word = " " not in text and "\u00a0" not in text
-    return bool(text) and (single_word or len(text) <= 32 or sum(ch.isdigit() for ch in text) >= 3)
+    return bool(text) and (single_word or len(text) <= 32)
 
 
 def _verify_url(meta: DocumentMeta) -> str:

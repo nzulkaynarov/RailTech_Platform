@@ -129,3 +129,33 @@ async def test_letter_in_uzbek_has_uzbek_labels_in_the_owner_alphabet(
     printed = [*labels, GRID_LABELS["verify"]["uz"], GRID_LABELS["internal_note"]["uz"], STAMP["uz"], EXECUTOR["uz"]]
     assert not [text for text in printed if old_digraphs.search(text)]
     assert EXECUTOR["uz"].strip(": ") == "Ijroçi", "the footer executor line and the info block spell the word alike"
+
+
+def _bank_columns(bank_details: str) -> list[dict[str, object]]:
+    from types import SimpleNamespace
+
+    from app.services import letterhead
+
+    row = SimpleNamespace(
+        company_name="ООО «Образец»",
+        legal_address="ул. Образцовая, 46\n100000 Ташкент",
+        translations={},
+        signatory_name="",
+        signatory_position="",
+        footer_text="",
+        bank_details=bank_details,
+        inn="300000001",
+    )
+    return letterhead.footer_columns(row)  # type: ignore[arg-type]
+
+
+def test_bank_in_one_line_is_not_parsed_and_not_bold() -> None:
+    """Бланк EDS хранит банк одной строкой: не разбирается, колонка без заголовка (не жирная), строка целиком."""
+    line = "АКБ «Образец», МФО 00421, р/с 2020 8000 2053 7430 2001"
+    bank = [c for c in _bank_columns(line) if line in c["lines"]]  # type: ignore[operator]
+    assert len(bank) == 1 and bank[0]["title"] is None
+
+
+def test_bank_in_lines_keeps_name_as_title_then_mfo_and_account() -> None:
+    columns = _bank_columns("АКБ «Образец»\nМФО 00421\nр/с 2020 8000 2053 7430 2001")
+    assert {"title": "АКБ «Образец»", "lines": ["МФО 00421", "р/с 2020 8000 2053 7430 2001"]} in columns

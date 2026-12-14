@@ -154,14 +154,22 @@ def prepare(
     )
 
 
-def document_html(prepared: Prepared, tuning: Tuning | None = None, *, page_numbers: bool) -> str:
-    """HTML документа для WeasyPrint (и для проверки на машине без pango)."""
+def document_html(
+    prepared: Prepared, tuning: Tuning | None = None, *, page_numbers: bool, bottom_mm: float | None = None
+) -> str:
+    """HTML документа для WeasyPrint (и для проверки на машине без pango).
+
+    `bottom_mm` — нижнее поле, увеличенное под подвал (см. `pdf._layout`): подвал не обрезается, тело уступает место."""
+    setup = prepared.setup(tuning)
+    if bottom_mm is not None and bottom_mm > setup.margins_mm[2]:
+        top, right, _, left = setup.margins_mm
+        setup = replace(setup, margins_mm=(top, right, bottom_mm, left))
     return build_html(
         prepared.content,
         lang=prepared.lang,
         letterhead=prepared.letterhead,
         meta=prepared.meta,
-        setup=prepared.setup(tuning),
+        setup=setup,
         options=HtmlOptions(
             page_numbers=page_numbers, highlight_missing=prepared.highlight_missing, draft=prepared.draft
         ),

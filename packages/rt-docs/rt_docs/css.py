@@ -65,7 +65,7 @@ class PageSetup:
     density: Density
     font_pt: float
     line_height: float
-    margins_mm: tuple[int, int, int, int]
+    margins_mm: tuple[float, float, float, float]
     lead_mm: int
 
 

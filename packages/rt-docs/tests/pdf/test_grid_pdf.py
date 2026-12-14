@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
-from rt_docs.model import Layout, RenderResult
-from rt_docs.pdf import render_pdf
+from rt_docs.model import FooterColumn, Layout, RenderResult
+from rt_docs.pdf import _layout, footer_overflow_mm, render_pdf
+from rt_docs.prepare import document_html, prepare
 from tests import samples
 from tests.pdf.pdfcheck import fonts, pages
 
@@ -48,3 +51,50 @@ def test_only_package_fonts(quote: RenderResult) -> None:
     used = fonts(quote.pdf)
     assert used and all("RT-Doc-Sans" in name or "RT-Doc-Mono" in name for name in used), used
     assert any("RT-Doc-Mono" in name for name in used), "номер в инфоблоке — моноширинным"
+
+
+FOOT_META = replace(
+    samples.GRID_META, verification_code="AB12CD34", verification_url="https://cabinet.test.uz/v/AB12CD34"
+)
+LONG_ADDRESS = "ул. Образцовая-Новостроительная, 46, корпус 3, офис 112, 100000 г. Ташкент, Республика Узбекистан"
+LONG_FOOTER = replace(
+    samples.GRID_LETTERHEAD,
+    footer_columns=(
+        FooterColumn(title="ООО «Тест»", lines=(LONG_ADDRESS,)),
+        FooterColumn(title="Руководство", lines=("Генеральный директор: Абдурахмонов-Каримов А. Б.", "Рег. № 1234567")),
+        FooterColumn(
+            lines=("Тел.: +998 71 200-00-00", "Тел.: +998 71 200-00-01", "info@test-company.example", "test.uz")
+        ),
+        FooterColumn(
+            title="АКБ «Банк-образец-инвест»",
+            lines=("МФО 00000", "р/с 2020 8000 0000 0000 0001", "р/с 2020 8000 0000 0000 0002"),
+        ),
+        FooterColumn(lines=("ИНН 300 000 001", "ОКЭД 46.90", "Код НДС 3260 1000 0001")),
+    ),
+)
+
+
+def test_long_footer_is_never_cut_and_body_yields_the_room() -> None:
+    body = samples.body([samples.para(sentence) for sentence in samples.SENTENCES * 12])
+    prepared = prepare(body, letterhead=LONG_FOOTER, layout=Layout.COMMERCIAL, meta=FOOT_META)
+    document, _ = _layout(prepared, prepared.tuning, page_numbers=True)
+    assert footer_overflow_mm(document) == 0, "подвал целиком в нижнем поле"
+    result = render_pdf(body, letterhead=LONG_FOOTER, layout=Layout.COMMERCIAL, meta=FOOT_META)
+    assert result.stats.pages >= 2
+    for page in pages(result.pdf):
+        text = flat(page.text)
+        assert "Проверка:" in text, "адрес и код проверки — на каждой странице"
+        assert all(word in text for word in LONG_ADDRESS.replace("-", " ").split()), "адрес не обрезан: все слова"
+        assert "р/с 2020 8000 0000 0000 0002" in text and "Код НДС 3260 1000 0001" in text
+
+
+def test_a_short_footer_keeps_the_standard_margin() -> None:
+    prepared = prepare(
+        samples.body([samples.para("x")]),
+        letterhead=samples.GRID_LETTERHEAD,
+        layout=Layout.COMMERCIAL,
+        meta=samples.GRID_META,
+    )
+    document, _ = _layout(prepared, prepared.tuning, page_numbers=False)
+    assert footer_overflow_mm(document) == 0
+    assert "margin: 20mm 15mm 20mm 20mm" in document_html(prepared, prepared.tuning, page_numbers=False)
