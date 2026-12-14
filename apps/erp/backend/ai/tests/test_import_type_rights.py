@@ -218,3 +218,24 @@ def test_cancel_rechecks_the_right_under_the_lock_not_only_at_the_gate(staff):
         review.cancel(import_id, staff, may_cancel_applied=False)
     assert caught.value.code == "ROLE_NOT_PERMITTED"
     assert ImportDraft.objects.get(import_id=import_id).state == ImportDraft.STATE_APPLIED
+
+
+def test_cancel_race_gate_sees_review_but_the_database_is_already_applied(staff, monkeypatch):
+    """Гонка: ворота видят «Ждёт проверки» (загрузка до блокировки), а к отмене запись уже прошла, `apply_in_progress`
+    сбоит и молчит. Автор без `supply.manage` всё равно получает 403 и данные целы (мутация: view передаёт
+    `may_cancel_applied=True` — тест краснеет)."""
+    from ai.services import review
+
+    import_id = draft_of("price_list", user=staff)
+    holder(monkeypatch, staff)
+    real_load = review.load
+
+    def stale_load(requested):
+        draft = real_load(requested)
+        ImportDraft.objects.filter(import_id=requested).update(state=ImportDraft.STATE_APPLIED, result={"created": 1})
+        return draft  # объект ещё в состоянии «ждёт проверки», как его видели ворота
+
+    monkeypatch.setattr(review, "load", stale_load)
+    response = api(staff).post(f"/api/v1/ai/imports/{import_id}/cancel/")
+    assert response.status_code == 403, response.text
+    assert ImportDraft.objects.get(import_id=import_id).state == ImportDraft.STATE_APPLIED

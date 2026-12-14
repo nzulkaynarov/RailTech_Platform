@@ -118,7 +118,7 @@ export function DictionaryReview({ review }: { review: ImportReview }) {
       void queryClient.invalidateQueries({
         predicate: (q) =>
           String(q.queryKey[0]).startsWith("/api/v1/dictionaries") ||
-          String(q.queryKey[0]).startsWith("/api/v1/erp/catalog/categories"),
+          String(q.queryKey[0]).startsWith("/api/v1/admin/company/categories"),
       });
     }
     // перечитываем один раз на итог записи

@@ -84,6 +84,9 @@ def restart_if_lost(task_id: str) -> bool | None:
     уже перезапускалась и снова потеряна (отказ); `None` — работа не потеряна."""
     if not lost(task_id):
         return None
+    launched_type = cache.get(f"import-type:{task_id}")
+    if launched_type is None:
+        return False  # тип запуска неизвестен: перезапуск без него снял бы защиту от смены типа — отказ, запуск вручную
     key = f"import-restart:{task_id}"
     now = time.time()
     try:
@@ -99,9 +102,6 @@ def restart_if_lost(task_id: str) -> bool | None:
     row = ImportTask.objects.filter(celery_task_id=task_id).select_related("owner").first()
     if row is None or row.owner_id is None:
         return False
-    launched_type = cache.get(f"import-type:{task_id}")
-    if launched_type is None:
-        return False  # тип запуска неизвестен: перезапуск без него снял бы защиту от смены типа — отказ, запуск вручную
     import_id = uuid.UUID(task_id.removeprefix("import-apply-").removeprefix("import-check-")[:36])
     AsyncResult(task_id).forget()  # прежняя отметка хода не должна снова показать потерю
     ImportTask.objects.filter(pk=row.pk).update(created_at=timezone.now())
