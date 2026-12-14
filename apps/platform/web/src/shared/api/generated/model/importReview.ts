@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { ImportReviewCounts } from "./importReviewCounts";
+import type { ImportReviewDictionary } from "./importReviewDictionary";
 import type { ImportReviewHeader } from "./importReviewHeader";
 import type { ImportReviewRecognizedHeader } from "./importReviewRecognizedHeader";
 import type { ImportReviewResult } from "./importReviewResult";
@@ -39,6 +40,8 @@ export interface ImportReview {
   applied_at: string | null;
   /** Только у заявки: для кого и что будет создано */
   request?: RequestTarget | null;
+  /** Только у справочника: вид и столбцы */
+  dictionary?: ImportReviewDictionary | null;
   /** @nullable */
   result: ImportReviewResult;
 }

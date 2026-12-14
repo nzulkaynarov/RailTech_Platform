@@ -215,6 +215,7 @@ import type {
   DictionaryItemList,
   DictionaryItemSource,
   DictionaryList,
+  DictionaryName,
   DictionarySource,
   DictionarySyncResult,
   DoNotWork,
@@ -290,6 +291,7 @@ import type {
   ImportJobStarted,
   ImportPage,
   ImportReview,
+  ImportReviewDictionary,
   ImportReviewRow,
   ImportRowMatch,
   ImportRowUnit,
@@ -58815,6 +58817,46 @@ export const getGetImportReviewResponseRequestTargetMock = (
   ...overrideResponse,
 });
 
+export const getGetImportReviewResponseDictionaryNameMock = (
+  overrideResponse: Partial<DictionaryName> = {},
+): DictionaryName => ({
+  ...{
+    ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getGetImportReviewResponseImportReviewDictionaryMock = (
+  overrideResponse: Partial<ImportReviewDictionary> = {},
+): ImportReviewDictionary => ({
+  ...{
+    kind: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    name: faker.helpers.arrayElement([{ ...getGetImportReviewResponseDictionaryNameMock() }, null]),
+    columns: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: faker.helpers.arrayElement([
+          { ...getGetImportReviewResponseDictionaryNameMock() },
+          null,
+        ]),
+      }),
+    ),
+    kinds: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        kind: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: {
+          ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        },
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
 export const getGetImportReviewResponseMock = (
   overrideResponse: Partial<Extract<ImportReview, object>> = {},
 ): ImportReview => ({
@@ -58858,6 +58900,10 @@ export const getGetImportReviewResponseMock = (
     ]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    dictionary_kind: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -58902,6 +58948,10 @@ export const getGetImportReviewResponseMock = (
     null,
   ]),
   request: faker.helpers.arrayElement([{ ...getGetImportReviewResponseRequestTargetMock() }, null]),
+  dictionary: faker.helpers.arrayElement([
+    { ...getGetImportReviewResponseImportReviewDictionaryMock() },
+    null,
+  ]),
   result: faker.helpers.arrayElement([null]),
   ...overrideResponse,
 });
@@ -59201,6 +59251,49 @@ export const getConfirmImportTypeResponseRequestTargetMock = (
   ...overrideResponse,
 });
 
+export const getConfirmImportTypeResponseDictionaryNameMock = (
+  overrideResponse: Partial<DictionaryName> = {},
+): DictionaryName => ({
+  ...{
+    ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getConfirmImportTypeResponseImportReviewDictionaryMock = (
+  overrideResponse: Partial<ImportReviewDictionary> = {},
+): ImportReviewDictionary => ({
+  ...{
+    kind: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    name: faker.helpers.arrayElement([
+      { ...getConfirmImportTypeResponseDictionaryNameMock() },
+      null,
+    ]),
+    columns: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: faker.helpers.arrayElement([
+          { ...getConfirmImportTypeResponseDictionaryNameMock() },
+          null,
+        ]),
+      }),
+    ),
+    kinds: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        kind: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: {
+          ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        },
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
 export const getConfirmImportTypeResponseMock = (
   overrideResponse: Partial<Extract<ImportReview, object>> = {},
 ): ImportReview => ({
@@ -59244,6 +59337,10 @@ export const getConfirmImportTypeResponseMock = (
     ]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    dictionary_kind: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -59292,6 +59389,10 @@ export const getConfirmImportTypeResponseMock = (
   ]),
   request: faker.helpers.arrayElement([
     { ...getConfirmImportTypeResponseRequestTargetMock() },
+    null,
+  ]),
+  dictionary: faker.helpers.arrayElement([
+    { ...getConfirmImportTypeResponseImportReviewDictionaryMock() },
     null,
   ]),
   result: faker.helpers.arrayElement([null]),
@@ -59441,6 +59542,49 @@ export const getStartManualImportResponseRequestTargetMock = (
   ...overrideResponse,
 });
 
+export const getStartManualImportResponseDictionaryNameMock = (
+  overrideResponse: Partial<DictionaryName> = {},
+): DictionaryName => ({
+  ...{
+    ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getStartManualImportResponseImportReviewDictionaryMock = (
+  overrideResponse: Partial<ImportReviewDictionary> = {},
+): ImportReviewDictionary => ({
+  ...{
+    kind: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    name: faker.helpers.arrayElement([
+      { ...getStartManualImportResponseDictionaryNameMock() },
+      null,
+    ]),
+    columns: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: faker.helpers.arrayElement([
+          { ...getStartManualImportResponseDictionaryNameMock() },
+          null,
+        ]),
+      }),
+    ),
+    kinds: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        kind: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: {
+          ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        },
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
 export const getStartManualImportResponseMock = (
   overrideResponse: Partial<Extract<ImportReview, object>> = {},
 ): ImportReview => ({
@@ -59484,6 +59628,10 @@ export const getStartManualImportResponseMock = (
     ]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    dictionary_kind: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -59532,6 +59680,10 @@ export const getStartManualImportResponseMock = (
   ]),
   request: faker.helpers.arrayElement([
     { ...getStartManualImportResponseRequestTargetMock() },
+    null,
+  ]),
+  dictionary: faker.helpers.arrayElement([
+    { ...getStartManualImportResponseImportReviewDictionaryMock() },
     null,
   ]),
   result: faker.helpers.arrayElement([null]),
@@ -59681,6 +59833,46 @@ export const getSetImportHeaderResponseRequestTargetMock = (
   ...overrideResponse,
 });
 
+export const getSetImportHeaderResponseDictionaryNameMock = (
+  overrideResponse: Partial<DictionaryName> = {},
+): DictionaryName => ({
+  ...{
+    ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getSetImportHeaderResponseImportReviewDictionaryMock = (
+  overrideResponse: Partial<ImportReviewDictionary> = {},
+): ImportReviewDictionary => ({
+  ...{
+    kind: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    name: faker.helpers.arrayElement([{ ...getSetImportHeaderResponseDictionaryNameMock() }, null]),
+    columns: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: faker.helpers.arrayElement([
+          { ...getSetImportHeaderResponseDictionaryNameMock() },
+          null,
+        ]),
+      }),
+    ),
+    kinds: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        kind: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: {
+          ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        },
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
 export const getSetImportHeaderResponseMock = (
   overrideResponse: Partial<Extract<ImportReview, object>> = {},
 ): ImportReview => ({
@@ -59724,6 +59916,10 @@ export const getSetImportHeaderResponseMock = (
     ]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    dictionary_kind: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -59768,6 +59964,10 @@ export const getSetImportHeaderResponseMock = (
     null,
   ]),
   request: faker.helpers.arrayElement([{ ...getSetImportHeaderResponseRequestTargetMock() }, null]),
+  dictionary: faker.helpers.arrayElement([
+    { ...getSetImportHeaderResponseImportReviewDictionaryMock() },
+    null,
+  ]),
   result: faker.helpers.arrayElement([null]),
   ...overrideResponse,
 });
@@ -59977,6 +60177,49 @@ export const getCancelImportCreatedResponseRequestTargetMock = (
   ...overrideResponse,
 });
 
+export const getCancelImportCreatedResponseDictionaryNameMock = (
+  overrideResponse: Partial<DictionaryName> = {},
+): DictionaryName => ({
+  ...{
+    ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getCancelImportCreatedResponseImportReviewDictionaryMock = (
+  overrideResponse: Partial<ImportReviewDictionary> = {},
+): ImportReviewDictionary => ({
+  ...{
+    kind: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    name: faker.helpers.arrayElement([
+      { ...getCancelImportCreatedResponseDictionaryNameMock() },
+      null,
+    ]),
+    columns: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: faker.helpers.arrayElement([
+          { ...getCancelImportCreatedResponseDictionaryNameMock() },
+          null,
+        ]),
+      }),
+    ),
+    kinds: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        kind: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: {
+          ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        },
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
 export const getCancelImportCreatedResponseMock = (
   overrideResponse: Partial<Extract<ImportReview, object>> = {},
 ): ImportReview => ({
@@ -60020,6 +60263,10 @@ export const getCancelImportCreatedResponseMock = (
     ]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    dictionary_kind: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -60068,6 +60315,10 @@ export const getCancelImportCreatedResponseMock = (
   ]),
   request: faker.helpers.arrayElement([
     { ...getCancelImportCreatedResponseRequestTargetMock() },
+    null,
+  ]),
+  dictionary: faker.helpers.arrayElement([
+    { ...getCancelImportCreatedResponseImportReviewDictionaryMock() },
     null,
   ]),
   result: faker.helpers.arrayElement([null]),

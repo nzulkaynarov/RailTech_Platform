@@ -340,7 +340,17 @@ async def import_dictionary(
 ) -> DictionaryImportResult:
     """Загрузка файла (тело — xlsx или csv как есть). `dry_run` — только проверка; иначе
     применяются строки, если в файле нет ни одной ошибки. Пишет домен своими обычными действиями;
-    строк, которых нет в файле, загрузка не касается."""
+    строк, которых нет в файле, загрузка не касается. Только справочники EDS и CRM; у справочников
+    ERP файл идёт через окно «Импорт» (409 `use_import_window`)."""
+    known = OWNERS.get(kind)
+    if known is not None and known.domain == "erp":
+        # IMPORT-DICT-1 (ADR-0034): файл справочника ERP — окно «Импорт»; здесь только EDS и CRM
+        raise PlatformError(
+            "CONFLICT",
+            "Справочник загружается через окно «Импорт».",
+            status_code=409,
+            details={"reason": "use_import_window"},
+        )
     owner, dictionary = await _dictionary(authed, kind)
     raw = await request.body()
     try:

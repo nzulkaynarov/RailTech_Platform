@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 
 TYPE_PRICE_LIST = "price_list"
 TYPE_REQUEST = "request"
+TYPE_DICTIONARY = "dictionary"  # справочник файлом: строки читает код по шапке шаблона, модель не нужна
 TYPE_LETTER = "letter_in"  # входящее письмо: шапка и контрагент, строк нет (ЗАЯВКА-ПИСЬМО L1)
 
 STATE_REVIEW = "awaiting_review"
@@ -131,6 +132,8 @@ def recognize(content: bytes, filename: str, *, type_hint: str | None, policy: s
     if len(content) > limit:
         return _unreadable("file_too_large")
 
+    if type_hint == TYPE_DICTIONARY:
+        return _recognize_dictionary(content, extension)
     if type_hint == TYPE_LETTER:
         return _recognize_letter(content, filename, policy)
     type_code = type_hint if type_hint in (TYPE_PRICE_LIST, TYPE_REQUEST) else detect_type(content, filename)
@@ -188,6 +191,29 @@ def recognize(content: bytes, filename: str, *, type_hint: str | None, policy: s
         type_code,
         rows,
         header=_header_for(type_code, content, filename, use_model=True),
+    )
+
+
+def _recognize_dictionary(content: bytes, extension: str) -> Recognition:
+    """Справочник: xlsx или csv шаблона; шапку и размер проверяет `master_data.dictionary_file`, значения — проверка и
+    запись окна. Строки идут как в файле, номер строки файла хранится рядом (`line`)."""
+    from master_data import dictionary_file
+
+    if extension not in ("xlsx", "csv"):
+        return _unreadable("file_unsupported")
+    try:
+        header, rows = dictionary_file.read(content)
+    except dictionary_file.FileProblemError as exc:
+        return _unreadable(exc.reason)
+    if "code" not in header or "name_ru" not in header:
+        return _unreadable("missing_columns")
+    return Recognition(
+        STATE_REVIEW,
+        TYPE_DICTIONARY,
+        [
+            {"origin": ORIGIN_DOCUMENT, "line": line, "values": {k: _cell(v) for k, v in values.items()}}
+            for line, values in rows
+        ],
     )
 
 

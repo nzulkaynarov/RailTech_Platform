@@ -70,6 +70,9 @@ class ImportReviewHeader(Strict):
     company_name: str | None = Field(default=None, description="Заявка: название компании")
     contact_id: int | None = Field(default=None, description="Заявка: выбранный человек")
     needed_by: dt.date | None = Field(default=None, description="Заявка: принятый срок «Нужно к»")
+    dictionary_kind: str | None = Field(
+        default=None, description="Справочник: вид, куда пишет импорт"
+    )
 
 
 class RequestCompany(Strict):
@@ -144,6 +147,33 @@ class ImportReviewCounts(Strict):
     )
 
 
+class DictionaryName(Strict):
+    ru: str
+    uz: str
+    en: str
+
+
+class DictionaryKindOption(Strict):
+    kind: str
+    name: DictionaryName
+
+
+class DictionaryColumn(Strict):
+    key: str
+    name: DictionaryName | None = Field(description="Название поля вида; null — общий столбец")
+
+
+class ImportReviewDictionary(Strict):
+    kind: str | None = Field(description="Выбранный вид справочника; null — ещё не выбран")
+    name: DictionaryName | None
+    columns: list[DictionaryColumn] = Field(
+        description="Столбцы файла и окна — из описания вида (одно на вид)"
+    )
+    kinds: list[DictionaryKindOption] = Field(
+        description="Виды справочников ERP, которые загружаются файлом"
+    )
+
+
 class ImportReview(Strict):
     import_id: uuid.UUID
     number: str
@@ -167,6 +197,9 @@ class ImportReview(Strict):
     applied_at: dt.datetime | None
     request: RequestTarget | None = Field(
         default=None, description="Только у заявки: для кого и что будет создано"
+    )
+    dictionary: ImportReviewDictionary | None = Field(
+        default=None, description="Только у справочника: вид и столбцы"
     )
     result: dict[str, Any] | None
 
@@ -228,6 +261,7 @@ class ImportHeaderBody(Strict):
     company_id: int | None = None
     contact_id: int | None = None
     needed_by: dt.date | None = None
+    dictionary_kind: str | None = Field(default=None, max_length=64, pattern=r"^[a-z0-9-]+$")
 
 
 class ProvenanceEntry(Strict):

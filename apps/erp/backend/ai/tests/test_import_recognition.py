@@ -624,7 +624,7 @@ def test_a_cancelled_or_applied_donor_still_gives_only_the_pristine_read(enqueue
 
     donor = run("price.xlsx", xlsx(TABLE), file_of, type_hint="price_list")
     review.delete_row(IMPORT_ID, donor.rows.order_by("position").first().pk)
-    review.cancel(IMPORT_ID)
+    review.cancel(IMPORT_ID, may_cancel_applied=True)
     other = _read_other(file_of, fake_gateway)
     assert other.rows_count == 3 and not other.rows.filter(data__has_key="edited").exists()
 
@@ -661,7 +661,7 @@ def test_reread_does_not_reopen_a_cancelled_or_applied_import(
     _read_request(file_of, fake_gateway)
     review.confirm_type(IMPORT_ID, "request")
     if closing == "cancelled":
-        review.cancel(IMPORT_ID)
+        review.cancel(IMPORT_ID, may_cancel_applied=True)
     else:
         ImportDraft.objects.filter(import_id=IMPORT_ID).update(state=ImportDraft.STATE_APPLIED)
     before = ImportDraft.objects.values().get(import_id=IMPORT_ID)
@@ -746,7 +746,7 @@ def test_refused_reread_through_the_bus_is_acknowledged_without_a_retry(enqueued
     ImportDraftRow.objects.create(
         draft=ImportDraft.objects.get(), position=1, data={"origin": "document", "values": {}}
     )
-    review.cancel(IMPORT_ID)
+    review.cancel(IMPORT_ID, may_cancel_applied=True)
     envelope = json.loads(
         (Path(os.environ["RT_BUS_CONTRACTS_DIR"]) / "eds/examples/import.reread_requested.v1.json").read_text(
             encoding="utf-8"
