@@ -512,3 +512,30 @@ describe("Контрагенты · виды одной таблицы (КОНТ
     });
   });
 });
+
+describe("Контрагенты: «Новая заявка» (CLIENTS-NEW-REQUEST)", () => {
+  it("держатель crm.clients full: главная кнопка ведёт на форму заявки, «Добавить партнёра» остаётся рядом", async () => {
+    await open("director@demo.example");
+    const link = screen.getByRole("link", { name: "Новая заявка" });
+    expect(link).toHaveAttribute("href", expect.stringContaining("/crm/clients?create=1"));
+    expect(screen.getByRole("button", { name: "Добавить партнёра" })).toBeVisible();
+  });
+
+  it("без права (клиенты — чтение) кнопки нет", async () => {
+    await open("accountant@demo.example");
+    expect(screen.queryByRole("link", { name: "Новая заявка" })).toBeNull();
+  });
+
+  it("пустой список: новый текст и та же кнопка; пустой результат поиска — без неё", async () => {
+    server.use(http.get("*/crm/counterparties", () => HttpResponse.json(tablePage([]))));
+    await open("manager@demo.example");
+    expect(await screen.findByText("Клиент появится с первой заявкой.")).toBeVisible();
+    expect(screen.queryByText(/из лида/)).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Новая заявка" })).toHaveLength(2);
+    const search = screen.getByRole("searchbox", { name: "Поиск по названию и ИНН" });
+    fireEvent.change(search, { target: { value: "нет такого" } });
+    fireEvent.keyDown(search, { key: "Enter", code: "Enter" });
+    expect(await screen.findByText("Проверьте название или ИНН.")).toBeVisible();
+    expect(screen.getAllByRole("link", { name: "Новая заявка" })).toHaveLength(1);
+  });
+});
