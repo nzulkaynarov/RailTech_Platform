@@ -58,4 +58,4 @@ def withdrawal_of(quote) -> dict | None:
     if entry is None:
         return None
     params = entry.event_params or {}
-    return {"reason": params.get("reason") or "", "by_name": params.get("by") or "", "at": entry.created_at}
+    return {"reason": params.get("reason") or "", "by_name": params.get("by") or "", "at": entry.timestamp}
