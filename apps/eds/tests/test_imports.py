@@ -423,7 +423,14 @@ async def test_author_without_import_right_registers_and_cancels_only_own_legacy
     )
     assert named.status_code == 201, named.text
     assert named.json()["source_ref"] == "legacy:request:RQ-2026/097_a.1"
-    for bad in ("legacy:request:", f"legacy:request:{'A' * 41}", "legacy:request:A B", "legacy:request:../x", "legacy:request:.x", "legacy:request:a/../b"):
+    for bad in (
+        "legacy:request:",
+        f"legacy:request:{'A' * 41}",
+        "legacy:request:A B",
+        "legacy:request:../x",
+        "legacy:request:.x",
+        "legacy:request:a/../b",
+    ):
         refused = await register(client, author, b"7", source_kind="platform", source_ref=bad)
         assert refused.status_code == 403, bad
     ok_max = await register(client, author, PDF + b"8", source_kind="platform", source_ref=f"legacy:request:{'A' * 40}")
