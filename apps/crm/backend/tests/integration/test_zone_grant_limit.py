@@ -132,8 +132,14 @@ async def test_a_lead_zone_needs_full_leads_not_only_reading(
 ) -> None:
     """Держатель лидовой зоны передаёт чужих лидов (LID-4): одного чтения `crm.leads` мало."""
     owner, _, _ = await _stand(client, sessions)
-    zones = client.get(ZONES, headers=owner).json()["items"]
-    lead_zone = next(z for z in zones if z["code"] == "first_contact")["id"]
+    lead = {
+        **ZONE,
+        "code": "first_contact",
+        "sections": ["crm.leads.triage", "crm.leads", "crm.mail"],
+    }
+    created = client.post(ZONES, json=lead, headers=owner)
+    assert created.status_code == 201, created.text
+    lead_zone = created.json()["id"]
     base = {"company.settings": "full", "admin": "read", "crm.leads.triage": "full"}
     reader_id, reader = await _person(
         client,
@@ -167,15 +173,20 @@ async def test_extending_the_term_of_an_assignment_goes_through_the_same_rule(
     narrow_id, narrow = await _person(
         client, sessions, "zxn1@railtech.uz", access=ASSIGNER, admin=owner
     )
-    expired = {"responsible_user_id": narrow_id, "valid_to": "2020-01-01"}
+    expired = {
+        "responsible_user_id": narrow_id,
+        "valid_from": "2019-06-01",
+        "valid_to": "2020-01-01",
+    }
     assert client.patch(f"{ZONES}/{zid}", json=expired, headers=owner).status_code == 200
     url = f"{ZONES}/{zid}"
-    for patch in ({"valid_to": None}, {"valid_to": "2030-01-01"}, {"valid_from": None}):
+    widening = ({"valid_to": None}, {"valid_to": "2030-01-01"}, {"valid_from": None})
+    for patch in (*widening, {"valid_from": "2019-01-01"}):
         refused = client.patch(url, json=patch, headers=narrow)
         assert refused.status_code == 403, (patch, refused.text)
         assert refused.json()["code"] == "grant_exceeds_own"
     # сужение срока и правка основания — можно
-    assert client.patch(url, json={"valid_to": "2019-01-01"}, headers=narrow).status_code == 200
+    assert client.patch(url, json={"valid_to": "2019-12-01"}, headers=narrow).status_code == 200
     assert client.patch(url, json={"basis": "приказ"}, headers=narrow).status_code == 200
     # тот, у кого разделы зоны есть, и владелец продлевают
     _, full = await _person(
