@@ -24,7 +24,7 @@
   },
   "empty": {
     "title": "No clients yet",
-    "text": "A client appears when a request is created from a lead.",
+    "text": "A client appears with the first request.",
     "filteredTitle": "Nothing found",
     "filteredText": "Check the name or TIN."
   },
@@ -167,6 +167,7 @@
     "test": "Test",
     "waiting": "Awaiting decision"
   },
+  "newRequestAction": "New request",
   "addPartner": "Add partner",
   "counterparty": {
     "label": "Counterparty card",
