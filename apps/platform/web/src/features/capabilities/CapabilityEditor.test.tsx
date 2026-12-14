@@ -1,3 +1,4 @@
+import { readCapEdits, writeCapEdits } from "../../mocks/fixtures/capEdits";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -14,7 +15,6 @@ import { setViewportWidth } from "../../test/viewport";
 // ACCESS-PERSON-PAGE: правка возможностей на месте — шкала в строке, «вместе с этим», свежий код при повышении, затенённые строки.
 const STEP_UP = "rt-pf-mock-step-up";
 const LIMITS = "rt-pf-mock-limits";
-const EDITS = "rt-pf-mock-cap-edits";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -77,14 +77,7 @@ describe("правка возможностей на странице челов
       expect(screen.queryByRole("region", { name: "Несохранённые изменения" })).toBeNull();
     });
     expect(radio(page, "quote", "Решать").checked).toBe(true);
-    expect(
-      (
-        JSON.parse(window.localStorage.getItem(EDITS) ?? "{}") as Record<
-          string,
-          { version: number; levels: object }
-        >
-      )["u-demo-manager"]?.levels,
-    ).toEqual({ quote: "decide" });
+    expect(readCapEdits()["u-demo-manager"]?.levels).toEqual({ quote: "decide" });
   });
 
   it("понижение: код не спрашивается, «вместе с этим» показано до сохранения", async () => {
@@ -111,7 +104,7 @@ describe("правка возможностей на странице челов
     const bar = await screen.findByRole("region", { name: "Несохранённые изменения" });
     fireEvent.click(within(bar).getByRole("button", { name: "Отменить" }));
     expect(radio(page, "leads", "Работать").checked).toBe(true);
-    expect(window.localStorage.getItem(EDITS)).toBeNull();
+    expect(readCapEdits()["u-demo-manager"]).toBeUndefined();
   });
 
   it("затенённая строка не выбирается и не уходит на сервер; причина — текст правила выдачи", async () => {
@@ -146,10 +139,7 @@ describe("правка возможностей на странице челов
       expect(within(bar).getByRole("button", { name: "Сохранить" })).toBeEnabled();
     });
     // другой администратор успел сохранить: версия личной строки выросла
-    window.localStorage.setItem(
-      EDITS,
-      JSON.stringify({ "u-demo-manager": { version: 5, levels: {} } }),
-    );
+    writeCapEdits("u-demo-manager", { version: 5, levels: {} });
     fireEvent.click(within(bar).getByRole("button", { name: "Сохранить" }));
     expect(await screen.findByText("Данные изменились, обновите.")).toBeVisible();
     expect(radio(page, "quote", "Смотреть").checked).toBe(true);
@@ -165,14 +155,7 @@ describe("правка возможностей на странице челов
     await waitFor(() => {
       expect(screen.queryByRole("region", { name: "Несохранённые изменения" })).toBeNull();
     });
-    expect(
-      (
-        JSON.parse(window.localStorage.getItem(EDITS) ?? "{}") as Record<
-          string,
-          { version: number; levels: object }
-        >
-      )["u-demo-manager"]?.version,
-    ).toBe(6);
+    expect(readCapEdits()["u-demo-manager"]?.version).toBe(6);
   });
 
   it("отказ «выше своего уровня» — текст правила выдачи; «последний владелец» — понятной строкой", async () => {

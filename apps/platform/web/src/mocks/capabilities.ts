@@ -15,6 +15,7 @@ import type {
 } from "../shared/api/generated/model";
 import { companyToday } from "../shared/lib/dates";
 import catalog from "./fixtures/capabilities.generated.json";
+import { type PersonEdits, readCapEdits, writeCapEdits } from "./fixtures/capEdits";
 import { type MockEmployee, readEmployees, toEmployee } from "./fixtures/employees";
 import { readLimits } from "./fixtures/limits";
 import { type MockRole, readRoles, roleRefOf, rolesOf } from "./fixtures/roles";
@@ -231,15 +232,10 @@ function zonesOf(): Map<string, CapabilityZone[]> {
 }
 
 /**
- * Правки уровней на странице человека (ACCESS-PERSON-PAGE): хранятся в `localStorage` (`rt-pf-mock-cap-edits`) вместе с версией
+ * Правки уровней на странице человека (ACCESS-PERSON-PAGE): хранятся в памяти модуля (`fixtures/capEdits`) вместе с версией
  * личной строки. Настоящий перевод «уровни → матрица» делает BFF; здесь — уровень строки подменяется выставленным, а связки
  * (`COUPLINGS`, малая выдержка из каталога) сводят связанную строку не выше правленой при понижении.
  */
-const EDITS_KEY = "rt-pf-mock-cap-edits";
-interface PersonEdits {
-  version: number;
-  levels: Record<string, CapabilityLevel>;
-}
 const COUPLINGS: Record<string, string[]> = {
   leads: ["bot"],
   quote: ["clients", "requests"],
@@ -247,20 +243,8 @@ const COUPLINGS: Record<string, string[]> = {
   requests: ["quote", "clients"],
 };
 
-function readEdits(): Record<string, PersonEdits> {
-  try {
-    return JSON.parse(window.localStorage.getItem(EDITS_KEY) ?? "{}") as Record<
-      string,
-      PersonEdits
-    >;
-  } catch {
-    return {};
-  }
-}
-const editsOf = (id: string): PersonEdits => readEdits()[id] ?? { version: 1, levels: {} };
-function writeEdits(id: string, value: PersonEdits): void {
-  window.localStorage.setItem(EDITS_KEY, JSON.stringify({ ...readEdits(), [id]: value }));
-}
+const editsOf = (id: string): PersonEdits => readCapEdits()[id] ?? { version: 1, levels: {} };
+const writeEdits = writeCapEdits;
 const rankOf = (level: CapabilityLevel) => ORDER.indexOf(level);
 
 function currentLevel(
