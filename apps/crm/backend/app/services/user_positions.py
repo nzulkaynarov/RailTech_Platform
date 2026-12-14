@@ -79,7 +79,7 @@ class UserPositionService:
                 except ForbiddenError:
                     skipped += 1
                     continue
-                held = await prepo.sets_of_user(session, user.id)
+                held = await prepo.set_links_of_user(session, user.id)
                 personal = await prepo.roles_of_user(session, user.id)
                 fields_before = snapshots.user_fields(user, held, personal)
                 before = {"position": user.position, "position_code": user.position_code}

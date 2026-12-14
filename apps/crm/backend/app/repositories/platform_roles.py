@@ -1,6 +1,6 @@
 """Доступ к ролям Платформы, их выдаче сотрудникам и политикам casbin (`pr:<id>`)."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -91,7 +91,7 @@ async def roles_by_user(session: AsyncSession) -> dict[int, list[PlatformRole]]:
     return result
 
 
-async def role_ids_of_user(session: AsyncSession, user_id: int) -> list[int]:
+async def set_link_ids_of_user(session: AsyncSession, user_id: int) -> list[int]:
     """Id наборов сотрудника (резерв), не его личной строки."""
     stmt = select(UserPlatformRoleReserve.role_id).where(UserPlatformRoleReserve.user_id == user_id)
     return sorted((await session.scalars(stmt)).all())
@@ -102,7 +102,7 @@ async def personal_ids_of_user(session: AsyncSession, user_id: int) -> list[int]
     return sorted((await session.scalars(stmt)).all())
 
 
-async def sets_of_user(session: AsyncSession, user_id: int) -> list[PlatformRole]:
+async def set_links_of_user(session: AsyncSession, user_id: int) -> list[PlatformRole]:
     """Наборы, которыми сотрудник заполнен (показ карточки, коды в событии, держатели набора)."""
     stmt = (
         select(PlatformRole)
@@ -113,7 +113,7 @@ async def sets_of_user(session: AsyncSession, user_id: int) -> list[PlatformRole
     return list((await session.scalars(stmt)).all())
 
 
-async def sets_by_user(session: AsyncSession) -> dict[int, list[PlatformRole]]:
+async def set_links_by_user(session: AsyncSession) -> dict[int, list[PlatformRole]]:
     stmt = (
         select(UserPlatformRoleReserve.user_id, PlatformRole)
         .join(PlatformRole, PlatformRole.id == UserPlatformRoleReserve.role_id)
@@ -141,7 +141,7 @@ async def rbac_identity(session: AsyncSession, user_id: int) -> tuple[int, ...]:
     return tuple(await personal_ids_of_user(session, user_id))
 
 
-async def user_ids_of_role(session: AsyncSession, role_id: int) -> list[int]:
+async def holders_of_set(session: AsyncSession, role_id: int) -> list[int]:
     stmt = select(UserPlatformRoleReserve.user_id).where(UserPlatformRoleReserve.role_id == role_id)
     return sorted((await session.scalars(stmt)).all())
 
@@ -151,7 +151,7 @@ async def set_user_roles(
 ) -> None:
     """Выдать сотруднику наборы: резерв и личная строка (матрица — копия наборов, ADR-0033 п. 4)."""
     keep = set(role_ids)
-    held = set(await role_ids_of_user(session, user_id))
+    held = set(await set_link_ids_of_user(session, user_id))
     if held - keep:
         await session.execute(
             delete(UserPlatformRoleReserve).where(
@@ -179,12 +179,33 @@ def sets_matrix(sets: Iterable[PlatformRole]) -> tuple[dict[str, str], list[str]
     return merge_access(grants), fields
 
 
+async def write_personal_matrix(
+    session: AsyncSession,
+    user_id: int,
+    matrix: tuple[Mapping[str, str], Sequence[str]],
+    by: int | None,
+) -> None:
+    """Записать матрицу в личную строку человека (версия растёт, если она изменилась) и правила
+    casbin. Строка должна быть: её создаёт `materialize_personal`."""
+    ids = await personal_ids_of_user(session, user_id)
+    personal = await get(session, ids[0], for_update=True) if ids else None
+    if personal is None:
+        return
+    access, fields = dict(matrix[0]), list(matrix[1])
+    if (personal.access, personal.restricted_fields) != (access, fields):
+        personal.access, personal.restricted_fields = access, fields
+        personal.version += 1
+        personal.updated_by = by
+        await session.flush()
+    await replace_policies(session, personal.id, crm_policies(access))
+
+
 async def materialize_personal(session: AsyncSession, user_id: int, granted_by: int | None) -> None:
     """Привести личную строку сотрудника, правила casbin, пометку владельца и `applied_set_id` к
     его наборам (копия, живой связи нет). Нет наборов — личной строки нет."""
     from app.models.auth import User
 
-    sets = await sets_of_user(session, user_id)
+    sets = await set_links_of_user(session, user_id)
     personal_ids = await personal_ids_of_user(session, user_id)
     user = await session.get(User, user_id)
     if not sets:

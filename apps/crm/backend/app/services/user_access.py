@@ -189,7 +189,9 @@ async def _apply_derived(
 
 async def _published(session: AsyncSession, user: User) -> dict[str, object]:
     return snapshots.user_fields(
-        user, await repo.sets_of_user(session, user.id), await repo.roles_of_user(session, user.id)
+        user,
+        await repo.set_links_of_user(session, user.id),
+        await repo.roles_of_user(session, user.id),
     )
 
 

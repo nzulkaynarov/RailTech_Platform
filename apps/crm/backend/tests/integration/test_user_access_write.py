@@ -28,6 +28,7 @@ from app.repositories import users as users_repo
 from app.security.audit import Actor
 from app.services.platform_roles import PlatformRoleService, RolePatch
 from app.services.user_access import AccessWritten, UserAccessService
+from app.services.user_platform import _DIRECTOR_MATRIX, above
 from app.services.user_views import UserPatch
 from app.services.users import UserService
 from tests.integration.crm_helpers import PASSWORD, login, make_user
@@ -398,10 +399,13 @@ async def test_restoring_a_lowered_row_by_the_same_set_is_a_raise(stand: Stand) 
     )
     target, _ = await stand.person("target@railtech.uz", role.id)
     patch = UserPatch(platform_role_ids=[role.id])
-    assert await stand.users.adds_roles(target, patch) is False
+    asked = stand.asked
+    await stand.users.update(SYSTEM, target, patch, step_up=stand.step_up)
+    assert stand.asked == asked  # строка равна набору: ничего не поднимается
     await stand.write(owner, target, {"dashboard.queue": "read"})
     # вернуть строку к матрице набора — значит поднять её: нужен второй фактор
-    assert await stand.users.adds_roles(target, patch) is True
+    await stand.users.update(SYSTEM, target, patch, step_up=stand.step_up)
+    assert stand.asked == asked + 1  # понижение не просило код, возврат к набору просит
 
 
 async def test_the_right_on_the_person_is_checked_before_the_row_is_read(stand: Stand) -> None:
@@ -504,3 +508,124 @@ async def test_the_right_acts_in_the_same_process_right_after_the_write(
     taken = {"access": {}, "restricted_fields": [], "version": version + 1}
     assert client.put(url, json=taken, headers=owner_headers).status_code == 200
     assert client.get("/api/v1/leads", headers=target_headers).status_code == 403
+
+
+# --- ROUND 5: личная строка — единственный источник прав ---
+
+
+async def crm_roles(stand: Stand, user_id: int) -> list[str]:
+    async with stand.sessions() as session:
+        return await users_repo.roles_of(session, user_id)
+
+
+async def test_a_rename_keeps_the_crm_role_of_a_lowered_row(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    x, x_actor = await stand.with_set("x@railtech.uz", {"admin": "full", "dashboard.queue": "full"})
+    assert await crm_roles(stand, x) == ["admin"]
+    await stand.write(owner, x, {"dashboard.queue": "read"})
+    assert await crm_roles(stand, x) == ["viewer"]
+    await stand.users.update(x_actor, x, UserPatch(full_name="Новое имя"))
+    assert await crm_roles(stand, x) == ["viewer"]
+
+
+async def test_a_rename_keeps_the_crm_role_of_a_raised_row(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    x, x_actor = await stand.with_set("x@railtech.uz", {"dashboard.queue": "read"})
+    await stand.write(owner, x, {"dashboard.queue": "read", "crm.leads": "full"})
+    assert await crm_roles(stand, x) == ["manager"]
+    await stand.users.update(x_actor, x, UserPatch(full_name="Новое имя"))
+    assert await crm_roles(stand, x) == ["manager"]
+
+
+async def holders_of_director(stand: Stand) -> set[int]:
+    async with stand.sessions() as session:
+        return {
+            u.id
+            for u, p in await prepo.active_people_with_personal(session)
+            if p is not None and not above((p.access, p.restricted_fields), _DIRECTOR_MATRIX)
+        }
+
+
+async def test_create_admin_cannot_drop_the_last_director(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    d1, _ = await stand.person("dir1@railtech.uz", await stand.code_id("DIRECTOR"))
+    x, _ = await stand.with_set("x@railtech.uz", {"dashboard.queue": "read"})
+    await stand.write(owner, x, ROLE_ACCESS["DIRECTOR"], list(ROLE_RESTRICTED_FIELDS["DIRECTOR"]))
+    low = await stand.roles.create(SYSTEM, "Низкий", "", {"dashboard.queue": "read"}, [])
+    await stand.users.update(owner, d1, UserPatch(platform_role_ids=[low.id]))
+    assert await holders_of_director(stand) == {x}
+    # ADMIN строки X не ниже директора, но при перезаписи копией «наборы + ADMIN» он остался бы;
+    # главное — путь идёт через узкое место и не стирает ручное повышение
+    await stand.users.bootstrap_admin("x@railtech.uz", "X", "Very-Long-Pass-12345!")
+    assert await holders_of_director(stand) == {x}
+
+
+async def test_create_admin_raises_the_row_without_overwriting_a_manual_raise(
+    stand: Stand,
+) -> None:
+    _, owner = await stand.owner()
+    x, _ = await stand.with_set("x@railtech.uz", {"dashboard.queue": "read"})
+    await stand.write(
+        owner, x, {"dashboard.queue": "read", "crm.leads": "full", "erp.stock": "full"}
+    )
+    await stand.users.bootstrap_admin("x@railtech.uz", "X", "Very-Long-Pass-12345!")
+    access, _, _ = await stand.row(x)
+    assert access["crm.leads"] == "full"
+    assert access["erp.stock"] == "full"
+    assert access["admin"] == "full"
+
+
+async def test_a_set_edit_that_raises_a_lowered_row_asks_for_the_code(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    role = await stand.roles.create(
+        SYSTEM, "Продажи", "", {"crm.leads": "full", "dashboard.queue": "read"}, []
+    )
+    x, _ = await stand.person("x@railtech.uz", role.id)
+    await stand.write(owner, x, {"dashboard.queue": "read"})
+    current = await stand.roles.get(role.id)
+    widen = RolePatch(
+        version=current.version, access={"crm.leads": "full", "dashboard.queue": "full"}
+    )
+    asked = stand.asked
+    await stand.roles.update(owner, role.id, widen, step_up=stand.step_up)
+    assert stand.asked == asked + 1
+
+
+async def test_a_set_edit_that_only_narrows_does_not_ask(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    role = await stand.roles.create(
+        SYSTEM, "Продажи", "", {"dashboard.queue": "read", "crm.leads": "read"}, []
+    )
+    await stand.person("x@railtech.uz", role.id)
+    current = await stand.roles.get(role.id)
+    asked = stand.asked
+    await stand.roles.update(
+        owner,
+        role.id,
+        RolePatch(version=current.version, access={"dashboard.queue": "read"}),
+        step_up=stand.step_up,
+    )
+    assert stand.asked == asked
+
+
+async def test_me_reports_the_personal_row_not_the_set(stand: Stand, client: TestClient) -> None:
+    _, owner = await stand.owner()
+    role = await stand.roles.create(
+        SYSTEM, "Склад", "", {"erp.stock": "read", "dashboard.queue": "read"}, ["supplier_prices"]
+    )
+    await stand.person("x@railtech.uz", role.id)
+    x_id = (await stand.person("y@railtech.uz", role.id))[0]
+    await stand.write(owner, x_id, {"dashboard.queue": "read"}, [])
+    me = client.get("/api/v1/me", headers=login(client, "y@railtech.uz", PASSWORD)).json()
+    refs = me["platform_role_refs"]
+    assert all("supplier_prices" not in r["restricted_fields"] for r in refs), refs
+    assert all("erp.stock" not in r["access"] for r in refs), refs
+
+
+async def test_an_admin_clone_set_cannot_take_the_only_owner(stand: Stand) -> None:
+    owner_id, owner = await stand.owner()
+    clone = await stand.roles.create(
+        SYSTEM, "Клон", "", dict(ROLE_ACCESS["ADMIN"]), list(ROLE_RESTRICTED_FIELDS["ADMIN"])
+    )
+    with pytest.raises(LastAdminError):
+        await stand.users.update(owner, owner_id, UserPatch(platform_role_ids=[clone.id]))

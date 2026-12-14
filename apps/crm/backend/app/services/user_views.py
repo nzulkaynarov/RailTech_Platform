@@ -130,7 +130,9 @@ def view_of(
         position_code=user.position_code,
         is_service=user.is_service,
         language=user.language,
-        handles_leads=leads_handled(platform or None, roles),
+        handles_leads=leads_handled(
+            [personal] if personal is not None else platform or None, roles
+        ),
         erp_sync=erp_sync_status(
             has_erp="erp" in access,
             is_active=user.is_active,

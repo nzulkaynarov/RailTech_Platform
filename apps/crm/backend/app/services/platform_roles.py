@@ -7,7 +7,7 @@
 Системные роли («Администратор», «Директор») неизменны; роль с сотрудниками не удаляется.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 
@@ -41,6 +41,7 @@ from app.services.platform_policies import write_role_policies
 from app.services.user_platform import (
     HOLDER,
     HolderAfter,
+    above,
     can_edit_role,
     can_grant,
     enforce_spec_limit,
@@ -166,7 +167,7 @@ class PlatformRoleService:
             counts = await repo.member_counts(session)
             roles = await repo.list_roles(session)
             holders = await repo.holders_by_role(session)
-            sets = await repo.sets_by_user(session)
+            sets = await repo.set_links_by_user(session)
             me = (
                 await standing_of(session, actor.user_id)
                 if actor is not None and actor.type == "user" and actor.user_id is not None
@@ -198,7 +199,7 @@ class PlatformRoleService:
     async def get(self, role_id: int) -> RoleView:
         async with self._sessions() as session:
             role = await _required(session, role_id)
-            return _view(role, len(await repo.user_ids_of_role(session, role_id)))
+            return _view(role, len(await repo.holders_of_set(session, role_id)))
 
     async def create(
         self,
@@ -234,7 +235,13 @@ class PlatformRoleService:
             await session.refresh(role)
             return _view(role, 0)
 
-    async def update(self, actor: Actor, role_id: int, patch: RolePatch) -> RoleView:
+    async def update(
+        self,
+        actor: Actor,
+        role_id: int,
+        patch: RolePatch,
+        step_up: Callable[[], Awaitable[None]] | None = None,
+    ) -> RoleView:
         async with self._sessions() as session, session.begin():
             await users_repo.lock_admin_set(session)
             await repo.lock_system_roles(session)
@@ -246,7 +253,7 @@ class PlatformRoleService:
                     "the role was changed by someone else: reload it", current=role.version
                 )
             before = role_snapshot(role)
-            holders = await repo.user_ids_of_role(session, role_id)
+            holders = await repo.holders_of_set(session, role_id)
             published_before = await _published_of(session, holders)
             spec_changes = patch.access is not None or patch.restricted_fields is not None
             standing = None
@@ -267,7 +274,8 @@ class PlatformRoleService:
                 after["restricted_fields"],
             )
             if access_changed:
-                await _guard_holders_of_set(session, holders)
+                if await _guard_holders_of_set(session, holders) and step_up is not None:
+                    await step_up()  # правка набора поднимает строку хотя бы одного держателя
                 await write_role_policies(session, role_id, role.access)
                 for holder in holders:
                     await repo.materialize_personal(session, holder, actor.user_id)
@@ -313,7 +321,7 @@ class PlatformRoleService:
             role = await _required(session, role_id, for_update=True)
             if role.is_system:
                 raise RoleSystemError("a system role cannot be deleted")
-            holders = await repo.user_ids_of_role(session, role_id)
+            holders = await repo.holders_of_set(session, role_id)
             if holders:
                 raise RoleInUseError(
                     "the role is assigned to employees: reassign them first", users=len(holders)
@@ -358,25 +366,27 @@ async def _required(
     return role
 
 
-async def _guard_holders_of_set(session: AsyncSession, holders: Sequence[int]) -> None:
+async def _guard_holders_of_set(session: AsyncSession, holders: Sequence[int]) -> bool:
     """Правка набора перезаписывает личные строки его держателей: каждый — через единое узкое место
     «последнего владельца и директора» (набор уже изменён в сессии, строки ещё прежние)."""
     after: list[HolderAfter] = []
+    raises = False
     for user_id in holders:
         user = await users_repo.get(session, user_id)
         if user is None:
             continue
-        sets = await repo.sets_of_user(session, user_id)
+        sets = await repo.set_links_of_user(session, user_id)
+        matrix = repo.sets_matrix(sets)
+        personal = next(iter(await repo.roles_of_user(session, user_id)), None)
+        if personal is not None and above((personal.access, personal.restricted_fields), matrix):
+            raises = True
         after.append(
             HolderAfter(
-                user_id,
-                bool(user.is_active),
-                bool(user.is_service),
-                user.is_platform_owner,
-                repo.sets_matrix(sets),
+                user_id, bool(user.is_active), bool(user.is_service), user.is_platform_owner, matrix
             )
         )
     await guard_holders(session, after)
+    return raises
 
 
 async def _recompute_holders(session: AsyncSession, actor: Actor, holders: Sequence[int]) -> None:
@@ -385,7 +395,7 @@ async def _recompute_holders(session: AsyncSession, actor: Actor, holders: Seque
         user = await users_repo.get(session, user_id, for_update=True)
         if user is None:
             continue
-        roles = await repo.sets_of_user(session, user_id)
+        roles = await repo.set_links_of_user(session, user_id)
         derived = derive_access(grants_of(roles))
         current = await users_repo.roles_of(session, user_id)
         if current == [derived.crm_role]:
@@ -410,7 +420,7 @@ async def _published_of(
         if user is None:
             continue
         # действующие права — личная строка (после ручной правки она расходится с наборами)
-        roles = await repo.roles_of_user(session, user_id) or await repo.sets_of_user(
+        roles = await repo.roles_of_user(session, user_id) or await repo.set_links_of_user(
             session, user_id
         )
         active = bool(user.is_active)
@@ -450,7 +460,7 @@ async def _erp_targets(session: AsyncSession, holders: Sequence[int]) -> list[in
 
 
 async def _impact(session: AsyncSession, role: PlatformRole, draft: RoleGrant) -> Preview:
-    holders = await repo.user_ids_of_role(session, role.id)
+    holders = await repo.holders_of_set(session, role.id)
     employees: list[EmployeeImpact] = []
     gained: dict[tuple[str, str], None] = {}
     lost: dict[tuple[str, str], None] = {}
@@ -460,7 +470,7 @@ async def _impact(session: AsyncSession, role: PlatformRole, draft: RoleGrant) -
         user = await users_repo.get(session, user_id)
         if user is None:
             continue
-        roles = await repo.sets_of_user(session, user_id)
+        roles = await repo.set_links_of_user(session, user_id)
         now = derive_access(grants_of(roles))
         after_grants = [draft if r.id == role.id else grants_of([r])[0] for r in roles]
         then = derive_access(after_grants)

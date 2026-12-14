@@ -220,10 +220,10 @@ async def update_user(
         language=body.language,
         is_service=body.is_service,
     )
-    if await container.user_service.adds_roles(user_id, patch):
-        # Заведомо запрещённое — отказом, без запроса кода: код просят только у того, кому можно
-        await container.user_service.ensure_manageable(who.actor, user_id)
+
+    async def step_up() -> None:
         await container.second_factor_service.require_step_up(who.user_id, x_step_up_token)
+
     # Замещение — те же правила и журнал (`user.deputy_set` / `user.deputy_cleared`), что у профиля,
     # но от имени администратора: сотрудник болен или не вошёл, а его задачи стоят. Заместитель
     # действует от имени сотрудника: чужую карточку выше своего уровня невладелец не правит, и
@@ -234,7 +234,9 @@ async def update_user(
     out: UserOut | None = None
     if patch != UserPatch():
         lang = await _reader_language(container, who)
-        out = to_out(await container.user_service.update(who.actor, user_id, patch), lang)
+        out = to_out(
+            await container.user_service.update(who.actor, user_id, patch, step_up=step_up), lang
+        )
         if patch.platform_role_ids is not None:
             await rbac.safe_reload()  # правила личной строки перезаписаны (как у роли)
     if body.clear_deputy:

@@ -13,7 +13,7 @@ import pytest
 from tests.conftest import ContractChecker, Web
 from tests.consts import ERP_URL
 from tests.eds_letters_support import EdsFake, eds_error_body
-from tests.roles import custom
+from tests.roles import custom, ref
 from tests.test_erp_catalog import call, erp_data_calls, mock
 
 API = f"{ERP_URL}/api/v1/ai/imports"
@@ -481,4 +481,24 @@ async def test_price_list_is_never_applied_synchronously(web: Web, be: Any) -> N
     response = await call(web, "POST", f"{BASE}/apply")
     assert response.status_code == 409
     assert response.json()["details"]["reason"] == "apply_in_background"
+    assert not route.called
+
+
+async def test_rights_follow_the_personal_row_after_a_person_write(web: Web, be: Any) -> None:
+    """После `PUT …/capabilities`, снявшего цены поставщиков, `/me` CRM кладёт матрицу личной
+    строки на первую запись, а наборы отдаёт именами с пустыми матрицами: цены не видны, `require`
+    отказывает, хотя набор «Снабженец» их давал."""
+    route = (
+        mock(be)
+        .post(f"{API}/{IMPORT_ID}/jobs/")
+        .mock(return_value=httpx.Response(202, json={"task_id": JOB, "joined": False}))
+    )
+    supply = ref("SUPPLY")
+    lowered = {**supply, "restricted_fields": [], "name": "Снабженец"}
+    emptied_set = {**supply, "id": 99, "access": {}, "restricted_fields": []}
+    await web.login([lowered, emptied_set])
+    assert "supplier_prices" in supply["restricted_fields"]
+    refused = await call(web, "POST", f"{BASE}/jobs", {"kind": "check"})
+    assert refused.status_code == 403
+    assert refused.json()["details"]["restricted"] == "supplier_prices"
     assert not route.called

@@ -89,9 +89,9 @@ async def verify(session: AsyncSession) -> list[str]:
     problems = catalog_drift([r for r in roles if r.is_system])
     rules = await repo.policy_rows(session)
     users = (await session.scalars(select(User).order_by(User.id))).all()
-    sets_by_user = await repo.sets_by_user(session)
+    set_links_by_user = await repo.set_links_by_user(session)
     for user in users:
-        sets = sets_by_user.get(user.id, [])
+        sets = set_links_by_user.get(user.id, [])
         personal_ids = await repo.personal_ids_of_user(session, user.id)
         if not sets:
             if personal_ids:

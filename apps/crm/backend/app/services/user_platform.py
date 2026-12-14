@@ -122,20 +122,18 @@ async def resolve_requested(
     return found
 
 
-def resolve_patch(
-    held: Sequence[PlatformRole], requested: Sequence[PlatformRole] | None, patch: "UserPatch"
-) -> "UserPatch":
-    """Патч с вычисленными ролями CRM и доступом, если роли Платформы управляют ими."""
-    effective = held if requested is None else requested
-    if effective:
-        derived = derive_access(grants_of(effective))
-        return replace(
-            patch,
-            roles=[derived.crm_role],
-            platform_access=list(derived.platform_access),
-            erp_role_codes=list(derived.erp_role_codes),
-        )
-    return patch
+def resolve_patch(matrix: "Matrix | None", patch: "UserPatch") -> "UserPatch":
+    """Патч с ролями CRM и доступом, вычисленными по ЛИЧНОЙ матрице после изменения (не по наборам:
+    ручная правка строки не отменяется любой другой правкой). Нет строки — патч как есть."""
+    if matrix is None:
+        return patch
+    derived = derive_access([RoleGrant(dict(matrix[0]), tuple(matrix[1]), None)])
+    return replace(
+        patch,
+        roles=[derived.crm_role],
+        platform_access=list(derived.platform_access),
+        erp_role_codes=list(derived.erp_role_codes),
+    )
 
 
 Matrix = tuple[Mapping[str, str], Sequence[str]]
@@ -206,23 +204,29 @@ async def guard_holders(session: AsyncSession, changes: Sequence[HolderAfter]) -
         raise LastDirectorError("the last active director cannot lose the director rights")
 
 
-async def guard_patch_holder(
-    session: AsyncSession,
-    user: "User",
-    patch: "UserPatch",
-    requested: Sequence[PlatformRole] | None,
-) -> None:
-    """Узкое место для `PATCH /users/{id}`: что станет с человеком после правки (активность,
-    служебная пометка, наборы: пометка владельца и матрица берутся из наборов, как при записи)."""
+async def patch_state(
+    session: AsyncSession, user: "User", requested: Sequence[PlatformRole] | None
+) -> tuple[Matrix | None, bool]:
+    """Личная матрица и пометка владельца человека ПОСЛЕ правки `PATCH`: наборы в запросе
+    переписывают строку (как `materialize_personal`), без них строка остаётся как есть."""
     if requested is None:
         personal = next(iter(await repo.roles_of_user(session, user.id)), None)
         matrix: Matrix | None = (
             None if personal is None else (personal.access, personal.restricted_fields)
         )
-        owner = user.is_platform_owner
-    else:
-        matrix = repo.sets_matrix(requested)
-        owner = any(grants_owner(r) for r in requested)
+        return matrix, bool(user.is_platform_owner)
+    return repo.sets_matrix(requested), any(grants_owner(r) for r in requested)
+
+
+async def guard_patch_holder(
+    session: AsyncSession,
+    user: "User",
+    patch: "UserPatch",
+    matrix: Matrix | None,
+    owner: bool,
+) -> None:
+    """Узкое место для `PATCH /users/{id}`: активность, служебная пометка, матрица и пометка
+    владельца после правки (`patch_state`)."""
     await guard_holders(
         session,
         [
@@ -278,10 +282,9 @@ def standing_from(
 async def standing_of(session: AsyncSession, user_id: int) -> Standing:
     user = await users_repo.get(session, user_id)
     personal = next(iter(await repo.roles_of_user(session, user_id)), None)
-    sets = await repo.sets_of_user(session, user_id)
-    base_roles = [] if sets or personal else await users_repo.roles_of(session, user_id)
+    base_roles = [] if personal else await users_repo.roles_of(session, user_id)
     owner = bool(user is not None and user.is_platform_owner)
-    return standing_from(is_owner=owner, sets=sets, base_roles=base_roles, personal=personal)
+    return standing_from(is_owner=owner, sets=[], base_roles=base_roles, personal=personal)
 
 
 TARGET = "target"  # `details.kind`: нельзя менять самого сотрудника (его уровень выше вашего)
