@@ -44,6 +44,7 @@ from app.services import (
     letters,
     mail_import,
     numbering,
+    persons,
     project_documents,
     quotes,
     test_companies,
@@ -66,6 +67,7 @@ MAIL_SENT = "uz.railtech.crm.mail.sent.v1"
 MAIL_FAILED = "uz.railtech.crm.mail.failed.v1"
 AI_POLICY_CHANGED = "uz.railtech.crm.ai_policy.changed.v1"
 SIGNING_REQUESTED = "uz.railtech.erp.signing.requested.v1"
+PERSON_UPSERTED = "uz.railtech.erp.person.upserted.v1"
 IMPORT_PARSED = "uz.railtech.erp.import.parsed.v1"
 IMPORT_APPLIED = "uz.railtech.erp.import.applied.v1"
 IMPORT_CANCELLED = "uz.railtech.erp.import.cancelled.v1"
@@ -130,6 +132,13 @@ async def on_letterhead(event: Event, session: AsyncSession) -> None:
     data = letterhead.LetterheadUpdated.model_validate(event.data)
     applied = await letterhead.apply(session, data, moment=parse_time(event.time))
     log.info("letterhead_projection", erp_company_id=data.erp_company_id, applied=applied, event_id=event.id)
+
+
+async def on_person_upserted(event: Event, session: AsyncSession) -> None:
+    """Человек из ERP (PTY-16): проекция для реестра полномочий подписи; более старый снимок не применяется."""
+    data = persons.PersonUpserted.model_validate(event.data)
+    applied = await persons.apply_snapshot(session, data)
+    log.info("person_projection", erp_person_id=data.erp_person_id, applied=applied, event_id=event.id)
 
 
 async def on_numbering_updated(event: Event, session: AsyncSession) -> None:
@@ -246,6 +255,7 @@ def build_registry(
     registry.add(LETTERHEAD_UPDATED, on_letterhead)
     registry.add(COMPANY_UPDATED, on_company_updated)
     registry.add(NUMBERING_UPDATED, on_numbering_updated)
+    registry.add(PERSON_UPSERTED, on_person_upserted)
     registry.add(DEAL_LOST, deal_lost)
     on_mail_result = mail_result_handler(get_bus)
     registry.add(MAIL_SENT, on_mail_result)

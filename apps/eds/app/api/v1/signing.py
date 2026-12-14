@@ -23,17 +23,19 @@ from app.models import Employee
 from app.schemas.common import Amount, Currency
 from app.schemas.signing import (
     KindCode,
+    OffSystemHolder,
     SigningAuthorityDetail,
     SigningAuthorityIn,
     SigningAuthorityList,
     SigningAuthorityPatch,
+    SigningPeople,
     SigningResolution,
     SigningRevokeIn,
     SigningSetupHint,
     StatusFilter,
 )
 from app.security.permissions import EdsPermission as P
-from app.services import dictionaries, files, signing_registry, signing_resolve
+from app.services import dictionaries, files, persons, signing_registry, signing_resolve
 from app.services.storage import ObjectStorage
 
 
@@ -189,3 +191,12 @@ async def resolve_signers(
 @router.get("/setup-hint", response_model=SigningSetupHint, operation_id="getSigningSetupHint")
 async def get_setup_hint(_: Manager, session: Session) -> SigningSetupHint:
     return await signing_registry.setup_hint(session)
+
+
+@router.get("/people", response_model=SigningPeople, operation_id="listSigningPeople")
+async def list_signing_people(_: Manager, session: Session) -> SigningPeople:
+    """Люди своей компании из справочника людей (PTY-16) — из кого выбрать держателя полномочия без учётной записи."""
+    found = await persons.own_company_people(session)
+    return SigningPeople(
+        items=[OffSystemHolder(erp_person_id=p.erp_person_id, full_name=p.name, position=p.position) for p in found]
+    )

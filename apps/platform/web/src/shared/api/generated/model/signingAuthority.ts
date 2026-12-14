@@ -4,6 +4,7 @@
  */
 import type { EdsMoney } from "./edsMoney";
 import type { PersonRef } from "./personRef";
+import type { SigningAuthorityHolderKind } from "./signingAuthorityHolderKind";
 import type { SigningAuthorityStatus } from "./signingAuthorityStatus";
 import type { SigningBasis } from "./signingBasis";
 import type { SigningFile } from "./signingFile";
@@ -13,6 +14,13 @@ import type { SigningRevoked } from "./signingRevoked";
 export interface SigningAuthority {
   id: string;
   holder: PersonRef;
+  /** `person` — человек без учётной записи (OBL-1): подписывает вне системы, `holder.id` = `person-<n>` */
+  holder_kind?: SigningAuthorityHolderKind;
+  /**
+   * Ключ человека (PTY-16) при `holder_kind=person`
+   * @nullable
+   */
+  erp_person_id?: number | null;
   /** @nullable */
   holder_position: string | null;
   /** Держатель отключён — полномочие не действует, пока он не включён */

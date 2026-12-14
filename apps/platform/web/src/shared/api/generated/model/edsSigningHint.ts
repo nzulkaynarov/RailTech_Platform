@@ -11,7 +11,7 @@ export interface EdsSigningHint {
   /**
    * Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
    * `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,
-   * `currency_mismatch`, `holder_inactive`, `absent`, `deputy_without_authority`, `deputy_loop`
+   * `currency_mismatch`, `holder_inactive`, `holder_unlinked`, `absent`, `deputy_without_authority`, `deputy_loop`
    * @nullable
    */
   reason?: string | null;
