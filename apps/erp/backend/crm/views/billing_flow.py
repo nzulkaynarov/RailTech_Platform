@@ -41,7 +41,7 @@ _HTTP = {
     "SIGNED_ON_INVALID": 400,
     "SIGNED_ON_IN_FUTURE": 400,
     "SIGNER_NOT_AUTHORIZED": 409,
-    "SIGNING_REGISTRY_UNAVAILABLE": 503,
+    "SIGNING_REGISTRY_UNAVAILABLE": 424,  # не 5xx: реестр EDS недоступен, сам ERP работает
     "ACT_SIGN_NOT_ALLOWED": 409,
     # ДОК-10: что мешает отправить договор по шаблону клиенту
     "CONTRACT_DEVIATION_PENDING": 409,
@@ -383,7 +383,7 @@ class ContractFlowMixin:
             "`signer_person_id` (без неё), строго из реестра полномочий EDS на вид «договор» и сумму договора, и дата "
             "подписания. Договор становится «Подписан», сделка — выиграна. Визы не блокируют: если не собраны, это "
             "видно в карточке и журнале. Нажавший пишется как «кто внёс». Отказы: `SIGNER_REQUIRED`, "
-            "`SIGNER_NOT_AUTHORIZED` (в теле `reason`), `SIGNING_REGISTRY_UNAVAILABLE` (503), `SIGNED_ON_INVALID`, "
+            "`SIGNER_NOT_AUTHORIZED` (в теле `reason`), `SIGNING_REGISTRY_UNAVAILABLE` (424), `SIGNED_ON_INVALID`, "
             "`SIGNED_ON_IN_FUTURE`, `SCAN_REQUIRED`, `SCAN_INVALID`, `CONTRACT_TRANSITION_NOT_ALLOWED`."
         ),
         request={"multipart/form-data": ContractOriginalInSerializer},

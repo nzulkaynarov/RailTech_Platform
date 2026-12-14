@@ -1,0 +1,197 @@
+import { Button, Radio } from "antd";
+import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import type { ProjectSigner } from "../../../shared/api/generated/model";
+import {
+  useListEdsProjectContractSigners,
+  useRecordEdsProjectContractOriginal,
+} from "../../../shared/api/generated/platform-bff";
+import { DateField } from "../../../shared/ui/DateField";
+import { Dialog } from "../../../shared/ui/Dialog";
+import { EmployeePicker } from "../../../shared/ui/EmployeePicker";
+import { FileField } from "../../../shared/ui/FileField";
+import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { projectRef } from "./api";
+import { useFailedText } from "./errors";
+import { signerKey } from "./signerKey";
+import { useApplyCard } from "./useProjectMutations";
+
+const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp";
+const MAX_SIZE = 20 * 1024 * 1024;
+
+/**
+ * Подписать вправе несколько человек, и подписант не назван: отправитель выбирает из списка держателей. Человек без
+ * учётной записи в списке есть, но кликом подписать не может — он помечен «вне системы» и недоступен для выбора.
+ */
+export function SignerChoiceDialog({
+  signers,
+  busy,
+  onChoose,
+  onOriginal,
+  onCancel,
+}: {
+  signers: readonly ProjectSigner[];
+  busy: boolean;
+  onChoose: (crmUserId: number) => void;
+  /** Подписание вне системы: внести подписанный оригинал вместо запроса подписи */
+  onOriginal?: (() => void) | undefined;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation("projects");
+  const [picked, setPicked] = useState<number | null>(null);
+  const canClick = signers.some((s) => s.crm_user_id !== null);
+  return (
+    <Dialog
+      title={t("signer.choiceTitle")}
+      okLabel={canClick ? t("signing.action") : undefined}
+      okDisabled={picked === null}
+      loading={busy}
+      onOk={() => {
+        if (picked !== null) onChoose(picked);
+      }}
+      onCancel={onCancel}
+    >
+      <Radio.Group
+        value={picked ?? undefined}
+        onChange={(event) => {
+          setPicked(event.target.value as number);
+        }}
+        style={{ display: "grid", gap: 8 }}
+        aria-label={t("signer.choiceTitle")}
+      >
+        {signers.map((s) => (
+          <Radio
+            key={signerKey(s)}
+            value={s.crm_user_id ?? signerKey(s)}
+            disabled={s.crm_user_id === null}
+          >
+            {s.full_name}
+            {s.position ? ` · ${s.position}` : ""}
+            {s.signs_off_system ? (
+              <span className="pf-hint"> · {t("signer.offSystem")}</span>
+            ) : null}
+          </Radio>
+        ))}
+      </Radio.Group>
+      <p className="pf-hint">{t("signer.offSystemHint")}</p>
+      {onOriginal ? (
+        <Button type="link" onClick={onOriginal} style={{ paddingInline: 0 }}>
+          {t("signer.recordOriginal")}
+        </Button>
+      ) : null}
+    </Dialog>
+  );
+}
+
+/** Единственный держатель без учётной записи: подпись ставится вне системы — путь «подписано вне системы + скан». */
+export function OffSystemDialog({
+  onOriginal,
+  onCancel,
+}: {
+  onOriginal?: (() => void) | undefined;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation("projects");
+  return (
+    <Dialog
+      title={t("signer.offSystemTitle")}
+      okLabel={onOriginal ? t("signer.recordOriginal") : undefined}
+      onOk={onOriginal}
+      onCancel={onCancel}
+    >
+      <p>{t("signer.offSystemText")}</p>
+    </Dialog>
+  );
+}
+
+/**
+ * «Внести подписанный оригинал»: договор подписан на бумаге вне системы. Подписант — из реестра полномочий (с учётной
+ * записью или без), скан обязателен; кто внёс, система записывает сама — это тот, кто нажал.
+ */
+export function OriginalDialog({
+  objectId,
+  onDone,
+  onCancel,
+}: {
+  objectId: string;
+  onDone: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation("projects");
+  const ids = { signer: useId(), date: useId(), file: useId() };
+  const apply = useApplyCard(objectId);
+  const failed = useFailedText();
+  const signers = useListEdsProjectContractSigners(projectRef(objectId));
+  const [signer, setSigner] = useState<string | undefined>(undefined);
+  const [signedOn, setSignedOn] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const record = useRecordEdsProjectContractOriginal({
+    mutation: {
+      onSuccess: (card) => {
+        apply(card);
+        onDone();
+      },
+      onError: (e) => {
+        failed(e, setError);
+      },
+    },
+  });
+  const items = signers.data?.items ?? [];
+  const chosen = items.find((s) => signerKey(s) === signer);
+  const today = new Date().toISOString().slice(0, 10);
+  const ready = chosen !== undefined && signedOn !== "" && files.length === 1;
+  return (
+    <Dialog
+      title={t("signer.originalTitle")}
+      okLabel={t("signer.originalAction")}
+      okDisabled={!ready}
+      loading={record.isPending}
+      onOk={() => {
+        const file = files[0];
+        if (!chosen || !file) return;
+        setError(null);
+        record.mutate({
+          ref: projectRef(objectId),
+          data: {
+            file,
+            signed_on: signedOn,
+            ...(chosen.crm_user_id !== null
+              ? { signer_crm_user_id: chosen.crm_user_id }
+              : { signer_person_id: chosen.erp_person_id ?? 0 }),
+          },
+        });
+      }}
+      onCancel={onCancel}
+    >
+      <FormField id={ids.signer} label={t("signer.who")}>
+        <EmployeePicker
+          id={ids.signer}
+          value={signer}
+          loading={signers.isLoading}
+          emptyText={t("signer.none")}
+          options={items.map((s) => ({
+            id: signerKey(s),
+            name: s.signs_off_system ? `${s.full_name} · ${t("signer.offSystem")}` : s.full_name,
+            position: s.position,
+          }))}
+          onChange={setSigner}
+        />
+      </FormField>
+      <FormField id={ids.date} label={t("signer.signedOn")}>
+        <DateField id={ids.date} value={signedOn} max={today} onChange={setSignedOn} />
+      </FormField>
+      <FormField id={ids.file} label={t("signer.scan")} hint={t("signer.scanHint")}>
+        <FileField
+          id={ids.file}
+          value={files}
+          onChange={setFiles}
+          accept={ACCEPT}
+          maxSize={MAX_SIZE}
+        />
+      </FormField>
+      <ErrorNote message={error} />
+    </Dialog>
+  );
+}

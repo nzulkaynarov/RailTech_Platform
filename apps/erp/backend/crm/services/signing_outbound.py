@@ -27,11 +27,12 @@ Kind = Literal["quote", "contract", "invoice", "act"]
 
 
 class SigningRequestError(Exception):
-    def __init__(self, code: str, message: str, status: int = 409) -> None:
+    def __init__(self, code: str, message: str, status: int = 409, extra: Optional[dict[str, Any]] = None) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.status = status
+        self.extra = extra or {}
 
 
 def _amount(doc: Any) -> Decimal:

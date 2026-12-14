@@ -755,6 +755,16 @@ export const signingHandlers = [
     );
   }),
 
+  // OBL-1b: люди своей компании без учётной записи — для выбора держателя полномочия
+  http.get("*/eds/signing/people", () => {
+    const me = who();
+    if (!me) return expired();
+    if (!me.keeper) return forbidden();
+    return HttpResponse.json({
+      items: [{ erp_person_id: 4107, full_name: "Демо Учредителева", position: "Учредитель" }],
+    });
+  }),
+
   http.get("*/eds/signing/setup-hint", () => {
     const me = who();
     if (!me) return expired();

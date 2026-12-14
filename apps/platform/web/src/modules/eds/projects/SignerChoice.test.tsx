@@ -1,0 +1,109 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
+import { describe, expect, it } from "vitest";
+
+import { server } from "../../../test/server";
+import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
+
+setupProjectTests();
+
+const PR = (n: number) =>
+  `/eds/projects/${encodeURIComponent(`ПР-2026-${String(n).padStart(3, "0")}`)}`;
+
+const HOLDERS = [
+  {
+    crm_user_id: 41,
+    erp_person_id: null,
+    full_name: "Борис Пример",
+    position: "Директор",
+    signs_off_system: false,
+  },
+  {
+    crm_user_id: null,
+    erp_person_id: 4107,
+    full_name: "Анна Пример",
+    position: "Директор",
+    signs_off_system: true,
+  },
+];
+
+function refuse(reason: string) {
+  return http.post("*/eds/projects/:ref/signing", () =>
+    HttpResponse.json(
+      {
+        code: "CONFLICT",
+        message: "x",
+        source: "erp",
+        details: { reason, signers: HOLDERS },
+      },
+      { status: 409 },
+    ),
+  );
+}
+
+async function press(name: string) {
+  const panel = await screen.findByRole("region", { name: "Документы проекта" });
+  await waitFor(() => {
+    expect(within(panel).queryAllByText(name).length).toBeGreaterThan(0);
+  });
+  fireEvent.click(within(panel).getByRole("button", { name }));
+}
+
+describe("OBL-1b: выбор подписанта", () => {
+  it("несколько держателей: окно со списком, человек без учётной записи помечен и недоступен", async () => {
+    signIn("accountant@demo.example");
+    server.use(refuse("signer_choice_required"));
+    renderAt(PR(105));
+    await press("На подпись");
+    const dialog = await screen.findByRole("dialog", { name: "Кто подписывает" });
+    expect(within(dialog).getByText(/Борис Пример/)).toBeInTheDocument();
+    const off = within(dialog).getByRole("radio", { name: /Анна Пример/ });
+    expect(off).toBeDisabled();
+    expect(within(dialog).getAllByText(/вне системы/)[0]).toBeInTheDocument();
+    expect(await within(dialog).findByRole("button", { name: /На подпись/ })).toBeDisabled();
+  });
+
+  it("выбранный подписант уходит в запросе как signer_id", async () => {
+    signIn("accountant@demo.example");
+    const bodies: unknown[] = [];
+    server.use(
+      http.post("*/eds/projects/:ref/signing", async ({ request }) => {
+        const body = (await request.json()) as { signer_id?: string };
+        bodies.push(body);
+        if (body.signer_id === undefined) {
+          return HttpResponse.json(
+            {
+              code: "CONFLICT",
+              message: "x",
+              source: "erp",
+              details: { reason: "signer_choice_required", signers: HOLDERS },
+            },
+            { status: 409 },
+          );
+        }
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    renderAt(PR(105));
+    await press("На подпись");
+    const dialog = await screen.findByRole("dialog", { name: "Кто подписывает" });
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Борис Пример/ }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: /На подпись/ }));
+    await waitFor(() => {
+      expect(bodies).toHaveLength(2);
+    });
+    expect(bodies[1]).toMatchObject({ signer_id: "41" });
+  });
+
+  it("единственный держатель вне системы: отказ «подпись вне системы» и путь «внести оригинал»", async () => {
+    signIn("accountant@demo.example");
+    server.use(refuse("signing_off_system"));
+    renderAt(PR(105));
+    await press("На подпись");
+    const dialog = await screen.findByRole("dialog", { name: "Подпись вне системы" });
+    expect(within(dialog).getByText(/Подпишите на бумаге и внесите скан/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Внести подписанный оригинал" }),
+    ).toBeInTheDocument();
+  });
+});

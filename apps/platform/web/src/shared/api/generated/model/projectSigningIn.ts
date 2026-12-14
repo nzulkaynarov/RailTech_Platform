@@ -7,4 +7,9 @@ import type { ProjectSigningInKind } from "./projectSigningInKind";
 export interface ProjectSigningIn {
   kind: ProjectSigningInKind;
   document_id: number;
+  /**
+   * OBL-1b: кто подписывает (`crm_user_id`) — из списка уполномоченных; держатель один — не нужен. Несколько держателей и подписант не назван — 409 `signer_choice_required` с `details.signers`
+   * @pattern ^[1-9][0-9]*$
+   */
+  signer_id?: string;
 }

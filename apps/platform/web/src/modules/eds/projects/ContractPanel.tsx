@@ -32,6 +32,7 @@ import { ReasonForm } from "./forms";
 import { ContractTemplateBlock } from "./ContractTemplateBlock";
 import { ClientRecordToggle } from "./ClientRecordToggle";
 import { ContractTermBlock } from "./ContractTermBlock";
+import { PaperOriginalBlock } from "./PaperOriginalBlock";
 import { RemarkBlock } from "./RemarkBlock";
 import { SignedMark } from "./SignedMark";
 import { contractAgreedVia, contractSignedNote, contractStateKey, signingStep } from "./model";
@@ -450,6 +451,7 @@ function ContractBody({
         />
       ) : null}
       {primaryBlock}
+      <PaperOriginalBlock objectId={objectId} contract={contract} />
 
       {canReject ? (
         <ActionToggle

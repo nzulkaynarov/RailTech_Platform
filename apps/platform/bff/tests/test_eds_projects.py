@@ -1364,3 +1364,194 @@ async def test_client_remarks_file_must_be_multipart(web: Web, erp: ProjectsFake
     response = await web.send("POST", f"{BASE}/{NUMBER}/contract/remarks-file", json={"file": "x"})
     assert response.status_code == 422
     assert erp.posts() == []
+
+
+# --- OBL-1b: подписант из реестра, оригинал, подписанный на бумаге -----------------------------
+
+HOLDERS = [
+    {
+        "crm_user_id": 41,
+        "erp_person_id": None,
+        "full_name": "Борис Пример",
+        "position": "Директор",
+        "signs_off_system": False,
+    },
+    {
+        "crm_user_id": None,
+        "erp_person_id": 4107,
+        "full_name": "Анна Пример",
+        "position": "Директор",
+        "signs_off_system": True,
+    },
+]
+
+
+async def test_contract_signers_marks_the_person_without_account(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    erp.answer(
+        "GET",
+        rf"contracts/{CONTRACT_ID}/paper-signers/",
+        httpx.Response(200, json={"signers": HOLDERS}),
+    )
+    response = await web.client.get(f"{BASE}/{NUMBER}/contract/signers")
+    check(response, "/eds/projects/{ref}/contract/signers", "get")
+    assert response.status_code == 200, response.text
+    assert [(i["full_name"], i["signs_off_system"]) for i in response.json()["items"]] == [
+        ("Борис Пример", False),
+        ("Анна Пример", True),
+    ]
+
+
+async def test_signing_request_names_the_chosen_signer(web: Web, erp: ProjectsFake) -> None:
+    await _as(web, "ACCOUNTANT")
+    erp.answer(
+        "POST",
+        rf"contracts/{CONTRACT_ID}/request-signing/",
+        httpx.Response(201, json={"status": "pending"}),
+    )
+    body = {"kind": "contract", "document_id": CONTRACT_ID, "signer_id": "41"}
+    assert (await web.send("POST", f"{BASE}/{NUMBER}/signing", json=body)).status_code == 200
+    assert erp.body("POST", rf"contracts/{CONTRACT_ID}/request-signing/") == {
+        "signer_crm_user_id": 41
+    }
+
+
+async def test_signing_request_without_a_signer_sends_none(web: Web, erp: ProjectsFake) -> None:
+    await _as(web, "ACCOUNTANT")
+    erp.answer(
+        "POST",
+        rf"contracts/{CONTRACT_ID}/request-signing/",
+        httpx.Response(201, json={"status": "pending"}),
+    )
+    body = {"kind": "contract", "document_id": CONTRACT_ID}
+    assert (await web.send("POST", f"{BASE}/{NUMBER}/signing", json=body)).status_code == 200
+    assert erp.body("POST", rf"contracts/{CONTRACT_ID}/request-signing/") == {}
+
+
+@pytest.mark.parametrize("bad", ["0", "abc", "-5", "1.5"])
+async def test_signer_id_must_be_a_user_id(web: Web, erp: ProjectsFake, bad: str) -> None:
+    await _as(web, "ACCOUNTANT")
+    body = {"kind": "contract", "document_id": CONTRACT_ID, "signer_id": bad}
+    assert (await web.send("POST", f"{BASE}/{NUMBER}/signing", json=body)).status_code == 422
+    assert erp.posts() == []
+
+
+@pytest.mark.parametrize(
+    "code", ["SIGNER_CHOICE_REQUIRED", "SIGNING_OFF_SYSTEM", "SIGNER_NOT_AUTHORIZED"]
+)
+async def test_signer_refusals_carry_the_holders_list(
+    web: Web, erp: ProjectsFake, code: str
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    erp.answer(
+        "POST",
+        rf"contracts/{CONTRACT_ID}/request-signing/",
+        httpx.Response(409, json={"code": code, "detail": "текст ERP", "signers": HOLDERS}),
+    )
+    body = {"kind": "contract", "document_id": CONTRACT_ID}
+    response = await web.send("POST", f"{BASE}/{NUMBER}/signing", json=body)
+    assert response.status_code == 409, response.text
+    details = response.json()["details"]
+    assert details["reason"] == code.lower()
+    assert [(s["full_name"], s["signs_off_system"]) for s in details["signers"]] == [
+        ("Борис Пример", False),
+        ("Анна Пример", True),
+    ]
+    assert response.json()["message"] != "Объект изменился. Обновите страницу."
+
+
+async def test_original_goes_to_the_erp_as_is_and_needs_the_full_section(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    files = {"file": ("scan.pdf", PDF, "application/pdf")}
+    data = {"signed_on": "2026-12-10", "signer_person_id": "4107"}
+    response = await web.client.post(
+        f"{BASE}/{NUMBER}/contract/original",
+        headers={"X-CSRF-Token": web.csrf},
+        files=files,
+        data=data,
+    )
+    check(response, "/eds/projects/{ref}/contract/original", "post")
+    assert response.status_code == 200, response.text
+    [call] = erp.calls_to("POST", rf"contracts/{CONTRACT_ID}/record-original/")
+    assert call.headers["content-type"].startswith("multipart/form-data; boundary=")
+    assert PDF in call.content
+    assert b"4107" in call.content
+    assert b"2026-12-10" in call.content
+    await _as(web, "SUPPLY")
+    denied = await web.client.post(
+        f"{BASE}/{NUMBER}/contract/original",
+        headers={"X-CSRF-Token": web.csrf},
+        files=files,
+        data=data,
+    )
+    assert denied.status_code == 403
+    assert len(erp.calls_to("POST", rf"contracts/{CONTRACT_ID}/record-original/")) == 1
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "reason"),
+    [
+        (400, "SIGNER_REQUIRED", "signer_required"),
+        (400, "SIGNED_ON_IN_FUTURE", "signed_on_in_future"),
+        (409, "SIGNER_NOT_AUTHORIZED", "signer_not_authorized"),
+    ],
+)
+async def test_original_refusals_keep_their_reason(
+    web: Web, erp: ProjectsFake, status: int, code: str, reason: str
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    erp.answer(
+        "POST",
+        rf"contracts/{CONTRACT_ID}/record-original/",
+        httpx.Response(
+            status,
+            json={"detail": code, "reason": "У человека нет полномочия.", "signers": HOLDERS},
+        ),
+    )
+    files = {"file": ("scan.pdf", PDF, "application/pdf")}
+    response = await web.client.post(
+        f"{BASE}/{NUMBER}/contract/original", headers={"X-CSRF-Token": web.csrf}, files=files
+    )
+    assert response.status_code == (409 if status == 409 else 422)
+    assert response.json()["details"]["reason"] == reason
+    if status == 409:
+        assert response.json()["message"] == "У человека нет полномочия."
+
+
+async def test_unavailable_signing_registry_is_a_clear_503(web: Web, erp: ProjectsFake) -> None:
+    await _as(web, "ACCOUNTANT")
+    erp.answer(
+        "POST",
+        rf"contracts/{CONTRACT_ID}/record-original/",
+        httpx.Response(424, json={"detail": "SIGNING_REGISTRY_UNAVAILABLE"}),
+    )
+    files = {"file": ("scan.pdf", PDF, "application/pdf")}
+    response = await web.client.post(
+        f"{BASE}/{NUMBER}/contract/original", headers={"X-CSRF-Token": web.csrf}, files=files
+    )
+    assert response.status_code == 503
+    assert response.json()["details"]["reason"] == "signing_registry"
+
+
+async def test_card_shows_what_was_entered_on_paper(web: Web, erp: ProjectsFake) -> None:
+    await _as(web, "ACCOUNTANT")
+    entered = {
+        "signer_name": "Анна Пример",
+        "signer_position": "Директор",
+        "signer_without_account": True,
+        "signed_on": "2026-12-10",
+        "recorded_by": "Вера Пример",
+        "recorded_at": "2026-12-11T09:00:00+05:00",
+        "visas_skipped": True,
+    }
+    erp.cards[DEAL] = card(
+        contract=contract_card(original_actions=["record_original"], paper_original=entered)
+    )
+    contract = (await web.client.get(f"{BASE}/{NUMBER}")).json()["contract"]
+    assert contract["original_actions"] == ["record_original"]
+    assert contract["paper_original"]["visas_skipped"] is True
+    assert contract["paper_original"]["signer_without_account"] is True

@@ -33,6 +33,7 @@ from app.schemas_eds_projects import (
     ProjectFulfillment,
     ProjectPage,
     ProjectRow,
+    ProjectSigners,
     RawCard,
     RawDocumentClientLinks,
     RawPage,
@@ -50,6 +51,13 @@ MAX_ID = 2**31 - 1
 _ERP_REASONS: dict[str, str] = {
     "CONTRACT_TRANSITION_NOT_ALLOWED": "Договор сейчас в другом статусе. Обновите страницу.",
     "ACT_SIGN_NOT_ALLOWED": "Акт сейчас в другом статусе. Обновите страницу.",
+    # OBL-1: подписант из реестра полномочий
+    "SIGNER_CHOICE_REQUIRED": "Подписать вправе несколько человек: выберите подписанта.",
+    "SIGNING_OFF_SYSTEM": "Подписать вправе только человек вне системы: внесите оригинал.",
+    "SIGNER_NOT_AUTHORIZED": "Этот человек не вправе подписать: выберите из списка уполномоченных.",
+    "SIGNER_REQUIRED": "Выберите, кто подписал от нашей стороны.",
+    "SIGNED_ON_INVALID": "Укажите дату подписания.",
+    "SIGNED_ON_IN_FUTURE": "Дата подписания не может быть в будущем.",
     "ACT_ALREADY_EXISTS": "Акт по этому счёту уже есть.",
     # DOC-CANCEL: отмена счёта и акта
     "ACT_CANCEL_NOT_ALLOWED": "Акт уже согласован или аннулирован: отменить нельзя. Обновите.",
@@ -205,6 +213,23 @@ def _erp_reason_text(response: httpx.Response) -> str | None:
     return text.strip() if isinstance(text, str) and text.strip() else None
 
 
+_SIGNER_CODES = frozenset({"SIGNER_CHOICE_REQUIRED", "SIGNING_OFF_SYSTEM", "SIGNER_NOT_AUTHORIZED"})
+
+
+def _signers_of(response: httpx.Response) -> list[dict[str, Any]]:
+    """Список уполномоченных из отказа ERP: по нему экран предлагает выбрать подписанта (OBL-1b)."""
+    try:
+        raw = response.json().get("signers")
+    except (ValueError, AttributeError):
+        return []
+    keys = ("crm_user_id", "erp_person_id", "full_name", "position", "signs_off_system")
+    return (
+        [{k: item.get(k) for k in keys} for item in raw if isinstance(item, dict)]
+        if isinstance(raw, list)
+        else []
+    )
+
+
 def project_error(response: httpx.Response) -> PlatformError:
     """Ответ ERP 4xx -> ошибка контракта (`source = erp`): 400 -> 422 с полем, 409 -> `CONFLICT`."""
     code = backend_code(response)
@@ -243,6 +268,11 @@ def project_error(response: httpx.Response) -> PlatformError:
         message = _ERP_REASONS.get(reason or "", "Объект изменился. Обновите страницу.")
         if reason == "CONTRACT_VISAS_REQUIRED":
             message = _erp_reason_text(response) or message
+        if reason in _SIGNER_CODES:
+            message = (
+                _erp_reason_text(response) if reason == "SIGNER_NOT_AUTHORIZED" else None
+            ) or message
+            details["signers"] = _signers_of(response)
         return PlatformError(
             "CONFLICT",
             message,
@@ -250,6 +280,8 @@ def project_error(response: httpx.Response) -> PlatformError:
             source="erp",
             details=details,
         )
+    if reason == "SIGNING_REGISTRY_UNAVAILABLE":
+        return backend_unavailable("erp", "signing_registry")
     return backend_unavailable("erp", f"HTTP {status}")
 
 
@@ -424,7 +456,9 @@ class ErpProjects:
         )
         return await self.card(ref)
 
-    async def request_signing(self, ref: str, kind: str, document_id: int) -> ProjectCard:
+    async def request_signing(
+        self, ref: str, kind: str, document_id: int, signer_id: str | None = None
+    ) -> ProjectCard:
         """На подпись уполномоченному (SIGN-4): документ должен принадлежать этому проекту."""
         card = await self.raw_card(ref)
         allowed = {
@@ -436,7 +470,31 @@ class ErpProjects:
             raise not_found()
         slug = {"contract": "contracts", "invoice": "invoices", "act": "acts"}[kind]
         # ERP отвечает 201 (запрос создан), в контракте `erp-internal` — 200: принимаем оба.
-        await self._json("POST", f"{API}/{slug}/{document_id}/request-signing/", ok=(200, 201))
+        payload = {"signer_crm_user_id": int(signer_id)} if signer_id else {}
+        await self._json(
+            "POST", f"{API}/{slug}/{document_id}/request-signing/", ok=(200, 201), json=payload
+        )
+        return await self.card(ref)
+
+    async def contract_signers(self, ref: str) -> ProjectSigners:
+        """Кто вправе подписать договор от нас (реестр EDS через ERP)."""
+        card = await self.raw_card(ref)
+        if card.contract is None:
+            raise not_found()
+        raw = await self._json("GET", f"{API}/contracts/{card.contract.id}/paper-signers/")
+        return parse(ProjectSigners, {"items": raw.get("signers", [])}, "signers")
+
+    async def contract_original(self, ref: str, content: bytes, content_type: str) -> ProjectCard:
+        """«Внести подписанный оригинал» (OBL-1): multipart уходит в ERP как есть."""
+        card = await self.raw_card(ref)
+        if card.contract is None:
+            raise not_found()
+        await self._json(
+            "POST",
+            f"{API}/contracts/{card.contract.id}/record-original/",
+            content=content,
+            content_type=content_type,
+        )
         return await self.card(ref)
 
     async def _own_document(self, ref: str, kind: str, document_id: int) -> str:

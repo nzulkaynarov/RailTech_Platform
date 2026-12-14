@@ -15,7 +15,7 @@ from integration.tests import bus_support
 
 from crm.constants import ContractStatusCode as S
 from crm.constants import DealStageCode
-from crm.models import ActivityLog, Contract, Deal
+from crm.models import ActivityLog, Deal
 from crm.services import contract_flow, contract_original, projects
 from crm.tests.projects_world import PDF, api, collect_visas, contract_in, eds_registry, pw, scan  # noqa: F401
 from crm.tests.test_contract_templates import generate, make_template, rules
@@ -140,9 +140,9 @@ def test_unavailable_registry_is_not_reported_as_no_authority(pw, registry):  # 
     registry.down()
     contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
     response = _record(pw.accountant, contract, signer={"signer_person_id": PERSON})
-    assert response.status_code == 503 and response.json()["detail"] == "SIGNING_REGISTRY_UNAVAILABLE"
+    assert response.status_code == 424 and response.json()["detail"] == "SIGNING_REGISTRY_UNAVAILABLE"
     _untouched(contract, S.ISSUED_EXTERNAL)
-    assert api(pw.accountant).get(URL.format(id=contract.id, action="paper-signers")).status_code == 503
+    assert api(pw.accountant).get(URL.format(id=contract.id, action="paper-signers")).status_code == 424
 
 
 def test_date_scan_and_status_refusals(pw, registry):  # noqa: F811
@@ -194,7 +194,7 @@ def test_paper_signers_list_comes_from_the_registry(pw, registry):  # noqa: F811
     response = api(pw.accountant).get(URL.format(id=contract.id, action="paper-signers"))
     assert response.status_code == 200
     assert {s["full_name"] for s in response.json()["signers"]} == {"Анна Пример", "Борис Пример"}
-    assert api(pw.manager).get(URL.format(id=contract.id, action="paper-signers")).status_code == 403
+    assert api(pw.supply).get(URL.format(id=contract.id, action="paper-signers")).status_code == 403
 
 
 # ── подпись от компании до отправки: подписант назван, нажавший — только «кто отметил» ────────────────────────────────────

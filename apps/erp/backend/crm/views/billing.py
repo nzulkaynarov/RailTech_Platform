@@ -143,15 +143,32 @@ class CommercialSigningMixin:
 
     signing_kind = ""
 
+    @extend_schema(
+        summary="Отправить на подпись уполномоченному в EDS; подписанта называет отправитель (OBL-1b)",
+        description=(
+            "`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один — "
+            "берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком "
+            "`signers`; подписать вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне "
+            "списка — 409 `SIGNER_NOT_AUTHORIZED`."
+        ),
+        request=ContractSignerInSerializer,
+        tags=["CRM"],
+    )
     @action(detail=True, methods=["post"], url_path="request-signing")
     def request_signing(self, request, pk=None):
+        from crm.services.signing_choice import choose_signer
         from crm.services.signing_outbound import SigningRequestError, request_commercial_signing
 
         document = self.get_object()
+        body = ContractSignerInSerializer(data=request.data if isinstance(request.data, dict) else {})
+        named = body.validated_data.get("signer_crm_user_id") if body.is_valid() else None
         try:
-            created = request_commercial_signing(kind=self.signing_kind, doc=document, user=request.user)
+            signer = choose_signer(self.signing_kind, document, named)
+            created = request_commercial_signing(
+                kind=self.signing_kind, doc=document, user=request.user, requested_signer=signer
+            )
         except SigningRequestError as exc:
-            return Response({"code": exc.code, "detail": exc.message}, status=exc.status)
+            return Response({"code": exc.code, "detail": exc.message, **exc.extra}, status=exc.status)
         return Response(_signing_status(created), status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["get"], url_path="signing-status")
@@ -186,6 +203,8 @@ class ContractViewSet(
 ):
     """Contracts -- generated from approved quotes, double-signed."""
 
+    # OBL-1: список уполномоченных — чтение, но не для всех сотрудников: его видит тот, кто вправе внести оригинал
+    required_read_permissions = {"paper_signers": "contract.sign"}
     required_permissions = {
         "create": "contract.manage",
         "update": "contract.manage",
@@ -205,7 +224,6 @@ class ContractViewSet(
         "mark_signed": "contract.sign",
         # OBL-1: оригинал, подписанный на бумаге, и подписанты из реестра полномочий
         "record_original": "contract.sign",
-        "paper_signers": "contract.sign",
         # ДП-1: ответственных и директора определяет сервис (автор КП, «Право», подпись), а не одно право роли
         "remark_vote": SELF_SERVICE,
         "remark_decide": SELF_SERVICE,

@@ -7,9 +7,16 @@ BFF не решает: шаг пути, статус для клиента, «п
 """
 
 import datetime as dt
-from typing import Any, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+    model_validator,
+)
 
 from app.errors import backend_unavailable
 from app.schemas_do_not_work import DoNotWork
@@ -123,6 +130,34 @@ class ProjectSigningIn(BaseModel):
 
     kind: Literal["contract", "invoice", "act"]
     document_id: int
+    # OBL-1b: кто подписывает, из списка уполномоченных; держатель один — не нужен
+    signer_id: Annotated[str | None, StringConstraints(pattern=r"^[1-9][0-9]*$")] = None
+
+
+class ProjectSigner(BaseModel):
+    """OBL-1b: уполномоченный подписать; без учётной записи — подписывает вне системы."""
+
+    crm_user_id: int | None
+    erp_person_id: int | None
+    full_name: str
+    position: str | None
+    signs_off_system: bool
+
+
+class ProjectSigners(BaseModel):
+    items: list[ProjectSigner]
+
+
+class ProjectPaperOriginal(BaseModel):
+    """OBL-1: что внесено на бумаге; `visas_skipped` — визы не собирались."""
+
+    signer_name: str
+    signer_position: str
+    signer_without_account: bool
+    signed_on: dt.date | None
+    recorded_by: str
+    recorded_at: dt.datetime | None
+    visas_skipped: bool
 
 
 # One ERP check (`contract_flow.send_blocker`): route visas (Х-1) and template rules (ДОК-10).
@@ -360,6 +395,9 @@ class ProjectContract(ProjectContractRef):
     remark: ProjectContractRemark | None = None
     # КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента»
     record_actions: list[Literal["record_remark"]] = []
+    # OBL-1: `record_original` — «Внести подписанный оригинал»; `paper_original` — что уже внесено
+    original_actions: list[Literal["record_original"]] = []
+    paper_original: ProjectPaperOriginal | None = None
     total: ProjectMoney | None
     created_at: dt.datetime
     client_agreed_at: dt.datetime | None

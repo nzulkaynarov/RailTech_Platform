@@ -98,7 +98,10 @@ function termsOf(values: FormValues): Terms {
 }
 
 export function toNewBody(values: FormValues): SigningAuthorityIn {
-  return { holder_id: values.holderId ?? "", ...termsOf(values) };
+  // Человек без учётной записи в списке держателей — ключ `p:<id>` (PTY-16), сотрудник — его `id`
+  const holder = values.holderId ?? "";
+  if (holder.startsWith("p:")) return { person_id: Number(holder.slice(2)), ...termsOf(values) };
+  return { holder_id: holder, ...termsOf(values) };
 }
 
 /** Изменение шлёт все условия: EDS сама находит, что изменилось, и пишет «было / стало» в журнал. */

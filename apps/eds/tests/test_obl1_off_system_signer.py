@@ -231,18 +231,28 @@ async def test_resolution_lists_the_person_marked_as_signing_off_system_but_not_
 async def test_signing_request_never_goes_to_a_person_without_account(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
+    """Человек без учётной записи — с самым сильным полномочием (без лимита) и первым по номеру: запрос всё равно уходит
+    держателю с учётной записью. Если вписать человека в `candidates`, тест краснеет."""
     await seed_person(client, container)
     await issue(client, staff["admin"], **charter(PERSON_ID, "quote"))
-    envelope = signing_requested(
-        kind="quote",
-        object_id=7,
-        number="КП-7",
-        signer_crm_user_id=staff["manager"].id,
-        signer_name=staff["manager"].name,
+    await issue(
+        client,
+        staff["admin"],
+        crm_user_id=staff["director"].id,
+        kinds=["quote"],
+        basis="charter",
+        valid_from="2026-01-01",
+        limit_amount="900000000.00",
+        limit_currency="UZS",
     )
+    envelope = signing_requested(kind="quote", object_id=7, number="КП-7")
+    envelope["data"]["requested_signer"] = None
     assert await deliver_erp(client, container, envelope) == "processed"
-    decided = (await outbox(container, "signing.decided"))[-1]["data"]
-    assert decided["decision"] == "rejected"  # подписать кликом человек без входа не может
+    mine = await client.get(
+        "/api/v1/approvals", params={"template": ["signing"], "status": ["open"]}, headers=staff["director"].headers
+    )
+    assert len(mine.json()["items"]) == 1
+    assert not [d for d in await outbox(container, "signing.decided") if d["data"]["decision"] == "rejected"]
 
 
 async def test_paper_signers_include_people_with_and_without_account_and_the_check_follows_the_registry(
