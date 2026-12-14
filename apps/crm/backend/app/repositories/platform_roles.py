@@ -229,6 +229,21 @@ async def materialize_personal(session: AsyncSession, user_id: int, granted_by: 
         await session.flush()
 
 
+async def active_people_with_personal(
+    session: AsyncSession, *, excluding: int | None = None
+) -> list[tuple[User, PlatformRole | None]]:
+    """Активные неслужебные люди и их личная строка (None — строки нет); для счёта держателей."""
+    stmt = (
+        select(User, PlatformRole)
+        .outerjoin(UserPlatformRole, UserPlatformRole.user_id == User.id)
+        .outerjoin(PlatformRole, PlatformRole.id == UserPlatformRole.role_id)
+        .where(User.is_active.is_(True), User.is_service.is_(False))
+    )
+    if excluding is not None:
+        stmt = stmt.where(User.id != excluding)
+    return [(u, p) for u, p in (await session.execute(stmt)).all()]
+
+
 async def count_active_holders(
     session: AsyncSession, role_id: int, *, excluding: int | None = None
 ) -> int:

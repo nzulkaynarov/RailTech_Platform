@@ -28,7 +28,7 @@ from app.capability_views import (
     zones_by_person,
 )
 from app.capability_write import NotSettableError, apply_changes, preview, raises_access
-from app.clients.crm_users import CrmRoles, CrmUsers
+from app.clients.crm_users import ACCESS_VERSION_MESSAGE, CrmRoles, CrmUsers
 from app.clients.crm_zones import CrmZones
 from app.deps import Authed, AuthedDep, StepUpDep, require
 from app.eds_documents import API, EdsProxy
@@ -309,6 +309,15 @@ async def set_employee_capabilities(
     версию, второй фактор и «последнего» решает CRM."""
     found, _, _ = await _found(authed, id)
     access, fields = _own_matrix(found)
+    if found.version != body.version:
+        # дельта накладывается на матрицу, которую прочитали сейчас, — версия клиента должна быть её
+        raise PlatformError(
+            "CONFLICT",
+            ACCESS_VERSION_MESSAGE,
+            status_code=409,
+            source="crm",
+            details={"reason": "access_version_conflict", "current_version": found.version},
+        )
     try:
         new_access, new_fields = apply_changes(access, fields, body.levels, body.flags)
     except NotSettableError as exc:

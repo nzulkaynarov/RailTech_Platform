@@ -78,27 +78,43 @@ def above(have: Matrix, want: Matrix) -> bool:
     return bool(sections or fields)
 
 
-async def guard_last_holders(session: AsyncSession, user: User, new: Matrix) -> None:
+async def _other_holders(session: AsyncSession, user: User, matrix: Matrix, *, owners: bool) -> int:
+    """Сколько ДРУГИХ активных людей действительно держат `matrix`: их действующая личная строка
+    не ниже матрицы роли (связь с набором и пометка после ручной записи ничего не значат). Без
+    личной строки (старые записи) — по прежнему признаку: пометка владельца или набор директора."""
+    director = (await repo.by_codes(session, [DIRECTOR_CODE]))[:1]
+    in_set = set(await repo.user_ids_of_role(session, director[0].id)) if director else set()
+    count = 0
+    for other, personal in await repo.active_people_with_personal(session, excluding=user.id):
+        if owners and not other.is_platform_owner:
+            continue
+        if personal is None:
+            count += other.is_platform_owner if owners else other.id in in_set
+        elif not above((personal.access, personal.restricted_fields), matrix):
+            count += 1
+    return count
+
+
+async def guard_last_holders(session: AsyncSession, user: User, old: Matrix, new: Matrix) -> None:
     """Нельзя понизить последнего активного владельца платформы и последнего активного директора
     ниже матрицы их роли: тогда у компании никого, кто ведёт сотрудников или решает за директора
-    (ADR-0033 п. 7: прежние отказы `last_admin` и `last_director`). Служебные и неактивные не в
-    счёт."""
+    (ADR-0033 п. 7: прежние отказы `last_admin` и `last_director`). Держатель — тот, чья ДЕЙСТВУЮЩАЯ
+    личная строка не ниже матрицы роли; служебные и неактивные не в счёт. Счёт идёт под замками
+    записи."""
     if not user.is_active or user.is_service:
         return
+    owner_matrix = (ROLE_ACCESS["ADMIN"], ROLE_RESTRICTED_FIELDS["ADMIN"])
     if (
         user.is_platform_owner
-        and above(new, (ROLE_ACCESS["ADMIN"], ROLE_RESTRICTED_FIELDS["ADMIN"]))
-        and await users_repo.count_active_owners(session, excluding=user.id) == 0
+        and above(new, owner_matrix)
+        and await _other_holders(session, user, owner_matrix, owners=True) == 0
     ):
         raise LastAdminError("the last active platform owner cannot lose the ownership rights")
-    director = (await repo.by_codes(session, [DIRECTOR_CODE]))[:1]
-    if not director:
-        return
-    holds = user.id in await repo.user_ids_of_role(session, director[0].id)
+    director_matrix = (ROLE_ACCESS[DIRECTOR_CODE], ROLE_RESTRICTED_FIELDS[DIRECTOR_CODE])
     if (
-        holds
-        and above(new, (ROLE_ACCESS[DIRECTOR_CODE], ROLE_RESTRICTED_FIELDS[DIRECTOR_CODE]))
-        and await repo.count_active_holders(session, director[0].id, excluding=user.id) == 0
+        not above(old, director_matrix)
+        and above(new, director_matrix)
+        and await _other_holders(session, user, director_matrix, owners=False) == 0
     ):
         raise LastDirectorError("the last active director cannot lose the director rights")
 
@@ -128,16 +144,16 @@ class UserAccessService:
             user = await users_repo.get(session, user_id, for_update=True)
             if user is None:
                 raise NotFoundError("user not found")
-            personal = await _personal_of(session, user_id)
             await enforce_target_limit(session, actor, user_id)
             await enforce_spec_limit(session, actor, new_access, new_fields)
+            personal = await _personal_of(session, user_id)
             if personal.version != version:
                 raise AccessVersionConflictError(
                     "the access was changed by someone else: reload it", current=personal.version
                 )
             old = (dict(personal.access), list(personal.restricted_fields))
             new = (new_access, new_fields)
-            await guard_last_holders(session, user, new)
+            await guard_last_holders(session, user, old, new)
             if above(old, new):
                 await step_up()
             if old == new:

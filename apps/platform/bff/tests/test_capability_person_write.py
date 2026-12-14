@@ -211,7 +211,10 @@ async def test_write_passes_the_step_up_token_and_translates_crm_refusals(
 
     async def put(levels: dict[str, str]) -> httpx.Response:
         headers = {"X-CSRF-Token": web.csrf, "X-Step-Up-Token": "fresh"}
-        return await web.client.put(url, json={"version": 3, "levels": levels}, headers=headers)
+        version = crm.users[PERSON]["personal_access"]["version"]
+        return await web.client.put(
+            url, json={"version": version, "levels": levels}, headers=headers
+        )
 
     assert (await put({"leads": "view"})).status_code == 200
     assert crm.puts[-1].headers["X-Step-Up-Token"] == "fresh"
@@ -277,3 +280,43 @@ async def test_write_needs_csrf_and_the_admin_section(web: Web, crm: Crm) -> Non
     await web.login(["MANAGER"])
     forbidden = await web.send("PUT", url, json={"version": 3, "levels": {}})
     assert forbidden.status_code == 403
+
+
+async def test_preview_matches_a_hand_written_expectation(web: Web, crm: Crm) -> None:
+    """Ожидание записано руками, не теми же `apply_changes` и `project`, что и код: «Заявки на
+    лид» (leads) = none снимает у менеджера бота (раздел только на просмотр) и больше ничего."""
+    await web.login(["ADMIN"])
+    response = await web.send(
+        "POST",
+        f"/api/v1/admin/users/{PERSON}/capabilities/preview",
+        json={"levels": {"leads": "none"}},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "reached": {"leads": "none"},
+        "together": [
+            {
+                "key": "bot",
+                "before": "view",
+                "after": "none",
+                "partial_before": False,
+                "partial_after": False,
+            }
+        ],
+        "raises": False,
+        "warnings": [],
+    }
+
+
+async def test_write_with_a_version_ahead_of_the_card_is_a_conflict(web: Web, crm: Crm) -> None:
+    await web.login(["ADMIN"])
+    response = await web.send(
+        "PUT",
+        f"/api/v1/admin/users/{PERSON}/capabilities",
+        json={"version": 4, "levels": {"leads": "view"}},
+    )
+    assert response.status_code == 409
+    assert response.json()["code"] == "CONFLICT"
+    assert response.json()["details"]["reason"] == "access_version_conflict"
+    assert response.json()["details"]["current_version"] == 3
+    assert crm.puts == []

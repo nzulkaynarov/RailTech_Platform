@@ -210,6 +210,43 @@ async def test_the_last_owner_and_the_last_director_are_protected(stand: Stand) 
     assert second
 
 
+async def test_two_directors_cannot_be_lowered_one_after_another(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    code = await stand.code_id("DIRECTOR")
+    first, _ = await stand.person("dir1@railtech.uz", code)
+    second, _ = await stand.person("dir2@railtech.uz", code)
+    await stand.write(owner, first, {"dashboard.queue": "read"})
+    # the link to the set stays after a manual write, but the first no longer holds the rights
+    with pytest.raises(LastDirectorError):
+        await stand.write(owner, second, {"dashboard.queue": "read"})
+
+
+async def test_two_owners_cannot_be_lowered_one_after_another(stand: Stand) -> None:
+    first_id, first = await stand.owner()
+    second_id, _ = await stand.person("owner2@railtech.uz", await stand.code_id("ADMIN"))
+    await stand.write(first, second_id, {"dashboard.queue": "read"})
+    with pytest.raises(LastAdminError):
+        await stand.write(first, first_id, {"dashboard.queue": "read"})
+
+
+async def test_an_inactive_second_holder_does_not_count(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    code = await stand.code_id("DIRECTOR")
+    first, _ = await stand.person("dir1@railtech.uz", code)
+    second, _ = await stand.person("dir2@railtech.uz", code)
+    async with stand.sessions() as session, session.begin():
+        (await users_repo.get(session, second)).is_active = False  # type: ignore[union-attr]
+    with pytest.raises(LastDirectorError):
+        await stand.write(owner, first, {"dashboard.queue": "read"})
+
+
+async def test_the_right_on_the_person_is_checked_before_the_row_is_read(stand: Stand) -> None:
+    bare, _ = await make_user(stand.sessions, "bare@railtech.uz", ["manager"])
+    stranger, _ = await make_user(stand.sessions, "stranger@railtech.uz", ["viewer"])
+    with pytest.raises(GrantExceedsError):
+        await stand.write(Actor(stranger.id, "user"), bare.id, {"crm.leads": "read"}, version=1)
+
+
 async def test_the_write_queues_one_erp_sync_and_one_identity_event(
     stand: Stand, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
