@@ -15,7 +15,7 @@ from crm.services.quotes import lifecycle_accept
 from crm.tests.test_calc import world  # noqa: F401 — фикстура world
 from crm.tests.test_quote_withdraw_revise import REASON, _sent
 
-pytestmark = pytest.mark.django_db(transaction=True, serialized_rollback=True)
+pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def _run(results, name, call):
@@ -27,8 +27,42 @@ def _run(results, name, call):
         connection.close()
 
 
-@pytest.mark.parametrize("client_first", [True, False], ids=["client_first", "withdraw_first"])
-def test_withdraw_and_cabinet_acceptance_never_deadlock(world, monkeypatch, client_first):  # noqa: F811
+def _second_deal(world):  # noqa: F811
+    """Вторая заявка с тем же расчётом: транзакционный тест после сброса базы не получает справочники заново, поэтому оба
+    порядка гонки идут в одном тесте — каждый на своей заявке."""
+    import uuid
+    from datetime import date, datetime, timezone
+    from decimal import Decimal
+
+    from sales.models import DealStage
+
+    from crm.models import Deal
+    from crm.services import calc_tasks
+
+    deal = Deal.objects.create(
+        title="Вторая заявка",
+        company=world["deal"].company,
+        manager=world["supply"],
+        stage=DealStage.objects.get(code="RFQ_OPEN"),
+        notes="Те же позиции",
+    )
+    calc_tasks.apply_resolution(
+        deal,
+        eds_letter_id=uuid.UUID("0b1f5c0e-9a51-4c43-8a0e-3c1f0a2d5e02"),
+        letter_number="ВХ-105/26",
+        letter_subject="Запрос КП",
+        text="Рассчитать",
+        due=date(2026, 10, 30),
+        min_margin_pct=Decimal("15"),
+        decided_by_crm_user_id=3,
+        decided_by_name="Демо Директоров",
+        decided_at=datetime(2026, 10, 27, 6, 30, tzinfo=timezone.utc),
+        assignees=[calc_tasks.Assignment(11, "goods"), calc_tasks.Assignment(12, "services")],
+    )
+    return {**world, "deal": deal}
+
+
+def _race(world, monkeypatch, client_first):  # noqa: F811
     quote, _goods, _raw = _sent(world, link=False)
     first = threading.Event()
 
@@ -75,3 +109,10 @@ def test_withdraw_and_cabinet_acceptance_never_deadlock(world, monkeypatch, clie
         assert won == ["staff"] and final == "WITHDRAWN"
         assert isinstance(results["client"], ValueError)
         assert Quote.objects.get(deal=world["deal"], version=2).status.code == "DRAFT"
+
+
+def test_withdraw_and_cabinet_acceptance_never_deadlock(world, monkeypatch):  # noqa: F811
+    with monkeypatch.context() as patch:
+        _race(world, patch, client_first=True)
+    with monkeypatch.context() as patch:
+        _race(_second_deal(world), patch, client_first=False)
