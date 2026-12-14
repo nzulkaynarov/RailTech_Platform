@@ -114,6 +114,8 @@ jobs:
             erp:
               - 'apps/erp/**'
               - 'packages/rt-bus/**'
+              # AI-CLIENT (ADR-0035): клиент шлюза ИИ вшит в образ ERP.
+              - 'packages/rt-ai/**'
               - 'packages/contracts/openapi/erp-portal.yaml'
               - 'packages/contracts/openapi/erp-integration.yaml'
               - 'packages/contracts/openapi/erp-internal.yaml'

@@ -188,7 +188,7 @@ def test_ai_lookup_never_returns_a_code_outside_the_candidates(db, fake_gateway)
     assert result["code"] == "", "код вне списка кандидатов отвергается"
     assert result["candidates"], "кандидаты честно возвращаются для ручного выбора"
     assert fake_gateway.last_body["model"] == "match-model"
-    assert "feature=hs" in fake_gateway.last_body["metadata"]["tags"]
+    assert fake_gateway.last_body["metadata"]["passport"]["function"] == "hs"
 
 
 def test_ai_lookup_is_neutral_without_ai_or_data(db, settings):

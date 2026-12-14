@@ -83,7 +83,8 @@ def test_happy_path_returns_items(fake_gateway, no_units):
     assert [(row["name"], row["quantity"]) for row in items] == [("Болт", 2)]
     body = fake_gateway.last_body
     assert body["model"] == "intake-model"
-    assert body["metadata"]["tags"] == ["system=erp", "feature=intake", "model=intake-model"]
+    assert body["metadata"]["passport"]["system"] == "erp"
+    assert body["metadata"]["passport"]["function"] == "intake"
     assert body["response_format"]["type"] == "json_schema"
     # Данные клиента — в сообщении user, системный промпт — из файла без незаполненных плейсхолдеров.
     assert "Bolt,2" in fake_gateway.user_text()
@@ -123,7 +124,7 @@ def test_one_failing_chunk_keeps_the_others(fake_gateway, no_units, settings):
 @pytest.mark.django_db
 def test_bulk_import_retries_transient_gateway_errors(fake_gateway, no_units, settings, monkeypatch):
     """Пакетный импорт (Celery) повторяет сеть/5xx шлюза AI_MAX_RETRIES раз; 4xx — не повторяет."""
-    monkeypatch.setattr("ai.services.gateway.time.sleep", lambda seconds: None)
+    monkeypatch.setattr("rt_ai.client.time.sleep", lambda seconds: None)
     settings.AI_MAX_RETRIES = 2
     fake_gateway.reply_transport_error().reply_http_error(503).reply_json({"items": [{"name": "Гайка"}]})
     items = extract_request_items(b"x\n", "req.csv")
@@ -132,14 +133,14 @@ def test_bulk_import_retries_transient_gateway_errors(fake_gateway, no_units, se
 
 
 @pytest.mark.django_db
-def test_vision_file_goes_as_a_block_and_is_masked(fake_gateway, no_units):
+def test_vision_file_goes_as_a_block_with_a_passport(fake_gateway, no_units):
     fake_gateway.reply_json({"items": []})
     extract_request_items(b"\x89PNG fake", "scan.png")
     body = fake_gateway.last_body
     first = body["messages"][1]["content"][0]
     assert first["type"] == "image_url"
     assert first["image_url"]["url"].startswith("data:image/png;base64,")
-    assert body["metadata"]["mask_input"] is True
+    assert body["metadata"]["passport"]["function"] == "intake"
 
 
 @pytest.mark.django_db

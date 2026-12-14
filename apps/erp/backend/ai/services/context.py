@@ -1,6 +1,6 @@
 """Контекст текущей ИИ-задачи: к какой задаче и сотруднику относятся вызовы шлюза.
 
-Идентификаторы задаются КОДОМ на границе задачи (Celery `run_ai_job`, импорт Excel), не
+Идентификаторы (и запись паспорта вызова) задаются КОДОМ на границе задачи (Celery `run_ai_job`, импорт Excel), не
 моделью и не телом запроса пользователя: `session_id` трейса Langfuse = id задачи, `user` =
 id сотрудника-владельца. Вне задачи (shell, evals) контекста нет — шлюз помечает вызов как
 `erp-adhoc`. Модуль без I/O.
@@ -22,12 +22,16 @@ class CallTrace:
     session_id: str
     user_id: int | None = None
     job_feature: str = ""
-    #: Политика защиты данных для ИИ (ADR-0034 §8): задана — текст перед моделью маскируется, при «Строгой» сканы не уходят.
+    #: Политика защиты данных для ИИ (ADR-0034 §8): текст перед моделью маскирует клиент шлюза (`rt-ai`) по паспорту;
+    #: при «Строгой» сканы не уходят. Не задана — «Деловая».
     pii_policy: str | None = None
-    #: Идентификатор пользователя для трассировки без имени (`crm-user-5`); пусто — `erp-staff-<user_id>`.
+    #: Идентификатор автора в паспорте вызова без имени (`crm-user-5`); пусто — `erp-staff-<user_id>`.
     user_label: str = ""
-    #: Дополнительные метаданные трейса (например, номер импорта — он меняется, ключ сессии — `import_id`).
-    extra_metadata: dict[str, str] = field(default_factory=dict)
+    #: Вид автора: `employee` или `cabinet_user` (паспорт вызова, ADR-0035).
+    author_kind: str = "employee"
+    #: Запись, ради которой зовут модель (паспорт): вид из перечня схемы и id; пусто — вид по функции и id задачи.
+    record_kind: str = ""
+    record_id: str = ""
     calls: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
@@ -60,7 +64,9 @@ def trace_scope(
     job_feature: str = "",
     pii_policy: str | None = None,
     user_label: str = "",
-    extra_metadata: dict[str, str] | None = None,
+    author_kind: str = "employee",
+    record_kind: str = "",
+    record_id: str = "",
 ) -> Iterator[CallTrace]:
     """Все вызовы шлюза внутри блока относятся к задаче `session_id` сотрудника `user_id`."""
     trace = CallTrace(
@@ -69,7 +75,9 @@ def trace_scope(
         job_feature=job_feature,
         pii_policy=pii_policy,
         user_label=user_label,
-        extra_metadata=dict(extra_metadata or {}),
+        author_kind=author_kind,
+        record_kind=record_kind,
+        record_id=record_id,
     )
     token = _current.set(trace)
     try:

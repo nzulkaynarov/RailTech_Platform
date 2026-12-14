@@ -2,7 +2,7 @@
 schema_version: 1
 system: crm
 source: "apps/crm/backend/app/models (SQLAlchemy metadata)"
-counts: {"tables": 66, "views": 0, "columns": 793, "foreign_keys": 92, "constraints": 86, "indexes": 86, "soft_delete_tables": 7, "text_record_columns": 2}
+counts: {"tables": 66, "views": 0, "columns": 795, "foreign_keys": 92, "constraints": 86, "indexes": 87, "soft_delete_tables": 7, "text_record_columns": 2}
 tables:
   - name: "audit_log"
     kind: "history"
@@ -74,12 +74,15 @@ tables:
       - {"name": "is_primary", "type": "bool", "native": "BOOLEAN", "null": false, "db_default": "false"}
       - {"name": "note", "type": "text", "native": "TEXT", "null": true}
       - {"name": "preferred_channel", "type": "string(8)", "native": "VARCHAR(8)", "null": true}
+      - {"name": "erp_person_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "erp_person_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
       - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
       - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
     constraints:
       - {"kind": "check", "name": "ck_client_contacts_preferred_channel", "condition": "preferred_channel IS NULL OR preferred_channel IN ('telegram', 'email', 'both')"}
     indexes:
       - {"name": "ix_client_contacts_client_id", "columns": ["client_id"]}
+      - {"name": "ix_client_contacts_erp_person_id", "columns": ["erp_person_id"]}
       - {"name": "uq_client_contacts_primary", "columns": ["client_id"], "unique": true, "condition": "is_primary"}
   - name: "client_notices"
     kind: "table"

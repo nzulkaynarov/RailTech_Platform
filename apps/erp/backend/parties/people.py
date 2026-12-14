@@ -7,6 +7,7 @@
 from typing import Optional
 
 from django.db import transaction
+from parties import persons
 from parties.models import Company, Contact
 from parties.models.contacts import active_contact_q
 
@@ -48,7 +49,7 @@ def set_contact_name(company: Company, name: str, *, actor=None) -> Optional[Con
     name = (name or "").strip()
     if not name or company.pk is None:
         return None
-    with transaction.atomic():
+    with transaction.atomic(), persons.edited_by(actor):
         people = Contact.objects.select_for_update().filter(active_contact_q(), company=company)
         person = next((p for p in people if p.name.strip().casefold() == name.casefold()), None)
         if person is None:

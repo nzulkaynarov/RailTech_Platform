@@ -210,6 +210,7 @@ class ClientContact(TimestampMixin, Base):
             name="preferred_channel",
         ),
         Index("ix_client_contacts_client_id", "client_id"),
+        Index("ix_client_contacts_erp_person_id", "erp_person_id"),
         Index(
             "uq_client_contacts_primary",
             "client_id",
@@ -232,3 +233,9 @@ class ClientContact(TimestampMixin, Base):
     # Предпочитаемый канал связи и приглашения в кабинет (D1-9): `telegram` | `email` | `both`; NULL
     # — по тому, что есть.
     preferred_channel: Mapped[str | None] = mapped_column(String(8))
+    # PTY-16 (срез 2): человек в ERP (`erp.person.upserted`, `erp_person_id`); NULL — контакт
+    # родился раньше, чем ERP прислала человека. Не уникален: один человек — контакты у
+    # нескольких клиентов. `erp_person_at` — `person.updated_at` применённого снимка (более
+    # старый не применяется).
+    erp_person_id: Mapped[int | None] = mapped_column(BigInteger)
+    erp_person_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

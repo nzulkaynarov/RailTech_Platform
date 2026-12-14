@@ -142,5 +142,5 @@ def test_runner_scores_through_the_service_with_a_fake_gateway(fake_gateway):
 
     assert score.passed
     assert runner.spent() - before == Decimal("0.0005")
-    metadata = fake_gateway.last_body["metadata"]
-    assert metadata["session_id"] == "eval-exact-name-ru" and "feature=match" in metadata["tags"]
+    passport = fake_gateway.last_body["metadata"]["passport"]
+    assert passport["session_id"] == "eval-exact-name-ru" and passport["function"] == "match"
