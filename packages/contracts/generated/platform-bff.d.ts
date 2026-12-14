@@ -15210,6 +15210,8 @@ export interface components {
       reason: string | null;
       /** @description Кто отозвал КП (только при `withdrawn`) */
       withdrawn_by?: string | null;
+      /** @description id КП в ERP — его «Отозвать и исправить» отправляет обратно, чтобы не отозвать чужую версию */
+      erp_quote_id?: number | null;
       /**
        * @description Показать «Отозвать и исправить»: КП ждёт решения клиента (ссылка действует или уже отозвана) и у сотрудника право `quote.build` и раздел `erp.calc` полный (решает ERP)
        * @default false
@@ -19930,6 +19932,8 @@ export interface components {
     CalcWithdrawIn: {
       /** @description Причина отзыва КП — в журнал КП */
       reason: string;
+      /** @description id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT` */
+      quote_id?: number;
     };
     CalcParseIn: {
       /** @description Свой текст; без поля — текст заявки */
