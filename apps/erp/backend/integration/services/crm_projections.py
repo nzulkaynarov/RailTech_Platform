@@ -29,8 +29,11 @@ from typing import Any, Mapping, Optional
 
 from django.db import transaction
 from django.utils.dateparse import parse_datetime
+from parties import persons
 from parties.company_admin import ensure_company_admin
 from parties.models import Company, Contact
+
+from core import provenance
 
 from ..models import CrmClientMapping, CrmContactMapping, CrmProjectionKind, CrmProjectionState
 from .handoff import advisory_lock_contact
@@ -203,7 +206,8 @@ def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.u
                 None  # более новый снимок после удаления: контакт вернулся (права и приглашение — заново)
             )
             fields["archived_at"] = None
-        contact.save(update_fields=[*fields, "updated_at"])
+        with persons.edited_by(provenance.Author.system("crm_contact_snapshot")):
+            contact.save(update_fields=[*fields, "updated_at"])
         _remember(CrmProjectionKind.CONTACT, crm_contact_id, updated_at)
         return _log(
             Outcome(APPLIED, f"контакт #{contact.pk}" + (" перенесён в компанию нового клиента" if moved else "")),
@@ -220,8 +224,12 @@ def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.u
     company = client_mapping.company
     fields = {**_contact_fields(snapshot), **_telegram_fields(snapshot, None)}
     _apply_primary(company.pk, None, fields)
-    contact = Contact.objects.create(company=company, can_act=False, **fields)
+    with persons.edited_by(provenance.Author.system("crm_contact_snapshot")):
+        contact = Contact.objects.create(company=company, can_act=False, **fields)
     CrmContactMapping.objects.create(crm_contact_id=crm_contact_id, contact=contact)
+    # Первый снимок человека ушёл до сопоставления: повторяем, чтобы связь несла `crm_contact_id` (PTY-16, срез 2)
+    if contact.person_id:
+        persons.publish_person(contact.person)
     _remember(CrmProjectionKind.CONTACT, crm_contact_id, updated_at)
     return _log(Outcome(APPLIED, f"контакт #{contact.pk} создан"), event_type, crm_contact_id)
 

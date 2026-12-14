@@ -13,11 +13,14 @@ import datetime
 import logging
 
 from django.conf import settings
+from parties import persons
 from parties.models import Contact
 from portal.services.invitation import invite_contact
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from core import provenance
 
 from .authentication import IntegrationTokenAuthentication
 from .exceptions import (
@@ -193,7 +196,8 @@ class ContactDetailView(BaseIntegrationView):
         contact.language = data.get("language") or contact.language
         contact.is_primary = data.get("is_primary", contact.is_primary)
         contact.preferred_channel = data.get("preferred_channel", contact.preferred_channel)
-        contact.save()
+        with persons.edited_by(provenance.Author.system("crm_contact_put")):
+            contact.save()
 
         contact_dict = {
             "crm_contact_id": crm_contact_id,

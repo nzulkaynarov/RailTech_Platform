@@ -23,6 +23,7 @@ from django.db.models import Q
 from django.db.models.signals import post_delete, post_save, pre_save
 from django.utils import timezone
 from parties.person_keys import normalize_email, normalize_phone, person_key
+from rt_bus.errors import EventValidationError
 
 from core import provenance
 
@@ -108,15 +109,44 @@ def publish_person(person, user=None):
 
     if _quiet.get():
         return None
-    with transaction.atomic():
-        return get_bus().publish(PERSON_UPSERTED, person_data(person, user), subject=f"person/{int(person.pk)}")
+    try:
+        # Точка сохранения: частично записанное событие не остаётся в outbox. Схема проверяется шиной до записи в outbox.
+        with transaction.atomic():
+            return get_bus().publish(PERSON_UPSERTED, person_data(person, user), subject=f"person/{int(person.pk)}")
+    except EventValidationError:
+        # Связь и человек уже записаны: сохранение контакта из-за снимка не падает. Ошибка схемы — в лог (`person_event_invalid`),
+        # повтор — `manage.py publish_person_snapshots --person <id>` после исправления данных.
+        logger.exception("person_event_invalid", extra={"erp_person_id": int(person.pk)})
+        return None
+
+
+_editor: ContextVar[Optional[provenance.Author]] = ContextVar("rt_person_editor", default=None)
+
+
+@contextmanager
+def edited_by(actor):
+    """Кто правит связь в этом блоке: сотрудник (пользователь) или правило системы (`provenance.Author`).
+
+    Автор правки в происхождении человека — тот, кто правил (ADR-0034 §5); `created_by` связи — кто её завёл, а не кто правит.
+    Неаутентифицированный или пустой `actor` блок не меняет.
+    """
+    if isinstance(actor, provenance.Author):
+        author = actor
+    elif actor is not None and getattr(actor, "is_authenticated", False) and getattr(actor, "pk", None):
+        author = provenance.Author.employee(actor)
+    else:
+        yield
+        return
+    token = _editor.set(author)
+    try:
+        yield
+    finally:
+        _editor.reset(token)
 
 
 def _author(contact):
-    creator = getattr(contact, "created_by", None)
-    if creator is not None and getattr(creator, "pk", None):
-        return provenance.Author.employee(creator)
-    return provenance.Author.system("person_sync")
+    """Автор правки человека: тот, кто правит сейчас (`edited_by`), иначе правило `person_sync` — не `created_by`."""
+    return _editor.get() or provenance.Author.system("person_sync")
 
 
 def _from_contact(contact) -> Dict[str, Any]:
@@ -175,18 +205,47 @@ def _links_count(person) -> int:
     return person.links.count()
 
 
+#: Поля, которые пустое значение единственной связи очищает у человека (имя обязательно и не очищается)
+_CLEARABLE = ("email", "phone", "phone_e164", "telegram_user_id", "telegram_username", "telegram_name")
+
+
+def _link_value(link, name: str) -> Any:
+    """Значение поля человека, каким оно выходит из связи."""
+    if name in ("email", "phone_e164"):
+        return _from_contact(link)[name]
+    return getattr(link, name)
+
+
+def _in_other_links(person, contact, name: str) -> bool:
+    return any(_link_value(link, name) not in (None, "") for link in person.links.exclude(pk=contact.pk))
+
+
 def _refresh(person, contact, values: Dict[str, Any]) -> bool:
-    """Подтянуть поля человека из связи; `True` — что-то изменилось."""
+    """Подтянуть поля человека из связи; `True` — что-то изменилось.
+
+    Непустое значение единственной связи заменяет поле человека; пустое — очищает его (стёртый у контакта телефон не остаётся
+    у человека). У человека с несколькими связями непустое не затирается, а пустое очищает поле, только если значения нет и в
+    других связях.
+    """
     sole = _links_count(person) <= 1
     changes: Dict[str, Any] = {}
     for name, value in (*values.items(), *((n, getattr(contact, n)) for n in _TELEGRAM_FIELDS)):
         current = getattr(person, name)
-        if value in (None, "") or current == value:
+        if current == value:
+            continue
+        if value in (None, ""):
+            if (
+                name in _CLEARABLE
+                and current not in (None, "")
+                and (sole or not _in_other_links(person, contact, name))
+            ):
+                changes[name] = "" if isinstance(current, str) else None
             continue
         if sole or current in (None, ""):
             changes[name] = value
     # ключ человека держит база: e-mail и телефон-ключ не отнимаем у чужого
-    if "phone_e164" in changes and not person.email and not _key_free("phone", changes["phone_e164"], person):
+    taken = changes.get("phone_e164") and not person.email and not _key_free("phone", changes["phone_e164"], person)
+    if taken:
         changes.pop("phone_e164")
         changes.pop("phone", None)
     if not changes:

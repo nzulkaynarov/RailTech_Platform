@@ -187,7 +187,7 @@ ERP_EVENTS_IMPORT = {"import.parsed", "import.applied", "import.cancelled"}
 #: SET-01 (DM-NUMBERING-1): настройка нумерации реестра — источник ERP, копию держит EDS; CRM тип не получает.
 ERP_EVENTS_NUMBERING = {"numbering.updated"}
 
-#: PTY-16 (PTY-16-PERSON-1): снимок человека и его связей — источник ERP; подписчиков в срезе 1 нет (CRM — срез 2).
+#: PTY-16 (PTY-16-PERSON-1): снимок человека и его связей — источник ERP; в срезе 2 подписана CRM (ссылка на человека у контакта).
 ERP_EVENTS_PERSON = {"person.upserted"}
 
 
@@ -502,7 +502,6 @@ def test_crm_gets_every_erp_event_except_those_for_eds() -> None:
         "uz.railtech.erp.import.applied.v1",
         "uz.railtech.erp.import.cancelled.v1",
         "uz.railtech.erp.numbering.updated.v1",
-        "uz.railtech.erp.person.upserted.v1",
     }
     # от EDS — запрос письма (W18A-P1), уведомления сотрудникам (P8b) и ВХ из очереди «Входящая почта» (W18A-P2)
     assert _gets(crm) - erp_got == {

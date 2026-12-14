@@ -11,6 +11,7 @@ from __future__ import annotations
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from integration.models import CrmClientMapping, CrmContactMapping
+from parties import persons
 from parties.models import Contact, active_contact_q
 from portal.desk.service import _email_ambiguous, _email_taken_in_company
 
@@ -60,7 +61,8 @@ def update_details(contact: Contact, data: dict, *, actor) -> Contact:
         before = {name: getattr(contact, name) for name in changed}
         for name in changed:
             setattr(contact, name, clean[name])
-        contact.save(update_fields=[*changed, "updated_at"])
+        with persons.edited_by(actor):
+            contact.save(update_fields=[*changed, "updated_at"])
         record(
             actor,
             entity="company",
