@@ -32,6 +32,10 @@ def _sent(world, *, link=True):  # noqa: F811
 
 
 def _withdraw(world, user="supply", reason=REASON, **extra):  # noqa: F811
+    if "quote_id" not in extra:  # карточка всегда несёт id КП, которое видел сотрудник
+        extra["quote_id"] = (
+            Quote.objects.filter(deal=world["deal"]).order_by("-version").values_list("pk", flat=True)[0]
+        )
     return _api(world[user]).post(_url(world, "withdraw/"), {"reason": reason, **extra}, format="json")
 
 
@@ -140,7 +144,7 @@ def test_failure_in_the_middle_rolls_everything_back(world, monkeypatch):  # noq
 
     monkeypatch.setattr("crm.services.quotes.duplicate.duplicate_quote", boom)
     with pytest.raises(RuntimeError):
-        calc.withdraw_and_revise(world["deal"].pk, world["supply"], REASON)
+        calc.withdraw_and_revise(world["deal"].pk, world["supply"], REASON, quote.pk)
     quote.refresh_from_db()
     assert quote.status.code == "SENT" and quote.public_token_revoked is False
     assert DocumentLink.objects.get(quote=quote).revoked_at is None
@@ -321,3 +325,73 @@ def test_replaced_wording_is_the_same_on_verification_and_personal_link_when_ver
     _set_quote_status(Quote.objects.get(pk=v2.pk), "WITHDRAWN")
     assert _verify(quote)["validity"] == "withdrawn"
     assert doc_links.link_gone_reason(DocumentLink.objects.get(pk=link.pk)) == "revoked"
+
+
+# ── раунд 3 ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def test_quote_id_is_required(world):  # noqa: F811
+    quote, _goods, _raw = _sent(world, link=False)
+    response = _api(world["supply"]).post(_url(world, "withdraw/"), {"reason": REASON}, format="json")
+    assert response.status_code == 400
+    quote.refresh_from_db()
+    assert quote.status.code == "SENT"
+
+
+def test_ready_to_send_quote_is_refused_at_once_without_waiting_for_locks(world, monkeypatch):  # noqa: F811
+    """«Готово к отправке» (отправка идёт) и чужая версия — 409 по незаблокированному чтению, блокировок не берём."""
+    quote, _goods, _raw = _sent(world, link=False)
+    _set_quote_status(quote, "READY_TO_SEND")
+
+    def no_lock(*args, **kwargs):
+        raise AssertionError("блокировка взята до проверки статуса")
+
+    monkeypatch.setattr(calc, "_locked_deal_or_404", no_lock)
+    response = _withdraw(world)
+    assert response.status_code == 409 and response.json()["detail"] == "QUOTE_NOT_AWAITING_CLIENT"
+
+
+def test_a_version_rejected_by_the_director_does_not_replace_the_withdrawn_one(world):  # noqa: F811
+    quote, _goods, _raw = _sent(world)
+    Quote.objects.filter(pk=quote.pk).update(frozen_at=timezone.now())
+    quote.refresh_from_db()
+    assert _withdraw(world).status_code == 200
+    v2 = Quote.objects.get(deal=world["deal"], version=2)
+    Quote.objects.filter(pk=v2.pk).update(frozen_at=timezone.now(), director_decision="reject")
+    _set_quote_status(Quote.objects.get(pk=v2.pk), "REJECTED")
+    link = DocumentLink.objects.get(quote=quote)
+    assert _verify(quote)["validity"] == "withdrawn", "отказ директора клиенту ничего не заменил"
+    assert doc_links.link_gone_reason(DocumentLink.objects.get(pk=link.pk)) == "revoked"
+
+
+def test_email_task_that_lost_the_race_during_pdf_render_sends_nothing_and_leaves_no_live_link(
+    world,  # noqa: F811
+    monkeypatch,
+):
+    from crm import tasks
+
+    quote, _goods, _raw = _sent(world, link=False)
+    monkeypatch.setattr("crm.services.quotes.resolve_quote_recipient", lambda q: ("c@example.test", "Клиент"))
+    mails = []
+    monkeypatch.setattr("notifications.emails.send_templated_email", lambda *a, **k: mails.append((a, k)))
+
+    def withdraw_while_rendering(kind, pk):
+        assert _withdraw(world).status_code == 200
+
+    monkeypatch.setattr(tasks, "_render_pdf_for", withdraw_while_rendering)
+    Quote.objects.filter(pk=quote.pk).update(pdf_file="")
+    outcome = tasks.send_quote_email.run(quote.pk)
+    assert outcome["status"] == "withdrawn" and not mails
+    assert not DocumentLink.objects.filter(quote=quote, revoked_at__isnull=True).exists()
+
+
+def test_expiry_does_not_overwrite_a_quote_withdrawn_meanwhile(world):  # noqa: F811
+    from crm import tasks
+    from crm.models import QuoteStatus
+
+    quote, _goods, _raw = _sent(world, link=False)
+    stale = Quote.objects.select_related("status").get(pk=quote.pk)  # прочитано как SENT
+    assert _withdraw(world).status_code == 200
+    expired = QuoteStatus.objects.get(code="EXPIRED")
+    assert tasks._expire_if_still_sent(stale, expired) is False
+    assert Quote.objects.get(pk=quote.pk).status.code == "WITHDRAWN"

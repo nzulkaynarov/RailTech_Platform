@@ -19933,7 +19933,7 @@ export interface components {
       /** @description Причина отзыва КП — в журнал КП */
       reason: string;
       /** @description id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT` */
-      quote_id?: number;
+      quote_id: number;
     };
     CalcParseIn: {
       /** @description Свой текст; без поля — текст заявки */

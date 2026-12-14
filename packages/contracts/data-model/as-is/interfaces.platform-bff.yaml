@@ -6877,7 +6877,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "reason": {"description": "Причина отзыва КП — в журнал КП", "max_length": 2000, "min_length": 1, "required": true, "type": "string"}
-      "quote_id": {"description": "id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT`", "minimum": 1, "required": false, "type": "integer"}
+      "quote_id": {"description": "id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT`", "minimum": 1, "required": true, "type": "integer"}
   "CalcParseIn":
     used_by: {"request": ["parseCalcText"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}

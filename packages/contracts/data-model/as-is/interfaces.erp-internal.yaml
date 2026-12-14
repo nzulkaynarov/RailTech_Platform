@@ -833,7 +833,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "reason": {"description": "Причина отзыва КП (обязательна)", "max_length": 2000, "min_length": 1, "required": true, "type": "string"}
-      "quote_id": {"description": "КП, которое отзывают: сверка с последней версией заявки (устаревшая карточка — 409)", "required": false, "type": "integer"}
+      "quote_id": {"description": "КП, которое отзывают (обязательно): сверка с последней версией заявки, устаревшая карточка — 409", "required": true, "type": "integer"}
   "CancelActRequest":
     used_by: {"request": ["crm_acts_cancel_create"], "response": []}
     meta: {"type": "object"}

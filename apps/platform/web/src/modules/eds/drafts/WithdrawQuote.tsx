@@ -24,19 +24,22 @@ export function WithdrawQuote({ quote }: { quote: QuoteApprovalCard }) {
   const { t } = useTranslation("quotes");
   const [open, setOpen] = useState(false);
   if (!quote.client_decision?.can_withdraw || !quote.request) return null;
+  const quoteId = quote.client_decision.erp_quote_id;
   return (
     <>
       <Button
+        // без id КП ERP не сверит версию: отозвать можно только то, что видит карточка
+        disabled={quoteId == null}
         onClick={() => {
           setOpen(true);
         }}
       >
         {t("card.withdraw.button")}
       </Button>
-      {open ? (
+      {open && quoteId != null ? (
         <WithdrawDialog
           number={quote.request.number}
-          quoteId={quote.client_decision.erp_quote_id ?? undefined}
+          quoteId={quoteId}
           onClose={() => {
             setOpen(false);
           }}
@@ -52,7 +55,7 @@ function WithdrawDialog({
   onClose,
 }: {
   number: string;
-  quoteId?: number;
+  quoteId: number;
   onClose: () => void;
 }) {
   const { t } = useTranslation("quotes");

@@ -14,5 +14,5 @@ export interface CalcWithdrawIn {
    * id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT`
    * @minimum 1
    */
-  quote_id?: number;
+  quote_id: number;
 }

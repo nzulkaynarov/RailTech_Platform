@@ -27954,8 +27954,9 @@ components:
           maxLength: 2000
         quote_id:
           type: integer
-          description: 'КП, которое отзывают: сверка с последней версией заявки (устаревшая карточка — 409)'
+          description: 'КП, которое отзывают (обязательно): сверка с последней версией заявки, устаревшая карточка — 409'
       required:
+      - quote_id
       - reason
     CancelActRequest:
       type: object

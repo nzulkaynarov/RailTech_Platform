@@ -33751,7 +33751,7 @@ components:
     CalcWithdrawIn:
       type: object
       additionalProperties: false
-      required: [reason]
+      required: [reason, quote_id]
       properties:
         reason: {type: string, minLength: 1, maxLength: 2000, description: Причина отзыва КП — в журнал КП}
         quote_id: {type: integer, minimum: 1, description: 'id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT`'}

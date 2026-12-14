@@ -727,15 +727,19 @@ async def test_withdraw_needs_a_reason_and_is_proxied_with_erp_refusal_in_words(
         ]
     )
 
-    blank = await call(web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": "   "})
+    blank = await call(
+        web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": "   ", "quote_id": 77}
+    )
     assert blank.status_code == 422
     check(blank, "/erp/calc/{number}/withdraw", "post")
     assert not route.called
 
-    ok = await call(web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": " Ошибка в цене "})
+    ok = await call(
+        web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": " Ошибка в цене ", "quote_id": 77}
+    )
     assert ok.status_code == 200
     check(ok, "/erp/calc/{number}/withdraw", "post")
-    assert json.loads(route.calls[0].request.content) == {"reason": "Ошибка в цене"}
+    assert json.loads(route.calls[0].request.content) == {"reason": "Ошибка в цене", "quote_id": 77}
     assert ok.json()["quote"]["version"] == 2
 
     again = await call(
@@ -748,6 +752,17 @@ async def test_withdraw_needs_a_reason_and_is_proxied_with_erp_refusal_in_words(
     )
     assert again.json()["details"]["reason"] == "quote_not_awaiting_client"
     assert "не ждёт решения клиента" in again.json()["message"]
+
+
+async def test_withdraw_without_the_quote_id_is_refused_before_the_erp(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """Без id КП ERP не сверит версию устаревшей карточки: запрос не уходит."""
+    await web.login(["MANAGER_ALL"])
+    route = erp.post(f"{CALC}/104/withdraw/").mock(return_value=httpx.Response(200, json=sheet()))
+    response = await call(web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": "Ошибка в цене"})
+    assert response.status_code == 422
+    assert not route.called
 
 
 async def test_lost_needs_a_reason_and_is_proxied(

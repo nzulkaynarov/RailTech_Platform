@@ -9,6 +9,8 @@ package ``__init__`` for the historical public import surface.
 
 from typing import Optional, Tuple
 
+from django.db import transaction
+
 from accounts.models import Company, CompanyMember
 from crm.constants import QuoteStatusCode
 from crm.models import ActivityLog, QuoteStatus
@@ -180,3 +182,19 @@ def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:
     if contact and contact.email:
         return contact.email, contact.name
     return None
+
+
+@transaction.atomic
+def lock_deal_then_quote(quote_id, *related):
+    """Заявка, затем КП — под блокировкой до конца транзакции; `None`, если КП нет.
+
+    Порядок «заявка → КП» один для ВСЕХ путей, которые меняют статус КП или стадию заявки (принятие и отказ клиента,
+    ручная отправка и передача, решение директора, «Отозвать и исправить», новая версия): иначе две транзакции ждут
+    друг друга и Postgres обрывает одну (`deadlock detected`, 500 вместо 409). Таблица путей — в описании PR #1238."""
+    from crm.models import Deal, Quote
+
+    deal_id = Quote.objects.filter(pk=quote_id).values_list("deal_id", flat=True).first()
+    if deal_id is None:
+        return None
+    Deal.objects.select_for_update(of=("self",)).filter(pk=deal_id).first()
+    return Quote.objects.select_for_update(of=("self",)).select_related(*related).filter(pk=quote_id).first()

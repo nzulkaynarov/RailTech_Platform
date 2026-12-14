@@ -581,10 +581,9 @@ async def withdraw_quote(
             status_code=422,
             details={"reason": "reason_required", "fields": ["reason"]},
         )
-    payload: dict[str, Any] = {"reason": reason}
-    if body.quote_id is not None:
-        payload["quote_id"] = body.quote_id
-    return await _sheet(authed, number, "POST", "withdraw/", payload)
+    return await _sheet(
+        authed, number, "POST", "withdraw/", {"reason": reason, "quote_id": body.quote_id}
+    )
 
 
 @router.post(

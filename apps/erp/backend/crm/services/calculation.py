@@ -2292,7 +2292,7 @@ def can_withdraw(deal: Deal, quote: Optional[Quote], user) -> bool:
 
 
 @transaction.atomic
-def withdraw_and_revise(deal_id: int, user, reason: str, quote_id: Optional[int] = None) -> dict:
+def withdraw_and_revise(deal_id: int, user, reason: str, quote_id: int) -> dict:
     """«Отозвать и исправить»: отправленное КП отзываем мы сами — версия остаётся в истории «Отозвано нами» (с причиной,
     автором и временем в журнале КП; клиент его не отклонял, событие `quote.rejected` не публикуется), все ссылки клиента
     перестают открываться, резервы снимаются как при отказе клиента, заявка возвращается в расчёт и открывается черновик
@@ -2309,13 +2309,19 @@ def withdraw_and_revise(deal_id: int, user, reason: str, quote_id: Optional[int]
     reason = (reason or "").strip()
     if not reason:
         raise CalcError("REASON_REQUIRED", 400)
+    # Незаблокированное чтение: чужая версия, «Готово к отправке» (идёт отправка) и решённое КП получают 409 сразу, не
+    # дожидаясь чужих блокировок. Порядок блокировок дальше — заявка, потом КП (как у принятия и отправки).
+    pre_deal = Deal.objects.select_related("stage").filter(pk=deal_id).first()
+    pre_latest = calc_quote(pre_deal) if pre_deal is not None else None
+    if pre_latest is not None and (pre_latest.pk != quote_id or not _awaiting_client(pre_deal, pre_latest)):
+        raise CalcError("QUOTE_NOT_AWAITING_CLIENT", 409)
     deal = _locked_deal_or_404(deal_id)
     task = _task_or_404(deal)
     latest = calc_quote(deal)
     if latest is None:
         raise CalcError("CALC_NOT_STARTED", 409)
     quote = Quote.objects.select_for_update(of=("self",)).select_related("status", "deal").get(pk=latest.pk)
-    if (quote_id is not None and quote.pk != quote_id) or not _awaiting_client(deal, quote):
+    if quote.pk != quote_id or not _awaiting_client(deal, quote):
         raise CalcError("QUOTE_NOT_AWAITING_CLIENT", 409)
 
     _set_quote_status(quote, QuoteStatusCode.WITHDRAWN)

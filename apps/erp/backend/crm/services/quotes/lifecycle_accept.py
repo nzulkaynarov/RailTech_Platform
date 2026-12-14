@@ -27,10 +27,10 @@ from django.db import transaction
 from django.utils import timezone
 
 from crm.constants import DealStageCode, QuoteStatusCode
-from crm.models import Deal, Quote, QuoteStatus
+from crm.models import Quote, QuoteStatus
 from crm.services.deals import transition_deal_stage
 
-from ._shared import _log_quote, _notify_quote_outcome, _quote_client_display_name
+from ._shared import _log_quote, _notify_quote_outcome, _quote_client_display_name, lock_deal_then_quote
 from .on_behalf import OnBehalf, staff_name
 
 logger = logging.getLogger(__name__)
@@ -42,14 +42,10 @@ def _locked_quote(quote_id) -> Quote:
     Порядок «заявка → КП» один для всех путей, меняющих статус КП (принятие, отказ, «Отозвать и исправить», новая версия):
     иначе принятие в Кабинете и отзыв сотрудником ждут друг друга и Postgres обрывает одну из транзакций (`deadlock`).
     """
-    deal_id = Quote.objects.filter(pk=quote_id).values_list("deal_id", flat=True).first()
-    if deal_id is not None:
-        Deal.objects.select_for_update(of=("self",)).filter(pk=deal_id).first()
-    return (
-        Quote.objects.select_for_update(of=("self",))
-        .select_related("deal__company", "deal__manager", "deal__stage", "status")
-        .get(pk=quote_id)
-    )
+    quote = lock_deal_then_quote(quote_id, "deal__company", "deal__manager", "deal__stage", "status")
+    if quote is None:
+        raise Quote.DoesNotExist(f"Quote {quote_id} does not exist")
+    return quote
 
 
 def _outcome_event(event_type: str, quote, portal_contact, on_behalf: Optional[OnBehalf], reason: str = "") -> None:

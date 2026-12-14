@@ -406,7 +406,7 @@ class CalcWithdrawView(RoleGatedViewMixin, APIView):
             return _invalid(serializer)
         data = serializer.validated_data
         try:
-            return Response(calc.withdraw_and_revise(deal_id, request.user, data["reason"], data.get("quote_id")))
+            return Response(calc.withdraw_and_revise(deal_id, request.user, data["reason"], data["quote_id"]))
         except CalcError as exc:
             return _fail(exc)
 
