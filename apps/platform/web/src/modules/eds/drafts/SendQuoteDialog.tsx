@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { QuoteApprovalCard, QuoteSendChannel } from "../../../shared/api/generated/model";
+import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { QuotePdfLink } from "./QuotePdfLink";
 
@@ -40,13 +41,18 @@ export function SendQuoteDialog({
       onOk={onConfirm}
       onCancel={onCancel}
     >
-      <dl className="pf-dec-list">
-        <dt className="pf-hint">{t("card.sendDialog.to")}</dt>
-        <dd>{recipient}</dd>
-        <dt className="pf-hint">{t("card.sendDialog.channels")}</dt>
-        <dd>{channels.map((channel) => t(`form.channels.${channel}.name`)).join(", ")}</dd>
-      </dl>
-      <QuotePdfLink quoteId={quote.id} number={quote.number} />
+      <DefinitionList
+        items={[
+          { label: t("card.sendDialog.to"), value: recipient },
+          {
+            label: t("card.sendDialog.channels"),
+            value: channels.map((channel) => t(`form.channels.${channel}.name`)).join(", "),
+          },
+        ]}
+      />
+      <div className="pf-dec-row">
+        <QuotePdfLink quoteId={quote.id} number={quote.number} />
+      </div>
     </Dialog>
   );
 }
