@@ -256,6 +256,14 @@ def target_denial(me: Standing, target: Standing) -> Denial | None:
     return _denial(me, target.access, target.fields)
 
 
+def zone_denial(me: Standing, sections: Sequence[str]) -> Denial | None:
+    """Правило назначения ответственным за зону: назначающий держит все разделы зоны не ниже
+    чтения (тот же разбор `_denial`, что и у выдачи наборов). `None` — назначить можно."""
+    if me.unlimited:
+        return None
+    return _denial(me, dict.fromkeys(sections, "read"), [])
+
+
 def _deny(denial: Denial, kind: str = GRANT) -> GrantExceedsError:
     return GrantExceedsError(
         "you cannot grant or change more than you have yourself: "
@@ -293,6 +301,17 @@ async def enforce_grant_limit(
             raise _deny(denial)
     elif base_roles or sets_less_access:
         raise _deny(Denial([OWNER_KEY], [], {}))  # старый путь: базовые роли, доступ и роли ERP
+
+
+async def enforce_zone_limit(session: AsyncSession, actor: Actor, sections: Sequence[str]) -> None:
+    """Невладелец не назначает ответственного, замещающего или куратора зоны, разделов которой нет
+    у него самого (ADR-0033 п. 6). Отказ — тот же 403 `grant_exceeds_own`, что у выдачи ролей;
+    системный актор не ограничен."""
+    if actor.type != "user" or actor.user_id is None:
+        return
+    me = await standing_of(session, actor.user_id)
+    if denial := zone_denial(me, sections):
+        raise _deny(denial)
 
 
 async def enforce_target_limit(

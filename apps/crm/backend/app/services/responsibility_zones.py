@@ -25,7 +25,7 @@ from app.repositories import responsibility_zones as repo
 from app.repositories import users as users_repo
 from app.security import audit
 from app.security.audit import Actor
-from app.services.user_platform import role_refs
+from app.services.user_platform import enforce_zone_limit, role_refs
 
 TZ = ZoneInfo("Asia/Tashkent")
 
@@ -163,6 +163,16 @@ def _checked_person(
     return user.id
 
 
+def _assigns(zone: ResponsibilityZone, patch: ZonePatch) -> bool:
+    """В правке назначается другой человек на любую из трёх ролей зоны (снятие не в счёт)."""
+    pairs = (
+        (patch.responsible_user_id, zone.responsible_user_id),
+        (patch.deputy_user_id, zone.deputy_user_id),
+        (patch.curator_user_id, zone.curator_user_id),
+    )
+    return any(new is not UNSET and new is not None and new != old for new, old in pairs)
+
+
 class ResponsibilityZoneService:
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self._sessions = sessions
@@ -219,6 +229,8 @@ class ResponsibilityZoneService:
                 raise ConflictError("the zone is deactivated: activate it first")
             people = await _people(session)
             before = zone_snapshot(zone)
+            if _assigns(zone, patch):
+                await enforce_zone_limit(session, actor, list(zone.sections))
             if patch.responsible_user_id is not UNSET:
                 zone.responsible_user_id = _checked_person(
                     people.users,
