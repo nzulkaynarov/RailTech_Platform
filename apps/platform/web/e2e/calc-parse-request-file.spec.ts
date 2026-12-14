@@ -11,7 +11,7 @@ for (const width of WIDTHS) {
   test(`окно «Разбор заявки» с файлом заявки, ${String(width)} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
     await loginAndWait(page, "supply@demo.example");
-    await spaGoto(page, `/erp/calc/${encodeURIComponent("ЗВ-2026-097")}?parse=1`);
+    await spaGoto(page, `/erp/calc/${encodeURIComponent("RQ-2026-197")}?parse=1`);
     const dialog = page.getByRole("dialog", { name: "Разбор заявки" });
     const files = dialog.getByRole("list", { name: "Файлы заявки" });
     await expect(files.getByText(/spec\.pdf/)).toBeVisible();
@@ -19,6 +19,8 @@ for (const width of WIDTHS) {
     await expect(dialog.getByText(/Импорт IMP-/)).toBeVisible();
     await expect(dialog.getByText("Обследование насосного агрегата · 6 шт.")).toBeVisible();
     await waitForMotionEnd(page);
+    const number =
+      (await dialog.getByTestId("legacy-import").textContent())?.replace("Импорт ", "") ?? "";
     const dir = process.env["E2E_SCREENSHOT_DIR"];
     if (dir)
       await page.screenshot({
@@ -33,5 +35,14 @@ for (const width of WIDTHS) {
       "document.documentElement.scrollWidth > document.documentElement.clientWidth",
     );
     expect(overflow).toBe(false);
+
+    // Основной путь: номер заявки в ключе источника — из карточки импорта есть переход к расчёту
+    await dialog.getByRole("button", { name: "Отмена" }).click();
+    await spaGoto(page, "/eds/imports");
+    await page.getByRole("link", { name: new RegExp(`Открыть импорт ${number}`) }).click();
+    const panel = width === 390 ? page.getByRole("dialog") : page.locator("#pf-context-panel");
+    const open = panel.getByRole("link", { name: "Открыть расчёт" });
+    await expect(open).toBeVisible();
+    await expect(open).toHaveAttribute("href", /\/erp\/calc\/RQ-2026-197/);
   });
 }

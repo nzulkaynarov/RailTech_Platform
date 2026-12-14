@@ -1373,7 +1373,7 @@ export const erpCalcHandlers = [
     const job = `job-${String(nextId)}`;
     jobs.set(job, 0);
     const registered = stored
-      ? await registerLegacyImport(null, "legacy:request", undefined, {
+      ? await registerLegacyImport(null, `legacy:request:${String(params["number"])}`, undefined, {
           name: stored.name,
           size: 1,
         })
