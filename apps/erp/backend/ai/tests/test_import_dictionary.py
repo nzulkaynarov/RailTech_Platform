@@ -260,7 +260,7 @@ def test_applied_dictionary_import_cannot_be_cancelled(import_id, admin):
     make_draft(import_id, csv_bytes([["QX", "Узбекистан", "", "", "", "", "", ""]]))
     review.apply(import_id, admin)
     with pytest.raises(review.ReviewError) as caught:
-        review.cancel(import_id, admin)
+        review.cancel(import_id, admin, may_cancel_applied=True)
     assert caught.value.code == "cancel_not_supported"
 
 
