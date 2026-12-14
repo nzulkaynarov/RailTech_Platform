@@ -51,6 +51,8 @@ SERVICE = {
     ("get", "/api/v1/service/letters/{document_id}/pdf"): "erpService",
     ("get", "/api/v1/service/files/{file_id}"): "erpService",  # РЕЗ-1: файл письма по заявке без резолюции
     ("get", "/api/v1/service/imports/{import_id}/file"): "erpService",  # ИМП-1б: исходный файл импорта для разбора
+    ("get", "/api/v1/service/signing/paper-signers"): "erpService",  # OBL-1: из кого выбирать подписанта оригинала
+    ("post", "/api/v1/service/signing/paper-signers/check"): "erpService",  # OBL-1: вправе ли выбранный подписать
 }
 # Любой активный сотрудник, сужение — внутри операции (P8b, SPEC-v3 §3.2a «Права»: исполнитель видит письмо своего
 # поручения без `letters.read`): карточка письма, ознакомление, действия исполнителя и автора резолюции, свои задачи.
@@ -313,6 +315,7 @@ def test_eds_api_global_security_is_the_eds_access_token() -> None:
     # 0.29.0 — реестр импортов `/imports` и вид номера `import` (ИМП-1а, ADR-0034);
     # 0.27.0 — загрузка файла справочника одной транзакцией `/dictionaries/{kind}/import` (план 2.9);
     # 0.26.0 — «Передать в работу» в подключение партнёра (план 1.9);
+    # 0.31.0 — человек без учётной записи в реестре подписи, сервисные пути подписанта оригинала (OBL-1);
     # 0.25.0 — «Передать в работу»: `handed_to` поручения (план 1.9);
     # 0.24.0 — помощник письма `/letter-assist` (план 1.4);
     # 0.23.0 — шаблоны писем и служебок `/templates` (TPL-4, план 3.6);
@@ -330,7 +333,7 @@ def test_eds_api_global_security_is_the_eds_access_token() -> None:
     # 0.8.0 — статусы пути делопроизводства и поручения (P8b); 0.7.0 — договоры, счета, акты в реестре (D2-5);
     # 0.6.0 — код files.upload в перечне ответов EdsPermission (D1-2b);
     # 0.5.0 — зона исполнителя резолюции (D1-8); 0.4.0 — PATCH /documents/{id} (D1-5); 0.3.0 — журнал шины (W13-A2)
-    assert EDS_YAML["info"]["version"] == "0.30.0"
+    assert EDS_YAML["info"]["version"] == "0.31.0"
 
 
 # Коды справочников (EDS-REG) — слаги `^[a-z][a-z_-]…$` без «/», поэтому могут быть в пути.

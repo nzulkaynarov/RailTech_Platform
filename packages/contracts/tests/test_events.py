@@ -536,6 +536,8 @@ def test_eds_subscription_c1() -> None:
         "uz.railtech.erp.deal.lost.v1",
         # SIGN-4: запрос на подписание коммерческого документа ERP (КП, договор, счёт, акт).
         "uz.railtech.erp.signing.requested.v1",
+        # OBL-1 (PTY-16): снимок человека ERP — проекция для реестра полномочий подписи.
+        "uz.railtech.erp.person.upserted.v1",
         # ИМП-1б: итог чтения файла импорта — состояние и проекция типа в реестре импортов.
         "uz.railtech.erp.import.parsed.v1",
         # ИМП-1б-2: ERP применила принятое — ссылки «Создано», тип и «Завершён».
