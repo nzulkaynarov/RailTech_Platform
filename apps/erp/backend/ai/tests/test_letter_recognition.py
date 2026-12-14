@@ -149,7 +149,7 @@ def test_model_fills_only_what_the_code_did_not_read_and_never_replaces_it(romas
         0
     ), "модель знает, что уже прочитано"
     assert result.header["party"]["company_id"] == romashka.pk
-    assert ready.last_body["metadata"]["mask_input"] is True
+    assert ready.last_body["metadata"]["passport"]["function"] == "letter_header"
 
 
 @pytest.mark.django_db

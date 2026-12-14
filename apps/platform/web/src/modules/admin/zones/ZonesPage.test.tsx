@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../../app/shell/panelsStore";
@@ -9,6 +10,7 @@ import { readZones, resetZonesMock } from "../../../mocks/zones";
 import i18n from "../../../shared/i18n";
 import { chooseOption } from "../../../test/fields";
 import { renderApp, signInAs } from "../../../test/renderApp";
+import { server } from "../../../test/server";
 import { setViewportWidth } from "../../../test/viewport";
 
 beforeEach(() => {
@@ -82,6 +84,42 @@ describe("Настройки · Зоны ответственности (ЕВ-З
       responsibleId: "u-demo-accountant",
       basis: "Приказ № 5 от 01.12.2026",
     });
+  });
+
+  it("назначение без разделов зоны у назначающего: отказ сервера причиной одной строкой", async () => {
+    server.use(
+      http.patch("*/admin/responsibility-zones/*", () =>
+        HttpResponse.json(
+          {
+            code: "FORBIDDEN",
+            message: "x",
+            source: "crm",
+            details: {
+              reason: "grant_exceeds_own",
+              kind: "grant",
+              sections: ["eds.payments"],
+              fields: [],
+              levels: { "eds.payments": "read" },
+            },
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+    signInAs("director@demo.example");
+    renderApp("/admin/zones");
+    await heading();
+    const panel = await openZone("Финансы");
+    await chooseOption(
+      within(panel).getByRole("combobox", { name: "Ответственный" }),
+      "Демо Бухгалтеров",
+    );
+    fireEvent.click(within(panel).getByRole("button", { name: "Сохранить" }));
+    expect(
+      await within(panel).findByText(/^Вы не можете выдать больше, чем имеете сами: .+/),
+    ).toBeVisible();
+    expect(within(panel).queryByText("Это действие вам не положено.")).toBeNull();
+    expect(readZones()[0]?.responsibleId).toBeFalsy();
   });
 
   it("у ответственного нет разделов зоны — предупреждение, но назначить можно", async () => {

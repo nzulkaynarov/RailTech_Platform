@@ -97,6 +97,7 @@ if [ "${ERP_TEST_SKIP_BUILD:-}" != 1 ]; then
     --build-context "rtbus=$ROOT/../../packages/rt-bus" \
     --build-context "contracts=$ROOT/../../packages/contracts" \
     --build-context "rtdocs=$ROOT/../../packages/rt-docs" \
+    --build-context "rtai=$ROOT/../../packages/rt-ai" \
     "$ROOT/backend" >/dev/null
 fi
 

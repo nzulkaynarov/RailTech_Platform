@@ -567,6 +567,15 @@ export const signingHandlers = [
     if (!me) return expired();
     if (!me.keeper) return forbidden();
     const body = (await request.json()) as SigningAuthorityIn;
+    if (window.localStorage.getItem("rt-pf-mock-grant-denied") === "self") {
+      return failure(403, "FORBIDDEN", "Выдать полномочие себе может только владелец платформы.", {
+        reason: "grant_exceeds_own",
+        kind: "self",
+        sections: [],
+        fields: [],
+        levels: {},
+      });
+    }
     const terms: Terms = {
       kinds: body.kinds,
       basis: body.basis,

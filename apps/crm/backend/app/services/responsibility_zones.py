@@ -25,7 +25,7 @@ from app.repositories import responsibility_zones as repo
 from app.repositories import users as users_repo
 from app.security import audit
 from app.security.audit import Actor
-from app.services.user_platform import role_refs
+from app.services.user_platform import enforce_zone_limit, role_refs
 
 TZ = ZoneInfo("Asia/Tashkent")
 
@@ -163,6 +163,32 @@ def _checked_person(
     return user.id
 
 
+def _assigns(zone: ResponsibilityZone, patch: ZonePatch) -> bool:
+    """В правке назначается другой человек на любую из трёх ролей зоны (снятие не в счёт)."""
+    pairs = (
+        (patch.responsible_user_id, zone.responsible_user_id),
+        (patch.deputy_user_id, zone.deputy_user_id),
+        (patch.curator_user_id, zone.curator_user_id),
+    )
+    return any(new is not UNSET and new is not None and new != old for new, old in pairs)
+
+
+def _has_people(zone: ResponsibilityZone) -> bool:
+    return any((zone.responsible_user_id, zone.deputy_user_id, zone.curator_user_id))
+
+
+def _widens_term(before: Mapping[str, object], zone: ResponsibilityZone) -> bool:
+    """Срок назначения стал шире: конец позже или снят, начало раньше или снято."""
+    old_to, old_from = before.get("valid_to"), before.get("valid_from")
+    to_wider = old_to is not None and (
+        zone.valid_to is None or zone.valid_to.isoformat() > str(old_to)
+    )
+    from_wider = old_from is not None and (
+        zone.valid_from is None or zone.valid_from.isoformat() < str(old_from)
+    )
+    return to_wider or from_wider
+
+
 class ResponsibilityZoneService:
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self._sessions = sessions
@@ -219,6 +245,8 @@ class ResponsibilityZoneService:
                 raise ConflictError("the zone is deactivated: activate it first")
             people = await _people(session)
             before = zone_snapshot(zone)
+            if _assigns(zone, patch):
+                await enforce_zone_limit(session, actor, zone.code, list(zone.sections))
             if patch.responsible_user_id is not UNSET:
                 zone.responsible_user_id = _checked_person(
                     people.users,
@@ -248,6 +276,9 @@ class ResponsibilityZoneService:
                 zone.valid_to = patch.valid_to  # type: ignore[assignment]
             if zone.valid_from and zone.valid_to and zone.valid_from > zone.valid_to:
                 raise ValidationFailedError("the term is reversed", field="valid_to")
+            if _widens_term(before, zone) and _has_people(zone):
+                # продление назначения (срок позже или снят) возвращает людям права держателя зоны
+                await enforce_zone_limit(session, actor, zone.code, list(zone.sections))
             after = zone_snapshot(zone)
             if before != after:
                 zone.updated_by = actor.user_id

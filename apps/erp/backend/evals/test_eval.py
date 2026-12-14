@@ -23,7 +23,7 @@ def _real_gateway(monkeypatch, settings):
     """Снять блокировку транспорта из корневого conftest: здесь — настоящий шлюз стенда."""
     from ai.services import gateway
 
-    monkeypatch.setattr(gateway, "_transport", gateway.http_transport)
+    monkeypatch.setattr(gateway, "TRANSPORT", None)
     if not settings.AI_IMPORT_ENABLED:
         pytest.skip("ИИ выключен: нужен LITELLM_BASE_URL и ключ ERP")
 

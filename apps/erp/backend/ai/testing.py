@@ -1,9 +1,9 @@
-"""Фейковый шлюз LiteLLM для тестов: подменяет `ai.services.gateway._transport`.
+"""Фейковый шлюз LiteLLM для тестов: подменяет `ai.services.gateway.TRANSPORT` (транспорт httpx клиента `rt-ai`).
 
 Тесты ERP никогда не ходят в сеть и не тратят деньги: корневой conftest блокирует настоящий
 транспорт, а фикстура `fake_gateway` ставит этот фейк с очередью заготовленных ответов в формате
-OpenAI-совместимого API шлюза. Каждый запрос сохраняется — тест проверяет тело (алиас, теги,
-промпт, `response_format`, `metadata`), а не только результат.
+OpenAI-совместимого API шлюза. Каждый запрос сохраняется — тест проверяет тело (алиас, паспорт вызова,
+`response_format`, маску текста), а не только результат.
 """
 
 from __future__ import annotations
@@ -11,14 +11,14 @@ from __future__ import annotations
 import json
 
 import httpx
-from ai.services.gateway import COST_HEADER, TransportResponse
+from rt_ai.client import COST_HEADER
 
 
 class UnexpectedGatewayCall(AssertionError):
     pass
 
 
-class FakeGateway:
+class FakeGateway(httpx.BaseTransport):
     def __init__(self) -> None:
         self.requests: list[dict] = []
         self._queue: list[object] = []
@@ -37,7 +37,7 @@ class FakeGateway:
             "usage": {"prompt_tokens": tokens[0], "completion_tokens": tokens[1]},
         }
         headers = {COST_HEADER: cost} if cost is not None else {}
-        self._queue.append(TransportResponse(200, headers, payload))
+        self._queue.append(httpx.Response(200, headers=headers, json=payload))
         return self
 
     def reply_refusal(self, reason: str = "declined"):
@@ -47,11 +47,11 @@ class FakeGateway:
             ],
             "usage": {"prompt_tokens": 5, "completion_tokens": 0},
         }
-        self._queue.append(TransportResponse(200, {}, payload))
+        self._queue.append(httpx.Response(200, json=payload))
         return self
 
     def reply_http_error(self, status: int = 500, error_type: str = "internal_server_error"):
-        self._queue.append(TransportResponse(status, {}, {"error": {"type": error_type, "message": "boom"}}))
+        self._queue.append(httpx.Response(status, json={"error": {"type": error_type, "message": "boom"}}))
         return self
 
     def reply_budget_exceeded(self):
@@ -62,8 +62,9 @@ class FakeGateway:
         return self
 
     # ── транспорт ─────────────────────────────────────────────────────────
-    def __call__(self, url: str, body: dict, headers: dict, timeout: float) -> TransportResponse:
-        self.requests.append({"url": url, "body": body, "headers": headers, "timeout": timeout})
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        self.requests.append({"url": str(request.url), "body": body, "headers": dict(request.headers)})
         if not self._queue:
             raise UnexpectedGatewayCall(f"unexpected gateway call #{len(self.requests)} (model={body.get('model')})")
         reply = self._queue.pop(0)
@@ -85,8 +86,14 @@ class FakeGateway:
         return "\n".join(block.get("text", "") for block in content if block.get("type") == "text")
 
 
-def blocked_transport(url, body, headers, timeout):  # pragma: no cover - срабатывает только на ошибке теста
-    raise UnexpectedGatewayCall("real LiteLLM call attempted in tests — use the fake_gateway fixture")
+class BlockedTransport(httpx.BaseTransport):
+    """Транспорт по умолчанию в тестах: настоящий вызов шлюза — ошибка теста."""
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:  # pragma: no cover - только на ошибке теста
+        raise UnexpectedGatewayCall("real LiteLLM call attempted in tests — use the fake_gateway fixture")
+
+
+blocked_transport = BlockedTransport()
 
 
 class _BodySink(list):
@@ -112,5 +119,5 @@ def install_fake_gateway(monkeypatch, sink: list | None = None) -> FakeGateway:
     monkeypatch.setattr(settings, "LITELLM_BASE_URL", "http://litellm.test")
     monkeypatch.setattr(settings, "LITELLM_API_KEY", "sk-erp-test")
     monkeypatch.setattr(settings, "AI_MAX_RETRIES", 0)
-    monkeypatch.setattr("ai.services.gateway._transport", gateway)
+    monkeypatch.setattr("ai.services.gateway.TRANSPORT", gateway)
     return gateway
