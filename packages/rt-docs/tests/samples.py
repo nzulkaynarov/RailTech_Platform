@@ -337,7 +337,7 @@ GRID_META = DocumentMeta(
     kind_label="Коммерческое предложение",
     number="QT-2026-104",
     date=date(2026, 11, 17),
-    addressee=("АО «Пример Логистик»", "ул. Амира Темура, 108", "100084 Ташкент"),
+    addressee=("АО «Пример Логистик»", "Директор", "Р. Ахмедов", "ул. Амира Темура, 108", "100084 Ташкент"),
     addressee_strong=0,
     info=(
         InfoRow("КП №", "QT-2026-104", code=True, role="number"),
@@ -345,7 +345,6 @@ GRID_META = DocumentMeta(
         InfoRow("Действует до", "17.12.2026"),
         InfoRow("Менеджер", "Д. Сафаров"),
     ),
-    contact=(InfoRow("Контактное лицо", "Р. Ахмедов"),),
 )
 
 

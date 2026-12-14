@@ -34,6 +34,7 @@ from .labels import (
 )
 from .model import DocumentMeta, FooterColumn, InfoRow, Lang, Layout, Letterhead, Orientation
 from .resolve import Node
+from .typography import address, tidy
 
 LOGO_URL = "rtdocs:logo"
 _SAFE_HREF = re.compile(r"^(https?://|mailto:|tel:)[^\s<>\"']+$")
@@ -75,11 +76,18 @@ class _Writer:
         self.options = options
         self.meta = meta or DocumentMeta()
         self.out: list[str] = []
-        self.grid_letter = False  # письмо по сетке: подпись одной строкой с отметкой и QR (стандарт §5 п. 4)
-        self.verified_inline = False  # QR проверки уже напечатан в строке подписи — отдельный блок не нужен
+        self.grid_sign = False  # сетка документа: подпись одной стороны — одним рядом (стандарт §4, Б3)
 
     def w(self, *parts: str) -> None:
         self.out.extend(parts)
+
+    def t(self, text: str) -> str:
+        """Текст бланка с типографикой языка документа (кавычки, тире, неразрывные пробелы), экранированный."""
+        return e(tidy(text, self.lang))
+
+    def addr(self, text: str) -> str:
+        """Адрес: типографика и склейка внутри элементов между запятыми (строка рвётся только по запятой)."""
+        return e(address(text, self.lang))
 
     # ─── inline ──────────────────────────────────────────────────────────────────────────────────
 
@@ -98,8 +106,10 @@ class _Writer:
             content = f'<span class="{cls}">{body}</span>'
         elif node.get("_var"):
             content = f'<span class="rt-var">{e(node["text"])}</span>'
-        else:
+        elif any(m.get("type") == "code" for m in node.get("marks") or ()):
             content = e(node["text"])
+        else:
+            content = self.t(node["text"])
         for mark in reversed(node.get("marks") or ()):
             content = self.mark(mark, content)
         self.w(content)
@@ -216,7 +226,7 @@ class _Writer:
 
     def signature(self, node: Mapping[str, Any]) -> None:
         parties: list[Mapping[str, Any]] = list(node["parties"])
-        if self.grid_letter and len(parties) == 1:
+        if self.grid_sign and len(parties) == 1:
             self.signature_row(node, parties[0])
             return
         self.w('<table class="rt-signature"><tr>')
@@ -241,37 +251,34 @@ class _Writer:
         self.w("</tr></table>")
 
     def signature_row(self, node: Mapping[str, Any], party: Mapping[str, Any]) -> None:
-        """Подпись письма одной строкой (стандарт §5 п. 4): должность и ФИО · отметка подписи · QR проверки с кодом.
-
-        Отметка — факт подписания (дата и время, основание полномочия) или «М. П.», если тело его просит; картинки
-        подписи и печати не рисуются (стандарт §10)."""
+        """Подпись одним рядом (стандарт §4, Б3): строка-обращение (`meta.closing`), ниже в одну строку должность ·
+        место подписи и печати (~45 мм) · имя. Должность и имя — как записаны у подписанта, без названия компании; нет
+        их — остаётся место подписи. Два состояния: «подписано в системе» — отметка в тонкой рамке без картинки, иначе
+        «М. П.», если тело его просит. QR проверки здесь нет — он в подвале каждой страницы."""
         lang, meta, draft = self.lang, self.meta, self.options.draft
+        self.w('<div class="rt-sign-wrap">')
+        if meta.closing:
+            self.w(f'<div class="rt-regards">{self.t(meta.closing)}</div>')
         self.w('<table class="rt-sign-row"><tr><td class="rt-sign-who">')
         if party.get("position"):
-            self.w(f"<div>{self.field(party['position'])}</div>")
-        if party.get("name"):
-            self.w(f'<div class="rt-strong">{self.field(party["name"])}</div>')
+            self.w(self.field(party["position"]))
         self.w('</td><td class="rt-sign-mark">')
         if not draft and meta.signed_text:
-            self.w(f'<div class="rt-strong">{e(grid_label("signed", lang))}</div><div>{e(meta.signed_text)}</div>')
+            self.w(
+                f'<div class="rt-sign-stamp"><div class="rt-strong">{e(grid_label("signed", lang))}</div>'
+                f"<div>{e(meta.signed_text)}</div></div>"
+            )
             basis = party.get("basis") or meta.basis_text
             if basis:
                 self.w(
                     f'<div class="rt-sign-basis">{self.field(basis) if isinstance(basis, tuple) else e(basis)}</div>'
                 )
         elif node.get("stamp") and not draft:
-            self.w(f"<div>{e(STAMP[lang])}</div>")
-        self.w('</td><td class="rt-sign-qr">')
-        url = meta.verification_url or (
-            f"https://cabinet.railtech.uz/v/{meta.verification_code}" if meta.verification_code else ""
-        )
-        if url and not draft:
-            self.w(f'<div class="rt-sign-qrbox"><div class="rt-sign-qrimg">{generate_qr_svg(url)}</div>')
-            if meta.verification_code:
-                self.w(f'<div class="rt-code">{e(meta.verification_code)}</div>')
-            self.w("</div>")
-            self.verified_inline = True
-        self.w("</td></tr></table>")
+            self.w(f'<div class="rt-stamp-mark">{e(STAMP[lang])}</div>')
+        self.w('</td><td class="rt-sign-name">')
+        if party.get("name"):
+            self.w(f'<span class="rt-strong">{self.field(party["name"])}</span>')
+        self.w("</td></tr></table></div>")
 
     def field(self, value: tuple[str, bool]) -> str:
         text, missing = value
@@ -370,8 +377,8 @@ def identity_grid(meta: DocumentMeta, layout: Layout) -> bool:
 def _info_rows(w: _Writer, rows: Sequence[InfoRow], css_class: str = "rt-info") -> None:
     w.w(f'<table class="{css_class}">')
     for row in rows:
-        value = f'<span class="rt-code">{e(row.value)}</span>' if row.code else e(row.value)
-        w.w(f'<tr><th scope="row">{e(row.label)}</th><td>{value}</td></tr>')
+        value = f'<span class="rt-code">{e(row.value)}</span>' if row.code else w.t(row.value)
+        w.w(f'<tr><th scope="row">{w.t(row.label)}</th><td>{value}</td></tr>')
     w.w("</table>")
 
 
@@ -379,26 +386,28 @@ def _brand(w: _Writer, letterhead: Letterhead) -> None:
     if letterhead.logo is not None:
         w.w(f'<img class="rt-id-logo" src="{LOGO_URL}" alt="">')
     else:
-        w.w(f'<div class="rt-company">{e(letterhead.company_name)}</div>')
+        w.w(f'<div class="rt-company">{w.t(letterhead.company_name)}</div>')
 
 
 def _identity_head(w: _Writer, letterhead: Letterhead, meta: DocumentMeta, layout: Layout) -> None:
     """Первая страница: знак слева и вид документа справа; ниже — окно адресата слева, инфоблок справа."""
     w.w('<header class="rt-id"><table class="rt-id-top"><tr><td class="rt-id-brand">')
     _brand(w, letterhead)
-    w.w(f'</td><td class="rt-id-kind">{e(meta.kind_label or "")}</td></tr></table>')
+    w.w(f'</td><td class="rt-id-kind">{w.t(meta.kind_label or "")}</td></tr></table>')
     w.w('<table class="rt-id-main"><tr><td class="rt-id-left">')
     internal = layout is Layout.INTERNAL
     if meta.window and not internal and (meta.addressee or letterhead.return_address):
         w.w('<div class="rt-id-window">')
         if letterhead.return_address:
-            w.w(f'<div class="rt-id-return">{e(letterhead.return_address)}</div>')
+            w.w(f'<div class="rt-id-return">{w.addr(letterhead.return_address)}</div>')
+        if meta.addressee:
+            w.w(f'<div class="rt-id-to">{e(grid_label("to", w.lang))}</div>')
         for index, line in enumerate(meta.addressee):
-            strong = " rt-strong" if index == meta.addressee_strong else ""
-            w.w(f'<div class="rt-id-addr{strong}">{e(line)}</div>')
+            if index == meta.addressee_strong:
+                w.w(f'<div class="rt-id-addr rt-strong">{w.t(line)}</div>')
+            else:
+                w.w(f'<div class="rt-id-addr">{w.addr(line)}</div>')
         w.w("</div>")
-    if meta.contact:
-        _info_rows(w, meta.contact, "rt-info rt-id-contact")
     w.w('</td><td class="rt-id-right">')
     if meta.info:
         _info_rows(w, meta.info, "rt-info rt-info-box")
@@ -416,33 +425,54 @@ def _identity_running(w: _Writer, letterhead: Letterhead, meta: DocumentMeta, la
     columns = [] if internal else list(letterhead.footer_columns)
     if not columns and letterhead.footer and not internal:
         columns = [FooterColumn(lines=tuple(letterhead.footer))]
+    url = _verify_url(meta)
+    qr = bool(url) and not w.options.draft
     w.w('<div class="rt-idfoot">')
     if w.options.page_numbers:
         w.w('<div class="rt-pn"></div>')
+    w.w('<table class="rt-foot"><tr><td class="rt-foot-main">')
     if internal:
         # Служебная записка: без реквизитов компании — «Внутренний документ · код проверки» (стандарт §4)
         note = grid_label("internal_note", w.lang)
         if meta.verification_code and not w.options.draft:
             note += f" · {grid_label('verify', w.lang)} {meta.verification_code}"
-        w.w(f'<div class="rt-id-note">{e(note)}</div>')
+        w.w(f'<div class="rt-id-note">{w.t(note)}</div>')
     if columns:
         w.w('<table class="rt-fcols"><tr>')
         for column in columns[:5]:
             w.w("<td>")
             if column.title:
-                w.w(f'<div class="rt-strong">{e(column.title)}</div>')
-            w.w("".join(f"<div>{e(line)}</div>" for line in column.lines))
+                w.w(f'<div class="rt-strong">{w.t(column.title)}</div>')
+            w.w("".join(f"<div>{w.addr(line)}</div>" for line in column.lines))
             w.w("</td>")
         w.w("</tr></table>")
-    w.w("</div>")
+    if qr:
+        w.w(f'<div class="rt-foot-verify">{e(grid_label("verify_line", w.lang))}: ')
+        w.w(f'<span class="rt-code">{e(_verify_line(url, meta.verification_code))}</span></div>')
+    w.w("</td>")
+    if qr:
+        # Подлинность (Б3): QR 14 мм в подвале каждой страницы; адрес и код проверки — те же, что выдавались прежде.
+        w.w(f'<td class="rt-foot-qr">{generate_qr_svg(url)}</td>')
+    w.w("</tr></table></div>")
+
+
+def _verify_url(meta: DocumentMeta) -> str:
+    """Адрес проверки документа для QR: заданный вызывающим либо по коду (как прежде, ADR-0024 п. 5)."""
+    return meta.verification_url or (
+        f"https://cabinet.railtech.uz/v/{meta.verification_code}" if meta.verification_code else ""
+    )
+
+
+def _verify_line(url: str, code: str | None) -> str:
+    """«адрес / код»: адрес без схемы; код дописывается, когда его нет в самом адресе."""
+    shown = re.sub(r"^https?://", "", url)
+    return f"{shown} / {code}" if code and code not in shown else shown
 
 
 def _render_verification_block(w: _Writer, meta: DocumentMeta) -> None:
     """Блок проверки подлинности с QR-кодом на последней странице (ADR-0024 п. 5)."""
     lang = w.lang
-    url = meta.verification_url or (
-        f"https://cabinet.railtech.uz/v/{meta.verification_code}" if meta.verification_code else ""
-    )
+    url = _verify_url(meta)
     if not url:
         return
     qr_svg = generate_qr_svg(url)
@@ -494,7 +524,7 @@ def build_html(
             w.w('<div class="rt-fold rt-fold-1"></div><div class="rt-fold rt-hole"></div>')
             w.w('<div class="rt-fold rt-fold-2"></div>')
         _identity_head(w, letterhead, meta, layout)
-        w.grid_letter = layout is Layout.LETTER
+        w.grid_sign = True
     else:
         if layout is Layout.COMMERCIAL and letterhead.footer:
             # Бегущий подвал — в начале потока: значение действует с первой страницы до последней.
@@ -502,10 +532,10 @@ def build_html(
         _letterhead(w, letterhead, meta, layout)
         _letter_meta(w, meta, layout)
     if meta.title:
-        w.w(f'<h1 class="rt-title">{e(meta.title)}</h1>')
+        w.w(f'<h1 class="rt-title">{w.t(meta.title)}</h1>')
     w.w('<main class="rt-body">')
     w.blocks(content)
-    if not options.draft and not w.verified_inline and (meta.verification_code or meta.verification_url):
+    if not grid and not options.draft and (meta.verification_code or meta.verification_url):
         _render_verification_block(w, meta)
     if grid and meta.executor:
         # В сетке подвал занят колонками: «Исполнитель» — последней строкой потока, над подвалом последней страницы.

@@ -153,4 +153,36 @@ def quote_document_extras(quote, seller_company, *, profile_row=None) -> dict:
         other=quote.notes or "",
     )
     totals = quote_document_totals(quote)
-    return {"cover_text": cover_text, "quote_terms": quote_terms, "totals": totals}
+    return {
+        "cover_text": cover_text,
+        "quote_terms": quote_terms,
+        "totals": totals,
+        # Исходные данные листа КП на сетке документа (rt_documents): язык и подпись условий выбирает печать, не этот сборщик.
+        "cover_template": {
+            "text": (getattr(doc_profile, "cover_letter_text", "") or "").strip(),
+            "enabled": bool(getattr(doc_profile, "show_cover_letter", False)),
+        },
+        "terms_data": quote_terms_data(quote, seller_settings),
+    }
+
+
+def quote_delivery_place(quote) -> str:
+    """Место поставки по базису КП («DDP, г. Ташкент»). Явного поля у КП пока нет (появится со следующей миграцией ERP),
+    поэтому источник пуст: место не выводится из города продавца и не разбирается из примечаний — оно у покупателя."""
+    return ""
+
+
+def quote_terms_data(quote, seller_settings) -> dict:
+    """Условия КП как данные (не строки): подписи и порядок собирает печать на языке документа. Примечания — по строке на
+    пункт из `Quote.notes`; пусто — списка нет."""
+    notes = [line.strip() for line in (quote.notes or "").splitlines() if line.strip()]
+    return {
+        "payment": (quote.payment_terms or getattr(seller_settings, "default_payment_terms", "") or "").strip(),
+        "incoterm": quote.delivery_basis.code if quote.delivery_basis else "",
+        "place": quote_delivery_place(quote),
+        "lead_days": quote.effective_delivery_lead_time_days,
+        "delivery_note": (quote.delivery_note or "").strip(),
+        "warranty_months": getattr(seller_settings, "default_warranty_months", None),
+        "valid_until": quote.valid_until,
+        "notes": notes,
+    }

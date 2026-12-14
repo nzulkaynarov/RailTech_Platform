@@ -13,6 +13,11 @@ from tests import samples
 from tests.pdf.pdfcheck import fonts, pages
 
 
+def flat(text: str) -> str:
+    """Текст страницы одной строкой: неразрывные пробелы и переносы строк — обычными пробелами."""
+    return " ".join(text.replace("\u00a0", " ").split())
+
+
 def font_warnings(result: RenderResult) -> list[str]:
     return [w for w in result.warnings if "missing from the document font" in w]
 
@@ -42,7 +47,7 @@ def three_pages() -> RenderResult:
 
 def test_one_page_letter_has_the_info_block_window_and_footer(one_page: RenderResult) -> None:
     assert one_page.stats.pages == 1 and not font_warnings(one_page)
-    text = pages(one_page.pdf)[0].text
+    text = flat(pages(one_page.pdf)[0].text)
     for label in ("Письмо", "Исх. №", "Дата", "На ваш №", "Исполнитель", "Почта", "Код проверки"):
         assert label in text, label
     assert "ООО «Тест» · ул. Садыка Азимова, 47/33 · 100000 Ташкент" in text, "строка обратного адреса над окном"
@@ -54,7 +59,7 @@ def test_one_page_letter_has_the_info_block_window_and_footer(one_page: RenderRe
 def test_three_page_letter_pages_footer_and_running_head() -> None:
     result = letter(22)
     assert result.stats.pages == 3
-    first, second, third = (page.text for page in pages(result.pdf))
+    first, second, third = (flat(page.text) for page in pages(result.pdf))
     for number, text in enumerate((first, second, third), start=1):
         assert f"Стр. {number} из 3" in text
         assert "Руководство" in text and "Код НДС 3260 1000 0001" in text, f"подвал на странице {number}"
@@ -64,10 +69,10 @@ def test_three_page_letter_pages_footer_and_running_head() -> None:
 
 
 def test_signature_line_has_signing_fact_and_verification(one_page: RenderResult) -> None:
-    text = pages(one_page.pdf)[-1].text
-    assert "Подписано электронной подписью" in text and "23.11.2026 10:15" in text
-    assert text.count("AB12CD34") == 2, "код проверки: в инфоблоке и под QR"
-    assert "Проверка подлинности документа" not in text, "отдельного блока проверки нет — QR в строке подписи"
+    text = flat(pages(one_page.pdf)[-1].text)
+    assert "Подписано электронно" in text and "23.11.2026 10:15" in text
+    assert text.count("AB12CD34") == 2, "код проверки: в инфоблоке и в строке «Проверка» подвала"
+    assert "Проверка подлинности документа" not in text, "отдельного блока проверки нет — QR в подвале"
 
 
 def test_draft_has_no_number_no_signing_fact_no_qr() -> None:

@@ -10,6 +10,11 @@ from tests import samples
 from tests.pdf.pdfcheck import fonts, pages
 
 
+def flat(text: str) -> str:
+    """Текст страницы одной строкой: неразрывные пробелы и переносы строк — обычными пробелами."""
+    return " ".join(text.replace("\u00a0", " ").split())
+
+
 @pytest.fixture(scope="module")
 def quote() -> RenderResult:
     body = samples.body([samples.para(sentence) for sentence in samples.SENTENCES * 6])
@@ -22,10 +27,11 @@ def test_two_pages_without_warnings(quote: RenderResult) -> None:
 
 
 def test_first_page_window_and_info(quote: RenderResult) -> None:
-    first = pages(quote.pdf)[0].text
+    first = flat(pages(quote.pdf)[0].text)
     assert "Коммерческое предложение" in first
     assert "ООО «Тест» · ул. Садыка Азимова, 47/33 · 100000 Ташкент" in first
-    assert "Контактное лицо" in first and "Действует до" in first
+    assert "Контактное лицо" not in first, "человек — в адресате под «Кому», пары «Контактное лицо / Почта» нет"
+    assert "Кому" in first and "Действует до" in first
     assert "Стр. 1 из 2" in first
 
 

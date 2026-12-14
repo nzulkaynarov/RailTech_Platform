@@ -89,7 +89,8 @@ async def test_final_letter_has_info_block_window_footer_and_signing_fact(
         assert f'<th scope="row">{label}</th>' in html, label
     assert html.index("rt-id-window") < html.index("rt-info-box"), "окно адресата слева, инфоблок справа"
     assert '<div class="rt-id-addr rt-strong">' in html, "организация адресата — полужирным"
-    assert "Подписано электронной подписью" in html and meta["signed_text"] in html
+    assert "Подписано электронно" in html and meta["signed_text"] in html
+    assert 'class="rt-foot-qr"' in html and "rt-sign-qrbox" not in html, "QR проверки — в подвале, не рядом с подписью"
     assert 'class="rt-fcols"' in html and "Руководство" in html
 
 
@@ -101,11 +102,7 @@ async def test_draft_letter_has_no_number_in_the_info_block_and_no_verification(
     assert payload["draft"] is True
     assert not [row for row in payload["meta"]["info"] if row["role"] == "verify"]
     html = sheet(payload)
-    assert (
-        "без номера" in html
-        and "Подписано электронной подписью" not in html
-        and '<div class="rt-sign-qrbox">' not in html
-    )
+    assert "без номера" in html and "Подписано электронно" not in html and 'class="rt-foot-qr"' not in html
 
 
 async def test_letter_in_uzbek_has_uzbek_labels_in_the_owner_alphabet(

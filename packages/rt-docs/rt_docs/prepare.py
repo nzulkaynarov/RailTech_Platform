@@ -130,7 +130,8 @@ def prepare(
             meta.kind_label or "",
             meta.signed_text or "",
             letterhead.return_address or "",
-            *(part for row in (*meta.info, *meta.contact) for part in (row.label, row.value)),
+            *(part for row in meta.info for part in (row.label, row.value)),
+            meta.closing or "",
             *(part for col in letterhead.footer_columns for part in (col.title or "", *col.lines)),
         ]
     )

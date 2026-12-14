@@ -72,13 +72,68 @@ GRID_LABELS: dict[str, dict[Lang, str]] = {
     "verify": {"ru": "Код проверки", "uz": "Tekşiriş kodi", "en": "Verification code"},
     "management": {"ru": "Руководство", "uz": "Rahbariyat", "en": "Management"},
     "internal_note": {"ru": "Внутренний документ", "uz": "Içki hujjat", "en": "Internal document"},
-    "signed": {
-        "ru": "Подписано электронной подписью",
-        "uz": "Elektron imzo bilan imzolangan",
-        "en": "Electronically signed",
-    },
+    "signed": {"ru": "Подписано электронно", "uz": "Elektron imzolangan", "en": "Signed electronically"},
+    "to": {"ru": "Кому", "uz": "Kimga", "en": "To"},
+    "verify_line": {"ru": "Проверка", "uz": "Tekşiriş", "en": "Verify"},
 }
+
+#: Подписи коммерческого предложения по языку документа (стандарт §6): инфоблок, шапка, условия, строки позиций.
+#: Язык — параметр вызова (`lang`), а не язык интерфейса того, кто нажал кнопку. Узбекский — Ö Ğ Ş Ç.
+QUOTE_LABELS: dict[str, dict[Lang, str]] = {
+    "kind": {"ru": "Коммерческое предложение", "uz": "Tijorat taklifi", "en": "Commercial offer"},
+    "title": {
+        "ru": "Коммерческое предложение № {number}",
+        "uz": "Tijorat taklifi № {number}",
+        "en": "Commercial offer No. {number}",
+    },
+    "number": {"ru": "Номер", "uz": "Raqam", "en": "Number"},
+    "valid_until": {"ru": "Действует до", "uz": "Amal qilish muddati", "en": "Valid until"},
+    "version": {"ru": "Версия", "uz": "Versiya", "en": "Version"},
+    "request": {"ru": "Заявка", "uz": "Ariza", "en": "Request"},
+    "your_request": {"ru": "Ваш запрос", "uz": "Sizning sörovingiz", "en": "Your inquiry"},
+    "from_date": {"ru": "от {date}", "uz": "{date} dan", "en": "dated {date}"},
+    "number_from_date": {
+        "ru": "№ {number} от {date}",
+        "uz": "{date} dagi № {number}",
+        "en": "No. {number} dated {date}",
+    },
+    "manager": {"ru": "Менеджер", "uz": "Menejer", "en": "Manager"},
+    "regards": {"ru": "С уважением,", "uz": "Hurmat bilan,", "en": "Sincerely,"},
+    "optional": {
+        "ru": "Опционально (не входит в итог)",
+        "uz": "Qöşimça (jami summaga kirmaydi)",
+        "en": "Optional (not included in the total)",
+    },
+    "payment": {"ru": "Условия оплаты", "uz": "Tölov şartlari", "en": "Payment terms"},
+    "basis": {"ru": "Базис поставки", "uz": "Yetkazib berish bazisi", "en": "Delivery basis"},
+    "lead": {"ru": "Срок поставки", "uz": "Yetkazib berish muddati", "en": "Delivery time"},
+    "valid": {"ru": "Срок действия", "uz": "Amal qilish muddati", "en": "Validity"},
+    "warranty": {"ru": "Гарантия", "uz": "Kafolat", "en": "Warranty"},
+    "lead_days": {"ru": "до {n} дн.", "uz": "{n} kungacha", "en": "up to {n} days"},
+    "in_stock": {"ru": "в наличии", "uz": "mavjud", "en": "in stock"},
+    "lead_pending": {"ru": "уточняется", "uz": "aniqlanmoqda", "en": "to be confirmed"},
+    "warranty_months": {"ru": "{n} мес.", "uz": "{n} oy", "en": "{n} months"},
+}
+
+
+#: Подписи подвала сетки по языку документа: колонки реквизитов компании (стандарт §4 «Подвал»).
+FOOTER_LABELS: dict[str, dict[Lang, str]] = {
+    "inn": {"ru": "ИНН", "uz": "STIR", "en": "TIN"},
+    "phone": {"ru": "Тел.:", "uz": "Tel.:", "en": "Tel.:"},
+    "mfo": {"ru": "МФО", "uz": "MFO", "en": "MFO"},
+    "account": {"ru": "р/с", "uz": "h/r", "en": "Acc."},
+    "account_foreign": {"ru": "Счёт", "uz": "Hisob", "en": "Account"},
+    "registration": {"ru": "Рег. №", "uz": "Röyxat №", "en": "Reg. No."},
+}
+
+
+def footer_label(key: str, lang: Lang) -> str:
+    return FOOTER_LABELS[key][lang]
 
 
 def grid_label(key: str, lang: Lang) -> str:
     return GRID_LABELS[key][lang]
+
+
+def quote_label(key: str, lang: Lang) -> str:
+    return QUOTE_LABELS[key][lang]
