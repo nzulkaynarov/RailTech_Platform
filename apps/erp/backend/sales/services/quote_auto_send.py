@@ -153,7 +153,14 @@ def _contact(quote):
 
 
 def _contact_name(quote) -> Optional[str]:
-    """Кому уйдёт КП: контакт сделки, иначе основной контакт компании, иначе зарегистрированный покупатель."""
+    """Кому уйдёт КП: тот же получатель, что у письма (`resolve_quote_recipient`: зарегистрированный покупатель сделки,
+    иначе контакт сделки); без адреса — контакт сделки, основной контакт компании, покупатель (имя для каналов без
+    e-mail). Окно подтверждения не должно называть не того, кто получит письмо."""
+    from crm.services.quotes._shared import resolve_quote_recipient
+
+    recipient = resolve_quote_recipient(quote)
+    if recipient is not None:
+        return recipient[1] or None
     contact = _contact(quote)
     if contact is not None and contact.name:
         return contact.name

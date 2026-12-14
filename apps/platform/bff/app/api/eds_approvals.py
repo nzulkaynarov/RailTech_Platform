@@ -10,6 +10,7 @@ BFF не решает: маршрут, шаги, чек-лист КП (визы 
 """
 
 from typing import Annotated, Any, Literal
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
@@ -26,6 +27,7 @@ from app.eds_approvals import (
     memo_document_id,
     memo_page,
     not_found,
+    pdf_conflict,
     quote_card,
     quote_page,
     quote_pdf_path,
@@ -174,7 +176,7 @@ async def download_quote_hand_over_file(id: ApprovalId, authed: QuoteReader) -> 
 async def download_quote_pdf(id: ApprovalId, authed: QuoteReader) -> Response:
     """PDF КП потоком: отправленное — файл клиента, неотправленное — отрисовка «Проект»."""
     proxy = _proxy(authed)
-    path = await quote_pdf_path(authed, proxy, str(id))
+    path, number = await quote_pdf_path(authed, proxy, str(id))
     upstream = await authed.call("erp", "GET", path, stream=True)
     if upstream.status_code == 202:
         try:
@@ -190,11 +192,14 @@ async def download_quote_pdf(id: ApprovalId, authed: QuoteReader) -> Response:
     if upstream.status_code != 200:
         try:
             await upstream.aread()
+            if upstream.status_code == 409:
+                raise pdf_conflict(upstream)
             raise project_error(upstream)
         finally:
             await upstream.aclose()
+    name = f"{(number or f'quote-{id}').replace('/', '-').replace(chr(92), '-')}.pdf"
     headers = {
-        "Content-Disposition": f'attachment; filename="quote-{id}.pdf"',
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name, safe='')}",
         "Content-Security-Policy": "default-src 'none'; sandbox",
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",
@@ -239,7 +244,7 @@ async def send_quote_by_channel(
     id: ApprovalId, body: QuoteSendIn, authed: QuoteSender
 ) -> QuoteApprovalCard:
     proxy = _proxy(authed)
-    route = await send_quote(authed, proxy, str(id), body.channel)
+    route = await send_quote(authed, proxy, str(id), body.channel, body.idempotency_key)
     return await quote_card(authed, proxy, route)
 
 

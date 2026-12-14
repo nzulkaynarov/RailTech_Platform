@@ -927,6 +927,42 @@ def test_telegram_is_sent_again_with_a_new_quote_sent_event(world):
     assert len(sent) == 2 and sent[-1]["data"]["payload"]["channels"] == ["telegram"]
 
 
+def test_repeated_deliver_with_the_same_idempotency_key_sends_once(world):
+    """Двойной клик или вторая вкладка: повтор с тем же ключом не даёт второго `quote.sent` и возвращает первый ответ."""
+    _contact(world, telegram=700210, email="")
+    quote, _ = _approve_with(world, ["telegram"])
+    assert len(bus_support.published("quote.sent")) == 1
+    url = f"/api/v1/crm/quotes/{quote.pk}/deliver/"
+    client = _api(world["calc"])
+    same = {"HTTP_IDEMPOTENCY_KEY": "send-attempt-0001"}
+
+    first = client.post(url, {"channel": "telegram"}, format="json", **same)
+    again = client.post(url, {"channel": "telegram"}, format="json", **same)
+
+    assert first.status_code == again.status_code == 200
+    assert again.headers["Idempotent-Replay"] == "true"
+    assert len(bus_support.published("quote.sent")) == 2, "после одобрения — одно повторное, не два"
+    other = client.post(url, {"channel": "telegram"}, format="json", HTTP_IDEMPOTENCY_KEY="send-attempt-0002")
+    assert other.status_code == 200 and len(bus_support.published("quote.sent")) == 3
+
+
+def test_window_names_the_one_who_gets_the_email(world):
+    """Сделка из Кабинета: зарегистрированный покупатель с e-mail и нет контакта сделки. Окно называет того, кому уйдёт
+    письмо (`resolve_quote_recipient`), а не основной контакт компании."""
+    from crm.services.quotes import resolve_quote_recipient
+
+    _contact(world, telegram=None, email="other@example.test", company=world["client"])
+    assert world["deal"].contact is None and world["deal"].client is not None
+    quote = _submitted(world)
+
+    body = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+
+    email, name = resolve_quote_recipient(quote)
+    assert email == "buyer@client.test"
+    assert body["channel_availability"]["contact_name"] == name != "Бахтиёр Каримов"
+    assert {c["channel"]: c["available"] for c in body["channel_availability"]["channels"]}["email"] is True
+
+
 def test_unavailable_channel_cannot_be_sent_and_says_why(world):
     _contact(world, telegram=700205, email="")
     quote, _ = _approve_with(world, ["telegram"])

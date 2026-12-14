@@ -349,6 +349,7 @@ class ApprovalsFake(EdsFake):
         # Ответ ERP на `deliver`: None — 200 (КП отправлено), иначе (статус, код ERP).
         self.deliver_error: tuple[int, str] | None = None
         self.delivered: list[dict[str, Any]] = []
+        self.deliver_keys: list[str | None] = []
         be.router.get(url__regex=rf"^{re.escape(ERP_URL)}/api/v1/crm/quotes/\d+/$").mock(
             side_effect=lambda r: self._erp(r, self.erp_quote)
         )
@@ -375,6 +376,7 @@ class ApprovalsFake(EdsFake):
         )
         # КП-PDF: ERP `download-pdf`; None — файл, 202 — ещё готовится, иначе код отказа.
         self.pdf_status: int | None = None
+        self.pdf_detail = "x"
         be.router.get(
             url__regex=rf"^{re.escape(ERP_URL)}/api/v1/crm/quotes/\d+/download-pdf/$"
         ).mock(side_effect=self._pdf)
@@ -396,6 +398,7 @@ class ApprovalsFake(EdsFake):
             status, code = self.deliver_error
             return httpx.Response(status, json={"detail": code})
         body = json.loads(request.content)
+        self.deliver_keys.append(request.headers.get("idempotency-key"))
         self.delivered.append(body)
         if isinstance(self.erp_quote, dict):
             report = dict(self.erp_quote.get("send_report") or {})
@@ -471,7 +474,7 @@ class ApprovalsFake(EdsFake):
                 202, json={"detail": "GENERATING", "retry_after": 2}, headers={"Retry-After": "2"}
             )
         if self.pdf_status is not None:
-            return httpx.Response(self.pdf_status, json={"detail": "x"})
+            return httpx.Response(self.pdf_status, json={"detail": self.pdf_detail})
         return httpx.Response(
             200, content=b"%PDF-1.4 quote", headers={"content-type": "application/pdf"}
         )

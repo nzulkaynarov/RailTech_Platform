@@ -980,6 +980,49 @@ async def test_online_acceptance_has_no_staff_attribution(web: Web, eds: Approva
     assert decision["decided_at"] is not None
 
 
+async def test_send_forwards_the_idempotency_key_to_erp(web: Web, eds: ApprovalsFake) -> None:
+    """Ключ повтора из окна отправки уходит в ERP заголовком: повтор с ним не шлёт второе письмо."""
+    _approved(eds, "SENT", {"requested": ["telegram"], "sent_via": ["telegram"], "skipped": []})
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    token = "send-attempt-0001"
+    assert (
+        await web.send("POST", f"{QUOTE}/send", json={"channel": "email", "idempotency_key": token})
+    ).status_code == 200
+    assert (await web.send("POST", f"{QUOTE}/send", json={"channel": "email"})).status_code == 200
+    assert eds.deliver_keys == [token, None]
+
+
+async def test_quote_pdf_file_is_named_by_the_quote_number(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "SENT", {})
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await web.client.get(f"{QUOTE}/pdf")
+    assert response.headers["content-disposition"] == (
+        "attachment; filename*=UTF-8''%D0%9A%D0%9F-2026-115.pdf"
+    )
+
+
+@pytest.mark.parametrize(
+    ("erp_code", "reason"),
+    [
+        ("QUOTE_BELOW_COST", "below_cost"),
+        ("FX_RATE_MISSING", "fx_missing"),
+        ("QUOTE_NOT_CLAIMED", "not_claimed"),
+    ],
+)
+async def test_quote_pdf_erp_guard_409_says_why(
+    web: Web, eds: ApprovalsFake, erp_code: str, reason: str
+) -> None:
+    _approved(eds, "READY_TO_SEND", {})
+    eds.pdf_status = 409
+    eds.pdf_detail = erp_code
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await web.client.get(f"{QUOTE}/pdf")
+    assert response.status_code == 409
+    assert response.json()["code"] == "CONFLICT"
+    assert response.json()["details"]["reason"] == reason
+
+
 @pytest.mark.parametrize(
     ("status", "code", "http", "reason", "field"),
     [

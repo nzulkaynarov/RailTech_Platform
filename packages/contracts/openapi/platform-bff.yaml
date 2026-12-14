@@ -5130,7 +5130,7 @@ paths:
         PDF потоком (ERP `download-pdf` КП этого маршрута): у отправленного КП — тот же сохранённый файл, что получил клиент; у ещё не
         отправленного — текущая отрисовка тем же генератором с пометкой «Проект». Всегда клиентская проекция: себестоимости и маржи в файле
         нет. Читает тот, кто читает карточку КП (раздел `eds.drafts` — чтение). PDF ещё готовится — 202 с `Retry-After`. Маршрут не
-        КП — 404.
+        КП — 404. ERP не собирает PDF (цена ниже себестоимости, нет курса, КП не закреплено) — 409 с причиной.
       parameters:
         - $ref: '#/components/parameters/ApprovalIdPath'
       responses:
@@ -5154,6 +5154,12 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`CONFLICT` — ERP не собирает PDF: цена ниже себестоимости, нет курса валюты, КП не закреплено; причина — `details.reason` (`below_cost`, `fx_missing`, `not_claimed`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
@@ -26645,6 +26651,13 @@ components:
           type: string
           enum: [telegram, email]
           description: Кабинет не отправляется — отправленное КП клиент видит в кабинете всегда
+        idempotency_key:
+          type: string
+          minLength: 8
+          maxLength: 100
+          description: >-
+            Ключ повтора: окно отправки создаёт его на каждое подтверждение. Повтор с тем же ключом (двойной клик, вторая вкладка)
+            возвращает первый результат, второе письмо не уходит
     QuoteLetterRef:
       type: object
       additionalProperties: false

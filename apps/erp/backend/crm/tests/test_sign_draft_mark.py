@@ -351,3 +351,60 @@ def test_contract_draft_code_path_remembers_state(world, api):
         res = api.get(f"/api/v1/crm/contracts/{doc.pk}/download-pdf/")
     assert res.status_code == 200
     delay.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_draft_render_finished_after_send_is_discarded(world):
+    """«Открыть PDF» у неотправленного КП: рендер «Проект» начат до отправки, а сохранение — после. Файл-проект не
+    записывается поверх выпущенного КП (иначе он ушёл бы клиенту и стал файлом КП навсегда)."""
+    from crm.services import QuoteLifecycleService
+    from crm.models import Quote
+
+    quote = world["quote"]
+    quote.frozen_at = None
+    quote.pdf_file = ""
+    quote.save(update_fields=["frozen_at", "pdf_file"])
+
+    class _SendDuringRender(_FakeHTML):
+        def write_pdf(self, target) -> None:
+            # отправка успела заморозить КП и сбросила файл, пока рендер шёл в очереди
+            Quote.objects.filter(pk=quote.pk).update(frozen_at=timezone.now(), pdf_file="")
+            super().write_pdf(target)
+
+    with (
+        patch("weasyprint.HTML", _SendDuringRender),
+        patch("crm.services.quotes.lifecycle.assert_renderable", return_value=world["seller"]),
+    ):
+        QuoteLifecycleService.generate_pdf(quote.pk)
+
+    quote.refresh_from_db()
+    assert quote.frozen_at is not None
+    assert not quote.pdf_file, "файл «Проект» не должен лечь поверх выпущенного КП"
+
+    # выпущенный рендер после этого сохраняется как обычно (письмо уходит с выпущенным файлом)
+    with (
+        patch("weasyprint.HTML", _FakeHTML),
+        patch("crm.services.quotes.lifecycle.assert_renderable", return_value=world["seller"]),
+    ):
+        QuoteLifecycleService.generate_pdf(quote.pk)
+    quote.refresh_from_db()
+    assert quote.pdf_file
+    assert MARK not in _FakeHTML.last
+
+
+@pytest.mark.django_db
+def test_draft_render_finished_before_send_is_kept(world):
+    """Состояние не менялось — файл сохраняется (обычный «Открыть PDF»)."""
+    from crm.services import QuoteLifecycleService
+
+    quote = world["quote"]
+    quote.frozen_at = None
+    quote.pdf_file = ""
+    quote.save(update_fields=["frozen_at", "pdf_file"])
+    with (
+        patch("weasyprint.HTML", _FakeHTML),
+        patch("crm.services.quotes.lifecycle.assert_renderable", return_value=world["seller"]),
+    ):
+        QuoteLifecycleService.generate_pdf(quote.pk)
+    quote.refresh_from_db()
+    assert quote.pdf_file and MARK in _FakeHTML.last

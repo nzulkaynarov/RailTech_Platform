@@ -56,7 +56,11 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
   const refresh = useRefreshApprovals();
   const [failure, setFailure] = useState<string | null>(null);
   // Канал, по которому сотрудник нажал «Отправить»: запрос уходит только после подтверждения в окне
-  const [confirming, setConfirming] = useState<QuoteSendInChannel | null>(null);
+  // и ключ повтора: он создаётся при открытии окна, повтор запроса с ним не даёт второго письма
+  const [confirming, setConfirming] = useState<{
+    channel: QuoteSendInChannel;
+    key: string;
+  } | null>(null);
   const send = useSendQuoteByChannel({
     mutation: {
       onSuccess: (_card, variables) => {
@@ -148,7 +152,10 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
                     channel,
                   })}
                   onClick={() => {
-                    setConfirming(line.channel as QuoteSendInChannel);
+                    setConfirming({
+                      channel: line.channel as QuoteSendInChannel,
+                      key: crypto.randomUUID(),
+                    });
                   }}
                 >
                   {t(`card.delivery.${action}`)}
@@ -211,15 +218,19 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
       <ErrorNote message={failure} />
       <SendQuoteDialog
         quote={quote}
-        channels={confirming ? [confirming] : []}
+        channels={confirming ? [confirming.channel] : []}
+        loading={send.isPending}
         open={confirming !== null}
         onCancel={() => {
           setConfirming(null);
         }}
         onConfirm={() => {
-          if (!confirming) return;
+          if (!confirming || send.isPending) return;
           setFailure(null);
-          send.mutate({ id: quote.id, data: { channel: confirming } });
+          send.mutate({
+            id: quote.id,
+            data: { channel: confirming.channel, idempotency_key: confirming.key },
+          });
           setConfirming(null);
         }}
       />

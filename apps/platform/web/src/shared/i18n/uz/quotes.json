@@ -249,7 +249,13 @@
       }
     },
     "pdf": {
-      "open": "PDF oçiş"
+      "open": "PDF oçiş",
+      "reason": {
+        "below_cost": "PDF tayyorlanmadi: narx tannarxdan past.",
+        "fx_missing": "PDF tayyorlanmadi: valyuta kursi yoq.",
+        "not_claimed": "PDF tayyorlanmadi: KT sotuvçiga biriktirilmagan.",
+        "other": "PDF tayyorlanmadi: KT ni tekşiring."
+      }
     },
     "sendDialog": {
       "title": "{{number}} mijozga yuborilsinmi?",

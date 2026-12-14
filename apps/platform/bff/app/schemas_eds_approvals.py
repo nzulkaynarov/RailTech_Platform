@@ -191,6 +191,9 @@ class QuoteSendIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     channel: SendChannel
+    # Ключ повтора: окно отправки создаёт его на каждое подтверждение; повтор с тем же ключом
+    # (двойной клик, вторая вкладка) возвращает первый результат, второе письмо не уходит.
+    idempotency_key: str | None = Field(default=None, min_length=8, max_length=100)
 
 
 class QuoteClientComment(BaseModel):

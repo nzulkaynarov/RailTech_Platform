@@ -110,6 +110,7 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
   };
 
   const approve = () => {
+    if (decide.isPending) return;
     setFailure(null);
     setPendingAction("approve");
     decide.mutate({ id: quote.id, data: { decision: "approve", channels: chosen } });
@@ -267,6 +268,7 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
         quote={quote}
         channels={chosen}
         open={sendOpen}
+        loading={decide.isPending}
         onCancel={() => {
           setSendOpen(false);
         }}

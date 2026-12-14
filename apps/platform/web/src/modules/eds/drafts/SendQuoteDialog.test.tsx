@@ -146,7 +146,31 @@ describe("Окно «Отправить клиенту?»", () => {
     fireEvent.click(within(report).getByRole("button", { name: "Отправить повторно: Почта" }));
     await confirmSend();
     await waitFor(() => {
-      expect(calls.send).toEqual([{ channel: "email" }]);
+      expect(calls.send).toEqual([
+        { channel: "email", idempotency_key: expect.stringMatching(/^[0-9a-f-]{36}$/) as string },
+      ]);
     });
+  });
+});
+
+describe("«Открыть PDF»: ERP не собирает файл", () => {
+  it("409 с причиной — понятный текст, не общая ошибка", async () => {
+    server.use(
+      http.get("*/eds/quotes/:id/pdf", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "x",
+            source: "erp",
+            details: { reason: "below_cost", backend_status: 409 },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    signIn("manager@demo.example");
+    renderAt(QUOTE(113));
+    fireEvent.click(await screen.findByRole("button", { name: "Открыть PDF" }));
+    expect(await screen.findByText("PDF не собрать: цена ниже себестоимости.")).toBeInTheDocument();
   });
 });

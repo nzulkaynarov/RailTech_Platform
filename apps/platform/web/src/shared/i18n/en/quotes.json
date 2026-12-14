@@ -249,7 +249,13 @@
       }
     },
     "pdf": {
-      "open": "Open PDF"
+      "open": "Open PDF",
+      "reason": {
+        "below_cost": "Cannot build the PDF: price is below cost.",
+        "fx_missing": "Cannot build the PDF: no exchange rate.",
+        "not_claimed": "Cannot build the PDF: the quote has no seller assigned.",
+        "other": "Cannot build the PDF: check the quote."
+      }
     },
     "sendDialog": {
       "title": "Send {{number}} to the client?",

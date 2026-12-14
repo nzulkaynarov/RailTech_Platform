@@ -18771,7 +18771,7 @@ export const getDownloadQuotePdfUrl = (id: string) => {
 };
 
 /**
- * PDF потоком (ERP `download-pdf` КП этого маршрута): у отправленного КП — тот же сохранённый файл, что получил клиент; у ещё не отправленного — текущая отрисовка тем же генератором с пометкой «Проект». Всегда клиентская проекция: себестоимости и маржи в файле нет. Читает тот, кто читает карточку КП (раздел `eds.drafts` — чтение). PDF ещё готовится — 202 с `Retry-After`. Маршрут не КП — 404.
+ * PDF потоком (ERP `download-pdf` КП этого маршрута): у отправленного КП — тот же сохранённый файл, что получил клиент; у ещё не отправленного — текущая отрисовка тем же генератором с пометкой «Проект». Всегда клиентская проекция: себестоимости и маржи в файле нет. Читает тот, кто читает карточку КП (раздел `eds.drafts` — чтение). PDF ещё готовится — 202 с `Retry-After`. Маршрут не КП — 404. ERP не собирает PDF (цена ниже себестоимости, нет курса, КП не закреплено) — 409 с причиной.
  * @summary EDS · PDF коммерческого предложения
  */
 export const downloadQuotePdf = async (
@@ -18791,7 +18791,11 @@ export const getDownloadQuotePdfQueryKey = (id: string) => {
 export const getDownloadQuotePdfQueryOptions = <
   TData = Awaited<ReturnType<typeof downloadQuotePdf>>,
   TError = ErrorType<
-    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | Error
+    | BackendUnavailableResponse
   >,
 >(
   id: string,
@@ -18819,13 +18823,17 @@ export const getDownloadQuotePdfQueryOptions = <
 
 export type DownloadQuotePdfQueryResult = NonNullable<Awaited<ReturnType<typeof downloadQuotePdf>>>;
 export type DownloadQuotePdfQueryError = ErrorType<
-  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | Error | BackendUnavailableResponse
 >;
 
 export function useDownloadQuotePdf<
   TData = Awaited<ReturnType<typeof downloadQuotePdf>>,
   TError = ErrorType<
-    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | Error
+    | BackendUnavailableResponse
   >,
 >(
   id: string,
@@ -18846,7 +18854,11 @@ export function useDownloadQuotePdf<
 export function useDownloadQuotePdf<
   TData = Awaited<ReturnType<typeof downloadQuotePdf>>,
   TError = ErrorType<
-    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | Error
+    | BackendUnavailableResponse
   >,
 >(
   id: string,
@@ -18867,7 +18879,11 @@ export function useDownloadQuotePdf<
 export function useDownloadQuotePdf<
   TData = Awaited<ReturnType<typeof downloadQuotePdf>>,
   TError = ErrorType<
-    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | Error
+    | BackendUnavailableResponse
   >,
 >(
   id: string,
@@ -18884,7 +18900,11 @@ export function useDownloadQuotePdf<
 export function useDownloadQuotePdf<
   TData = Awaited<ReturnType<typeof downloadQuotePdf>>,
   TError = ErrorType<
-    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | Error
+    | BackendUnavailableResponse
   >,
 >(
   id: string,
