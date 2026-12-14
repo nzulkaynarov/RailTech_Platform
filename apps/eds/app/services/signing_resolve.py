@@ -19,7 +19,7 @@
 
 import uuid
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
@@ -31,6 +31,8 @@ from app.models.signing import BASIS_CHARTER, BASIS_ORDER, BASIS_POWER_OF_ATTORN
 from app.schemas.common import PersonRef
 from app.schemas.documents import DocumentKind
 from app.schemas.signing import (
+    OffSystemSigner,
+    RejectedOffSystemSigner,
     RejectedSigner,
     RejectReason,
     ResolvedAuthority,
@@ -40,18 +42,18 @@ from app.schemas.signing import (
     SigningResolution,
 )
 from app.security.permissions import EdsPermission as P
-from app.services import access, docflow_settings
+from app.services import access, docflow_settings, persons
+from app.services.persons import PersonInfo
 
 MAX_DEPUTY_CHAIN = 5
 _RANK = {BASIS_CHARTER: 0, BASIS_ORDER: 1, BASIS_POWER_OF_ATTORNEY: 2}
 
 
 @dataclass(frozen=True, slots=True)
-class Grant:
-    """Строка реестра в том виде, в каком её читает подбор."""
+class GrantTerms:
+    """Условия полномочия — то, что проверяет подбор, независимо от того, чьё оно."""
 
     id: uuid.UUID
-    crm_user_id: int
     kinds: tuple[str, ...]
     limit_amount: Decimal | None
     limit_currency: str | None
@@ -61,6 +63,20 @@ class Grant:
     valid_from: date
     valid_to: date | None
     revoked: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Grant(GrantTerms):
+    """Строка реестра сотрудника с учётной записью."""
+
+    crm_user_id: int = field(kw_only=True)
+
+
+@dataclass(frozen=True, slots=True)
+class PersonGrant(GrantTerms):
+    """Строка реестра человека без учётной записи (OBL-1): ключ — `erp_person_id` из проекции `people`."""
+
+    erp_person_id: int = field(kw_only=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,7 +115,7 @@ def basis_text(basis: str, number: str | None, issued: date | None, valid_to: da
     return f"Действует по доверенности № {number} от {issued:%d.%m.%Y}{until}"
 
 
-def _problem(grant: Grant, day: date, amount: Decimal | None, currency: str | None) -> RejectReason | None:
+def _problem(grant: GrantTerms, day: date, amount: Decimal | None, currency: str | None) -> RejectReason | None:
     if grant.revoked:
         return "revoked"
     if day < grant.valid_from:
@@ -113,7 +129,7 @@ def _problem(grant: Grant, day: date, amount: Decimal | None, currency: str | No
     return "limit_exceeded" if amount > grant.limit_amount else None
 
 
-def _ref(grant: Grant) -> ResolvedAuthority:
+def _ref(grant: GrantTerms) -> ResolvedAuthority:
     return ResolvedAuthority(
         id=grant.id,
         basis=grant.basis,
@@ -125,11 +141,13 @@ def _ref(grant: Grant) -> ResolvedAuthority:
     )
 
 
-def _priority(grant: Grant) -> tuple[int, int, date]:
+def _priority(grant: GrantTerms) -> tuple[int, int, date]:
     return (_RANK.get(grant.basis, 9), 0 if grant.limit_amount is None else 1, grant.valid_to or date.max)
 
 
-def _problem_text(reason: RejectReason, grant: Grant, name: str, kind: str, amount: Decimal | None) -> str:
+def _problem_text(reason: RejectReason, grant: GrantTerms, name: str, kind: str, amount: Decimal | None) -> str:
+    if reason == "holder_unlinked":
+        return f"{name}: нет действующей связи с нашей организацией (в справочнике людей её нет или она в архиве)."
     if reason == "revoked":
         return f"{name}: полномочие на «{kind}» отозвано."
     if reason == "not_started":
@@ -250,6 +268,76 @@ def evaluate(
     )
 
 
+def evaluate_off_system(
+    *,
+    kind: str,
+    amount: Decimal | None,
+    currency: str | None,
+    on_date: date,
+    grants: Sequence[PersonGrant],
+    people: Mapping[int, PersonInfo],
+    kind_label: str | None = None,
+) -> tuple[list[OffSystemSigner], list[RejectedOffSystemSigner]]:
+    """Полномочные без учётной записи (OBL-1): те же правила действия, лимита и валюты, что у сотрудников; замещения
+    у них нет (нет учётной записи — нет и проекции замещения). Подписывают вне системы, поэтому отдельно от
+    `candidates`: шаг «Подписать» им не выдаётся."""
+    label = kind_label or kind
+    by_person: dict[int, list[PersonGrant]] = {}
+    for grant in grants:
+        if kind in grant.kinds:
+            by_person.setdefault(grant.erp_person_id, []).append(grant)
+
+    def name(person_id: int) -> str:
+        info = people.get(person_id)
+        return info.name if info else f"Человек #{person_id}"
+
+    found: list[OffSystemSigner] = []
+    rejected: list[RejectedOffSystemSigner] = []
+    for person_id, items in by_person.items():
+        info = people.get(person_id)
+        if info is None or not info.linked:
+            first = sorted(items, key=_priority)[0]
+            rejected.append(
+                RejectedOffSystemSigner(
+                    erp_person_id=person_id,
+                    full_name=name(person_id),
+                    authority_id=first.id,
+                    reason="holder_unlinked",
+                    message=_problem_text("holder_unlinked", first, name(person_id), label, amount),
+                )
+            )
+            continue
+        problems = [(g, _problem(g, on_date, amount, currency)) for g in items]
+        good = sorted((g for g, p in problems if p is None), key=_priority)
+        if good:
+            main = good[0]
+            found.append(
+                OffSystemSigner(
+                    erp_person_id=person_id,
+                    full_name=name(person_id),
+                    position=people[person_id].position if person_id in people else None,
+                    authority=_ref(main),
+                    authorities=[_ref(g) for g in good],
+                    basis_text=basis_text(main.basis, main.basis_number, main.basis_date, main.valid_to),
+                )
+            )
+            continue
+        for grant, reason in sorted(problems, key=lambda gp: _priority(gp[0])):
+            if reason is not None:
+                rejected.append(
+                    RejectedOffSystemSigner(
+                        erp_person_id=person_id,
+                        full_name=name(person_id),
+                        authority_id=grant.id,
+                        reason=reason,
+                        message=_problem_text(reason, grant, name(person_id), label, amount),
+                    )
+                )
+    found.sort(key=lambda c: (_RANK.get(c.authority.basis, 9), c.full_name, c.erp_person_id))
+    rejected.sort(key=lambda r: (r.full_name, r.erp_person_id))
+    return found, rejected
+
+
 def _deputy_target(user_id: int, people: Mapping[int, Holder], day: date) -> int | None:
     """Кто фактически получает задачу отсутствующего: заместитель, его заместитель и так далее; петля — `None`."""
     seen = {user_id}
@@ -339,6 +427,7 @@ async def load_holders(session: AsyncSession, ids: set[int]) -> dict[int, Holder
 
 
 def to_grant(row: SigningAuthority) -> Grant:
+    assert row.crm_user_id is not None  # noqa: S101 — держатели без учётной записи читает `to_person_grant`
     return Grant(
         id=row.id,
         crm_user_id=row.crm_user_id,
@@ -354,10 +443,50 @@ def to_grant(row: SigningAuthority) -> Grant:
     )
 
 
+def to_person_grant(row: SigningAuthority) -> PersonGrant:
+    assert row.erp_person_id is not None  # noqa: S101
+    return PersonGrant(
+        id=row.id,
+        erp_person_id=row.erp_person_id,
+        kinds=tuple(row.kinds),
+        limit_amount=row.limit_amount,
+        limit_currency=row.limit_currency,
+        basis=row.basis,
+        basis_number=row.basis_number,
+        basis_date=row.basis_date,
+        valid_from=row.valid_from,
+        valid_to=row.valid_to,
+        revoked=row.revoked_at is not None,
+    )
+
+
+async def load_person_registry(session: AsyncSession, kind: str) -> tuple[list[PersonGrant], dict[int, PersonInfo]]:
+    """Строки реестра людей без учётной записи на вид `kind` и их имена и должности из проекции `people`."""
+    rows = (
+        (
+            await session.execute(
+                select(SigningAuthority).where(
+                    literal(kind) == any_(SigningAuthority.kinds), SigningAuthority.erp_person_id.is_not(None)
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    grants = [to_person_grant(r) for r in rows]
+    return grants, await persons.load(session, {g.erp_person_id for g in grants})
+
+
 async def load_registry(session: AsyncSession, kind: str) -> tuple[list[Grant], dict[int, Holder]]:
     """Строки реестра на вид `kind` и их держатели из проекции (один раз — дальше `evaluate` без базы)."""
     rows = (
-        (await session.execute(select(SigningAuthority).where(literal(kind) == any_(SigningAuthority.kinds))))
+        (
+            await session.execute(
+                select(SigningAuthority).where(
+                    literal(kind) == any_(SigningAuthority.kinds), SigningAuthority.crm_user_id.is_not(None)
+                )
+            )
+        )
         .scalars()
         .all()
     )
@@ -376,7 +505,7 @@ async def resolve(
 ) -> SigningResolution:
     """Кто вправе подписать `kind` на `amount` `currency` на дату `on_date` (с учётом замещения), по базе."""
     grants, people = await load_registry(session, kind)
-    return evaluate(
+    result = evaluate(
         kind=kind,
         amount=amount,
         currency=currency,
@@ -385,6 +514,30 @@ async def resolve(
         people=people,
         kind_label=kind_label,
     )
+    person_grants, directory = await load_person_registry(session, kind)
+    off, off_rejected = evaluate_off_system(
+        kind=kind,
+        amount=amount,
+        currency=currency,
+        on_date=on_date,
+        grants=person_grants,
+        people=directory,
+        kind_label=kind_label,
+    )
+    steps = [
+        ResolveStep(code="off_system_rejected", crm_user_id=None, erp_person_id=r.erp_person_id, text=r.message)
+        for r in off_rejected
+    ]
+    steps += [_off_system_step(item) for item in off]
+    return result.model_copy(
+        update={"off_system": off, "off_system_rejected": off_rejected, "explanation": [*result.explanation, *steps]}
+    )
+
+
+def _off_system_step(item: OffSystemSigner) -> ResolveStep:
+    how = {BASIS_CHARTER: "по уставу", BASIS_ORDER: "по приказу"}.get(item.authority.basis, "по доверенности")
+    text = f"{item.full_name} вправе подписать {how}: учётной записи нет, подписывает вне системы (бумагой)."
+    return ResolveStep(code="candidate_off_system", crm_user_id=None, erp_person_id=item.erp_person_id, text=text)
 
 
 async def draft_openers(session: AsyncSession, ids: Collection[int], on_date: date | None = None) -> set[int]:

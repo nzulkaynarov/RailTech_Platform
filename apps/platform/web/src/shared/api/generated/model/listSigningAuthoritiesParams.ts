@@ -7,6 +7,7 @@ import type { ListSigningAuthoritiesStatus } from "./listSigningAuthoritiesStatu
 export type ListSigningAuthoritiesParams = {
   status?: ListSigningAuthoritiesStatus;
   /**
+   * Id сотрудника; человека без учётной записи (`holder_kind=person`) фильтр не ищет
    * @pattern ^[1-9][0-9]*$
    */
   holder_id?: string;

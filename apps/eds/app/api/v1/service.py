@@ -10,9 +10,11 @@ ADR-0034 §4 п. 2): только файл, которым владеет зап
 404; итоговый PDF ещё строится — 409 (повтор позже); всё остальное — 404 без подробностей.
 """
 
+import datetime as dt
 import hmac
 import uuid
 from collections.abc import AsyncIterator
+from decimal import Decimal
 from typing import Annotated
 from urllib.parse import quote
 
@@ -22,12 +24,15 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 
 from app.api.deps import get_container, get_storage
-from app.errors import conflict, not_found, unauthorized
+from app.errors import conflict, invalid_fields, not_found, unauthorized
 from app.models import Document, DocumentRender, Employee, FileVersion, StoredFile
-from app.services import files, renders
+from app.schemas.common import Amount, Currency
+from app.schemas.signing import KindCode, PaperSignerCheck, PaperSignerCheckIn, PaperSignerOptions
+from app.services import files, renders, signing_paper, signing_registry
 from app.services.storage import ObjectStorage
 
 router = APIRouter(prefix="/api/v1/service", tags=["documents"])
+signing_router = APIRouter(prefix="/api/v1/service/signing", tags=["signing"])
 _bearer = HTTPBearer(auto_error=False)
 
 
@@ -174,3 +179,56 @@ async def download_import_file(
         "X-Content-Type-Options": "nosniff",
     }
     return StreamingResponse(storage.stream(key), media_type=content_type, headers=headers)
+
+
+@signing_router.get(
+    "/paper-signers",
+    response_model=PaperSignerOptions,
+    operation_id="listPaperSignersForErp",
+    dependencies=[Depends(erp_service)],
+)
+async def list_paper_signers(
+    request: Request,
+    kind: Annotated[KindCode, Query()],
+    amount: Annotated[Amount | None, Query()] = None,
+    currency: Annotated[Currency | None, Query()] = None,
+    on_date: Annotated[dt.date | None, Query()] = None,
+) -> PaperSignerOptions:
+    """OBL-1: из кого ERP предлагает выбрать подписанта бумажного оригинала договора (вид, сумма, дата)."""
+    _validate_amount(amount, currency)
+    async with get_container(request).session_factory() as session:
+        return await signing_paper.paper_signers(
+            session,
+            kind=kind,
+            amount=None if amount is None else Decimal(amount),
+            currency=currency,
+            on_date=on_date or signing_registry.today(),
+        )
+
+
+@signing_router.post(
+    "/paper-signers/check",
+    response_model=PaperSignerCheck,
+    operation_id="checkPaperSignerForErp",
+    dependencies=[Depends(erp_service)],
+)
+async def check_paper_signer(body: PaperSignerCheckIn, request: Request) -> PaperSignerCheck:
+    """OBL-1: вправе ли выбранный подписать оригинал вида X на сумму Y в день D; отказ — с причиной словами."""
+    _validate_amount(body.amount, body.currency)
+    async with get_container(request).session_factory() as session:
+        return await signing_paper.check_paper_signer(
+            session,
+            crm_user_id=body.signer.crm_user_id,
+            erp_person_id=body.signer.erp_person_id,
+            kind=body.kind,
+            amount=None if body.amount is None else Decimal(body.amount),
+            currency=body.currency,
+            on_date=body.on_date or signing_registry.today(),
+        )
+
+
+def _validate_amount(amount: str | None, currency: str | None) -> None:
+    if (amount is None) != (currency is None):
+        raise invalid_fields("Сумма задаётся вместе с валютой.", **{"currency" if amount else "amount": "required"})
+    if amount is not None and Decimal(amount) <= 0:
+        raise invalid_fields("Сумма должна быть больше нуля.", amount="must_be_positive")
