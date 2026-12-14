@@ -260,7 +260,8 @@
       "cancel": "Cancel",
       "submit": "Withdraw",
       "done": "Quote withdrawn: version {{version}} draft is open",
-      "failed": "Not withdrawn: {{reason}}"
+      "failed": "Not withdrawn: {{reason}}",
+      "openCalc": "Open the costing"
     }
   },
   "panel": {

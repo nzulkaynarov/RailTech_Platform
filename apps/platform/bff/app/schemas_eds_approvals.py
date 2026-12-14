@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from app.errors import backend_unavailable
 from app.feeds.models import Sources, StepCode
 from app.schemas_eds_documents import (
+    QuoteLifecycle,
     EdsDealRef,
     EdsDecision,
     EdsFile,
@@ -27,7 +28,6 @@ from app.schemas_item_ref import ItemRef
 RouteStatus = Literal["open", "approved", "returned", "rejected"]
 #: КП-СТАТУС: что стало с одобренным КП дальше — одно слово состояния везде (карточка, реестр);
 #: `None` — КП ещё одобрено и не ушло клиенту, слово даёт статус маршрута
-QuoteLifecycle = Literal["sent", "accepted", "declined", "expired", "closed", "withdrawn"]
 Decision = Literal["approve", "return", "reject"]
 Channel = Literal["telegram", "cabinet", "email"]
 ChecklistCode = Literal["visa_goods", "visa_services", "margin", "due"]

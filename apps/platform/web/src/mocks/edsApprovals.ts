@@ -477,13 +477,7 @@ export const edsApprovalsHandlers = [
         can_record: false,
         can_withdraw: false,
       },
-      delivery: current.delivery
-        ? {
-            ...current.delivery,
-            state: "closed",
-            lines: current.delivery.lines.map((line) => ({ ...line, can_send: false })),
-          }
-        : null,
+      delivery: null, // BFF: у отозванного КП отчёта об отправке нет
       client_link: current.client_link
         ? { ...current.client_link, state: "revoked", expires_at: null, can_revoke: false }
         : null,

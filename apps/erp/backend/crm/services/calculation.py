@@ -671,6 +671,7 @@ _QUOTE_LIFECYCLE = {
     QuoteStatusCode.APPROVED: "accepted",
     "EXPIRED": "expired",  # ставит beat `crm.expire_stale_quotes`; в `QuoteStatusCode` кода нет
     QuoteStatusCode.CLOSED: "closed",
+    QuoteStatusCode.WITHDRAWN: "withdrawn",
 }
 
 
@@ -2406,8 +2407,8 @@ def quote_sent_to_client(deal: Deal) -> bool:
         return True
     for quote in Quote.objects.filter(deal=deal).select_related("status"):
         code = quote.status.code if quote.status_id else QuoteStatusCode.DRAFT
-        if code in (QuoteStatusCode.SENT, QuoteStatusCode.APPROVED):
-            return True
+        if code in (QuoteStatusCode.SENT, QuoteStatusCode.APPROVED, QuoteStatusCode.WITHDRAWN):
+            return True  # отозванное нами КП клиенту уже уходило: письмо с PDF у него осталось
         if code == QuoteStatusCode.REJECTED and quote.director_decision != "reject":
             return True
     return False

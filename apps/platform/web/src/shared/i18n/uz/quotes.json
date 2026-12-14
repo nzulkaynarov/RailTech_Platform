@@ -260,7 +260,8 @@
       "cancel": "Bekor qilish",
       "submit": "Qaytarib olish",
       "done": "TT qaytarib olindi: {{version}}-versiya qoralamasi oçildi",
-      "failed": "Qaytarib olinmadi: {{reason}}"
+      "failed": "Qaytarib olinmadi: {{reason}}",
+      "openCalc": "Hisob-kitobni oçish"
     }
   },
   "panel": {

@@ -69,6 +69,8 @@ def _quote_status(quote) -> str:
         return (
             "rejected"  # в контракте интеграции нет «закрыто»: сделка уже закрыта отказом (`deal.lost`), КП не принято
         )
+    if code == QuoteStatusCode.WITHDRAWN:
+        return "draft"  # отозвано нами: в контракте интеграции нет такого слова; КП снова в работе, не отправлено
     if code in projections.CLIENT_QUOTE_STATUSES:
         return projections.quote_status(quote)
     return "draft" if code == QuoteStatusCode.DRAFT else "approval"

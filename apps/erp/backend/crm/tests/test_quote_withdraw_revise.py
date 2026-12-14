@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import pytest
+from django.utils import timezone
 from integration.tests import bus_support
 from inventory.models import Reservation, ReservationStatus
 from portal.models import DocumentLink
@@ -155,3 +156,39 @@ def test_withdrawn_version_is_not_a_client_rejection_for_new_version(world):  # 
     assert _withdraw(world).status_code == 200
     again = _api(world["supply"]).post(_url(world, "new-version/"))
     assert again.status_code == 409 and again.json()["detail"] == "QUOTE_NOT_REJECTED_BY_CLIENT"
+
+
+# ── где ещё перебираются статусы КП: «Отозвано нами» не падает в «прочее» ──────────────────────────────────────────
+
+
+def test_withdrawn_quote_is_not_shown_to_the_client_and_is_not_a_rejection_for_the_crm(world):  # noqa: F811
+    from integration.services.summary import _quote_status
+    from portal import projections
+
+    quote, _goods, _raw = _sent(world)
+    quote.public_access_token = quote.public_access_token or "tok"
+    quote.save(update_fields=["public_access_token"])
+    assert projections.client_quotes_visible(Quote.objects.get(pk=quote.pk)) is True
+    assert _withdraw(world).status_code == 200
+    quote = Quote.objects.select_related("status").get(pk=quote.pk)
+    assert projections.client_quotes_visible(quote) is False, "в списке Кабинета отозванной версии нет"
+    assert _quote_status(quote) == "draft", "CRM не видит «rejected»: клиент КП не отклонял"
+
+
+def test_expiry_task_does_not_touch_a_withdrawn_quote(world):  # noqa: F811
+    from datetime import timedelta
+
+    from crm.tasks import expire_stale_quotes
+
+    quote, _goods, _raw = _sent(world, link=False)
+    assert _withdraw(world).status_code == 200
+    Quote.objects.filter(pk=quote.pk).update(valid_until=timezone.localdate() - timedelta(days=3))
+    expire_stale_quotes()
+    assert Quote.objects.get(pk=quote.pk).status.code == "WITHDRAWN"
+
+
+def test_a_withdrawn_quote_still_counts_as_sent_to_the_client_for_closing(world):  # noqa: F811
+    _sent(world, link=False)
+    assert _withdraw(world).status_code == 200
+    Deal.objects.filter(pk=world["deal"].pk).update(stage=type(world["deal"].stage).objects.get(code="CALCULATING"))
+    assert calc.quote_sent_to_client(Deal.objects.get(pk=world["deal"].pk)) is True
