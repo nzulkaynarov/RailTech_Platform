@@ -1039,6 +1039,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/signing/people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Люди своей компании для выбора держателя полномочия без учётной записи (OBL-1)
+     * @description Из справочника людей (PTY-16, проекция `people`): действующая связь с организацией бланка компании. Бланка нет —
+     *     список пуст.
+     */
+    get: operations["listSigningPeople"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/signing/setup-hint": {
     parameters: {
       query?: never;
@@ -1519,6 +1540,50 @@ export interface paths {
     get: operations["downloadRequestFileForErp"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/service/signing/paper-signers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Из кого выбирать подписанта бумажного оригинала договора (OBL-1)
+     * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`. Уполномоченные
+     *     на вид и сумму в день D: с учётной записью (по своему полномочию) и без неё (`signs_off_system = true`); выбор
+     *     делает человек, порядок ничего не решает.
+     */
+    get: operations["listPaperSignersForErp"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/service/signing/paper-signers/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Вправе ли выбранный подписать оригинал (OBL-1)
+     * @description Сервисный путь ERP. `allowed = false` — с причиной (`reason`, `message` словами): вне реестра (`no_authority`),
+     *     отозвано, истекло, сумма выше лимита, другая валюта. Ответ `200` в обоих случаях; недоступность EDS ERP показывает
+     *     отдельной ошибкой, не «подписант не найден».
+     */
+    post: operations["checkPaperSignerForErp"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3181,8 +3246,14 @@ export interface components {
     SigningKindCode: string;
     /** @enum {string} */
     SigningAuthorityStatus: "active" | "expiring" | "scheduled" | "expired" | "revoked";
+    /**
+     * @description Держатель — РОВНО один из двух (иначе 422): сотрудник с учётной записью (`crm_user_id`) или человек без неё
+     *     (`erp_person_id`, сущность «человек» PTY-16, проекция `people`; такого человека нет в проекции — 422
+     *     `unknown_person`). Человек без учётной записи подписывает вне системы (бумагой), кликом подписать не может (OBL-1).
+     */
     SigningAuthorityIn: {
-      crm_user_id: number;
+      crm_user_id?: number | null;
+      erp_person_id?: number | null;
       kinds: components["schemas"]["SigningKindCode"][];
       limit_amount?: components["schemas"]["Amount"] | null;
       limit_currency?: components["schemas"]["Currency"] | null;
@@ -3225,9 +3296,20 @@ export interface components {
       by: components["schemas"]["PersonRef"];
       reason: string;
     };
+    /** @description Человек без учётной записи (PTY-16): имя и должность из проекции `people`, не набранные */
+    SigningOffSystemHolder: {
+      erp_person_id: number;
+      full_name: string;
+      position: string | null;
+    };
+    SigningPeople: {
+      items: components["schemas"]["SigningOffSystemHolder"][];
+    };
     SigningAuthority: {
       id: components["schemas"]["Uuid"];
-      holder: components["schemas"]["PersonRef"];
+      /** @description Сотрудник с учётной записью; у держателя без неё `null` и заполнен `off_system_holder` (OBL-1) */
+      holder: components["schemas"]["PersonRef"] | null;
+      off_system_holder?: components["schemas"]["SigningOffSystemHolder"] | null;
       holder_position: string | null;
       holder_active: boolean;
       kinds: components["schemas"]["SigningKindCode"][];
@@ -3268,7 +3350,9 @@ export interface components {
     };
     SigningAuthorityDetail: {
       id: components["schemas"]["Uuid"];
-      holder: components["schemas"]["PersonRef"];
+      /** @description Сотрудник с учётной записью; у держателя без неё `null` и заполнен `off_system_holder` (OBL-1) */
+      holder: components["schemas"]["PersonRef"] | null;
+      off_system_holder?: components["schemas"]["SigningOffSystemHolder"] | null;
       holder_position: string | null;
       holder_active: boolean;
       kinds: components["schemas"]["SigningKindCode"][];
@@ -3336,6 +3420,7 @@ export interface components {
       | "limit_exceeded"
       | "currency_mismatch"
       | "holder_inactive"
+      | "holder_unlinked"
       | "absent"
       | "deputy_without_authority"
       | "deputy_loop";
@@ -3346,10 +3431,66 @@ export interface components {
       message: string;
     };
     SigningResolveStep: {
-      /** @description Причина из `SigningRejectReason`, `candidate`, `candidate_deputy`, `no_authority` (никому не выдано) или `no_signer` */
+      /** @description Причина из `SigningRejectReason`, `candidate`, `candidate_deputy`, `candidate_off_system`, `off_system_rejected`, `no_authority` (никому не выдано) или `no_signer` */
       code: string;
       crm_user_id: number | null;
+      erp_person_id?: number | null;
       text: string;
+    };
+    SigningOffSystemSigner: {
+      erp_person_id: number;
+      full_name: string;
+      position: string | null;
+      /**
+       * @description Нет учётной записи — подписывает вне системы
+       * @constant
+       */
+      signs_off_system: true;
+      authority: components["schemas"]["SigningResolvedAuthority"];
+      authorities: components["schemas"]["SigningResolvedAuthority"][];
+      basis_text: string | null;
+    };
+    SigningOffSystemRejected: {
+      erp_person_id: number;
+      full_name: string;
+      authority_id: components["schemas"]["Uuid"];
+      reason: components["schemas"]["SigningRejectReason"];
+      message: string;
+    };
+    /** @description Ровно один из двух (иначе 422) */
+    SigningPaperSignerRef: {
+      crm_user_id?: number | null;
+      erp_person_id?: number | null;
+    };
+    /** @description Кто подписал оригинал от нас — имя, должность и основание как в реестре и справочнике людей */
+    SigningPaperSigner: {
+      crm_user_id: number | null;
+      erp_person_id: number | null;
+      full_name: string;
+      position: string | null;
+      signs_off_system: boolean;
+      authority: components["schemas"]["SigningResolvedAuthority"];
+      basis_text: string | null;
+    };
+    SigningPaperSignerOptions: {
+      kind: string;
+      /** Format: date */
+      on_date: string;
+      signers: components["schemas"]["SigningPaperSigner"][];
+    };
+    SigningPaperSignerCheckIn: {
+      kind: components["schemas"]["SigningKindCode"];
+      amount?: components["schemas"]["Amount"] | null;
+      currency?: components["schemas"]["Currency"] | null;
+      /** Format: date */
+      on_date?: string | null;
+      signer: components["schemas"]["SigningPaperSignerRef"];
+    };
+    SigningPaperSignerCheck: {
+      allowed: boolean;
+      signer: components["schemas"]["SigningPaperSigner"] | null;
+      reason: components["schemas"]["SigningRejectReason"] | "no_authority" | null;
+      message: string;
     };
     SigningResolution: {
       kind: components["schemas"]["SigningKindCode"];
@@ -3360,6 +3501,9 @@ export interface components {
       resolved: boolean;
       candidates: components["schemas"]["SignerCandidate"][];
       rejected: components["schemas"]["SigningRejected"][];
+      /** @description Уполномоченные без учётной записи (OBL-1): подписывают вне системы, кликом — не могут; не входят в `candidates` и не влияют на `resolved` */
+      off_system?: components["schemas"]["SigningOffSystemSigner"][];
+      off_system_rejected?: components["schemas"]["SigningOffSystemRejected"][];
       /** @description Пошаговое объяснение по-русски — для экрана и будущего помощника */
       explanation: components["schemas"]["SigningResolveStep"][];
     };
@@ -4159,7 +4303,7 @@ export interface components {
       /**
        * @description Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
        *     `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,
-       *     `currency_mismatch`, `holder_inactive`, `absent`, `deputy_without_authority`, `deputy_loop`.
+       *     `currency_mismatch`, `holder_inactive`, `holder_unlinked` (человек без учётной записи не связан с организацией бланка), `absent`, `deputy_without_authority`, `deputy_loop`.
        */
       reason: string | null;
       /** @description Кто подпишет по реестру полномочий (выбранный автором или первый, кто не автор); `null` — подписать некому */
@@ -6048,6 +6192,28 @@ export interface operations {
       422: components["responses"]["ValidationFailed"];
     };
   };
+  listSigningPeople: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Люди своей компании */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningPeople"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
   getSigningSetupHint: {
     parameters: {
       query?: never;
@@ -6680,6 +6846,59 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  listPaperSignersForErp: {
+    parameters: {
+      query: {
+        kind: components["schemas"]["SigningKindCode"];
+        amount?: components["schemas"]["Amount"];
+        currency?: components["schemas"]["Currency"];
+        on_date?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Кого можно выбрать */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningPaperSignerOptions"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  checkPaperSignerForErp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SigningPaperSignerCheckIn"];
+      };
+    };
+    responses: {
+      /** @description Итог проверки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningPaperSignerCheck"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      422: components["responses"]["ValidationFailed"];
     };
   };
   downloadImportFileForErp: {

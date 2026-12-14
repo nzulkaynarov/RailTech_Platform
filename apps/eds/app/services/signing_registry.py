@@ -24,6 +24,7 @@ from app.schemas.common import PersonRef
 from app.schemas.signing import (
     EXPIRING_DAYS,
     AuthorityStatus,
+    OffSystemHolder,
     SigningAuthorityDetail,
     SigningAuthorityIn,
     SigningAuthorityList,
@@ -34,7 +35,7 @@ from app.schemas.signing import (
 )
 from app.schemas.signing import SigningAuthority as AuthorityOut
 from app.schemas.signing import SigningAuthorityEvent as EventOut
-from app.services import dictionaries, files, signing_rules
+from app.services import dictionaries, files, persons, signing_rules
 from app.services.people import Directory, load_directory
 from app.services.storage import ObjectStorage
 
@@ -129,13 +130,39 @@ def _event(
     )
 
 
+async def _require_person(session: AsyncSession, erp_person_id: int) -> persons.PersonInfo:
+    """Человек без учётной записи должен быть в проекции `people` (снимок ERP, PTY-16): ключ — оттуда, не набранный."""
+    found = (await persons.load(session, [erp_person_id])).get(erp_person_id)
+    if found is None:
+        raise invalid_fields("Человека нет в справочнике людей.", erp_person_id="unknown_person")
+    if not found.linked:
+        raise invalid_fields(
+            "Человек не связан с нашей организацией (или связь в архиве): полномочие ему не выдаётся.",
+            erp_person_id="not_linked",
+        )
+    return found
+
+
 async def create(session: AsyncSession, actor_id: int, body: SigningAuthorityIn) -> SigningAuthorityDetail:
-    await _require_active_employee(session, body.crm_user_id)
+    holder_note: dict[str, Any]
+    if body.erp_person_id is not None:
+        person = await _require_person(session, body.erp_person_id)
+        # Имя и должность на момент выдачи — в журнал (как прочие записи): справочник людей потом может измениться.
+        holder_note = {
+            "erp_person_id": person.erp_person_id,
+            "holder_name": person.name,
+            "holder_position": person.position,
+        }
+    else:
+        assert body.crm_user_id is not None  # noqa: S101 — схема требует ровно одного держателя
+        await _require_active_employee(session, body.crm_user_id)
+        holder_note = {"holder": body.crm_user_id}
     await _check_kinds(session, body.kinds)
     now = clock.now()
     row = SigningAuthority(
         id=uuid.uuid4(),
         crm_user_id=body.crm_user_id,
+        erp_person_id=body.erp_person_id,
         kinds=list(body.kinds),
         limit_amount=None if body.limit_amount is None else Decimal(body.limit_amount),
         limit_currency=body.limit_currency,
@@ -153,7 +180,7 @@ async def create(session: AsyncSession, actor_id: int, body: SigningAuthorityIn)
     _check(row)
     session.add(row)
     await session.flush()
-    session.add(_event(row.id, "issued", actor_id, details={"after": _snapshot(row), "holder": body.crm_user_id}))
+    session.add(_event(row.id, "issued", actor_id, details={"after": _snapshot(row), **holder_note}))
     await session.flush()
     return await detail(session, row.id)
 
@@ -283,22 +310,30 @@ async def file_version(session: AsyncSession, authority_id: uuid.UUID, version: 
 
 async def _present(session: AsyncSession, rows: list[SigningAuthority], day: date) -> list[AuthorityOut]:
     people: dict[int, Employee] = {}
-    ids = {r.crm_user_id for r in rows}
+    ids = {r.crm_user_id for r in rows if r.crm_user_id is not None}
+    off_system = await persons.load(session, {r.erp_person_id for r in rows if r.erp_person_id is not None})
     if ids:
         found = await session.execute(select(Employee).where(Employee.crm_user_id.in_(ids)))
         people = {e.crm_user_id: e for e in found.scalars()}
-    directory = await load_directory(session, [x for r in rows for x in (r.created_by, r.revoked_by, r.crm_user_id)])
+    directory = await load_directory(
+        session, [x for r in rows for x in (r.created_by, r.revoked_by, r.crm_user_id)]
+    )  # None пропускается
     versions = await _latest_versions(session, [r.file_id for r in rows if r.file_id is not None])
     items: list[AuthorityOut] = []
     for row in rows:
-        holder = people.get(row.crm_user_id)
+        holder = people.get(row.crm_user_id) if row.crm_user_id is not None else None
+        person = off_system.get(row.erp_person_id) if row.erp_person_id is not None else None
         version = versions.get(row.file_id) if row.file_id is not None else None
         items.append(
             AuthorityOut(
                 id=row.id,
-                holder=directory.person(row.crm_user_id),
-                holder_position=holder.position if holder else None,
-                holder_active=bool(holder and holder.is_active),
+                holder=directory.person(row.crm_user_id) if row.crm_user_id is not None else None,
+                off_system_holder=_off_system_holder(row, person),
+                holder_position=holder.position if holder else (person.position if person else None),
+                # без учётной записи отключать нечего, но связь с организацией бланка должна быть действующей
+                holder_active=(
+                    bool(holder and holder.is_active) if row.crm_user_id is not None else bool(person and person.linked)
+                ),
                 kinds=list(row.kinds),
                 limit_amount=None if row.limit_amount is None else f"{row.limit_amount:.2f}",
                 limit_currency=row.limit_currency,
@@ -319,6 +354,15 @@ async def _present(session: AsyncSession, rows: list[SigningAuthority], day: dat
             )
         )
     return items
+
+
+def _off_system_holder(row: SigningAuthority, person: persons.PersonInfo | None) -> OffSystemHolder | None:
+    if row.erp_person_id is None:
+        return None
+    name = person.name if person else f"Человек #{row.erp_person_id}"
+    return OffSystemHolder(
+        erp_person_id=row.erp_person_id, full_name=name, position=person.position if person else None
+    )
 
 
 def _expires_in(row: SigningAuthority, day: date) -> int | None:
@@ -350,6 +394,12 @@ async def _latest_versions(session: AsyncSession, file_ids: list[uuid.UUID]) -> 
     return {v.file_id: v for v in rows.scalars()}
 
 
+def _holder_name(item: AuthorityOut) -> str:
+    if item.holder is not None:
+        return item.holder.full_name
+    return item.off_system_holder.full_name if item.off_system_holder else ""
+
+
 async def list_authorities(
     session: AsyncSession, *, status: StatusFilter = "all", crm_user_id: int | None = None, day: date | None = None
 ) -> SigningAuthorityList:
@@ -366,7 +416,7 @@ async def list_authorities(
         "inactive": {"scheduled", "expired", "revoked"},
     }[status]
     kept = [i for i in items if wanted is None or i.status in wanted]
-    kept.sort(key=lambda i: (i.holder.full_name.lower(), i.valid_from), reverse=False)
+    kept.sort(key=lambda i: (_holder_name(i).lower(), i.valid_from), reverse=False)
     return SigningAuthorityList(items=kept)
 
 
