@@ -430,25 +430,28 @@ def test_telegram_init_data_validation_does_not_log_the_bot_token(caplog, settin
     assert FAKE_BOT not in caplog.text
 
 
-def test_ai_gateway_error_log_hides_the_key_echoed_by_the_gateway(monkeypatch):
-    """LiteLLM на 401 эхом возвращает часть ключа в `error`; `_log_outcome` пишет его в журнал (до 300 символов)."""
+@pytest.mark.django_db
+def test_ai_gateway_error_log_hides_the_key_echoed_by_the_gateway(monkeypatch, fake_gateway):
+    """LiteLLM на 401 эхом возвращает часть ключа в `error`; клиент rt-ai текст ошибки наружу не отдаёт, в журнал идут
+    только статус и код (`_log_outcome`) — ключ в журнале не окажется."""
+    import httpx
     from ai.services import gateway
-    from ai.services.ledger import CallUsage
+    from ai.services.prompts import load_prompt
 
     console = next(h for h in logging.getLogger().handlers if h.get_name() == "console")
     stream = io.StringIO()
     monkeypatch.setattr(console, "stream", stream)
-    call = type("Call", (), {"feature": "intake"})()
-    response = gateway.TransportResponse(
-        status_code=401,
-        headers={},
-        payload={"error": f"Authentication Error: Incorrect API key provided: {FAKE_KEY}"},
+    fake_gateway._queue.append(
+        httpx.Response(401, json={"error": f"Authentication Error: Incorrect API key provided: {FAKE_KEY}"})
+    )
+    prompt = load_prompt("compose")
+
+    gateway.call_json(
+        gateway.JsonCall("compose", prompt, prompt.render(), [gateway.text_block("x")], {"type": "object"}, 10)
     )
 
-    gateway._log_outcome(call, "error", response, CallUsage(latency_ms=1))
-
     assert FAKE_KEY not in stream.getvalue()
-    assert "AI intake error (http=401)" in stream.getvalue()
+    assert "AI compose error" in stream.getvalue()
 
 
 @pytest.mark.django_db(transaction=True)

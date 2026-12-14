@@ -200,14 +200,16 @@ def run_parse(import_id: uuid.UUID) -> bool:
     policy = current_policy()
     label = "cabinet-user" if draft.author_kind == "cabinet" else "crm-user"
     try:
-        # Трассировка (ADR-0034 §8): сессия — `import_id`, номер только в метаданных, автор — идентификатор без имени,
-        # содержимое файла в Langfuse не копируется (`mask_input` у вызовов с файлом).
+        # Паспорт вызова (ADR-0035): сессия и запись — `import_id`, автор — идентификатор без имени; содержимое файла в
+        # Langfuse не копирует шлюз (строгая маска журнала).
         with trace_scope(
             str(import_id),
             job_feature=TRACE_FEATURE,
             pii_policy=policy,
             user_label=f"{label}-{draft.author_ref}",
-            extra_metadata={"import_number": draft.number},
+            author_kind="cabinet_user" if draft.author_kind == "cabinet" else "employee",
+            record_kind="import",
+            record_id=str(import_id),
         ):
             result = cached_result(import_id, draft.file_sha256, hint) or no_dead_end(
                 recognize(content, draft.file_name, type_hint=hint, policy=policy)

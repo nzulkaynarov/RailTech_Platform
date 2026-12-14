@@ -52,7 +52,7 @@ from app.bus.erp_event import (
     erp_types,
 )
 from app.bus.runtime import current_container
-from app.services import company_letterhead, company_projection
+from app.services import company_letterhead, company_projection, person_projection
 from app.services.cabinet_chat import POSTED_TYPE
 from app.services.company_letterhead import LETTERHEAD_UPDATED
 from app.services.company_projection import CLIENT_ROLE_REMOVED, COMPANY_UPDATED
@@ -70,6 +70,7 @@ from app.services.inbound_mail_import import IMPORT_REGISTERED
 from app.services.mail_requests import MAIL_REQUEST_TYPES
 from app.services.partner_clients import REJECTED_TYPE as PARTNER_CLIENT_REJECTED
 from app.services.partner_clients import REQUESTED_TYPE as PARTNER_CLIENT_REQUESTED
+from app.services.person_projection import PERSON_UPSERTED
 
 
 async def on_erp_event(event: Event, session: AsyncSession) -> None:
@@ -116,6 +117,11 @@ for _mail_type in MAIL_REQUEST_TYPES:
 @subscribe(COMPANY_UPDATED)
 async def on_company_updated(event: Event, session: AsyncSession) -> None:
     await company_projection.apply(session, event)
+
+
+@subscribe(PERSON_UPSERTED)
+async def on_person_upserted(event: Event, session: AsyncSession) -> None:
+    await person_projection.apply(session, event)
 
 
 @subscribe(LETTERHEAD_UPDATED)

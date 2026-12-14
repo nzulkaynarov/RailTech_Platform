@@ -79,12 +79,6 @@ def pdf_text(content: bytes) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()[:PDF_TEXT_MAX_CHARS]
 
 
-def is_file_input(filename: str) -> bool:
-    """Содержимое файла клиента (PDF, изображение): в Langfuse не копируется (`mask_input`)."""
-    ext = _extension(filename)
-    return ext == "pdf" or ext in IMAGE_TYPES
-
-
 def file_to_payload(content: bytes, filename: str) -> tuple[str | None, dict | None]:
     """(текст, vision-блок) — ровно одно из двух задано.
 
