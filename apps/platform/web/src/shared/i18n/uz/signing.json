@@ -108,7 +108,7 @@
     "revoke": "Bekor qiliş",
     "vakolat": "Işonçnomaga havola",
     "vakolatHint": "Majburiy emas: işonçnomalar reyestridagi yozuv",
-    "offSystem": "tizimdan tashqarida"
+    "offSystem": "tizimdan taşqarida"
   },
   "errors": {
     "DEFAULT": "Saqlab bölmadi. Qayta urinib köring.",

@@ -588,13 +588,13 @@ export const signingHandlers = [
       vakolat_url: blank(body.vakolat_url),
     };
     const bad = problems(terms);
-    if (!personOf(body.holder_id)) bad.push("crm_user_id");
+    if (!body.holder_id || !personOf(body.holder_id)) bad.push("crm_user_id");
     if (bad.length > 0) return invalid(bad);
     const now = new Date().toISOString();
     const created: Stored = {
       ...terms,
       id: crypto.randomUUID(),
-      holderId: body.holder_id,
+      holderId: body.holder_id ?? "",
       note: blank(body.note),
       file: null,
       revoked: null,

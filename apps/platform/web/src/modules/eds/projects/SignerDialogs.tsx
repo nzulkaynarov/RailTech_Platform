@@ -7,6 +7,7 @@ import {
   useListEdsProjectContractSigners,
   useRecordEdsProjectContractOriginal,
 } from "../../../shared/api/generated/platform-bff";
+import { companyToday } from "../../../shared/lib/dates";
 import { DateField } from "../../../shared/ui/DateField";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { EmployeePicker } from "../../../shared/ui/EmployeePicker";
@@ -140,7 +141,7 @@ export function OriginalDialog({
   });
   const items = signers.data?.items ?? [];
   const chosen = items.find((s) => signerKey(s) === signer);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = companyToday();
   const ready = chosen !== undefined && signedOn !== "" && files.length === 1;
   return (
     <Dialog
