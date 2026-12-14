@@ -450,7 +450,6 @@ def _ask_model(text: str, vision_block: dict | None, today: date, *, known: list
             schema=SCHEMA,
             max_tokens=MAX_TOKENS,
             retries=retries,
-            mask_input=True,  # содержимое письма в Langfuse не копируется (ADR-0034 §8)
         )
     )
     if result.status in ("error", "disabled"):

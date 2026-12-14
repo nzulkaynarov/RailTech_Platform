@@ -146,10 +146,9 @@ def test_extract_document_fields_parses_stubbed_model(fake_gateway):
     assert fields["line_totals"][0]["description"] == "Болт М12"
     body = fake_gateway.last_body
     assert body["model"] == "intake-model"
-    # PDF едет блоком `file` в сообщении пользователя, а не в системном промпте; документ не
-    # копируется в Langfuse (mask_input).
+    # PDF едет блоком `file` в сообщении пользователя, а не в системном промпте; паспорт — у каждого вызова.
     assert body["messages"][1]["content"][0]["type"] == "file"
-    assert body["metadata"]["mask_input"] is True
+    assert body["metadata"]["passport"]["function"] == "extract"
 
 
 @pytest.mark.django_db

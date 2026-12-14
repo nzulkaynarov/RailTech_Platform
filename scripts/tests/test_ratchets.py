@@ -184,7 +184,7 @@ class GrowthTurnsRed(unittest.TestCase):
     def test_signature_counters_see_renamed_and_copied_files(self) -> None:
         probes = {
             "import-entries": "apps/erp/backend/sourcing/views_import_files.py",  # git mv views_imports.py -> views_import_files.py
-            "ai-clients": "apps/erp/backend/ai/services/gateway_v2.py",  # копия gateway.py
+            "ai-clients": "apps/crm/backend/app/integrations/litellm_v2.py",  # копия litellm.py
             "pii-masks": "apps/crm/backend/app/security/pii_v2.py",
             "template-editors": "apps/platform/web/src/modules/admin/company/tabs/EmailTplEditor.tsx",
             "substitution-syntaxes": "apps/erp/backend/crm/services/placeholders_v2.py",
@@ -192,7 +192,7 @@ class GrowthTurnsRed(unittest.TestCase):
         }
         sources = {
             "import-entries": "apps/erp/backend/sourcing/views_imports.py",
-            "ai-clients": "apps/erp/backend/ai/services/gateway.py",
+            "ai-clients": "apps/crm/backend/app/integrations/litellm.py",
             "pii-masks": "apps/crm/backend/app/security/pii.py",
             "template-editors": "apps/platform/web/src/modules/admin/company/tabs/EmailTemplates.tsx",
             "substitution-syntaxes": "apps/erp/backend/crm/services/document_placeholders.py",
