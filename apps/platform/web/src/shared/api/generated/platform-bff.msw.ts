@@ -21336,6 +21336,14 @@ export const getHandOverQuoteToClientResponseMock = (
 export const getDownloadQuoteHandOverFileResponseMock = (): Blob =>
   new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]);
 
+export const getDownloadQuotePdfResponseMock = (
+  overrideResponse: Partial<Extract<Blob | ProjectFileGenerating, object>> = {},
+): Blob | ProjectFileGenerating =>
+  faker.helpers.arrayElement([
+    new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]),
+    { detail: "GENERATING", retry_after: faker.number.int(), ...overrideResponse },
+  ]);
+
 export const getListMemoApprovalsResponseEdsPersonMock = (
   overrideResponse: Partial<EdsPerson> = {},
 ): EdsPerson => ({
@@ -64122,6 +64130,33 @@ export const getDownloadQuoteHandOverFileMockHandler = (
   );
 };
 
+export const getDownloadQuotePdfMockHandler = (
+  overrideResponse?:
+    | Blob
+    | ProjectFileGenerating
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<Blob | ProjectFileGenerating> | Blob | ProjectFileGenerating),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/quotes/:id/pdf",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      const binaryBody =
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getDownloadQuotePdfResponseMock();
+      return new HttpResponse(binaryBody, {
+        status: 200,
+        headers: { "Content-Type": "application/pdf" },
+      });
+    },
+    options,
+  );
+};
+
 export const getListMemoApprovalsMockHandler = (
   overrideResponse?:
     | MemoApprovalPage
@@ -75423,6 +75458,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getDownloadQuoteClientDecisionEvidenceMockHandler(),
   getHandOverQuoteToClientMockHandler(),
   getDownloadQuoteHandOverFileMockHandler(),
+  getDownloadQuotePdfMockHandler(),
   getListMemoApprovalsMockHandler(),
   getGetMemoApprovalMockHandler(),
   getDecideMemoApprovalMockHandler(),

@@ -5121,6 +5121,42 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /eds/quotes/{id}/pdf:
+    get:
+      tags: [eds-approvals]
+      operationId: downloadQuotePdf
+      summary: 'EDS · PDF коммерческого предложения'
+      description: >-
+        PDF потоком (ERP `download-pdf` КП этого маршрута): у отправленного КП — тот же сохранённый файл, что получил клиент; у ещё не
+        отправленного — текущая отрисовка тем же генератором с пометкой «Проект». Всегда клиентская проекция: себестоимости и маржи в файле
+        нет. Читает тот, кто читает карточку КП (раздел `eds.drafts` — чтение). PDF ещё готовится — 202 с `Retry-After`. Маршрут не
+        КП — 404.
+      parameters:
+        - $ref: '#/components/parameters/ApprovalIdPath'
+      responses:
+        '200':
+          description: PDF коммерческого предложения
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '202':
+          description: PDF ещё готовится — повторите через `retry_after` секунд
+          headers:
+            Retry-After:
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectFileGenerating'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /eds/memo-approvals:
     get:
       tags: [eds-approvals]
