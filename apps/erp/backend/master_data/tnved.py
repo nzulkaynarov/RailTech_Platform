@@ -9,15 +9,16 @@
 Обход: сессия → язык RU → группы (q="") → позиции (q="84") → субпозиции (q="8471") → листья
 (q="847130", 10 знаков). Наименование листа собирается из названий родителей от товарной
 позиции через «:» («Лошади:чистопородные…:…»): на этом держится триграммный поиск подсказки
-(`catalog/hs_suggest.py`). Строки отдаются в формате `[код, наименование, ед., доп.ед.]`, который
-понимает `sync_tnved_codes`; единицы дерево не отдаёт (их даёт только карточка `action=search`
-по каждому листу — это ещё ~12 тыс. запросов и час сверх обхода), поэтому они `None` =
+(`catalog/hs_suggest.py`). Сам обход по частям с сохранением места — `tnved_crawl.py`; сюда он
+отдаёт строки `[код, наименование, ед., доп.ед.]`. Единицы дерево не отдаёт (их даёт только
+карточка `action=search` по каждому листу — ещё ~12 тыс. запросов), поэтому они `None` =
 «не знаем», и уже сохранённые единицы синхронизация не затирает.
 
-Сайт берём бережно: строго последовательно, с паузой `TNVED_REQUEST_PAUSE` между запросами,
-сетевая ошибка и 5xx повторяются не больше `TNVED_MAX_RETRIES` раз, при 401/403 сессия
-открывается заново один раз, 429 (суточный лимит сайта) прерывает обход сразу. Полный обход — ~7 тыс. запросов, около получаса. Поэтому
-синхронизация живёт в еженедельной Celery-задаче на очереди `imports`, а не в request path.
+Сайт держит СУТОЧНЫЙ лимит запросов (~500 с адреса, HTTP 429 `blockType: day`), а полный обход —
+около 6 тыс. запросов, поэтому он идёт по частям за несколько суток. Берём сайт бережно:
+строго последовательно, с паузой `TNVED_REQUEST_PAUSE` между запросами, сетевая ошибка и 5xx
+повторяются не больше `TNVED_MAX_RETRIES` раз, при 401/403 сессия открывается заново один раз,
+429 прерывает запуск сразу (`RateLimited`).
 
 Семантика повторного прогона — как у import_hs_codes: ключ — сам код, наименования
 обновляются, дубли не плодятся. Коды, исчезнувшие из выгрузки, НЕ удаляются, а
@@ -68,16 +69,20 @@ class TnvedSourceError(RuntimeError):
     """Сайт таможни не отдал классификатор: отказ в доступе или сбой после повторов."""
 
 
+class RateLimited(TnvedSourceError):
+    """Суточный лимит запросов сайта исчерпан (HTTP 429): запуск надо остановить и продолжить завтра."""
+
+
 _LEADING_NOISE = re.compile(r"^[\s\-\u2013\u2014]+")
 
 
-def _clean_title(raw: str) -> str:
+def clean_title(raw: str) -> str:
     """Название узла без неразрывных пробелов, ведущих тире-отступов и хвостового «:»."""
     text = " ".join(str(raw or "").split())
     return _LEADING_NOISE.sub("", text).rstrip(" :")
 
 
-class _NotarifSession:
+class NotarifSession:
     """Сессия сайта: cookie, русский язык и Referer на каждом запросе, пауза и повторы."""
 
     def __init__(self, client, pause: float = TNVED_REQUEST_PAUSE):
@@ -115,9 +120,9 @@ class _NotarifSession:
     def _check(response) -> None:
         if response.status_code == 429:
             # Сайт считает запросы за сутки (JSON `blockType: day`): повторы только углубляют блокировку.
-            raise TnvedSourceError(
+            raise RateLimited(
                 "notarif.customs.uz: превышен лимит запросов (HTTP 429, "
-                f"{response.text[:120]!r}) — обход прерван, справочник не тронут."
+                f"{response.text[:120]!r}) — запуск остановлен, место обхода сохранено."
             )
         if response.status_code in (401, 403):
             raise TnvedSourceError(
@@ -141,49 +146,18 @@ class _NotarifSession:
         return [item for item in payload if isinstance(item, dict) and item.get("code")]
 
 
-def fetch_tnved_rows(pause: float = TNVED_REQUEST_PAUSE, timeout: float = TNVED_REQUEST_TIMEOUT) -> list[list]:
-    """Обходит дерево notarif.customs.uz и отдаёт строки `[код, наименование-путь, None, None]`."""
-    import httpx
+def sync_tnved_codes(rows: list[list], *, partial: bool = False) -> dict:
+    """Записывает строки `[код, наименование, ед., доп.ед.]` в HSCode. Возвращает сводку.
 
-    rows: list[list] = []
-    seen: set[str] = set()
-    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
-        session = _NotarifSession(client, pause=pause)
-        session.open()
-
-        def walk(prefix: str, path: list[str]) -> None:
-            for node in session.tree(prefix):
-                code = normalize_hs_code(str(node["code"]))
-                if len(code) <= len(prefix) or not code.startswith(prefix) or code in seen:
-                    continue
-                seen.add(code)
-                title = _clean_title(node.get("name"))
-                # Путь копится от товарной позиции; до неё названия групп/разделов не берём.
-                branch = path + [title] if len(code) >= PATH_FROM_LEVEL and title else path
-                if len(code) >= LEAF_CODE_LENGTH:
-                    rows.append([code, ":".join(branch), None, None])
-                else:
-                    walk(code, branch)
-                    if len(code) == 2:
-                        logger.info("ТН ВЭД: группа %s, листьев %s, запросов %s", code, len(rows), session.requests)
-
-        walk("", [])
-    return rows
-
-
-def sync_tnved_codes(rows: list[list] | None = None) -> dict:
-    """Синхронизирует HSCode с выгрузкой notarif.customs.uz. Возвращает сводку прогона.
-
-    `rows` позволяет накатить заранее сохранённый ответ (см. `manage.py sync_tnved
-    --from-file`) — тот же путь записи без получасового обхода.
+    Полная выгрузка (по умолчанию) проходит предохранитель `MIN_EXPECTED_CODES` и закрывает
+    исчезнувшие коды. `partial=True` — листья уже пройденных групп: только upsert, без порога и
+    без закрытия (остальные группы ещё не обойдены, закрывать по неполной выгрузке нельзя).
+    Источник строк — `tnved_crawl` или сохранённый файл (`manage.py sync_tnved --from-file`).
     """
     from django.db import transaction
     from django.utils import timezone
 
     from .models import HSCode
-
-    if rows is None:
-        rows = fetch_tnved_rows()
 
     parsed: dict[str, dict] = {}
     skipped = 0
@@ -199,7 +173,7 @@ def sync_tnved_codes(rows: list[list] | None = None) -> dict:
             if len(row) > index and row[index] is not None:
                 parsed[code][field] = str(row[index]).strip()
 
-    if len(parsed) < MIN_EXPECTED_CODES:
+    if not partial and len(parsed) < MIN_EXPECTED_CODES:
         raise ValueError(
             f"ТН ВЭД: источник вернул {len(parsed)} кодов при ожидаемых ≥{MIN_EXPECTED_CODES} — "
             "похоже на оборванный ответ, синхронизация прервана, справочник не тронут."
@@ -209,7 +183,7 @@ def sync_tnved_codes(rows: list[list] | None = None) -> dict:
     now = timezone.now()
     existing = {hs_code.code: hs_code for hs_code in HSCode.objects.all()}
     # На первом наполнении valid_from не проставляем: коды действовали задолго до нас.
-    initial_load = not existing
+    initial_load = partial or not existing
 
     to_create: list[HSCode] = []
     to_update: list[HSCode] = []
@@ -240,11 +214,15 @@ def sync_tnved_codes(rows: list[list] | None = None) -> dict:
 
     # Закрываем только то, за что отвечает эта выгрузка: десятизначные действующие коды.
     # Промежуточные уровни (2/4/6/8) могли прийти из CSV-редакций — их не трогаем.
-    vanished_ids = [
-        hs_code.pk
-        for code, hs_code in existing.items()
-        if hs_code.level == 10 and hs_code.valid_until is None and code not in parsed
-    ]
+    vanished_ids = (
+        []
+        if partial
+        else [
+            hs_code.pk
+            for code, hs_code in existing.items()
+            if hs_code.level == 10 and hs_code.valid_until is None and code not in parsed
+        ]
+    )
 
     with transaction.atomic():
         HSCode.objects.bulk_create(to_create, batch_size=500)

@@ -168,14 +168,14 @@ def test_customs_tariff_task_reports_its_outcome(client, monkeypatch):
     from master_data.tasks import refresh_tnved_codes
 
     assert externals(client)["customs_tariff"]["status"] == "unknown"
-    monkeypatch.setattr("master_data.tnved.sync_tnved_codes", lambda: {"fetched": 13000})
+    monkeypatch.setattr("master_data.tnved_crawl.run_crawl", lambda: {"fetched": 13000})
     assert refresh_tnved_codes.apply().get() == {"fetched": 13000}
     assert externals(client)["customs_tariff"]["status"] == "ok"
 
     def truncated():
         raise ValueError("ТН ВЭД: источник вернул 5 кодов при ожидаемых ≥10000")
 
-    monkeypatch.setattr("master_data.tnved.sync_tnved_codes", truncated)
+    monkeypatch.setattr("master_data.tnved_crawl.run_crawl", truncated)
     assert refresh_tnved_codes.apply().failed()
     row = externals(client)["customs_tariff"]
     assert row["status"] == "degraded" and row["last_error"].startswith("ValueError: ТН ВЭД")
@@ -184,6 +184,30 @@ def test_customs_tariff_task_reports_its_outcome(client, monkeypatch):
 def test_customs_tariff_stale_after_two_weeks(client):
     ext.record_success("customs_tariff", at=ago(days=20))
     assert externals(client)["customs_tariff"]["status"] == "degraded"
+
+
+def _crawl_progress(moved_ago):
+    from django.core.cache import cache
+
+    cache.set(
+        "tnved:crawl_progress",
+        {"active": True, "groups_done": 12, "groups_total": 96, "progress_at": ago(**moved_ago).isoformat()},
+        None,
+    )
+
+
+def test_customs_tariff_is_neutral_while_the_crawl_moves(client):
+    """Обход идёт несколько суток: прошлые отметки сбоя не краснят карточку, пока обход движется."""
+    ext.record_failure("customs_tariff", ValueError("429"), at=ago(hours=1))
+    _crawl_progress({"hours": 5})
+    row = externals(client)["customs_tariff"]
+    assert row["status"] == "ok" and row["last_error"] is None
+
+
+def test_customs_tariff_fails_when_the_crawl_stalls_for_three_days(client):
+    _crawl_progress({"days": 4})
+    row = externals(client)["customs_tariff"]
+    assert row["status"] == "fail" and "3 суток" in row["last_error"]
 
 
 @pytest.mark.parametrize("source", ["notarif.customs.uz", "tarif.customs.uz"])

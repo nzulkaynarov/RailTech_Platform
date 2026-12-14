@@ -31,26 +31,24 @@ def refresh_exchange_rates():
     return count
 
 
-# Лимиты выше конвенционных 600с — как у bulk-импортов sourcing: обход дерева notarif.customs.uz
-# (~7 тыс. запросов с паузой между ними, ~13 тыс. кодов) занимает около получаса. Задача ходит по
-# очереди `imports` (см. CELERY_TASK_ROUTES), чтобы не занимать слоты транзакционных задач.
+# Сайт notarif.customs.uz держит суточный лимит запросов: задача раз в сутки обходит классификатор по
+# частям (`tnved_crawl`, бюджет запросов за запуск, место хранится между запусками). Один запуск —
+# несколько минут (запросы с паузой); повторов Celery нет — они жгли бы тот же суточный бюджет, завтра обход
+# продолжится сам. Очередь `imports` — рядом с bulk-импортами.
 @shared_task(
-    time_limit=3600,
-    soft_time_limit=3400,
-    max_retries=3,
-    autoretry_for=(Exception,),
-    retry_backoff=True,
+    time_limit=1800,
+    soft_time_limit=1700,
 )
 def refresh_tnved_codes():
-    """Weekly Celery-beat job: синхронизация классификатора ТН ВЭД с notarif.customs.uz."""
+    """Daily Celery-beat job: очередной кусок обхода классификатора ТН ВЭД на notarif.customs.uz."""
     from core.external_status import ExternalSwitchedOff, external_call
 
-    from .tnved import sync_tnved_codes
+    from .tnved_crawl import run_crawl
 
     try:
         # M3-ERP-06: исход — в состояние сервиса «ТН ВЭД / тариф»; выключатель из CRM пропускает прогон.
         with external_call("customs_tariff"):
-            summary = sync_tnved_codes()
+            summary = run_crawl()
     except ExternalSwitchedOff:
         logger.info("ТН ВЭД: синхронизация пропущена — сервис выключен из CRM")
         return {"skipped": "switched_off"}

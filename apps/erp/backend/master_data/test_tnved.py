@@ -1,12 +1,13 @@
-"""Синхронизация ТН ВЭД: пагинация, upsert, закрытие исчезнувших кодов, предохранитель."""
+"""Синхронизация ТН ВЭД: обход по частям в пределах лимита, upsert, закрытие исчезнувших кодов, предохранитель."""
 
 import datetime
 import json
 
 import pytest
 from django.core.management import CommandError, call_command
+from django.utils import timezone
 
-from master_data import tnved
+from master_data import tnved, tnved_crawl
 from master_data.models import HSCode
 
 pytestmark = pytest.mark.django_db
@@ -115,6 +116,8 @@ class _FakeSite:
         self.valid_session = None
         self.fail_next = []  # коды ответов на ближайшие hstree-запросы
         self.expire_once = False
+        self.tree_calls = 0
+        self.rate_limit_from = None  # с какого по счёту запроса дерева сайт отвечает 429
 
     def handler(self, request):
         import httpx
@@ -137,6 +140,9 @@ class _FakeSite:
         if self.expire_once:
             self.expire_once = False
             return httpx.Response(401)
+        self.tree_calls += 1
+        if self.rate_limit_from is not None and self.tree_calls >= self.rate_limit_from:
+            return httpx.Response(429, json={"rateLimited": True, "blockType": "day"})
         if self.fail_next:
             return httpx.Response(self.fail_next.pop(0))
         return httpx.Response(200, json=[{"code": c, "name": n} for c, n in TREE.get(q, [])])
@@ -158,87 +164,186 @@ def site(monkeypatch):
     return fake
 
 
-def test_fetch_walks_tree_and_builds_path_names(site):
-    rows = tnved.fetch_tnved_rows()
-    by_code = {row[0]: row for row in rows}
-    assert sorted(by_code) == ["0101210000", "0101291000", "0101299000", "0102210000", "8607191000"]
+@pytest.fixture
+def crawl_env(settings, tmp_path):
+    """Состояние обхода — файл в хранилище; в тестах это каталог tmp_path, кэш чистый."""
+    from django.core.cache import cache
+
+    settings.MEDIA_ROOT = str(tmp_path)
+    cache.clear()
+    return tmp_path
+
+
+def _tree_requests(site):
+    return [r[2] for r in site.requests if r[1].endswith("hscodeSearch")]
+
+
+def _crawl(budget=100):
+    return tnved_crawl.run_crawl(budget)
+
+
+# Полный цикл на тестовом дереве: 1 запрос групп + 6 запросов группы 01 + 3 запроса группы 86 = 10 запросов
+# дерева и 2 запроса на открытие сессии.
+FULL_TREE_REQUESTS = 10
+
+
+def test_crawl_walks_tree_and_builds_path_names(site, crawl_env, small_floor):
+    result = _crawl()
+    assert result["status"] == "complete" and result["requests"] == FULL_TREE_REQUESTS + 2
+    by_code = {code.code: code for code in HSCode.objects.all()}
+    assert sorted(c for c in by_code if len(c) == 10) == [
+        "0101210000",
+        "0101291000",
+        "0101299000",
+        "0102210000",
+        "8607191000",
+    ]
     # путь — от товарной позиции, без названия группы, без «–» и хвостового «:»
-    assert by_code["0101210000"][1] == "Лошади, ослы:Лошади:чистопородные племенные животные"
-    assert by_code["8607191000"][1] == "Части ж/д:оси:оси колёсные"
-    assert by_code["0101291000"][2:] == [None, None]  # единиц дерево не отдаёт
+    assert by_code["0101210000"].name == "Лошади, ослы:Лошади:чистопородные племенные животные"
+    assert by_code["8607191000"].name == "Части ж/д:оси:оси колёсные"
 
 
-def test_russian_language_is_requested_before_the_tree(site):
-    tnved.fetch_tnved_rows()
+def test_russian_language_is_requested_before_the_tree(site, crawl_env, small_floor):
+    _crawl()
     assert site.language == "RU"
     paths = [path for _, path, *_ in site.requests]
     assert paths.index("/notarif/langT") < paths.index("/notarif/hscodeSearch")
 
 
-def test_every_request_carries_cookie_and_referer(site):
-    tnved.fetch_tnved_rows()
+def test_every_request_carries_cookie_and_referer(site, crawl_env, small_floor):
+    _crawl()
     followups = [r for r in site.requests if r[1] != "/notarif/" or r[0] != "GET"]
     assert len(followups) > 10
     assert all(r[4] == tnved.NOTARIF_BASE_URL for r in followups)
     assert all("JSESSIONID=S1" in r[3] for r in followups)
 
 
-def test_requests_are_paused_between_each_other(site):
-    tnved.fetch_tnved_rows()
+def test_requests_are_paused_between_each_other(site, crawl_env, small_floor):
+    _crawl()
     assert len(site.sleeps) == len(site.requests)
     assert min(site.sleeps) >= 0.2
 
 
-def test_server_error_is_retried_then_succeeds(site):
+def test_server_error_is_retried_then_succeeds(site, crawl_env, small_floor):
     site.fail_next = [502, 503]
-    rows = tnved.fetch_tnved_rows()
-    assert len(rows) == 5
+    assert _crawl()["status"] == "complete"
     assert any(delay == tnved.TNVED_RETRY_PAUSE for delay in site.sleeps)
 
 
-def test_server_error_gives_up_after_three_retries(site):
+def test_server_error_gives_up_after_three_retries_and_keeps_state(site, crawl_env):
     site.fail_next = [500] * 10
     with pytest.raises(tnved.TnvedSourceError):
-        tnved.fetch_tnved_rows()
-    tree_requests = [r for r in site.requests if r[1].endswith("hscodeSearch")]
-    assert len(tree_requests) == 1 + tnved.TNVED_MAX_RETRIES
+        _crawl()
+    assert len(_tree_requests(site)) == 1 + tnved.TNVED_MAX_RETRIES
+    assert tnved_crawl.load_state()["phase"] == "crawling"  # цикл не потерян, завтра продолжится
 
 
-def test_expired_session_is_reopened_once(site):
+def test_expired_session_is_reopened_once(site, crawl_env, small_floor):
     site.expire_once = True
-    rows = tnved.fetch_tnved_rows()
-    assert len(rows) == 5
-    assert site.session_no == 2
-    assert site.language == "RU"
+    assert _crawl()["status"] == "complete"
+    assert site.session_no == 2 and site.language == "RU"
 
 
-def test_refused_access_after_reopen_is_an_explained_error(site):
-    site.valid_session = None
+def test_refused_access_after_reopen_is_an_explained_error(site, crawl_env):
     site.handler = lambda request: __import__("httpx").Response(403)
     with pytest.raises(tnved.TnvedSourceError, match="отказал в доступе"):
-        tnved.fetch_tnved_rows()
+        _crawl()
 
 
-def test_daily_rate_limit_stops_the_walk_without_retries(site):
-    site.fail_next = [429]
-    with pytest.raises(tnved.TnvedSourceError, match="лимит запросов"):
-        tnved.fetch_tnved_rows()
-    assert len([r for r in site.requests if r[1].endswith("hscodeSearch")]) == 1
+def test_request_budget_is_respected(site, crawl_env):
+    result = _crawl(budget=5)
+    assert result["status"] == "budget"
+    assert result["requests"] == 5 and len(site.requests) == 5
 
 
-def test_truncated_walk_does_not_close_codes(site):
-    # живой обход из пяти кодов — при настоящем пороге это обрыв: справочник не тронут
+def test_rate_limit_stops_the_run_and_keeps_the_position(site, crawl_env, small_floor):
+    site.rate_limit_from = 5  # 4 запроса дерева проходят, пятый — 429
+    result = _crawl()
+    assert result["status"] == "rate_limited"
+    assert len(_tree_requests(site)) == 5  # после 429 больше ни одного запроса
+    state = tnved_crawl.load_state()
+    assert state["phase"] == "crawling" and state["queue"] and state["leaves"]
+
+    site.rate_limit_from = None
+    assert _crawl()["status"] == "complete"
+    # пятый запрос повторён один раз, всё пройденное до него — не перекачано
+    assert len(_tree_requests(site)) == FULL_TREE_REQUESTS + 1
+
+
+def test_next_run_continues_from_the_saved_place(site, crawl_env, small_floor):
+    first = _crawl(budget=6)  # сессия (2) + группы + 3 запроса дерева
+    assert first["status"] == "budget" and first["groups_done"] == 0
+    second = _crawl(budget=100)
+    assert second["status"] == "complete"
+    assert len(_tree_requests(site)) == FULL_TREE_REQUESTS  # ни одного повторного запроса
+    assert HSCode.objects.filter(level=10).count() == 5
+
+
+def test_partial_write_saves_finished_groups_without_closing_anything(site, crawl_env):
+    HSCode.objects.create(code="9999999999", name="Ушедший", level=10, source=tnved.TNVED_SOURCE)
+    # сессия (2) + группы (1) + вся группа 01 (6) = 9 запросов; группа 86 остаётся
+    result = _crawl(budget=9)
+    assert result["status"] == "budget" and result["flushed_groups"] == 1
+    assert HSCode.objects.filter(code__startswith="01", level=10).count() == 4
+    assert not HSCode.objects.filter(code="8607191000").exists()
+    assert HSCode.objects.get(code="9999999999").valid_until is None  # неполный обход ничего не закрывает
+    assert HSCode.objects.get(code="0101210000").valid_from is None
+
+
+def test_full_cycle_closes_vanished_codes(site, crawl_env, small_floor):
+    HSCode.objects.create(code="9999999999", name="Ушедший", level=10, source=tnved.TNVED_SOURCE)
+    assert _crawl()["status"] == "complete"
+    assert HSCode.objects.get(code="9999999999").valid_until is not None
+
+
+def test_truncated_cycle_does_not_close_codes_and_waits_a_week(site, crawl_env):
     HSCode.objects.create(code="0101210000", name="Старый", level=10)
-    with pytest.raises(ValueError):
-        tnved.sync_tnved_codes()
+    with pytest.raises(ValueError):  # пять листьев при настоящем пороге — обрыв
+        _crawl()
     assert HSCode.objects.get(code="0101210000").valid_until is None
+    assert _crawl()["status"] == "waiting"
 
 
-def test_repeated_live_sync_does_not_duplicate(site, small_floor):
-    first = tnved.sync_tnved_codes()
-    second = tnved.sync_tnved_codes()
-    assert first["created"] == 5 and second["created"] == 0 and second["updated"] == 0
-    assert HSCode.objects.count() == 5
+def test_groups_from_the_catalog_go_first(site, crawl_env, small_floor, monkeypatch):
+    monkeypatch.setattr(tnved_crawl, "catalog_group_codes", lambda: {"86"})
+    _crawl()
+    assert _tree_requests(site)[:3] == ["", "86", "8607"]
+
+
+def test_catalog_group_codes_come_from_product_cards(db):
+    from accounts.models import Company
+    from catalog.models import Product
+
+    company = Company.objects.create(name="ООО Каталог", inn="9600000002")
+    Product.objects.create(name="Ось", owner_company=company, hs_code="8607 19 100 0")
+    Product.objects.create(name="Без кода", owner_company=company)
+    assert tnved_crawl.catalog_group_codes() == {"86"}
+    assert tnved_crawl.order_groups(["01", "86", "02"]) == ["86", "01", "02"]
+
+
+def test_new_cycle_starts_not_earlier_than_seven_days_after_the_last(site, crawl_env, small_floor):
+    assert _crawl()["status"] == "complete"
+    requests_before = len(site.requests)
+    assert _crawl()["status"] == "waiting" and len(site.requests) == requests_before  # сайт не тронут
+
+    state = tnved_crawl.load_state()
+    state["finished_at"] = (timezone.now() - datetime.timedelta(days=6, hours=23)).isoformat()
+    tnved_crawl.save_state(state)
+    assert _crawl()["status"] == "waiting"
+
+    state["finished_at"] = (timezone.now() - datetime.timedelta(days=7, minutes=1)).isoformat()
+    tnved_crawl.save_state(state)
+    assert _crawl()["status"] == "complete"
+    assert len(site.requests) > requests_before
+    assert HSCode.objects.filter(level=10).count() == 5  # повторный цикл дублей не плодит
+
+
+def test_progress_summary_is_cached_for_the_status_card(site, crawl_env):
+    from django.core.cache import cache
+
+    _crawl(budget=9)
+    progress = cache.get(tnved_crawl.PROGRESS_CACHE_KEY)
+    assert progress["active"] and (progress["groups_done"], progress["groups_total"]) == (1, 2)
 
 
 def test_missing_units_keep_stored_ones(small_floor):
@@ -261,3 +366,9 @@ def test_sync_command_loads_saved_response(small_floor, tmp_path):
     broken.write_text('{"nope": 1}', encoding="utf-8")
     with pytest.raises(CommandError):
         call_command("sync_tnved", from_file=str(broken))
+
+
+def test_sync_command_runs_one_crawl_step(site, crawl_env, small_floor, capsys):
+    call_command("sync_tnved", budget=9)
+    out = capsys.readouterr().out
+    assert "групп 1 из 2" in out and "записано 4 листьев" in out
