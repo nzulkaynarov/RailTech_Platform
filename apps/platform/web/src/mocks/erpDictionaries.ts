@@ -128,6 +128,27 @@ export const ERP_CATALOG: Dictionary[] = [
 
 type Row = ReferenceItem & { name_uz?: string; name_en?: string } & Record<string, unknown>;
 
+/** Окно «Импорт» (IMPORT-DICT-1): запись строк файла в те же данные мока — добавить новый код или заменить название. */
+export function writeDictionaryRows(kind: string, rows: { code: string; name: string }[]): void {
+  if (!isErpKind(kind)) return;
+  updateCompanyMock((s) => {
+    const list = s.reference[kind] as Row[];
+    for (const item of rows) {
+      const found = list.find((r) => r.code.toUpperCase() === item.code.toUpperCase());
+      if (found) found.name = item.name;
+      else {
+        list.push({
+          id: `import-${item.code}`,
+          code: item.code,
+          name: item.name,
+          sort_order: Math.max(0, ...list.map((r) => r.sort_order)) + 10,
+          is_active: true,
+        });
+      }
+    }
+  });
+}
+
 const isErpKind = (value: unknown): value is ReferenceKind =>
   typeof value === "string" && (KINDS as readonly string[]).includes(value);
 
@@ -343,6 +364,86 @@ export const erpDictionaryHandlers = [
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="${kind}.csv"`,
       },
+    });
+  }),
+  http.post("*/dictionaries/:kind/import", async ({ params, request }) => {
+    if (!isErpKind(params["kind"])) return undefined;
+    const kind = guard(params["kind"], true);
+    if (kind === undefined || kind instanceof Response) return kind;
+    const commit = new URL(request.url).searchParams.get("dry_run") === "false";
+    const table = (await request.text())
+      .replace(/^\uFEFF/, "")
+      .split(/\r?\n/)
+      .filter((line) => line.trim())
+      .map((line) => line.split(";").map((cell) => cell.trim()));
+    const header = (table[0] ?? []).map((h) => h.toLowerCase());
+    if (!header.includes("code") || !header.includes("name_ru")) {
+      return failure(422, "VALIDATION_FAILED", "В шапке нет столбцов: code, name_ru.", {
+        fields: ["file"],
+        reason: "missing_columns",
+      });
+    }
+    const rows = readCompanyMock().reference[kind] as Row[];
+    const plans = table.slice(1).map((cells, index) => {
+      const cell = (name: string) => cells[header.indexOf(name)] ?? "";
+      const code = cell("code").toUpperCase();
+      const names = { ru: cell("name_ru"), uz: cell("name_uz"), en: cell("name_en") };
+      const current = rows.find((r) => r.code.toUpperCase() === code);
+      const line = index + 2;
+      if (!code || (!current && !names.ru)) {
+        const field = code ? "name_ru" : "code";
+        const errors = [{ field, reason: "required" }];
+        return { line, code: code || null, names, action: "error" as const, fields: [], errors };
+      }
+      if (!current) return { line, code, names, action: "add" as const, fields: [], errors: [] };
+      const shown = present(kind, current).name;
+      const fields = (["ru", "uz", "en"] as const)
+        .filter((lang) => names[lang] && names[lang] !== shown[lang])
+        .map((lang) => `name_${lang}`);
+      const action = fields.length ? ("update" as const) : ("unchanged" as const);
+      const merged = {
+        ru: names.ru || shown.ru,
+        uz: names.uz || shown.uz,
+        en: names.en || shown.en,
+      };
+      return { line, code: current.code, names: merged, action, fields, errors: [] };
+    });
+    const failed = plans.filter((p) => p.action === "error").length;
+    const applied = commit && failed === 0;
+    if (applied) {
+      updateCompanyMock((s) => {
+        const list = s.reference[kind] as Row[];
+        for (const plan of plans) {
+          if (plan.action === "add" && plan.code) {
+            const row = {
+              id: `${plan.code}-${String(plan.line)}`,
+              code: plan.code,
+              name: plan.names.ru,
+              sort_order: Math.max(0, ...list.map((r) => r.sort_order)) + 10,
+              is_active: true,
+            } as Row;
+            apply(row, { name: plan.names });
+            list.push(row);
+          }
+          const row = list.find((r) => r.code === plan.code);
+          if (plan.action === "update" && row) apply(row, { name: plan.names });
+        }
+      });
+    }
+    return HttpResponse.json({
+      applied,
+      added: plans.filter((p) => p.action === "add").length,
+      updated: plans.filter((p) => p.action === "update").length,
+      unchanged: plans.filter((p) => p.action === "unchanged").length,
+      failed,
+      rows: plans.map(({ line, code, names, action, fields, errors }) => ({
+        line,
+        code,
+        name: names.ru,
+        action,
+        fields,
+        errors,
+      })),
     });
   }),
 ];

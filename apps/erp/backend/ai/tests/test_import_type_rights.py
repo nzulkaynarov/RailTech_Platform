@@ -121,3 +121,88 @@ def review_is_author(user, import_id) -> bool:
     from ai.services import review
 
     return review.is_author(user, review.load(import_id))
+
+
+# --- прайс: текущий тип проверяется на каждое действие, меняющее данные ---------------------------------------------
+
+
+def applied_price(user, *, author=True) -> uuid.UUID:
+    import_id = draft_of("price_list", user=user, author=author)
+    ImportDraft.objects.filter(import_id=import_id).update(
+        state=ImportDraft.STATE_APPLIED, type_code="price_list", result={"created": 1}
+    )
+    return import_id
+
+
+def test_author_without_supply_rights_cannot_cancel_an_applied_price_list(staff, monkeypatch):
+    from ai.services import review
+
+    import_id = applied_price(staff)
+    holder(monkeypatch, staff)  # ни одного права бэк-офиса: только авторство
+    monkeypatch.setattr(
+        review, "cancel", lambda *a, **k: pytest.fail("отмена применённого прайса не должна дойти до записи")
+    )
+    response = api(staff).post(f"/api/v1/ai/imports/{import_id}/cancel/")
+    assert response.status_code == 403
+    assert ImportDraft.objects.get(import_id=import_id).state == ImportDraft.STATE_APPLIED
+
+
+def test_author_can_cancel_his_own_price_list_that_was_not_applied_yet(staff, monkeypatch):
+    import_id = draft_of("price_list", user=staff)
+    holder(monkeypatch, staff)
+    response = api(staff).post(f"/api/v1/ai/imports/{import_id}/cancel/")
+    assert response.status_code == 200, response.text
+    assert ImportDraft.objects.get(import_id=import_id).state == ImportDraft.STATE_CANCELLED
+
+
+def test_the_supply_holder_is_not_blocked_on_cancelling_an_applied_price_list(staff, monkeypatch):
+    import_id = applied_price(staff, author=False)
+    holder(monkeypatch, staff, "supply.manage")
+    monkeypatch.setattr(views_imports, "can_view_supplier_prices", lambda user: True)
+    response = api(staff).post(f"/api/v1/ai/imports/{import_id}/cancel/")
+    assert response.status_code != 403, response.text
+
+
+def test_applying_a_price_list_needs_supply_rights_even_for_the_author(staff, monkeypatch):
+    import_id = draft_of("price_list", user=staff)
+    holder(monkeypatch, staff)
+    monkeypatch.setattr(views_imports, "can_view_supplier_prices", lambda user: True)
+    client = api(staff)
+    assert client.post(f"/api/v1/ai/imports/{import_id}/apply/").status_code == 403
+    assert client.post(f"/api/v1/ai/imports/{import_id}/jobs/", {"kind": "apply"}, format="json").status_code == 403
+
+
+# --- фоновая запись: тип и право проверяются в момент начала работы ---------------------------------------------------
+
+
+def test_job_is_queued_with_the_type_it_was_started_for(staff, monkeypatch):
+    from ai import tasks
+
+    import_id = draft_of("dictionary", user=staff)
+    holder(monkeypatch, staff, "settings.edit")
+    sent = {}
+    monkeypatch.setattr(tasks.run_import_job, "apply_async", lambda args, task_id: sent.update(args=args))
+    response = api(staff).post(f"/api/v1/ai/imports/{import_id}/jobs/", {"kind": "check"}, format="json")
+    assert response.status_code == 202, response.text
+    assert sent["args"][-1] == "dictionary"
+
+
+def test_job_refuses_to_write_when_the_type_changed_before_it_started(staff, monkeypatch):
+    from ai.services import import_jobs
+
+    import_id = draft_of("dictionary", user=staff)
+    ImportDraft.objects.filter(import_id=import_id).update(type_code="request")
+    holder(monkeypatch, staff, "settings.edit", "quote.build")
+    result = import_jobs.run("apply", import_id, staff, expected_type="dictionary")
+    assert result == {"status": "error", "kind": "apply", "message": "type_changed"}
+    assert ImportDraft.objects.get(import_id=import_id).state == ImportDraft.STATE_REVIEW
+
+
+def test_job_refuses_when_the_starter_lost_the_right_for_the_current_type(staff, monkeypatch):
+    from ai.services import import_jobs
+
+    import_id = draft_of("dictionary", user=staff)
+    holder(monkeypatch, staff)  # право `settings.edit` к началу работы пропало
+    result = import_jobs.run("apply", import_id, staff, expected_type="dictionary")
+    assert result["message"] == "ROLE_NOT_PERMITTED"
+    assert ImportDraft.objects.get(import_id=import_id).state == ImportDraft.STATE_REVIEW

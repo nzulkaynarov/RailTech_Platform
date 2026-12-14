@@ -511,7 +511,7 @@
     "summary": "To add {{added}}, to change {{updated}}, unchanged {{unchanged}}.",
     "failed": "with errors: {{count}}",
     "table": "File rows",
-    "line": "Row",
+    "line": "#",
     "name": "Name",
     "action": "Result",
     "details": "Was → now",

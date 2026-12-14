@@ -600,3 +600,50 @@ async def test_section_holder_cannot_move_an_import_to_a_dictionary(
     response = await call(web, "PUT", f"{BASE}/type", {"type_code": "dictionary"})
     assert response.status_code == 403
     assert not erp.called
+
+
+async def test_import_holder_cannot_cancel_an_applied_price_list_but_can_cancel_an_open_one(
+    web: Web, be: Any, eds: EdsFake
+) -> None:
+    """Раунд 3: отмена применённого прайса убирает цены и карточки — её держит снабжение; свой ещё
+    не применённый импорт отменяет и автор с одной возможностью «Импорт»."""
+    erp = (
+        mock(be)
+        .post(f"{API}/{IMPORT_ID}/cancel/")
+        .mock(return_value=httpx.Response(200, json=DICT_REVIEW))
+    )
+    importer = custom(43, "Импорт", {"eds.inbox.register": "full"})
+    assert (await web.login([importer])).status_code == 200
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        httpx.Response(200, json={"type_code": "price_list", "state": "done"}),
+    )
+    refused = await call(web, "POST", f"{BASE}/cancel-created")
+    assert refused.status_code == 403
+    assert not erp.called
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        httpx.Response(200, json={"type_code": "price_list", "state": "awaiting_review"}),
+    )
+    allowed = await call(web, "POST", f"{BASE}/cancel-created")
+    assert allowed.status_code == 200, allowed.text
+    assert erp.called
+
+
+async def test_supply_holder_cancels_an_applied_price_list(web: Web, be: Any, eds: EdsFake) -> None:
+    erp = (
+        mock(be)
+        .post(f"{API}/{IMPORT_ID}/cancel/")
+        .mock(return_value=httpx.Response(200, json=DICT_REVIEW))
+    )
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        httpx.Response(200, json={"type_code": "price_list", "state": "done"}),
+    )
+    assert (await web.login(["SUPPLY"])).status_code == 200
+    response = await call(web, "POST", f"{BASE}/cancel-created")
+    assert response.status_code == 200, response.text
+    assert erp.called

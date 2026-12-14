@@ -210,6 +210,7 @@ import type {
   CounterpartyPickList,
   CreatedId,
   CrewRate,
+  DictionaryImportResult,
   DictionaryItem,
   DictionaryItemList,
   DictionaryItemSource,
@@ -29557,6 +29558,32 @@ export const getExportDictionaryResponseMock = (): Blob =>
     new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]),
     new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]),
   ]);
+
+export const getImportDictionaryResponseMock = (
+  overrideResponse: Partial<Extract<DictionaryImportResult, object>> = {},
+): DictionaryImportResult => ({
+  applied: faker.datatype.boolean(),
+  added: faker.number.int(),
+  updated: faker.number.int(),
+  unchanged: faker.number.int(),
+  failed: faker.number.int(),
+  rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    line: faker.number.int(),
+    code: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    action: faker.helpers.arrayElement(["add", "update", "unchanged", "error"] as const),
+    fields: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    errors: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        field: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+  })),
+  ...overrideResponse,
+});
 
 export const getUpdateDictionaryItemResponseDictionaryItemSourceMock = (
   overrideResponse: Partial<DictionaryItemSource> = {},
@@ -69122,6 +69149,30 @@ export const getExportDictionaryMockHandler = (
   );
 };
 
+export const getImportDictionaryMockHandler = (
+  overrideResponse?:
+    | DictionaryImportResult
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<DictionaryImportResult> | DictionaryImportResult),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/dictionaries/:kind/import",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getImportDictionaryResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getUpdateDictionaryItemMockHandler = (
   overrideResponse?:
     | DictionaryItem
@@ -75833,6 +75884,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getReorderDictionaryItemsMockHandler(),
   getSyncDictionaryMockHandler(),
   getExportDictionaryMockHandler(),
+  getImportDictionaryMockHandler(),
   getUpdateDictionaryItemMockHandler(),
   getDeleteDictionaryItemMockHandler(),
   getListLetterKindsMockHandler(),

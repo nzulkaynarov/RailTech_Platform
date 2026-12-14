@@ -235,7 +235,7 @@ def queue(monkeypatch):
 def run_job(sent, admin, index=-1):
     from ai.services import import_jobs
 
-    (kind, import_id, _user), _task = sent[index]
+    (kind, import_id, _user, *_type), _task = sent[index]
     return import_jobs.run(kind, uuid.UUID(import_id), admin)
 
 
@@ -850,7 +850,7 @@ def test_pulse_from_the_wrapper_thread_reaches_the_task_and_never_lands_over_the
     task_id = f"import-apply-pulse-{uuid.uuid4()}"  # свежий id: в Redis от прошлых прогонов ничего не остаётся
     seen = {}
 
-    def slow(kind, import_id, user, task=None, tally=None):
+    def slow(kind, import_id, user, task=None, tally=None, expected_type=None):
         result = run_import_job.AsyncResult(task_id)
         seen["first"] = result.info["beat"]
         time.sleep(0.5)

@@ -80,6 +80,7 @@ async def _visible(
     Без снабжения, расчёта и «Импорта» — только импорт справочника (право на справочники)."""
     found = await EdsProxy(authed.call).request("GET", f"{EDS_API}/imports/{import_id}")
     request.state.import_type = found.get("type_code") if isinstance(found, dict) else None
+    request.state.import_state = found.get("state") if isinstance(found, dict) else None
     if not _has(authed, rules) and not (
         _has(authed, dictionary_rules) and request.state.import_type == "dictionary"
     ):
@@ -393,7 +394,17 @@ async def apply_import(import_id: ImportId, authed: Writer) -> ImportApplied:
     response_model=ImportReview,
     operation_id="cancelImportCreated",
 )
-async def cancel_created(import_id: ImportId, authed: Writer) -> ImportReview:
+async def cancel_created(request: Request, import_id: ImportId, authed: Writer) -> ImportReview:
+    # Отмена применённого прайса убирает цены и карточки: её держит снабжение, не автор с одним
+    # «Импортом». Свой ещё не применённый импорт отменяет и автор. Решает ERP — по состоянию в базе.
+    if (
+        request.state.import_state == "done"
+        and request.state.import_type == "price_list"
+        and not _has(authed, (("erp.stock", "full"),))
+    ):
+        raise PlatformError(
+            "FORBIDDEN", "Раздел или действие не положены вашей роли.", status_code=403
+        )
     return await _send(authed, ImportReview, "POST", f"ai/imports/{import_id}/cancel/")  # type: ignore[return-value]
 
 

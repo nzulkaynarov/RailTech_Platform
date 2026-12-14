@@ -43,6 +43,16 @@ interface Stored {
   links: ImportLink[];
 }
 
+/** Загрузка справочника: окно проверки (мок ERP) получает черновик из файла; хук ставит `erpImportReview`. */
+type DictionaryUploadHook = (
+  item: { id: string; number: string; fileName: string },
+  text: string,
+) => void;
+let dictionaryUploadHook: DictionaryUploadHook | null = null;
+export function setDictionaryUploadHook(hook: DictionaryUploadHook): void {
+  dictionaryUploadHook = hook;
+}
+
 const ago = (minutes: number) => new Date(Date.now() - minutes * MINUTE).toISOString();
 
 function seed(): Stored[] {
@@ -327,19 +337,29 @@ function who() {
   const me = buildMe(session);
   const user = sessionRoles(session)?.user;
   if (!me || !user) return null;
+  // справочник файлом — тот, кто правит справочники вручную (зеркало BFF `import_types`)
+  const settings =
+    allows(me.resources, "company.settings", "full") || allows(me.resources, "admin", "full");
   return {
     id: user.id,
     sees: allows(me.resources, "eds.inbox", "read"),
     importer: allows(me.resources, "eds.inbox.register", "full"),
     // IMP-OWN: загружающий прайс или разбирающий заявку видит свои импорты и без прав на архив (как в BFF).
-    author: allows(me.resources, "erp.stock", "full") || allows(me.resources, "erp.calc", "full"),
+    author:
+      allows(me.resources, "erp.stock", "full") ||
+      allows(me.resources, "erp.calc", "full") ||
+      settings,
     // Типы «по разделу» (зеркало BFF `import_types`): прайс — снабжение, заявка — расчёт
     types: [
       ...(allows(me.resources, "erp.stock", "full") ? ["price_list"] : []),
       ...(allows(me.resources, "erp.calc", "full") ? ["request"] : []),
+      ...(settings ? ["dictionary"] : []),
     ],
     // Зеркало ERP `_gate` для окна проверки: чужой импорт — читающему снабжение или расчёт, прайс — ещё и цены поставщиков
-    reviewer: allows(me.resources, "erp.stock", "read") || allows(me.resources, "erp.calc", "read"),
+    reviewer:
+      allows(me.resources, "erp.stock", "read") ||
+      allows(me.resources, "erp.calc", "read") ||
+      settings,
     prices: allows(me.resources, "erp.stock", "read"),
   };
 }
@@ -452,12 +472,13 @@ function ofView(item: Stored, view: string, me: NonNullable<ReturnType<typeof wh
  * Поля и файл формы multipart без `request.formData()`: в jsdom (vitest) разбор форм в Node не знает чужой `File`
  * (как у моков документов и КП); мок работает и там, и в браузере.
  */
-async function parseForm(
-  request: Request,
-): Promise<{ fields: Record<string, string>; file: { name: string; size: number } | null }> {
+async function parseForm(request: Request): Promise<{
+  fields: Record<string, string>;
+  file: { name: string; size: number; content: string } | null;
+}> {
   const boundary = /boundary=([^;]+)/.exec(request.headers.get("content-type") ?? "")?.[1];
   const fields: Record<string, string> = {};
-  let file: { name: string; size: number } | null = null;
+  let file: { name: string; size: number; content: string } | null = null;
   if (!boundary) return { fields, file };
   const text = new TextDecoder().decode(await request.arrayBuffer());
   for (const part of text.split(`--${boundary}`)) {
@@ -469,7 +490,7 @@ async function parseForm(
     const body = part.slice(split + 4).replace(/\r\n$/, "");
     const filename = /filename="([^"]*)"/.exec(head)?.[1];
     if (filename !== undefined)
-      file = { name: filename, size: new TextEncoder().encode(body).length };
+      file = { name: filename, size: new TextEncoder().encode(body).length, content: body };
     else fields[name] = body;
   }
   return { fields, file };
@@ -564,7 +585,7 @@ export const edsImportsHandlers = [
       fileName: name,
       size,
       typeCode: asked,
-      state: "parsing",
+      state: asked === "dictionary" && file ? "awaiting_review" : "parsing",
       unreadReason: null,
       source: "platform",
       sourceRef: !me.importer && asked ? `section:${asked}` : null,
@@ -573,6 +594,9 @@ export const edsImportsHandlers = [
       links: [],
     };
     write([item, ...rows]);
+    if (asked === "dictionary" && file && dictionaryUploadHook) {
+      dictionaryUploadHook({ id: item.id, number: item.number, fileName: file.name }, file.content);
+    }
     return HttpResponse.json(detail(item, me.id, me.importer, same), { status: 201 });
   }),
 

@@ -511,7 +511,7 @@
     "summary": "Qöşiladi {{added}}, özgaradi {{updated}}, özgarişsiz {{unchanged}}.",
     "failed": "xato bilan: {{count}}",
     "table": "Fayl satrlari",
-    "line": "Satr",
+    "line": "№",
     "name": "Nomi",
     "action": "Natija",
     "details": "Edi → böldi",

@@ -8,7 +8,14 @@ import type {
   RequestContact,
   RequestTarget,
 } from "../shared/api/generated/model";
-import { applyReviewedImport, cancelReviewedImport, reopenImportForReview } from "./edsImports";
+import { writeDictionaryRows } from "./erpDictionaries";
+import {
+  applyReviewedImport,
+  cancelReviewedImport,
+  reopenImportForReview,
+  setDictionaryUploadHook,
+} from "./edsImports";
+import { readCompanyMock } from "./fixtures/company";
 import { readSession } from "./mockSession";
 
 /**
@@ -221,10 +228,17 @@ function revisionOf(draft: Draft): string {
 
 const DICTIONARY_NAMES: Record<string, { ru: string; uz: string; en: string }> = {
   countries: { ru: "Страны", uz: "Mamlakatlar", en: "Countries" },
+  currencies: { ru: "Валюты", uz: "Valyutalar", en: "Currencies" },
   units: { ru: "Единицы измерения", uz: "Öçov birliklari", en: "Units" },
 };
-/** Страны, уже заведённые в справочнике мока: строки файла с этими кодами — «изменится» или «без изменений» */
-const KNOWN_COUNTRIES: Record<string, string> = { UZ: "Узбекистан", KZ: "Казахстан" };
+/** Значения справочника сейчас (те же данные, что показывает экран справочников): код → название */
+function currentNames(kind: string | null | undefined): Map<string, string> {
+  const rows = kind
+    ? ((readCompanyMock().reference as Record<string, { code: string; name: string }[]>)[kind] ??
+      [])
+    : [];
+  return new Map(rows.map((r) => [r.code.toUpperCase(), r.name]));
+}
 const DICTIONARY_COLUMNS = [
   { key: "code", name: null },
   { key: "name_ru", name: null },
@@ -251,11 +265,12 @@ function dictionaryReport(draft: Draft): Record<string, unknown> {
   let updated = 0;
   let unchanged = 0;
   let failed = 0;
+  const current = currentNames(draft.review.header.dictionary_kind);
   draft.raw.forEach((raw, index) => {
     const code = text(raw.values, "code").toUpperCase();
     const name = text(raw.values, "name_ru");
     const line = index + 2;
-    const known = KNOWN_COUNTRIES[code];
+    const known = current.get(code);
     if (!name) {
       failed += 1;
       rows.push({
@@ -704,6 +719,28 @@ function seed(): Map<string, Draft> {
 }
 
 let drafts = seed();
+
+/** Загруженный в окне файл справочника (csv, как шаблон): черновик ждёт проверки с его строками. */
+setDictionaryUploadHook((item, content) => {
+  const lines = content
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .map((line) => line.split(";").map((cell) => cell.trim()));
+  const header = (lines[0] ?? []).map((h) => h.toLowerCase());
+  const raw = lines.slice(1).map((cells, index) => ({
+    id: `u${String(index + 1)}`,
+    values: Object.fromEntries(header.map((key, i) => [key, cells[i] ?? ""])),
+    origin: "document" as const,
+    accepted: false,
+    edited: [],
+  }));
+  drafts.set(item.id, {
+    review: base(item.id, item.number, item.fileName, "dictionary", "awaiting_review", {}, {}),
+    raw,
+  });
+});
+
 export function resetImportReviewMock(): void {
   jobs.clear();
   jobSeq = 0;
@@ -865,6 +902,15 @@ function dictionaryJob(draft: Draft, kind: "check" | "apply"): JobDone {
     applied_at: new Date().toISOString(),
     result: report,
   };
+  writeDictionaryRows(
+    String(draft.review.header.dictionary_kind),
+    draft.raw
+      .map((raw) => ({
+        code: text(raw.values, "code").toUpperCase(),
+        name: text(raw.values, "name_ru"),
+      }))
+      .filter((row) => row.code && row.name),
+  );
   applyReviewedImport(draft.review.import_id, []);
   return { applied: { state: "applied", result: report } };
 }

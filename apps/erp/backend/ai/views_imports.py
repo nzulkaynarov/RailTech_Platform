@@ -72,7 +72,8 @@ def _type_denied(user, type_code: str | None) -> Response | None:
     return None
 
 
-def _gate(user, draft: ImportDraft, *, applying: bool = False) -> Response | None:
+def _gate(user, draft: ImportDraft, *, applying: bool = False, writes: bool = False) -> Response | None:
+    """`writes` — действие меняет данные: запись и применение, отмена применённого."""
     author = review.is_author(user, draft)
     if not (author or user.is_superuser or staff_has_permission(user, READERS)):
         return _refuse("ROLE_NOT_PERMITTED")
@@ -81,6 +82,9 @@ def _gate(user, draft: ImportDraft, *, applying: bool = False) -> Response | Non
         # справочник и заявку ведёт тот же круг, что и вручную; автору импорта права на тип недостаточно
         return _type_denied(user, current)
     is_price_list = current == review.PRICE_LIST_TYPE
+    if is_price_list and writes and not _holds(user, TYPE_PERMISSIONS[review.PRICE_LIST_TYPE]):
+        # запись и отмена применённого прайса меняют цены и карточки: право снабжения, а не только авторство
+        return _refuse("ROLE_NOT_PERMITTED")
     if is_price_list and (applying or not author) and not can_view_supplier_prices(user):
         return _refuse("SUPPLIER_PRICES_REQUIRED")
     return None
@@ -94,11 +98,13 @@ class _ImportView(RoleGatedViewMixin, APIView):
     #: Право проверяет `_gate` по самому импорту (автор или снабжение/расчёт): автору право снабжения не нужно.
     required_permissions = {method: SELF_SERVICE for method in ("POST", "PUT", "PATCH", "DELETE")}
 
-    def handle(self, request, import_id, action, *, status_code=status.HTTP_200_OK, applying=False):
+    def handle(self, request, import_id, action, *, status_code=status.HTTP_200_OK, applying=False, writes=False):
         """Загрузить черновик, проверить доступ, выполнить `action(draft)` → ответ; `ReviewError` → `{"detail": код}`."""
         try:
             draft = review.load(import_id)
-            denied = _gate(request.user, draft, applying=applying)
+            # отмена применённого — тоже запись: по состоянию черновика в базе, не по тому, что прислал клиент
+            writes = writes or (request.method != "GET" and draft.state == ImportDraft.STATE_APPLIED)
+            denied = _gate(request.user, draft, applying=applying, writes=writes)
             if denied is not None:
                 return denied
             # Идёт запись прайса: правка ждала бы блокировку черновика минутами — отказ сразу (окно в это время не правят).
@@ -378,7 +384,7 @@ class ImportApplyView(_ImportView):
             result = review.apply(import_id, request.user, resolve_supplier=resolve_supplier)
             return {"state": ImportDraft.STATE_APPLIED, "result": result}
 
-        return self.handle(request, import_id, run, applying=True)
+        return self.handle(request, import_id, run, applying=True, writes=True)
 
 
 class ImportJobView(_ImportView):
@@ -405,9 +411,12 @@ class ImportJobView(_ImportView):
             if kind == "check":
                 review._need_open(draft)
             joined = kind == "apply" and import_jobs.apply_in_progress(import_id)  # запись уже идёт: присоединяемся
-            return {"task_id": import_jobs.enqueue(kind, import_id, request.user), "joined": joined}
+            task_id = import_jobs.enqueue(kind, import_id, request.user, review.effective_type(draft))
+            return {"task_id": task_id, "joined": joined}
 
-        return self.handle(request, import_id, run, status_code=status.HTTP_202_ACCEPTED, applying=True)
+        return self.handle(
+            request, import_id, run, status_code=status.HTTP_202_ACCEPTED, applying=True, writes=kind == "apply"
+        )
 
 
 class ImportJobStatusView(_ImportView):
