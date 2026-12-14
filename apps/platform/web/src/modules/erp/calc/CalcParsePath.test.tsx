@@ -350,7 +350,7 @@ describe("«Разобрать заявку»: приложенный файл �
     });
   });
 
-  it("повтор по уже идущему разбору (тот же номер, без нового импорта) не отменяет прежний", async () => {
+  it("повтор по уже идущему разбору (тот же живой импорт в ответе) не отменяет его", async () => {
     const cancelled: string[] = [];
     server.events.removeAllListeners();
     server.events.on("request:start", ({ request }) => {
@@ -361,15 +361,14 @@ describe("«Разобрать заявку»: приложенный файл �
       http.post("*/api/v1/erp/calc/:number/parse-request-file/:fileId", () => {
         presses += 1;
         return HttpResponse.json(
-          presses === 1
-            ? {
-                job_id: "job-same",
-                registered_import: {
-                  import_id: "6f1b8c1e-2d3a-4f55-9a66-0b7c8d9e1f23",
-                  number: "IMP-2026-0200",
-                },
-              }
-            : { job_id: "job-same" },
+          // настоящая форма ответа BFF: повтор несёт тот же живой импорт идущего задания
+          {
+            job_id: "job-same",
+            registered_import: {
+              import_id: "6f1b8c1e-2d3a-4f55-9a66-0b7c8d9e1f23",
+              number: "IMP-2026-0200",
+            },
+          },
           { status: 202 },
         );
       }),
@@ -394,5 +393,43 @@ describe("«Разобрать заявку»: приложенный файл �
     });
     expect(cancelled).toEqual([]);
     expect(within(dialog).getByTestId("legacy-import")).toHaveTextContent("IMP-2026-0200");
+  });
+
+  it("разбор приложенного файла без живого импорта: «Добавить выбранные» недоступна, есть «Разобрать ещё раз»", async () => {
+    server.use(
+      http.post(
+        "*/api/v1/erp/calc/:number/parse-request-file/:fileId",
+        () => HttpResponse.json({ job_id: "job-lost" }, { status: 202 }), // импорт не вернулся
+      ),
+      http.get("*/api/v1/erp/calc-jobs/job-lost", () =>
+        HttpResponse.json({
+          status: "done",
+          lines: [{ name: "Обследование насосного агрегата", quantity: "6", unit: "шт." }],
+          recognized: 1,
+          truncated: false,
+        }),
+      ),
+    );
+    const dialog = await open();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Разобрать файл spec.pdf" }));
+    await within(dialog).findByText(/Обследование насосного агрегата/);
+    expect(await within(dialog).findByText(/без записи в архиве/)).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: /Добавить выбранные/ })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Разобрать ещё раз" })).toBeEnabled();
+  });
+
+  it("окно вернулось из кеша переходов (pageshow persisted): номер сброшен, строки без импорта не добавляются", async () => {
+    const dialog = await open();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Разобрать файл spec.pdf" }));
+    await within(dialog).findByTestId("legacy-import");
+    await within(dialog).findByText(/Обследование насосного агрегата/);
+    const back = new Event("pageshow");
+    Object.defineProperty(back, "persisted", { value: true });
+    window.dispatchEvent(new Event("pagehide")); // импорт отменён при уходе
+    window.dispatchEvent(back);
+    await waitFor(() => {
+      expect(within(dialog).getByRole("button", { name: /Добавить выбранные/ })).toBeDisabled();
+    });
+    expect(within(dialog).getByRole("button", { name: "Разобрать ещё раз" })).toBeEnabled();
   });
 });

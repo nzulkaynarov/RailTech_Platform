@@ -557,19 +557,19 @@ class CalcParseRequestFileView(RoleGatedViewMixin, APIView):
     @extend_schema(
         tags=TAGS,
         responses={200: CalcParseRequestFileStateSerializer, **READ_ERRORS},
-        description="Идёт ли сейчас разбор этого файла этим сотрудником и под каким импортом реестра (метку не ставит).",
+        description="Последний разбор этого файла этим сотрудником (задание и импорт реестра; `running` - идёт ли он), и после завершения, пока не истёк срок метки (сутки). Метку не ставит.",
     )
     def get(self, request, deal_id: int, file_id: int):
         try:
             calc.parse_request_file_check_access(deal_id, request.user, file_id)
         except CalcError as exc:
             return _fail(exc)
-        running = calc.parse_request_file_running(deal_id, file_id, request.user)
+        last = calc.parse_request_file_last(deal_id, file_id, request.user)
         return Response(
             {
-                "running": running is not None,
-                "task_id": running["task"] if running else None,
-                "import_id": running.get("import") if running else None,
+                "running": bool(last and last["running"]),
+                "task_id": last["task"] if last else None,
+                "import_id": last["import"] if last else None,
             }
         )
 

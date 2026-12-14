@@ -237,3 +237,20 @@ def test_a_failed_enqueue_releases_the_claim(world, settings):
     assert response.status_code == 500
     key = calculation._parse_request_file_key(world["deal"].pk, spec.pk, world["supply"])
     assert cache.get(key) is None
+
+
+def test_state_after_the_job_finished_still_returns_the_last_job_and_its_import(world, settings):
+    settings.AI_IMPORT_ENABLED = True
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+    import_id = str(uuid.uuid4())
+    url = f"parse-request-file/{spec.pk}/"
+
+    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async"):
+        first = _api(world["supply"]).post(_url(world, f"{url}?import_id={import_id}"))
+    with mock.patch("celery.result.AsyncResult.ready", return_value=True):
+        state = _api(world["supply"]).get(_url(world, url))
+
+    assert state.json() == {"running": False, "task_id": first.json()["task_id"], "import_id": import_id}
+    from crm.services import calculation
+
+    assert calculation._PARSE_RUNNING_SECONDS == 24 * 3600

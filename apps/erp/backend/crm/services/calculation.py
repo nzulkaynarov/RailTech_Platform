@@ -2660,7 +2660,7 @@ class ParseClaim:
 
 _PARSE_PENDING = {"pending": True}
 _PARSE_PENDING_SECONDS = 120
-_PARSE_RUNNING_SECONDS = 600
+_PARSE_RUNNING_SECONDS = 24 * 3600  # как у результата задания: вернувшееся окно находит готовое
 
 
 def _parse_request_file_key(deal_id: int, file_id: int, user) -> str:
@@ -2676,11 +2676,15 @@ def _running(current) -> Optional[dict]:
     return None
 
 
-def parse_request_file_running(deal_id: int, file_id: int, user) -> Optional[dict]:
-    """Идёт ли разбор этого файла этим сотрудником: `{"task", "import"}` или `None` (чтение, метку не ставит)."""
+def parse_request_file_last(deal_id: int, file_id: int, user) -> Optional[dict]:
+    """Последний разбор этого файла этим сотрудником: `{"task", "import", "running"}` — и после завершения задания,
+    пока не истёк срок метки (чтение, метку не ставит). Нет разбора — `None`."""
     from django.core.cache import cache
 
-    return _running(cache.get(_parse_request_file_key(deal_id, file_id, user)))
+    current = cache.get(_parse_request_file_key(deal_id, file_id, user))
+    if not isinstance(current, dict) or not current.get("task"):
+        return None
+    return {"task": current["task"], "import": current.get("import"), "running": _running(current) is not None}
 
 
 def parse_request_file_claim(deal_id: int, file_id: int, user) -> ParseClaim:

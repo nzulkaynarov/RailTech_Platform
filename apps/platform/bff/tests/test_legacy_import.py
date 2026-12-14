@@ -4,6 +4,7 @@
 регистрации прежний вход не ломает. EDS и ERP — на respx."""
 
 import json
+from collections.abc import AsyncIterator
 
 import httpx
 import pytest
@@ -416,9 +417,9 @@ async def test_a_file_over_the_limit_is_refused_before_it_is_registered_in_eds(
     erp: respx.MockRouter,  # noqa: F811
     declared: bool,
 ) -> None:
-    """Большой файл → 422 `file_too_large`, EDS не вызван (с заголовком длины и без него)."""
+    """Большой файл → 422 `file_too_large`, EDS не вызван: с заголовком длины и потоком без него."""
     eds = eds_for(be)
-    big = b"x" * (10 * 1024 * 1024 + 1)
+    limit = 10 * 1024 * 1024
     erp.get(f"{CALC}/104/parse-request-file/7/").mock(
         return_value=httpx.Response(
             200, json={"running": False, "task_id": None, "import_id": None}
@@ -426,14 +427,84 @@ async def test_a_file_over_the_limit_is_refused_before_it_is_registered_in_eds(
     )
     headers = {"content-disposition": "attachment; filename=big.xlsx"}
     if declared:
-        headers["content-length"] = str(len(big))
-    erp.get(f"{API}/crm/deals/104/request-files/7/").mock(
-        return_value=httpx.Response(200, content=big, headers=headers)
-    )
+        headers["content-length"] = str(limit + 1)
+        response = httpx.Response(200, content=b"x" * (limit + 1), headers=headers)
+    else:
+        # поток без длины: httpx не ставит content-length для итератора
+
+        async def chunks() -> AsyncIterator[bytes]:
+            for _ in range(11):
+                yield b"x" * 1024 * 1024
+
+        response = httpx.Response(200, content=chunks(), headers=headers)
+        assert "content-length" not in response.headers
+    erp.get(f"{API}/crm/deals/104/request-files/7/").mock(return_value=response)
     await web.login(["SUPPLY", "REGISTRAR"])
-    response = await web.client.post(
+    result = await web.client.post(
         "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
     )
-    assert response.status_code == 422, response.text
-    assert response.json()["details"]["reason"] == "file_too_large"
+    assert result.status_code == 422, result.text
+    assert result.json()["details"]["reason"] == "file_too_large"
     assert eds.made("POST", "imports") == []
+
+
+async def test_a_window_back_after_the_job_finished_gets_the_same_import_and_no_copy(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    """Окно закрыли в ходе разбора, вернулись после: тот же импорт и задание, без копии и модели."""
+    eds = eds_for(be)
+    eds.answer("GET", f"imports/{IMPORT_ID}", own_import(source_ref="legacy:request:RQ-2026-104"))
+    stored_route = erp.get(f"{API}/crm/deals/104/request-files/7/")
+    erp.get(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(
+            200, json={"running": False, "task_id": "job-7", "import_id": IMPORT_ID}
+        )
+    )
+    post = erp.post(f"{CALC}/104/parse-request-file/7/")
+    await web.login(["SUPPLY", "REGISTRAR"])
+    result = await web.client.post(
+        "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert result.status_code == 202, result.text
+    assert result.json() == {"job_id": "job-7", "registered_import": REGISTERED}
+    assert eds.made("POST", "imports") == []
+    assert stored_route.call_count == 0
+    assert post.call_count == 0
+
+
+async def test_a_finished_job_whose_import_was_cancelled_is_parsed_anew(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    eds = eds_for(be)
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        own_import(state="cancelled", source_ref="legacy:request:RQ-2026-104"),
+    )
+    erp.get(f"{API}/crm/deals/104/request-files/7/").mock(
+        return_value=httpx.Response(
+            200,
+            content=b"PK\x03\x04 stored",
+            headers={"content-disposition": "attachment; filename=request.xlsx"},
+        )
+    )
+    erp.get(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(
+            200, json={"running": False, "task_id": "job-6", "import_id": IMPORT_ID}
+        )
+    )
+    post = erp.post(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(202, json={"task_id": "job-8"})
+    )
+    await web.login(["SUPPLY", "REGISTRAR"])
+    result = await web.client.post(
+        "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert result.status_code == 202, result.text
+    assert result.json()["job_id"] == "job-8"
+    assert post.call_count == 1
+    assert len(eds.made("POST", "imports")) == 1

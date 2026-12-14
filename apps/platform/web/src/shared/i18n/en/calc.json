@@ -250,6 +250,8 @@
     "start": "Parse",
     "pending": "Parsing the text… This usually takes up to a minute.",
     "notArchived": "The file was read, but it was not added to the Import archive: it accepts {{formats}} files. Lines are added as usual.",
+    "lostImport": "This parse has no entry in the “Import” archive — parse the file again.",
+    "again": "Parse again",
     "introAttached": "Pick the request file or paste the text and rows from Excel. Nothing is written until you tick the lines and press “Add selected”.",
     "attached": "Request files",
     "parseFileLabel": "Parse file {{name}}",
