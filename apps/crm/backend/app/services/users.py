@@ -101,6 +101,7 @@ class UserService:
             users = await repo.list_users(session)
             roles = await repo.roles_by_user(session)
             platform = await prepo.sets_by_user(session)
+            personal = await prepo.roles_by_user(session)
             pending = await repo.erp_sync_pending_ids(session)
             catalog = await copy_in(session)
             me = (
@@ -111,7 +112,11 @@ class UserService:
         views = [
             with_position_names(
                 view_of(
-                    u, roles.get(u.id, []), platform.get(u.id, []), erp_pending=u.id in pending
+                    u,
+                    roles.get(u.id, []),
+                    platform.get(u.id, []),
+                    erp_pending=u.id in pending,
+                    personal=next(iter(personal.get(u.id, [])), None),
                 ),
                 catalog,
             )
@@ -132,6 +137,7 @@ class UserService:
                         is_owner=by_id[v.id].is_platform_owner,
                         sets=platform.get(v.id, []),
                         base_roles=roles.get(v.id, []),
+                        personal=next(iter(personal.get(v.id, [])), None),
                     ),
                 ),
             )
@@ -774,6 +780,7 @@ async def _loaded_view(
         roles if roles is not None else await repo.roles_of(session, user.id),
         await prepo.sets_of_user(session, user.id),
         erp_pending=user.id in await repo.erp_sync_pending_ids(session, user.id),
+        personal=next(iter(await prepo.roles_of_user(session, user.id)), None),
     )
     return with_position_names(view, await copy_in(session)) if user.position_code else view
 

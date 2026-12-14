@@ -193,10 +193,19 @@ class Standing:
 
 
 def standing_from(
-    *, is_owner: bool, sets: Sequence[PlatformRole], base_roles: Iterable[str]
+    *,
+    is_owner: bool,
+    sets: Sequence[PlatformRole],
+    base_roles: Iterable[str],
+    personal: PlatformRole | None = None,
 ) -> Standing:
     """Уровень по уже прочитанным данным: единственное место, где он считается (проверка правила
-    и признаки «могу» для экранов берут его отсюда)."""
+    и признаки «могу» для экранов берут его отсюда). Есть личная строка — уровень по ней: она и
+    есть действующая матрица, а после ручной правки (ACCESS-PERSON-WRITE) расходится с наборами."""
+    if personal is not None:
+        return Standing(
+            dict(personal.access), tuple(personal.restricted_fields), is_owner, is_owner, True
+        )
     access, fields = repo.sets_matrix(sets)
     legacy_admin = not sets and "admin" in base_roles
     return Standing(access, tuple(fields), is_owner, is_owner or legacy_admin, bool(sets))
@@ -204,10 +213,11 @@ def standing_from(
 
 async def standing_of(session: AsyncSession, user_id: int) -> Standing:
     user = await users_repo.get(session, user_id)
+    personal = next(iter(await repo.roles_of_user(session, user_id)), None)
     sets = await repo.sets_of_user(session, user_id)
-    base_roles = [] if sets else await users_repo.roles_of(session, user_id)
+    base_roles = [] if sets or personal else await users_repo.roles_of(session, user_id)
     owner = bool(user is not None and user.is_platform_owner)
-    return standing_from(is_owner=owner, sets=sets, base_roles=base_roles)
+    return standing_from(is_owner=owner, sets=sets, base_roles=base_roles, personal=personal)
 
 
 TARGET = "target"  # `details.kind`: нельзя менять самого сотрудника (его уровень выше вашего)

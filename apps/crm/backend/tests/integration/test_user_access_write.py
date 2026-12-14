@@ -1,0 +1,305 @@
+"""Запись личной строки прав сотрудника (ADR-0033, ACCESS-PERSON-WRITE) на настоящем Postgres.
+
+Владелец платформы выдаёт любое; держатель «вести сотрудников» — в пределах своего уровня;
+невладелец не правит владельца; повышение требует свежего второго фактора, понижение нет;
+устаревшая версия — 409; «последний» владелец и директор защищены; журнал, casbin, провижининг
+ERP и событие identity — по одному разу.
+"""
+
+from collections.abc import Iterator
+from datetime import UTC, datetime
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.config import Settings
+from app.domain.errors import (
+    AccessNotMaterializedError,
+    AccessVersionConflictError,
+    GrantExceedsError,
+    LastAdminError,
+    LastDirectorError,
+    StepUpRequiredError,
+)
+from app.repositories import platform_roles as prepo
+from app.repositories import users as users_repo
+from app.security.audit import Actor
+from app.services.platform_roles import PlatformRoleService
+from app.services.user_access import AccessWritten, UserAccessService
+from app.services.user_views import UserPatch
+from app.services.users import UserService
+from tests.integration.crm_helpers import PASSWORD, login, make_user
+from tests.integration.roles_helpers import audit_rows, make_client
+from tests.integration.test_eds_identity import clear_outbox, events
+from tests.integration.test_platform_access import Queue
+
+pytestmark = pytest.mark.integration
+SYSTEM = Actor.system()
+HR_ACCESS = {"admin": "full", "dashboard.queue": "full", "crm.leads": "read"}
+
+
+class Stand:
+    def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
+        self.sessions = sessions
+        self.queue = Queue()
+        self.users = UserService(sessions)
+        self.roles = PlatformRoleService(sessions)
+        self.access = UserAccessService(sessions, erp_sync=self.queue)
+        self.asked = 0
+
+    async def step_up(self) -> None:
+        self.asked += 1
+
+    async def code_id(self, code: str) -> int:
+        async with self.sessions() as session:
+            return (await prepo.by_codes(session, [code]))[0].id
+
+    async def person(self, email: str, *role_ids: int) -> tuple[int, Actor]:
+        account, _ = await make_user(self.sessions, email, ["viewer"])
+        if role_ids:
+            await self.users.update(SYSTEM, account.id, UserPatch(platform_role_ids=list(role_ids)))
+        return account.id, Actor(account.id, "user")
+
+    async def with_set(self, email: str, access: dict[str, str]) -> tuple[int, Actor]:
+        role = await self.roles.create(SYSTEM, f"Набор {email}", "", access, [])
+        return await self.person(email, role.id)
+
+    async def owner(self) -> tuple[int, Actor]:
+        return await self.person("owner@railtech.uz", await self.code_id("ADMIN"))
+
+    async def hr(self) -> tuple[int, Actor]:
+        return await self.with_set("hr@railtech.uz", HR_ACCESS)
+
+    async def row(self, user_id: int) -> tuple[dict[str, str], list[str], int]:
+        async with self.sessions() as session:
+            (personal,) = await prepo.roles_of_user(session, user_id)
+            return dict(personal.access), list(personal.restricted_fields), personal.version
+
+    async def write(
+        self,
+        actor: Actor,
+        user_id: int,
+        access: dict[str, str],
+        fields: list[str] | None = None,
+        version: int | None = None,
+    ) -> AccessWritten:
+        if version is None:
+            version = (await self.row(user_id))[2]
+        return await self.access.write(
+            actor,
+            user_id,
+            access=access,
+            restricted_fields=fields or [],
+            version=version,
+            step_up=self.step_up,
+        )
+
+
+@pytest.fixture
+async def stand(sessions: async_sessionmaker[AsyncSession]) -> Stand:
+    return Stand(sessions)
+
+
+async def test_the_owner_writes_any_matrix_and_the_row_is_journaled(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    target, _ = await stand.with_set("target@railtech.uz", {"dashboard.queue": "read"})
+    before, _, version = await stand.row(target)
+    wanted = {"dashboard.queue": "full", "crm.clients": "full", "admin": "full"}
+    written = await stand.write(owner, target, wanted, ["totals_only"])
+    assert written.access == wanted
+    assert written.version == version + 1
+    assert await stand.row(target) == (wanted, ["totals_only"], version + 1)
+    (entry,) = await audit_rows(stand.sessions, "user.access.update")
+    assert entry.before is not None
+    assert entry.after is not None
+    assert entry.before["access"] == before
+    assert entry.after["access"] == wanted
+    assert str(entry.entity_id) == str(target)
+
+
+async def test_a_staff_manager_writes_within_own_level_and_is_refused_above(stand: Stand) -> None:
+    await stand.owner()
+    _, hr = await stand.hr()
+    target, _ = await stand.with_set("target@railtech.uz", {"dashboard.queue": "read"})
+    await stand.write(hr, target, {"dashboard.queue": "full", "crm.leads": "read"})
+    with pytest.raises(GrantExceedsError) as denied:
+        await stand.write(hr, target, {"dashboard.queue": "full", "crm.clients": "read"})
+    assert denied.value.details["sections"] == ["crm.clients"]
+    with pytest.raises(GrantExceedsError):  # поле с ограничением, которого нет у выдающего
+        await stand.write(hr, target, {"dashboard.queue": "full"}, ["supplier_prices"])
+    assert (await stand.row(target))[0] == {"dashboard.queue": "full", "crm.leads": "read"}
+
+
+async def test_a_non_owner_cannot_write_the_owner_or_someone_above(stand: Stand) -> None:
+    owner_id, _ = await stand.owner()
+    _, hr = await stand.hr()
+    director, _ = await stand.person("dir@railtech.uz", await stand.code_id("DIRECTOR"))
+    for target in (owner_id, director):
+        with pytest.raises(GrantExceedsError):
+            await stand.write(hr, target, {"dashboard.queue": "read"})
+
+
+async def test_raising_asks_a_fresh_code_and_lowering_does_not(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    target, _ = await stand.with_set(
+        "target@railtech.uz", {"dashboard.queue": "full", "crm.leads": "read"}
+    )
+    await stand.write(owner, target, {"dashboard.queue": "read", "crm.leads": "read"})
+    assert stand.asked == 0  # понижение
+    await stand.write(owner, target, {"dashboard.queue": "read", "crm.leads": "read"})
+    assert stand.asked == 0  # без изменений
+    await stand.write(owner, target, {"dashboard.queue": "read", "crm.leads": "full"})
+    assert stand.asked == 1  # повышение
+    await stand.write(
+        owner, target, {"dashboard.queue": "read", "crm.leads": "full", "crm.mail": "read"}
+    )
+    assert stand.asked == 2  # новый раздел
+    await stand.write(
+        owner,
+        target,
+        {"dashboard.queue": "read", "crm.leads": "full", "crm.mail": "read"},
+        ["totals_only"],
+    )
+    assert stand.asked == 3  # новое поле
+
+
+async def test_a_refused_code_stops_the_write(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    target, _ = await stand.with_set("target@railtech.uz", {"dashboard.queue": "read"})
+
+    async def refuse() -> None:
+        raise StepUpRequiredError("a fresh second factor code is required")
+
+    version = (await stand.row(target))[2]
+    with pytest.raises(StepUpRequiredError):
+        await stand.access.write(
+            owner,
+            target,
+            access={"crm.leads": "full"},
+            restricted_fields=[],
+            version=version,
+            step_up=refuse,
+        )
+    assert (await stand.row(target))[0] == {"dashboard.queue": "read"}
+
+
+async def test_a_stale_version_is_a_conflict_and_a_missing_row_is_refused(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    target, _ = await stand.with_set("target@railtech.uz", {"dashboard.queue": "read"})
+    _, _, version = await stand.row(target)
+    await stand.write(owner, target, {"dashboard.queue": "full"})
+    with pytest.raises(AccessVersionConflictError) as stale:
+        await stand.write(owner, target, {"crm.leads": "read"}, version=version)
+    assert stale.value.details["current"] == version + 1
+    bare, _ = await make_user(stand.sessions, "bare@railtech.uz", ["manager"])
+    with pytest.raises(AccessNotMaterializedError):
+        await stand.write(owner, bare.id, {"crm.leads": "read"}, version=1)
+
+
+async def test_the_last_owner_and_the_last_director_are_protected(stand: Stand) -> None:
+    owner_id, owner = await stand.owner()
+    with pytest.raises(LastAdminError):
+        await stand.write(owner, owner_id, {"dashboard.queue": "read"})
+    director, _ = await stand.person("dir@railtech.uz", await stand.code_id("DIRECTOR"))
+    with pytest.raises(LastDirectorError):
+        await stand.write(owner, director, {"dashboard.queue": "read"})
+    # второй держатель снимает защиту
+    second, _ = await stand.person("dir2@railtech.uz", await stand.code_id("DIRECTOR"))
+    await stand.write(owner, director, {"dashboard.queue": "read"})
+    assert second
+
+
+async def test_the_write_queues_one_erp_sync_and_one_identity_event(
+    stand: Stand, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    _, owner = await stand.owner()
+    target, _ = await stand.with_set("target@railtech.uz", {"dashboard.queue": "read"})
+    await clear_outbox(sessions)
+    stand.queue.jobs.clear()
+    await stand.write(owner, target, {"dashboard.queue": "read", "eds.inbox": "read"})
+    assert stand.queue.jobs == [("provision", target)]
+    data = await events(sessions)
+    assert len(data) == 1
+    assert data[0]["changed_fields"] == ["permissions"]
+    assert data[0]["user"]["permissions"]["sections"] == {"eds.inbox": "read"}
+    await clear_outbox(sessions)
+    stand.queue.jobs.clear()
+    await stand.write(
+        owner, target, {"dashboard.queue": "read", "eds.inbox": "read"}
+    )  # без изменений
+    assert stand.queue.jobs == []
+    assert await events(sessions) == []
+
+
+async def test_the_applied_set_survives_a_manual_edit(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    role = await stand.roles.create(SYSTEM, "Один набор", "", {"dashboard.queue": "read"}, [])
+    target, _ = await stand.person("target@railtech.uz", role.id)
+    written = await stand.write(owner, target, {"dashboard.queue": "full"})
+    assert written.applied_set_id == role.id
+
+
+@pytest.fixture
+def queue() -> Queue:
+    return Queue()
+
+
+@pytest.fixture
+def client(
+    sessions: async_sessionmaker[AsyncSession], live_settings: Settings, queue: Queue
+) -> Iterator[TestClient]:
+    yield from make_client(sessions, live_settings, queue)
+
+
+async def test_the_api_reloads_casbin_and_asks_a_code_only_for_raising(
+    stand: Stand, client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    await stand.owner()
+    owner_headers = login(client, "owner@railtech.uz", PASSWORD)
+    target, _ = await stand.with_set("target@railtech.uz", {"dashboard.queue": "read"})
+    target_headers = login(client, "target@railtech.uz", PASSWORD)
+    assert client.get("/api/v1/leads", headers=target_headers).status_code == 403
+    _, _, version = await stand.row(target)
+    body = {
+        "access": {"dashboard.queue": "read", "crm.leads": "full"},
+        "restricted_fields": [],
+        "version": version,
+    }
+    # вход с кодом включён уже после входа: повышение без токена — отказ
+    async with sessions() as session, session.begin():
+        owner_row = await users_repo.by_email(session, "owner@railtech.uz")
+        assert owner_row is not None
+        owner_row.totp_enabled_at = datetime.now(UTC)
+    denied = client.put(f"/api/v1/users/{target}/access", json=body, headers=owner_headers)
+    assert denied.status_code == 403
+    assert denied.json()["code"] == "step_up_required"
+    assert client.get("/api/v1/leads", headers=target_headers).status_code == 403
+    # понижение — без кода
+    low = {"access": {}, "restricted_fields": [], "version": version}
+    lowered = client.put(f"/api/v1/users/{target}/access", json=low, headers=owner_headers)
+    assert lowered.status_code == 200, lowered.text
+    assert lowered.json()["version"] == version + 1
+    stale = client.put(f"/api/v1/users/{target}/access", json=low, headers=owner_headers)
+    assert stale.status_code == 409
+    assert stale.json()["code"] == "access_version_conflict"
+
+
+async def test_the_right_acts_in_the_same_process_right_after_the_write(
+    stand: Stand, client: TestClient
+) -> None:
+    """Правила casbin перечитаны обработчиком: выдача и снятие действуют сразу, без перезапуска."""
+    await stand.owner()
+    owner_headers = login(client, "owner@railtech.uz", PASSWORD)
+    target, _ = await stand.with_set("target@railtech.uz", {"dashboard.queue": "read"})
+    target_headers = login(client, "target@railtech.uz", PASSWORD)
+    url = f"/api/v1/users/{target}/access"
+    assert client.get("/api/v1/leads", headers=target_headers).status_code == 403
+    version = (await stand.row(target))[2]
+    given = {"access": {"crm.leads": "read"}, "restricted_fields": [], "version": version}
+    granted = client.put(url, json=given, headers=owner_headers)
+    assert granted.status_code == 200, granted.text
+    assert client.get("/api/v1/leads", headers=target_headers).status_code == 200
+    taken = {"access": {}, "restricted_fields": [], "version": version + 1}
+    assert client.put(url, json=taken, headers=owner_headers).status_code == 200
+    assert client.get("/api/v1/leads", headers=target_headers).status_code == 403

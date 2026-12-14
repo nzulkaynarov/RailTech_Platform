@@ -22,8 +22,9 @@ from app.schemas.auth import (
     UserUpdate,
 )
 from app.schemas.integrations import EmailQueuedOut
+from app.schemas.platform_roles import AccessLevel
 from app.schemas.staff_positions import PositionLinkIn, PositionLinkOut, UnlistedPositionOut
-from app.schemas.user_access import UserAccessIn, UserAccessOut
+from app.schemas.user_access import PersonalAccessOut, UserAccessIn, UserAccessOut
 from app.security import audit
 from app.security.principal import Principal
 from app.security.rbac import Rbac
@@ -100,6 +101,15 @@ def to_out(view: UserView, lang: str | None = None) -> UserOut:
         deputy_to=view.deputy_to,
         onboarding_done=view.onboarding_done,
         can_manage=view.can_manage,
+        personal_access=(
+            None
+            if view.personal_access is None
+            else PersonalAccessOut(
+                access=cast(dict[str, AccessLevel], view.personal_access.access),
+                restricted_fields=view.personal_access.restricted_fields,
+                version=view.personal_access.version,
+            )
+        ),
     )
 
 
@@ -260,7 +270,26 @@ async def set_user_access(
     `last_director`; нет личной строки (человек без ролей Платформы) — 409
     `access_not_materialized`. Набор, которым строка была заполнена, не сбрасывается."""
 
-    raise NotImplementedError  # запись — следующим коммитом
+    async def step_up() -> None:
+        await container.second_factor_service.require_step_up(who.user_id, x_step_up_token)
+
+    written = await container.user_access_service.write(
+        who.actor,
+        user_id,
+        access=body.access,
+        restricted_fields=body.restricted_fields,
+        version=body.version,
+        step_up=step_up,
+    )
+    await rbac.safe_reload()  # правила личной строки (`pr:<id>`) перезаписаны
+    return UserAccessOut(
+        user_id=written.user_id,
+        access=cast(dict[str, AccessLevel], written.access),
+        restricted_fields=written.restricted_fields,
+        version=written.version,
+        applied_set_id=written.applied_set_id,
+        is_platform_owner=written.is_platform_owner,
+    )
 
 
 @router.post("/{user_id}/telegram-check", response_model=TelegramCheckOut)

@@ -255,13 +255,19 @@ def catalog_sections(roles: Sequence[PlatformRole], *, is_active: bool) -> dict[
     }
 
 
-def user_fields(user: User, roles: Sequence[PlatformRole]) -> dict[str, Any]:
+def user_fields(
+    user: User, roles: Sequence[PlatformRole], personal: Sequence[PlatformRole] = ()
+) -> dict[str, Any]:
     """Поля снимка сотрудника, зависящие от его данных и ролей (всё, кроме id и `updated_at`).
 
     Должность — строка `user.position` (русский снимок): событие пока не несёт код и названия, а
     подпись бланка в EDS берёт её как есть — язык интерфейса сотрудника в неё попадать не должен.
 
-    По двум таким срезам — до и после — считается `changed_fields` (`changed_user_fields`)."""
+    По двум таким срезам — до и после — считается `changed_fields` (`changed_user_fields`).
+
+    `personal` — личная строка прав (ADR-0033): она действующая матрица, права EDS и разделы
+    считаются по ней (после ручной правки она расходится с наборами); коды ролей — по наборам.
+    Нет личной строки — права по наборам."""
     codes = sorted({code for role in roles if (code := role_code(role))})
     access = sorted(set(user.platform_access or ["crm"]) & {"crm", "erp"})
     is_active = bool(user.is_active)
@@ -275,8 +281,8 @@ def user_fields(user: User, roles: Sequence[PlatformRole]) -> dict[str, Any]:
         "systems": access,
         "erp_role_codes": sorted(set(user.erp_role_codes or [])),
         "permissions": {
-            "eds": eds_permissions(roles, is_active=is_active),
-            "sections": catalog_sections(roles, is_active=is_active),
+            "eds": eds_permissions(personal or roles, is_active=is_active),
+            "sections": catalog_sections(personal or roles, is_active=is_active),
         },
         "deputy": deputy_of(user),
     }
@@ -307,8 +313,9 @@ async def user_snapshot(session: AsyncSession, user: User) -> dict[str, Any]:
     целиком; пустой список — доступа к EDS нет.
     """
     roles = await platform_roles_repo.sets_of_user(session, user.id)
+    personal = await platform_roles_repo.roles_of_user(session, user.id)
     return {
         "crm_user_id": user.id,
-        **user_fields(user, roles),
+        **user_fields(user, roles, personal),
         "updated_at": utc(await fresh_updated_at(session, User, user.id)),
     }
