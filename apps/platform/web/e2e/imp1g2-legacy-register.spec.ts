@@ -4,7 +4,7 @@ import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // ИМП-1г-2 (ADR-0034): прежний вход «Разобрать заявку» регистрирует импорт — «Импорт IMP-…» под формой
-// ведёт в строку архива «Документы → Импорт», где исходный файл скачивается. Экраны проверки прежние. 1512 и 390.
+// ведёт в строку архива «Документы → Импорт», где исходный файл скачивается. Экраны проверки прежние; закрытое без «Добавить выбранные» окно отменяет свой импорт. 1512 и 390.
 const REQUEST_FILE = {
   name: "заявка-насосная.xlsx",
   mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -36,8 +36,11 @@ test.describe("ИМП-1г-2: прежние входы регистрируют 
       const panel = width === 390 ? page.getByRole("dialog") : page.locator("#pf-context-panel");
       await expect(panel.getByText(REQUEST_FILE.name)).toBeVisible();
       await expect(panel.getByText("Платформа · Разбор заявки")).toBeVisible();
-      await expect(panel.getByText("Ждёт проверки")).toBeVisible();
-      await expect(panel.getByRole("button", { name: "Отменить импорт" })).toBeVisible();
+      // Переход со страницы закрыл окно разбора без «Добавить выбранные»: импорт окна отменён сам
+      // (CALC-PARSE-REQUEST-FILE). Путь «добавил выбранные → импорт завершён» — imp1b2-import-applied.spec.ts.
+      await expect(panel.getByText("Отменён")).toBeVisible();
+      await expect(panel.getByText("Запрос клиента")).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Отменить импорт" })).toHaveCount(0);
       await expectNoViolations(page, `архив заявки ${String(width)}`);
       await settledScreenshot(page, `legacy-request-archive-${String(width)}`);
     });
