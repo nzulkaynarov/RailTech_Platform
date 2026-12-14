@@ -207,6 +207,32 @@ async def test_director_assigns_people_but_cannot_create_or_deactivate(
     assert zones.off_route.call_count == 0
 
 
+async def test_assigning_above_own_sections_is_shown_as_grant_exceeds_own(
+    web: Web, zones: CrmZones
+) -> None:
+    """Отказ CRM «нет разделов зоны» (ADR-0033 п. 6) — тот же `FORBIDDEN`, что у выдачи ролей."""
+    zones.patch_route.mock(
+        return_value=httpx.Response(
+            403,
+            json={
+                "code": "grant_exceeds_own",
+                "message": "x",
+                "details": {"sections": ["eds.payments"], "fields": [], "kind": "grant"},
+            },
+        )
+    )
+    await web.login(["DIRECTOR"])
+    refused = await web.send(
+        "PATCH", "/api/v1/admin/responsibility-zones/1", json={"responsible_id": "5"}
+    )
+    body = refused.json()
+    assert refused.status_code == 403
+    assert body["code"] == "FORBIDDEN"
+    assert body["message"].startswith("Вы не можете выдать больше, чем имеете сами")
+    assert body["details"]["reason"] == "grant_exceeds_own"
+    assert body["details"]["sections"] == ["eds.payments"]
+
+
 def _name() -> dict[str, str]:
     return {"ru": "Качество", "uz": "Sifat", "en": "Quality"}
 

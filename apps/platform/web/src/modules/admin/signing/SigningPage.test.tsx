@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../../app/shell/panelsStore";
@@ -10,6 +11,7 @@ import { resetTicketsMock } from "../../../mocks/ticketsStore";
 import i18n from "../../../shared/i18n";
 import { chooseOption, fillDate } from "../../../test/fields";
 import { renderApp, signInAs } from "../../../test/renderApp";
+import { server } from "../../../test/server";
 import { setViewportWidth } from "../../../test/viewport";
 
 beforeEach(() => {
@@ -110,6 +112,51 @@ describe("Настройки · Права подписи (SIGN-2, ADR-0024)", (
     expect(stored?.kinds).toEqual(["invoice"]);
     expect(stored?.journal.map((entry) => entry.action)).toEqual(["issued"]);
   });
+
+  it.each([
+    ["self", "Выдать полномочие себе может только владелец платформы."],
+    ["grant", "Нельзя выдать больше, чем имеете сами: лимит, срок."],
+  ])(
+    "отказ правила «не больше, чем имеете сами» (%s) — причиной одной строкой",
+    async (kind, text) => {
+      server.use(
+        http.post("*/eds/signing/authorities", () =>
+          HttpResponse.json(
+            {
+              code: "FORBIDDEN",
+              message: "x",
+              source: "bff",
+              details: {
+                reason: "grant_exceeds_own",
+                kind,
+                sections: [],
+                fields: ["limit", "valid_to"],
+              },
+            },
+            { status: 403 },
+          ),
+        ),
+      );
+      signInAs("admin@demo.example");
+      renderApp("/admin/signing");
+      await heading();
+      fireEvent.click(await screen.findByRole("button", { name: "Выдать полномочие" }));
+      const drawer = await screen.findByRole("dialog", { name: "Выдать полномочие подписи" });
+      await chooseOption(
+        within(drawer).getByRole("combobox", { name: "Сотрудник" }),
+        "Демо Снабженцев",
+      );
+      await chooseOption(within(drawer).getByRole("combobox", { name: "Что подписывает" }), "Счёт");
+      fireEvent.click(within(drawer).getByRole("radio", { name: "Приказ" }));
+      fireEvent.change(within(drawer).getByRole("textbox", { name: "Номер" }), {
+        target: { value: "21-к" },
+      });
+      fillDate(within(drawer).getByLabelText("Дата выдачи"), "2026-10-01");
+      fireEvent.click(within(drawer).getByRole("button", { name: "Сохранить" }));
+      expect(await within(drawer).findByText(text)).toBeVisible();
+      expect(readSigningAuthorities()).toHaveLength(5);
+    },
+  );
 
   it("отзывает полномочие: причина обязательна, блок «Что произойдёт», потом «Отозвано»", async () => {
     signInAs("admin@demo.example");
