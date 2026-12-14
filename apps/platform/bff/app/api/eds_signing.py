@@ -79,12 +79,15 @@ async def _guard_grant(authed: Authed, holder_id: int, want: Terms) -> None:
         raise refusal("grant", fields)
 
 
-def _money_terms(kinds: list[str], limit: Any, valid_to: dt.date | None) -> Terms:
+def _money_terms(
+    kinds: list[str], limit: Any, valid_to: dt.date | None, valid_from: dt.date | None
+) -> Terms:
     return Terms(
         tuple(kinds),
         Decimal(limit.amount) if limit else None,
         limit.currency if limit else None,
         valid_to,
+        valid_from,
     )
 
 
@@ -114,7 +117,9 @@ async def list_authorities(
 )
 async def create_authority(authed: Keeper, body: SigningAuthorityIn) -> SigningAuthorityDetail:
     await _guard_grant(
-        authed, int(body.holder_id), _money_terms(body.kinds, body.limit, body.valid_to)
+        authed,
+        int(body.holder_id),
+        _money_terms(body.kinds, body.limit, body.valid_to, body.valid_from),
     )
     raw = await _proxy(authed).request(
         "POST", f"{BASE}/authorities", expected=201, json=body.for_eds()
@@ -146,6 +151,7 @@ async def update_authority(
             (Decimal(body.limit.amount) if body.limit else None) if "limit" in sent else old.limit,
             (body.limit.currency if body.limit else None) if "limit" in sent else old.currency,
             body.valid_to if "valid_to" in sent else old.valid_to,
+            (body.valid_from or old.valid_from) if "valid_from" in sent else old.valid_from,
         )
         if widened(old, new):
             await _guard_grant(authed, int(current["holder"]["crm_user_id"]), new)

@@ -125,3 +125,62 @@ async def test_the_platform_owner_assigns_anyone(
     for target in (owner_id, other_id):
         ok = client.patch(f"{ZONES}/{zid}", json={"responsible_user_id": target}, headers=owner)
         assert ok.status_code == 200, ok.text
+
+
+async def test_a_lead_zone_needs_full_leads_not_only_reading(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Держатель лидовой зоны передаёт чужих лидов (LID-4): одного чтения `crm.leads` мало."""
+    owner, _, _ = await _stand(client, sessions)
+    zones = client.get(ZONES, headers=owner).json()["items"]
+    lead_zone = next(z for z in zones if z["code"] == "first_contact")["id"]
+    base = {"company.settings": "full", "admin": "read", "crm.leads.triage": "full"}
+    reader_id, reader = await _person(
+        client,
+        sessions,
+        "zxr1@railtech.uz",
+        access={**base, "crm.leads": "read", "crm.mail": "read"},
+        admin=owner,
+    )
+    denied = client.patch(
+        f"{ZONES}/{lead_zone}", json={"responsible_user_id": reader_id}, headers=reader
+    )
+    assert denied.status_code == 403, denied.text
+    assert denied.json()["details"]["sections"] == ["crm.leads"]
+    assert denied.json()["details"]["levels"] == {"crm.leads": "full"}
+    full_id, full = await _person(
+        client,
+        sessions,
+        "zxf1@railtech.uz",
+        access={**base, "crm.leads": "full", "crm.mail": "read"},
+        admin=owner,
+    )
+    ok = client.patch(f"{ZONES}/{lead_zone}", json={"responsible_user_id": full_id}, headers=full)
+    assert ok.status_code == 200, ok.text
+
+
+async def test_extending_the_term_of_an_assignment_goes_through_the_same_rule(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Истёкший ответственный не продлевает себе срок: продление возвращает права держателя."""
+    owner, _, zid = await _stand(client, sessions)
+    narrow_id, narrow = await _person(
+        client, sessions, "zxn1@railtech.uz", access=ASSIGNER, admin=owner
+    )
+    expired = {"responsible_user_id": narrow_id, "valid_to": "2020-01-01"}
+    assert client.patch(f"{ZONES}/{zid}", json=expired, headers=owner).status_code == 200
+    url = f"{ZONES}/{zid}"
+    for patch in ({"valid_to": None}, {"valid_to": "2030-01-01"}, {"valid_from": None}):
+        refused = client.patch(url, json=patch, headers=narrow)
+        assert refused.status_code == 403, (patch, refused.text)
+        assert refused.json()["code"] == "grant_exceeds_own"
+    # сужение срока и правка основания — можно
+    assert client.patch(url, json={"valid_to": "2019-01-01"}, headers=narrow).status_code == 200
+    assert client.patch(url, json={"basis": "приказ"}, headers=narrow).status_code == 200
+    # тот, у кого разделы зоны есть, и владелец продлевают
+    _, full = await _person(
+        client, sessions, "zxu1@railtech.uz", access={**ASSIGNER, "erp.stock": "read"}, admin=owner
+    )
+    assert client.patch(url, json={"valid_to": None}, headers=full).status_code == 200
+    assert client.patch(url, json={"valid_to": "2020-01-01"}, headers=owner).status_code == 200
+    assert client.patch(url, json={"valid_to": None}, headers=owner).status_code == 200

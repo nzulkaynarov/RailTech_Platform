@@ -56,6 +56,7 @@ async def test_the_platform_owner_issues_authority_to_self(web: Web, eds: EdsFak
         ({"limit": None}, ["limit"]),
         ({"valid_to": "2027-03-02"}, ["valid_to"]),
         ({"valid_to": None}, ["valid_to"]),
+        ({"valid_from": "2026-02-28"}, ["valid_from"]),
     ],
 )
 async def test_issuing_above_own_authority_is_refused(
@@ -97,14 +98,31 @@ async def test_patch_widening_is_refused_narrowing_and_notes_are_allowed(
     await _keeper(web)
     url = f"{BASE}/authorities/{AUTHORITY_ID}"
     widened_limit: dict[str, Any] = {"limit": {"amount": "99999999.00", "currency": "UZS"}}
-    for patch in (widened_limit, {"kinds": ["letter_out", "contract", "act"]}, {"limit": None}):
+    extended: tuple[dict[str, Any], ...] = (
+        {"valid_to": "2027-03-02"},
+        {"valid_to": None},
+        {"valid_from": "2026-02-28"},
+    )
+    for patch in (
+        widened_limit,
+        {"kinds": ["letter_out", "contract", "act"]},
+        {"limit": None},
+        *extended,
+    ):
         # полномочие держателя 5 — по фикстуре: 10 000 000 UZS, два вида, до 2027-03-01;
         # потолок выдающего тот же, поэтому шире можно только за его пределы
         refused = await web.send("PATCH", url, json=patch)
         assert refused.status_code == 403, (patch, refused.text)
         assert refused.json()["details"]["reason"] == "grant_exceeds_own"
     assert eds.made("PATCH", f"signing/authorities/{AUTHORITY_ID}") == []
-    for patch in ({"limit": {"amount": "100.00", "currency": "UZS"}}, {"note": "заметка"}, {}):
+    narrowing: tuple[dict[str, Any], ...] = (
+        {"limit": {"amount": "100.00", "currency": "UZS"}},
+        {"valid_to": "2027-01-01"},
+        {"valid_from": "2026-04-01"},
+        {"note": "заметка"},
+        {},
+    )
+    for patch in narrowing:
         assert (await web.send("PATCH", url, json=patch)).status_code == 200, patch
 
 

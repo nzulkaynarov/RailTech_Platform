@@ -35,6 +35,7 @@ from app.domain.platform_roles_generated import (
     SYSTEM_ROLE_CODES,
 )
 from app.models.platform_roles import PlatformRole
+from app.repositories import lead_team
 from app.repositories import platform_roles as repo
 from app.repositories import users as users_repo
 from app.security.audit import Actor
@@ -256,12 +257,20 @@ def target_denial(me: Standing, target: Standing) -> Denial | None:
     return _denial(me, target.access, target.fields)
 
 
-def zone_denial(me: Standing, sections: Sequence[str]) -> Denial | None:
-    """Правило назначения ответственным за зону: назначающий держит все разделы зоны не ниже
-    чтения (тот же разбор `_denial`, что и у выдачи наборов). `None` — назначить можно."""
+def zone_requirements(code: str, sections: Sequence[str]) -> dict[str, str]:
+    """Уровень, который зона даёт её держателю по каждому разделу: чтение; у лидовых зон
+    (`LEAD_ZONES`: держатель передаёт чужих лидов, LID-4) разделы лидов — полный."""
+    lead = code in lead_team.LEAD_ZONES
+    return {key: "full" if lead and key.startswith("crm.leads") else "read" for key in sections}
+
+
+def zone_denial(me: Standing, code: str, sections: Sequence[str]) -> Denial | None:
+    """Правило назначения ответственным за зону: назначающий держит разделы зоны на уровне, который
+    зона даёт держателю (`zone_requirements`) — тот же разбор `_denial`, что у выдачи наборов.
+    `None` — назначить можно."""
     if me.unlimited:
         return None
-    return _denial(me, dict.fromkeys(sections, "read"), [])
+    return _denial(me, zone_requirements(code, sections), [])
 
 
 def _deny(denial: Denial, kind: str = GRANT) -> GrantExceedsError:
@@ -303,14 +312,16 @@ async def enforce_grant_limit(
         raise _deny(Denial([OWNER_KEY], [], {}))  # старый путь: базовые роли, доступ и роли ERP
 
 
-async def enforce_zone_limit(session: AsyncSession, actor: Actor, sections: Sequence[str]) -> None:
+async def enforce_zone_limit(
+    session: AsyncSession, actor: Actor, code: str, sections: Sequence[str]
+) -> None:
     """Невладелец не назначает ответственного, замещающего или куратора зоны, разделов которой нет
     у него самого (ADR-0033 п. 6). Отказ — тот же 403 `grant_exceeds_own`, что у выдачи ролей;
     системный актор не ограничен."""
     if actor.type != "user" or actor.user_id is None:
         return
     me = await standing_of(session, actor.user_id)
-    if denial := zone_denial(me, sections):
+    if denial := zone_denial(me, code, sections):
         raise _deny(denial)
 
 
