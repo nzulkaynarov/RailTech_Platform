@@ -442,7 +442,7 @@ def test_switched_off_cbu_and_tnved_tasks_skip_the_call(monkeypatch):
         raise AssertionError("сервис выключен — вызова быть не должно")
 
     monkeypatch.setattr("finance.services.fx.fetch_cbu_rates", must_not_run)
-    monkeypatch.setattr("master_data.tnved.sync_tnved_codes", must_not_run)
+    monkeypatch.setattr("master_data.tnved_crawl.run_crawl", must_not_run)
     ext.set_enabled("cbu_rates", False)
     ext.set_enabled("customs_tariff", False)
     assert refresh_exchange_rates.apply().get() == 0

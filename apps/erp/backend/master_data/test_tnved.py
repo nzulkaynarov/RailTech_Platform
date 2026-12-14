@@ -171,7 +171,8 @@ def crawl_env(settings, tmp_path):
 
     settings.MEDIA_ROOT = str(tmp_path)
     cache.clear()
-    return tmp_path
+    yield tmp_path
+    cache.clear()
 
 
 def _tree_requests(site):
@@ -372,3 +373,84 @@ def test_sync_command_runs_one_crawl_step(site, crawl_env, small_floor, capsys):
     call_command("sync_tnved", budget=9)
     out = capsys.readouterr().out
     assert "групп 1 из 2" in out and "записано 4 листьев" in out
+
+
+def test_crawl_without_the_site_fixture_cannot_reach_the_network(crawl_env):
+    """Без MockTransport настоящий запрос к сайту таможни запрещён conftest'ом: понятная ошибка, не сеть."""
+    with pytest.raises(AssertionError, match="пошёл в сеть к notarif.customs.uz"):
+        _crawl()
+
+
+def test_second_concurrent_run_is_busy_and_makes_no_requests(site, crawl_env, small_floor):
+    from django.core.cache import cache
+
+    assert cache.add(tnved_crawl.LOCK_KEY, "other-run", tnved_crawl.TNVED_LOCK_TTL)  # первый запуск «в работе»
+    assert _crawl() == {"status": "busy", "requests": 0}
+    assert site.requests == []
+    assert cache.get(tnved_crawl.LOCK_KEY) == "other-run"  # чужую блокировку не снимаем
+    cache.delete(tnved_crawl.LOCK_KEY)
+    assert _crawl()["status"] == "complete"
+    assert cache.get(tnved_crawl.LOCK_KEY) is None  # своя снята
+
+
+def test_lock_is_released_when_the_run_fails(site, crawl_env):
+    from django.core.cache import cache
+
+    site.fail_next = [500] * 10
+    with pytest.raises(tnved.TnvedSourceError):
+        _crawl()
+    assert cache.get(tnved_crawl.LOCK_KEY) is None
+
+
+def test_lock_outlives_the_task_time_limit():
+    from master_data.tasks import refresh_tnved_codes
+
+    assert tnved_crawl.TNVED_LOCK_TTL >= refresh_tnved_codes.time_limit
+
+
+def test_state_survives_a_crash_in_the_middle_of_saving(site, crawl_env, monkeypatch):
+    _crawl(budget=6)
+    before = tnved_crawl.load_state()
+    assert before["queue"]
+
+    storage = tnved_crawl.get_private_storage()
+    real_save = storage.save
+
+    def crash(name, content, *args, **kwargs):
+        raise OSError("диск пропал посреди записи")
+
+    monkeypatch.setattr(storage, "save", crash)
+    with pytest.raises(OSError):
+        tnved_crawl.save_state({**before, "queue": []})
+    monkeypatch.setattr(storage, "save", real_save)
+    assert tnved_crawl.load_state() == before  # прежняя версия цела
+
+    # упавшая уборка старых версий: читается самая новая, лишняя не мешает
+    newer = {**before, "groups_total": 77}
+    monkeypatch.setattr(storage, "delete", lambda name: (_ for _ in ()).throw(OSError("нет прав")))
+    tnved_crawl.save_state(newer)
+    assert tnved_crawl.load_state()["groups_total"] == 77
+    assert len(tnved_crawl._versions(storage)) == 2
+
+
+def test_old_state_versions_are_removed_after_a_successful_save(site, crawl_env, small_floor):
+    _crawl(budget=6)
+    _crawl(budget=8)
+    assert len(tnved_crawl._versions(tnved_crawl.get_private_storage())) == 1
+
+
+def test_retries_count_against_the_request_budget(site, crawl_env):
+    site.fail_next = [500] * 10
+    result = _crawl(budget=5)  # сессия (2) + 3 попытки: четвёртая упирается в бюджет, а не в лимит повторов
+    assert result["status"] == "budget" and result["requests"] == 5
+
+
+def test_new_codes_of_later_cycles_get_valid_from_today(site, crawl_env, small_floor):
+    assert _crawl()["status"] == "complete"
+    assert HSCode.objects.get(code="0101210000").valid_from is None  # первое наполнение
+    HSCode.objects.filter(code="0102210000").delete()
+    state = tnved_crawl.load_state()
+    state["finished_at"] = (timezone.now() - datetime.timedelta(days=8)).isoformat()
+    tnved_crawl.save_state(state)
+    assert _crawl()["status"] == "complete"
+    assert HSCode.objects.get(code="0102210000").valid_from == datetime.date.today()

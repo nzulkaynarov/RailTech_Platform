@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import json
 import logging
+import time
+import uuid
 from datetime import datetime, timedelta
 
 from django.core.cache import cache
@@ -32,6 +34,7 @@ from .tnved import (
     PATH_FROM_LEVEL,
     TNVED_REQUEST_PAUSE,
     TNVED_REQUEST_TIMEOUT,
+    BudgetExceeded,
     NotarifSession,
     RateLimited,
     clean_title,
@@ -41,7 +44,11 @@ from .tnved import (
 
 logger = logging.getLogger(__name__)
 
-STATE_PATH = "system/tnved_crawl_state.json"
+STATE_DIR = "system/tnved_crawl"
+STATE_PREFIX = "state-"
+LOCK_KEY = "tnved:crawl_lock"
+#: Срок блокировки не меньше `time_limit` задачи `refresh_tnved_codes` (1800 с): упавший запуск отпускает её сам.
+TNVED_LOCK_TTL = 1800 + 120
 PROGRESS_CACHE_KEY = "tnved:crawl_progress"
 #: Кэш — volatile-lru: запись обязана иметь срок; обновляется каждым запуском (раз в сутки).
 PROGRESS_CACHE_TTL = 30 * 24 * 3600
@@ -65,11 +72,21 @@ def _blank_state() -> dict:
     }
 
 
+def _versions(storage) -> list[str]:
+    try:
+        _, files = storage.listdir(STATE_DIR)
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    return sorted(name for name in files if name.startswith(STATE_PREFIX))
+
+
 def load_state() -> dict:
+    """Последняя версия состояния; пусто — новый цикл с чистого листа."""
     storage = get_private_storage()
-    if not storage.exists(STATE_PATH):
+    versions = _versions(storage)
+    if not versions:
         return _blank_state()
-    with storage.open(STATE_PATH) as stream:
+    with storage.open(f"{STATE_DIR}/{versions[-1]}") as stream:
         return {**_blank_state(), **json.loads(stream.read().decode("utf-8"))}
 
 
@@ -87,12 +104,22 @@ def progress_summary(state: dict) -> dict:
 
 
 def save_state(state: dict) -> None:
+    """Новая версия файла рядом со старой, старые удаляются только после записи новой.
+
+    Заменять один файл (удалить → записать) нельзя: S3-хранилище не перезаписывает (`file_overwrite=False`),
+    а падение между «удалить» и «записать» стоило бы всего пройденного. Версия — отдельное имя
+    `state-<наносекунды>.json`, читается всегда последняя; упавшая запись оставляет прежнюю версию целой,
+    упавшая уборка — лишнюю старую, которую уберёт следующее сохранение."""
     storage = get_private_storage()
     payload = json.dumps(state, ensure_ascii=False).encode("utf-8")
-    # S3-хранилище не перезаписывает (`file_overwrite=False`), файловое — добавляет суффикс: сначала убираем старый.
-    if storage.exists(STATE_PATH):
-        storage.delete(STATE_PATH)
-    storage.save(STATE_PATH, ContentFile(payload))
+    saved = storage.save(f"{STATE_DIR}/{STATE_PREFIX}{time.time_ns():020d}.json", ContentFile(payload))
+    newest = saved.rsplit("/", 1)[-1]
+    for name in _versions(storage):
+        if name < newest:
+            try:
+                storage.delete(f"{STATE_DIR}/{name}")
+            except Exception:  # noqa: BLE001 — лишняя старая версия безвредна, следующее сохранение уберёт
+                logger.warning("ТН ВЭД: не удалось убрать старую версию состояния %s", name, exc_info=True)
     cache.set(PROGRESS_CACHE_KEY, progress_summary(state), PROGRESS_CACHE_TTL)
 
 
@@ -122,7 +149,7 @@ def order_groups(groups: list[str]) -> list[str]:
 def _flush_group(state: dict, group: str) -> int:
     rows = [[code, name, None, None] for code, name in state["leaves"] if code[:2] == group]
     if rows:
-        sync_tnved_codes(rows, partial=True)
+        sync_tnved_codes(rows, partial=True, initial_load=state.get("finished_at") is None)
     state["flushed"].append(group)
     return len(rows)
 
@@ -172,7 +199,7 @@ def _complete(state: dict, result: dict) -> None:
     """Очередь пуста: полный набор листьев — через предохранитель, с закрытием исчезнувших."""
     rows = [[code, name, None, None] for code, name in state["leaves"]]
     try:
-        result["summary"] = sync_tnved_codes(rows)
+        result["summary"] = sync_tnved_codes(rows, initial_load=state.get("finished_at") is None)
         result["status"] = "complete"
     finally:
         # Цикл кончился и при отказе предохранителя: повтор — через `TNVED_CYCLE_PAUSE`, а не каждый день.
@@ -180,8 +207,24 @@ def _complete(state: dict, result: dict) -> None:
 
 
 def run_crawl(budget: int = TNVED_REQUEST_BUDGET, *, pause: float = TNVED_REQUEST_PAUSE) -> dict:
-    """Один запуск обхода в пределах бюджета запросов. Возвращает сводку (`status`: waiting / budget /
-    rate_limited / complete)."""
+    """Один запуск обхода в пределах бюджета запросов. Возвращает сводку (`status`: busy / waiting / budget /
+    rate_limited / complete).
+
+    Запуск эксклюзивен (задача beat, `manage.py sync_tnved`): блокировка в кэше со сроком `TNVED_LOCK_TTL`;
+    занято — `busy` без единого запроса к сайту и без чтения состояния. Недоступный кэш = «занято»: лучше
+    пропустить сутки, чем двойной обход и двойной расход суточного лимита."""
+    token = uuid.uuid4().hex
+    if not cache.add(LOCK_KEY, token, TNVED_LOCK_TTL):
+        logger.info("ТН ВЭД: обход уже идёт (блокировка занята) — запуск пропущен")
+        return {"status": "busy", "requests": 0}
+    try:
+        return _run_locked(budget, pause)
+    finally:
+        if cache.get(LOCK_KEY) == token:
+            cache.delete(LOCK_KEY)
+
+
+def _run_locked(budget: int, pause: float) -> dict:
     import httpx
 
     now = timezone.now()
@@ -202,10 +245,12 @@ def run_crawl(budget: int = TNVED_REQUEST_BUDGET, *, pause: float = TNVED_REQUES
     session = None
     try:
         with httpx.Client(timeout=TNVED_REQUEST_TIMEOUT, follow_redirects=True) as client:
-            session = NotarifSession(client, pause=pause)
+            session = NotarifSession(client, pause=pause, budget=budget)
             try:
                 session.open()
                 _advance(state, session, budget, result)
+            except BudgetExceeded:
+                result["status"] = "budget"
             except RateLimited as exc:
                 logger.warning("ТН ВЭД: %s", exc)
                 result["status"] = "rate_limited"

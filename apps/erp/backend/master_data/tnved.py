@@ -69,6 +69,10 @@ class TnvedSourceError(RuntimeError):
     """Сайт таможни не отдал классификатор: отказ в доступе или сбой после повторов."""
 
 
+class BudgetExceeded(Exception):
+    """Бюджет запросов запуска исчерпан (повторы и переоткрытие сессии тоже запросы): запуск кончается, место сохранено."""
+
+
 class RateLimited(TnvedSourceError):
     """Суточный лимит запросов сайта исчерпан (HTTP 429): запуск надо остановить и продолжить завтра."""
 
@@ -85,9 +89,10 @@ def clean_title(raw: str) -> str:
 class NotarifSession:
     """Сессия сайта: cookie, русский язык и Referer на каждом запросе, пауза и повторы."""
 
-    def __init__(self, client, pause: float = TNVED_REQUEST_PAUSE):
+    def __init__(self, client, pause: float = TNVED_REQUEST_PAUSE, budget: int | None = None):
         self.client = client
         self.pause = pause
+        self.budget = budget
         self.requests = 0
         self._headers = {"Referer": NOTARIF_BASE_URL}
 
@@ -97,6 +102,8 @@ class NotarifSession:
 
         last = "нет ответа"
         for attempt in range(TNVED_MAX_RETRIES + 1):
+            if self.budget is not None and self.requests >= self.budget:
+                raise BudgetExceeded(f"бюджет {self.budget} запросов исчерпан")
             time.sleep(TNVED_RETRY_PAUSE if attempt else self.pause)
             self.requests += 1
             try:
@@ -146,12 +153,15 @@ class NotarifSession:
         return [item for item in payload if isinstance(item, dict) and item.get("code")]
 
 
-def sync_tnved_codes(rows: list[list], *, partial: bool = False) -> dict:
+def sync_tnved_codes(rows: list[list], *, partial: bool = False, initial_load: bool | None = None) -> dict:
     """Записывает строки `[код, наименование, ед., доп.ед.]` в HSCode. Возвращает сводку.
 
     Полная выгрузка (по умолчанию) проходит предохранитель `MIN_EXPECTED_CODES` и закрывает
     исчезнувшие коды. `partial=True` — листья уже пройденных групп: только upsert, без порога и
     без закрытия (остальные группы ещё не обойдены, закрывать по неполной выгрузке нельзя).
+    `initial_load` — первое наполнение справочника: новым кодам `valid_from` не ставится (они действовали
+    и раньше); по умолчанию — если справочник пуст. Обход по частям передаёт его явно: первый цикл — да,
+    последующие — новые коды получают сегодняшнюю дату.
     Источник строк — `tnved_crawl` или сохранённый файл (`manage.py sync_tnved --from-file`).
     """
     from django.db import transaction
@@ -183,7 +193,8 @@ def sync_tnved_codes(rows: list[list], *, partial: bool = False) -> dict:
     now = timezone.now()
     existing = {hs_code.code: hs_code for hs_code in HSCode.objects.all()}
     # На первом наполнении valid_from не проставляем: коды действовали задолго до нас.
-    initial_load = partial or not existing
+    if initial_load is None:
+        initial_load = not existing
 
     to_create: list[HSCode] = []
     to_update: list[HSCode] = []
