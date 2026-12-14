@@ -244,24 +244,6 @@ async def active_people_with_personal(
     return [(u, p) for u, p in (await session.execute(stmt)).all()]
 
 
-async def count_active_holders(
-    session: AsyncSession, role_id: int, *, excluding: int | None = None
-) -> int:
-    """Активные не служебные держатели набора (для инварианта «≥ 1 директор»)."""
-    stmt = (
-        select(func.count(func.distinct(User.id)))
-        .join(UserPlatformRoleReserve, UserPlatformRoleReserve.user_id == User.id)
-        .where(
-            UserPlatformRoleReserve.role_id == role_id,
-            User.is_active.is_(True),
-            User.is_service.is_(False),
-        )
-    )
-    if excluding is not None:
-        stmt = stmt.where(User.id != excluding)
-    return int(await session.scalar(stmt) or 0)
-
-
 async def lock_system_roles(session: AsyncSession) -> None:
     """Сериализует изменения системных ролей и их держателей (инвариант «≥ 1 админ и директор»)."""
     await session.execute(

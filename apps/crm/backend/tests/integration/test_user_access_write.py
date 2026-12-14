@@ -240,6 +240,53 @@ async def test_an_inactive_second_holder_does_not_count(stand: Stand) -> None:
         await stand.write(owner, first, {"dashboard.queue": "read"})
 
 
+async def test_a_manual_write_then_patch_cannot_drop_the_last_director(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    code = await stand.code_id("DIRECTOR")
+    first, _ = await stand.person("dir1@railtech.uz", code)
+    second, _ = await stand.person("dir2@railtech.uz", code)
+    await stand.write(owner, second, {"dashboard.queue": "read"})  # the link to the set stays
+    with pytest.raises(LastDirectorError):
+        await stand.users.update(owner, first, UserPatch(is_active=False))
+    other = await stand.roles.create(SYSTEM, "Другой набор", "", {"dashboard.queue": "read"}, [])
+    with pytest.raises(LastDirectorError):
+        await stand.users.update(owner, first, UserPatch(platform_role_ids=[other.id]))
+
+
+async def test_a_manual_write_then_a_set_change_cannot_drop_the_last_owner(stand: Stand) -> None:
+    first_id, first = await stand.owner()
+    second_id, _ = await stand.person("owner2@railtech.uz", await stand.code_id("ADMIN"))
+    await stand.write(first, second_id, {"admin": "read", "dashboard.queue": "read"})
+    own = await stand.roles.create(SYSTEM, "Админ без владения", "", {"admin": "full"}, [])
+    with pytest.raises(LastAdminError):
+        await stand.users.update(first, first_id, UserPatch(platform_role_ids=[own.id]))
+
+
+async def test_a_second_owner_lowered_a_little_still_counts_as_lowered(stand: Stand) -> None:
+    """`admin: full` у обоих: отказ «последний администратор CRM» не срабатывает, держит только
+    счёт владельцев по личной строке."""
+    first_id, first = await stand.owner()
+    second_id, _ = await stand.person("owner2@railtech.uz", await stand.code_id("ADMIN"))
+    little = {"admin": "full", "dashboard.queue": "read"}
+    await stand.write(first, second_id, little)
+    with pytest.raises(LastAdminError):
+        await stand.write(first, first_id, little)
+
+
+async def test_changed_fields_follow_the_personal_row_after_a_manual_edit(
+    stand: Stand, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    _, owner = await stand.owner()
+    one = await stand.roles.create(SYSTEM, "Один", "", {"eds.inbox": "read"}, [])
+    two = await stand.roles.create(SYSTEM, "Два", "", {"eds.inbox": "full"}, [])
+    target, _ = await stand.person("target@railtech.uz", one.id)
+    await stand.write(owner, target, {"eds.inbox": "full"})  # the row already equals set two
+    await clear_outbox(sessions)
+    await stand.users.update(owner, target, UserPatch(platform_role_ids=[two.id]))
+    for data in await events(sessions):  # без изменений в правах `changed_fields` может не быть
+        assert "permissions" not in data.get("changed_fields", []), data
+
+
 async def test_the_right_on_the_person_is_checked_before_the_row_is_read(stand: Stand) -> None:
     bare, _ = await make_user(stand.sessions, "bare@railtech.uz", ["manager"])
     stranger, _ = await make_user(stand.sessions, "stranger@railtech.uz", ["viewer"])

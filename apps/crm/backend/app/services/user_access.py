@@ -26,7 +26,7 @@ from app.domain.errors import (
     NotFoundError,
     ValidationFailedError,
 )
-from app.domain.platform_roles import RoleGrant, check_spec, crm_policies, derive_access, exceeding
+from app.domain.platform_roles import RoleGrant, check_spec, crm_policies, derive_access
 from app.domain.platform_roles_generated import ROLE_ACCESS, ROLE_RESTRICTED_FIELDS
 from app.models.auth import User
 from app.models.platform_roles import PlatformRole
@@ -37,8 +37,11 @@ from app.security.audit import Actor
 from app.services.erp_enqueue import ErpSyncEnqueue, enqueue_sync
 from app.services.user_platform import (
     DIRECTOR_CODE,
+    Matrix,
+    above,
     enforce_spec_limit,
     enforce_target_limit,
+    other_holders,
 )
 
 StepUp = Callable[[], Awaitable[None]]
@@ -69,32 +72,6 @@ def checked_matrix(
         ) from exc
 
 
-Matrix = tuple[Mapping[str, str], Sequence[str]]
-
-
-def above(have: Matrix, want: Matrix) -> bool:
-    """В `want` что-то выше, чем в `have`: раздел старше или поле добавлено."""
-    sections, fields = exceeding(have[0], have[1], want[0], want[1])
-    return bool(sections or fields)
-
-
-async def _other_holders(session: AsyncSession, user: User, matrix: Matrix, *, owners: bool) -> int:
-    """Сколько ДРУГИХ активных людей действительно держат `matrix`: их действующая личная строка
-    не ниже матрицы роли (связь с набором и пометка после ручной записи ничего не значат). Без
-    личной строки (старые записи) — по прежнему признаку: пометка владельца или набор директора."""
-    director = (await repo.by_codes(session, [DIRECTOR_CODE]))[:1]
-    in_set = set(await repo.user_ids_of_role(session, director[0].id)) if director else set()
-    count = 0
-    for other, personal in await repo.active_people_with_personal(session, excluding=user.id):
-        if owners and not other.is_platform_owner:
-            continue
-        if personal is None:
-            count += other.is_platform_owner if owners else other.id in in_set
-        elif not above((personal.access, personal.restricted_fields), matrix):
-            count += 1
-    return count
-
-
 async def guard_last_holders(session: AsyncSession, user: User, old: Matrix, new: Matrix) -> None:
     """Нельзя понизить последнего активного владельца платформы и последнего активного директора
     ниже матрицы их роли: тогда у компании никого, кто ведёт сотрудников или решает за директора
@@ -107,14 +84,14 @@ async def guard_last_holders(session: AsyncSession, user: User, old: Matrix, new
     if (
         user.is_platform_owner
         and above(new, owner_matrix)
-        and await _other_holders(session, user, owner_matrix, owners=True) == 0
+        and await other_holders(session, owner_matrix, owners=True, excluding=user.id) == 0
     ):
         raise LastAdminError("the last active platform owner cannot lose the ownership rights")
     director_matrix = (ROLE_ACCESS[DIRECTOR_CODE], ROLE_RESTRICTED_FIELDS[DIRECTOR_CODE])
     if (
         not above(old, director_matrix)
         and above(new, director_matrix)
-        and await _other_holders(session, user, director_matrix, owners=False) == 0
+        and await other_holders(session, director_matrix, owners=False, excluding=user.id) == 0
     ):
         raise LastDirectorError("the last active director cannot lose the director rights")
 

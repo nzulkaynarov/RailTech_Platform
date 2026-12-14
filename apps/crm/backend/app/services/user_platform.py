@@ -137,6 +137,35 @@ def resolve_patch(
     return patch
 
 
+Matrix = tuple[Mapping[str, str], Sequence[str]]
+
+
+def above(have: Matrix, want: Matrix) -> bool:
+    """В `want` что-то выше, чем в `have`: раздел старше или поле добавлено."""
+    sections, fields = exceeding(have[0], have[1], want[0], want[1])
+    return bool(sections or fields)
+
+
+async def other_holders(
+    session: AsyncSession, matrix: Matrix, *, owners: bool, excluding: int
+) -> int:
+    """Сколько ДРУГИХ активных неслужебных людей действительно держат `matrix` — единое правило
+    «последнего» для всех путей записи: их ДЕЙСТВУЮЩАЯ личная строка не ниже матрицы роли (связь с
+    набором после ручной записи ничего не значит). Владелец — ещё и пометка на человеке. Человек
+    без личной строки не держатель. Звать под замками записи."""
+    count = 0
+    for other, personal in await repo.active_people_with_personal(session, excluding=excluding):
+        if personal is None or (owners and not other.is_platform_owner):
+            continue
+        if not above((personal.access, personal.restricted_fields), matrix):
+            count += 1
+    return count
+
+
+_OWNER_MATRIX: Matrix = (ROLE_ACCESS["ADMIN"], ROLE_RESTRICTED_FIELDS["ADMIN"])
+_DIRECTOR_MATRIX: Matrix = (ROLE_ACCESS[DIRECTOR_CODE], ROLE_RESTRICTED_FIELDS[DIRECTOR_CODE])
+
+
 async def guard_system_holders(
     session: AsyncSession,
     *,
@@ -161,15 +190,15 @@ async def guard_system_holders(
         leaving = deactivating or becoming_service or (keep is not None and role.id not in keep)
         if not leaving:
             continue
-        # Владелец платформы — пометка на человеке (ДОСТ-2, ADR-0033 п. 5, 7).
+        # Владелец платформы — пометка (ДОСТ-2, ADR-0033 п. 5, 7); держатели — по личной строке.
         if (
             grants_owner(role)
-            and await users_repo.count_active_owners(session, excluding=user_id) == 0
+            and await other_holders(session, _OWNER_MATRIX, owners=True, excluding=user_id) == 0
         ):
             raise LastAdminError("the last active platform owner cannot lose the ownership")
         if (
             role.code == DIRECTOR_CODE
-            and await repo.count_active_holders(session, role.id, excluding=user_id) == 0
+            and await other_holders(session, _DIRECTOR_MATRIX, owners=False, excluding=user_id) == 0
         ):
             raise LastDirectorError("the last active director cannot lose the DIRECTOR role")
 

@@ -281,7 +281,9 @@ class UserService:
             roles = await repo.roles_of(session, user_id)
             held = await prepo.sets_of_user(session, user_id)
             before = view_of(user, roles, held)
-            fields_before = snapshots.user_fields(user, held)
+            fields_before = snapshots.user_fields(
+                user, held, await prepo.roles_of_user(session, user_id)
+            )
             erp_before = access_state_of(before)
             requested = await resolve_requested(session, patch.platform_role_ids)
             await enforce_target_limit(session, actor, user_id)
@@ -359,7 +361,7 @@ class UserService:
             after = view_of(user, roles, effective)
             changed = snapshots.changed_user_fields(
                 fields_before,
-                snapshots.user_fields(user, effective),
+                snapshots.user_fields(user, effective, await prepo.roles_of_user(session, user_id)),
             )
             await audit.record(
                 session,
@@ -645,7 +647,11 @@ async def _upsert_admin(
         session.add(user)
         await session.flush()
     held = await prepo.sets_of_user(session, user.id)
-    fields_before = None if created else snapshots.user_fields(user, held)
+    fields_before = (
+        None
+        if created
+        else snapshots.user_fields(user, held, await prepo.roles_of_user(session, user.id))
+    )
     user.password_hash = hash_password(secret)
     user.must_change_password = temporary
     user.is_active = True
@@ -685,7 +691,7 @@ async def _publish_admin(
         return
     changed = snapshots.changed_user_fields(
         fields_before,
-        snapshots.user_fields(user, held),
+        snapshots.user_fields(user, held, await prepo.roles_of_user(session, user.id)),
     )
     await bus_events.user_updated(session, user, system, changed)
 

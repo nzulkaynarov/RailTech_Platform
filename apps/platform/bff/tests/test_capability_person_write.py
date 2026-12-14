@@ -320,3 +320,15 @@ async def test_write_with_a_version_ahead_of_the_card_is_a_conflict(web: Web, cr
     assert response.json()["details"]["reason"] == "access_version_conflict"
     assert response.json()["details"]["current_version"] == 3
     assert crm.puts == []
+
+
+async def test_write_with_a_version_behind_the_card_is_a_conflict(web: Web, crm: Crm) -> None:
+    await web.login(["ADMIN"])
+    response = await web.send(
+        "PUT",
+        f"/api/v1/admin/users/{PERSON}/capabilities",
+        json={"version": 2, "levels": {"leads": "view"}},
+    )
+    assert response.status_code == 409
+    assert response.json()["details"]["current_version"] == 3
+    assert crm.puts == []
