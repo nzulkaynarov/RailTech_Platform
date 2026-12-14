@@ -47,7 +47,7 @@ test.describe("КП: PDF для сотрудника и окно отправк�
 
       const dialog = page.getByRole("dialog");
       await expect(dialog.getByText("Отправить КП-2026/115 клиенту?")).toBeVisible();
-      await expect(dialog.getByText("Telegram: чаты компании в боте, Кабинет, Почта")).toBeVisible();
+      await expect(dialog.getByText("Telegram-бот: чаты компании, Кабинет, Почта")).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Открыть PDF" })).toBeVisible();
       await expectNoViolations(page, `окно отправки ${String(width)}`);
       await shot(page, "quote-send-dialog");

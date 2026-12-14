@@ -99,7 +99,7 @@ describe("Окно «Отправить клиенту?»", () => {
     expect(within(dialog).getByText("Кому")).toBeInTheDocument();
     expect(within(dialog).getByText("Каналы")).toBeInTheDocument();
     expect(
-      within(dialog).getByText("Telegram: чаты компании в боте, Кабинет, Почта"),
+      within(dialog).getByText("Telegram-бот: чаты компании, Кабинет, Почта"),
     ).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Открыть PDF" })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Отмена" })).toBeInTheDocument();

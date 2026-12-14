@@ -39,7 +39,9 @@ export function SendQuoteDialog({
   const needsPerson = channels.some((channel) => channel !== "cabinet");
   const noRecipient = info != null && info.contact_name == null && needsPerson;
   const names = channels.map((channel) =>
-    channel === "telegram" ? t("card.sendDialog.telegram") : t(`form.channels.${channel}.name`),
+    channel === "telegram"
+      ? t("card.sendDialog.telegram", { channel: t("form.channels.telegram.name") })
+      : t(`form.channels.${channel}.name`),
   );
   return (
     <Dialog

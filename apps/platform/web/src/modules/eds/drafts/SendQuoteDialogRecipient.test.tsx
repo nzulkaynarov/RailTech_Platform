@@ -51,7 +51,7 @@ describe("Окно отправки КП: получатель не выбран
     open({ ...CHANNELS, contact_name: "Бахтиёр Каримов" }, ["telegram"]);
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Бахтиёр Каримов")).toBeInTheDocument();
-    expect(within(dialog).getByText("Telegram: чаты компании в боте")).toBeInTheDocument();
+    expect(within(dialog).getByText("Telegram-бот: чаты компании")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Отправить" })).toBeEnabled();
   });
 });
