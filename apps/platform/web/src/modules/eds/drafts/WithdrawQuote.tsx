@@ -1,8 +1,9 @@
-import { App, Button, Input } from "antd";
+import { Button, Input } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import type { QuoteApprovalCard } from "../../../shared/api/generated/model";
 import { useWithdrawCalcQuote } from "../../../shared/api/generated/platform-bff";
 import { ApiError } from "../../../shared/api/errors";
@@ -46,7 +47,7 @@ export function WithdrawQuote({ quote }: { quote: QuoteApprovalCard }) {
 
 function WithdrawDialog({ number, onClose }: { number: string; onClose: () => void }) {
   const { t } = useTranslation("quotes");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const navigate = useNavigate();
   const refresh = useRefreshApprovals();
   const reasonId = useId();
@@ -57,7 +58,7 @@ function WithdrawDialog({ number, onClose }: { number: string; onClose: () => vo
     mutation: {
       onSuccess: (sheet) => {
         void refresh();
-        void message.success(t("card.withdraw.done", { version: sheet.quote?.version ?? "" }));
+        notify.success(t("card.withdraw.done", { version: sheet.quote?.version ?? "" }));
         onClose();
         void navigate(`/erp/calc/${encodeURIComponent(number)}`);
       },
