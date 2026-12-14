@@ -172,7 +172,9 @@ def test_withdrawn_quote_is_not_shown_to_the_client_and_is_not_a_rejection_for_t
     assert _withdraw(world).status_code == 200
     quote = Quote.objects.select_related("status").get(pk=quote.pk)
     assert projections.client_quotes_visible(quote) is False, "в списке Кабинета отозванной версии нет"
-    assert _quote_status(quote) == "draft", "CRM не видит «rejected»: клиент КП не отклонял"
+    # слова «отозвано» в контракте интеграции нет: версия клиенту уходила и не принята — как закрытое («rejected»)
+    assert _quote_status(quote) == "rejected"
+    assert projections.quote_status(quote) == "closed", "клиенту — не «отклонено»"
 
 
 def test_expiry_task_does_not_touch_a_withdrawn_quote(world):  # noqa: F811
@@ -267,3 +269,53 @@ def test_withdraw_does_not_rerender_or_replace_the_stored_pdf_of_the_old_version
     quote.refresh_from_db()
     assert quote.pdf_file.name == "quotes/v1-keep.pdf"
     assert Quote.objects.get(deal=world["deal"], version=2).pdf_file.name in ("", None)
+
+
+def test_withdrawn_quote_still_counts_as_sent_in_statistics(world):  # noqa: F811
+    from portal.desk.company_roles import client_role_plan
+
+    from crm.services.dashboard_analytics import DashboardScope, _request_completion
+
+    _sent(world)
+    company = world["deal"].company
+    scope = DashboardScope(True, None, None)
+    plan_before = client_role_plan(company)
+    completion_before = _request_completion(scope)
+    assert _withdraw(world).status_code == 200
+    # отозванное КП было у клиента: «отправлено» не уменьшается (теперь есть ещё черновик версии 2 — он в знаменателе)
+    plan_after = client_role_plan(company)
+    assert plan_after["history"]["quotes_sent"] == plan_before["history"]["quotes_sent"] == 1
+    assert completion_before == 100.0 and _request_completion(scope) == 50.0, "1 отправленное из 2 версий"
+
+
+def test_email_task_queued_before_the_withdrawal_sends_nothing_and_mints_no_link(world):  # noqa: F811
+    from crm import tasks
+
+    quote, _goods, _raw = _sent(world, link=False)
+    assert _withdraw(world).status_code == 200
+    outcome = tasks.send_quote_email.run(quote.pk)
+    assert outcome["status"] == "withdrawn"
+    assert not DocumentLink.objects.filter(quote=quote).exists()
+
+
+def test_a_withdrawn_quote_link_is_never_visible_even_if_one_exists(world):  # noqa: F811
+    quote, _goods, raw = _sent(world)
+    Quote.objects.filter(pk=quote.pk).update(frozen_at=timezone.now())
+    assert _withdraw(world).status_code == 200
+    link = DocumentLink.objects.get(quote=quote)
+    DocumentLink.objects.filter(pk=link.pk).update(revoked_at=None)  # ссылка «воскресла» (например, свежая)
+    assert doc_links.link_gone_reason(DocumentLink.objects.get(pk=link.pk)) == "revoked"
+
+
+def test_replaced_wording_is_the_same_on_verification_and_personal_link_when_version_2_is_withdrawn_too(world):  # noqa: F811
+    quote, _goods, _raw = _sent(world)
+    Quote.objects.filter(pk=quote.pk).update(frozen_at=timezone.now())
+    quote.refresh_from_db()
+    assert _withdraw(world).status_code == 200
+    v2 = _issue_version_2(world)
+    link = DocumentLink.objects.get(quote=quote)
+    assert _verify(quote)["validity"] == "superseded" and doc_links.link_gone_reason(link) == "superseded"
+    # версия 2 тоже отозвана: исправленного клиенту нет — обе страницы снова говорят «отозвано», а не «заменено»
+    _set_quote_status(Quote.objects.get(pk=v2.pk), "WITHDRAWN")
+    assert _verify(quote)["validity"] == "withdrawn"
+    assert doc_links.link_gone_reason(DocumentLink.objects.get(pk=link.pk)) == "revoked"

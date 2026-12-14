@@ -65,12 +65,10 @@ def company_documents(company: Company, *, deal_id: Optional[int] = None) -> Lis
 def _quote_status(quote) -> str:
     """`QuoteStatus` контракта. Отправленные и решённые — проекция портала; до отправки CRM видит `draft`/`approval`."""
     code = quote.status.code if quote.status_id else QuoteStatusCode.DRAFT
-    if code == QuoteStatusCode.CLOSED:
-        return (
-            "rejected"  # в контракте интеграции нет «закрыто»: сделка уже закрыта отказом (`deal.lost`), КП не принято
-        )
-    if code == QuoteStatusCode.WITHDRAWN:
-        return "draft"  # отозвано нами: в контракте интеграции нет такого слова; КП снова в работе, не отправлено
+    if code in (QuoteStatusCode.CLOSED, QuoteStatusCode.WITHDRAWN):
+        # в контракте интеграции нет «закрыто» и «отозвано нами»: клиенту КП уже уходило и не принято — как отказ
+        # (закрытое — `deal.lost`; отозванное — заявка в расчёте, но эта версия мертва; слова «отозвано» в контракте нет)
+        return "rejected"
     if code in projections.CLIENT_QUOTE_STATUSES:
         return projections.quote_status(quote)
     return "draft" if code == QuoteStatusCode.DRAFT else "approval"

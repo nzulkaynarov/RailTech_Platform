@@ -36,6 +36,7 @@ export function WithdrawQuote({ quote }: { quote: QuoteApprovalCard }) {
       {open ? (
         <WithdrawDialog
           number={quote.request.number}
+          quoteId={quote.client_decision.erp_quote_id ?? undefined}
           onClose={() => {
             setOpen(false);
           }}
@@ -45,7 +46,15 @@ export function WithdrawQuote({ quote }: { quote: QuoteApprovalCard }) {
   );
 }
 
-function WithdrawDialog({ number, onClose }: { number: string; onClose: () => void }) {
+function WithdrawDialog({
+  number,
+  quoteId,
+  onClose,
+}: {
+  number: string;
+  quoteId?: number;
+  onClose: () => void;
+}) {
   const { t } = useTranslation("quotes");
   const notify = useNotify();
   const navigate = useNavigate();
@@ -77,7 +86,10 @@ function WithdrawDialog({ number, onClose }: { number: string; onClose: () => vo
     setTouched(true);
     if (empty) return;
     setFailure(null);
-    withdraw.mutate({ number: encodeURIComponent(number), data: { reason: reason.trim() } });
+    withdraw.mutate({
+      number: encodeURIComponent(number),
+      data: { reason: reason.trim(), quote_id: quoteId },
+    });
   };
   return (
     <Dialog

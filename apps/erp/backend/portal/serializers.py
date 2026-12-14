@@ -1113,11 +1113,9 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
         quote = self._quote(obj)
         if quote is None:
             return None
-        from sales.models import Quote
-
         # Приоритет по фактам: вышла новая версия (даже если эту отклонил клиент) -> клиент отказал ->
         # закрыто нами -> срок истёк. Версии одной сделки — строки `Quote` с `version` +1 (связи-родителя нет).
-        if Quote.objects.filter(deal_id=quote.deal_id, version__gt=quote.version, frozen_at__isnull=False).exists():
+        if self._newer_sent(obj) is not None:
             return "superseded"
         code = quote.status.code if quote.status is not None else None
         if code == "REJECTED":
@@ -1138,13 +1136,9 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
         quote = self._quote(obj)
         if quote is None:
             return None
-        from sales.models import Quote
+        from portal.services.quote_versions import newer_issued_quote
 
-        return (
-            Quote.objects.filter(deal_id=quote.deal_id, version__gt=quote.version, frozen_at__isnull=False)
-            .order_by("version")
-            .first()
-        )
+        return newer_issued_quote(quote)
 
     @extend_schema_field(serializers.DateField(allow_null=True))
     def get_superseded_at(self, obj):

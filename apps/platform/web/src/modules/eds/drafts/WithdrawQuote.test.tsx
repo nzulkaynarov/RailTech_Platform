@@ -56,6 +56,35 @@ describe("Отозвать и исправить", () => {
     expect(stored?.client_decision?.can_withdraw).toBe(false);
   });
 
+  it("запрос несёт id КП из карточки: другую версию ERP отозвать не даст", async () => {
+    let sent: unknown = null;
+    server.use(
+      http.post("*/erp/calc/:number/withdraw", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "КП уже не ждёт решения клиента.",
+            source: "erp",
+            details: { reason: "quote_not_awaiting_client" },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    signIn("manager@demo.example");
+    renderAt(SENT);
+    const card = await decisionCard();
+    fireEvent.click(within(card).getByRole("button", { name: "Отозвать и исправить" }));
+    const dialog = await screen.findByRole("dialog", { name: "Отозвать КП" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Причина" }), {
+      target: { value: "Ошибка" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отозвать" }));
+    await within(dialog).findByText(/Не отозвано/);
+    expect(sent).toEqual({ reason: "Ошибка", quote_id: 501 });
+  });
+
   it("при отозванной ссылке кнопка остаётся", async () => {
     writeQuotes(
       readQuotes().map((q) =>
@@ -68,7 +97,7 @@ describe("Отозвать и исправить", () => {
     renderAt(SENT);
     const card = await decisionCard();
     expect(within(card).getByRole("button", { name: "Отозвать и исправить" })).toBeVisible();
-    expect(screen.getByText("Ссылка отозвана: клиент по ней ничего не откроет.")).toBeVisible();
+    expect(screen.getByText(/Ссылка отозвана: клиент по ней ничего не откроет/)).toBeVisible();
   });
 
   it("отказ сервера — словами в окне, окно остаётся", async () => {

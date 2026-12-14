@@ -3158,6 +3158,7 @@ schemas:
       "decided_at": {"description": "Когда решение записано в ERP", "format": "date-time", "nullable": true, "required": true, "type": "string"}
       "reason": {"description": "Причина отказа клиента; при `withdrawn` — причина отзыва", "nullable": true, "required": true, "type": "string"}
       "withdrawn_by": {"description": "Кто отозвал КП (только при `withdrawn`)", "nullable": true, "required": false, "type": "string"}
+      "erp_quote_id": {"description": "id КП в ERP — его «Отозвать и исправить» отправляет обратно, чтобы не отозвать чужую версию", "nullable": true, "required": false, "type": "integer"}
       "can_withdraw": {"default": false, "description": "Показать «Отозвать и исправить»: КП ждёт решения клиента (ссылка действует или уже отозвана) и у сотрудника право `quote.build` и раздел `erp.calc` полный (решает ERP)", "required": false, "type": "boolean"}
       "recorded_by_staff": {"description": "`null` — клиент решил сам (кабинет, ссылка); иначе — решение записал сотрудник по подтверждению клиента", "nullable": true, "ref": "OnBehalfRecord", "required": true}
       "can_record": {"description": "Показать «Клиент принял» / «Клиент отклонил»: КП ждёт решения и у сотрудника право ERP `deal.manage` (решает ERP)", "required": true, "type": "boolean"}
@@ -6876,6 +6877,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "reason": {"description": "Причина отзыва КП — в журнал КП", "max_length": 2000, "min_length": 1, "required": true, "type": "string"}
+      "quote_id": {"description": "id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT`", "minimum": 1, "required": false, "type": "integer"}
   "CalcParseIn":
     used_by: {"request": ["parseCalcText"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}

@@ -1909,7 +1909,7 @@
       "state": "Status",
       "stateValid": "Valid",
       "stateExpired": "Expired",
-      "reason": { "quote_closed": "Proposal closed together with the request", "quote_withdrawn": "The proposal was withdrawn" },
+      "reason": { "quote_closed": "Proposal closed together with the request", "quote_withdrawn": "The sender withdrew the proposal to correct it" },
       "withdrawnSub": "This proposal has been withdrawn and is no longer valid",
       "stateSuperseded": "Replaced by a newer version",
       "stateDeclined": "Client declined the proposal",

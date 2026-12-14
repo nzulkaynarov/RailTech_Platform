@@ -222,9 +222,9 @@
         "offer_id": 4,
         "offer_ids": 2,
         "order_id": 5,
-        "quote_id": 3
+        "quote_id": 4
       },
-      "occurrences": 69,
+      "occurrences": 70,
       "pattern": "(document|doc|contract|invoice|act|quote|offer|order|deal|request|file|attachment)(_?(id|ids|uuid|ref))"
     },
     "email": {
@@ -515,9 +515,9 @@
     "openapi_schemas": 2646,
     "operations": 1746,
     "operations_with_operation_id": 1746,
-    "properties_all_nested": 14698,
+    "properties_all_nested": 14700,
     "properties_all_nested_events": 783,
-    "properties_with_description": 4859,
+    "properties_with_description": 4861,
     "properties_with_extension": 19,
     "properties_with_max_length": 1450,
     "properties_with_pattern": 419
@@ -792,8 +792,8 @@
       "openapi": "3.1.0",
       "operations": 632,
       "operations_with_operation_id": 632,
-      "properties_all_nested": 5440,
-      "properties_top_level": 5298,
+      "properties_all_nested": 5442,
+      "properties_top_level": 5300,
       "schemas": 1069
     }
   }

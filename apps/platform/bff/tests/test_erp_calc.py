@@ -738,9 +738,14 @@ async def test_withdraw_needs_a_reason_and_is_proxied_with_erp_refusal_in_words(
     assert json.loads(route.calls[0].request.content) == {"reason": "Ошибка в цене"}
     assert ok.json()["quote"]["version"] == 2
 
-    again = await call(web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": "Ещё раз"})
+    again = await call(
+        web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": "Ещё раз", "quote_id": 77}
+    )
     assert again.status_code == 409
     check(again, "/erp/calc/{number}/withdraw", "post")
+    assert json.loads(route.calls[1].request.content) == {"reason": "Ещё раз", "quote_id": 77}, (
+        "id КП из карточки уходит в ERP: другую версию отозвать нельзя"
+    )
     assert again.json()["details"]["reason"] == "quote_not_awaiting_client"
     assert "не ждёт решения клиента" in again.json()["message"]
 

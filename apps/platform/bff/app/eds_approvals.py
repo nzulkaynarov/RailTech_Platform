@@ -741,6 +741,7 @@ def _client_decision(
         ),
         withdrawn_by=withdrawn_by,
         can_withdraw=bool(may_withdraw and state == "awaiting" and erp_quote.get("can_withdraw")),
+        erp_quote_id=erp_quote.get("id") if isinstance(erp_quote.get("id"), int) else None,
     )
 
 

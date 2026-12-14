@@ -98,7 +98,7 @@ describe('публичная проверка документа (/v/:code)', ()
       renderApp('/v/quote-withdrawn-ours');
       expect(await screen.findByTestId('status-revoked')).toBeInTheDocument();
       expect(screen.queryByTestId('status-valid')).not.toBeInTheDocument();
-      expect(screen.getAllByText('Предложение отозвано', { exact: false }).length).toBeGreaterThan(0);
+      expect(screen.getByText('Отправитель отозвал предложение, чтобы его исправить', { exact: false })).toBeInTheDocument();
     } finally {
       await i18n.changeLanguage('ru');
     }

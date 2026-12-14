@@ -355,7 +355,12 @@ def send_quote_email(self, quote_id: int) -> dict:
 
     from .models import Quote
 
-    quote = Quote.objects.select_related("deal__client", "deal__contact", "deal__company").get(pk=quote_id)
+    quote = Quote.objects.select_related("deal__client", "deal__contact", "deal__company", "status").get(pk=quote_id)
+
+    if quote.status_id and quote.status.code == "WITHDRAWN":
+        # «Отозвать и исправить» успело раньше этой задачи: письма и живой ссылки на отозванную версию не будет
+        logger.info("Quote %s withdrawn before the email task ran — nothing sent", quote_id)
+        return {"quote_id": quote_id, "status": "withdrawn"}
 
     if not quote.pdf_file:
         _render_pdf_for("quote", quote_id)

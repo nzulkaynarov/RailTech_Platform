@@ -800,6 +800,7 @@ async def test_sent_quote_card_offers_to_record_the_client_decision(
         "can_record": True,
         "withdrawn_by": None,
         "can_withdraw": False,
+        "erp_quote_id": 1203,
     }
 
 
@@ -812,6 +813,7 @@ async def test_sent_quote_offers_to_withdraw_and_revise_only_with_the_calc_right
     response = await web.client.get(QUOTE)
     check(response, "/eds/quotes/{ref}", "get")
     assert response.json()["client_decision"]["can_withdraw"] is True
+    assert response.json()["client_decision"]["erp_quote_id"] == 1203
 
 
 async def test_withdraw_is_hidden_when_the_erp_says_no(web: Web, eds: ApprovalsFake) -> None:

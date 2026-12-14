@@ -501,6 +501,8 @@ class CalcWithdrawIn(BaseModel):
     model_config = _STRICT
 
     reason: str = Field(min_length=1, max_length=2000)
+    #: id КП, которое видел сотрудник на карточке: ERP откажет (409), если версия уже другая
+    quote_id: int | None = Field(default=None, ge=1)
 
 
 class CalcParseIn(BaseModel):

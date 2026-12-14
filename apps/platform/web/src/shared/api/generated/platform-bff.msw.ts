@@ -18929,6 +18929,7 @@ export const getGetQuoteApprovalResponseQuoteClientDecisionMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    erp_quote_id: faker.helpers.arrayElement([faker.number.int(), null]),
     can_withdraw: faker.datatype.boolean(),
     recorded_by_staff: faker.helpers.arrayElement([
       { ...getGetQuoteApprovalResponseOnBehalfRecordMock() },
@@ -19370,6 +19371,7 @@ export const getDecideQuoteApprovalResponseQuoteClientDecisionMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    erp_quote_id: faker.helpers.arrayElement([faker.number.int(), null]),
     can_withdraw: faker.datatype.boolean(),
     recorded_by_staff: faker.helpers.arrayElement([
       { ...getDecideQuoteApprovalResponseOnBehalfRecordMock() },
@@ -19817,6 +19819,7 @@ export const getSendQuoteByChannelResponseQuoteClientDecisionMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    erp_quote_id: faker.helpers.arrayElement([faker.number.int(), null]),
     can_withdraw: faker.datatype.boolean(),
     recorded_by_staff: faker.helpers.arrayElement([
       { ...getSendQuoteByChannelResponseOnBehalfRecordMock() },
@@ -20261,6 +20264,7 @@ export const getRevokeQuoteClientLinkResponseQuoteClientDecisionMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    erp_quote_id: faker.helpers.arrayElement([faker.number.int(), null]),
     can_withdraw: faker.datatype.boolean(),
     recorded_by_staff: faker.helpers.arrayElement([
       { ...getRevokeQuoteClientLinkResponseOnBehalfRecordMock() },
@@ -20711,6 +20715,7 @@ export const getRecordQuoteClientDecisionResponseQuoteClientDecisionMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    erp_quote_id: faker.helpers.arrayElement([faker.number.int(), null]),
     can_withdraw: faker.datatype.boolean(),
     recorded_by_staff: faker.helpers.arrayElement([
       { ...getRecordQuoteClientDecisionResponseOnBehalfRecordMock() },
@@ -21164,6 +21169,7 @@ export const getHandOverQuoteToClientResponseQuoteClientDecisionMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    erp_quote_id: faker.helpers.arrayElement([faker.number.int(), null]),
     can_withdraw: faker.datatype.boolean(),
     recorded_by_staff: faker.helpers.arrayElement([
       { ...getHandOverQuoteToClientResponseOnBehalfRecordMock() },

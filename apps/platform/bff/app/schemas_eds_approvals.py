@@ -245,6 +245,8 @@ class QuoteClientDecision(BaseModel):
     #: QUOTE-WITHDRAW-REVISE: кто отозвал КП (`withdrawn`) и можно ли «Отозвать и исправить»
     withdrawn_by: str | None = None
     can_withdraw: bool = False
+    #: id КП в ERP: «Отозвать и исправить» шлёт его обратно, ERP не даст отозвать другую версию
+    erp_quote_id: int | None = None
 
 
 class QuoteClientLink(BaseModel):

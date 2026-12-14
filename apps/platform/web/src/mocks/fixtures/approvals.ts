@@ -195,6 +195,7 @@ export const AWAITING_CLIENT = {
   recorded_by_staff: null,
   can_record: true,
   can_withdraw: true,
+  erp_quote_id: 501,
 } as const satisfies NonNullable<QuoteApprovalCard["client_decision"]>;
 
 export function deliveryAfterApproval(

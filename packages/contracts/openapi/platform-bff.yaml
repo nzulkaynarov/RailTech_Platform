@@ -26769,6 +26769,7 @@ components:
         decided_at: {type: [string, 'null'], format: date-time, description: 'Когда решение записано в ERP'}
         reason: {type: [string, 'null'], description: 'Причина отказа клиента; при `withdrawn` — причина отзыва'}
         withdrawn_by: {type: [string, 'null'], description: 'Кто отозвал КП (только при `withdrawn`)'}
+        erp_quote_id: {type: [integer, 'null'], description: 'id КП в ERP — его «Отозвать и исправить» отправляет обратно, чтобы не отозвать чужую версию'}
         can_withdraw:
           type: boolean
           default: false
@@ -33753,6 +33754,7 @@ components:
       required: [reason]
       properties:
         reason: {type: string, minLength: 1, maxLength: 2000, description: Причина отзыва КП — в журнал КП}
+        quote_id: {type: integer, minimum: 1, description: 'id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT`'}
 
     CalcParseIn:
       type: object
