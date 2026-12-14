@@ -135,6 +135,11 @@ async def _require_person(session: AsyncSession, erp_person_id: int) -> persons.
     found = (await persons.load(session, [erp_person_id])).get(erp_person_id)
     if found is None:
         raise invalid_fields("Человека нет в справочнике людей.", erp_person_id="unknown_person")
+    if not found.linked:
+        raise invalid_fields(
+            "Человек не связан с нашей организацией (или связь в архиве): полномочие ему не выдаётся.",
+            erp_person_id="not_linked",
+        )
     return found
 
 
@@ -325,8 +330,10 @@ async def _present(session: AsyncSession, rows: list[SigningAuthority], day: dat
                 holder=directory.person(row.crm_user_id) if row.crm_user_id is not None else None,
                 off_system_holder=_off_system_holder(row, person),
                 holder_position=holder.position if holder else (person.position if person else None),
-                # без учётной записи отключать нечего: полномочие действует по своим срокам
-                holder_active=bool(holder and holder.is_active) if row.crm_user_id is not None else True,
+                # без учётной записи отключать нечего, но связь с организацией бланка должна быть действующей
+                holder_active=(
+                    bool(holder and holder.is_active) if row.crm_user_id is not None else bool(person and person.linked)
+                ),
                 kinds=list(row.kinds),
                 limit_amount=None if row.limit_amount is None else f"{row.limit_amount:.2f}",
                 limit_currency=row.limit_currency,

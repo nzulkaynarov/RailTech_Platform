@@ -3420,6 +3420,7 @@ export interface components {
       | "limit_exceeded"
       | "currency_mismatch"
       | "holder_inactive"
+      | "holder_unlinked"
       | "absent"
       | "deputy_without_authority"
       | "deputy_loop";
@@ -4302,7 +4303,7 @@ export interface components {
       /**
        * @description Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
        *     `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,
-       *     `currency_mismatch`, `holder_inactive`, `absent`, `deputy_without_authority`, `deputy_loop`.
+       *     `currency_mismatch`, `holder_inactive`, `holder_unlinked` (человек без учётной записи не связан с организацией бланка), `absent`, `deputy_without_authority`, `deputy_loop`.
        */
       reason: string | null;
       /** @description Кто подпишет по реестру полномочий (выбранный автором или первый, кто не автор); `null` — подписать некому */

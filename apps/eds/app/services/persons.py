@@ -59,18 +59,32 @@ class PersonInfo:
     name: str
     position: str | None
     updated_at: datetime
+    #: Есть действующая (не архивная) связь с организацией бланка: без неё подписывать от компании нельзя.
+    linked: bool = True
+
+
+def _own_link(row: Person, company_id: int | None) -> dict[str, Any] | None:
+    for link in row.links:
+        if company_id is not None and link.get("erp_company_id") == company_id and not link.get("archived"):
+            return dict(link)
+    return None
 
 
 def position_of(row: Person, company_id: int | None = None) -> str | None:
-    """Должность: в своей организации, если она названа; иначе по первой действующей связи (по номеру организации)."""
-    live = sorted(
-        (link for link in row.links if not link.get("archived")),
-        key=lambda link: (link["erp_company_id"] != company_id, link["erp_company_id"]),
+    """Должность — только по действующей связи со своей организацией (бланка нет или связь архивная — пусто):
+    должность в чужой организации подписанту от нашей компании не приписывается."""
+    link = _own_link(row, company_id)
+    return str(link["position"]) if link and link.get("position") else None
+
+
+def info_of(row: Person, company_id: int | None) -> PersonInfo:
+    return PersonInfo(
+        row.erp_person_id,
+        row.name,
+        position_of(row, company_id),
+        row.updated_at,
+        linked=_own_link(row, company_id) is not None,
     )
-    for link in live:
-        if link.get("position"):
-            return str(link["position"])
-    return None
 
 
 async def load(session: AsyncSession, ids: Iterable[int]) -> dict[int, PersonInfo]:
@@ -79,9 +93,7 @@ async def load(session: AsyncSession, ids: Iterable[int]) -> dict[int, PersonInf
         return {}
     company_id = (await session.execute(select(Letterhead.erp_company_id))).scalar_one_or_none()
     rows = (await session.execute(select(Person).where(Person.erp_person_id.in_(wanted)))).scalars()
-    return {
-        r.erp_person_id: PersonInfo(r.erp_person_id, r.name, position_of(r, company_id), r.updated_at) for r in rows
-    }
+    return {r.erp_person_id: info_of(r, company_id) for r in rows}
 
 
 async def own_company_people(session: AsyncSession) -> list[PersonInfo]:
@@ -97,4 +109,4 @@ async def own_company_people(session: AsyncSession) -> list[PersonInfo]:
             .order_by(Person.name, Person.erp_person_id)
         )
     ).scalars()
-    return [PersonInfo(r.erp_person_id, r.name, position_of(r, company_id), r.updated_at) for r in rows]
+    return [info_of(r, company_id) for r in rows]

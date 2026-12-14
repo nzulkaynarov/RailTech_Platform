@@ -147,3 +147,60 @@ def test_the_rule_measures_kinds_limit_term_and_what_widens() -> None:
     old = Terms(("a",), Decimal("100"), "UZS", date(2027, 1, 1))
     assert not widened(old, Terms(("a",), Decimal("50"), "UZS", date(2026, 1, 1)))
     assert widened(old, Terms(("a", "b"), Decimal("100"), "UZS", date(2027, 1, 1)))
+
+
+def _off_system_detail() -> dict[str, Any]:
+    return {
+        **EDS_DETAIL,
+        "holder": None,
+        "off_system_holder": {
+            "erp_person_id": 17,
+            "full_name": "Анна Пример",
+            "position": "Директор",
+        },
+        "limit_amount": "100.00",
+    }
+
+
+async def test_patch_of_authority_without_account_measures_only_the_keeper_ceiling(
+    web: Web,
+    eds: EdsFake,  # noqa: F811
+) -> None:
+    """OBL-1: `holder = null` — не 500; потолок выдающего меряется, проверки «себе» нет."""
+    await _keeper(web)
+    eds.answer(
+        "GET", f"signing/authorities/{AUTHORITY_ID}", httpx.Response(200, json=_off_system_detail())
+    )
+    url = f"{BASE}/authorities/{AUTHORITY_ID}"
+    within = await web.send("PATCH", url, json={"limit": {"amount": "200.00", "currency": "UZS"}})
+    assert within.status_code == 200, within.text
+    above = await web.send(
+        "PATCH", url, json={"limit": {"amount": "99999999.00", "currency": "UZS"}}
+    )
+    assert above.status_code == 403
+    assert above.json()["details"]["reason"] == "grant_exceeds_own"
+    assert above.json()["details"]["kind"] == "grant"
+    longer = await web.send("PATCH", url, json={"valid_to": "2027-03-02"})
+    assert longer.status_code == 403
+
+
+async def test_holder_kind_tells_a_person_without_account_and_the_filter_ignores_none(
+    web: Web,
+    eds: EdsFake,  # noqa: F811
+) -> None:
+    await _keeper(web)
+    eds.answer(
+        "GET", f"signing/authorities/{AUTHORITY_ID}", httpx.Response(200, json=_off_system_detail())
+    )
+    detail = (await web.send("GET", f"{BASE}/authorities/{AUTHORITY_ID}")).json()
+    assert (detail["holder_kind"], detail["erp_person_id"], detail["holder"]["id"]) == (
+        "person",
+        17,
+        "person-17",
+    )
+    eds.answer("GET", "signing/authorities", httpx.Response(200, json={"items": [EDS_AUTHORITY]}))
+    listed = (await web.send("GET", f"{BASE}/authorities")).json()["items"][0]
+    assert listed["holder_kind"] == "employee"
+    assert listed["erp_person_id"] is None
+    # Фильтр ищет только сотрудников: ссылка человека без учётной записи — явный 422.
+    assert (await web.send("GET", f"{BASE}/authorities?holder_id=person-17")).status_code == 422

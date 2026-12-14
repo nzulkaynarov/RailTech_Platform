@@ -1079,7 +1079,7 @@ schemas:
       "basis_text": {"description": "Основание для отметки на документе («Действует по доверенности № … от … (до …)»); у устава — `null`. Формулу уточняет юрист (Q-SIGN-1)", "nullable": true, "required": true, "type": "string"}
   "SigningRejectReason":
     used_by: {"request": [], "response": ["checkPaperSignerForErp", "resolveSigners"]}
-    meta: {"enum": ["revoked", "not_started", "expired", "limit_exceeded", "currency_mismatch", "holder_inactive", "absent", "deputy_without_authority", "deputy_loop"], "type": "string"}
+    meta: {"enum": ["revoked", "not_started", "expired", "limit_exceeded", "currency_mismatch", "holder_inactive", "holder_unlinked", "absent", "deputy_without_authority", "deputy_loop"], "type": "string"}
   "SigningRejected":
     used_by: {"request": [], "response": ["resolveSigners"]}
     meta: {"additionalProperties": false, "type": "object"}

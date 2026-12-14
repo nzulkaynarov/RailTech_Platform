@@ -27,6 +27,7 @@ RejectReason = Literal[
     "limit_exceeded",
     "currency_mismatch",
     "holder_inactive",
+    "holder_unlinked",
     "absent",
     "deputy_without_authority",
     "deputy_loop",
@@ -243,6 +244,9 @@ class SigningRevoked(BaseModel):
 class SigningAuthority(BaseModel):
     id: uuid.UUID
     holder: PersonRef
+    # OBL-1: `person` — без учётной записи: `holder.id` = `person-<n>`, ключ — `erp_person_id`.
+    holder_kind: Literal["employee", "person"] = "employee"
+    erp_person_id: int | None = None
     holder_position: str | None
     holder_active: bool
     kinds: list[str]
@@ -378,6 +382,10 @@ def _authority_fields(a: _EdsAuthority) -> dict[str, Any]:
     return {
         "id": a.id,
         "holder": _holder(a),
+        "holder_kind": "employee" if a.holder is not None else "person",
+        "erp_person_id": a.off_system_holder.erp_person_id
+        if a.holder is None and a.off_system_holder
+        else None,
         "holder_position": a.holder_position,
         "holder_active": a.holder_active,
         "kinds": a.kinds,

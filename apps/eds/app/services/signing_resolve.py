@@ -146,6 +146,8 @@ def _priority(grant: GrantTerms) -> tuple[int, int, date]:
 
 
 def _problem_text(reason: RejectReason, grant: GrantTerms, name: str, kind: str, amount: Decimal | None) -> str:
+    if reason == "holder_unlinked":
+        return f"{name}: нет действующей связи с нашей организацией (в справочнике людей её нет или она в архиве)."
     if reason == "revoked":
         return f"{name}: полномочие на «{kind}» отозвано."
     if reason == "not_started":
@@ -292,6 +294,19 @@ def evaluate_off_system(
     found: list[OffSystemSigner] = []
     rejected: list[RejectedOffSystemSigner] = []
     for person_id, items in by_person.items():
+        info = people.get(person_id)
+        if info is None or not info.linked:
+            first = sorted(items, key=_priority)[0]
+            rejected.append(
+                RejectedOffSystemSigner(
+                    erp_person_id=person_id,
+                    full_name=name(person_id),
+                    authority_id=first.id,
+                    reason="holder_unlinked",
+                    message=_problem_text("holder_unlinked", first, name(person_id), label, amount),
+                )
+            )
+            continue
         problems = [(g, _problem(g, on_date, amount, currency)) for g in items]
         good = sorted((g for g, p in problems if p is None), key=_priority)
         if good:

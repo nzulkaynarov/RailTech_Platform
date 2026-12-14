@@ -21,6 +21,14 @@ pytestmark = pytest.mark.pg
 URL = "/api/v1/signing/authorities"
 SERVICE = {"Authorization": f"Bearer {ERP_SERVICE_TOKEN}"}
 PERSON_ID = 17
+
+
+@pytest.fixture(autouse=True)
+async def _own_letterhead(client: httpx.AsyncClient, container: Container) -> None:
+    """Бланк своей организации — по нему EDS знает, с какой организацией человек должен быть связан."""
+    await deliver_letterhead(client, container)
+
+
 OWN_COMPANY = 1  # бланк из примера события `letterhead.updated`
 
 
@@ -160,7 +168,6 @@ async def test_registry_of_people_is_only_for_the_register_keeper(
 async def test_people_picker_lists_people_of_the_own_company_only(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
-    await deliver_letterhead(client, container)
     await seed_person(client, container, person_id=17, name="Анна Пример")
     await seed_person(client, container, person_id=18, name="Чужой Человек", company=77)
     found = await client.get("/api/v1/signing/people", headers=staff["admin"].headers)
@@ -295,62 +302,108 @@ async def test_service_paths_need_the_erp_token(client: httpx.AsyncClient, staff
     ).status_code == 422
 
 
-# --- candidates[0]: подписанта называют, а не берут первым ---------------------------------------------------------
+# --- подпись кликом: человек без учётной записи не получает запрос, порядок кандидатов прежний ----------------------
 
 
-async def _grant_accounts(client: httpx.AsyncClient, staff: dict[str, Person], *who: str) -> None:
-    for name in who:
-        await issue(
-            client,
-            staff["admin"],
-            crm_user_id=staff[name].id,
-            kinds=["quote"],
-            basis="charter",
-            valid_from="2026-01-01",
-        )
-
-
-async def test_several_candidates_without_a_named_signer_are_not_resolved_by_order(
+async def test_a_sole_off_system_holder_gets_no_request_and_the_document_says_so(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
-    await _grant_accounts(client, staff, "director", "accountant")
+    """`requested_signer=None`, единственный держатель — человек без учётной записи: запрос никому не уходит."""
+    await seed_person(client, container)
+    await issue(client, staff["admin"], **charter(PERSON_ID, "quote"))
     envelope = signing_requested(kind="quote", object_id=31, number="КП-31")
     envelope["data"]["requested_signer"] = None
     assert await deliver_erp(client, container, envelope) == "processed"
     decided = (await outbox(container, "signing.decided"))[-1]["data"]
     assert decided["decision"] == "rejected"
-    assert "Выберите подписанта" in decided["comment"]
-    assert staff["director"].name in decided["comment"] and staff["accountant"].name in decided["comment"]
+    assert "вне системы" in decided["comment"] and "Анна Пример" in decided["comment"]
     open_routes = await client.get(
         "/api/v1/approvals", params={"template": ["signing"], "status": ["open"]}, headers=staff["director"].headers
     )
     assert open_routes.json()["items"] == []
 
 
-async def test_a_single_candidate_is_the_signer_and_a_named_one_among_several_is_chosen(
+async def test_an_account_holder_is_the_signer_even_next_to_an_off_system_one(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
-    await _grant_accounts(client, staff, "director")
-    solo = signing_requested(kind="quote", object_id=32, number="КП-32")
-    solo["data"]["requested_signer"] = None
-    assert await deliver_erp(client, container, solo) == "processed"
+    await seed_person(client, container)
+    await issue(client, staff["admin"], **charter(PERSON_ID, "quote"))
+    await issue(
+        client,
+        staff["admin"],
+        crm_user_id=staff["director"].id,
+        kinds=["quote"],
+        basis="charter",
+        valid_from="2026-01-01",
+    )
+    envelope = signing_requested(kind="quote", object_id=32, number="КП-32")
+    envelope["data"]["requested_signer"] = None
+    assert await deliver_erp(client, container, envelope) == "processed"
     open_routes = await client.get(
         "/api/v1/approvals", params={"template": ["signing"], "status": ["open"]}, headers=staff["director"].headers
     )
     assert len(open_routes.json()["items"]) == 1
-    await _grant_accounts(client, staff, "accountant")
-    named = signing_requested(
-        kind="quote",
-        object_id=33,
-        number="КП-33",
-        signer_crm_user_id=staff["accountant"].id,
-        signer_name=staff["accountant"].name,
-    )
-    assert await deliver_erp(client, container, named) == "processed"
-    mine = await client.get(
-        "/api/v1/approvals", params={"template": ["signing"], "status": ["open"]}, headers=staff["accountant"].headers
-    )
-    assert len(mine.json()["items"]) == 1
+
+
+# --- организация и архив -----------------------------------------------------------------------------------------
+
+
+async def _archive(client: httpx.AsyncClient, container: Container, **kw: Any) -> None:
+    envelope = person_event(updated="2026-12-14T10:00:00Z", **kw)
+    envelope["data"]["links"][0]["archived"] = True
+    assert await deliver_erp(client, container, envelope) == "processed"
+
+
+async def test_a_person_of_another_organization_cannot_be_given_authority(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    await seed_person(client, container, company=OWN_COMPANY + 1)
+    response = await client.post(URL, json=charter(), headers=staff["admin"].headers)
+    assert response.status_code == 422, response.text
+    assert "not_linked" in response.text
+
+
+async def test_an_archived_person_cannot_be_given_authority(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    await seed_person(client, container)
+    await _archive(client, container)
+    response = await client.post(URL, json=charter(), headers=staff["admin"].headers)
+    assert response.status_code == 422, response.text
+    assert "not_linked" in response.text
+
+
+async def test_archived_after_grant_the_check_refuses_and_the_person_is_not_offered(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    await seed_person(client, container)
+    await issue(client, staff["admin"], **charter())
+    assert (await _check(client, erp_person_id=PERSON_ID))["allowed"] is True
+    await _archive(client, container)
+    refused = await _check(client, erp_person_id=PERSON_ID)
+    assert refused["allowed"] is False and refused["reason"] == "holder_unlinked"
+    assert "связи" in refused["message"]
+    assert (await _options(client))["signers"] == []
+    listed = await client.get(URL, headers=staff["admin"].headers)
+    assert [item["holder_active"] for item in listed.json()["items"]] == [False]
+
+
+async def test_position_is_taken_only_from_the_own_organization_link(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    from app.models import Person as PersonRow
+    from app.services import persons
+
+    await seed_person(client, container, position="Директор")
+    async with container.session_factory() as session:
+        row = await session.get(PersonRow, PERSON_ID)
+        assert row is not None
+        row.links = [
+            {"erp_company_id": OWN_COMPANY, "position": "Директор", "archived": True},
+            {"erp_company_id": OWN_COMPANY + 1, "position": "Чужая должность", "archived": False},
+        ]
+        info = persons.info_of(row, OWN_COMPANY)
+    assert info.position is None and info.linked is False
 
 
 # --- остальные читатели реестра: строка без учётной записи письма и список не ломает --------------------

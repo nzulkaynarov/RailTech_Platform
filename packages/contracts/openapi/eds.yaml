@@ -6113,7 +6113,7 @@ components:
           description: 'Основание для отметки на документе («Действует по доверенности № … от … (до …)»); у устава — `null`. Формулу уточняет юрист (Q-SIGN-1)'
     SigningRejectReason:
       type: string
-      enum: [revoked, not_started, expired, limit_exceeded, currency_mismatch, holder_inactive, absent, deputy_without_authority, deputy_loop]
+      enum: [revoked, not_started, expired, limit_exceeded, currency_mismatch, holder_inactive, holder_unlinked, absent, deputy_without_authority, deputy_loop]
     SigningRejected:
       type: object
       additionalProperties: false
@@ -7720,7 +7720,7 @@ components:
           description: |
             Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
             `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,
-            `currency_mismatch`, `holder_inactive`, `absent`, `deputy_without_authority`, `deputy_loop`.
+            `currency_mismatch`, `holder_inactive`, `holder_unlinked` (человек без учётной записи не связан с организацией бланка), `absent`, `deputy_without_authority`, `deputy_loop`.
         signer:
           oneOf:
             - $ref: '#/components/schemas/PersonRef'
