@@ -128,9 +128,18 @@ class _EdsRevoked(BaseModel):
     reason: str
 
 
+class _EdsOffSystemHolder(BaseModel):
+    """Человек без учётной записи (PTY-16, OBL-1): у полномочия `holder = null`, держатель тут."""
+
+    erp_person_id: int
+    full_name: str
+    position: str | None
+
+
 class _EdsAuthority(BaseModel):
     id: uuid.UUID
-    holder: _EdsPerson
+    holder: _EdsPerson | None
+    off_system_holder: _EdsOffSystemHolder | None = None
     holder_position: str | None
     holder_active: bool
     kinds: list[str]
@@ -350,10 +359,25 @@ def _changes(details: dict[str, Any]) -> list[SigningChange]:
     return result
 
 
+def _holder(a: _EdsAuthority) -> PersonRef:
+    """Держатель для экрана: сотрудник как есть; человек без учётной записи — `person-<ключ>` и имя
+    из справочника людей (строка не пустая и не падает, пока экран не умеет иначе)."""
+    if a.holder is not None:
+        return _person(a.holder)
+    if a.off_system_holder is None:
+        raise ValueError("у полномочия нет держателя")
+    person = a.off_system_holder
+    return PersonRef(
+        id=f"person-{person.erp_person_id}",
+        name=person.full_name,
+        initials=initials_of(person.full_name, ""),
+    )
+
+
 def _authority_fields(a: _EdsAuthority) -> dict[str, Any]:
     return {
         "id": a.id,
-        "holder": _person(a.holder),
+        "holder": _holder(a),
         "holder_position": a.holder_position,
         "holder_active": a.holder_active,
         "kinds": a.kinds,

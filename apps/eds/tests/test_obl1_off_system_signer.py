@@ -351,3 +351,28 @@ async def test_a_single_candidate_is_the_signer_and_a_named_one_among_several_is
         "/api/v1/approvals", params={"template": ["signing"], "status": ["open"]}, headers=staff["accountant"].headers
     )
     assert len(mine.json()["items"]) == 1
+
+
+# --- остальные читатели реестра: строка без учётной записи письма и список не ломает --------------------
+
+
+async def test_an_off_system_letter_authority_neither_signs_letters_nor_opens_drafts(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    from app import clock
+    from app.services import signing_resolve
+
+    await seed_person(client, container)
+    await issue(client, staff["admin"], **charter(PERSON_ID, "letter_out"))
+    async with container.session_factory() as session:
+        result = await signing_resolve.resolve(
+            session, kind="letter_out", amount=None, currency=None, on_date=clock.company_date(clock.now())
+        )
+        options = await signing_resolve.letter_signer_options(session, clock.company_date(clock.now()))
+    assert result.candidates == [] and len(result.off_system) == 1
+    assert options == []  # подписанта письма выбирают среди тех, кто может подписать в системе
+    listed = await client.get(URL, headers=staff["admin"].headers)
+    assert listed.status_code == 200
+    validate("SigningAuthorityList", listed.json())
+    mine = await client.get("/api/v1/signing/mine", headers=staff["director"].headers)
+    assert mine.status_code == 200 and mine.json()["items"] == []
