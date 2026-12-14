@@ -1,7 +1,9 @@
 import { App, Form, Input, Select, Alert, Button } from "antd";
+import type { TFunction } from "i18next";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { grantDeniedText } from "../../../entities/employee/errors";
 import { ApiError } from "../../../shared/api/errors";
 import type { Zone, ZoneUpdate } from "../../../shared/api/generated/model";
 import {
@@ -63,11 +65,11 @@ function PersonField({
   );
 }
 
-function errorText(t: (key: string) => string, error: unknown): string {
+function errorText(t: TFunction, error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 422) return t("errors.invalid");
     if (error.status === 409) return t("errors.conflict");
-    if (error.status === 403) return t("errors.FORBIDDEN");
+    if (error.status === 403) return grantDeniedText(t, error) ?? t("errors.FORBIDDEN");
   }
   return t("errors.DEFAULT");
 }
