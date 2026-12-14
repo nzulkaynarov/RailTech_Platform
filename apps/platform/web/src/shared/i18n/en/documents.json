@@ -383,6 +383,7 @@
         "limit_exceeded": "the amount is above the authority limit",
         "currency_mismatch": "the currency is not covered by the authority",
         "holder_inactive": "the authority holder no longer works at the company",
+        "holder_unlinked": "the authority holder is no longer linked to the company",
         "absent": "the signer is absent",
         "deputy_without_authority": "the deputy has no signing authority",
         "deputy_loop": "the substitution loops back to itself",

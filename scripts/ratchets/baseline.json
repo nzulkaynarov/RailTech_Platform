@@ -444,8 +444,8 @@
       }
     },
     "tables-as-is": {
-      "value": 280,
-      "raised_because": "DECISIONS 2026-12-13: сущность «человек» PTY-16 принята владельцем (2026-12-12) и заведена раньше закрытия D1; таблица erp.parties_person (PTY-16-PERSON-1, модель 0.3.4). Прежнее: DECISIONS 2026-12-03, справочник должностей PTY-15, таблица erp.core_staffposition (DM-POSITIONS-1)"
+      "value": 281,
+      "raised_because": "DECISIONS 2026-12-14 (OBLIGATIONS): проекция eds.people — копия сущности PTY-16 «человек» (источник ERP и ключ не менялись), чтобы реестр полномочий подписи ссылался на человека без учётной записи по ключу, а не набирал имя (OBL-1a, модель 0.3.6). Прежнее: DECISIONS 2026-12-13: сущность «человек» PTY-16 принята владельцем (2026-12-12) и заведена раньше закрытия D1; таблица erp.parties_person (PTY-16-PERSON-1, модель 0.3.4). Прежнее: DECISIONS 2026-12-03, справочник должностей PTY-15, таблица erp.core_staffposition (DM-POSITIONS-1)"
     },
     "template-editors": {
       "value": 7,

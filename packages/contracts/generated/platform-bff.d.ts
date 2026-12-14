@@ -12615,7 +12615,7 @@ export interface components {
       items: components["schemas"]["StaffCard"][];
     };
     PersonRef: {
-      /** @description `crm_user_id` сотрудника */
+      /** @description `crm_user_id` сотрудника; у человека без учётной записи (OBL-1) — служебная ссылка `person-<n>`, ключ человека — `erp_person_id` у полномочия */
       id: string;
       name: string;
       initials: string;
@@ -14575,7 +14575,7 @@ export interface components {
       /**
        * @description Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
        *     `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,
-       *     `currency_mismatch`, `holder_inactive`, `absent`, `deputy_without_authority`, `deputy_loop`
+       *     `currency_mismatch`, `holder_inactive`, `holder_unlinked`, `absent`, `deputy_without_authority`, `deputy_loop`
        */
       reason?: string | null;
       /** @description Кто подпишет по реестру (выбранный автором или первый, кто не автор); `null` — подписать некому */
@@ -17611,6 +17611,14 @@ export interface components {
       /** Format: uuid */
       id: string;
       holder: components["schemas"]["PersonRef"];
+      /**
+       * @description `person` — человек без учётной записи (OBL-1): подписывает вне системы, `holder.id` = `person-<n>`
+       * @default employee
+       * @enum {string}
+       */
+      holder_kind: "employee" | "person";
+      /** @description Ключ человека (PTY-16) при `holder_kind=person` */
+      erp_person_id?: number | null;
       holder_position: string | null;
       /** @description Держатель отключён — полномочие не действует, пока он не включён */
       holder_active: boolean;
@@ -17661,6 +17669,14 @@ export interface components {
       /** Format: uuid */
       id: string;
       holder: components["schemas"]["PersonRef"];
+      /**
+       * @description `person` — человек без учётной записи (OBL-1)
+       * @default employee
+       * @enum {string}
+       */
+      holder_kind: "employee" | "person";
+      /** @description Ключ человека (PTY-16) при `holder_kind=person` */
+      erp_person_id?: number | null;
       holder_position: string | null;
       holder_active: boolean;
       kinds: components["schemas"]["SigningKindCode"][];
@@ -18143,6 +18159,7 @@ export interface components {
         | "limit_exceeded"
         | "currency_mismatch"
         | "holder_inactive"
+        | "holder_unlinked"
         | "absent"
         | "deputy_without_authority"
         | "deputy_loop";
@@ -35979,6 +35996,7 @@ export interface operations {
     parameters: {
       query?: {
         status?: "active" | "expiring" | "inactive" | "all";
+        /** @description Id сотрудника; человека без учётной записи (`holder_kind=person`) фильтр не ищет */
         holder_id?: string;
       };
       header?: never;

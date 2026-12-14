@@ -1282,7 +1282,7 @@ schemas:
     used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "adjustStock", "answerPriceRequest", "answerPriceRequestOnBehalf", "cancelEdsImport", "cancelSupplierOrder", "closeLetterWithoutReply", "completeInstruction", "confirmSupplierOrder", "createCalcPriceRequest", "createResolutionTemplate", "createSigningAuthority", "createSupplierOrder", "createSupplierOrderFromRequest", "decideInstructionExtension", "getActivityToday", "getCrmConversation", "getCrmLead", "getEdsImport", "getLetter", "getSigningAuthority", "getSigningSetupHint", "getStockProduct", "getSupplierOrder", "listCalcPriceRequests", "listCrmLeadColleagues", "listCrmLeadManagers", "listCrmLeads", "listCrmMessages", "listEdsImports", "listExternalChats", "listLetters", "listOrderPriceRequests", "listOverdueSupplierOrders", "listPeopleLeads", "listResolutionTemplates", "listSigningAuthorities", "listStockReceipts", "listStockReservations", "listStockShipments", "listSupplierOrders", "markLetterDuplicate", "previewRole", "receiveSupplierOrder", "registerEdsImport", "registerLetter", "rejectLetter", "releaseStockReservation", "reopenLetter", "requestInstructionExtension", "requestSupplierOrderPrice", "rereadEdsImport", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendSupplierOrder", "shipFromStock", "shipSupplierOrder", "updateResolutionTemplate", "updateSigningAuthority", "updateSupplierOrder", "uploadSigningBasisFile"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "id": {"description": "`crm_user_id` сотрудника", "required": true, "type": "string"}
+      "id": {"description": "`crm_user_id` сотрудника; у человека без учётной записи (OBL-1) — служебная ссылка `person-<n>`, ключ человека — `erp_person_id` у полномочия", "required": true, "type": "string"}
       "name": {"required": true, "type": "string"}
       "initials": {"max_length": 3, "required": true, "type": "string"}
   "SecondFactorChallenge":
@@ -5054,6 +5054,8 @@ schemas:
     properties:
       "id": {"format": "uuid", "required": true, "type": "string"}
       "holder": {"ref": "PersonRef", "required": true}
+      "holder_kind": {"default": "employee", "description": "`person` — человек без учётной записи (OBL-1): подписывает вне системы, `holder.id` = `person-<n>`", "enum": ["employee", "person"], "required": false, "type": "string"}
+      "erp_person_id": {"description": "Ключ человека (PTY-16) при `holder_kind=person`", "nullable": true, "required": false, "type": "integer"}
       "holder_position": {"nullable": true, "required": true, "type": "string"}
       "holder_active": {"description": "Держатель отключён — полномочие не действует, пока он не включён", "required": true, "type": "boolean"}
       "kinds": {"items": {"ref": "SigningKindCode"}, "required": true, "type": "array"}
@@ -5095,6 +5097,8 @@ schemas:
     properties:
       "id": {"format": "uuid", "required": true, "type": "string"}
       "holder": {"ref": "PersonRef", "required": true}
+      "holder_kind": {"default": "employee", "description": "`person` — человек без учётной записи (OBL-1)", "enum": ["employee", "person"], "required": false, "type": "string"}
+      "erp_person_id": {"description": "Ключ человека (PTY-16) при `holder_kind=person`", "nullable": true, "required": false, "type": "integer"}
       "holder_position": {"nullable": true, "required": true, "type": "string"}
       "holder_active": {"required": true, "type": "boolean"}
       "kinds": {"items": {"ref": "SigningKindCode"}, "required": true, "type": "array"}
@@ -5506,7 +5510,7 @@ schemas:
     properties:
       "signer": {"ref": "PersonRef", "required": true}
       "authority_id": {"format": "uuid", "nullable": true, "required": true, "type": "string"}
-      "reason": {"enum": ["revoked", "not_started", "expired", "limit_exceeded", "currency_mismatch", "holder_inactive", "absent", "deputy_without_authority", "deputy_loop"], "required": true, "type": "string"}
+      "reason": {"enum": ["revoked", "not_started", "expired", "limit_exceeded", "currency_mismatch", "holder_inactive", "holder_unlinked", "absent", "deputy_without_authority", "deputy_loop"], "required": true, "type": "string"}
       "message": {"required": true, "type": "string"}
   "SigningResolveStep":
     used_by: {"request": [], "response": ["resolveSigners"]}

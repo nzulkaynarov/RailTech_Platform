@@ -36932,6 +36932,8 @@ export const getListSigningAuthoritiesResponseMock = (
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
     },
+    holder_kind: faker.helpers.arrayElement(["employee", "person"] as const),
+    erp_person_id: faker.helpers.arrayElement([faker.number.int(), null]),
     holder_position: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -37036,6 +37038,8 @@ export const getCreateSigningAuthorityResponseMock = (
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
   },
+  holder_kind: faker.helpers.arrayElement(["employee", "person"] as const),
+  erp_person_id: faker.helpers.arrayElement([faker.number.int(), null]),
   holder_position: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
@@ -37173,6 +37177,8 @@ export const getGetSigningAuthorityResponseMock = (
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
   },
+  holder_kind: faker.helpers.arrayElement(["employee", "person"] as const),
+  erp_person_id: faker.helpers.arrayElement([faker.number.int(), null]),
   holder_position: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
@@ -37304,6 +37310,8 @@ export const getUpdateSigningAuthorityResponseMock = (
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
   },
+  holder_kind: faker.helpers.arrayElement(["employee", "person"] as const),
+  erp_person_id: faker.helpers.arrayElement([faker.number.int(), null]),
   holder_position: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
@@ -37441,6 +37449,8 @@ export const getRevokeSigningAuthorityResponseMock = (
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
   },
+  holder_kind: faker.helpers.arrayElement(["employee", "person"] as const),
+  erp_person_id: faker.helpers.arrayElement([faker.number.int(), null]),
   holder_position: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
@@ -38139,6 +38149,8 @@ export const getUploadSigningBasisFileResponseMock = (
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
   },
+  holder_kind: faker.helpers.arrayElement(["employee", "person"] as const),
+  erp_person_id: faker.helpers.arrayElement([faker.number.int(), null]),
   holder_position: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
@@ -38309,6 +38321,7 @@ export const getResolveSignersResponseMock = (
         "limit_exceeded",
         "currency_mismatch",
         "holder_inactive",
+        "holder_unlinked",
         "absent",
         "deputy_without_authority",
         "deputy_loop",
