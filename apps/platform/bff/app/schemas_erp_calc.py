@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.feeds.models import StepCode
 from app.feeds.numbers import deal_number, deal_step, deal_title
 from app.feeds.text import segment
-from app.schemas_eds_approvals import QuoteLifecycle
+from app.schemas_eds_documents import QuoteLifecycle
 from app.schemas_eds_imports import LegacyImportRef
 from app.schemas_item_ref import ItemRef, item_ref
 from app.schemas_request_files import RequestFile, parse_request_files

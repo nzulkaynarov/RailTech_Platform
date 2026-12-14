@@ -54,7 +54,6 @@ from app.schemas_eds_approvals import (
     QuoteHandedOver,
     QuoteInternal,
     QuoteLetterRef,
-    QuoteLifecycle,
     QuoteLine,
     QuoteLineMismatch,
     QuoteRequestRef,
@@ -69,7 +68,14 @@ from app.schemas_eds_approvals import (
     person,
     route_step,
 )
-from app.schemas_eds_documents import EdsDealRef, EdsDecision, EdsFile, EdsMoney, EdsPerson
+from app.schemas_eds_documents import (
+    EdsDealRef,
+    EdsDecision,
+    EdsFile,
+    EdsMoney,
+    EdsPerson,
+    QuoteLifecycle,
+)
 from app.schemas_item_ref import item_ref
 
 UUID_RE = re.compile(
