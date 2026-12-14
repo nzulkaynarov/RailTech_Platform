@@ -27,9 +27,11 @@ def seed_beat_tasks(apps=None, schema_editor=None):
         },
     )
 
-    # 2. TN VED classifier sync: Monday 03:00 weekly
+    # 2. TN VED classifier crawl: daily 03:00. Сайт notarif.customs.uz держит суточный лимит запросов (~500), полный
+    #    обход — около 6 тыс.: каждый запуск делает свой кусок и сохраняет место (master_data/tnved_crawl.py).
+    #    Существующие базы переводит на сутки запись `beat_schedule` в core/celery.py (то же имя задачи).
     tnved_sched, _ = CrontabSchedule.objects.get_or_create(
-        minute="0", hour="3", day_of_week="1", day_of_month="*", month_of_year="*"
+        minute="0", hour="3", day_of_week="*", day_of_month="*", month_of_year="*"
     )
     PeriodicTask.objects.get_or_create(
         name="Sync TN VED classifier",
@@ -37,7 +39,8 @@ def seed_beat_tasks(apps=None, schema_editor=None):
             "crontab": tnved_sched,
             "task": "master_data.tasks.refresh_tnved_codes",
             "enabled": True,
-            "description": "Еженедельная синхронизация справочника ТН ВЭД с tarif.customs.uz (ГТК РУз).",
+            "description": "Ежедневный кусок обхода справочника ТН ВЭД на notarif.customs.uz (ГТК РУз): суточный лимит "
+            "сайта, цикл ~2 недели, следующий — не раньше чем через 7 дней.",
         },
     )
 
