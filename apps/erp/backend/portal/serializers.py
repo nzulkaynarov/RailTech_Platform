@@ -1067,7 +1067,7 @@ def portal_message_data(message, contact_id: int, stages: Optional[dict] = None)
     }
 
 
-_QUOTE_WITHDRAWN = {"CLOSED": "quote_closed"}  # коды причин: текст переводит Cabinet
+_QUOTE_WITHDRAWN = {"CLOSED": "quote_closed", "WITHDRAWN": "quote_withdrawn"}  # коды причин: текст переводит Cabinet
 
 
 class DocumentVerificationSerializer(serializers.ModelSerializer):

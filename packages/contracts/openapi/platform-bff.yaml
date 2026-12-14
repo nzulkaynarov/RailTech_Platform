@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.141.0
+  version: 0.142.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -14593,6 +14593,38 @@ paths:
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '503': {$ref: '#/components/responses/BackendUnavailable'}
 
+  /erp/calc/{number}/withdraw:
+    post:
+      tags: [calc]
+      operationId: withdrawCalcQuote
+      summary: 'Расчёт · «Отозвать и исправить» отправленное КП'
+      description: >-
+        ERP `POST /calc/{deal_id}/withdraw/` (QUOTE-WITHDRAW-REVISE). КП ждёт решения клиента (ссылка действует или уже отозвана),
+        иначе 409 `details.reason = quote_not_awaiting_client`. Причина обязательна (пустая — 422). Одной транзакцией: версия остаётся
+        в истории «Отозвано нами» (не отказом клиента), ссылки клиента перестают открываться, резервы снимаются, заявка возвращается
+        в расчёт, открывается черновик версии +1 с тем же номером. Письмо клиенту не уходит, событие `quote.rejected` не
+        публикуется. Раздел `erp.calc` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/CalcNumberPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CalcWithdrawIn'}
+      responses:
+        '200':
+          description: Расчёт снова открыт — черновик новой версии
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CalcSheet'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CalcConflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
   /erp/calc-close-reasons:
     get:
       tags: [calc]
@@ -20560,7 +20592,7 @@ components:
       description: >-
         409 `CONFLICT` — расчёт не в том состоянии для действия: `details.reason` — код ERP в нижнем регистре
         (`visas_missing` и `details.missing`, `deal_not_in_calculation`, `quote_not_draft`, `calc_not_started`, `line_incomplete`, `purchase_required`,
-        `no_lines`, `quote_below_cost`, `fx_rate_missing`, `request_not_closable`, `reason_not_allowed_after_quote`, `quote_client_required`, `request_text_empty`, `ai_disabled`)
+        `no_lines`, `quote_not_awaiting_client`, `quote_below_cost`, `fx_rate_missing`, `request_not_closable`, `reason_not_allowed_after_quote`, `quote_client_required`, `request_text_empty`, `ai_disabled`)
       content:
         application/json:
           schema:
@@ -26356,10 +26388,10 @@ components:
       description: Статус маршрута согласования EDS; открыт — ждёт решения
     QuoteLifecycle:
       type: string
-      enum: [sent, accepted, declined, expired, closed]
+      enum: [sent, accepted, declined, expired, closed, withdrawn]
       description: >-
         КП-СТАТУС: состояние одобренного КП после отправки (статус КП в ERP) — одно слово везде: отправлено клиенту, принято,
-        отклонено клиентом, срок истёк, закрыто вместе с заявкой. Нет поля или `null` — слово даёт статус маршрута
+        отклонено клиентом, срок истёк, закрыто вместе с заявкой, отозвано нами (`withdrawn`, QUOTE-WITHDRAW-REVISE). Нет поля или `null` — слово даёт статус маршрута
     ApprovalDecision:
       type: string
       enum: [approve, return, reject]
@@ -26732,10 +26764,15 @@ components:
       properties:
         state:
           type: string
-          enum: [awaiting, accepted, rejected, expired]
-          description: 'Ждёт решения клиента, принято, отклонено, срок истёк'
+          enum: [awaiting, accepted, rejected, expired, withdrawn]
+          description: 'Ждёт решения клиента, принято, отклонено, срок истёк, отозвано нами (`withdrawn`: причина — `reason`, кто — `withdrawn_by`, когда — `decided_at`)'
         decided_at: {type: [string, 'null'], format: date-time, description: 'Когда решение записано в ERP'}
-        reason: {type: [string, 'null'], description: 'Причина отказа клиента'}
+        reason: {type: [string, 'null'], description: 'Причина отказа клиента; при `withdrawn` — причина отзыва'}
+        withdrawn_by: {type: [string, 'null'], description: 'Кто отозвал КП (только при `withdrawn`)'}
+        can_withdraw:
+          type: boolean
+          default: false
+          description: 'Показать «Отозвать и исправить»: КП ждёт решения клиента (ссылка действует или уже отозвана) и у сотрудника право `quote.build` и раздел `erp.calc` полный (решает ERP)'
         recorded_by_staff:
           oneOf: [{$ref: '#/components/schemas/OnBehalfRecord'}, {type: 'null'}]
           description: '`null` — клиент решил сам (кабинет, ссылка); иначе — решение записал сотрудник по подтверждению клиента'
@@ -33709,6 +33746,13 @@ components:
       required: [reason]
       properties:
         reason: {type: string, minLength: 1, maxLength: 1000, description: Причина отказа по заявке — в журнал и событие `deal.lost`}
+
+    CalcWithdrawIn:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 2000, description: Причина отзыва КП — в журнал КП}
 
     CalcParseIn:
       type: object

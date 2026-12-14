@@ -193,6 +193,7 @@ from crm.views.calc import (
     CalcStartView,
     CalcTaskListView,
     CalcTermsView,
+    CalcWithdrawView,
     RequestIntakeView,
 )
 from master_data.dictionary_views import (
@@ -435,6 +436,7 @@ urlpatterns = (
         path("api/v1/calc/<int:deal_id>/terms/", CalcTermsView.as_view(), name="calc-terms"),
         path("api/v1/calc/<int:deal_id>/new-version/", CalcNewVersionView.as_view(), name="calc-new-version"),
         path("api/v1/calc/<int:deal_id>/lost/", CalcLostView.as_view(), name="calc-lost"),
+        path("api/v1/calc/<int:deal_id>/withdraw/", CalcWithdrawView.as_view(), name="calc-withdraw"),
         path("api/v1/calc/<int:deal_id>/request/", CalcRequestCardView.as_view(), name="calc-request-card"),
         path("api/v1/calc/<int:deal_id>/close/", CalcCloseView.as_view(), name="calc-close"),
         path("api/v1/calc/close-reasons/", CalcCloseReasonsView.as_view(), name="calc-close-reasons"),

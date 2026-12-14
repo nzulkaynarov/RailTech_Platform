@@ -247,7 +247,7 @@
       "active": "Havola {{date}} gaça amal qiladi.",
       "activeNoDate": "Havola amal qiladi.",
       "revoked": "Havola bekor qilindi: mijoz u orqali heç narsani oça olmaydi. Hujjatni qayta yuborsangiz, yangi havola beriladi.",
-      "revoked_quote": "Havola bekor qilindi: mijoz u orqali heç narsani oça olmaydi. TTni qayta yuborsangiz, yangi havola beriladi.",
+      "revoked_quote": "Havola bekor qilindi: mijoz u orqali heç narsani oça olmaydi.",
       "expired": "Havola muddati tugadi.",
       "superseded": "TTning yangiroq versiyasi bor: mijoz bu havola orqali faqat şuni köradi.",
       "none": "Havola yöq.",

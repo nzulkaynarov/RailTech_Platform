@@ -512,14 +512,14 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 132,
     "openapi_files": 6,
-    "openapi_schemas": 2643,
-    "operations": 1744,
-    "operations_with_operation_id": 1744,
-    "properties_all_nested": 14687,
+    "openapi_schemas": 2644,
+    "operations": 1745,
+    "operations_with_operation_id": 1745,
+    "properties_all_nested": 14690,
     "properties_all_nested_events": 783,
-    "properties_with_description": 4853,
+    "properties_with_description": 4856,
     "properties_with_extension": 19,
-    "properties_with_max_length": 1448,
+    "properties_with_max_length": 1449,
     "properties_with_pattern": 419
   },
   "enum_case": {
@@ -565,7 +565,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3557,
+      "lower": 3559,
       "other": 59
     }
   },
@@ -577,7 +577,7 @@
         "ContractConflict": 16,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3702,
+        "Error": 3708,
         "ErrorDetail": 1527,
         "ErrorOut": 278,
         "Health": 2,
@@ -790,11 +790,11 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 631,
-      "operations_with_operation_id": 631,
-      "properties_all_nested": 5437,
-      "properties_top_level": 5295,
-      "schemas": 1068
+      "operations": 632,
+      "operations_with_operation_id": 632,
+      "properties_all_nested": 5440,
+      "properties_top_level": 5298,
+      "schemas": 1069
     }
   }
 }

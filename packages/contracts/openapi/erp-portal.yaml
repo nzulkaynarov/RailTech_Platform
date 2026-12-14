@@ -7142,7 +7142,7 @@ components:
         revocation_reason:
           type: [string, 'null']
           description: >-
-            Причина отзыва документа. Для коммерческого предложения (kind=quote) — код `quote_closed`, текст по коду показывает клиентское приложение на языке клиента.
+            Причина отзыва документа. Для коммерческого предложения (kind=quote) — код `quote_closed` (закрыто вместе с заявкой) или `quote_withdrawn` (отозвано нами), текст по коду показывает клиентское приложение на языке клиента.
         validity:
           type: [string, 'null']
           enum: [valid, expired, superseded, declined, withdrawn, null]

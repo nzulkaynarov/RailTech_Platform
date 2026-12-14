@@ -1903,7 +1903,7 @@
       "state": "Holati",
       "stateValid": "Amal qiladi",
       "stateExpired": "Muddati tugagan",
-      "reason": { "quote_closed": "Taklif ariza bilan birga yopildi" },
+      "reason": { "quote_closed": "Taklif ariza bilan birga yopildi", "quote_withdrawn": "Taklif qaytarib olindi" },
       "withdrawnSub": "Taklif bekor qilingan va endi amal qilmaydi",
       "stateSuperseded": "Yangi versiya bilan almaştirilgan",
       "stateDeclined": "Mijoz taklifni rad etdi",

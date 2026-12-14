@@ -1,0 +1,157 @@
+"""«Отозвать и исправить» (QUOTE-WITHDRAW-REVISE): мы сами отзываем отправленное КП — версия «Отозвано нами» в истории,
+ссылки клиента не открываются, резервы сняты, заявка в расчёте, черновик версии +1 с тем же номером."""
+
+from __future__ import annotations
+
+import pytest
+from integration.tests import bus_support
+from inventory.models import Reservation, ReservationStatus
+from portal.models import DocumentLink
+from portal.services import doc_links
+
+from crm.models import ActivityLog, Deal, Quote
+from crm.services import calculation as calc
+from crm.services.quotes._shared import _set_quote_status
+from crm.tests.test_calc import _api, _url, world  # noqa: F401 — фикстура world
+from crm.tests.test_quote_lifecycle_d26g import _decide, _ready
+
+pytestmark = pytest.mark.django_db
+
+REASON = "Ошибка в цене второй позиции"
+
+
+def _sent(world, *, link=True):  # noqa: F811
+    goods_id, _service_id = _ready(world)
+    quote = Quote.objects.get(deal=world["deal"])
+    assert _decide(quote, "approve", quote.version) == "applied"
+    _set_quote_status(quote, "SENT")
+    Deal.objects.filter(pk=world["deal"].pk).update(stage=type(world["deal"].stage).objects.get(code="QUOTE_SENT"))
+    raw = doc_links.mint_document_link("quote", quote, "client@example.test", "Клиент")[1] if link else None
+    return quote, goods_id, raw
+
+
+def _withdraw(world, user="supply", reason=REASON, **extra):  # noqa: F811
+    return _api(world[user]).post(_url(world, "withdraw/"), {"reason": reason, **extra}, format="json")
+
+
+def test_withdraw_with_live_link_opens_version_2_and_keeps_history(world):  # noqa: F811
+    quote, goods_id, raw = _sent(world)
+    reservation = Reservation.objects.create(
+        product=world["rail"], deal=world["deal"], quote_item_id=goods_id, quantity=1
+    )
+    bus_support_before = len(bus_support.published("quote.rejected"))
+    response = _withdraw(world)
+    assert response.status_code == 200, response.json()
+    body = response.json()
+    assert body["quote"]["version"] == 2 and body["quote"]["state"] == "in_progress"
+    assert body["quote"]["number"] == quote.number and body["deal"]["stage_code"] == "CALCULATING"
+    assert body["ready"]["blocker"] == "visas_missing", "визы собираются заново"
+
+    quote.refresh_from_db()
+    assert quote.status.code == "WITHDRAWN", "версия в истории «Отозвано нами», не «Отклонено»"
+    assert quote.client_reject_reason == "", "это не отказ клиента"
+    assert Quote.objects.get(deal=world["deal"], version=2).status.code == "DRAFT"
+    link = DocumentLink.objects.get(quote=quote)
+    assert link.revoked_at is not None and quote.public_token_revoked is True
+    reservation.refresh_from_db()
+    assert reservation.status == ReservationStatus.RELEASED
+    entry = ActivityLog.objects.get(entity_type="quote", entity_id=quote.pk, event_code="quote.withdrawn")
+    assert entry.user_id == world["supply"].pk
+    assert entry.event_params["reason"] == REASON and entry.event_params["version"] == 1
+    assert len(bus_support.published("quote.rejected")) == bus_support_before, "клиенту «вы отклонили» не уходит"
+    assert raw  # ссылка была выпущена
+
+
+def test_withdraw_when_the_link_is_already_revoked(world):  # noqa: F811
+    quote, _goods, _raw = _sent(world)
+    from crm.services import QuoteLifecycleService
+
+    QuoteLifecycleService.revoke_public_link(quote.pk, world["supply"])
+    response = _withdraw(world)
+    assert response.status_code == 200, response.json()
+    quote.refresh_from_db()
+    assert quote.status.code == "WITHDRAWN"
+    assert response.json()["quote"]["version"] == 2
+
+
+def test_withdrawal_is_shown_on_the_quote_card_with_reason_author_and_time(world):  # noqa: F811
+    quote, _goods, _raw = _sent(world)
+    card = _api(world["supply"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+    assert card["can_withdraw"] is True and card["withdrawn"] is None and card["status_code"] == "SENT"
+    assert _withdraw(world).status_code == 200
+    card = _api(world["supply"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+    assert card["status_code"] == "WITHDRAWN" and card["can_withdraw"] is False
+    assert (
+        card["withdrawn"]["reason"] == REASON and card["withdrawn"]["by_name"] == "Supply" and card["withdrawn"]["at"]
+    )
+
+
+@pytest.mark.parametrize("status_code", ["APPROVED", "REJECTED", "CLOSED"])
+def test_withdraw_is_refused_when_the_client_already_decided_or_the_quote_is_closed(world, status_code):  # noqa: F811
+    quote, _goods, _raw = _sent(world, link=False)
+    _set_quote_status(quote, status_code)
+    response = _withdraw(world)
+    assert response.status_code == 409 and response.json()["detail"] == "QUOTE_NOT_AWAITING_CLIENT"
+    quote.refresh_from_db()
+    assert quote.status.code == status_code and Quote.objects.filter(deal=world["deal"]).count() == 1
+
+
+def test_withdraw_is_refused_without_quote_build(world):  # noqa: F811
+    quote, _goods, _raw = _sent(world, link=False)
+    response = _withdraw(world, user="accountant")
+    assert response.status_code == 403
+    quote.refresh_from_db()
+    assert quote.status.code == "SENT"
+    card = _api(world["accountant"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+    assert card.get("can_withdraw") in (False, None)
+
+
+def test_reason_is_required(world):  # noqa: F811
+    quote, _goods, _raw = _sent(world, link=False)
+    assert _withdraw(world, reason="   ").status_code == 400
+    assert _api(world["supply"]).post(_url(world, "withdraw/"), {}, format="json").status_code == 400
+    quote.refresh_from_db()
+    assert quote.status.code == "SENT"
+
+
+def test_repeat_call_is_refused_in_words_and_makes_no_second_copy(world):  # noqa: F811
+    _sent(world, link=False)
+    assert _withdraw(world).status_code == 200
+    again = _withdraw(world)
+    assert again.status_code == 409 and again.json()["detail"] == "QUOTE_NOT_AWAITING_CLIENT"
+    assert Quote.objects.filter(deal=world["deal"]).count() == 2
+
+
+def test_a_stale_quote_id_is_refused(world):  # noqa: F811
+    quote, _goods, _raw = _sent(world, link=False)
+    response = _withdraw(world, quote_id=quote.pk + 999)
+    assert response.status_code == 409 and response.json()["detail"] == "QUOTE_NOT_AWAITING_CLIENT"
+
+
+def test_failure_in_the_middle_rolls_everything_back(world, monkeypatch):  # noqa: F811
+    quote, goods_id, _raw = _sent(world)
+    reservation = Reservation.objects.create(
+        product=world["rail"], deal=world["deal"], quote_item_id=goods_id, quantity=1
+    )
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("сбой при копировании")
+
+    monkeypatch.setattr("crm.services.quotes.duplicate.duplicate_quote", boom)
+    with pytest.raises(RuntimeError):
+        calc.withdraw_and_revise(world["deal"].pk, world["supply"], REASON)
+    quote.refresh_from_db()
+    assert quote.status.code == "SENT" and quote.public_token_revoked is False
+    assert DocumentLink.objects.get(quote=quote).revoked_at is None
+    reservation.refresh_from_db()
+    assert reservation.status != ReservationStatus.RELEASED
+    assert Deal.objects.get(pk=world["deal"].pk).stage.code == "QUOTE_SENT"
+    assert not ActivityLog.objects.filter(event_code="quote.withdrawn").exists()
+
+
+def test_withdrawn_version_is_not_a_client_rejection_for_new_version(world):  # noqa: F811
+    """«Новая версия КП» после отказа клиента работает как прежде; отозванная версия — не отказ клиента."""
+    quote, _goods, _raw = _sent(world, link=False)
+    assert _withdraw(world).status_code == 200
+    again = _api(world["supply"]).post(_url(world, "new-version/"))
+    assert again.status_code == 409 and again.json()["detail"] == "QUOTE_NOT_REJECTED_BY_CLIENT"

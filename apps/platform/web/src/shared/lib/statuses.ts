@@ -136,6 +136,8 @@ export const STATUS_TONE = {
     expired: NO,
     /** Закрыто вместе с заявкой — как отменённое */
     closed: OFF,
+    /** Отозвано нами (QUOTE-WITHDRAW-REVISE): не отказ клиента, версия в истории */
+    withdrawn: OFF,
   },
   /** Договор (словарь SPEC-v3 §2.4 и коды проекта D2-5) */
   contract: {
@@ -367,7 +369,7 @@ export const DICTIONARY_STATUS = {
     "duplicate",
     "closed",
   ],
-  quote: ["draft", "revision", "approved", "sent", "accepted", "declined", "expired", "closed"],
+  quote: ["draft", "revision", "approved", "sent", "accepted", "declined", "expired", "closed", "withdrawn"],
   contract: ["draft", "agreed", "issued", "signed", "rejected"],
   invoice: ["issued", "proof_received", "partially_paid", "paid", "overdue"],
   act: ["draft", "issued", "signed", "returned"],

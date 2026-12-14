@@ -2211,14 +2211,20 @@ def new_version(deal_id: int, user) -> dict:
     визы — нет (новая версия собирает визы заново). Резервы заявки сняты ещё при отказе клиента
     (`perform_quote_rejection` → `inventory.services.stock.release_for_deal`, D26G-1): новая версия резервирует заново.
     """
-    from .quotes._shared import _log_quote
-    from .quotes.duplicate import duplicate_quote
-
     _require_staff(user)
     _require(user, Permission.QUOTE_BUILD.value)
     deal = _locked_deal_or_404(deal_id)
     task = _task_or_404(deal)
     source = _rejected_or_409(deal, user)
+    return _open_new_version(deal, task, source, user)
+
+
+def _open_new_version(deal: Deal, task: CalcTask, source: Quote, user, *, withdrawn: bool = False) -> dict:
+    """Черновик версии +1 из `source` (отклонена клиентом или, при `withdrawn`, отозвана нами); общее для
+    «Новая версия КП» и «Отозвать и исправить»."""
+    from .quotes._shared import _log_quote
+    from .quotes.duplicate import duplicate_quote
+
     copy = duplicate_quote(source.pk, user)
     # Версии одного КП несут один номер (SPEC-v3 §2.1–2.2): «КП-2026/NNN, версия 2»; уникальна пара номер + версия.
     copy.number = source.number
@@ -2238,11 +2244,12 @@ def new_version(deal_id: int, user) -> dict:
                 partner_priced=line.partner_priced,
                 partner_chosen=line.partner_chosen,
             )
+    how = "отозвана нами" if withdrawn else "отклонена клиентом"
     _log_quote(
         source,
         user,
         "КП заменено новой версией",
-        f"КП {source.number or '—'}: версия {source.version} отклонена клиентом → черновик версии {copy.version}",
+        f"КП {source.number or '—'}: версия {source.version} {how} → черновик версии {copy.version}",
         event_code="quote.superseded",
         event_params={
             "version": source.version,
@@ -2253,7 +2260,7 @@ def new_version(deal_id: int, user) -> dict:
     _log(
         deal,
         user,
-        "Новая версия КП после отказа клиента",
+        "Новая версия КП после отзыва" if withdrawn else "Новая версия КП после отказа клиента",
         f"КП v{copy.version} по {task.label}: расчёт снова открыт",
         "calc.new_version",
         {
@@ -2263,6 +2270,74 @@ def new_version(deal_id: int, user) -> dict:
         },
     )
     return _sheet(deal, task, user)
+
+
+# ── «Отозвать и исправить»: мы сами отзываем отправленное КП (QUOTE-WITHDRAW-REVISE) ───────────────────────────────
+
+
+def _awaiting_client(deal: Deal, quote: Optional[Quote]) -> bool:
+    """КП ждёт решения клиента: отправлено, последняя версия заявки, заявка ещё не закрыта и не ушла в проект."""
+    if quote is None or not quote.status_id or quote.status.code != QuoteStatusCode.SENT:
+        return False
+    stage = deal.stage.code if deal.stage_id else DealStageCode.DRAFT
+    if stage not in (DealStageCode.QUOTE_SENT, *OPEN_STAGES):
+        return False
+    return not Quote.objects.filter(deal_id=deal.pk, version__gt=quote.version).exists()
+
+
+def can_withdraw(deal: Deal, quote: Optional[Quote], user) -> bool:
+    """«Отозвать и исправить» доступно: КП ждёт решения клиента (ссылка действует или уже отозвана) и есть `quote.build`."""
+    return _awaiting_client(deal, quote) and has_perm(user, Permission.QUOTE_BUILD.value)
+
+
+@transaction.atomic
+def withdraw_and_revise(deal_id: int, user, reason: str, quote_id: Optional[int] = None) -> dict:
+    """«Отозвать и исправить»: отправленное КП отзываем мы сами — версия остаётся в истории «Отозвано нами» (с причиной,
+    автором и временем в журнале КП; клиент его не отклонял, событие `quote.rejected` не публикуется), все ссылки клиента
+    перестают открываться, резервы снимаются как при отказе клиента, заявка возвращается в расчёт и открывается черновик
+    версии +1 (`_open_new_version` — тот же механизм, что у «Новой версии КП»). Письмо клиенту не уходит: новое — с новой
+    версией. Всё в одной транзакции: сбой в середине откатывает отзыв целиком."""
+    from inventory.services import stock as stock_service
+    from portal.services.doc_links import revoke_quote_links
+
+    from .deals import transition_deal_stage
+    from .quotes._shared import _log_quote, _set_quote_status
+
+    _require_staff(user)
+    _require(user, Permission.QUOTE_BUILD.value)
+    reason = (reason or "").strip()
+    if not reason:
+        raise CalcError("REASON_REQUIRED", 400)
+    deal = _locked_deal_or_404(deal_id)
+    task = _task_or_404(deal)
+    latest = calc_quote(deal)
+    if latest is None:
+        raise CalcError("CALC_NOT_STARTED", 409)
+    quote = Quote.objects.select_for_update(of=("self",)).select_related("status", "deal").get(pk=latest.pk)
+    if (quote_id is not None and quote.pk != quote_id) or not _awaiting_client(deal, quote):
+        raise CalcError("QUOTE_NOT_AWAITING_CLIENT", 409)
+
+    _set_quote_status(quote, QuoteStatusCode.WITHDRAWN)
+    revoke_quote_links(quote, user)
+    quote.public_token_revoked = True
+    quote.save(update_fields=["public_token_revoked", "updated_at"])
+    if deal.stage.code == DealStageCode.QUOTE_SENT:
+        moved, err = transition_deal_stage(
+            deal, DealStageCode.CALCULATING, actor=user, reason=f"КП v{quote.version} отозвано нами. {reason}"
+        )
+        if err:
+            raise CalcError(err, 409)
+        deal = moved
+    stock_service.release_for_deal(deal, reason=f"КП v{quote.version} отозвано нами")
+    _log_quote(
+        quote,
+        user,
+        "КП отозвано нами",
+        f"КП v{quote.version} ({quote.number or '—'}) — {reason}",
+        event_code="quote.withdrawn",
+        event_params={"version": quote.version, "number": quote.number, "reason": reason, "by": person_name(user)},
+    )
+    return _open_new_version(deal, task, quote, user, withdrawn=True)
 
 
 @transaction.atomic

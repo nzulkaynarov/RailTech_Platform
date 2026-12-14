@@ -497,6 +497,12 @@ class CalcLostIn(BaseModel):
     reason: str = Field(min_length=1, max_length=1000)
 
 
+class CalcWithdrawIn(BaseModel):
+    model_config = _STRICT
+
+    reason: str = Field(min_length=1, max_length=2000)
+
+
 class CalcParseIn(BaseModel):
     model_config = _STRICT
 

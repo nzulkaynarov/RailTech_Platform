@@ -32,6 +32,7 @@ from app.schemas_erp_calc import (
     CalcLinePatch,
     CalcLinesIn,
     CalcLostIn,
+    CalcWithdrawIn,
     CalcParseIn,
     CalcParseJob,
     CalcParseResult,
@@ -104,6 +105,9 @@ _MESSAGES = {
     ),
     "QUOTE_NOT_REJECTED_BY_CLIENT": (
         "Новая версия КП и отказ по заявке доступны, когда клиент отклонил КП и заявка в расчёте."
+    ),
+    "QUOTE_NOT_AWAITING_CLIENT": (
+        "КП уже не ждёт решения клиента: оно принято, отклонено, закрыто или заменено новой версией. Обновите экран."
     ),
     "REQUEST_NOT_CLOSABLE": (
         "Заявку уже нельзя закрыть: она закрыта или стала проектом. Обновите экран."
@@ -555,6 +559,28 @@ async def mark_ready(authed: Builder, number: Number) -> CalcSheet:
 async def new_version(authed: Builder, number: Number) -> CalcSheet:
     """«Новая версия КП»: клиент отклонил КП — расчёт снова открыт черновиком версии +1 (D26G-3)."""
     return await _sheet(authed, number, "POST", "new-version/")
+
+
+@router.post(
+    "/calc/{number}/withdraw",
+    response_model=CalcSheet,
+    response_model_exclude_unset=True,
+    operation_id="withdrawCalcQuote",
+)
+async def withdraw_quote(
+    authed: Builder, number: Number, body: Annotated[CalcWithdrawIn, Body()]
+) -> CalcSheet:
+    """«Отозвать и исправить»: мы отзываем отправленное КП — версия «Отозвано нами», ссылки клиента
+    гаснут, резервы снимаются, заявка в расчёте, черновик версии +1 (QUOTE-WITHDRAW-REVISE)."""
+    reason = body.reason.strip()
+    if not reason:
+        raise PlatformError(
+            "VALIDATION_FAILED",
+            "Укажите причину отзыва.",
+            status_code=422,
+            details={"reason": "reason_required", "fields": ["reason"]},
+        )
+    return await _sheet(authed, number, "POST", "withdraw/", {"reason": reason})
 
 
 @router.post(

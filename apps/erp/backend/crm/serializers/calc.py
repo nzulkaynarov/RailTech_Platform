@@ -526,6 +526,19 @@ class CalcLinePatchSerializer(serializers.Serializer):
         return attrs
 
 
+class CalcWithdrawInSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=2000, help_text="Причина отзыва КП (обязательна)")
+    quote_id = serializers.IntegerField(
+        required=False, help_text="КП, которое отзывают: сверка с последней версией заявки (устаревшая карточка — 409)"
+    )
+
+    def validate_reason(self, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("REASON_REQUIRED")
+        return value
+
+
 class CalcLostInSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=1000, help_text="Причина отказа по заявке (обязательна)")
 

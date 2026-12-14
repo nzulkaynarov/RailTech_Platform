@@ -34,6 +34,7 @@ from ..serializers.calc import (
     CalcSheetSerializer,
     CalcTaskListSerializer,
     CalcTermsPatchSerializer,
+    CalcWithdrawInSerializer,
     RequestIntakeSerializer,
 )
 from ..services import calculation as calc
@@ -378,6 +379,34 @@ class CalcNewVersionView(RoleGatedViewMixin, APIView):
     def post(self, request, deal_id: int):
         try:
             return Response(calc.new_version(deal_id, request.user))
+        except CalcError as exc:
+            return _fail(exc)
+
+
+class CalcWithdrawView(RoleGatedViewMixin, APIView):
+    """POST /api/v1/calc/<deal_id>/withdraw/ — «Отозвать и исправить»: мы отзываем отправленное КП, расчёт открыт заново."""
+
+    permission_classes = [IsAuthenticated]
+    required_permissions = {"POST": "quote.build"}
+
+    @extend_schema(
+        operation_id="calc_withdraw",
+        summary="Отозвать отправленное КП и открыть новую версию (QUOTE-WITHDRAW-REVISE)",
+        description="КП ждёт решения клиента (ссылка действует или уже отозвана). Версия остаётся в истории «Отозвано "
+        "нами» с причиной; ссылки клиента перестают открываться, резервы снимаются, заявка возвращается в расчёт, "
+        "открывается черновик версии +1. Письмо клиенту не уходит. Причина обязательна (400 `REASON_REQUIRED`); КП "
+        "не ждёт решения клиента (принято, отклонено, закрыто, не последняя версия) — 409 `QUOTE_NOT_AWAITING_CLIENT`.",
+        tags=TAGS,
+        request=CalcWithdrawInSerializer,
+        responses={200: CalcSheetSerializer, **ERRORS},
+    )
+    def post(self, request, deal_id: int):
+        serializer = CalcWithdrawInSerializer(data=request.data)
+        if not serializer.is_valid():
+            return _invalid(serializer)
+        data = serializer.validated_data
+        try:
+            return Response(calc.withdraw_and_revise(deal_id, request.user, data["reason"], data.get("quote_id")))
         except CalcError as exc:
             return _fail(exc)
 

@@ -27,7 +27,7 @@ from app.schemas_item_ref import ItemRef
 RouteStatus = Literal["open", "approved", "returned", "rejected"]
 #: КП-СТАТУС: что стало с одобренным КП дальше — одно слово состояния везде (карточка, реестр);
 #: `None` — КП ещё одобрено и не ушло клиенту, слово даёт статус маршрута
-QuoteLifecycle = Literal["sent", "accepted", "declined", "expired", "closed"]
+QuoteLifecycle = Literal["sent", "accepted", "declined", "expired", "closed", "withdrawn"]
 Decision = Literal["approve", "return", "reject"]
 Channel = Literal["telegram", "cabinet", "email"]
 ChecklistCode = Literal["visa_goods", "visa_services", "margin", "due"]
@@ -237,11 +237,14 @@ class OnBehalfRecord(BaseModel):
 
 
 class QuoteClientDecision(BaseModel):
-    state: Literal["awaiting", "accepted", "rejected", "expired"]
+    state: Literal["awaiting", "accepted", "rejected", "expired", "withdrawn"]
     decided_at: dt.datetime | None
     reason: str | None
     recorded_by_staff: OnBehalfRecord | None
     can_record: bool
+    #: QUOTE-WITHDRAW-REVISE: кто отозвал КП (`withdrawn`) и можно ли «Отозвать и исправить»
+    withdrawn_by: str | None = None
+    can_withdraw: bool = False
 
 
 class QuoteClientLink(BaseModel):
