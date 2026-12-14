@@ -252,16 +252,16 @@
       "withdrawnBy": "Qaytarib oldi: {{name}}"
     },
     "withdraw": {
-      "button": "Qaytarib olish va tuzatish",
-      "title": "TTni qaytarib olish",
+      "button": "Qaytarib oliş va tuzatiş",
+      "title": "TTni qaytarib oliş",
       "reason": "Sabab",
       "reasonRequired": "Sababni kiriting",
       "consequence": "Mijoz havolasi oçilmay qoladi, ariza hisob-kitobga qaytadi, yangi versiya qoralamasi oçiladi. PDF bilan xat mijozda qoladi.",
-      "cancel": "Bekor qilish",
-      "submit": "Qaytarib olish",
+      "cancel": "Bekor qiliş",
+      "submit": "Qaytarib oliş",
       "done": "TT qaytarib olindi: {{version}}-versiya qoralamasi oçildi",
       "failed": "Qaytarib olinmadi: {{reason}}",
-      "openCalc": "Hisob-kitobni oçish"
+      "openCalc": "Hisob-kitobni oçiş"
     }
   },
   "panel": {
