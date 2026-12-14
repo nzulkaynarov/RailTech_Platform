@@ -357,8 +357,8 @@ def test_contract_draft_code_path_remembers_state(world, api):
 def test_draft_render_finished_after_send_is_discarded(world):
     """«Открыть PDF» у неотправленного КП: рендер «Проект» начат до отправки, а сохранение — после. Файл-проект не
     записывается поверх выпущенного КП (иначе он ушёл бы клиенту и стал файлом КП навсегда)."""
-    from crm.services import QuoteLifecycleService
     from crm.models import Quote
+    from crm.services import QuoteLifecycleService
 
     quote = world["quote"]
     quote.frozen_at = None

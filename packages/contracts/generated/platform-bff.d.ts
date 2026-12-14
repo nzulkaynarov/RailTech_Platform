@@ -2643,7 +2643,7 @@ export interface paths {
     };
     /**
      * EDS · PDF коммерческого предложения
-     * @description PDF потоком (ERP `download-pdf` КП этого маршрута): у отправленного КП — тот же сохранённый файл, что получил клиент; у ещё не отправленного — текущая отрисовка тем же генератором с пометкой «Проект». Всегда клиентская проекция: себестоимости и маржи в файле нет. Читает тот, кто читает карточку КП (раздел `eds.drafts` — чтение). PDF ещё готовится — 202 с `Retry-After`. Маршрут не КП — 404.
+     * @description PDF потоком (ERP `download-pdf` КП этого маршрута): у отправленного КП — тот же сохранённый файл, что получил клиент; у ещё не отправленного — текущая отрисовка тем же генератором с пометкой «Проект». Всегда клиентская проекция: себестоимости и маржи в файле нет. Читает тот, кто читает карточку КП (раздел `eds.drafts` — чтение). PDF ещё готовится — 202 с `Retry-After`. Маршрут не КП — 404. ERP не собирает PDF (цена ниже себестоимости, нет курса, КП не закреплено) — 409 с причиной.
      */
     get: operations["downloadQuotePdf"];
     put?: never;
@@ -15098,6 +15098,8 @@ export interface components {
        * @enum {string}
        */
       channel: "telegram" | "email";
+      /** @description Ключ повтора: окно отправки создаёт его на каждое подтверждение. Повтор с тем же ключом (двойной клик, вторая вкладка) возвращает первый результат, второе письмо не уходит */
+      idempotency_key?: string;
     };
     QuoteLetterRef: {
       /** @example ВХ-104/26 */
@@ -28274,6 +28276,15 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      /** @description `CONFLICT` — ERP не собирает PDF: цена ниже себестоимости, нет курса валюты, КП не закреплено; причина — `details.reason` (`below_cost`, `fx_missing`, `not_claimed`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
       503: components["responses"]["BackendUnavailable"];
     };
   };
