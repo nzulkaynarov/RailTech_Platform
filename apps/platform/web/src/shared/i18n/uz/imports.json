@@ -68,7 +68,7 @@
     "not_utf8": "csv UTF-8 kodlaşda böliş kerak",
     "unreadable_file": "fayl oqilmaydi: xlsx yoki csv kerak",
     "too_many_rows": "faylda 2000 dan köp satr bor",
-    "missing_columns": "sarlavhada code va name_ru ustunlari yöq"
+    "missing_columns": "birinçi qatorda kod va nom ustunlari yöq — şablondan foydalaning"
   },
   "noType": "—",
   "partner": "hamkor",
@@ -542,7 +542,7 @@
       "dictionary_rejected": "Maʼlumotnoma satrni qabul qilmadi: heç nima yozilmadi.",
       "dictionary_kind_required": "Maʼlumotnomani tanlang.",
       "no_rows": "Faylda satrlar yöq.",
-      "JOB_LOST": "Ish yöqoldi. Qayta işga tuşiring.",
+      "JOB_LOST": "Vazifa yöqoldi. Qayta işga tuşiring.",
       "SUPERSEDED": "Yangiroq tekşiruv işga tuşirildi.",
       "ROLE_NOT_PERMITTED": "Maʼlumotnomalarni ruxsat berilganlar özgartiradi."
     }

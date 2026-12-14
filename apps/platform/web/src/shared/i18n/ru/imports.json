@@ -68,7 +68,7 @@
     "not_utf8": "csv должен быть в кодировке UTF-8",
     "unreadable_file": "файл не читается: нужен xlsx или csv",
     "too_many_rows": "в файле больше 2000 строк",
-    "missing_columns": "в шапке нет столбцов code и name_ru"
+    "missing_columns": "в первой строке нет столбцов кода и названия — возьмите шаблон"
   },
   "noType": "—",
   "partner": "партнёр",

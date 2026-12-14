@@ -68,7 +68,7 @@
     "not_utf8": "csv must be UTF-8",
     "unreadable_file": "the file cannot be read: xlsx or csv is needed",
     "too_many_rows": "the file has more than 2000 rows",
-    "missing_columns": "the header has no code and name_ru columns"
+    "missing_columns": "the first row has no code and name columns — use the template"
   },
   "noType": "—",
   "partner": "partner",
