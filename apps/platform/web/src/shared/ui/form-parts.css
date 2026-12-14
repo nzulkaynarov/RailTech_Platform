@@ -101,3 +101,8 @@
   flex-direction: column;
   gap: 16px;
 }
+
+/* OBL-1b: ссылка-кнопка в окне без левого отступа */
+.pf-signer-link.ant-btn {
+  padding-inline: 0;
+}

@@ -57,7 +57,7 @@ export function SignerChoiceDialog({
         onChange={(event) => {
           setPicked(event.target.value as number);
         }}
-        style={{ display: "grid", gap: 8 }}
+        className="pf-fp-form"
         aria-label={t("signer.choiceTitle")}
       >
         {signers.map((s) => (
@@ -76,7 +76,7 @@ export function SignerChoiceDialog({
       </Radio.Group>
       <p className="pf-hint">{t("signer.offSystemHint")}</p>
       {onOriginal ? (
-        <Button type="link" onClick={onOriginal} style={{ paddingInline: 0 }}>
+        <Button type="link" onClick={onOriginal} className="pf-signer-link">
           {t("signer.recordOriginal")}
         </Button>
       ) : null}
