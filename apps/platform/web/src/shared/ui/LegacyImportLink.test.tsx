@@ -16,6 +16,12 @@ describe("LegacyImportLink (ИМП-1г-2)", () => {
     );
   });
 
+  it("plain — только номер текстом, ссылки нет", () => {
+    renderUi(<LegacyImportLink registered={REGISTERED} plain />);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByTestId("legacy-import")).toHaveTextContent("Импорт IMP-2026-0144");
+  });
+
   it("регистрации нет (нет права или отказ) — ничего не показывает", () => {
     renderUi(<LegacyImportLink registered={undefined} />);
     expect(screen.queryByRole("link")).toBeNull();

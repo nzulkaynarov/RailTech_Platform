@@ -10,12 +10,22 @@ import type { LegacyImportRef } from "../api/generated/model";
  */
 export function LegacyImportLink({
   registered,
+  plain = false,
 }: {
   registered: LegacyImportRef | null | undefined;
+  /** Только номер, без ссылки: пока окно открыто, переход в архив закрыл бы его и отменил импорт. */
+  plain?: boolean;
 }) {
   const { t } = useTranslation("imports");
   const { mobile } = useViewport();
   if (!registered) return null;
+  if (plain) {
+    return (
+      <p className="pf-hint pf-legacy-import" data-testid="legacy-import">
+        {t("legacy.link", { number: registered.number })}
+      </p>
+    );
+  }
   return (
     <p className="pf-hint pf-legacy-import" data-testid="legacy-import">
       <Link

@@ -72,7 +72,7 @@ describe("«Разобрать заявку»: файл, который архи
     ).toBeVisible();
   });
 
-  it(".xlsx — сообщения нет, ссылка на импорт есть", async () => {
+  it(".xlsx — сообщения нет, номер импорта виден текстом", async () => {
     const dialog = await upload("заявка.xlsx");
     expect(await within(dialog).findByTestId("legacy-import")).toBeVisible();
     expect(within(dialog).queryByText(/не записан/)).toBeNull();
@@ -175,12 +175,12 @@ describe("«Разобрать заявку»: одно окно — один и
     const { dialog } = await open();
     text(dialog, "Насос 2 шт");
     const first = await within(dialog).findByTestId("legacy-import");
-    const firstHref = within(first).getByRole("link").getAttribute("href") ?? "";
+    expect(within(first).queryByRole("link")).toBeNull(); // номер — текст: ссылка увела бы из окна
     text(dialog, "Задвижка 3 шт");
     await waitFor(() => {
       expect(cancelled).toHaveLength(1);
     });
-    expect(firstHref).toContain(cancelled[0] ?? "?");
+    expect(cancelled[0]).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it("окно закрыто без «Добавить выбранные» — импорт не остаётся «Ждёт проверки»", async () => {

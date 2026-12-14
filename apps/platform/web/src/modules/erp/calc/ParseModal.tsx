@@ -262,7 +262,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
       {startError ? (
         <Alert type="error" showIcon message={startError} className="pf-calc-gap" />
       ) : null}
-      <LegacyImportLink registered={registered} />
+      <LegacyImportLink registered={registered} plain />
       {attachedStarted && jobId !== null && registered === null ? (
         <Alert
           type="info"
