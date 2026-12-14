@@ -37,6 +37,8 @@ interface Stored {
   authorId: string | null;
   /** Демо-запись архива: «своя» только у тех, кто работает с архивом; у снабженца и инженера свои — лишь заведённые в сессии */
   seeded?: true;
+  /** Только по прямой ссылке (окно проверки справочника): в списки, счётчики и нумерацию не входит */
+  hidden?: true;
   createdAt: string;
   links: ImportLink[];
 }
@@ -70,7 +72,8 @@ function seed(): Stored[] {
     }),
     row({
       id: "c0000000-0000-4000-8000-000000000160",
-      number: n(160),
+      number: n(100),
+      hidden: true,
       fileName: "countries.xlsx",
       typeCode: "dictionary",
       state: "awaiting_review",
@@ -422,8 +425,13 @@ function detail(item: Stored, meId: string, importer: boolean, duplicate?: Store
 }
 
 /** Видимость EDS: читающие входящие видят всё, остальные — только свои. */
-function visible(rows: Stored[], me: NonNullable<ReturnType<typeof who>>): Stored[] {
-  return me.sees ? rows : rows.filter((item) => isMine(item, me));
+function visible(
+  rows: Stored[],
+  me: NonNullable<ReturnType<typeof who>>,
+  withHidden = false,
+): Stored[] {
+  const shown = withHidden ? rows : rows.filter((item) => !item.hidden);
+  return me.sees ? shown : shown.filter((item) => isMine(item, me));
 }
 
 function isMine(item: Stored, me: NonNullable<ReturnType<typeof who>>): boolean {
@@ -571,7 +579,7 @@ export const edsImportsHandlers = [
   http.get("*/eds/imports/:id/source", async ({ params }) => {
     const me = who();
     if (!me) return expired();
-    const item = visible(read(), me).find((r) => r.id === params["id"]);
+    const item = visible(read(), me, true).find((r) => r.id === params["id"]);
     if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
     if (item.fileName?.toLowerCase().endsWith(".pdf")) {
       // PDF отдаёт образец: окно проверки показывает оригинал рядом

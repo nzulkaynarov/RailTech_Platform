@@ -10,12 +10,13 @@ import pytest
 from ai.models import ImportDraft, ImportDraftRow
 from ai.services import review
 from ai.services.recognition import recognize
-from core.models.provenance import FieldOrigin
-from master_data import dictionary_file as files
-from master_data import dictionaries as svc
-from master_data.models import Country
 from openpyxl import Workbook
 from rest_framework.test import APIClient
+
+from core.models.provenance import FieldOrigin
+from master_data import dictionaries as svc
+from master_data import dictionary_file as files
+from master_data.models import Country
 
 pytestmark = pytest.mark.django_db
 

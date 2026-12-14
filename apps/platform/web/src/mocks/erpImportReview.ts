@@ -621,7 +621,7 @@ function seed(): Map<string, Draft> {
   drafts.set(DICTIONARY_IMPORT, {
     review: base(
       DICTIONARY_IMPORT,
-      num(160),
+      num(100),
       "countries.xlsx",
       "dictionary",
       "awaiting_review",
