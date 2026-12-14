@@ -91,7 +91,8 @@
     "deputyPasses": "Kelişişlar, rezolyutsiyalar va TTni tasdiqlaş ötadi. Imzo va tölovni tasdiqlaş ötmaydi.",
     "unavailable": "Imkoniyatlarni yuklab bölmadi. Sahifani yangilang.",
     "retry": "Takrorlaş",
-    "free": "Hammaga bermasdan: {{text}}"
+    "free": "Hammaga bermasdan: {{text}}",
+    "owner": "Platforma egasi"
   },
   "mine": {
     "title": "Mening imkoniyatlarim",
@@ -139,5 +140,19 @@
         "work": "hujjatlar reestri bilan işlaş"
       }
     }
+  },
+  "edit": {
+    "saved": "Saqlandi",
+    "conflict": "Maʼlumotlar özgargan, yangilang.",
+    "reread": "Yangilaş",
+    "notReady": "Bu xodimning kirişini hozirça tahrirlab bölmaydi. Sahifani keyinroq yangilang.",
+    "barLabel": "Saqlanmagan özgarişlar",
+    "changed": "Özgartirildi: {{count}}",
+    "together": "Bu bilan birga özgaradi:",
+    "previewFailed": "Bu bilan birga nima özgarişini bilib bölmadi.",
+    "cancel": "Bekor qilış",
+    "save": "Saqlaş",
+    "expand": "Nimalar kiradi: {{name}}",
+    "derived": "Boşqa qatorlar bilan birga özgaradi"
   }
 }

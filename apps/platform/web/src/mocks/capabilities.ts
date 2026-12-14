@@ -16,8 +16,10 @@ import type {
 import { companyToday } from "../shared/lib/dates";
 import catalog from "./fixtures/capabilities.generated.json";
 import { type MockEmployee, readEmployees, toEmployee } from "./fixtures/employees";
+import { readLimits } from "./fixtures/limits";
 import { type MockRole, readRoles, roleRefOf, rolesOf } from "./fixtures/roles";
 import { buildMe, currentActor, readSession } from "./mockSession";
+import { stepUpRefusal } from "./secondFactor";
 import { readSigningAuthorities } from "./signing";
 import { readZones } from "./zones";
 
@@ -228,6 +230,96 @@ function zonesOf(): Map<string, CapabilityZone[]> {
   return out;
 }
 
+/**
+ * Правки уровней на странице человека (ACCESS-PERSON-PAGE): хранятся в `localStorage` (`rt-pf-mock-cap-edits`) вместе с версией
+ * личной строки. Настоящий перевод «уровни → матрица» делает BFF; здесь — уровень строки подменяется выставленным, а связки
+ * (`COUPLINGS`, малая выдержка из каталога) сводят связанную строку не выше правленой при понижении.
+ */
+const EDITS_KEY = "rt-pf-mock-cap-edits";
+interface PersonEdits {
+  version: number;
+  levels: Record<string, CapabilityLevel>;
+}
+const COUPLINGS: Record<string, string[]> = {
+  leads: ["bot"],
+  quote: ["clients", "requests"],
+  clients: ["quote", "requests"],
+  requests: ["quote", "clients"],
+};
+
+function readEdits(): Record<string, PersonEdits> {
+  try {
+    return JSON.parse(window.localStorage.getItem(EDITS_KEY) ?? "{}") as Record<
+      string,
+      PersonEdits
+    >;
+  } catch {
+    return {};
+  }
+}
+const editsOf = (id: string): PersonEdits => readEdits()[id] ?? { version: 1, levels: {} };
+function writeEdits(id: string, value: PersonEdits): void {
+  window.localStorage.setItem(EDITS_KEY, JSON.stringify({ ...readEdits(), [id]: value }));
+}
+const rankOf = (level: CapabilityLevel) => ORDER.indexOf(level);
+
+function currentLevel(
+  states: Record<string, State>,
+  edits: PersonEdits,
+  key: string,
+): CapabilityLevel {
+  return edits.levels[key] ?? states[key]?.level ?? "none";
+}
+
+/** Читающий-невладелец: потолок строки; владелец — любой уровень. */
+function maxLevelFor(key: string): CapabilityLevel {
+  return readLimits().capMax?.[key] ?? "decide";
+}
+/** Разделы, которых требуют действия строки на уровне (и ниже): `раздел:уровень` из условий каталога. */
+function gateSections(key: string, level: CapabilityLevel): string[] {
+  const cap = CATALOG.capabilities.find((c) => c.key === key);
+  const found = (cap?.levels ?? [])
+    .filter((l) => rankOf(l.level) <= rankOf(level))
+    .flatMap((l) => l.actions.flatMap((a) => a.gates))
+    .flatMap((gate) => gate.split("|").slice(0, 1))
+    .map((alt) => alt.split(":")[0] ?? "");
+  return [...new Set(found.filter(Boolean))];
+}
+const isEditable = (key: string) => key !== "exceptional";
+
+interface Change {
+  reached: Record<string, CapabilityLevel>;
+  together: { key: string; before: CapabilityLevel; after: CapabilityLevel }[];
+  raises: boolean;
+}
+
+function changeOf(
+  states: Record<string, State>,
+  edits: PersonEdits,
+  wanted: Record<string, CapabilityLevel>,
+): Change {
+  const reached: Record<string, CapabilityLevel> = {};
+  const together: Change["together"] = [];
+  let raises = false;
+  for (const [key, level] of Object.entries(wanted)) {
+    const before = currentLevel(states, edits, key);
+    if (rankOf(level) > rankOf(before)) raises = true;
+    reached[key] = level;
+  }
+  for (const [key, level] of Object.entries(wanted)) {
+    for (const other of COUPLINGS[key] ?? []) {
+      if (other in wanted || other in reached) continue;
+      const before = currentLevel(states, edits, other);
+      if (
+        rankOf(before) > rankOf(level) &&
+        rankOf(level) < rankOf(currentLevel(states, edits, key))
+      )
+        together.push({ key: other, before, after: level });
+    }
+  }
+  return { reached, together, raises };
+}
+
 interface Row {
   employee: MockEmployee;
   roles: MockRole[];
@@ -270,6 +362,12 @@ function warningsOf(rows: readonly Row[]) {
   return found;
 }
 
+const notFound = () =>
+  HttpResponse.json(
+    { code: "NOT_FOUND", message: "Сотрудник не найден.", source: "bff" },
+    { status: 404 },
+  );
+
 function guard(): Response | null {
   const session = readSession();
   const me = session ? buildMe(session) : undefined;
@@ -302,8 +400,10 @@ function cardOf(
   everyone: readonly Row[] | null,
   deputy: EmployeeCapabilities["deputy"],
   known: { signing: boolean; zones: boolean },
+  personal = false,
 ): EmployeeCapabilities {
   const states = evaluate(roles);
+  const edits = personal ? editsOf(person.id) : { version: 1, levels: {} };
   const signing = authoritiesOf();
   const zones = zonesOf();
   const groups: CapabilityGroup[] = CATALOG.groups.map((group) => ({
@@ -313,7 +413,9 @@ function cardOf(
     rows: CATALOG.capabilities
       .filter((cap) => cap.group === group.key)
       .map((cap): CapabilityRow => {
-        const state = states[cap.key] as State;
+        const base = states[cap.key] as State;
+        const edited = edits.levels[cap.key];
+        const state: State = edited ? { ...base, level: edited, partial: false } : base;
         const others =
           everyone && state.level !== "none"
             ? everyone.filter(
@@ -345,6 +447,7 @@ function cardOf(
             .map((r): RoleRef => roleRefOf(r)),
           others: others.slice(0, 5).map((r) => personOf(r.employee)),
           others_total: others.length,
+          ...(personal ? { editable: isEditable(cap.key), max_level: maxLevelFor(cap.key) } : {}),
         };
       }),
   }));
@@ -361,6 +464,7 @@ function cardOf(
     ...(deputy ? { deputy } : {}),
     warnings: everyone ? warningsOf(everyone).filter((w) => w.person?.id === person.id) : [],
     free_for_all: CATALOG.free_for_all,
+    ...(personal ? { version: edits.version } : {}),
   };
 }
 
@@ -424,6 +528,124 @@ export const capabilitiesHandlers = [
           signing: true,
           zones: true,
         },
+        true,
+      ),
+    );
+  }),
+
+  http.post("*/admin/users/:id/capabilities/preview", async ({ params, request }) => {
+    const denied = adminRead();
+    if (denied) return denied;
+    const employee = readEmployees().find((e) => e.id === params["id"]);
+    if (!employee) return notFound();
+    const body = (await request.json()) as { levels?: Record<string, CapabilityLevel> };
+    const states = evaluate(rolesOfEmployee(employee));
+    const edits = editsOf(employee.id);
+    const change = changeOf(states, edits, body.levels ?? {});
+    const everyone = company();
+    const warnings: CapabilityWarning[] = [];
+    for (const [key, level] of Object.entries(change.reached)) {
+      const before = currentLevel(states, edits, key);
+      if (before !== "decide" || level === "decide") continue;
+      const others = everyone.filter(
+        (r) => r.employee.id !== employee.id && r.states[key]?.level === "decide",
+      );
+      if (others.length === 0) warnings.push({ code: "nobody_decides", capability: key });
+      else if (others.length === 1 && others[0])
+        warnings.push({
+          code: "only_decider",
+          capability: key,
+          person: personOf(others[0].employee),
+          has_deputy: false,
+        });
+    }
+    return HttpResponse.json({
+      reached: change.reached,
+      together: change.together.map((e) => ({
+        ...e,
+        partial_before: false,
+        partial_after: false,
+      })),
+      raises: change.raises,
+      warnings,
+    });
+  }),
+
+  http.put("*/admin/users/:id/capabilities", async ({ params, request }) => {
+    const denied = adminRead();
+    if (denied) return denied;
+    const employee = readEmployees().find((e) => e.id === params["id"]);
+    if (!employee) return notFound();
+    const body = (await request.json()) as {
+      version: number;
+      levels?: Record<string, CapabilityLevel>;
+    };
+    const states = evaluate(rolesOfEmployee(employee));
+    const edits = editsOf(employee.id);
+    if (body.version !== edits.version)
+      return HttpResponse.json(
+        {
+          code: "CONFLICT",
+          message: "Данные изменились.",
+          source: "crm",
+          details: { reason: "access_version_conflict", current_version: edits.version },
+        },
+        { status: 409 },
+      );
+    const wanted = body.levels ?? {};
+    const limits = readLimits();
+    const above = Object.entries(wanted).filter(
+      ([key, level]) =>
+        rankOf(level) > rankOf(maxLevelFor(key)) &&
+        rankOf(level) > rankOf(currentLevel(states, edits, key)),
+    );
+    if (limits.cannotManage.includes(employee.id) || above.length > 0)
+      return HttpResponse.json(
+        {
+          code: "FORBIDDEN",
+          message: "Вы не можете выдать больше, чем имеете сами.",
+          source: "crm",
+          details: limits.cannotManage.includes(employee.id)
+            ? { reason: "grant_exceeds_own", kind: "target", sections: ["owner"], fields: [] }
+            : {
+                reason: "grant_exceeds_own",
+                // Разделы, на которых не хватает уровня: условия действий выставленного уровня строки (как у CRM)
+                sections: [...new Set(above.flatMap(([key, level]) => gateSections(key, level)))],
+                fields: [],
+                levels: Object.fromEntries(
+                  above.flatMap(([key, level]) =>
+                    gateSections(key, level).map((r) => [r, level === "view" ? "read" : "full"]),
+                  ),
+                ),
+              },
+        },
+        { status: 403 },
+      );
+    const change = changeOf(states, edits, wanted);
+    if (change.raises) {
+      const refusal = stepUpRefusal(request);
+      if (refusal) return refusal;
+    }
+    const next: PersonEdits = {
+      version: edits.version + 1,
+      levels: {
+        ...edits.levels,
+        ...change.reached,
+        ...Object.fromEntries(change.together.map((e) => [e.key, e.after])),
+      },
+    };
+    writeEdits(employee.id, next);
+    return HttpResponse.json(
+      cardOf(
+        personOf(employee),
+        rolesOfEmployee(employee),
+        company(),
+        toEmployee(employee).deputy,
+        {
+          signing: true,
+          zones: true,
+        },
+        true,
       ),
     );
   }),

@@ -89,12 +89,21 @@ test.describe("Ролевая матрица: роли — данные", () => 
     await page.getByRole("link", { name: "Открыть карточку: Демо Инженеров" }).click();
     const person = page.getByTestId("cap-page");
     await expect(person.getByRole("heading", { level: 1, name: "Демо Инженеров" })).toBeVisible();
-    await person.getByRole("button", { name: "Изменить роли" }).click();
-    await person.getByRole("checkbox", { name: /^Гл\. инженер/ }).uncheck();
-    await person.getByRole("checkbox", { name: new RegExp(`^${MIXED}`) }).check();
-    await person.getByRole("button", { name: "Сохранить", exact: true }).click();
-    await expect(page.getByText("Сохранено")).toBeVisible();
-    await page.getByRole("link", { name: /Все сотрудники/ }).click();
+    // Роли у человека больше не выдаются галочками на карточке (ACCESS-PERSON-PAGE): набор выдаёт прямой вызов BFF, как приглашение.
+    const granted = await page.evaluate<number>(`(async () => {
+      const csrf = decodeURIComponent(/(?:^|; )rt_pf_csrf=([^;]*)/.exec(document.cookie)?.[1] ?? "");
+      const headers = { "Content-Type": "application/json", "X-CSRF-Token": csrf };
+      const roles = await (await fetch("/api/v1/admin/roles", { headers })).json();
+      const role = roles.items.find((r) => r.name === ${JSON.stringify(MIXED)});
+      const response = await fetch("/api/v1/admin/users/u-demo-engineer", {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ role_ids: [role.id] }),
+      });
+      return response.status;
+    })()`);
+    expect(granted).toBe(200);
+    await spaGoto(page, "/admin/org?view=list");
     await expect(page.getByRole("row", { name: /Демо Инженеров/ })).toContainText(MIXED);
 
     // Сотрудник входит: рейл и подменю — ровно разделы роли, Dashboard нет — первый раздел роли.

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { AboveYourAccess } from "../../../features/assign-role/AboveYourAccess";
 import { accountAboveId, isAboveYou } from "../../../features/assign-role/aboveYou";
-import { AssignRoleForm } from "../../../features/assign-role/AssignRoleForm";
+import { EmployeePosition } from "../../../features/position/EmployeePosition";
 import { EmployeeDeputy } from "../../../features/assign-deputy/EmployeeDeputy";
 import { ServiceAccountToggle } from "../../../features/assign-role/ServiceAccountToggle";
 import { DisableEmployee } from "../../../features/assign-role/DisableEmployee";
@@ -77,15 +77,14 @@ export function EmployeeContacts({
   );
 }
 
-/** Выдача ролей одной кнопкой (только администратору; отключённому тоже — без включения). */
-export function EmployeeRoles({
+/** Должность — подпись (только администратору; отключённому тоже). Возможности правятся шкалой на странице человека. */
+export function EmployeePositionBlock({
   employee,
   selfId,
-  otherActiveAdmins,
-}: Omit<EmployeeCardProps, "canEdit">) {
+}: Pick<EmployeeCardProps, "employee" | "selfId">) {
   return (
     <div id={`pf-roles-${employee.id}`} tabIndex={-1}>
-      <AssignRoleForm employee={employee} selfId={selfId} otherActiveAdmins={otherActiveAdmins} />
+      <EmployeePosition employee={employee} selfId={selfId} />
     </div>
   );
 }

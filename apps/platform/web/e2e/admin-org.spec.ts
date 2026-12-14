@@ -4,12 +4,10 @@ import { type Page, expect, test } from "@playwright/test";
 import {
   loginAndWait,
   openAvatarMenu,
-  railLinks,
   settledScreenshot,
   spaGoto,
   waitForMotionEnd,
 } from "./support/app";
-import { routesFor, visibleModules } from "./support/rbac";
 
 // Admin · Оргструктура на MSW (PLT-15): выдача ролей, «последний админ», приглашение, чтение для директора, axe, скриншоты.
 const WIDTHS = [1440, 1280, 390] as const;
@@ -62,52 +60,18 @@ async function signOut(page: Page): Promise<void> {
 test.describe("Оргструктура: выдача ролей", () => {
   test.skip(({ isMobile }) => isMobile, "сценарий на десктопе; ширины проверяет блок axe");
 
-  test("админ выдаёт роль SUPPLY — сотрудник после входа видит только свои модули", async ({
-    page,
-  }) => {
+  test("карточка: возможности шкалой, галочек ролей нет; должность — подпись", async ({ page }) => {
     await loginAndWait(page, "admin@demo.example");
     await openOrg(page);
     await settledScreenshot(page, "org-list");
 
     await openCard(page, "Демо Менеджеров");
     const panel = page.locator(PERSON);
-    await panel.getByRole("button", { name: "Изменить роли" }).click();
-    await panel.getByRole("checkbox", { name: /^Менеджер(?!-)/ }).uncheck();
-    await panel.getByRole("checkbox", { name: /^Снабженец/ }).check();
-    // «Что произойдёт» строится из сгенерированной матрицы, а не из текста в коде
-    // права ERP вычисляет CRM из разделов ролей (ADR-0012), итог провижининга — в карточке
+    await expect(panel.getByRole("checkbox", { name: /^Менеджер(?!-)/ })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Изменить роли" })).toHaveCount(0);
+    await expect(panel.getByRole("radio", { name: "Работать" }).first()).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Изменить должность" })).toBeVisible();
     await tallScreenshot(page, "org-card-roles");
-
-    await panel.getByRole("button", { name: "Сохранить", exact: true }).click();
-    await expect(page.getByText("Сохранено")).toBeVisible();
-    // после сохранения редактор сворачивается, роли — тегами
-    await expect(panel.getByRole("button", { name: "Сохранить", exact: true })).toHaveCount(0);
-    await expect(panel.getByRole("button", { name: "Изменить роли" })).toBeVisible();
-    await backToList(page);
-    await expect(page.getByRole("row", { name: /Демо Менеджеров/ })).toContainText("Снабженец");
-
-    // Следующий вход этого сотрудника: рейл и прямые адреса — по матрице для SUPPLY
-    await signOut(page);
-    await loginAndWait(page, "manager@demo.example");
-    await expect(railLinks(page)).toHaveText(visibleModules("SUPPLY"));
-    const { hidden, visible } = routesFor("SUPPLY");
-    expect(hidden).toContain("/crm/leads");
-    expect(visible).toContain("/erp/calc");
-    for (const route of hidden) {
-      await spaGoto(page, route);
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Нет доступа" }),
-        route,
-      ).toBeVisible();
-    }
-    for (const route of visible) {
-      await spaGoto(page, route);
-      // экран раздела (настоящий или заглушка с мостом) — свой заголовок; «Клиенты» — настоящий экран (D1-2b), без h2 заглушки
-      await expect(page.getByRole("heading", { level: 1 }), route).toBeVisible();
-      await expect(page.getByRole("heading", { level: 1, name: "Нет доступа" }), route).toHaveCount(
-        0,
-      );
-    }
   });
 
   test("отключённый сотрудник не входит; включённый снова входит", async ({ page }) => {
@@ -134,37 +98,19 @@ test.describe("Оргструктура: выдача ролей", () => {
 test.describe("Оргструктура: последний администратор", () => {
   test.skip(({ isMobile }) => isMobile, "сценарий на десктопе");
 
-  test("снять у себя последнюю роль ADMIN нельзя — понятный текст и неактивная кнопка", async ({
-    page,
-  }) => {
+  test("отключить единственного администратора нельзя — кнопка неактивна", async ({ page }) => {
     await loginAndWait(page, "admin@demo.example");
     await openOrg(page);
     const panel = page.locator(PERSON);
 
-    // Пока есть второй администратор, роль снять можно
+    // Пока есть второй администратор, отключить можно
     await openCard(page, "Демо Универсалов");
-    await panel.getByRole("button", { name: "Изменить роли" }).click();
-    await panel.getByRole("checkbox", { name: /^Администратор/ }).uncheck();
-    await expect(panel.getByRole("button", { name: "Сохранить", exact: true })).toBeEnabled();
-    await panel.getByRole("button", { name: "Сохранить", exact: true }).click();
-    await expect(page.getByText("Сохранено")).toBeVisible();
-
-    // Остался один — сам вошедший
+    await expect(panel.getByRole("button", { name: "Отключить сотрудника" })).toBeEnabled();
+    // Демо Админов отключить нельзя: он сам вошедший (последний, кто остаётся)
     await openCard(page, "Демо Админов");
-    await panel.getByRole("button", { name: "Изменить роли" }).click();
-    await panel.getByRole("checkbox", { name: /^Администратор/ }).uncheck();
-    const note = panel.getByText(
-      "Вы единственный администратор: снять роль «Администратор» нельзя. Сначала назначьте администратором другого сотрудника.",
-    );
-    await expect(note).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Сохранить", exact: true })).toBeDisabled();
     await expect(panel.getByRole("button", { name: "Отключить сотрудника" })).toBeDisabled();
     await tallScreenshot(page, "org-last-admin");
     await expectNoViolations(page, "last admin");
-
-    // Вернули флажок — запрет снят, роли не менялись
-    await panel.getByRole("checkbox", { name: /^Администратор/ }).check();
-    await expect(note).toHaveCount(0);
   });
 });
 

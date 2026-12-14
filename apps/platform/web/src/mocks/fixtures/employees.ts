@@ -123,6 +123,7 @@ export function resetEmployees(): void {
   memory = null;
   try {
     window.localStorage.removeItem(KEY);
+    window.localStorage.removeItem("rt-pf-mock-cap-edits");
   } catch {
     // Нечего очищать.
   }

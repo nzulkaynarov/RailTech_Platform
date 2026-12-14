@@ -456,3 +456,124 @@
 .pf-cap-matrix {
   --pf-cap-first: 190px;
 }
+
+/* Правка возможностей на странице человека (ACCESS-PERSON-PAGE) */
+.pf-cap-edit-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  flex-wrap: wrap;
+}
+.pf-cap-expand {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: var(--rt-color-text-secondary);
+  cursor: pointer;
+  flex: 0 0 24px;
+}
+.pf-cap-expand:focus-visible,
+.pf-cap-scale-opt:focus-within {
+  outline: 2px solid var(--rt-color-primary-default);
+  outline-offset: 2px;
+}
+.pf-cap-edit-line .pf-cap-row-name {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.pf-cap-scale {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rt-color-border-default, var(--rt-color-surface-split));
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pf-cap-scale-opt {
+  position: relative;
+  display: inline-flex;
+  min-width: 68px;
+  border-left: 1px solid var(--rt-color-surface-split);
+  cursor: pointer;
+}
+.pf-cap-scale-opt:first-of-type {
+  border-left: 0;
+}
+.pf-cap-scale-opt input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: inherit;
+}
+.pf-cap-scale-opt span {
+  flex: 1;
+  padding: 3px 10px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--rt-color-text-secondary);
+  background: var(--rt-color-surface-card);
+}
+.pf-cap-scale-opt input:checked + span {
+  background: var(--rt-color-primary-default);
+  color: var(--rt-color-primary-foreground);
+  font-weight: 500;
+}
+.pf-cap-scale-off {
+  cursor: not-allowed;
+}
+.pf-cap-scale-off span {
+  opacity: 0.55;
+}
+.pf-cap-scale-off input:checked + span {
+  opacity: 0.85;
+}
+.pf-cap-shaded .pf-cap-row-name {
+  color: var(--rt-color-text-secondary);
+}
+.pf-cap-changed {
+  background: var(--rt-color-primary-bg);
+}
+.pf-cap-edit-note {
+  margin: 0 0 6px 32px;
+}
+.pf-cap-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--rt-color-surface-split);
+  border-radius: 8px;
+  background: var(--rt-color-surface-card);
+  box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.08);
+}
+.pf-cap-savebar-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pf-cap-savebar-what {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.pf-cap-savebar-what p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pf-cap-savebar-count {
+  font-weight: 500;
+}
+.pf-cap-savebar-actions {
+  display: flex;
+  gap: 8px;
+}
