@@ -806,7 +806,7 @@ async def test_sent_quote_card_offers_to_record_the_client_decision(
 async def test_sent_quote_offers_to_withdraw_and_revise_only_with_the_calc_right(
     web: Web, eds: ApprovalsFake, check: ContractChecker
 ) -> None:
-    """QUOTE-WITHDRAW-REVISE: «Отозвать и исправить» — КП ждёт клиента (ERP `can_withdraw`) и раздел «Расчёт» полный."""
+    """QUOTE-WITHDRAW-REVISE: «Отозвать и исправить» — ERP `can_withdraw` и «Расчёт» полный."""
     _approved(eds, "SENT", {}, can_withdraw=True, client_decision=None)
     assert (await web.login(["MANAGER_ALL"])).status_code == 200
     response = await web.client.get(QUOTE)
@@ -828,7 +828,11 @@ async def test_withdrawn_quote_is_ours_with_reason_author_and_time_not_a_client_
         "WITHDRAWN",
         {},
         can_withdraw=False,
-        withdrawn={"reason": "Ошибка в цене", "by_name": "Менеджер", "at": "2026-12-14T09:30:00+05:00"},
+        withdrawn={
+            "reason": "Ошибка в цене",
+            "by_name": "Менеджер",
+            "at": "2026-12-14T09:30:00+05:00",
+        },
     )
     assert (await web.login(["MANAGER_ALL"])).status_code == 200
     card = await web.client.get(QUOTE)
@@ -836,9 +840,12 @@ async def test_withdrawn_quote_is_ours_with_reason_author_and_time_not_a_client_
     body = card.json()
     assert body["quote_state"] == "withdrawn"
     decision = body["client_decision"]
-    assert decision["state"] == "withdrawn" and decision["reason"] == "Ошибка в цене"
-    assert decision["withdrawn_by"] == "Менеджер" and decision["decided_at"].startswith("2026-12-14")
-    assert decision["can_record"] is False and decision["can_withdraw"] is False
+    assert decision["state"] == "withdrawn"
+    assert decision["reason"] == "Ошибка в цене"
+    assert decision["withdrawn_by"] == "Менеджер"
+    assert decision["decided_at"].startswith("2026-12-14")
+    assert decision["can_record"] is False
+    assert decision["can_withdraw"] is False
 
 
 @pytest.mark.parametrize(

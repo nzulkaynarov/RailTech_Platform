@@ -734,9 +734,7 @@ def _client_decision(
             may_record and state == "awaiting" and erp_quote.get("can_record_client_decision")
         ),
         withdrawn_by=withdrawn_by,
-        can_withdraw=bool(
-            may_withdraw and state == "awaiting" and erp_quote.get("can_withdraw")
-        ),
+        can_withdraw=bool(may_withdraw and state == "awaiting" and erp_quote.get("can_withdraw")),
     )
 
 

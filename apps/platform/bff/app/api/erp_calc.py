@@ -32,7 +32,6 @@ from app.schemas_erp_calc import (
     CalcLinePatch,
     CalcLinesIn,
     CalcLostIn,
-    CalcWithdrawIn,
     CalcParseIn,
     CalcParseJob,
     CalcParseResult,
@@ -43,6 +42,7 @@ from app.schemas_erp_calc import (
     CalcRequestList,
     CalcSheet,
     CalcTermsPatch,
+    CalcWithdrawIn,
     to_mismatches,
     to_request_card,
     to_row,
@@ -107,7 +107,8 @@ _MESSAGES = {
         "Новая версия КП и отказ по заявке доступны, когда клиент отклонил КП и заявка в расчёте."
     ),
     "QUOTE_NOT_AWAITING_CLIENT": (
-        "КП уже не ждёт решения клиента: оно принято, отклонено, закрыто или заменено новой версией. Обновите экран."
+        "КП уже не ждёт решения клиента: оно принято, отклонено, закрыто или заменено "
+        "новой версией. Обновите экран."
     ),
     "REQUEST_NOT_CLOSABLE": (
         "Заявку уже нельзя закрыть: она закрыта или стала проектом. Обновите экран."

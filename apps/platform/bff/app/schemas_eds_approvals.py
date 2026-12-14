@@ -15,13 +15,13 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from app.errors import backend_unavailable
 from app.feeds.models import Sources, StepCode
 from app.schemas_eds_documents import (
-    QuoteLifecycle,
     EdsDealRef,
     EdsDecision,
     EdsFile,
     EdsMoney,
     EdsPerson,
     EdsRouteStep,
+    QuoteLifecycle,
 )
 from app.schemas_item_ref import ItemRef
 
