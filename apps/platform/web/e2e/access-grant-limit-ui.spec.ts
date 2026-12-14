@@ -15,6 +15,7 @@ async function setLimits(
     cannotManage: string[];
     cannotGrant: string[];
     cannotEdit?: string[];
+    capMax?: Record<string, string>;
     readerResources?: Record<string, string>;
   } | null,
 ): Promise<void> {

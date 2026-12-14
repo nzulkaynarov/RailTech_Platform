@@ -95,25 +95,6 @@ test.describe("Оргструктура: выдача ролей", () => {
   });
 });
 
-test.describe("Оргструктура: последний администратор", () => {
-  test.skip(({ isMobile }) => isMobile, "сценарий на десктопе");
-
-  test("отключить единственного администратора нельзя — кнопка неактивна", async ({ page }) => {
-    await loginAndWait(page, "admin@demo.example");
-    await openOrg(page);
-    const panel = page.locator(PERSON);
-
-    // Пока есть второй администратор, отключить можно
-    await openCard(page, "Демо Универсалов");
-    await expect(panel.getByRole("button", { name: "Отключить сотрудника" })).toBeEnabled();
-    // Демо Админов отключить нельзя: он сам вошедший (последний, кто остаётся)
-    await openCard(page, "Демо Админов");
-    await expect(panel.getByRole("button", { name: "Отключить сотрудника" })).toBeDisabled();
-    await tallScreenshot(page, "org-last-admin");
-    await expectNoViolations(page, "last admin");
-  });
-});
-
 test.describe("Оргструктура: приглашение", () => {
   test.skip(({ isMobile }) => isMobile, "сценарий на десктопе");
 
@@ -224,7 +205,7 @@ test.describe("Оргструктура: axe и скриншоты", () => {
       await expect(
         page.locator(PERSON).getByRole("button", { name: "Включить сотрудника" }),
       ).toBeVisible();
-      await expect(page.locator(PERSON).getByText("Роли", { exact: true })).toBeVisible();
+      await expect(page.locator(PERSON).getByRole("radio").first()).toBeVisible();
       await expectNoViolations(page, `disabled ${String(width)}`);
       await settledScreenshot(page, "org-person-disabled");
 

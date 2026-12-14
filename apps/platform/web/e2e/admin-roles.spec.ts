@@ -103,6 +103,7 @@ test.describe("Ролевая матрица: роли — данные", () => 
       return response.status;
     })()`);
     expect(granted).toBe(200);
+    await page.reload();
     await spaGoto(page, "/admin/org?view=list");
     await expect(page.getByRole("row", { name: /Демо Инженеров/ })).toContainText(MIXED);
 

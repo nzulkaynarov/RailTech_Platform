@@ -83,7 +83,7 @@ describe("правка возможностей на странице челов
           string,
           { version: number; levels: object }
         >
-      )["u-demo-manager"].levels,
+      )["u-demo-manager"]?.levels,
     ).toEqual({ quote: "decide" });
   });
 
@@ -171,7 +171,7 @@ describe("правка возможностей на странице челов
           string,
           { version: number; levels: object }
         >
-      )["u-demo-manager"].version,
+      )["u-demo-manager"]?.version,
     ).toBe(6);
   });
 
