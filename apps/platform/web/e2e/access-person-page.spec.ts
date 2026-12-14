@@ -40,6 +40,30 @@ async function openPerson(page: Page, id: string, name: string): Promise<void> {
   await expect(level(page, "leads", "Работать")).toBeAttached();
 }
 
+/** Уровень строки из ответа сервера (мок хранит состояние в памяти страницы: перезагрузка его бы стёрла, поэтому читаем без неё). */
+async function savedLevel(page: Page, key: string): Promise<string | undefined> {
+  return page.evaluate(async (rowKey) => {
+    const res = await fetch("/api/v1/admin/users/u-demo-manager/capabilities");
+    const find = (node: unknown): string | undefined => {
+      if (Array.isArray(node)) {
+        for (const item of node) {
+          const hit = find(item);
+          if (hit) return hit;
+        }
+      } else if (node && typeof node === "object") {
+        const rec = node as Record<string, unknown>;
+        if (rec["key"] === rowKey && typeof rec["level"] === "string") return rec["level"];
+        for (const value of Object.values(rec)) {
+          const hit = find(value);
+          if (hit) return hit;
+        }
+      }
+      return undefined;
+    };
+    return find(await res.json());
+  }, key);
+}
+
 for (const width of WIDTHS) {
   test.describe(`страница человека: возможности, ${String(width)}`, () => {
     test.beforeEach(async ({ page }) => {
@@ -70,8 +94,8 @@ for (const width of WIDTHS) {
       await expect(page.getByText("Сохранено")).toBeVisible();
       await expect(page.getByRole("region", { name: BAR })).toHaveCount(0);
 
-      await page.reload();
       await expect(level(page, "quote", "Решать")).toBeChecked();
+      expect(await savedLevel(page, "quote")).toBe("decide");
     });
 
     test("понизить: код не спрашивается, «вместе с этим» видно до сохранения", async ({ page }) => {
@@ -87,8 +111,8 @@ for (const width of WIDTHS) {
       await bar.getByRole("button", { name: "Сохранить" }).click();
       await expect(page.getByText("Сохранено")).toBeVisible();
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      await page.reload();
       await expect(level(page, "requests", "Смотреть")).toBeChecked();
+      expect(await savedLevel(page, "requests")).toBe("view");
     });
 
     test("затенённая строка: причина одной строкой, выбрать нельзя", async ({ page }) => {
