@@ -472,7 +472,7 @@ export const edsApprovalsHandlers = [
         state: "withdrawn",
         decided_at: new Date().toISOString(),
         reason: body.reason?.trim() ?? null,
-        withdrawn_by: me?.full_name ?? null,
+        withdrawn_by: me?.name ?? null,
         recorded_by_staff: null,
         can_record: false,
         can_withdraw: false,
