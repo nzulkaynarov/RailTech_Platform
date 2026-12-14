@@ -36,7 +36,7 @@ export function LegacyImportLink({
  *  прочие ключи — как есть. */
 export function sourceRefText(ref: string | null, t: (key: string) => string): string | null {
   if (ref === "legacy:price") return t("legacy.price");
-  if (ref === "legacy:request") return t("legacy.request");
+  if (ref === "legacy:request" || ref?.startsWith("legacy:request:")) return t("legacy.request");
   if (ref?.startsWith("section:")) return t(`legacy.section.${ref.slice("section:".length)}`);
   return ref;
 }

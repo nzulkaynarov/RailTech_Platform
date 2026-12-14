@@ -25,6 +25,7 @@ from app.import_types import (
     may_register,
     registrable_types,
 )
+from app.rbac import allows
 from app.schemas_eds_imports import (
     WAITING,
     ImportCounts,
@@ -39,6 +40,7 @@ from app.schemas_eds_imports import (
     to_page,
 )
 
+REQUEST_REF_PREFIX = "legacy:request:"  # тот же ключ, что ставит `eds_legacy_import.source_ref_for`
 router = APIRouter(prefix="/eds/imports", tags=["imports"])
 
 # «Импорт» — возможность раздела `eds.inbox.register` (загрузка, отмена); архив — `eds.inbox`.
@@ -266,7 +268,27 @@ async def _one(authed: Authed, import_id: uuid.UUID) -> ImportDetail:
         raise backend_unavailable("eds", "bad_import") from exc
     if detail.state in REVIEW_STATES:
         detail.can_review = await _can_review(authed, import_id)
+    detail.request_number = await _readable_request_number(authed, detail.source_ref)
     return detail
+
+
+async def _readable_request_number(authed: Authed, source_ref: str | None) -> str | None:
+    """Номер расчёта из ключа `legacy:request:<номер>` — только если он есть и читающему доступен
+    (обычное чтение расчёта); иначе ссылки нет, ошибки нет."""
+    from app.api.erp_calc import (
+        ErpCalc,
+    )  # поздно: erp_calc через eds_legacy_import сам зависит от этого модуля
+
+    if not source_ref or not source_ref.startswith(REQUEST_REF_PREFIX):
+        return None
+    if not allows(authed.access, "erp.calc", "read"):
+        return None
+    number = source_ref[len(REQUEST_REF_PREFIX) :]
+    try:
+        await ErpCalc(authed.call).deal_id(number, any_request=True)
+    except Exception:  # noqa: BLE001 — нет расчёта, нет доступа или ERP не ответила: карточка без ссылки
+        return None
+    return number
 
 
 @router.get("/{id}", response_model=ImportDetail, operation_id="getEdsImport")

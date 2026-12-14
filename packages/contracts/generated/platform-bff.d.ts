@@ -8022,6 +8022,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/calc/{number}/parse-request-file/{file_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Расчёт · ИИ-разбор файла, уже приложенного к заявке (предложение)
+     * @description Тот же разбор, что `parse-file`, но по номеру файла из «Файлов заявки» (`request.files[].id`): ERP `POST /calc/{deal_id}/parse-request-file/{file_id}/` читает уже сохранённый файл, второй копии в хранилище нет. Только исходник этой заявки: чужой файл или не исходник — 404 `NOT_FOUND`. Тип и размер — как у `parse-file` (422 `details.reason = file_type_unsupported` или `file_too_large`). Пока задание по этому файлу идёт, повтор возвращает тот же `job_id`. В архив «Импорт» такой разбор не записывается (`registered_import` нет). Итог — `GET /erp/calc-jobs/{job_id}`. Раздел `erp.calc` — полный.
+     */
+    post: operations["parseCalcRequestFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/calc/{number}/previous": {
     parameters: {
       query?: never;
@@ -17746,6 +17766,8 @@ export interface components {
       can_review?: boolean | null;
       /** @description Только в ответе регистрации */
       duplicate_of?: components["schemas"]["ImportDuplicate"] | null;
+      /** @description Номер заявки, под которой читался «Разбор заявки» (ключ источника `legacy:request:<номер>`); только если расчёт с этим номером читающему доступен, иначе `null` — карточка ведёт к расчёту по этому номеру */
+      request_number?: string | null;
     };
     ImportPage: {
       items: components["schemas"]["ImportRow"][];
@@ -37823,6 +37845,40 @@ export interface operations {
         "multipart/form-data": components["schemas"]["CalcParseFileIn"];
       };
     };
+    responses: {
+      /** @description Разбор поставлен в очередь */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalcParseJob"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CalcConflict"];
+      422: components["responses"]["ValidationFailed"];
+      429: components["responses"]["TooManyRequests"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  parseCalcRequestFile: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+        file_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description Разбор поставлен в очередь */
       202: {

@@ -116,6 +116,7 @@
     "createdMore": "и ещё {{count}}",
     "continue": "Продолжить",
     "reviewBy": "Проверяет {{name}}.",
+    "openCalc": "Открыть расчёт",
     "openReview": "Открыть проверку",
     "reread": {
       "question": "Что это за файл?",

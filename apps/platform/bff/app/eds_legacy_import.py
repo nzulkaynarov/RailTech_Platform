@@ -12,12 +12,13 @@
 (`discard_legacy`) закрывает только что созданный импорт, чтобы он не висел «Разбирается».
 """
 
+import re
 import uuid
 from typing import Literal
 
 import structlog
 
-from app.api.eds_imports import BASE, _outgoing, _parse_form
+from app.api.eds_imports import BASE, REQUEST_REF_PREFIX, _outgoing, _parse_form
 from app.deps import Authed
 from app.eds_documents import EdsProxy
 from app.errors import PlatformError
@@ -36,6 +37,20 @@ _REF_PREFIX = "legacy:"
 _ENTRY_TYPE: dict[LegacyEntry, str] = {"price": PRICE_LIST, "request": REQUEST}
 
 
+#: Номер расчёта в ключе источника: ровно то, что принимает EDS
+#: (`legacy:request:<номер>`, латиница, цифры, `-/_`).
+_REQUEST_NUMBER = re.compile(r"[A-Za-z0-9/_-]{1,40}")
+
+
+def source_ref_for(entry: LegacyEntry, request_number: str | None) -> str:
+    """Ключ источника: у «Разобрать заявку» с известным номером расчёта — `legacy:request:<номер>`
+    (номер ставит BFF из уже проверенного номера расчёта, не из тела запроса); номер
+    неподходящего вида — прежний ключ без номера."""
+    if entry == "request" and request_number and _REQUEST_NUMBER.fullmatch(request_number):
+        return f"{REQUEST_REF_PREFIX}{request_number}"
+    return f"{_REF_PREFIX}{entry}"
+
+
 def _may_register(authed: Authed, entry: LegacyEntry) -> bool:
     return may_register(authed, _ENTRY_TYPE[entry])
 
@@ -47,6 +62,7 @@ async def register_legacy(
     body: bytes | None = None,
     content_type: str = "",
     text: str | None = None,
+    request_number: str | None = None,
 ) -> LegacyImportRef | None:
     """Зарегистрировать импорт: `body` — multipart как пришёл от браузера, либо `text`."""
     if not _may_register(authed, entry):
@@ -64,7 +80,7 @@ async def register_legacy(
         payload, outgoing_type = _outgoing(
             file,
             None if file is not None else text,
-            {"source_kind": "platform", "source_ref": f"{_REF_PREFIX}{entry}"},
+            {"source_kind": "platform", "source_ref": source_ref_for(entry, request_number)},
         )
         response = await EdsProxy(authed.call).raw(
             "POST", BASE, content=payload, content_type=outgoing_type

@@ -2610,6 +2610,47 @@ def parse_file_check(filename: str, content: bytes) -> str:
     return extension
 
 
+def parse_request_file_payload(deal_id: int, user, file_id: int) -> dict:
+    """Задание разбора для файла, уже приложенного к заявке: права и заявка — как у `parse_payload`, файл — исходник
+    ЭТОЙ заявки (чужой или не исходник — 404, как при скачивании); байты читаются из хранилища, копия не создаётся."""
+    import base64
+
+    from .draft_quote import deal_request_file
+
+    payload = parse_payload(deal_id, user, None, has_file=True)
+    attachment = deal_request_file(_deal_or_404(deal_id), file_id)
+    name = attachment.original_filename or ""
+    try:
+        with attachment.file.open("rb") as handle:
+            content = handle.read()
+    except (FileNotFoundError, OSError):
+        raise CalcError("FILE_TYPE_UNSUPPORTED", 400)
+    parse_file_check(name, content)
+    payload.update(file_b64=base64.b64encode(content).decode(), filename=(name or "request")[:200])
+    return payload
+
+
+def _parse_request_file_key(deal_id: int, file_id: int, user) -> str:
+    return f"calc-parse-request-file:{deal_id}:{file_id}:{user.pk}"
+
+
+def parse_request_file_running(deal_id: int, file_id: int, user) -> Optional[str]:
+    """Номер ещё идущего задания разбора этого файла этим сотрудником (иначе None): повторное нажатие не плодит второе."""
+    from celery.result import AsyncResult
+    from django.core.cache import cache
+
+    task_id = cache.get(_parse_request_file_key(deal_id, file_id, user))
+    if task_id and not AsyncResult(task_id).ready():
+        return task_id
+    return None
+
+
+def parse_request_file_remember(deal_id: int, file_id: int, user, task_id: str) -> None:
+    from django.core.cache import cache
+
+    cache.set(_parse_request_file_key(deal_id, file_id, user), task_id, timeout=600)
+
+
 def parse_proposal(text: str, *, content: Optional[bytes] = None, filename: str = "request.txt") -> dict:
     """ИИ-разбор текста или файла заявки (план 1.1) в строки — ПРЕДЛОЖЕНИЕ: ничего не записывается, строки добавляет
     человек (`add_lines`). Модель — через шлюз ИИ по алиасу (`ai.services.intake`)."""

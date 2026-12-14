@@ -14734,6 +14734,39 @@ paths:
         '429': {$ref: '#/components/responses/TooManyRequests'}
         '503': {$ref: '#/components/responses/BackendUnavailable'}
 
+  /erp/calc/{number}/parse-request-file/{file_id}:
+    post:
+      tags: [calc]
+      operationId: parseCalcRequestFile
+      summary: 'Расчёт · ИИ-разбор файла, уже приложенного к заявке (предложение)'
+      description: >-
+        Тот же разбор, что `parse-file`, но по номеру файла из «Файлов заявки» (`request.files[].id`): ERP
+        `POST /calc/{deal_id}/parse-request-file/{file_id}/` читает уже сохранённый файл, второй копии в хранилище нет.
+        Только исходник этой заявки: чужой файл или не исходник — 404 `NOT_FOUND`. Тип и размер — как у `parse-file`
+        (422 `details.reason = file_type_unsupported` или `file_too_large`). Пока задание по этому файлу идёт, повтор
+        возвращает тот же `job_id`. В архив «Импорт» такой разбор не записывается (`registered_import` нет). Итог —
+        `GET /erp/calc-jobs/{job_id}`. Раздел `erp.calc` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/CalcNumberPath'
+        - name: file_id
+          in: path
+          required: true
+          schema: {type: integer, minimum: 1}
+      responses:
+        '202':
+          description: Разбор поставлен в очередь
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CalcParseJob'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CalcConflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
   /erp/calc/{number}/previous:
     get:
       tags: [calc]
@@ -30717,6 +30750,9 @@ components:
             duplicate_of:
               oneOf: [{$ref: '#/components/schemas/ImportDuplicate'}, {type: 'null'}]
               description: Только в ответе регистрации
+            request_number:
+              type: [string, 'null']
+              description: 'Номер заявки, под которой читался «Разбор заявки» (ключ источника `legacy:request:<номер>`); только если расчёт с этим номером читающему доступен, иначе `null` — карточка ведёт к расчёту по этому номеру'
     ImportPage:
       type: object
       additionalProperties: false

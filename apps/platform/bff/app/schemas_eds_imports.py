@@ -99,6 +99,9 @@ class ImportDetail(ImportRow):
     can_review: bool | None = None
     #: Только в ответе регистрации: тот же файл от того же источника уже импортирован (не запрет)
     duplicate_of: ImportDuplicate | None = None
+    #: Номер расчёта, под которым читался «Разбор заявки»: ставит маршрут,
+    #: только если расчёт читающему доступен
+    request_number: str | None = None
 
 
 class ImportReread(BaseModel):
@@ -141,13 +144,24 @@ def _author(raw: dict[str, Any]) -> PersonRef | None:
     return PersonRef(id=str(person["crm_user_id"]), name=name, initials=initials_of(name, ""))
 
 
+#: Тип импорта прежнего входа: EDS его не знает (ERP тип не присылает),
+#: а по ключу источника он ясен.
+def _legacy_type(source_ref: str | None) -> str | None:
+    if source_ref == "legacy:price":
+        return "price_list"
+    if source_ref == "legacy:request" or (source_ref or "").startswith("legacy:request:"):
+        return "request"
+    return None
+
+
 def to_row(raw: dict[str, Any], me: int) -> ImportRow:
     author = raw["author"]
+    type_code = raw.get("type_code") or _legacy_type(raw.get("source_ref"))
     return ImportRow(
         id=raw["import_id"],
         number=raw["number"],
         file=_file(raw.get("file")),
-        type_code=raw.get("type_code"),
+        type_code=type_code,
         type_confirmed=bool(raw.get("type_confirmed")),
         state=raw["state"],
         unread_reason=raw.get("unread_reason"),

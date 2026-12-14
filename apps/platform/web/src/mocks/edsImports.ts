@@ -188,7 +188,7 @@ function write(rows: Stored[]): void {
  */
 export async function registerLegacyImport(
   request: Request | null,
-  ref: "legacy:price" | "legacy:request",
+  ref: "legacy:price" | "legacy:request" | `legacy:request:${string}`,
   text?: string,
 ): Promise<{ import_id: string; number: string } | undefined> {
   const me = who();
@@ -371,7 +371,14 @@ function present(item: Stored, meId: string): ImportRow {
           uploaded_at: item.createdAt,
         }
       : null,
-    type_code: item.typeCode,
+    // как в BFF: у прежнего входа тип известен по ключу источника
+    type_code:
+      item.typeCode ??
+      (item.sourceRef?.startsWith("legacy:request")
+        ? "request"
+        : item.sourceRef === "legacy:price"
+          ? "price_list"
+          : null),
     type_confirmed: item.state === "done",
     state: item.state,
     unread_reason: item.unreadReason,
@@ -410,6 +417,9 @@ function detail(item: Stored, meId: string, importer: boolean, duplicate?: Store
       item.state !== "cancelled" &&
       item.links.length === 0,
     ...(duplicate ? { duplicate_of: { id: duplicate.id, number: duplicate.number } } : {}),
+    ...((item.sourceRef ?? "").startsWith("legacy:request:")
+      ? { request_number: (item.sourceRef ?? "").slice("legacy:request:".length) }
+      : {}),
   };
 }
 

@@ -7,6 +7,7 @@
 """
 
 import datetime as dt
+import re
 import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -51,6 +52,18 @@ def is_legacy_source(source_ref: str | None) -> bool:
 
 
 LEGACY_REFS = frozenset({"legacy:price", "legacy:request"})
+#: «Разобрать заявку» называет заявку: `legacy:request:<номер расчёта>` — по нему карточка
+#: архива ведёт к месту проверки.
+#: Номер — непрозрачная строка (нумерация настраиваемая, по смыслу не разбирается), только ограниченного вида.
+LEGACY_REQUEST_REF = re.compile(r"legacy:request:[A-Za-z0-9/_-]{1,40}")
+
+
+def is_registrable_legacy_ref(source_ref: str | None) -> bool:
+    """Ключи прежнего входа, которые регистрирует сотрудник без возможности «Импорт»."""
+    return source_ref is not None and (
+        source_ref in LEGACY_REFS or LEGACY_REQUEST_REF.fullmatch(source_ref) is not None
+    )
+
 
 #: Регистрация «по разделу»: сотрудник без возможности «Импорт» регистрирует импорт типа, на раздел которого у него есть
 #: право (прайс — снабжение, заявка — расчёт). Право проверяет BFF по одной карте «тип → возможность» и ставит ключ
@@ -73,7 +86,7 @@ def ensure_can_register(employee: Employee, *, source_kind: str, source_ref: str
     импорта и видит его в архиве (IMP-OWN). Другой источник или подсказка типа — 403."""
     if _may_manage(employee):
         return
-    if source_kind == "platform" and source_ref in LEGACY_REFS and type_hint is None:
+    if source_kind == "platform" and is_registrable_legacy_ref(source_ref) and type_hint is None:
         return
     if source_kind == "platform" and type_hint in SECTION_TYPES and source_ref == f"{SECTION_PREFIX}{type_hint}":
         return

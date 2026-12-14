@@ -161,3 +161,82 @@ async def test_old_price_entry_is_gone_the_common_window_is_the_only_way(
     await web.login(["SUPPLY", "REGISTRAR"])
     response = await web.client.request(method, path, headers={"X-CSRF-Token": web.csrf})
     assert response.status_code in (404, 405), response.text
+
+
+# --- CALC-PARSE-REQUEST-FILE: ключ источника называет заявку, карточка ведёт к расчёту ---
+
+
+async def test_the_request_import_names_its_request_in_the_source_key(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    eds = eds_for(be)
+    await web.login(["SUPPLY", "REGISTRAR"])
+    erp.post(f"{CALC}/104/parse/").mock(return_value=httpx.Response(202, json={"task_id": "job-7"}))
+    for number in ("RQ-2026-104", ENCODED):
+        sent = await web.client.post(
+            f"/api/v1/erp/calc/{number}/parse",
+            json={"text": "Насос 2 шт"},
+            headers={"X-CSRF-Token": web.csrf},
+        )
+        assert sent.status_code == 202, sent.text
+    latin, other = (r.read() for r in eds.made("POST", "imports"))
+    assert b"legacy:request:RQ-2026-104" in latin
+    assert b"legacy:request:" not in other  # номер неподходящего вида — без номера
+    assert b"legacy:request" in other
+
+
+def card(source_ref: str, **extra: object) -> httpx.Response:
+    return httpx.Response(
+        200, json={**EDS_IMPORT, "state": "awaiting_review", "source_ref": source_ref, **extra}
+    )
+
+
+async def test_the_card_of_a_request_import_has_the_type_and_a_link_to_the_calc(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+    check: ContractChecker,
+) -> None:
+    eds = eds_for(be)
+    eds.answer("GET", f"imports/{IMPORT_ID}", card("legacy:request:RQ-2026-104"))
+    erp.get(f"{API}/ai/imports/{IMPORT_ID}/access/").mock(
+        return_value=httpx.Response(200, json={"can_review": True})
+    )
+    await web.login(["SUPPLY"])
+    response = await web.client.get(f"/api/v1/eds/imports/{IMPORT_ID}")
+    assert response.status_code == 200, response.text
+    check(response, "/eds/imports/{id}", "get")
+    body = response.json()
+    assert (body["type_code"], body["request_number"]) == ("request", "RQ-2026-104")
+
+
+async def test_no_link_when_the_calc_is_missing_or_unreadable_and_no_error(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    eds = eds_for(be)
+    eds.answer("GET", f"imports/{IMPORT_ID}", card("legacy:request:RQ-2026-104"))
+    erp.get(f"{API}/ai/imports/{IMPORT_ID}/access/").mock(
+        return_value=httpx.Response(200, json={"can_review": True})
+    )
+    await web.login(["SUPPLY"])
+    erp.get(f"{CALC}/deals/").mock(return_value=httpx.Response(200, json={"results": []}))
+    missing = await web.client.get(f"/api/v1/eds/imports/{IMPORT_ID}")
+    assert missing.status_code == 200
+    assert missing.json()["request_number"] is None
+    erp.get(f"{CALC}/deals/").mock(return_value=httpx.Response(503))
+    down = await web.client.get(f"/api/v1/eds/imports/{IMPORT_ID}")
+    assert down.status_code == 200
+    assert down.json()["request_number"] is None
+    await web.login(["LAWYER"])  # без раздела расчёта ссылки нет, ERP не спрашивается
+    erp.get(f"{CALC}/deals/").mock(
+        return_value=httpx.Response(200, json={"results": [{"id": 104}]})
+    )
+    calls = len(erp.calls)
+    nope = await web.client.get(f"/api/v1/eds/imports/{IMPORT_ID}")
+    assert nope.status_code == 200
+    assert nope.json()["request_number"] is None
+    assert not any("/calc/deals/" in str(c.request.url) for c in list(erp.calls)[calls:])

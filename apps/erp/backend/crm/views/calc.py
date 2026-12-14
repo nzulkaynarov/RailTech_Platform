@@ -536,6 +536,46 @@ class CalcParseView(RoleGatedViewMixin, APIView):
         return enqueue_ai_job("calc_parse_text", payload, request.user)
 
 
+class CalcParseRequestFileView(RoleGatedViewMixin, APIView):
+    """POST /api/v1/calc/<deal_id>/parse-request-file/<file_id>/ — тот же ИИ-разбор, что `parse/`, но по файлу, уже
+    приложенному к заявке: байты читаются из сохранённого файла, второй копии в хранилище нет. Пока первое задание по
+    этому файлу идёт, повтор возвращает его же `task_id`."""
+
+    permission_classes = [IsAuthenticated]
+    required_permissions = {"POST": "quote.build"}
+
+    @extend_schema(
+        operation_id="calc_parse_request_file",
+        summary="ИИ-разбор файла, приложенного к заявке, в строки (предложение)",
+        tags=TAGS,
+        request=None,
+        responses={
+            202: CalcJobSerializer,
+            429: OpenApiResponse(CalcErrorSerializer, description="Дневной лимит ИИ компании"),
+            500: OpenApiResponse(CalcErrorSerializer, description="Очередь ИИ недоступна"),
+            **ERRORS,
+        },
+    )
+    def post(self, request, deal_id: int, file_id: int):
+        from django.conf import settings
+
+        from sourcing.ai_jobs import enqueue_ai_job
+
+        try:
+            payload = calc.parse_request_file_payload(deal_id, request.user, file_id)
+        except CalcError as exc:
+            return _fail(exc)
+        if not getattr(settings, "AI_IMPORT_ENABLED", False):
+            return Response({"detail": "AI_DISABLED"}, status=status.HTTP_409_CONFLICT)
+        running = calc.parse_request_file_running(deal_id, file_id, request.user)
+        if running:
+            return Response({"task_id": running}, status=status.HTTP_202_ACCEPTED)
+        response = enqueue_ai_job("calc_parse_text", payload, request.user)
+        if response.status_code == status.HTTP_202_ACCEPTED:
+            calc.parse_request_file_remember(deal_id, file_id, request.user, response.data["task_id"])
+        return response
+
+
 class CalcCatalogView(APIView):
     """GET /api/v1/calc/catalog/?q= — карточки каталога для сопоставления строки (без ИИ)."""
 

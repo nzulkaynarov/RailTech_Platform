@@ -636,7 +636,7 @@ async def parse_text(
     erp = _erp(authed)
     deal_id = await erp.deal_id(number)
     text = body.text if body is not None and body.text else ""
-    registered = await register_legacy(authed, "request", text=text)
+    registered = await register_legacy(authed, "request", text=text, request_number=number)
     try:
         data = await erp.call_calc(
             "POST", f"{deal_id}/parse/", json={"text": text}, params=_import_params(registered)
@@ -699,7 +699,7 @@ async def parse_file(request: Request, authed: Builder, number: Number) -> CalcP
     erp = _erp(authed)
     deal_id = await erp.deal_id(number)
     registered = await register_legacy(
-        authed, "request", body=bytes(body), content_type=content_type
+        authed, "request", body=bytes(body), content_type=content_type, request_number=number
     )
     try:
         data = await erp.call_calc(
@@ -713,3 +713,24 @@ async def parse_file(request: Request, authed: Builder, number: Number) -> CalcP
         await discard_legacy(authed, registered)
         raise
     return _job(data, registered)
+
+
+@router.post(
+    "/calc/{number}/parse-request-file/{file_id}",
+    response_model=CalcParseJob,
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model_exclude_unset=True,
+    operation_id="parseCalcRequestFile",
+)
+async def parse_request_file(
+    authed: Builder, number: Number, file_id: Annotated[int, Path(ge=1, le=2**31 - 1)]
+) -> CalcParseJob:
+    """Файл, уже приложенный к заявке, — в тот же ИИ-разбор по его номеру, без повторной загрузки.
+
+    ERP читает сохранённый файл сама (чужой файл — 404, тип и размер — как у `parse-file`);
+    второй копии в хранилище нет. В архив «Импорт» (EDS) такой разбор не регистрируется: реестр
+    принимает только загруженный файл, а ссылки на уже сохранённый у него нет."""
+    erp = _erp(authed)
+    deal_id = await erp.deal_id(number)
+    data = await erp.call_calc("POST", f"{deal_id}/parse-request-file/{file_id}/")
+    return _job(data, None)

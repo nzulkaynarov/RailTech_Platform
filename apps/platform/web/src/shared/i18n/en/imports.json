@@ -116,6 +116,7 @@
     "createdMore": "and {{count}} more",
     "continue": "Continue",
     "reviewBy": "Reviewed by {{name}}.",
+    "openCalc": "Open the calculation",
     "openReview": "Open review",
     "reread": {
       "question": "What is this file?",

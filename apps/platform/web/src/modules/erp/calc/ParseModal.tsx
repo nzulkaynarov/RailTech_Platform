@@ -1,5 +1,5 @@
 import { Alert, App, Button, Checkbox, Form, Input, Select, Spin, Upload } from "antd";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../../shared/api/errors";
@@ -9,9 +9,11 @@ import type {
   LegacyImportRef,
 } from "../../../shared/api/generated/model";
 import {
+  cancelEdsImport,
   useAddCalcLines,
   useGetCalcParse,
   useParseCalcFile,
+  useParseCalcRequestFile,
   useParseCalcText,
 } from "../../../shared/api/generated/platform-bff";
 import { FormSheet } from "../../../shared/ui/FormSheet";
@@ -42,7 +44,7 @@ type Kind = "goods" | "service";
  * не нажмёт «Добавить выбранные» (инвариант «код решает, модель предлагает»).
  */
 export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () => void }) {
-  const { qty } = useFormat();
+  const { qty, date } = useFormat();
   const { t } = useTranslation("calc");
   const { message } = App.useApp();
   const apply = useApplySheet();
@@ -52,13 +54,30 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
   const [registered, setRegistered] = useState<LegacyImportRef | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [notArchived, setNotArchived] = useState(false);
+  const [attachedStarted, setAttachedStarted] = useState(false);
   const [picked, setPicked] = useState<Record<number, boolean>>({});
   const [kinds, setKinds] = useState<Record<number, Kind>>({});
   const [local, setLocal] = useState<CalcProposalLine[] | null>(null);
   const defaultKind: Kind = sheet.rights.goods ? "goods" : "service";
+  // Одно окно разбора — один импорт в архиве: прежний, не доведённый до «Добавить выбранные», закрывается
+  // существующей отменой (по нему ничего не создано). Отказ отмены (уже применён, закрыт) не мешает работе.
+  const open = useRef<string | null>(null);
+  const release = () => {
+    const previous = open.current;
+    open.current = null;
+    if (previous) void cancelEdsImport(previous).catch(() => undefined);
+  };
+  useEffect(
+    () => () => {
+      release(); // окно закрыто без «Добавить выбранные»
+    },
+    [],
+  );
 
   const queued = {
     onSuccess: (job: { job_id: string; registered_import?: LegacyImportRef }) => {
+      release();
+      open.current = job.registered_import?.import_id ?? null;
       setJobId(job.job_id);
       setRegistered(job.registered_import ?? null);
       setLocal(null);
@@ -78,6 +97,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
   };
   const start = useParseCalcText({ mutation: queued });
   const startFile = useParseCalcFile({ mutation: queued });
+  const startAttached = useParseCalcRequestFile({ mutation: queued });
   const result = useGetCalcParse(jobId ?? "", {
     query: {
       enabled: jobId !== null,
@@ -87,6 +107,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
   const add = useAddCalcLines({
     mutation: {
       onSuccess: (next) => {
+        open.current = null; // импорт использован: строки добавлены под его номером
         apply(next);
         onClose();
       },
@@ -104,6 +125,15 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
     .map((line, index) => ({ line, index }))
     .filter(({ index }) => isPicked(index));
   const failedReason = data?.status === "failed" ? (data.reason ?? "other") : null;
+  // Файлы, уже приложенные к заявке: разбор идёт по номеру файла, без повторной загрузки.
+  const attached = sheet.request.files ?? [];
+  const fits = (name: string) =>
+    FILE_TYPES.split(",").some((type) => name.toLowerCase().endsWith(type));
+  const fitting = attached.filter((file) => fits(file.name));
+  const running =
+    startAttached.isPending ||
+    startFile.isPending ||
+    (jobId !== null && (data === undefined || data.status === "pending"));
 
   return (
     <FormSheet
@@ -138,7 +168,38 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
       onCancel={onClose}
     >
       <p>{t("parse.intro")}</p>
-      {/* Форма начинается с загрузки (правило владельца): файл заявки сразу уходит в разбор. */}
+      {attached.length ? (
+        <p className="pf-calc-parse-attached-title" id="pf-calc-parse-attached">
+          <strong>{t("parse.attached")}</strong>
+        </p>
+      ) : null}
+      {attached.length ? (
+        <ul className="pf-calc-parse-attached" aria-labelledby="pf-calc-parse-attached">
+          {attached.map((file) => (
+            <li key={file.id}>
+              <span>
+                {file.name} <span className="pf-hint">· {date(file.uploaded_at)}</span>
+              </span>
+              <Button
+                type={fitting.length === 1 && fits(file.name) ? "primary" : "default"}
+                aria-label={t("parse.parseFileLabel", { name: file.name })}
+                disabled={!fits(file.name) || running}
+                loading={startAttached.isPending && startAttached.variables.fileId === file.id}
+                title={fits(file.name) ? undefined : t("parse.unsupportedFile")}
+                onClick={() => {
+                  setStartError(null);
+                  setNotArchived(false);
+                  setAttachedStarted(true);
+                  startAttached.mutate({ number: calcRef(sheet.number), fileId: file.id });
+                }}
+              >
+                {t("parse.start")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {/* Файла в заявке нет — загрузка сразу уходит в разбор (правило владельца). */}
       <div className="pf-calc-parse-file">
         <Upload
           accept={FILE_TYPES}
@@ -146,12 +207,17 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
           showUploadList={false}
           beforeUpload={(file) => {
             setStartError(null);
+            setAttachedStarted(false);
             setNotArchived(TEXT_TYPES.some((type) => file.name.toLowerCase().endsWith(type)));
             startFile.mutate({ number: calcRef(sheet.number), data: { file } });
             return false;
           }}
         >
-          <Button type={lines.length === 0 ? "primary" : "default"} loading={startFile.isPending}>
+          <Button
+            type={lines.length === 0 && attached.length === 0 ? "primary" : "default"}
+            loading={startFile.isPending}
+            disabled={running && !startFile.isPending}
+          >
             {t("parse.file")}
           </Button>
         </Upload>
@@ -162,9 +228,11 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
         onFinish={() => {
           setStartError(null);
           setNotArchived(false);
+          setAttachedStarted(false);
           // Таблица из Excel — строки сразу, без ИИ (план 1.1); иначе текст уходит на ИИ-разбор.
           const pasted = pastedRows(text);
           if (pasted) {
+            release();
             setJobId(null);
             setRegistered(null);
             setPicked({});
@@ -195,6 +263,14 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
         <Alert type="error" showIcon message={startError} className="pf-calc-gap" />
       ) : null}
       <LegacyImportLink registered={registered} />
+      {attachedStarted && jobId !== null && registered === null ? (
+        <Alert
+          type="info"
+          showIcon={false}
+          className="pf-calc-gap"
+          message={t("parse.attachedNotArchived")}
+        />
+      ) : null}
       {notArchived && jobId !== null && registered === null ? (
         <Alert
           type="info"

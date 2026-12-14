@@ -1360,6 +1360,20 @@ export const erpCalcHandlers = [
     );
   }),
 
+  // Файл, уже приложенный к заявке: разбор по его номеру, без загрузки и без записи в архив «Импорт»
+  http.post("*/api/v1/erp/calc/:number/parse-request-file/:fileId", ({ params }) => {
+    const held = guard("erp.calc", "full");
+    if ("error" in held) return held.error;
+    const calc = find(read(), String(params["number"]));
+    if (!calc?.requestFiles?.some((f) => String(f.id) === String(params["fileId"]))) {
+      return notFound();
+    }
+    nextId += 1;
+    const job = `job-${String(nextId)}`;
+    jobs.set(job, 0);
+    return HttpResponse.json({ job_id: job }, { status: 202 });
+  }),
+
   http.post("*/api/v1/erp/calc/:number/parse", async ({ params, request }) => {
     const held = guard("erp.calc", "full");
     if ("error" in held) return held.error;
