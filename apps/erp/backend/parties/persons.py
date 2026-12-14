@@ -217,15 +217,20 @@ def _link_value(link, name: str) -> Any:
 
 
 def _in_other_links(person, contact, name: str) -> bool:
-    return any(_link_value(link, name) not in (None, "") for link in person.links.exclude(pk=contact.pk))
+    """Есть ли у человека в другой действующей (не архивной) связи то же значение, что сейчас у него."""
+    current = getattr(person, name)
+    return any(
+        _link_value(link, name) == current
+        for link in person.links.exclude(pk=contact.pk).filter(archived_at__isnull=True)
+    )
 
 
 def _refresh(person, contact, values: Dict[str, Any]) -> bool:
     """Подтянуть поля человека из связи; `True` — что-то изменилось.
 
     Непустое значение единственной связи заменяет поле человека; пустое — очищает его (стёртый у контакта телефон не остаётся
-    у человека). У человека с несколькими связями непустое не затирается, а пустое очищает поле, только если значения нет и в
-    других связях.
+    у человека). У человека с несколькими связями непустое не затирается, а пустое очищает поле, только если того же значения нет и в
+    других действующих связях.
     """
     sole = _links_count(person) <= 1
     changes: Dict[str, Any] = {}
@@ -364,3 +369,30 @@ def connect() -> None:
     pre_save.connect(_remember, sender=Contact, dispatch_uid="rt_person_before")
     post_save.connect(_sync_after_save, sender=Contact, dispatch_uid="rt_person_after")
     post_delete.connect(_after_delete, sender=Contact, dispatch_uid="rt_person_deleted")
+
+
+def publish_all_snapshots(*, batch: int = 200, after: int = 0, person: Optional[int] = None, progress=None):
+    """Снимки людей в outbox пачками (одна транзакция на пачку), по номеру; `(опубликовано, не опубликовано)`.
+
+    Общий путь команды `publish_person_snapshots` и разовой задачи `parties.issue_person_snapshots`. `progress(опубликовано,
+    последний номер)` вызывается после пачки,
+    """
+    from parties.models import Person
+
+    people = Person.objects.order_by("pk")
+    if person:
+        people = people.filter(pk=person)
+    last, published, failed = after, 0, 0
+    while True:
+        chunk = list(people.filter(pk__gt=last)[:batch])
+        if not chunk:
+            return published, failed
+        with transaction.atomic():
+            for item in chunk:
+                if publish_person(item) is None:
+                    failed += 1
+                else:
+                    published += 1
+        last = chunk[-1].pk
+        if progress:
+            progress(published, last)

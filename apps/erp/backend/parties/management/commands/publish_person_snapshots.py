@@ -3,14 +3,12 @@
 Миграция `parties.0052` связала существующих людей контрагентов по ключу, но событий не публиковала (прошлые записи не
 запускают процессы): подписчик — CRM — о них не знает. Команда публикует `uz.railtech.erp.person.upserted.v1` по каждому
 человеку через outbox пачками (одна транзакция на пачку, порядок — по номеру). Повтор безопасен: снимок несёт прежний
-`person.updated_at`, подписчик применяет только более новый и повтор того же ничего не меняет. Деплой вызывает команду после
-миграций CRM и ERP; прервалась — `--after <id>` продолжает с последнего напечатанного номера.
+`person.updated_at`, подписчик применяет только более новый и повтор того же ничего не меняет. Первую выдачу делает сама задача Celery `parties.issue_person_snapshots` после выкладки (`parties/snapshot_issue.py`), команда
+нужна для повторов; прервалась — `--after <id>` продолжает с последнего напечатанного номера.
 """
 
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
-from parties.models import Person
-from parties.persons import publish_person
+from parties.persons import publish_all_snapshots
 
 
 class Command(BaseCommand):
@@ -25,26 +23,12 @@ class Command(BaseCommand):
         batch = options["batch"]
         if batch < 1:
             raise CommandError("--batch должен быть положительным")
-        people = Person.objects.order_by("pk")
-        if options["person"]:
-            people = people.filter(pk=options["person"])
-        last = options["after"]
-        published = failed = 0
-        while True:
-            chunk = list(people.filter(pk__gt=last)[:batch])
-            if not chunk:
-                break
-            with transaction.atomic():
-                for person in chunk:
-                    if publish_person(person) is None:
-                        failed += 1
-                        self.stderr.write(
-                            f"человек {person.pk}: снимок не опубликован (см. журнал person_event_invalid)"
-                        )
-                    else:
-                        published += 1
-            last = chunk[-1].pk
-            self.stdout.write(f"опубликовано {published}, до номера {last}")
+        published, failed = publish_all_snapshots(
+            batch=batch,
+            after=options["after"],
+            person=options["person"],
+            progress=lambda done, last: self.stdout.write(f"опубликовано {done}, до номера {last}"),
+        )
         self.stdout.write(f"Готово: опубликовано {published}, не опубликовано {failed}.")
         if failed:
             raise CommandError(f"не опубликовано снимков: {failed}")

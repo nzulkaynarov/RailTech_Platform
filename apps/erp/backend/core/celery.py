@@ -58,4 +58,6 @@ after_setup_task_logger.connect(_mask_celery_handlers, weak=False)
 app.conf.beat_schedule = {
     **(app.conf.beat_schedule or {}),
     "portal.send_due_notice_emails": {"task": "portal.send_due_notice_emails", "schedule": 60.0},
+    # PTY-16 (срез 2): разовая выдача снимков людей; есть отметка «выдано» — задача ничего не делает (`parties/snapshot_issue.py`).
+    "parties.issue_person_snapshots": {"task": "parties.issue_person_snapshots", "schedule": 600.0},
 }

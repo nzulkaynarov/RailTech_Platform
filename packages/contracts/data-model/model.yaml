@@ -3,7 +3,7 @@
 # Сущности лежат в главах model/<ОБЛАСТЬ>.yaml, справочники — в model/dictionaries.yaml; проверка собирает всё в один документ
 # и сверяет с as-is (scripts/data_model_check.py, make -C packages/contracts data-model-check).
 model_version: "0.3.5"
-as_of: "2026-12-13"
+as_of: "2026-12-14"
 status: approved
 chapters:
   - model/PTY.yaml

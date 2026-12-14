@@ -45,8 +45,9 @@ D1_split_store:
   in_transition: 'PTY-16, срезы 1 и 2 из 3 сделаны. Срез 1 («расширить»): в ERP заведена запись «человек» (erp.parties_person), у связи с организацией
     (erp.parties_contact) — ссылка person_id; существующие люди контрагента перенесены по ключу, событие erp.person.upserted публикуется при создании
     и правке. Срез 2 («перенести»): CRM подписана на erp.person.upserted и хранит у контакта ссылку на человека (crm.client_contacts.erp_person_id;
-    erp_person_at — снимок, по которому отбрасывается более старый); существующие люди выданы разовой командой ERP publish_person_snapshots; копия
-    имени, телефона и e-mail у контакта CRM остаётся до среза 3. Срез 3 («сузить»): таблица crm.client_contacts удаляется, счётчик D1 закрывается.'
+    erp_person_at — снимок, по которому отбрасывается более старый); существующие люди выдаются сами после выкладки задачей Celery ERP parties.issue_person_snapshots
+    (одна выдача, отметка в приватном хранилище); копия имени, телефона и e-mail у контакта CRM остаётся до среза 3. Срез 3 («сузить»): таблица
+    crm.client_contacts удаляется, счётчик D1 закрывается.'
 - entity: PTY-11
   code: client_in_sales
   system_of_record: crm

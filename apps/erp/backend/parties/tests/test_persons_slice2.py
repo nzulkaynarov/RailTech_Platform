@@ -213,3 +213,118 @@ def test_the_command_reports_people_whose_snapshot_was_refused(monkeypatch):
     monkeypatch.setattr(get_bus(), "publish", refuse)
     with pytest.raises(CommandError):
         _run()
+
+
+def test_a_different_value_or_an_archived_link_does_not_keep_the_cleared_field():
+    from django.utils import timezone
+
+    first = _contact(email="anna@example.test", phone="+998 90 123-45-67")
+    second = _contact(_company("300100201"), email="anna@example.test", phone="+998 90 777-66-55")
+    first.refresh_from_db()
+    person = Person.objects.get(pk=first.person_id)
+    assert person.phone_e164 == "+998901234567"
+    first.phone = ""
+    first.save()  # у второй связи другой телефон — значение человека не подтверждено: очищается
+    person.refresh_from_db()
+    assert person.phone_e164 == ""
+
+    third = _contact(_company("300100202"), email="anna@example.test", phone="+998 90 111-22-33")
+    person.refresh_from_db()
+    Contact.objects.filter(pk=third.pk).update(archived_at=timezone.now())
+    second.phone = ""
+    second.save()
+    person.refresh_from_db()
+    assert person.phone_e164 == ""
+
+
+# --- разовая выдача задачей Celery ----------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def fresh_mark():
+    from parties import snapshot_issue
+
+    storage = snapshot_issue._storage()
+    if storage.exists(snapshot_issue.MARK_PATH):
+        storage.delete(snapshot_issue.MARK_PATH)
+    yield snapshot_issue
+    if storage.exists(snapshot_issue.MARK_PATH):
+        storage.delete(snapshot_issue.MARK_PATH)
+
+
+def test_the_first_run_publishes_everything_and_sets_the_mark_the_second_does_nothing(fresh_mark):
+    from parties.tasks import issue_person_snapshots
+
+    ids = _quietly_make_people(3)
+    result = issue_person_snapshots()
+    assert result == {"status": "issued", "published": 3}
+    assert sorted(event["data"]["erp_person_id"] for event in published()) == ids
+    assert fresh_mark.is_issued()
+
+    again = issue_person_snapshots()
+    assert again == {"status": "already_issued"}
+    assert len(published()) == 3
+
+
+def test_a_refused_snapshot_leaves_no_mark_so_the_next_run_tries_again(fresh_mark, monkeypatch):
+    from integration.bus import get_bus
+    from rt_bus.errors import EventValidationError
+
+    _quietly_make_people(1)
+
+    def refuse(*args, **kwargs):
+        raise EventValidationError("схема не сошлась")
+
+    monkeypatch.setattr(get_bus(), "publish", refuse)
+    assert fresh_mark.issue_once()["status"] == "incomplete"
+    assert not fresh_mark.is_issued()
+
+
+def test_a_run_started_while_another_holds_the_lock_publishes_nothing(fresh_mark):
+    from django.core.cache import cache
+
+    _quietly_make_people(2)
+    assert cache.add(fresh_mark.LOCK_KEY, 1, 60)
+    try:
+        assert fresh_mark.issue_once() == {"status": "busy"}
+    finally:
+        cache.delete(fresh_mark.LOCK_KEY)
+    assert not published()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_simultaneous_runs_publish_once(fresh_mark, monkeypatch):
+    import threading
+
+    from django.db import connection
+    from parties import persons
+
+    _quietly_make_people(2)
+    inside = threading.Event()
+    release = threading.Event()
+    real = persons.publish_person
+
+    def slow(person, user=None):
+        inside.set()
+        release.wait(10)  # первый запуск держит блокировку, пока второй пробует войти
+        return real(person, user)
+
+    monkeypatch.setattr(persons, "publish_person", slow)
+    results: list[dict] = []
+
+    def run():
+        try:
+            results.append(fresh_mark.issue_once())
+        finally:
+            connection.close()
+
+    first = threading.Thread(target=run)
+    first.start()
+    assert inside.wait(10)
+    second = threading.Thread(target=run)
+    second.start()
+    second.join(10)
+    release.set()
+    first.join(20)
+    assert sorted(r["status"] for r in results) == ["busy", "issued"]
+    assert len(published()) == 2
