@@ -305,7 +305,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
       <LegacyImportLink registered={registered} plain />
       {lostImport ? (
         <Alert
-          type="warning"
+          type="info"
           showIcon={false}
           className="pf-calc-gap"
           message={t("parse.lostImport")}
@@ -314,7 +314,6 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
               size="small"
               disabled={busy}
               onClick={() => {
-                if (attachedFile === null) return;
                 setStartError(null);
                 startAttached.mutate({ number: calcRef(sheet.number), fileId: attachedFile });
               }}
