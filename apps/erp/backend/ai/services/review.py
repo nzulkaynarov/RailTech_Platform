@@ -952,14 +952,17 @@ def usages(import_id) -> list[dict]:
     return found
 
 
-def cancel(import_id: uuid.UUID, user=None) -> dict:
+def cancel(import_id: uuid.UUID, user=None, *, may_cancel_applied: bool = True) -> dict:
     """Отмена: пока созданное не использовано, цены и черновики карточек импорта удаляются, запись об импорте остаётся
     (журнал происхождения не стирается — он только дополняется). Использовано — отказ со списком мест. `user` — кто
-    отменил: событие сообщает его реестру EDS, там это запись журнала «кто и когда»."""
+    отменил: событие сообщает его реестру EDS, там это запись журнала «кто и когда». `may_cancel_applied` — право на
+    отмену применённого прайса; состояние и тип перечитываются под блокировкой, а не берутся из проверки до неё."""
     with transaction.atomic():
         draft = _load_locked(import_id)
         if draft.state == ImportDraft.STATE_CANCELLED:
             return read(draft)
+        if draft.state == ImportDraft.STATE_APPLIED and effective_type(draft) == PRICE_LIST_TYPE and not may_cancel_applied:
+            raise ReviewError("ROLE_NOT_PERMITTED", 403)
         if draft.state == ImportDraft.STATE_PARSING:
             raise ReviewError("import_parsing", state=draft.state)
         if draft.state == ImportDraft.STATE_APPLIED and draft.type_code == REQUEST_TYPE:

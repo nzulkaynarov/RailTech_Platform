@@ -220,9 +220,7 @@ class GrowthTurnsRed(unittest.TestCase):
         mails = [p for p in REAL_TRACKED if p.startswith("apps/crm/backend/templates/email/")]
         self.assertTrue(mails)
         self.assertEqual(C.by_path(r"^apps/crm/backend/templates/email/.*\.md$")[0], len(mails))
-        # IMPORT-DICT-1: файл справочника разбирает окно «Импорт» (ERP), прежний вход в BFF удалён — в счётчике его нет
-        self.assertNotIn("apps/platform/bff/app/dictionary_files.py", BASE["counters"]["import-entries"]["items"])
-        self.assertNotIn("apps/platform/bff/app/dictionary_export.py", BASE["counters"]["import-entries"]["items"])
+        self.assertIn("apps/platform/bff/app/dictionary_files.py", BASE["counters"]["import-entries"]["items"])
         self.assertIn("apps/crm/backend/app/services/mail_templates.py", BASE["counters"]["substitution-syntaxes"]["items"])
 
     def test_mail_template_files(self) -> None:

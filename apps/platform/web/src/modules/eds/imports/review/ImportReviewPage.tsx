@@ -380,7 +380,7 @@ function ReviewBody({
               {t(type === REQUEST ? "review.apply.request" : "review.apply.price_list")}
             </Button>
           ) : null}
-          {state === "applied" && canWrite && type !== REQUEST ? (
+          {state === "applied" && type === PRICE_LIST && canEdit(me, "erp.stock") ? (
             <Button
               danger
               onClick={() => {

@@ -75,6 +75,10 @@ def _progress_of(result) -> dict | None:
     return None
 
 
+#: Сколько хранится тип, с которым работа поставлена (нужен автоперезапуску потерянной задачи).
+RESTART_TYPE_TTL = 24 * 3600
+
+
 def restart_if_lost(task_id: str) -> bool | None:
     """Потерянную задачу — в очередь снова, один раз. `True` — перезапущена только что или идёт перезапуск; `False` —
     уже перезапускалась и снова потеряна (отказ); `None` — работа не потеряна."""
@@ -95,12 +99,15 @@ def restart_if_lost(task_id: str) -> bool | None:
     row = ImportTask.objects.filter(celery_task_id=task_id).select_related("owner").first()
     if row is None or row.owner_id is None:
         return False
+    launched_type = cache.get(f"import-type:{task_id}")
+    if launched_type is None:
+        return False  # тип запуска неизвестен: перезапуск без него снял бы защиту от смены типа — отказ, запуск вручную
     import_id = uuid.UUID(task_id.removeprefix("import-apply-").removeprefix("import-check-")[:36])
     AsyncResult(task_id).forget()  # прежняя отметка хода не должна снова показать потерю
     ImportTask.objects.filter(pk=row.pk).update(created_at=timezone.now())
     from ai.tasks import run_import_job
 
-    run_import_job.apply_async(args=[kind_of(task_id), str(import_id), row.owner_id], task_id=task_id)
+    run_import_job.apply_async(args=[kind_of(task_id), str(import_id), row.owner_id, launched_type or None], task_id=task_id)
     return True
 
 
@@ -297,6 +304,7 @@ def enqueue(kind: str, import_id: uuid.UUID, user, expected_type: str | None = N
         cache.set(key, task_id, timeout=3600)
         if previous:
             AsyncResult(previous).revoke()  # не начатую снимает; начатая выходит сама (`is_latest_check`)
+    cache.set(f"import-type:{task_id}", expected_type or "", timeout=RESTART_TYPE_TTL)  # для автоперезапуска
     run_import_job.apply_async(args=[kind, str(import_id), user.pk, expected_type], task_id=task_id)
     return task_id
 

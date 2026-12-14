@@ -152,6 +152,7 @@ export function DictionaryFile({
           dictionaryKind={kind}
           onClose={() => {
             setImporting(false);
+            onApplied?.(); // запись шла фоном в окне: показанный своим экраном список перечитать при закрытии
           }}
         />
       ) : null}

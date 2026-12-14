@@ -206,3 +206,15 @@ def test_job_refuses_when_the_starter_lost_the_right_for_the_current_type(staff,
     result = import_jobs.run("apply", import_id, staff, expected_type="dictionary")
     assert result["message"] == "ROLE_NOT_PERMITTED"
     assert ImportDraft.objects.get(import_id=import_id).state == ImportDraft.STATE_REVIEW
+
+
+def test_cancel_rechecks_the_right_under_the_lock_not_only_at_the_gate(staff):
+    """Состояние «применён» может появиться между проверкой у входа и блокировкой: право на отмену прайса проверяется
+    на перечитанном под блокировкой черновике (мутация: убрать проверку в `review.cancel` — тест краснеет)."""
+    from ai.services import review
+
+    import_id = applied_price(staff)
+    with pytest.raises(review.ReviewError) as caught:
+        review.cancel(import_id, staff, may_cancel_applied=False)
+    assert caught.value.code == "ROLE_NOT_PERMITTED"
+    assert ImportDraft.objects.get(import_id=import_id).state == ImportDraft.STATE_APPLIED

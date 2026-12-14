@@ -408,6 +408,40 @@ def test_lost_job_is_failed_with_a_reason_and_can_be_started_again(client, queue
     assert client.get(url(f"jobs/{task_id}/")).json()["result"] is None  # идёт
 
 
+def test_restarted_job_keeps_the_type_it_was_started_with(client, queue, monkeypatch):
+    """Автоперезапуск потерянной задачи передаёт тип запуска: сменили тип между потерей и перезапуском — работа отказывает
+    `type_changed` (мутация: перезапуск без `expected_type` — тест краснеет)."""
+    from ai.models import ImportTask
+    from ai.services import import_jobs
+    from django.utils import timezone
+
+    make_draft(row())
+    task_id = start(client, "apply")
+    fake(monkeypatch, ready=False, state="PENDING")
+    lost_at = timezone.now() - import_jobs.START_GRACE - timedelta(seconds=5)
+    ImportTask.objects.filter(celery_task_id=task_id).update(created_at=lost_at)
+    assert client.get(url(f"jobs/{task_id}/")).json()["restarted"] is True
+    first, again = queue[0][0], queue[-1][0]
+    assert again[-1] == first[-1], (first, again)  # тот же тип запуска, что и у первой постановки
+
+
+def test_job_without_a_known_launch_type_is_not_restarted(client, queue, monkeypatch):
+    from ai.models import ImportTask
+    from ai.services import import_jobs
+    from django.core.cache import cache
+    from django.utils import timezone
+
+    make_draft(row())
+    task_id = start(client, "apply")
+    cache.delete(f"import-type:{task_id}")
+    fake(monkeypatch, ready=False, state="PENDING")
+    ImportTask.objects.filter(celery_task_id=task_id).update(
+        created_at=timezone.now() - import_jobs.START_GRACE - timedelta(seconds=5)
+    )
+    assert client.get(url(f"jobs/{task_id}/")).json()["result"]["message"] == "JOB_LOST"
+    assert len(queue) == 1
+
+
 def test_redelivery_after_a_worker_loss_writes_once(client, admin, supplier, queue):
     """Воркер потерян посреди работы, сообщение выдано снова: применение под блокировкой, вторая доставка отдаёт прежний
     итог и ничего не дописывает."""
