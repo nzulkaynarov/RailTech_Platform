@@ -45,7 +45,7 @@ class FileProblemError(Exception):
 
 
 @dataclass
-class RowPlan:
+class DictionaryRowPlan:
     line: int
     code: str | None
     name: str
@@ -190,18 +190,18 @@ def _same_item_key(spec: svc.Spec, name_ru: str, values: dict[str, Any], item: d
 
 def plan(
     spec: svc.Spec, items: list[dict[str, Any]], header: list[str], rows: list[tuple[int, dict[str, str]]]
-) -> list[RowPlan]:
+) -> list[DictionaryRowPlan]:
     check_header(spec, header)
     given = spec.codes == "given"
     existing = {str(item["code"]).lower(): item for item in items}
     attrs = {a.key: a for a in spec.attrs}
     seen: set[str] = set()
-    plans: list[RowPlan] = []
+    plans: list[DictionaryRowPlan] = []
     for line, row in rows:
         raw_code = row.get("code", "").strip()
         code = raw_code.lower() or None
         names = {lang: row.get(f"name_{lang}", "").strip() for lang in LANGS}
-        result = RowPlan(line=line, code=raw_code or None, name=names["ru"], action="error")
+        result = DictionaryRowPlan(line=line, code=raw_code or None, name=names["ru"], action="error")
         errors = result.errors
 
         def fail(key: str, reason: str, errors: list[dict[str, str]] = errors) -> None:
@@ -281,7 +281,7 @@ def plan(
     return plans
 
 
-def report(kind: str, plans: list[RowPlan]) -> dict[str, Any]:
+def report(kind: str, plans: list[DictionaryRowPlan]) -> dict[str, Any]:
     """Итог проверки и записи: числа и строки «было → стало» (строки без изменений не перечисляются)."""
     return {
         "kind": kind,
@@ -293,7 +293,7 @@ def report(kind: str, plans: list[RowPlan]) -> dict[str, Any]:
     }
 
 
-def plan_for(spec: svc.Spec, file_rows: list[dict[str, Any]]) -> list[RowPlan]:
+def plan_for(spec: svc.Spec, file_rows: list[dict[str, Any]]) -> list[DictionaryRowPlan]:
     """План по строкам черновика импорта (`values` — как в файле, `line` — номер строки файла)."""
     header = list(BASE_COLUMNS)
     seen = set(header)
@@ -323,7 +323,7 @@ def _row_of(spec: svc.Spec, code: str) -> models.Model:
     return spec.model.objects.get(**svc._by_key(spec, code))
 
 
-def _journal(spec: svc.Spec, plan_row: RowPlan, code: str, origin, author) -> None:
+def _journal(spec: svc.Spec, plan_row: DictionaryRowPlan, code: str, origin, author) -> None:
     from core.models.provenance import FieldHow, FieldOrigin
 
     record = _row_of(spec, code)
@@ -345,7 +345,7 @@ def _journal(spec: svc.Spec, plan_row: RowPlan, code: str, origin, author) -> No
 
 
 @transaction.atomic
-def write(spec: svc.Spec, plans: list[RowPlan], *, import_id, user) -> None:
+def write(spec: svc.Spec, plans: list[DictionaryRowPlan], *, import_id, user) -> None:
     """Записать проверенные строки; отказ домена в любой строке откатывает всё (`ApplyError`)."""
     from core.provenance import Author, Origin
 

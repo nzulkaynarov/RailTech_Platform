@@ -194,7 +194,6 @@ export function DictionaryReview({ review }: { review: ImportReview }) {
             options={kindOptions}
             loading={setHeader.isPending}
             onChange={chooseKind}
-            style={{ minWidth: 260 }}
           />
         </div>
       ) : dictionary?.name ? (
