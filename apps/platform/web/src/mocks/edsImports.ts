@@ -190,10 +190,13 @@ export async function registerLegacyImport(
   request: Request | null,
   ref: "legacy:price" | "legacy:request" | `legacy:request:${string}`,
   text?: string,
+  stored?: { name: string; size: number },
 ): Promise<{ import_id: string; number: string } | undefined> {
   const me = who();
   if (!me?.importer && !me?.author) return undefined;
-  const { file } = request ? await parseForm(request) : { file: null };
+  const uploaded = request ? (await parseForm(request)).file : null;
+  // файл заявки, который BFF сам взял у ERP, приходит как есть (имя и размер)
+  const file = uploaded ?? stored ?? null;
   if (!file && !text?.trim()) return undefined;
   // EDS не принимает текстовые файлы (415): строки разобраны, номера импорта нет.
   if (file && /\.(txt|csv|tsv)$/i.test(file.name)) return undefined;

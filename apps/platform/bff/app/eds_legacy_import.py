@@ -38,8 +38,8 @@ _ENTRY_TYPE: dict[LegacyEntry, str] = {"price": PRICE_LIST, "request": REQUEST}
 
 
 #: Номер расчёта в ключе источника: ровно то, что принимает EDS
-#: (`legacy:request:<номер>`, латиница, цифры, `-/_`).
-_REQUEST_NUMBER = re.compile(r"[A-Za-z0-9/_-]{1,40}")
+#: (`legacy:request:<номер>`, латиница, цифры, `-/_.`).
+_REQUEST_NUMBER = re.compile(r"(?!.*\.\.)[A-Za-z0-9_/-][A-Za-z0-9._/-]{0,39}")
 
 
 def source_ref_for(entry: LegacyEntry, request_number: str | None) -> str:
@@ -63,12 +63,15 @@ async def register_legacy(
     content_type: str = "",
     text: str | None = None,
     request_number: str | None = None,
+    file: tuple[str, bytes, str] | None = None,
 ) -> LegacyImportRef | None:
-    """Зарегистрировать импорт: `body` — multipart как пришёл от браузера, либо `text`."""
+    """Зарегистрировать импорт: `body` — multipart как пришёл от браузера, либо `text`, либо готовый
+    `file` (имя, байты, тип) — например, файл заявки, который BFF сам взял у ERP."""
     if not _may_register(authed, entry):
         return None
     try:
-        file = None
+        if file is not None and len(file[1]) > MAX_LEGACY_BYTES:
+            return None
         if body is not None:
             if len(body) > MAX_LEGACY_BYTES:
                 return None

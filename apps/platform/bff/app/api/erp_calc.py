@@ -9,7 +9,10 @@ BFF не решает (CONVENTIONS.md §2 п. 2): зону строки, виз�
 ошибок ERP.
 """
 
+import mimetypes
+import re
 from typing import Annotated, Any, Literal
+from urllib.parse import unquote
 
 from fastapi import APIRouter, Body, Depends, Path, Query, Request, status
 from fastapi.responses import StreamingResponse
@@ -715,6 +718,15 @@ async def parse_file(request: Request, authed: Builder, number: Number) -> CalcP
     return _job(data, registered)
 
 
+def _stored_name(disposition: str) -> str:
+    """Имя файла из `Content-Disposition` ERP (`filename*=UTF-8''…` или `filename="…"`)."""
+    star = re.search(r"filename\*=UTF-8''([^;]+)", disposition, re.IGNORECASE)
+    if star:
+        return unquote(star.group(1))
+    plain = re.search(r'filename="?([^";]+)"?', disposition, re.IGNORECASE)
+    return unquote(plain.group(1)) if plain else "request"
+
+
 @router.post(
     "/calc/{number}/parse-request-file/{file_id}",
     response_model=CalcParseJob,
@@ -727,10 +739,34 @@ async def parse_request_file(
 ) -> CalcParseJob:
     """Файл, уже приложенный к заявке, — в тот же ИИ-разбор по его номеру, без повторной загрузки.
 
-    ERP читает сохранённый файл сама (чужой файл — 404, тип и размер — как у `parse-file`);
-    второй копии в хранилище нет. В архив «Импорт» (EDS) такой разбор не регистрируется: реестр
-    принимает только загруженный файл, а ссылки на уже сохранённый у него нет."""
+    Как у загруженного файла: BFF сам берёт сохранённый файл у ERP от имени сотрудника (права на
+    файл — как у скачивания) и регистрирует его в архиве «Импорт» тем же путём; сотрудник ничего не
+    загружает. ERP читает файл из своего хранилища (чужой — 404, тип и размер — как у `parse-file`):
+    второй копии в хранилище ERP нет. Пока задание по файлу идёт, повтор возвращает его же номер
+    без нового импорта."""
     erp = _erp(authed)
     deal_id = await erp.deal_id(number)
-    data = await erp.call_calc("POST", f"{deal_id}/parse-request-file/{file_id}/")
-    return _job(data, None)
+    upstream = await authed.call(
+        "erp", "GET", f"/api/v1/crm/deals/{deal_id}/request-files/{file_id}/"
+    )
+    if upstream.status_code != 200:
+        raise erp_error(upstream)
+    name = _stored_name(upstream.headers.get("content-disposition", ""))
+    kind = mimetypes.guess_type(name)[0] or "application/octet-stream"
+    registered = await register_legacy(
+        authed, "request", file=(name, upstream.content, kind), request_number=number
+    )
+    try:
+        data = await erp.call_calc(
+            "POST",
+            f"{deal_id}/parse-request-file/{file_id}/",
+            params=_import_params(registered),
+        )
+    except BaseException:
+        await discard_legacy(authed, registered)
+        raise
+    if data.get("running") is True:
+        # Тот же разбор уже идёт под своим импортом: второй не нужен
+        await discard_legacy(authed, registered)
+        registered = None
+    return _job(data, registered)

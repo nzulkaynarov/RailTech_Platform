@@ -14740,12 +14740,14 @@ paths:
       operationId: parseCalcRequestFile
       summary: 'Расчёт · ИИ-разбор файла, уже приложенного к заявке (предложение)'
       description: >-
-        Тот же разбор, что `parse-file`, но по номеру файла из «Файлов заявки» (`request.files[].id`): ERP
-        `POST /calc/{deal_id}/parse-request-file/{file_id}/` читает уже сохранённый файл, второй копии в хранилище нет.
-        Только исходник этой заявки: чужой файл или не исходник — 404 `NOT_FOUND`. Тип и размер — как у `parse-file`
-        (422 `details.reason = file_type_unsupported` или `file_too_large`). Пока задание по этому файлу идёт, повтор
-        возвращает тот же `job_id`. В архив «Импорт» такой разбор не записывается (`registered_import` нет). Итог —
-        `GET /erp/calc-jobs/{job_id}`. Раздел `erp.calc` — полный.
+        Тот же разбор, что `parse-file`, но по номеру файла из «Файлов заявки» (`request.files[].id`): сотрудник ничего не
+        загружает. BFF берёт сохранённый файл у ERP от имени сотрудника (права на файл — как у скачивания), регистрирует
+        его в архиве «Импорт» тем же путём, что загруженный (`registered_import`; номер заявки — в ключе источника), и
+        ставит ERP `POST /calc/{deal_id}/parse-request-file/{file_id}/?import_id=`: она читает файл из своего хранилища,
+        второй копии там нет. Только исходник этой заявки: чужой файл или не исходник — 404 `NOT_FOUND`; файла нет в
+        хранилище — 404 `file_missing`. Тип и размер — как у `parse-file` (422 `details.reason = file_type_unsupported`
+        или `file_too_large`). Пока задание по этому файлу идёт, повтор возвращает тот же `job_id` без нового импорта.
+        Итог — `GET /erp/calc-jobs/{job_id}`. Раздел `erp.calc` — полный.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
         - $ref: '#/components/parameters/CalcNumberPath'

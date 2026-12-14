@@ -106,7 +106,8 @@ describe("«Разобрать заявку»: файл, уже приложен
       expect(calls.some((url) => url.endsWith("/parse-request-file/7"))).toBe(true);
     });
     expect(calls.some((url) => url.endsWith("/parse-file"))).toBe(false);
-    expect(await within(dialog).findByText(/в архив «Импорт» не записывается/)).toBeVisible();
+    // как у загруженного файла: номер импорта виден текстом, второй копии в хранилище нет
+    expect(await within(dialog).findByTestId("legacy-import")).toHaveTextContent(/Импорт IMP-/);
   });
 
   it("пока разбор идёт, повторное нажатие не шлёт второй запрос", async () => {
@@ -205,5 +206,110 @@ describe("«Разобрать заявку»: одно окно — один и
     });
     cleanup();
     expect(cancelled).toHaveLength(0);
+  });
+});
+
+describe("«Разобрать заявку»: приложенный файл — тот же механизм, что у загруженного", () => {
+  async function open() {
+    signIn("all@demo.example");
+    renderAt(path(IN_WORK));
+    return await screen.findByRole("dialog", { name: "Разбор заявки" });
+  }
+
+  it("после появления строк кнопка у файла перестаёт быть главной: главная одна — «Добавить выбранные»", async () => {
+    const dialog = await open();
+    const button = within(dialog).getByRole("button", { name: "Разобрать файл spec.pdf" });
+    expect(button).toHaveClass("ant-btn-primary");
+    fireEvent.click(button);
+    await within(dialog).findByText(/Обследование насосного агрегата/);
+    await waitFor(() => {
+      expect(button).not.toHaveClass("ant-btn-primary");
+    });
+  });
+
+  it("вступление при приложенных файлах не просит загружать файл заново", async () => {
+    const dialog = await open();
+    expect(within(dialog).getByText(/^Выберите файл заявки/)).toBeVisible();
+    expect(within(dialog).queryByText(/^Загрузите файл заявки/)).toBeNull();
+  });
+
+  it("опрос результата упал — кнопки не остаются заблокированными", async () => {
+    server.use(
+      http.get("*/api/v1/erp/calc-jobs/:id", () =>
+        HttpResponse.json(
+          { code: "BACKEND_UNAVAILABLE", message: "ERP не отвечает" },
+          { status: 503 },
+        ),
+      ),
+    );
+    const dialog = await open();
+    const button = within(dialog).getByRole("button", { name: "Разобрать файл spec.pdf" });
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+  });
+
+  it("уход со страницы (pagehide) отменяет импорт окна, не дожидаясь размонтирования", async () => {
+    const cancelled: string[] = [];
+    server.events.removeAllListeners();
+    server.events.on("request:start", ({ request }) => {
+      if (request.method === "POST" && /\/eds\/imports\/[0-9a-f-]{36}\/cancel$/.test(request.url)) {
+        cancelled.push(request.url);
+      }
+    });
+    const dialog = await open();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Разобрать файл spec.pdf" }));
+    await within(dialog).findByTestId("legacy-import");
+    window.dispatchEvent(new Event("pagehide"));
+    await waitFor(() => {
+      expect(cancelled).toHaveLength(1);
+    });
+  });
+
+  it("повтор по уже идущему разбору (тот же номер, без нового импорта) не отменяет прежний", async () => {
+    const cancelled: string[] = [];
+    server.events.removeAllListeners();
+    server.events.on("request:start", ({ request }) => {
+      if (request.method === "POST" && request.url.endsWith("/cancel")) cancelled.push(request.url);
+    });
+    let presses = 0;
+    server.use(
+      http.post("*/api/v1/erp/calc/:number/parse-request-file/:fileId", () => {
+        presses += 1;
+        return HttpResponse.json(
+          presses === 1
+            ? {
+                job_id: "job-same",
+                registered_import: {
+                  import_id: "6f1b8c1e-2d3a-4f55-9a66-0b7c8d9e1f23",
+                  number: "IMP-2026-0200",
+                },
+              }
+            : { job_id: "job-same" },
+          { status: 202 },
+        );
+      }),
+      // опрос результата падает — кнопка снова доступна для повторного нажатия
+      http.get("*/api/v1/erp/calc-jobs/:id", () =>
+        HttpResponse.json({ code: "BACKEND_UNAVAILABLE", message: "нет ответа" }, { status: 503 }),
+      ),
+    );
+    const dialog = await open();
+    const button = within(dialog).getByRole("button", { name: "Разобрать файл spec.pdf" });
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(presses).toBe(1);
+      expect(button).toBeEnabled();
+    });
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(presses).toBe(2);
+    });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    expect(cancelled).toEqual([]);
+    expect(within(dialog).getByTestId("legacy-import")).toHaveTextContent("IMP-2026-0200");
   });
 });

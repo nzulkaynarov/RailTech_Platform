@@ -43,7 +43,7 @@ test.describe("ИМП-1г-2: прежние входы регистрируют 
       const panel = width === 390 ? page.getByRole("dialog") : page.locator("#pf-context-panel");
       await expect(panel.getByText(REQUEST_FILE.name)).toBeVisible();
       await expect(panel.getByText("Платформа · Разбор заявки")).toBeVisible();
-      await expect(panel.getByText("Запрос клиента")).toBeVisible();
+      await expect(panel.getByText("Заявка клиента")).toBeVisible();
       await expect(panel.getByText("Отменён")).toBeVisible();
       await expect(panel.getByRole("button", { name: "Отменить импорт" })).toHaveCount(0);
       await expectNoViolations(page, `архив заявки ${String(width)}`);

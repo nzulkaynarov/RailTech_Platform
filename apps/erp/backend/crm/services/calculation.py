@@ -2612,7 +2612,8 @@ def parse_file_check(filename: str, content: bytes) -> str:
 
 def parse_request_file_payload(deal_id: int, user, file_id: int) -> dict:
     """Задание разбора для файла, уже приложенного к заявке: права и заявка — как у `parse_payload`, файл — исходник
-    ЭТОЙ заявки (чужой или не исходник — 404, как при скачивании); байты читаются из хранилища, копия не создаётся."""
+    ЭТОЙ заявки (чужой или не исходник — 404, как при скачивании); байты читаются из хранилища, копия не создаётся.
+    Размер — по сохранённому файлу до чтения; файла нет в хранилище — 404 `FILE_MISSING`."""
     import base64
 
     from .draft_quote import deal_request_file
@@ -2621,34 +2622,66 @@ def parse_request_file_payload(deal_id: int, user, file_id: int) -> dict:
     attachment = deal_request_file(_deal_or_404(deal_id), file_id)
     name = attachment.original_filename or ""
     try:
+        size = attachment.file.size
+    except (FileNotFoundError, OSError, ValueError):
+        raise CalcError("FILE_MISSING", 404)
+    from django.conf import settings
+
+    if size > getattr(settings, "AI_IMPORT_MAX_BYTES", 10 * 1024 * 1024):
+        raise CalcError("FILE_TOO_LARGE", 400)
+    try:
         with attachment.file.open("rb") as handle:
             content = handle.read()
     except (FileNotFoundError, OSError):
-        raise CalcError("FILE_TYPE_UNSUPPORTED", 400)
+        raise CalcError("FILE_MISSING", 404)
     parse_file_check(name, content)
     payload.update(file_b64=base64.b64encode(content).decode(), filename=(name or "request")[:200])
     return payload
+
+
+@dataclass
+class ParseClaim:
+    """Итог попытки занять «разбор этого файла этим сотрудником»: `running_task` — идёт задание (вернуть его номер),
+    `busy` — соседний запрос ставит задание прямо сейчас; иначе метка занята нами."""
+
+    running_task: Optional[str] = None
+    busy: bool = False
+
+
+_PARSE_PENDING = "pending"
 
 
 def _parse_request_file_key(deal_id: int, file_id: int, user) -> str:
     return f"calc-parse-request-file:{deal_id}:{file_id}:{user.pk}"
 
 
-def parse_request_file_running(deal_id: int, file_id: int, user) -> Optional[str]:
-    """Номер ещё идущего задания разбора этого файла этим сотрудником (иначе None): повторное нажатие не плодит второе."""
+def parse_request_file_claim(deal_id: int, file_id: int, user) -> ParseClaim:
+    """Атомарно (`cache.add`) занять метку разбора файла: повторное нажатие, пока задание идёт, не плодит второе."""
     from celery.result import AsyncResult
     from django.core.cache import cache
 
-    task_id = cache.get(_parse_request_file_key(deal_id, file_id, user))
-    if task_id and not AsyncResult(task_id).ready():
-        return task_id
-    return None
+    key = _parse_request_file_key(deal_id, file_id, user)
+    if cache.add(key, _PARSE_PENDING, timeout=120):
+        return ParseClaim()
+    current = cache.get(key)
+    if current == _PARSE_PENDING:
+        return ParseClaim(busy=True)
+    if current and not AsyncResult(current).ready():
+        return ParseClaim(running_task=current)
+    cache.set(key, _PARSE_PENDING, timeout=120)  # прежнее задание закончилось (или метка устарела): занимаем заново
+    return ParseClaim()
 
 
 def parse_request_file_remember(deal_id: int, file_id: int, user, task_id: str) -> None:
     from django.core.cache import cache
 
     cache.set(_parse_request_file_key(deal_id, file_id, user), task_id, timeout=600)
+
+
+def parse_request_file_forget(deal_id: int, file_id: int, user) -> None:
+    from django.core.cache import cache
+
+    cache.delete(_parse_request_file_key(deal_id, file_id, user))
 
 
 def parse_proposal(text: str, *, content: Optional[bytes] = None, filename: str = "request.txt") -> dict:

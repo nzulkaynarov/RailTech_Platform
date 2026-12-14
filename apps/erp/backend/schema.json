@@ -11855,7 +11855,7 @@
         "/api/v1/calc/{deal_id}/parse-request-file/{file_id}/": {
             "post": {
                 "operationId": "calc_parse_request_file",
-                "description": "POST /api/v1/calc/<deal_id>/parse-request-file/<file_id>/ — тот же ИИ-разбор, что `parse/`, но по файлу, уже\nприложенному к заявке: байты читаются из сохранённого файла, второй копии в хранилище нет. Пока первое задание по\nэтому файлу идёт, повтор возвращает его же `task_id`.",
+                "description": "POST /api/v1/calc/<deal_id>/parse-request-file/<file_id>/ — тот же ИИ-разбор, что `parse/`, но по файлу, уже\nприложенному к заявке: байты читаются из сохранённого файла, второй копии в хранилище нет. Пока первое задание по\nэтому файлу идёт, повтор возвращает его же `task_id` (`running: true`); `import_id` — как у `parse/`.",
                 "summary": "ИИ-разбор файла, приложенного к заявке, в строки (предложение)",
                 "parameters": [
                     {
@@ -11873,6 +11873,14 @@
                             "type": "integer"
                         },
                         "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "ИМП-1б-2: импорт реестра EDS, под которым читается заявка"
                     }
                 ],
                 "tags": [
@@ -45662,6 +45670,10 @@
                 "properties": {
                     "task_id": {
                         "type": "string"
+                    },
+                    "running": {
+                        "type": "boolean",
+                        "description": "Это задание уже шло: повторный запрос вернул его же"
                     }
                 },
                 "required": [

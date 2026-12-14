@@ -5041,7 +5041,7 @@ paths:
       description: |-
         POST /api/v1/calc/<deal_id>/parse-request-file/<file_id>/ — тот же ИИ-разбор, что `parse/`, но по файлу, уже
         приложенному к заявке: байты читаются из сохранённого файла, второй копии в хранилище нет. Пока первое задание по
-        этому файлу идёт, повтор возвращает его же `task_id`.
+        этому файлу идёт, повтор возвращает его же `task_id` (`running: true`); `import_id` — как у `parse/`.
       summary: ИИ-разбор файла, приложенного к заявке, в строки (предложение)
       parameters:
       - in: path
@@ -5054,6 +5054,11 @@ paths:
         schema:
           type: integer
         required: true
+      - in: query
+        name: import_id
+        schema:
+          type: string
+        description: 'ИМП-1б-2: импорт реестра EDS, под которым читается заявка'
       tags:
       - Calc
       security:
@@ -26931,6 +26936,9 @@ components:
       properties:
         task_id:
           type: string
+        running:
+          type: boolean
+          description: 'Это задание уже шло: повторный запрос вернул его же'
       required:
       - task_id
     CalcLine:

@@ -57,7 +57,7 @@ describe("«Документы → Импорт»: импорт «Разбор �
     expect(registered).toBeDefined();
     renderAt(`/eds/imports?import=${registered?.import_id ?? ""}&panel=open`);
     const panel = await panelEl();
-    expect(await within(panel).findByText("Запрос клиента")).toBeVisible();
+    expect(await within(panel).findByText("Заявка клиента")).toBeVisible();
     expect(within(panel).getByText(/Платформа · Разбор заявки/)).toBeVisible();
     const open = within(panel).getByRole("link", { name: "Открыть расчёт" });
     expect(open).toHaveAttribute("href", "/erp/calc/RQ-2026-097");

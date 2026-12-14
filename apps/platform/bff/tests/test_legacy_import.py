@@ -240,3 +240,82 @@ async def test_no_link_when_the_calc_is_missing_or_unreadable_and_no_error(
     assert nope.status_code == 200
     assert nope.json()["request_number"] is None
     assert not any("/calc/deals/" in str(c.request.url) for c in list(erp.calls)[calls:])
+
+
+# --- CALC-PARSE-REQUEST-FILE: приложенный к заявке файл регистрируется в архиве ---------
+
+
+def stored(erp: respx.MockRouter) -> None:  # noqa: F811
+    erp.get(f"{API}/crm/deals/104/request-files/7/").mock(
+        return_value=httpx.Response(
+            200,
+            content=b"PK\x03\x04 stored",
+            headers={"content-disposition": "attachment; filename*=UTF-8''request.xlsx"},
+        )
+    )
+
+
+async def test_an_attached_file_is_registered_like_an_uploaded_one_with_the_import_number(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+    check: ContractChecker,
+) -> None:
+    eds = eds_for(be)
+    stored(erp)
+    await web.login(["SUPPLY", "REGISTRAR"])
+    job = erp.post(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(202, json={"task_id": "job-7"})
+    )
+    response = await web.client.post(
+        "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert response.status_code == 202, response.text
+    check(response, "/erp/calc/{number}/parse-request-file/{file_id}", "post")
+    assert response.json() == {"job_id": "job-7", "registered_import": REGISTERED}
+    [sent] = eds.made("POST", "imports")
+    body = sent.read()
+    assert b"legacy:request:RQ-2026-104" in body
+    assert b"request.xlsx" in body
+    assert b"PK\x03\x04 stored" in body  # файл взят у ERP, не от браузера
+    assert job.calls.last.request.url.params["import_id"] == IMPORT_ID
+
+
+async def test_a_repeat_while_the_job_runs_drops_the_second_import_and_keeps_the_first(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    eds = eds_for(be)
+    eds.answer("PATCH", f"imports/{IMPORT_ID}", httpx.Response(200, json=EDS_IMPORT))
+    stored(erp)
+    await web.login(["SUPPLY", "REGISTRAR"])
+    erp.post(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(202, json={"task_id": "job-7", "running": True})
+    )
+    response = await web.client.post(
+        "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert response.status_code == 202, response.text
+    assert response.json() == {"job_id": "job-7"}  # нового номера нет: идёт прежний разбор
+    [patch] = eds.made("PATCH", f"imports/{IMPORT_ID}")
+    assert json.loads(patch.read()) == {"state": "cancelled"}
+
+
+async def test_a_refusal_of_erp_cancels_the_import_of_an_attached_file(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    eds = eds_for(be)
+    eds.answer("PATCH", f"imports/{IMPORT_ID}", httpx.Response(200, json=EDS_IMPORT))
+    stored(erp)
+    await web.login(["SUPPLY", "REGISTRAR"])
+    erp.post(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(409, json={"detail": "AI_DISABLED"})
+    )
+    refused = await web.client.post(
+        "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert refused.status_code == 409
+    assert len(eds.made("PATCH", f"imports/{IMPORT_ID}")) == 1

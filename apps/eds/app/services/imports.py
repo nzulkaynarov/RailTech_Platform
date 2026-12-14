@@ -55,7 +55,7 @@ LEGACY_REFS = frozenset({"legacy:price", "legacy:request"})
 #: «Разобрать заявку» называет заявку: `legacy:request:<номер расчёта>` — по нему карточка
 #: архива ведёт к месту проверки.
 #: Номер — непрозрачная строка (нумерация настраиваемая, по смыслу не разбирается), только ограниченного вида.
-LEGACY_REQUEST_REF = re.compile(r"legacy:request:[A-Za-z0-9/_-]{1,40}")
+LEGACY_REQUEST_REF = re.compile(r"legacy:request:(?!.*\.\.)[A-Za-z0-9_/-][A-Za-z0-9._/-]{0,39}")
 
 
 def is_registrable_legacy_ref(source_ref: str | None) -> bool:

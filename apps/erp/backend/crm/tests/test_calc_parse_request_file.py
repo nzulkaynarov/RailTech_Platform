@@ -6,6 +6,7 @@
 
 import base64
 import io
+import uuid
 from unittest import mock
 
 import pytest
@@ -125,6 +126,7 @@ def test_a_repeat_while_the_job_runs_returns_the_same_task(world, settings):
 
     assert first.status_code == second.status_code == 202
     assert first.json()["task_id"] == second.json()["task_id"]
+    assert second.json()["running"] is True and "running" not in first.json()
     assert queued.call_count == 1
 
 
@@ -141,3 +143,54 @@ def test_a_repeat_after_the_job_finished_starts_a_new_one(world, settings):
 
     assert first.json()["task_id"] != second.json()["task_id"]
     assert queued.call_count == 2
+
+
+def test_a_concurrent_request_that_lost_the_claim_is_409_not_a_second_job(world, settings):
+    from crm.services import calculation
+
+    settings.AI_IMPORT_ENABLED = True
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+    key = calculation._parse_request_file_key(world["deal"].pk, spec.pk, world["supply"])
+    cache.set(key, "pending", timeout=60)  # соседний запрос ставит задание прямо сейчас
+
+    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async") as queued:
+        response = _post(world, spec.pk)
+
+    assert response.status_code == 409 and response.json() == {"detail": "PARSE_IN_PROGRESS"}
+    queued.assert_not_called()
+
+
+def test_a_file_over_the_limit_is_refused_by_its_stored_size_before_reading(world, settings):
+    settings.AI_IMPORT_ENABLED = True
+    settings.AI_IMPORT_MAX_BYTES = 10
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+
+    with mock.patch("django.db.models.fields.files.FieldFile.open") as opened:
+        response = _post(world, spec.pk)
+
+    assert response.status_code == 400 and response.json() == {"detail": "FILE_TOO_LARGE"}
+    opened.assert_not_called()
+
+
+def test_a_file_missing_from_the_storage_is_an_honest_404_not_a_type_error(world, settings):
+    settings.AI_IMPORT_ENABLED = True
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+    spec.file.storage.delete(spec.file.name)
+
+    response = _post(world, spec.pk)
+
+    assert response.status_code == 404 and response.json() == {"detail": "FILE_MISSING"}
+
+
+def test_the_import_number_goes_to_the_job_like_in_the_upload_path(world, settings):
+    settings.AI_IMPORT_ENABLED = True
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+    import_id = str(uuid.uuid4())
+
+    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async") as queued:
+        response = _api(world["supply"]).post(_url(world, f"parse-request-file/{spec.pk}/?import_id={import_id}"))
+
+    assert response.status_code == 202, response.content
+    assert queued.call_args.kwargs["args"][1]["import_id"] == import_id
+    bad = _api(world["supply"]).post(_url(world, f"parse-request-file/{spec.pk}/?import_id=nope"))
+    assert bad.status_code == 400 and bad.json() == {"detail": "IMPORT_ID_INVALID"}

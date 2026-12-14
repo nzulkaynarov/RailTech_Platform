@@ -16,7 +16,7 @@ for (const width of WIDTHS) {
     const files = dialog.getByRole("list", { name: "Файлы заявки" });
     await expect(files.getByText(/spec\.pdf/)).toBeVisible();
     await files.getByRole("button", { name: "Разобрать файл spec.pdf" }).click();
-    await expect(dialog.getByText(/в архив «Импорт» не записывается/)).toBeVisible();
+    await expect(dialog.getByText(/Импорт IMP-/)).toBeVisible();
     await expect(dialog.getByText("Обследование насосного агрегата · 6 шт.")).toBeVisible();
     await waitForMotionEnd(page);
     const dir = process.env["E2E_SCREENSHOT_DIR"];

@@ -544,6 +544,7 @@ class CalcParseInSerializer(serializers.Serializer):
 
 class CalcJobSerializer(serializers.Serializer):
     task_id = serializers.CharField()
+    running = serializers.BooleanField(required=False, help_text="Это задание уже шло: повторный запрос вернул его же")
 
 
 class CalcCatalogItemSerializer(serializers.Serializer):
