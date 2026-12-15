@@ -542,3 +542,40 @@ def test_republished_snapshot_of_the_same_moment_adds_the_owner_but_older_one_do
     older["client"]["owner"] = {"crm_user_id": 99, "full_name": "Другой"}
     assert projections.apply_client_snapshot(older).status == projections.SKIPPED_STALE
     assert CrmClientMapping.objects.get(crm_client_id=42).owner_crm_user_id == 77
+
+
+def test_a_crm_primary_snapshot_clears_an_old_archived_primary_row_and_the_request_contact_is_active(company):
+    """Старая строка «архив + главный» (имя раньше по алфавиту) после снимка с новым главным не остаётся главной."""
+    from types import SimpleNamespace
+
+    from integration.services import client_requests
+
+    from crm.services.quotes._shared import resolve_quote_recipient
+
+    Contact.objects.filter(company=company).update(is_primary=False)
+    gone = Contact.objects.create(
+        company=company, name="Аброр Удалённый", email="gone@old.example.uz", is_primary=True, archived_at=T0
+    )
+    CrmContactMapping.objects.create(crm_contact_id=57, contact=gone)
+
+    projections.apply_contact_snapshot(
+        contact_data(
+            59,
+            at=T0 + timedelta(minutes=1),
+            is_primary=True,
+            full_name="Бобур Новый",
+            email="bobur@example.test",
+            phone_e164="+998901110059",
+            telegram_user_id=None,
+        ),
+        "contact.created",
+    )
+
+    gone.refresh_from_db()
+    assert gone.is_primary is False
+    picked = client_requests._contact(company, {})
+    assert picked.archived_at is None and picked.name == "Бобур Новый"
+    recipient = resolve_quote_recipient(
+        SimpleNamespace(deal=SimpleNamespace(client=None, contact=picked, company=company))
+    )
+    assert "gone@old.example.uz" not in str(recipient)

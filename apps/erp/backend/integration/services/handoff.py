@@ -34,6 +34,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from parties.company_admin import ensure_company_admin
 from parties.models import Company, CompanyType, Contact
+from parties.models.contacts import active_primary_or_first
 from portal.desk.company_roles import ensure_client_role
 from portal.models import PortalRequestLine
 from portal.services.invitation import invite_contact
@@ -83,7 +84,7 @@ def _repeat_response(mapping: CrmClientMapping, channels: Optional[List[str]] = 
     создания сопоставления (раньше контакта мог пригласить сотрудник).
     """
     company = mapping.company
-    primary = company.contacts.filter(is_primary=True).first() or company.contacts.first()
+    primary = active_primary_or_first(company)
     invited = bool(primary and primary.invited_at and primary.invited_at >= mapping.created_at)
     sent_via: List[str] = []
     if invited and primary is not None:
@@ -256,6 +257,9 @@ def _create_contacts(
                 # Как у снимка CRM (`crm_projections._apply_primary`): блокировка компании; у компании уже есть
                 # главный (контакт ERP, найденная по ИНН компания) — новый контакт CRM приходит неглавным.
                 Company.objects.select_for_update(no_key=True).get(pk=company.pk)
+                Contact.objects.filter(company=company, is_primary=True, archived_at__isnull=False).update(
+                    is_primary=False
+                )
                 mark_primary = not Contact.objects.filter(
                     company=company, is_primary=True, archived_at__isnull=True
                 ).exists()
@@ -313,7 +317,7 @@ def _create_missing_request(mapping: CrmClientMapping, data: Dict[str, Any], crm
     if locked.handoff_deal_id is not None:
         return locked.handoff_deal
     company = locked.company
-    primary = company.contacts.filter(is_primary=True).first() or company.contacts.first()
+    primary = active_primary_or_first(company)
     deal = _create_request(company, primary, data, crm_client_id)
     locked.handoff_deal = deal
     locked.save(update_fields=["handoff_deal", "updated_at"])

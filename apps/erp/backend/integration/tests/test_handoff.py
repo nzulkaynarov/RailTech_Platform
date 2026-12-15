@@ -629,3 +629,29 @@ def test_handoff_to_a_company_found_by_inn_does_not_take_the_primary_mark_from_a
     assert arrived.company_id == existing.pk and arrived.is_primary is False
     assert erp_primary.is_primary is True
     assert Contact.objects.filter(company=existing, is_primary=True).count() == 1
+
+
+@pytest.mark.django_db
+def test_handoff_with_an_old_archived_primary_row_leaves_one_active_primary_and_a_quote_recipient(api):
+    """Старая строка «архив + главный» (имя раньше по алфавиту) не должна остаться главной и стать получателем КП:
+    после передачи главный один, активный, у него есть почта."""
+    from types import SimpleNamespace
+
+    from crm.services.quotes._shared import resolve_quote_recipient
+
+    existing = Company.objects.create(name="ООО Заведена в ERP", inn="555666889")
+    Contact.objects.create(
+        company=existing, name="Аброр Удалённый", email="gone@client.uz", is_primary=True, archived_at=timezone.now()
+    )
+
+    handoff(api, payload(crm_client_id=3005, inn="555666889", email="new@client.uz"))
+
+    arrived = CrmContactMapping.objects.get(crm_contact_id=30051).contact
+    primaries = list(Contact.objects.filter(company=existing, is_primary=True))
+    assert primaries == [arrived] and arrived.archived_at is None
+    deal = Deal.objects.get(company=existing)
+    assert deal.contact_id == arrived.pk
+    recipient = resolve_quote_recipient(
+        SimpleNamespace(deal=SimpleNamespace(client=None, contact=deal.contact, company=existing))
+    )
+    assert "gone@client.uz" not in str(recipient)

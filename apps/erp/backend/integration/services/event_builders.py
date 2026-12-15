@@ -15,6 +15,7 @@ from typing import Any, Dict, Optional, Union
 
 from django.conf import settings
 from django.utils import timezone
+from parties.models.contacts import active_primary_or_first
 
 from core.currency import BASE_CURRENCY
 
@@ -232,7 +233,7 @@ def request_parties(deal: Any, manager_crm_user_id: Optional[int] = None) -> Dic
     contact = getattr(deal, "contact", None)
     client = getattr(deal, "client", None)
     if contact is None and company is not None:
-        contact = company.contacts.filter(is_primary=True).first() or company.contacts.first()
+        contact = active_primary_or_first(company)
     contact_name = (contact.name if contact is not None else _user_name(client) if client is not None else "").strip()
     if contact_name:
         parties["contact_name"] = contact_name[:255]

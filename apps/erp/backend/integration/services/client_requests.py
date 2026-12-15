@@ -21,6 +21,7 @@ import logging
 from typing import Any, Dict, Optional, Tuple
 
 from django.db import transaction
+from parties.models.contacts import active_primary_or_first
 from portal.models import PortalRequestLine
 
 from crm.models import Deal
@@ -88,7 +89,7 @@ def _contact(company, data: Dict[str, Any]):
             return decided
     item = data.get("contact")
     if not item:
-        return company.contacts.filter(is_primary=True).first() or company.contacts.first()
+        return active_primary_or_first(company)
     mapping = CrmContactMapping.objects.filter(crm_contact_id=item["crm_contact_id"]).select_related("contact").first()
     if mapping is not None and mapping.contact is not None and mapping.contact.company_id == company.id:
         return mapping.contact

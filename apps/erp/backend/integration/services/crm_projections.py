@@ -291,6 +291,8 @@ def _apply_primary(company_id: int, contact_pk: Optional[int], fields: dict[str,
     if not fields.get("is_primary"):
         return
     Company.objects.select_for_update(no_key=True).get(pk=company_id)
+    # Старая строка «архив + главный» (удалён в CRM до правки) не держит место, но и не остаётся «главным»
+    Contact.objects.filter(company_id=company_id, is_primary=True, archived_at__isnull=False).update(is_primary=False)
     held = Contact.objects.filter(company_id=company_id, is_primary=True, archived_at__isnull=True)
     if contact_pk is not None:
         held = held.exclude(pk=contact_pk)

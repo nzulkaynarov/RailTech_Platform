@@ -51,6 +51,10 @@ def _set_primary(contact: Contact, value: bool, *, actor, crm_demoted: frozenset
     with transaction.atomic():
         Company.objects.select_for_update(no_key=True).get(pk=contact.company_id)
         if value:
+            # Старая строка «архив + главный» не держит место, но и не остаётся «главным»
+            Contact.objects.filter(company_id=contact.company_id, is_primary=True, archived_at__isnull=False).update(
+                is_primary=False
+            )
             held = Contact.objects.filter(
                 company_id=contact.company_id, is_primary=True, archived_at__isnull=True
             ).exclude(pk=contact.pk)
@@ -90,6 +94,9 @@ def release_erp_primaries(contact: Contact, *, actor) -> list[int]:
     главного нет нигде, окно КП говорит «Получатель не выбран», тихой подмены нет."""
     with transaction.atomic():
         Company.objects.select_for_update(no_key=True).get(pk=contact.company_id)
+        Contact.objects.filter(company_id=contact.company_id, is_primary=True, archived_at__isnull=False).update(
+            is_primary=False
+        )
         held = Contact.objects.filter(
             company_id=contact.company_id, is_primary=True, archived_at__isnull=True, crm_contact_mapping__isnull=True
         )
