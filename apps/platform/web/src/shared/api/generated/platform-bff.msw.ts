@@ -20049,6 +20049,7 @@ export const getGetQuoteApprovalResponseQuoteChannelsMock = (
     ]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -20365,6 +20366,17 @@ export const getGetQuoteApprovalResponseMock = (
     { ...getGetQuoteApprovalResponseQuoteChannelsMock() },
     null,
   ]),
+  mail_documents: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+    })),
+    undefined,
+  ]),
   delivery: faker.helpers.arrayElement([
     { ...getGetQuoteApprovalResponseQuoteDeliveryMock() },
     null,
@@ -20491,6 +20503,7 @@ export const getDecideQuoteApprovalResponseQuoteChannelsMock = (
     ]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -20813,6 +20826,17 @@ export const getDecideQuoteApprovalResponseMock = (
     { ...getDecideQuoteApprovalResponseQuoteChannelsMock() },
     null,
   ]),
+  mail_documents: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+    })),
+    undefined,
+  ]),
   delivery: faker.helpers.arrayElement([
     { ...getDecideQuoteApprovalResponseQuoteDeliveryMock() },
     null,
@@ -20939,6 +20963,7 @@ export const getSendQuoteByChannelResponseQuoteChannelsMock = (
     ]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -21258,6 +21283,17 @@ export const getSendQuoteByChannelResponseMock = (
     { ...getSendQuoteByChannelResponseQuoteChannelsMock() },
     null,
   ]),
+  mail_documents: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+    })),
+    undefined,
+  ]),
   delivery: faker.helpers.arrayElement([
     { ...getSendQuoteByChannelResponseQuoteDeliveryMock() },
     null,
@@ -21384,6 +21420,7 @@ export const getRevokeQuoteClientLinkResponseQuoteChannelsMock = (
     ]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -21709,6 +21746,17 @@ export const getRevokeQuoteClientLinkResponseMock = (
     { ...getRevokeQuoteClientLinkResponseQuoteChannelsMock() },
     null,
   ]),
+  mail_documents: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+    })),
+    undefined,
+  ]),
   delivery: faker.helpers.arrayElement([
     { ...getRevokeQuoteClientLinkResponseQuoteDeliveryMock() },
     null,
@@ -21835,6 +21883,7 @@ export const getRecordQuoteClientDecisionResponseQuoteChannelsMock = (
     ]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -22160,6 +22209,17 @@ export const getRecordQuoteClientDecisionResponseMock = (
     { ...getRecordQuoteClientDecisionResponseQuoteChannelsMock() },
     null,
   ]),
+  mail_documents: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+    })),
+    undefined,
+  ]),
   delivery: faker.helpers.arrayElement([
     { ...getRecordQuoteClientDecisionResponseQuoteDeliveryMock() },
     null,
@@ -22289,6 +22349,7 @@ export const getHandOverQuoteToClientResponseQuoteChannelsMock = (
     ]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -22613,6 +22674,17 @@ export const getHandOverQuoteToClientResponseMock = (
   channels: faker.helpers.arrayElement([
     { ...getHandOverQuoteToClientResponseQuoteChannelsMock() },
     null,
+  ]),
+  mail_documents: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+    })),
+    undefined,
   ]),
   delivery: faker.helpers.arrayElement([
     { ...getHandOverQuoteToClientResponseQuoteDeliveryMock() },

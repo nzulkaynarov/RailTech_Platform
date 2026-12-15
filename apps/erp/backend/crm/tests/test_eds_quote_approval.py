@@ -837,6 +837,7 @@ def test_quote_api_gives_channel_availability_by_the_clients_real_contact(world)
         "contact_name": "Бахтиёр Каримов",
         "company_id": world["client"].pk,
         "contact_id": contact.pk,
+        "contact_archived": False,
         "channels": [
             {"channel": "telegram", "available": True, "reason": None},
             {"channel": "cabinet", "available": False, "reason": "CABINET_NOT_INVITED"},
@@ -1112,3 +1113,44 @@ def test_archived_deal_contact_is_no_recipient_and_nobody_is_put_in_his_place(wo
     for channel, code in (("email", "CONTACT_EMAIL_REQUIRED"), ("telegram", "CONTACT_TELEGRAM_REQUIRED")):
         refused = _deliver(world["calc"], quote, channel)
         assert refused.status_code == 400 and refused.json()["detail"] == code
+
+
+def test_archived_deal_contact_with_the_buyers_email_is_never_the_link_contact_or_gets_telegram(world):
+    """Адрес покупателя совпал с адресом архивного контакта заявки: ссылка Кабинета и личное сообщение в Telegram не
+    уходят удалённому человеку (контакт не выбирается, пока он в архиве)."""
+    from django.utils import timezone
+    from integration.models import CrmContactMapping
+    from portal.services.doc_links import mint_quote_link, quote_link_telegram_user_id
+
+    gone = _contact(world, telegram=700999, email="buyer@client.test", company=world["client"])
+    CrmContactMapping.objects.create(crm_contact_id=9901, contact=gone)
+    world["deal"].contact = gone
+    world["deal"].save(update_fields=["contact"])
+    gone.archived_at = timezone.now()
+    gone.save(update_fields=["archived_at"])
+    quote, _ = _approve_with(world, [])
+
+    assert quote_link_telegram_user_id(quote, ["email"]) is None
+    link, _raw = mint_quote_link(quote)
+    assert link.contact is None or link.contact.archived_at is None
+
+
+def test_window_says_the_deal_contact_is_deleted_instead_of_pointing_to_the_primary(world):
+    """Контакт заявки удалён: окно получает прямой признак `contact_archived`; при удалённом контакте нет получателя,
+    при обычной «пустой» заявке признака нет (там «Получатель не выбран» и ссылка «Отметить главный»)."""
+    from django.utils import timezone
+
+    _two_contacts(world, primary_email="primary@example.test")
+    gone = _contact(world, telegram=700502, email="gone@example.test", company=world["client"])
+    world["deal"].contact = gone
+    world["deal"].save(update_fields=["contact"])
+    quote = _submitted(world)
+    plain = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()["channel_availability"]
+    assert plain["contact_archived"] is False and plain["contact_name"] == gone.name
+
+    gone.archived_at = timezone.now()
+    gone.save(update_fields=["archived_at"])
+
+    archived = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()["channel_availability"]
+    assert archived["contact_archived"] is True
+    assert archived["contact_name"] is None and archived["contact_id"] is None

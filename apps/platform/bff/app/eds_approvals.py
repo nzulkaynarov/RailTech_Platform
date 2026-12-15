@@ -56,6 +56,7 @@ from app.schemas_eds_approvals import (
     QuoteLetterRef,
     QuoteLine,
     QuoteLineMismatch,
+    QuoteMailDocument,
     QuoteRequestRef,
     QuoteTotals,
     RawApproval,
@@ -548,6 +549,18 @@ def erp_reason(code: object, detail: object = None) -> DeliveryReason:
     return _ERP_REASONS.get(str(code), "send_failed")
 
 
+def _mail_documents(erp_quote: dict[str, Any] | None) -> list[QuoteMailDocument]:
+    """Документы позиций КП, видимые клиенту (ERP `mail_documents`): пусто, если ERP их не отдал."""
+    rows = erp_quote.get("mail_documents") if erp_quote else None
+    found: list[QuoteMailDocument] = []
+    for row in rows if isinstance(rows, list) else []:
+        try:
+            found.append(QuoteMailDocument.model_validate(row))
+        except ValidationError:
+            continue
+    return found
+
+
 def _channels(erp_quote: dict[str, Any] | None, mail_ready: bool | None) -> QuoteChannels | None:
     """Доступность каналов из ERP (`channel_availability`) и CRM (почта настроена; `None` —
     не узнали)."""
@@ -566,6 +579,7 @@ def _channels(erp_quote: dict[str, Any] | None, mail_ready: bool | None) -> Quot
         contact_name=_text(found.get("contact_name")),
         company_id=found.get("company_id") if isinstance(found.get("company_id"), int) else None,
         contact_id=found.get("contact_id") if isinstance(found.get("contact_id"), int) else None,
+        contact_archived=found.get("contact_archived") is True,
         telegram=reasons["telegram"] is None,
         cabinet=reasons["cabinet"] is None,
         email=reasons["email"] is None,
@@ -919,6 +933,7 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
         checklist=checklist,
         steps=[route_step(s) for s in raw.steps],
         channels=channels,
+        mail_documents=_mail_documents(erp_quote),
         delivery=_delivery(raw.status, erp_quote, channels, may_send, raw.id),
         client_comments=comments,
         client_decision=_client_decision(
@@ -946,6 +961,7 @@ async def send_quote(
     approval_id: str,
     channel: str,
     idempotency_key: str | None = None,
+    document_ids: list[int] | None = None,
 ) -> Any:
     """«Отправить» КП по каналу (D17G-2): ERP `deliver` по КП маршрута; ответ — маршрут EDS.
 
@@ -960,7 +976,7 @@ async def send_quote(
         "erp",
         "POST",
         f"/api/v1/crm/quotes/{raw.object.erp_quote_id}/deliver/",
-        json={"channel": channel},
+        json={"channel": channel, "document_ids": document_ids or []},
         # ERP повторяет первый ответ на тот же ключ, не отправляя второй раз (`core.idempotency`)
         headers={"Idempotency-Key": idempotency_key} if idempotency_key else None,
     )
@@ -983,6 +999,26 @@ def _send_conflict(response: Any) -> PlatformError:
         source="erp",
         details={"reason": reason, "backend_code": code},
     )
+
+
+async def stage_mail_documents(
+    authed: Authed, proxy: EdsProxy, approval_id: str, document_ids: list[int]
+) -> None:
+    """Выбор документов товаров из окна одобрения → ERP `mail-documents` до решения директора.
+
+    Видимость клиенту и пределы письма проверяет ERP (не окно): невидимый документ или превышение —
+    409 с причиной, решение не принимается и письмо не уходит."""
+    _body, quote_id = await _route_quote_id(authed, proxy, approval_id)
+    response = await authed.call(
+        "erp",
+        "POST",
+        f"/api/v1/crm/quotes/{quote_id}/mail-documents/",
+        json={"document_ids": document_ids},
+    )
+    if response.status_code == 400:
+        raise _send_conflict(response)
+    if response.status_code >= 400:
+        raise from_backend("erp", response)
 
 
 async def hand_over_quote(

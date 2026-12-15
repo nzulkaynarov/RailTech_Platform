@@ -3102,10 +3102,21 @@ schemas:
       "contact_name": {"description": "Кому уйдёт КП — контакт заявки или основной контакт клиента", "nullable": true, "required": true, "type": "string"}
       "company_id": {"description": "КОНТ-1. Компания клиента — адрес карточки, где добавить e-mail контакту", "nullable": true, "required": false, "type": "integer"}
       "contact_id": {"description": "КОНТ-1. Контакт, которому уйдёт КП, если он есть — карточка открывает его правку", "nullable": true, "required": false, "type": "integer"}
+      "contact_archived": {"description": "Контакт заявки удалён (в архиве): получателя нет, главный контакт его не заменяет; нет значения — как false", "required": false, "type": "boolean"}
       "telegram": {"description": "Контакт подключён к боту и клиент известен CRM", "required": true, "type": "boolean"}
       "cabinet": {"description": "Клиент уже входил в кабинет или ему доставлено приглашение — письмо ушло и не стоит в очереди", "required": true, "type": "boolean"}
       "email": {"description": "У контакта есть e-mail и почта настроена", "required": true, "type": "boolean"}
       "reasons": {"ref": "QuoteChannelReasons", "required": true}
+  "QuoteMailDocument":
+    used_by: {"request": [], "response": ["decideQuoteApproval", "getQuoteApproval", "handOverQuoteToClient", "recordQuoteClientDecision", "revokeQuoteClientLink", "sendQuoteByChannel"]}
+    meta: {"additionalProperties": false, "description": "Документ товара из позиции КП, видимый клиенту (QUOTE-ITEM-DOCS; то же правило, что в Кабинете: «видно клиенту», проверка пройдена, срок не прошёл) — строка блока «Документы товаров» окна отправки. Файла и имени загруженного файла нет", "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "title": {"required": true, "type": "string"}
+      "kind_name": {"required": true, "type": "string"}
+      "number": {"required": true, "type": "string"}
+      "file_name": {"description": "Имя вложения в письме — название документа и расширение файла", "required": true, "type": "string"}
+      "size_bytes": {"minimum": 0, "required": true, "type": "integer"}
   "QuoteChannelReasons":
     used_by: {"request": [], "response": ["decideQuoteApproval", "getQuoteApproval", "handOverQuoteToClient", "recordQuoteClientDecision", "revokeQuoteClientLink", "sendQuoteByChannel"]}
     meta: {"additionalProperties": false, "description": "Почему канал недоступен; `null` — доступен", "type": "object"}
@@ -3164,6 +3175,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "channel": {"description": "Кабинет не отправляется — отправленное КП клиент видит в кабинете всегда", "enum": ["telegram", "email"], "required": true, "type": "string"}
+      "document_ids": {"description": "Документы товаров из окна отправки — вложениями в письмо (только `email`). ERP проверяет на сервере: документ, не видимый клиенту или не из позиций этого КП, и превышение числа или размера — 409 (`details.backend_code`: DOCUMENT_NOT_AVAILABLE, DOCUMENTS_TOO_MANY, DOCUMENTS_TOO_LARGE, DOCUMENT_FILE_MISSING), письмо не уходит", "items": {"type": "integer"}, "required": false, "type": "array"}
       "idempotency_key": {"description": "Ключ повтора: окно отправки создаёт его при каждом открытии. Повтор с тем же ключом (повторное нажатие в том же окне) возвращает первый результат, второе письмо не уходит. Окно, открытое заново (в том числе во второй вкладке), — новый ключ", "max_length": 100, "min_length": 8, "required": false, "type": "string"}
   "QuoteLetterRef":
     used_by: {"request": [], "response": ["decideQuoteApproval", "getQuoteApproval", "handOverQuoteToClient", "recordQuoteClientDecision", "revokeQuoteClientLink", "sendQuoteByChannel"]}
@@ -3209,6 +3221,7 @@ schemas:
       "checklist": {"items": {"ref": "QuoteChecklistLine"}, "required": true, "type": "array"}
       "steps": {"items": {"ref": "EdsRouteStep"}, "required": true, "type": "array"}
       "channels": {"description": "`null` — ERP не ответила или у неё другая редакция КП", "nullable": true, "ref": "QuoteChannels", "required": true}
+      "mail_documents": {"description": "Документы позиций КП, видимые клиенту (окно отправки, блок «Документы товаров»); пусто — блока нет", "items": {"ref": "QuoteMailDocument"}, "required": false, "type": "array"}
       "delivery": {"description": "Отчёт об отправке клиенту по каналам (D17G-2); `null` — КП ещё не одобрено или ERP не ответила", "nullable": true, "ref": "QuoteDelivery", "required": true}
       "client_comments": {"description": "Комментарии клиента к КП из кабинета и ответы менеджера, старые первыми (ERP; пусто — нет или ERP не ответил)", "items": {"ref": "QuoteClientComment"}, "required": true, "type": "array"}
       "client_decision": {"description": "Решение клиента по отправленному КП (A1 волны 18a); `null` — КП ещё не отправлено или ERP не ответила", "nullable": true, "ref": "QuoteClientDecision", "required": false}
@@ -3275,6 +3288,7 @@ schemas:
       "decision": {"ref": "ApprovalDecision", "required": true}
       "comment": {"description": "Обязателен для `return` и `reject`", "max_length": 4000, "nullable": true, "required": false, "type": "string"}
       "channels": {"description": "Только `approve` — каналы отправки клиенту; пусто — одобрить без отправки (отправит менеджер заявки)", "items": {"ref": "QuoteSendChannel"}, "required": false, "type": "array"}
+      "document_ids": {"description": "Только `approve` с каналом `email` — документы товаров из окна одобрения, вложениями в письмо автоотправки. ERP проверяет их до решения: невидимый клиенту документ или превышение предела письма — 409, решение не принимается", "items": {"type": "integer"}, "required": false, "type": "array"}
   "PaymentTab":
     used_by: {"request": ["listPayments"], "response": ["listPayments"]}
     meta: {"description": "Вкладки «Счетов и оплат»: К выставлению, Ждут оплаты, Платёжки на подтверждение, Просрочены, Все счета", "enum": ["to_issue", "awaiting", "proofs", "overdue", "all"], "type": "string"}

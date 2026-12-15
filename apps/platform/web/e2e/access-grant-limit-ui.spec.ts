@@ -15,6 +15,7 @@ async function setLimits(
     cannotManage: string[];
     cannotGrant: string[];
     cannotEdit?: string[];
+    capMax?: Record<string, string>;
     readerResources?: Record<string, string>;
   } | null,
 ): Promise<void> {
@@ -38,18 +39,19 @@ for (const width of WIDTHS) {
       await loginAndWait(page, "admin@demo.example");
     });
 
-    test("форма выдачи: наборы выше уровня затенены с причиной, остальные доступны", async ({
+    test("шкала: строки выше потолка читающего затенены с причиной, остальные доступны", async ({
       page,
     }) => {
-      await setLimits(page, { cannotManage: [], cannotGrant: ["1", "2"] });
+      await setLimits(page, { cannotManage: [], cannotGrant: [], capMax: { quote: "work" } });
       await openCard(page, "u-demo-supply");
       const card = page.locator(PERSON);
-      await card.getByRole("button", { name: "Изменить роли" }).click();
-      const director = card.getByRole("checkbox", { name: /^Директор/ });
-      await expect(director).toBeDisabled();
-      await expect(card.getByRole("checkbox", { name: /^Администратор/ })).toBeDisabled();
-      await expect(card.getByRole("checkbox", { name: /^Бухгалтер/ })).toBeEnabled();
-      await expect(card.getByText(ABOVE).first()).toBeVisible();
+      const quote = card.locator('[data-capability="quote"]');
+      await expect(quote.getByRole("radio", { name: "Решать" })).toBeDisabled();
+      await expect(quote.getByRole("radio", { name: "Смотреть" })).toBeEnabled();
+      await expect(quote.getByText(ABOVE)).toBeVisible();
+      await expect(
+        card.locator('[data-capability="leads"]').getByRole("radio", { name: "Смотреть" }),
+      ).toBeEnabled();
       await expectNoViolations(page, `form ${String(width)}`);
       await settledScreenshot(page, "grant-form-shaded");
     });
@@ -60,12 +62,8 @@ for (const width of WIDTHS) {
       await setLimits(page, { cannotManage: ["u-demo-director"], cannotGrant: [] });
       await openCard(page, "u-demo-director");
       const card = page.locator(PERSON);
-      for (const name of [
-        "Изменить роли",
-        "Сбросить пароль",
-        "Сбросить второй фактор",
-        "Отключить сотрудника",
-      ]) {
+      for (const radio of await card.getByRole("radio").all()) await expect(radio).toBeDisabled();
+      for (const name of ["Сбросить пароль", "Сбросить второй фактор", "Отключить сотрудника"]) {
         await expect(card.getByRole("button", { name })).toBeDisabled();
       }
       await expect(card.getByText(ABOVE).first()).toBeVisible();
@@ -75,22 +73,22 @@ for (const width of WIDTHS) {
       await settledScreenshot(page, "grant-card-above");
     });
 
-    test("короткий отказ: права владельца отдельно, не больше трёх разделов, «и ещё N»", async ({
+    test("отказ сервера по строке: текст правила выдачи, не длиннее пяти частей", async ({
       page,
     }) => {
       await setLimits(page, { cannotManage: [], cannotGrant: [] });
       await openCard(page, "u-demo-supply");
       const card = page.locator(PERSON);
-      await card.getByRole("button", { name: "Изменить роли" }).click();
-      await card.getByRole("checkbox", { name: /^Директор/ }).check();
+      await card.locator('[data-capability="quote"]').getByRole("radio", { name: "Решать" }).check({
+        force: true,
+      });
       // права поменялись, пока страница была открыта: подсказки устарели, отказ приходит от сервера
-      await setLimits(page, { cannotManage: [], cannotGrant: ["2"] });
-      await card.getByRole("button", { name: "Сохранить" }).click();
-      const alert = card.getByRole("alert");
+      await setLimits(page, { cannotManage: [], cannotGrant: [], capMax: { quote: "view" } });
+      const bar = page.getByRole("region", { name: "Несохранённые изменения" });
+      await expect(bar.getByRole("button", { name: "Сохранить" })).toBeEnabled();
+      await bar.getByRole("button", { name: "Сохранить" }).click();
+      const alert = bar.getByRole("alert");
       await expect(alert).toContainText("Вы не можете выдать больше, чем имеете сами:");
-      await expect(alert).toContainText("и ещё");
-      await expect(alert).toContainText(" — полный доступ");
-      await expect(alert).not.toContainText("Главная · Проекты");
       expect(((await alert.textContent()) ?? "").split(";").length).toBeLessThanOrEqual(5);
       await expectNoViolations(page, `denial ${String(width)}`);
       await settledScreenshot(page, "grant-denial-short");
@@ -155,9 +153,9 @@ for (const width of WIDTHS) {
       await setLimits(page, null);
       await openCard(page, "u-demo-supply");
       const card = page.locator(PERSON);
-      await card.getByRole("button", { name: "Изменить роли" }).click();
-      await expect(card.getByRole("checkbox", { name: /^Директор/ })).toBeEnabled();
-      await expect(card.getByRole("checkbox", { name: /^Администратор/ })).toBeEnabled();
+      await expect(
+        card.locator('[data-capability="quote"]').getByRole("radio", { name: "Решать" }),
+      ).toBeEnabled();
       await expect(card.getByText(ABOVE)).toHaveCount(0);
       await expectNoViolations(page, `owner ${String(width)}`);
       await settledScreenshot(page, "grant-owner-all");

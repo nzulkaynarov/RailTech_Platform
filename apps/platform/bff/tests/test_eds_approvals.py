@@ -258,6 +258,7 @@ async def test_quote_card_collects_route_erp_lines_and_the_internal_block(
         "contact_name": "Алия Демо",
         "company_id": 7,
         "contact_id": 31,
+        "contact_archived": False,
         "telegram": True,
         "cabinet": True,
         "email": True,
@@ -447,11 +448,29 @@ async def test_unavailable_channels_come_with_reasons_from_erp_and_crm(
         "contact_name": "Алия Демо",
         "company_id": 7,
         "contact_id": 31,
+        "contact_archived": False,
         "telegram": True,
         "cabinet": False,
         "email": False,
         "reasons": {"telegram": None, "cabinet": "no_cabinet", "email": "no_email"},
     }
+
+
+async def test_deleted_deal_contact_is_passed_to_the_window(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """ERP: контакт заявки удалён (`contact_archived`) — окно получает признак: получателя нет."""
+    found = availability()
+    found.update(contact_name=None, contact_id=None, contact_archived=True)
+    eds.erp_quote = erp_quote(channel_availability=found)
+    await _director(web)
+
+    response = await web.client.get(QUOTE)
+
+    check(response, "/eds/quotes/{ref}", "get")
+    channels = response.json()["channels"]
+    assert channels["contact_name"] is None
+    assert channels["contact_archived"] is True
 
 
 async def test_email_is_off_while_mail_is_not_configured(web: Web, eds: ApprovalsFake) -> None:
@@ -641,7 +660,7 @@ async def test_send_by_channel_calls_erp_deliver_and_returns_the_card(
 
     check(response, "/eds/quotes/{id}/send", "post")
     assert response.status_code == 200, response.text
-    assert eds.delivered == [{"channel": "email"}]
+    assert eds.delivered == [{"channel": "email", "document_ids": []}]
     email = response.json()["delivery"]["lines"][2]
     assert email["channel"] == "email"
     assert email["status"] == "pending"
@@ -2123,3 +2142,129 @@ async def test_hand_over_needs_the_clients_section(web: Web, eds: ApprovalsFake)
     assert (await web.login([reader])).status_code == 200
     assert (await _post_hand_over(web, _hand_over_form())).status_code == 403
     assert eds.handed_over == []
+
+
+# --- КП: документы товаров в письме (QUOTE-ITEM-DOCS) ---------------------------------------------
+
+_MAIL_DOC = {
+    "id": 51,
+    "title": "Certificate A",
+    "kind_name": "Certificate",
+    "number": "",
+    "file_name": "Certificate_A.pdf",
+    "size_bytes": 2048,
+}
+
+
+async def test_card_lists_the_documents_visible_to_the_client(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    _approved(eds, "READY_TO_SEND", {})
+    eds.erp_quote = {**eds.erp_quote, "mail_documents": [_MAIL_DOC]}  # type: ignore[dict-item]
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.client.get(QUOTE)
+
+    check(response, "/eds/quotes/{ref}", "get")
+    assert response.json()["mail_documents"] == [_MAIL_DOC]
+
+
+async def test_card_without_item_documents_has_an_empty_list(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "READY_TO_SEND", {})
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    assert (await web.client.get(QUOTE)).json()["mail_documents"] == []
+
+
+async def test_send_passes_the_checked_documents_to_erp(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "SENT", {})
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.send(
+        "POST", f"{QUOTE}/send", json={"channel": "email", "document_ids": [51, 52]}
+    )
+
+    assert response.status_code == 200, response.text
+    assert eds.delivered == [{"channel": "email", "document_ids": [51, 52]}]
+
+
+@pytest.mark.parametrize(
+    "code", ["DOCUMENT_NOT_AVAILABLE", "DOCUMENTS_TOO_MANY", "DOCUMENTS_TOO_LARGE"]
+)
+async def test_send_refused_for_documents_is_a_conflict_with_the_erp_code(
+    web: Web, eds: ApprovalsFake, code: str
+) -> None:
+    _approved(eds, "SENT", {})
+    eds.deliver_error = (400, code)
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.send(
+        "POST", f"{QUOTE}/send", json={"channel": "email", "document_ids": [51]}
+    )
+
+    assert response.status_code == 409
+    assert response.json()["details"]["backend_code"] == code
+
+
+async def test_send_rejects_more_documents_than_a_letter_holds(
+    web: Web, eds: ApprovalsFake
+) -> None:
+    _approved(eds, "SENT", {})
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.send(
+        "POST", f"{QUOTE}/send", json={"channel": "email", "document_ids": list(range(10))}
+    )
+
+    assert response.status_code == 422
+
+
+async def test_approve_stages_the_documents_before_the_decision(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    await _director(web)
+
+    response = await web.send(
+        "POST",
+        f"{QUOTE}/decision",
+        json={"decision": "approve", "channels": ["email"], "document_ids": [51]},
+    )
+
+    check(response, "/eds/quotes/{id}/decision", "post")
+    assert response.status_code == 200, response.text
+    assert eds.staged_documents == [[51]]
+    [call] = eds.made("POST", f"approvals/{QUOTE_ROUTE}/decision")
+    assert json.loads(call.content) == {"decision": "approve", "channels": ["email"]}
+
+
+async def test_approve_with_a_refused_document_takes_no_decision(
+    web: Web, eds: ApprovalsFake
+) -> None:
+    """Невидимый клиенту документ: ERP отказывает до решения — решения нет, письмо не уходит."""
+    await _director(web)
+    eds.documents_error = (400, "DOCUMENT_NOT_AVAILABLE")
+
+    response = await web.send(
+        "POST",
+        f"{QUOTE}/decision",
+        json={"decision": "approve", "channels": ["email"], "document_ids": [99]},
+    )
+
+    assert response.status_code == 409
+    assert response.json()["details"]["backend_code"] == "DOCUMENT_NOT_AVAILABLE"
+    assert eds.made("POST", f"approvals/{QUOTE_ROUTE}/decision") == []
+
+
+async def test_approve_without_the_email_channel_stages_nothing(
+    web: Web, eds: ApprovalsFake
+) -> None:
+    await _director(web)
+
+    response = await web.send(
+        "POST",
+        f"{QUOTE}/decision",
+        json={"decision": "approve", "channels": ["telegram"], "document_ids": [51]},
+    )
+
+    assert response.status_code == 200
+    assert eds.staged_documents == []

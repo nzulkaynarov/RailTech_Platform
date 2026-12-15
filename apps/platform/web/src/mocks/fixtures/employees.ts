@@ -1,4 +1,5 @@
 import type { Employee } from "../../shared/api/generated/model";
+import { resetCapEdits } from "./capEdits";
 import { avatarUrlOf, nameOf, readProfile } from "../profileStore";
 import { readLimits } from "./limits";
 import { ROLE_ID, readRoles, roleRefOf, rolesOf } from "./roles";
@@ -121,6 +122,7 @@ export function writeEmployees(items: MockEmployee[]): void {
 
 export function resetEmployees(): void {
   memory = null;
+  resetCapEdits();
   try {
     window.localStorage.removeItem(KEY);
   } catch {

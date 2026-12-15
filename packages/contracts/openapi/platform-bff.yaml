@@ -26932,11 +26932,26 @@ components:
         contact_name: {type: [string, 'null'], description: Кому уйдёт КП — контакт заявки или основной контакт клиента}
         company_id: {type: [integer, 'null'], description: 'КОНТ-1. Компания клиента — адрес карточки, где добавить e-mail контакту'}
         contact_id: {type: [integer, 'null'], description: 'КОНТ-1. Контакт, которому уйдёт КП, если он есть — карточка открывает его правку'}
+        contact_archived: {type: boolean, description: 'Контакт заявки удалён (в архиве): получателя нет, главный контакт его не заменяет; нет значения — как false'}
         telegram: {type: boolean, description: Контакт подключён к боту и клиент известен CRM}
         cabinet: {type: boolean, description: Клиент уже входил в кабинет или ему доставлено приглашение — письмо ушло и не стоит в очереди}
         email: {type: boolean, description: У контакта есть e-mail и почта настроена}
         reasons:
           $ref: '#/components/schemas/QuoteChannelReasons'
+    QuoteMailDocument:
+      type: object
+      additionalProperties: false
+      required: [id, title, kind_name, number, file_name, size_bytes]
+      description: >-
+        Документ товара из позиции КП, видимый клиенту (QUOTE-ITEM-DOCS; то же правило, что в Кабинете: «видно клиенту», проверка
+        пройдена, срок не прошёл) — строка блока «Документы товаров» окна отправки. Файла и имени загруженного файла нет
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        kind_name: {type: string}
+        number: {type: string}
+        file_name: {type: string, description: Имя вложения в письме — название документа и расширение файла}
+        size_bytes: {type: integer, minimum: 0}
     QuoteChannelReasons:
       type: object
       additionalProperties: false
@@ -27045,6 +27060,14 @@ components:
           type: string
           enum: [telegram, email]
           description: Кабинет не отправляется — отправленное КП клиент видит в кабинете всегда
+        document_ids:
+          type: array
+          maxItems: 9
+          items: {type: integer}
+          description: >-
+            Документы товаров из окна отправки — вложениями в письмо (только `email`). ERP проверяет на сервере: документ, не
+            видимый клиенту или не из позиций этого КП, и превышение числа или размера — 409 (`details.backend_code`:
+            DOCUMENT_NOT_AVAILABLE, DOCUMENTS_TOO_MANY, DOCUMENTS_TOO_LARGE, DOCUMENT_FILE_MISSING), письмо не уходит
         idempotency_key:
           type: string
           minLength: 8
@@ -27139,6 +27162,10 @@ components:
           type: array
           items: {$ref: '#/components/schemas/EdsRouteStep'}
         channels: {oneOf: [{$ref: '#/components/schemas/QuoteChannels'}, {type: 'null'}], description: '`null` — ERP не ответила или у неё другая редакция КП'}
+        mail_documents:
+          type: array
+          items: {$ref: '#/components/schemas/QuoteMailDocument'}
+          description: 'Документы позиций КП, видимые клиенту (окно отправки, блок «Документы товаров»); пусто — блока нет'
         delivery:
           oneOf: [{$ref: '#/components/schemas/QuoteDelivery'}, {type: 'null'}]
           description: 'Отчёт об отправке клиенту по каналам (D17G-2); `null` — КП ещё не одобрено или ERP не ответила'
@@ -27249,6 +27276,13 @@ components:
           uniqueItems: true
           items: {$ref: '#/components/schemas/QuoteSendChannel'}
           description: Только `approve` — каналы отправки клиенту; пусто — одобрить без отправки (отправит менеджер заявки)
+        document_ids:
+          type: array
+          maxItems: 9
+          items: {type: integer}
+          description: >-
+            Только `approve` с каналом `email` — документы товаров из окна одобрения, вложениями в письмо автоотправки. ERP
+            проверяет их до решения: невидимый клиенту документ или превышение предела письма — 409, решение не принимается
 
     PaymentTab:
       type: string

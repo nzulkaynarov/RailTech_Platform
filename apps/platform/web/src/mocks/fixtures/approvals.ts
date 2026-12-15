@@ -170,17 +170,50 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
  * У сделки нет контакта: получателя нет (`contact_name: null`), окно отправки говорит об этом. Включается сценарием
  * (e2e кладёт номера КП через запятую в `sessionStorage["rt.mock.no-recipient"]` до загрузки страницы).
  */
+/** Документы позиций КП-115, видимые клиенту (QUOTE-ITEM-DOCS); у остальных КП документов у позиций нет — блока в окне нет. */
+const MAIL_DOCUMENTS: QuoteApprovalCard["mail_documents"] = [
+  {
+    id: 501,
+    title: "Сертификат соответствия",
+    kind_name: "Сертификат",
+    number: "DEMO-001",
+    file_name: "Сертификат_соответствия.pdf",
+    size_bytes: 1_258_291,
+  },
+  {
+    id: 502,
+    title: "Паспорт изделия",
+    kind_name: "Паспорт",
+    number: "",
+    file_name: "Паспорт_изделия.pdf",
+    size_bytes: 524_288,
+  },
+];
+
 function withoutRecipient(n: number): boolean {
   if (typeof sessionStorage === "undefined") return false;
   return (sessionStorage.getItem("rt.mock.no-recipient") ?? "").split(",").includes(String(n));
 }
 
-function channelsOf(flags: QuoteSeed["channels"], noRecipient = false): QuoteChannels {
+/** Контакт заявки удалён (архив): получателя нет, главный контакт его не заменяет (`rt.mock.recipient-archived`). */
+function recipientArchived(n: number): boolean {
+  if (typeof sessionStorage === "undefined") return false;
+  return (sessionStorage.getItem("rt.mock.recipient-archived") ?? "")
+    .split(",")
+    .includes(String(n));
+}
+
+function channelsOf(
+  flags: QuoteSeed["channels"],
+  noRecipient = false,
+  archived = false,
+): QuoteChannels {
   return {
-    contact_name: noRecipient ? null : "Алия Демо",
+    contact_name: noRecipient || archived ? null : "Алия Демо",
+    ...(archived ? { contact_archived: true } : {}),
     // КОНТ-1: компания и контакт, у которого нет e-mail (клиент «Ровно-Сервис» в демо-мире)
     company_id: 1003,
-    contact_id: noRecipient ? null : 31,
+    contact_id: noRecipient || archived ? null : 31,
     ...flags,
     reasons: {
       telegram: flags.telegram ? null : "no_telegram",
@@ -368,7 +401,8 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
     },
     checklist,
     steps: [step("Директор", "current")],
-    channels: channelsOf(seed.channels, withoutRecipient(seed.n)),
+    channels: channelsOf(seed.channels, withoutRecipient(seed.n), recipientArchived(seed.n)),
+    mail_documents: seed.n === 115 ? MAIL_DOCUMENTS : [],
     delivery: null,
     client_comments: [],
     client_decision: null,
