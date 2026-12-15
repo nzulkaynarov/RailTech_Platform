@@ -226,6 +226,12 @@ def auto_send(quote, channels: list[str], *, director=None, outgoing_number: str
             report["error"], report["error_detail"] = "SEND_FAILED", f"{type(exc).__name__}: {exc}"[:200]
             logger.exception("КП #%s: автоотправка упала, одобрение остаётся", quote.pk)
     quote.refresh_from_db()
+    # QUOTE-ITEM-DOCS: выбор документов товаров (окно одобрения) лежит в том же поле и нужен письму, которое уйдёт после коммита
+    from crm.services.quotes import mail_documents
+
+    staged = (quote.send_report or {}).get(mail_documents.STAGE_KEY) if isinstance(quote.send_report, dict) else None
+    if staged is not None:
+        report[mail_documents.STAGE_KEY] = staged
     quote.send_report = report
     quote.save(update_fields=["send_report", "updated_at"])
     _log_quote(
@@ -319,11 +325,13 @@ def _detail(report: dict[str, Any]) -> str:
     return "; ".join(parts) or "Каналы не выбраны"
 
 
-def deliver(quote_id: int, channel: str, user) -> Any:
+def deliver(quote_id: int, channel: str, user, document_ids: Optional[list[int]] = None) -> Any:
     """Отправить одобренное КП клиенту по одному каналу из карточки КП (D17G-2). Возвращает КП.
 
     Право — у вызывающего (`can_send_quote_to_client`). Канал проверяется теми же правилами, что при автоотправке;
-    недоступный — `ValueError(<код причины>)`. КП «Готово к отправке» (каналы не выбраны, недоступны или отправку
+    недоступный — `ValueError(<код причины>)`. `document_ids` — документы товаров, отмеченные в окне отправки (QUOTE-ITEM-DOCS):
+    уходят вложениями в письмо (только канал `email`); невидимый клиенту документ или превышение размера — `ValueError(<код>)`
+    до всякой отправки (`crm.services.quotes.mail_documents`). `None` и пустой список — письмо без документов. КП «Готово к отправке» (каналы не выбраны, недоступны или отправку
     остановил гейт) уходит обычной отправкой `send_to_client` только по этому каналу. Уже отправленное КП — повтор по
     каналу: письмо ставится в очередь заново (итог вернёт почтовый сервис CRM), в Telegram — новое `quote.sent` с этим
     каналом (бот CRM пишет клиенту). Итог — в `send_report` и журнале КП.
@@ -343,6 +351,10 @@ def deliver(quote_id: int, channel: str, user) -> Any:
         reason = _CHECKS[channel](quote)
         if reason is not None:
             raise ValueError(reason)
+        if channel == "email":
+            from crm.services.quotes import mail_documents
+
+            mail_documents.stage(quote, document_ids or [])
         current = quote.status.code if quote.status else ""
         if current == QuoteStatusCode.READY_TO_SEND:
             justification = f"Одобрено директором {quote.outgoing_number}".strip() if quote.outgoing_number else ""

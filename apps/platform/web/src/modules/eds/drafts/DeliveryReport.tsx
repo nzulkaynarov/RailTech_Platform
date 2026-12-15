@@ -13,7 +13,7 @@ import { useSendQuoteByChannel } from "../../../shared/api/generated/platform-bf
 import { useFormat } from "../../../shared/lib/useFormat";
 import { type CheckState, Checklist, type ChecklistItem } from "../../../shared/ui/Checklist";
 import { ErrorNote } from "../../../shared/ui/FormParts";
-import { useRefreshApprovals } from "../decision/errors";
+import { documentsFailure, useRefreshApprovals } from "../decision/errors";
 import { AddEmailLink } from "./AddEmailLink";
 import { InviteToCabinetLink } from "./InviteToCabinetLink";
 import { HandOverButton } from "./HandOver";
@@ -37,8 +37,12 @@ function actionKey(line: QuoteDeliveryLine): "send" | "resend" {
 }
 
 /** Причина отказа «Отправить» из 409 BFF (`details.reason`), иначе — по статусу ответа. */
-function sendFailure(error: unknown): QuoteDeliveryReason | "invalid_status" | null {
+function sendFailure(
+  error: unknown,
+): QuoteDeliveryReason | "invalid_status" | "documents_unavailable" | "documents_limit" | null {
   if (!(error instanceof ApiError)) return null;
+  const documents = documentsFailure(error);
+  if (documents) return documents;
   const reason = error.details["reason"];
   return typeof reason === "string" ? (reason as QuoteDeliveryReason | "invalid_status") : null;
 }
@@ -224,12 +228,16 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
         onCancel={() => {
           setConfirming(null);
         }}
-        onConfirm={() => {
+        onConfirm={(documentIds) => {
           if (!confirming || send.isPending) return;
           setFailure(null);
           send.mutate({
             id: quote.id,
-            data: { channel: confirming.channel, idempotency_key: confirming.key },
+            data: {
+              channel: confirming.channel,
+              idempotency_key: confirming.key,
+              ...(confirming.channel === "email" ? { document_ids: documentIds } : {}),
+            },
           });
           setConfirming(null);
         }}

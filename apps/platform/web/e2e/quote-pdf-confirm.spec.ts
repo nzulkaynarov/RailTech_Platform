@@ -49,6 +49,10 @@ test.describe("КП: PDF для сотрудника и окно отправк�
       await expect(dialog.getByText("Отправить КП-2026/115 клиенту?")).toBeVisible();
       await expect(dialog.getByText("Telegram-бот: чаты компании, Кабинет, Почта")).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Открыть PDF" })).toBeVisible();
+      // QUOTE-ITEM-DOCS: документы позиций, видимые клиенту, отмечены; снять отметку можно
+      await expect(dialog.getByText("Документы товаров")).toBeVisible();
+      await expect(dialog.getByRole("checkbox", { name: /Сертификат соответствия/ })).toBeChecked();
+      await expect(dialog.getByRole("checkbox", { name: /Паспорт изделия/ })).toBeChecked();
       await expectNoViolations(page, `окно отправки ${String(width)}`);
       await shot(page, "quote-send-dialog");
 
@@ -152,6 +156,8 @@ test.describe("КП: PDF для сотрудника и окно отправк�
       await report.getByRole("button", { name: "Отправить повторно: Почта" }).click();
       const dialog = page.getByRole("dialog");
       await expect(dialog.getByText("Отправить КП-2026/113 клиенту?")).toBeVisible();
+      // у позиций этого КП нет документов для клиента — блока нет, окно как прежде
+      await expect(dialog.getByText("Документы товаров")).toHaveCount(0);
       await expectNoViolations(page, `окно повторной отправки ${String(width)}`);
       await shot(page, "quote-resend-dialog");
 
