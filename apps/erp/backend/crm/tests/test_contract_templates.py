@@ -15,7 +15,7 @@ from crm.models import ActivityLog, Contract
 from crm.services import contract_flow
 from crm.services import contract_templates as svc
 from crm.services.contracts import generate_contract_from_quote
-from crm.tests.projects_world import api, collect_visas, contract_in, pw  # noqa: F401
+from crm.tests.projects_world import api, collect_visas, contract_in, eds_registry, pw  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -63,7 +63,16 @@ def generate(pw, **kw):  # noqa: F811
     return generate_contract_from_quote(pw.quote.id, actor=None, **kw)
 
 
+@pytest.fixture(autouse=True)
+def _signer(eds_registry, pw):  # noqa: F811
+    """OBL-1: подписанта называет нажавший, из реестра EDS; в этих тестах нажавший сам есть в реестре."""
+    for user in (pw.director, pw.accountant):
+        eds_registry.add_user(user.id, user.email)
+
+
 def post(user, contract, action, body=None):
+    if action == "sign-ours" and not body:
+        body = {"signer_crm_user_id": user.id}
     return api(user).post(CT.format(id=contract.id, action=action), body or {}, format="json")
 
 

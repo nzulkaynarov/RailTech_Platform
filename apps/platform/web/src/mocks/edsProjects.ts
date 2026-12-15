@@ -56,6 +56,25 @@ function failure(
   return HttpResponse.json({ code, message, source, ...(details ? { details } : {}) }, { status });
 }
 
+/** Уполномоченные подписать договор: сотрудник с учётной записью и человек без неё (вне системы) */
+const MOCK_HOLDERS = [
+  {
+    crm_user_id: 41,
+    erp_person_id: null,
+    full_name: "Демо Директоров",
+    position: "Директор",
+    signs_off_system: false,
+  },
+  {
+    crm_user_id: null,
+    erp_person_id: 4107,
+    full_name: "Демо Учредителева",
+    position: "Учредитель",
+    signs_off_system: true,
+  },
+];
+let signerMode: "one" | "several" | "off_system" = "one";
+
 function guard(need: Level) {
   const session = readSession();
   if (!session) return { error: failure(401, "SESSION_EXPIRED", "Сессия истекла") };
@@ -187,6 +206,7 @@ function signed(
   text: string,
   note: string,
   hasScan = false,
+  signedOn: string | null = null,
 ): Response {
   const c = p.contract;
   if (!c) return notFound();
@@ -205,7 +225,12 @@ function signed(
     {
       ...p,
       invoices: p.invoices.length > 0 ? p.invoices : [draft],
-      contract: { ...c, status: "signed", signed_at: now(), has_scan: hasScan },
+      contract: {
+        ...c,
+        status: "signed",
+        signed_at: signedOn ? `${signedOn}T09:00:00+05:00` : now(),
+        has_scan: hasScan,
+      },
     },
     code,
     "contract",
@@ -448,6 +473,15 @@ function templateAction(
   const decided = body.approve === true ? "approved" : "rejected";
   let step: { template: typeof tpl; code: string; label: string };
   if (body.action === "sign_ours") {
+    const named = body.signer_crm_user_id ?? body.signer_person_id;
+    if (named === undefined || named === null) {
+      return failure(
+        400,
+        "SIGNER_REQUIRED",
+        "Назовите подписанта из списка уполномоченных.",
+        "erp",
+      );
+    }
     if (tpl.signed_ours_at) {
       return conflict("contract_already_signed_by_us", "Договор уже подписан от компании.");
     }
@@ -851,14 +885,80 @@ export const edsProjectsHandlers = [
     return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
   }),
 
+  // OBL-1b: кто вправе подписать (реестр полномочий): с учётной записью и человек без неё
+  http.get("*/eds/projects/:ref/contract/signers", () => {
+    const ok = guard("full");
+    if (ok.error) return ok.error;
+    return HttpResponse.json({ items: MOCK_HOLDERS });
+  }),
+
+  // Только мок: сколько держателей полномочия у реестра (`several` — двое, `off_system` — один без учётной записи)
+  http.post("*/eds/projects/:ref/mock/signer-mode", async ({ request }) => {
+    signerMode = ((await request.json()) as { mode: typeof signerMode }).mode;
+    return HttpResponse.json({ ok: true });
+  }),
+
+  // OBL-1: подписанный на бумаге оригинал: подписант из реестра, скан, дата; нажавший — «кто внёс»
+  http.post("*/eds/projects/:ref/contract/original", async ({ request }) => {
+    const ok = guard("full");
+    if (ok.error) return ok.error;
+    const p = findProject(refOf(request));
+    if (!p?.contract) return notFound();
+    const fields = await multipartFields(request.clone());
+    const who = MOCK_HOLDERS.find((h) =>
+      fields["signer_person_id"]
+        ? String(h.erp_person_id) === fields["signer_person_id"]
+        : String(h.crm_user_id) === fields["signer_crm_user_id"],
+    );
+    if (!who) return conflict("signer_not_authorized", "У этого человека нет права подписать.");
+    const next = {
+      ...p,
+      contract: {
+        ...p.contract,
+        paper: {
+          signer_name: who.full_name,
+          signer_position: who.position,
+          signer_without_account: who.signs_off_system,
+          signed_on: fields["signed_on"] ?? null,
+          recorded_by: "Демо Бухгалтерова",
+          recorded_at: now(),
+          visas_skipped: p.contract.visas === undefined ? false : p.contract.visas !== "signed",
+        },
+      },
+    };
+    writeProject(next);
+    return signed(
+      next,
+      ok,
+      "contract.original_recorded",
+      "Внесён подписанный оригинал договора",
+      "",
+      true,
+      fields["signed_on"] ?? null,
+    );
+  }),
+
   // «На подпись» (SIGN-4): у договора открывает круг виз бухгалтера и юриста; сколько виз собрано, решают они в EDS.
   http.post("*/eds/projects/:ref/signing", async ({ request }) => {
     const ok = guard("full");
     if (ok.error) return ok.error;
     const p = findProject(refOf(request));
     if (!p) return notFound();
-    const body = (await request.json()) as { kind: string };
+    const body = (await request.json()) as { kind: string; signer_crm_user_id?: number };
+    const named = body.signer_crm_user_id;
+    if (named !== undefined && !(Number.isInteger(named) && named >= 1 && named <= 2147483647)) {
+      return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "bff", {
+        fields: ["signer_crm_user_id"],
+      });
+    }
     const c = p.contract;
+    if (body.kind === "contract" && signerMode !== "one" && body.signer_crm_user_id === undefined) {
+      const several = signerMode === "several";
+      return failure(409, "CONFLICT", "Подписать вправе несколько человек.", "erp", {
+        reason: several ? "signer_choice_required" : "signing_off_system",
+        signers: several ? MOCK_HOLDERS : MOCK_HOLDERS.filter((h) => h.signs_off_system),
+      });
+    }
     const next =
       body.kind === "contract" && c && (c.visas === "none" || (c.template && c.visas === undefined))
         ? { ...p, contract: { ...c, visas: "pending" as const } }

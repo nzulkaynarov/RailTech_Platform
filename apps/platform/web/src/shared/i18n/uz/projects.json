@@ -781,7 +781,14 @@
     "occurred_on_in_future": "Sanani kiriting, bugundan keç emas.",
     "occurred_on_invalid": "Sanani kiriting, bugundan keç emas.",
     "comment_required": "Izohlarni sözlar bilan yozing.",
-    "file_invalid": "Fayl mos emas: DOCX yoki XLSX, 20 MB gaça."
+    "file_invalid": "Fayl mos emas: DOCX yoki XLSX, 20 MB gaça.",
+    "signer_choice_required": "Imzolaşga bir neça odam vakolatli. Imzolovçini tanlang.",
+    "signing_off_system": "Imzo tizimdan taşqarida qöyiladi: imzolangan asl nusxani kiriting.",
+    "signer_not_authorized": "Bu odam imzolaşga vakolatli emas.",
+    "signer_required": "Kim imzolaganini tanlang.",
+    "signed_on_invalid": "Imzolangan sanani kiriting.",
+    "signed_on_in_future": "Imzolangan sana kelajakda böla olmaydi.",
+    "signing_registry": "Vakolatlar reyestri javob bermadi. Keyinroq urinib köring."
   },
   "state": {
     "retry": "Qayta uriniş",
@@ -813,5 +820,29 @@
     "visas": "Şartnoma vizada",
     "on_signature": "Şartnoma imzoda",
     "signed": "Şartnoma imzolandi, mijozga yuboring"
+  },
+  "signer": {
+    "choiceTitle": "Kim imzolaydi",
+    "pickTitle": "Kompaniya nomidan kim imzolaydi",
+    "offSystem": "tizimdan taşqarida",
+    "offSystemHint": "Hisobi yöq odam tizimdan taşqarida imzolaydi: imzolangan asl nusxani kiriting.",
+    "recordOriginal": "Imzolangan asl nusxani kiriting",
+    "offSystemTitle": "Tizimdan taşqarida imzolaş",
+    "offSystemText": "Faqat hisobi yöq odam imzolay oladi. Qoğozda imzolang va skanni kiriting.",
+    "originalTitle": "Imzolangan asl nusxa",
+    "originalAction": "Kiriting",
+    "originalDone": "Asl nusxa kiritildi, şartnoma imzolandi",
+    "who": "Kim imzoladi",
+    "whoSigns": "Kim imzolaydi",
+    "none": "Vakolatli odam yöq",
+    "signedOn": "Imzolangan sana",
+    "scan": "Skan",
+    "scanHint": "PDF yoki rasm, 20 MB gaça, ikkala imzo",
+    "visasSkipped": "Vizalar yiğilmagan.",
+    "fields": {
+      "signer": "Imzolagan",
+      "signedOn": "Imzolangan sana",
+      "recordedBy": "Kiritgan"
+    }
   }
 }

@@ -6,12 +6,21 @@ import type { EdsMoney } from "./edsMoney";
 import type { SigningBasis } from "./signingBasis";
 import type { SigningKindCode } from "./signingKindCode";
 
+/**
+ * Ровно один держатель: `holder_id` (сотрудник) или `person_id` (человек без учётной записи, OBL-1b); иначе 422
+ */
 export interface SigningAuthorityIn {
   /**
-   * `crm_user_id` держателя
+   * `crm_user_id` держателя с учётной записью
    * @pattern ^[1-9][0-9]*$
    */
-  holder_id: string;
+  holder_id?: string;
+  /**
+   * Ключ человека (PTY-16) из `GET /eds/signing/people`: держатель без учётной записи, подписывает вне системы
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  person_id?: number;
   /**
    * @minItems 1
    * @maxItems 30
