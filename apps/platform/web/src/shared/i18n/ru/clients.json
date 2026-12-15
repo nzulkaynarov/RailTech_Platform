@@ -126,7 +126,7 @@
     "similarBy": {
       "email": "Совпала почта",
       "phone": "Совпал телефон",
-      "telegram": "Совпал Telegram"
+      "telegram": "Совпал мессенджер"
     },
     "similarSame": "Это он",
     "similarOther": "Другой человек",

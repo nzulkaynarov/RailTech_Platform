@@ -556,7 +556,6 @@ function Body({
                     <Button
                       type="link"
                       size="small"
-                      style={{ padding: 0 }}
                       loading={fromLead.isPending && fromLead.variables.lead === link.lead}
                       aria-label={t("clients:card.addToContactsNamed", { name: link.name })}
                       onClick={() => {

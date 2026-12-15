@@ -50,8 +50,3 @@
 .pf-cp-people > li > :not(:first-child) .ant-switch + * {
   white-space: nowrap;
 }
-.pf-contact-editor-match {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}

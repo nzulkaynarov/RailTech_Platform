@@ -126,7 +126,7 @@
     "similarBy": {
       "email": "Email matches",
       "phone": "Phone matches",
-      "telegram": "Telegram matches"
+      "telegram": "Messenger matches"
     },
     "similarSame": "That's them",
     "similarOther": "Another person",
