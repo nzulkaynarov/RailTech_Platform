@@ -947,7 +947,8 @@ async def test_replaced_version_does_not_borrow_the_state_of_the_new_one(
     card = await web.client.get(QUOTE)
     assert card.json()["quote_state"] is None
     assert card.json()["superseded_by"] == 2
-    assert card.json()["superseded_in_calc"] is False  # версия 2 уже есть в EDS: ведём на её карточку
+    # версия 2 уже есть в EDS: ведём на её карточку
+    assert card.json()["superseded_in_calc"] is False
     listing = await web.client.get(
         f"{BASE}/quotes", params=[("scope", "all"), ("status", "approved")]
     )

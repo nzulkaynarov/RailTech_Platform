@@ -31,7 +31,10 @@ def test_two_parallel_revises_make_one_new_version(world, monkeypatch):  # noqa:
     lost = [v for v in results.values() if isinstance(v, BaseException)]
     assert len(won) == 1 and len(lost) == 1, results
     assert getattr(lost[0], "code", None) == "QUOTE_NOT_READY_TO_SEND", results
-    assert list(Quote.objects.filter(deal=world["deal"]).order_by("version").values_list("version", flat=True)) == [1, 2]
+    assert list(Quote.objects.filter(deal=world["deal"]).order_by("version").values_list("version", flat=True)) == [
+        1,
+        2,
+    ]
     assert Quote.objects.get(pk=quote.pk).status.code == "CLOSED"
 
 
@@ -44,7 +47,9 @@ def test_revise_and_manual_delivery_never_send_a_replaced_quote(world, monkeypat
     first = threading.Event()
     sent = []
     for place in ("_shared", "lifecycle_gates"):
-        monkeypatch.setattr(f"crm.services.quotes.{place}.resolve_quote_recipient", lambda q: ("c@example.test", "Клиент"))
+        monkeypatch.setattr(
+            f"crm.services.quotes.{place}.resolve_quote_recipient", lambda q: ("c@example.test", "Клиент")
+        )
     monkeypatch.setattr("crm.tasks.send_quote_email", type("T", (), {"delay": staticmethod(sent.append)}))
     deliver = lambda: quote_auto_send.deliver(quote.pk, "email", world["supply"])  # noqa: E731
     revise = lambda: calc.revise_before_send(world["deal"].pk, world["supply"], quote.pk)  # noqa: E731
@@ -62,8 +67,6 @@ def test_revise_and_manual_delivery_never_send_a_replaced_quote(world, monkeypat
         results = _race(deliver, revise, first)
         delivered, revised = results["first"], results["second"]
         assert not isinstance(delivered, BaseException), results
-        import traceback
-        if isinstance(revised, BaseException):
-            traceback.print_exception(revised)
+
         assert getattr(revised, "code", None) == "QUOTE_ALREADY_SENT", results
         assert Quote.objects.filter(deal=world["deal"]).count() == 1
