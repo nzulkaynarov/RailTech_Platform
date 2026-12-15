@@ -5,6 +5,7 @@
 
 import json
 from collections.abc import AsyncIterator
+from typing import Any
 
 import httpx
 import pytest
@@ -513,7 +514,7 @@ async def test_a_finished_job_whose_import_was_cancelled_is_parsed_anew(
     assert len(eds.made("POST", "imports")) == 1
 
 
-def _file_and_post(router: respx.MockRouter, state: dict) -> respx.Route:
+def _file_and_post(router: respx.MockRouter, state: dict[str, Any]) -> respx.Route:
     router.get(f"{CALC}/104/parse-request-file/7/").mock(
         return_value=httpx.Response(200, json=state)
     )
@@ -586,3 +587,53 @@ async def test_an_import_of_another_author_is_never_handed_out_again(
     assert result.json()["job_id"] == "job-new"
     assert post.call_count == 1
     assert len(eds.made("POST", "imports")) == 1
+
+
+async def test_a_lost_job_cancels_its_own_import_before_a_new_one_is_registered(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    eds = eds_for(be)
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        own_import(state="parsing", source_ref="legacy:request:RQ-2026-104"),
+    )
+    eds.answer("PATCH", f"imports/{IMPORT_ID}", httpx.Response(200, json=EDS_IMPORT))
+    post = _file_and_post(
+        erp,
+        {"running": False, "state": "lost", "task_id": "job-old", "import_id": IMPORT_ID},
+    )
+    await web.login(["SUPPLY", "REGISTRAR"])
+    result = await web.client.post(
+        "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert result.status_code == 202, result.text
+    assert result.json()["job_id"] == "job-new"
+    [patch] = eds.made("PATCH", f"imports/{IMPORT_ID}")
+    assert json.loads(patch.read()) == {"state": "cancelled"}
+    assert post.call_count == 1
+    assert len(eds.made("POST", "imports")) == 1
+
+
+async def test_the_author_of_a_legacy_import_can_cancel_it_without_the_import_capability(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+    check: ContractChecker,
+) -> None:
+    eds = eds_for(be)
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        own_import(state="parsing", source_ref="legacy:request:RQ-2026-104"),
+    )
+    erp.get(f"{API}/ai/imports/{IMPORT_ID}/access/").mock(
+        return_value=httpx.Response(200, json={"can_review": True})
+    )
+    await web.login(["SUPPLY"])  # без «Импорта»
+    response = await web.client.get(f"/api/v1/eds/imports/{IMPORT_ID}")
+    assert response.status_code == 200, response.text
+    check(response, "/eds/imports/{id}", "get")
+    assert response.json()["can_cancel"] is True

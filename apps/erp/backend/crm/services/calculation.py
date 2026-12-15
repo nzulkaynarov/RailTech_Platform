@@ -2661,9 +2661,13 @@ class ParseClaim:
 _PARSE_PENDING = {"pending": True}
 _PARSE_PENDING_SECONDS = 120
 _PARSE_RUNNING_SECONDS = 24 * 3600  # как у результата задания: вернувшееся окно находит готовое
-#: `run_ai_job` убивается по `time_limit=600`; без подтверждения (`acks_late` выключен) потерянное задание
-#: не завершится само, поэтому не готовое и старше предела с запасом — уже не идущее.
-_PARSE_LOST_AFTER_SECONDS = 600 + 120
+#: Сколько задание может ждать старта в очереди `ai` (её делят разборы архива до 900 с и интерактивные задания,
+#: `concurrency` 2): дольше — воркер отбрасывает его (`expires`, состояние REVOKED).
+PARSE_QUEUE_WAIT_SECONDS = 1800
+#: `run_ai_job` убивается по `time_limit=600`: стартовавшее давнее этого (с запасом) задание уже не идёт.
+_PARSE_RUN_LIMIT_SECONDS = 600 + 120
+#: Не стартовавшее и ждущее дольше срока очереди (с запасом) — потеряно: брокер его не отдал.
+_PARSE_QUEUE_LOST_SECONDS = PARSE_QUEUE_WAIT_SECONDS + 120
 
 
 def _parse_request_file_key(deal_id: int, file_id: int, user) -> str:
@@ -2672,32 +2676,43 @@ def _parse_request_file_key(deal_id: int, file_id: int, user) -> str:
 
 
 def _label_state(label) -> Optional[str]:
-    """Итог задания из метки: `running` / `done` / `failed` / `lost`; метки задания нет — `None`."""
+    """Итог задания из метки: `running` / `done` / `failed` / `lost`; метки задания нет — `None`.
+
+    Идёт: стартовало не позже предела выполнения назад либо ждёт в очереди не дольше её срока. Потеряно: стартовало
+    и не закончилось за предел, либо не стартовало за срок очереди. Отброшенное воркером (REVOKED) — `failed`."""
     import time
 
     from celery.result import AsyncResult
+
+    from sourcing.ai_parse_marks import started_at
 
     if not isinstance(label, dict) or not label.get("task"):
         return None
     result = AsyncResult(label["task"])
     if result.ready():
-        if result.failed():
+        if result.state == "REVOKED" or result.failed():
             return "failed"
         raw = result.result
         if isinstance(raw, dict) and (raw.get("error") or raw.get("status") in ("failed", "error")):
             return "failed"
         return "done"
-    if time.time() - float(label.get("at") or 0) > _PARSE_LOST_AFTER_SECONDS:
-        return "lost"
-    return "running"
+    now = time.time()
+    started = started_at(label["task"])
+    if started is not None:
+        return "lost" if now - started > _PARSE_RUN_LIMIT_SECONDS else "running"
+    return "lost" if now - float(label.get("at") or 0) > _PARSE_QUEUE_LOST_SECONDS else "running"
 
 
 def parse_request_file_last(deal_id: int, file_id: int, user) -> Optional[dict]:
     """Последний разбор этого файла этим сотрудником: `{"task", "import", "state"}`, и после завершения задания, пока
-    не истёк срок метки (чтение, метку не ставит). Нет разбора — `None`."""
+    не истёк срок метки. Нет разбора — `None`. Кэш недоступен — `CacheUnavailable` (503): «нет метки» означало бы
+    второй платный разбор."""
     from django.core.cache import cache
 
-    label = cache.get(_parse_request_file_key(deal_id, file_id, user))
+    from core.cache import fail_closed
+
+    with fail_closed():
+        label = cache.get(_parse_request_file_key(deal_id, file_id, user))
     state = _label_state(label)
     if state is None:
         return None
@@ -2707,27 +2722,33 @@ def parse_request_file_last(deal_id: int, file_id: int, user) -> Optional[dict]:
 def parse_request_file_claim(deal_id: int, file_id: int, user) -> ParseClaim:
     """Атомарно (`cache.add`) занять метку разбора файла: повторное нажатие, пока задание идёт, не плодит второе.
     Метку закончившегося, упавшего или потерянного задания заменяет только один из конкурентов: замена идёт под
-    короткой блокировкой (`cache.add`) и только если метка не изменилась с момента чтения."""
+    короткой блокировкой (`cache.add`) и только если метка не изменилась с момента чтения.
+
+    Всё под `fail_closed()`: при недоступном Redis `add` отвечал бы «занято нами» без метки, и каждое нажатие ставило
+    бы новый платный разбор — вместо этого `CacheUnavailable` (503)."""
     from django.core.cache import cache
 
+    from core.cache import fail_closed
+
     key = _parse_request_file_key(deal_id, file_id, user)
-    if cache.add(key, _PARSE_PENDING, timeout=_PARSE_PENDING_SECONDS):
-        return ParseClaim()
-    seen = cache.get(key)
-    if seen == _PARSE_PENDING:
-        return ParseClaim(busy=True)
-    if _label_state(seen) == "running":
-        return ParseClaim(running_task=seen["task"], running_import=seen.get("import"))
-    lock = f"{key}:replace"
-    if not cache.add(lock, 1, timeout=10):
-        return ParseClaim(busy=True)
-    try:
-        if cache.get(key) != seen:  # метку успели сменить: не затираем чужую
+    with fail_closed():
+        if cache.add(key, _PARSE_PENDING, timeout=_PARSE_PENDING_SECONDS):
+            return ParseClaim()
+        seen = cache.get(key)
+        if seen == _PARSE_PENDING:
             return ParseClaim(busy=True)
-        cache.set(key, _PARSE_PENDING, timeout=_PARSE_PENDING_SECONDS)
-        return ParseClaim()
-    finally:
-        cache.delete(lock)
+        if _label_state(seen) == "running":
+            return ParseClaim(running_task=seen["task"], running_import=seen.get("import"))
+        lock = f"{key}:replace"
+        if not cache.add(lock, 1, timeout=10):
+            return ParseClaim(busy=True)
+        try:
+            if cache.get(key) != seen:  # метку успели сменить: не затираем чужую
+                return ParseClaim(busy=True)
+            cache.set(key, _PARSE_PENDING, timeout=_PARSE_PENDING_SECONDS)
+            return ParseClaim()
+        finally:
+            cache.delete(lock)
 
 
 def parse_request_file_remember(deal_id: int, file_id: int, user, task_id: str, import_id: Optional[str]) -> None:

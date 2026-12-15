@@ -198,7 +198,8 @@ def to_detail(
         parts=parts,
         # отмена — тем же правом, что и маршрут: «Импорт» либо раздел типа (`by_section`) для
         # своего импорта «по разделу»
-        can_cancel=(can_register or (by_section and source_ref.startswith("section:")))
+        # (свой импорт прежнего входа `legacy:*` автор отменяет и без «Импорта»: EDS это разрешает)
+        can_cancel=(can_register or (by_section and source_ref.startswith(("section:", "legacy:"))))
         and open_unused,
         duplicate_of=(
             ImportDuplicate(id=duplicate["import_id"], number=duplicate["number"])

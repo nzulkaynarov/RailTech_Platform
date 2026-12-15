@@ -244,13 +244,14 @@ def test_a_failed_enqueue_releases_the_claim(world, settings):
     assert cache.get(key) is None
 
 
-def _finished(result=None, failed=False):
-    """Задание закончилось: `ready()`, `failed()` и `result` подменены (в тестах нет брокера и бэкенда результатов)."""
+def _finished(result=None, failed=False, state="SUCCESS"):
+    """Задание закончилось: `ready()`, `failed()`, `state` и `result` подменены (в тестах нет брокера и бэкенда)."""
     from celery.result import AsyncResult
 
     return (
         mock.patch.object(AsyncResult, "ready", return_value=True),
         mock.patch.object(AsyncResult, "failed", return_value=failed),
+        mock.patch.object(AsyncResult, "state", new_callable=mock.PropertyMock, return_value=state),
         mock.patch.object(AsyncResult, "result", new_callable=mock.PropertyMock, return_value=result or {}),
     )
 
@@ -263,8 +264,8 @@ def test_state_after_the_job_finished_still_returns_the_last_job_and_its_import(
 
     with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async"):
         first = _api(world["supply"]).post(_url(world, f"{url}?import_id={import_id}"))
-    ready, failed, result = _finished({"lines": []})
-    with ready, failed, result:
+    ready, failed, st, result = _finished({"lines": []})
+    with ready, failed, st, result:
         state = _api(world["supply"]).get(_url(world, url))
 
     assert state.json() == {
@@ -280,7 +281,11 @@ def test_state_after_the_job_finished_still_returns_the_last_job_and_its_import(
 
 @pytest.mark.parametrize(
     ("kwargs", "expected"),
-    [({"failed": True}, "failed"), ({"result": {"error": "AI_EXTRACT_FAILED"}}, "failed")],
+    [
+        ({"failed": True}, "failed"),
+        ({"result": {"error": "AI_EXTRACT_FAILED"}}, "failed"),
+        ({"state": "REVOKED"}, "failed"),  # отброшено воркером по `expires`: не «готово»
+    ],
 )
 def test_state_of_a_failed_job_is_failed_so_it_is_not_handed_out_again(world, settings, kwargs, expected):
     settings.AI_IMPORT_ENABLED = True
@@ -288,36 +293,113 @@ def test_state_of_a_failed_job_is_failed_so_it_is_not_handed_out_again(world, se
     url = f"parse-request-file/{spec.pk}/"
     with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async"):
         _api(world["supply"]).post(_url(world, f"{url}?import_id={uuid.uuid4()}"))
-    ready, failed, result = _finished(**kwargs)
-    with ready, failed, result:
+    ready, failed, st, result = _finished(**kwargs)
+    with ready, failed, st, result:
         state = _api(world["supply"]).get(_url(world, url))
     assert state.json()["state"] == expected and state.json()["running"] is False
 
 
-def test_a_lost_job_is_not_running_after_the_limit_and_a_new_post_queues_a_new_job(world, settings):
-    """Настоящий `AsyncResult` задания, которое не выполнялось (без подмены `ready()`): не готово. Пока моложе предела -
-    идёт; старше - потеряно: GET не называет его идущим, новый POST ставит новое задание."""
+def _aged_label(world, spec, *, label_age=0, started_ago=None):
+    """Постановить разбор и состарить метку: `label_age` секунд от постановки, `started_ago` - от старта воркера."""
+    import time
+
+    from crm.services import calculation
+    from sourcing import ai_parse_marks
+
+    url = f"parse-request-file/{spec.pk}/"
+    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async"):
+        first = _api(world["supply"]).post(_url(world, f"{url}?import_id={uuid.uuid4()}"))
+    key = calculation._parse_request_file_key(world["deal"].pk, spec.pk, world["supply"])
+    label = cache.get(key)
+    label["at"] -= label_age
+    cache.set(key, label, timeout=600)
+    if started_ago is not None:
+        cache.set(ai_parse_marks.started_key(first.json()["task_id"]), time.time() - started_ago, timeout=600)
+    return url, first
+
+
+@pytest.mark.parametrize(
+    ("label_age", "started_ago", "expected"),
+    [
+        (800, None, "running"),  # старше 720 с, но не стартовало: ждёт в очереди
+        (800, 5, "running"),  # только что стартовало
+        (800, 700, "running"),  # стартовало, предел выполнения ещё не вышел
+        (900, 725, "lost"),  # стартовало и не закончилось за предел
+        (1800 + 125, None, "lost"),  # не стартовало за срок очереди
+    ],
+)
+def test_the_lost_state_counts_from_the_worker_start_not_from_the_enqueue(
+    world, settings, label_age, started_ago, expected
+):
+    """Настоящий `AsyncResult` задания, которое не готово (без подмены `ready()`)."""
+    settings.AI_IMPORT_ENABLED = True
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+    url, _first = _aged_label(world, spec, label_age=label_age, started_ago=started_ago)
+
+    state = _api(world["supply"]).get(_url(world, url)).json()
+
+    assert state["state"] == expected
+    assert state["running"] is (expected == "running")
+
+
+def test_a_lost_job_gets_a_new_job_on_the_next_post_and_the_job_has_a_queue_expiry(world, settings):
     from crm.services import calculation
 
     settings.AI_IMPORT_ENABLED = True
     spec = attach(world["deal"], "заявка.xlsx", _xlsx())
-    url = f"parse-request-file/{spec.pk}/"
-    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async"):
-        first = _api(world["supply"]).post(_url(world, f"{url}?import_id={uuid.uuid4()}"))
-    assert _api(world["supply"]).get(_url(world, url)).json()["state"] == "running"
-
+    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async") as queued:
+        first = _post(world, spec.pk)
+    assert queued.call_args.kwargs["expires"] == calculation.PARSE_QUEUE_WAIT_SECONDS
     key = calculation._parse_request_file_key(world["deal"].pk, spec.pk, world["supply"])
     label = cache.get(key)
-    label["at"] -= calculation._PARSE_LOST_AFTER_SECONDS + 5
+    label["at"] -= calculation.PARSE_QUEUE_WAIT_SECONDS + 125
     cache.set(key, label, timeout=600)
 
-    state = _api(world["supply"]).get(_url(world, url)).json()
-    assert state["state"] == "lost" and state["running"] is False
     with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async") as queued:
-        second = _api(world["supply"]).post(_url(world, f"{url}?import_id={uuid.uuid4()}"))
+        second = _post(world, spec.pk)
+
     assert second.status_code == 202 and "running" not in second.json()
     assert second.json()["task_id"] != first.json()["task_id"]
     queued.assert_called_once()
+
+
+def test_the_worker_marks_the_start_of_a_parse_job(world, settings):
+    from sourcing import ai_parse_marks, tasks_ai
+
+    with (
+        mock.patch.dict(tasks_ai.FEATURE_HANDLERS, {"calc_parse_text": lambda payload: {}}),
+        mock.patch("ai.services.jobs.run_traced_job", return_value={}),
+    ):
+        tasks_ai.run_ai_job.apply(args=["calc_parse_text", {}], task_id="task-started-1")
+
+    assert ai_parse_marks.started_at("task-started-1") is not None
+
+
+def test_without_redis_a_parse_is_refused_with_503_and_no_paid_job_is_queued(world, settings):
+    """Недоступный Redis: метку нельзя ни занять, ни прочитать - 503 `CacheUnavailable`, задание не ставится."""
+    from core import cache as rt_cache
+
+    settings.AI_IMPORT_ENABLED = True
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+    settings.CACHES = {
+        "default": {
+            "BACKEND": "core.cache.ResilientRedisCache",
+            "LOCATION": "redis://127.0.0.1:1/0",
+            "TIMEOUT": 300,
+            "OPTIONS": {"socket_connect_timeout": 1, "socket_timeout": 1},
+        }
+    }
+    rt_cache._state.update({"down_until": 0.0, "last_log": 0.0, "down": False})
+    try:
+        with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async") as queued:
+            first = _post(world, spec.pk)
+            second = _post(world, spec.pk)
+            state = _api(world["supply"]).get(_url(world, f"parse-request-file/{spec.pk}/"))
+    finally:
+        rt_cache._state.update({"down_until": 0.0, "last_log": 0.0, "down": False})
+
+    assert first.status_code == 503 and second.status_code == 503 and state.status_code == 503
+    queued.assert_not_called()
 
 
 def test_the_label_of_one_employee_is_not_seen_by_another(world, settings):

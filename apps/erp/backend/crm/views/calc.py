@@ -616,7 +616,7 @@ class CalcParseRequestFileView(RoleGatedViewMixin, APIView):
             )
         if claim.busy:
             return Response({"detail": "PARSE_IN_PROGRESS"}, status=status.HTTP_409_CONFLICT)
-        response = enqueue_ai_job("calc_parse_text", payload, request.user)
+        response = enqueue_ai_job("calc_parse_text", payload, request.user, expires=calc.PARSE_QUEUE_WAIT_SECONDS)
         if response.status_code == status.HTTP_202_ACCEPTED:
             calc.parse_request_file_remember(
                 deal_id, file_id, request.user, response.data["task_id"], payload.get("import_id")

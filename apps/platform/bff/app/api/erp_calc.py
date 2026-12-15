@@ -756,6 +756,9 @@ async def parse_request_file(
     # задание и импорт; нового импорта, копии файла и повторного вызова модели нет
     state = await erp.call_calc("GET", path)
     outcome = state.get("state")
+    if outcome == "lost":
+        # Задание потеряно: его импорт никто не закроет — свой живой отменяем до нового
+        await discard_legacy(authed, await live_legacy_import(authed, state.get("import_id")))
     if state.get("task_id") and outcome in ("running", "done"):
         # упавшее и потерянное задания не отдаются: новый разбор, прежний импорт окно отменяет
         live = await live_legacy_import(authed, state.get("import_id"))
