@@ -121,6 +121,7 @@
     "createdMore": "и ещё {{count}}",
     "continue": "Продолжить",
     "reviewBy": "Проверяет {{name}}.",
+    "openCalc": "Открыть расчёт",
     "openReview": "Открыть проверку",
     "reread": {
       "question": "Что это за файл?",
@@ -211,8 +212,8 @@
   "types": {
     "supplier_quote": "КП поставщика",
     "price_list": "Прайс",
-    "client_request": "Запрос клиента",
-    "request": "Запрос клиента",
+    "client_request": "Заявка клиента",
+    "request": "Заявка клиента",
     "dictionary": "Справочник"
   },
   "legacy": {
