@@ -25,15 +25,13 @@ const MAX_SIZE = 20 * 1024 * 1024;
 function useSigners(objectId: string) {
   const query = useListEdsProjectContractSigners(projectRef(objectId));
   const describe = useReasonText();
-  const [problem, setProblem] = useState<string | null>(null);
+  const [described, setDescribed] = useState<string | null>(null);
   const failure: unknown = query.error;
   useEffect(() => {
-    if (failure === null || failure === undefined) {
-      setProblem(null);
-      return;
-    }
-    void describe(failure, false).then(setProblem);
+    if (failure === null || failure === undefined) return;
+    void describe(failure, false).then(setDescribed);
   }, [failure, describe]);
+  const problem = failure === null || failure === undefined ? null : described;
   return { items: query.data?.items ?? [], loading: query.isLoading, problem };
 }
 

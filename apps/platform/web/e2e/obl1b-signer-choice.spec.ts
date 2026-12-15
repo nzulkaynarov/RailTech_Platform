@@ -136,6 +136,9 @@ test.describe("OBL-1b: подписант из реестра", () => {
       .first()
       .click();
     await shot(page, "sign-ours-pick-1440");
+    await page.setViewportSize({ width: 390, height: 900 });
+    await shot(page, "sign-ours-pick-390");
+    await page.setViewportSize({ width: 1440, height: 900 });
     await dialog.getByRole("button", { name: "Подписать от компании" }).click();
     await expect(dialog).toBeHidden();
     await expect(panel.getByRole("button", { name: "Подписать от компании" })).toHaveCount(0);
