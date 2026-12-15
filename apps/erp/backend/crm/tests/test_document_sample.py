@@ -443,4 +443,4 @@ def test_quote_prints_the_own_phone_of_the_executor(seller, engine, monkeypatch)
     company, user = seller
     monkeypatch.setattr(sample, "_SAMPLE_MANAGER", _executor("+998 90 111-22-33"))
     sample.render_sample(company, user, kind="KP")
-    assert _info_of(engine)["Телефон"] == "+998 90 111-22-33"
+    assert _info_of(engine)["Телефон"] == "+998 90 111 22 33"  # format_phone
