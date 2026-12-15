@@ -407,8 +407,9 @@ def _template_body(body_html: str, *, scalars: dict[str, Any], blocks: dict[str,
 def _pdf_bytes(result, kind: str, number: str | None) -> bytes:
     """PDF результата рендера; предупреждения генератора (подвал не поместился и т.п.) — в лог с видом и номером
     документа, без названий и реквизитов: иначе их не увидит никто."""
-    if result.warnings:
-        logger.warning("rt_docs render warnings: kind=%s number=%s count=%d", kind, number or "-", len(result.warnings))
+    warnings = getattr(result, "warnings", ())
+    if warnings:
+        logger.warning("rt_docs render warnings: kind=%s number=%s count=%d", kind, number or "-", len(warnings))
     return result.pdf
 
 
