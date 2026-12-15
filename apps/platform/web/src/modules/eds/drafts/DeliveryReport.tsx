@@ -17,6 +17,7 @@ import { useRefreshApprovals } from "../decision/errors";
 import { AddEmailLink } from "./AddEmailLink";
 import { InviteToCabinetLink } from "./InviteToCabinetLink";
 import { HandOverButton } from "./HandOver";
+import { SendQuoteDialog } from "./SendQuoteDialog";
 
 const STATE: Record<QuoteDeliveryLine["status"], CheckState> = {
   sent: "ok",
@@ -54,6 +55,12 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
   const { date } = useFormat();
   const refresh = useRefreshApprovals();
   const [failure, setFailure] = useState<string | null>(null);
+  // Канал, по которому сотрудник нажал «Отправить»: запрос уходит только после подтверждения в окне
+  // и ключ повтора: он создаётся при открытии окна, повтор запроса с ним не даёт второго письма
+  const [confirming, setConfirming] = useState<{
+    channel: QuoteSendInChannel;
+    key: string;
+  } | null>(null);
   const send = useSendQuoteByChannel({
     mutation: {
       onSuccess: (_card, variables) => {
@@ -145,10 +152,9 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
                     channel,
                   })}
                   onClick={() => {
-                    setFailure(null);
-                    send.mutate({
-                      id: quote.id,
-                      data: { channel: line.channel as QuoteSendInChannel },
+                    setConfirming({
+                      channel: line.channel as QuoteSendInChannel,
+                      key: crypto.randomUUID(),
                     });
                   }}
                 >
@@ -210,6 +216,24 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
         </div>
       ) : null}
       <ErrorNote message={failure} />
+      <SendQuoteDialog
+        quote={quote}
+        channels={confirming ? [confirming.channel] : []}
+        loading={send.isPending}
+        open={confirming !== null}
+        onCancel={() => {
+          setConfirming(null);
+        }}
+        onConfirm={() => {
+          if (!confirming || send.isPending) return;
+          setFailure(null);
+          send.mutate({
+            id: quote.id,
+            data: { channel: confirming.channel, idempotency_key: confirming.key },
+          });
+          setConfirming(null);
+        }}
+      />
     </Card>
   );
 }

@@ -715,6 +715,56 @@ async def test_new_version_is_proxied_and_conflict_keeps_the_reason(
     assert "клиент отклонил КП" in again.json()["message"]
 
 
+async def test_withdraw_needs_a_reason_and_is_proxied_with_erp_refusal_in_words(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["MANAGER_ALL"])
+    reopened = sheet(quote={**sheet()["quote"], "version": 2})
+    route = erp.post(f"{CALC}/104/withdraw/").mock(
+        side_effect=[
+            httpx.Response(200, json=reopened),
+            httpx.Response(409, json={"detail": "QUOTE_NOT_AWAITING_CLIENT"}),
+        ]
+    )
+
+    blank = await call(
+        web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": "   ", "quote_id": 77}
+    )
+    assert blank.status_code == 422
+    check(blank, "/erp/calc/{number}/withdraw", "post")
+    assert not route.called
+
+    ok = await call(
+        web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": " Ошибка в цене ", "quote_id": 77}
+    )
+    assert ok.status_code == 200
+    check(ok, "/erp/calc/{number}/withdraw", "post")
+    assert json.loads(route.calls[0].request.content) == {"reason": "Ошибка в цене", "quote_id": 77}
+    assert ok.json()["quote"]["version"] == 2
+
+    again = await call(
+        web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": "Ещё раз", "quote_id": 77}
+    )
+    assert again.status_code == 409
+    check(again, "/erp/calc/{number}/withdraw", "post")
+    assert json.loads(route.calls[1].request.content) == {"reason": "Ещё раз", "quote_id": 77}, (
+        "id КП из карточки уходит в ERP: другую версию отозвать нельзя"
+    )
+    assert again.json()["details"]["reason"] == "quote_not_awaiting_client"
+    assert "не ждёт решения клиента" in again.json()["message"]
+
+
+async def test_withdraw_without_the_quote_id_is_refused_before_the_erp(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """Без id КП ERP не сверит версию устаревшей карточки: запрос не уходит."""
+    await web.login(["MANAGER_ALL"])
+    route = erp.post(f"{CALC}/104/withdraw/").mock(return_value=httpx.Response(200, json=sheet()))
+    response = await call(web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": "Ошибка в цене"})
+    assert response.status_code == 422
+    assert not route.called
+
+
 async def test_lost_needs_a_reason_and_is_proxied(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:

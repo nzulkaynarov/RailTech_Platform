@@ -248,6 +248,8 @@
       "editNamed": "Изменить: {{name}}",
       "addEmail": "Добавить e-mail",
       "addEmailNamed": "Добавить e-mail: {{name}}",
+      "makePrimary": "Сделать главным",
+      "makePrimaryNamed": "Сделать главным: {{name}}",
       "editor": {
         "email": "E-mail",
         "phone": "Телефон",

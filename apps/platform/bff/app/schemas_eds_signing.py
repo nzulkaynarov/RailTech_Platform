@@ -9,7 +9,7 @@ import datetime as dt
 import uuid
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.feeds.models import PersonRef
 from app.schemas import initials_of
@@ -45,7 +45,9 @@ def _money_to_eds(money: EdsMoney | None) -> dict[str, Any]:
 class SigningAuthorityIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    holder_id: UserId
+    # Ровно один держатель: сотрудник (`holder_id`) или человек без учётной записи (`person_id`)
+    holder_id: UserId | None = None
+    person_id: Annotated[int | None, Field(ge=1, le=2**31 - 1)] = None
     kinds: Annotated[list[KindCode], Field(min_length=1, max_length=30)]
     limit: EdsMoney | None = None
     basis: Basis
@@ -56,9 +58,18 @@ class SigningAuthorityIn(BaseModel):
     vakolat_url: Annotated[str | None, Field(max_length=500)] = None
     note: Annotated[str | None, Field(max_length=2000)] = None
 
+    @model_validator(mode="after")
+    def _one_holder(self) -> "SigningAuthorityIn":
+        if (self.holder_id is None) == (self.person_id is None):
+            raise ValueError(
+                "укажите ровно одного держателя: сотрудника или человека без учётной записи"
+            )
+        return self
+
     def for_eds(self) -> dict[str, Any]:
         return {
-            "crm_user_id": int(self.holder_id),
+            "crm_user_id": int(self.holder_id) if self.holder_id else None,
+            "erp_person_id": self.person_id,
             "kinds": self.kinds,
             **_money_to_eds(self.limit),
             "basis": self.basis,
@@ -284,6 +295,32 @@ class SigningJournalEntry(BaseModel):
 
 class SigningAuthorityDetail(SigningAuthority):
     journal: list[SigningJournalEntry]
+
+
+class SigningPerson(BaseModel):
+    """Человек своей компании (PTY-16) — держатель полномочия без учётной записи."""
+
+    erp_person_id: int
+    full_name: str
+    position: str | None
+
+
+class SigningPeople(BaseModel):
+    items: list[SigningPerson]
+
+
+class _EdsPeople(BaseModel):
+    items: list[_EdsOffSystemHolder]
+
+
+def to_people(raw: dict[str, Any]) -> SigningPeople:
+    parsed = _EdsPeople.model_validate(raw)
+    return SigningPeople(
+        items=[
+            SigningPerson(erp_person_id=p.erp_person_id, full_name=p.full_name, position=p.position)
+            for p in parsed.items
+        ]
+    )
 
 
 class SigningAuthorityList(BaseModel):

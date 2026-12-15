@@ -186,6 +186,10 @@ def _export_pdf(quote: Quote) -> HttpResponse:
     from .quotes import QuoteLifecycleService
 
     quote = QuoteLifecycleService.generate_pdf(quote.pk)
+    if not quote.pdf_file:
+        # Запись проекта отброшена (КП успели отправить или поправить, пока шёл рендер) — файла нет: повторить
+        # запрос, а не падать на открытии пустого поля.
+        raise ValueError("PDF_NOT_READY")
     return FileResponse(
         quote.pdf_file.open("rb"),
         content_type="application/pdf",

@@ -217,7 +217,8 @@
         "awaiting": "Awaiting the client's decision.",
         "accepted": "The client accepted the quote.",
         "rejected": "The client declined the quote.",
-        "expired": "The quote has expired."
+        "expired": "The quote has expired.",
+        "withdrawn": "Withdrawn by us."
       },
       "accept": "Client accepted",
       "reject": "Client declined",
@@ -246,7 +247,40 @@
           "reject": "Recorded: the client declined the quote"
         },
         "failed": "Not recorded: {{reason}}"
+      },
+      "withdrawnAt": "Withdrawn {{date}}",
+      "withdrawnBy": "Withdrawn by: {{name}}"
+    },
+    "withdraw": {
+      "button": "Withdraw and revise",
+      "title": "Withdraw the quote",
+      "reason": "Reason",
+      "reasonRequired": "Enter a reason",
+      "consequence": "The client link will stop opening, the request goes back to costing, and a draft of the new version opens. The email with the PDF stays with the client.",
+      "cancel": "Cancel",
+      "submit": "Withdraw",
+      "done": "Quote withdrawn: version {{version}} draft is open",
+      "failed": "Not withdrawn: {{reason}}",
+      "openCalc": "Open the costing"
+    },
+    "pdf": {
+      "open": "Open PDF",
+      "reason": {
+        "below_cost": "Cannot build the PDF: price is below cost.",
+        "fx_missing": "Cannot build the PDF: no exchange rate.",
+        "not_claimed": "Cannot build the PDF: the quote has no seller assigned.",
+        "other": "Cannot build the PDF: check the quote."
       }
+    },
+    "sendDialog": {
+      "title": "Send {{number}} to the client?",
+      "to": "To",
+      "channels": "Channels",
+      "ok": "Send",
+      "toNone": "No recipient selected",
+      "markPrimary": "Mark the primary contact",
+      "telegram": "{{channel}}: the company chats",
+      "file": "File"
     }
   },
   "panel": {

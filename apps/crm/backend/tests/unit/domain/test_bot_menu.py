@@ -56,6 +56,15 @@ BASE = {
         ({"stage": "qualified", "is_client": True}, False),
         ({"stage": None}, False),  # нет лида
         ({"stage": "lost"}, False),
+        # CHAN-3: лимит автоматических просьб и «только при передаче» для ответа в Telegram
+        ({"stage": "qualified", "asks_left": False}, False),
+        ({"owner_mode": "human", "handoff_only": True}, False),  # вход по ссылке — не просим
+        ({"stage": "qualified", "handoff_only": True}, False),
+        ({"stage": "handoff", "handoff_only": True, "has_handoff": True}, True),
+        (
+            {"stage": "handoff", "handoff_only": True, "has_handoff": True, "asks_left": False},
+            False,
+        ),
     ],
 )
 def test_should_ask_phone(change: dict[str, object], ask: bool) -> None:

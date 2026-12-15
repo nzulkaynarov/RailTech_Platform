@@ -49,6 +49,7 @@ class QuoteStatusCode(models.TextChoices):
     APPROVED = "APPROVED", "Одобрено"
     REJECTED = "REJECTED", "Отклонено"
     CLOSED = "CLOSED", "Закрыто вместе с заявкой"
+    WITHDRAWN = "WITHDRAWN", "Отозвано нами"
 
 
 # ── Post-sale status codes ──────────────────────────────────────────────────

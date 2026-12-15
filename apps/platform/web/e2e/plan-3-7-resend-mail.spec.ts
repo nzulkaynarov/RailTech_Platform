@@ -28,6 +28,11 @@ test("отправить письмо ещё раз", async ({ page }) => {
   if (dir) await page.screenshot({ path: `${dir}/resend-1440.png` });
   await expectNoViolations(page, "текст письма с «Отправить ещё раз»");
   await drawer.getByRole("button", { name: "Отправить ещё раз" }).click();
+  await page
+    .getByRole("dialog")
+    .filter({ hasText: "Отправить письмо ещё раз?" })
+    .getByRole("button", { name: "Отправить", exact: true })
+    .click();
   await expect(
     page.getByText("Письмо для gni-mirabad@example.uz поставлено в очередь"),
   ).toBeVisible();

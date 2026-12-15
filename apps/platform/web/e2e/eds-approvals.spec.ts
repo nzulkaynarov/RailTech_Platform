@@ -7,6 +7,7 @@ import {
   spaGoto,
   waitForMotionEnd,
   confirmDialog,
+  confirmSend,
 } from "./support/app";
 
 // EDS · «КП на одобрение» и «На согласовании» на MSW (D1-4): сценарий директора целиком — КП на одобрение → карточка → «Одобрить
@@ -71,7 +72,7 @@ test.describe("КП на одобрение: директор", () => {
     await form.getByRole("checkbox", { name: "Почта" }).uncheck();
     await form.getByRole("button", { name: APPROVE }).click();
     await settledScreenshot(page, "confirm-dialog");
-    await confirmDialog(page);
+    await confirmSend(page);
 
     await expect(page.getByText(/КП КП-2026\/115 одобрено: OUT-/)).toBeVisible();
     // решённое КП говорит о себе статусом в шапке: формы в центре больше нет
@@ -185,7 +186,7 @@ test.describe("КП на одобрение: директор", () => {
       body: JSON.stringify({ decision: "return", comment: "дубль" })
     })`);
     await form.getByRole("button", { name: APPROVE }).click();
-    await confirmDialog(page);
+    await confirmSend(page);
 
     await expect(
       page.getByText(/Не сохранено: КП уже решено или заменено новой версией/).first(),
@@ -369,7 +370,7 @@ test.describe("Одобрение и согласование на телефо�
 
     await form.getByRole("button", { name: APPROVE }).click();
 
-    await confirmDialog(page);
+    await confirmSend(page);
     await expect(page.getByText(/КП КП-2026\/115 одобрено/)).toBeVisible();
     await expect(quoteForm(page)).toHaveCount(0);
   });

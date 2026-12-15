@@ -46,10 +46,20 @@ def should_ask_phone(
     is_client: bool,
     stage: str | None,
     owner_mode: str | None,
+    asks_left: bool = True,
+    handoff_only: bool = False,
+    has_handoff: bool = False,
 ) -> bool:
-    """Один раз за жизнь лида: квалифицирован или просил менеджера, номера ещё нет."""
-    if not enabled or already_asked or has_phone or is_client or stage is None:
+    """Один раз за жизнь лида: квалифицирован или просил менеджера, номера ещё нет.
+
+    `asks_left` — не исчерпан лимит автоматических просьб за лид (CHAN-3). `handoff_only` — лид
+    выбрал ответ в Telegram: номер просим только в момент передачи менеджеру (`has_handoff`), а не
+    при входе по ссылке заявки.
+    """
+    if not enabled or already_asked or has_phone or is_client or stage is None or not asks_left:
         return False
+    if handoff_only:
+        return has_handoff
     return stage in _PHONE_STAGES or owner_mode in (OwnerMode.HUMAN, OwnerMode.PAUSED)
 
 

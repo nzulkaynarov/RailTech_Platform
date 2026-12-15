@@ -47,7 +47,7 @@ def handle_quote_export(request, quote):
         code = str(exc)
         # Loss-prevention / claim guards (HOLE 2): a КП with no FX rate, below cost, or unclaimed
         # must not render to a downloadable client document — surface the specific 409, not a 400.
-        if code in ("QUOTE_NOT_CLAIMED", "FX_RATE_MISSING", "QUOTE_BELOW_COST"):
+        if code in ("QUOTE_NOT_CLAIMED", "FX_RATE_MISSING", "QUOTE_BELOW_COST", "PDF_NOT_READY"):
             return Response({"detail": code}, status=status.HTTP_409_CONFLICT)
         return Response(
             {"detail": "UNSUPPORTED_FORMAT", "supported": ["pdf", "xlsx", "csv"]},

@@ -4,7 +4,7 @@
  */
 
 /**
- * Ждёт решения клиента, принято, отклонено, срок истёк
+ * Ждёт решения клиента, принято, отклонено, срок истёк, отозвано нами (`withdrawn`: причина — `reason`, кто — `withdrawn_by`, когда — `decided_at`)
  */
 export type QuoteClientDecisionState =
   (typeof QuoteClientDecisionState)[keyof typeof QuoteClientDecisionState];
@@ -14,4 +14,5 @@ export const QuoteClientDecisionState = {
   accepted: "accepted",
   rejected: "rejected",
   expired: "expired",
+  withdrawn: "withdrawn",
 } as const;

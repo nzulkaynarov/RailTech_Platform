@@ -1106,6 +1106,13 @@
       "resendError": {
         "mail_not_resendable": "This email cannot be sent again: its text is not kept.",
         "smtp_not_configured": "Mail is not set up — Settings · Connections · Mail."
+      },
+      "resendDialog": {
+        "title": "Send the email again?",
+        "to": "To",
+        "subject": "Subject",
+        "attachments": "Attachments",
+        "ok": "Send"
       }
     },
     "import": {

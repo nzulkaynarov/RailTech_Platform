@@ -78,6 +78,23 @@ async def send_expiry_reminders(session: AsyncSession, bus: AsyncBus, *, now: da
             )
         ).all()
     )
+    # OBL-1b: человеку без учётной записи в событии v1 места нет (держатель — `crm_user_id`): напоминание — v2 (OBL-1c).
+    # Пропуск виден в логе: только id полномочий, без имён.
+    skipped = list(
+        (
+            await session.execute(
+                select(SigningAuthority.id).where(
+                    SigningAuthority.revoked_at.is_(None),
+                    SigningAuthority.erp_person_id.is_not(None),
+                    SigningAuthority.valid_to.is_not(None),
+                    SigningAuthority.valid_to >= today,
+                    SigningAuthority.valid_to <= today + timedelta(days=REMINDER_DAYS),
+                )
+            )
+        ).scalars()
+    )
+    if skipped:
+        log.info("signing_reminder_skipped_person_holder", authority_ids=[str(i) for i in skipped])
     recipients = await manage_holder_ids(session) if rows else []
     if not recipients:
         return 0

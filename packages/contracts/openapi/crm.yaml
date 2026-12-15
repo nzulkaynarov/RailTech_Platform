@@ -10894,6 +10894,11 @@ components:
         configured:
           title: Configured
           type: boolean
+        documents_missed:
+          default: 0
+          minimum: 0.0
+          title: Documents Missed
+          type: integer
         from_email:
           title: From Email
           type: string
