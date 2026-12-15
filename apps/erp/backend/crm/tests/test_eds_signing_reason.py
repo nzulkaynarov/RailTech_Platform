@@ -81,3 +81,17 @@ def test_signing_choice_keeps_behaviour_but_logs_a_warning(pw, settings, caplog)
     contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
     assert signing_choice._holders("contract", contract, dt.date.today()) is None
     assert any("operation=holders:contract" in line and "reason=token_not_set" in line for line in _reasons(caplog))
+
+
+def test_credentials_in_the_eds_url_never_reach_the_log(pw, settings, monkeypatch, caplog):  # noqa: F811
+    settings.SERVICE_TOKEN_ERP_TO_EDS = SECRET
+    settings.EDS_INTERNAL_URL = "http://user:hunter2@eds-api:8000"
+
+    def boom(*args, **kwargs):
+        raise httpx.ConnectError("refused")
+
+    monkeypatch.setattr(httpx, "request", boom)
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    _list(pw)
+    assert any("host=eds-api:8000" in line for line in _reasons(caplog))
+    assert "hunter2" not in caplog.text and "user:" not in caplog.text

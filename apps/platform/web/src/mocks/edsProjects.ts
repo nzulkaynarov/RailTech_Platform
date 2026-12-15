@@ -16,6 +16,7 @@ import {
   type MockLine,
   actDelivered,
   DELIVERY_FROM,
+  MOCK_SIGNER,
   MOCK_STAFF_ID,
   type ProjectState,
   findProject,
@@ -26,6 +27,7 @@ import {
   readDocLinks,
   readProjects,
   revokeDocLinks,
+  signedByUs,
   sendBlockerOf,
   stepOf,
   templateOf,
@@ -923,15 +925,18 @@ export const edsProjectsHandlers = [
         ? String(h.erp_person_id) === fields["signer_person_id"]
         : String(h.crm_user_id) === fields["signer_crm_user_id"],
     );
-    if (!who) return conflict("signer_not_authorized", "У этого человека нет права подписать.");
+    // наша подпись уже стоит: вносится только скан клиента, подписанта не спрашиваем (как ERP `record_original`)
+    const ours = signedByUs(p.contract);
+    if (!ours && !who)
+      return conflict("signer_not_authorized", "У этого человека нет права подписать.");
     const next = {
       ...p,
       contract: {
         ...p.contract,
         paper: {
-          signer_name: who.full_name,
-          signer_position: who.position,
-          signer_without_account: who.signs_off_system,
+          signer_name: ours ? MOCK_SIGNER : (who?.full_name ?? ""),
+          signer_position: ours ? "" : (who?.position ?? ""),
+          signer_without_account: ours ? false : (who?.signs_off_system ?? false),
           signed_on: fields["signed_on"] ?? null,
           recorded_by: "Демо Бухгалтерова",
           recorded_at: now(),

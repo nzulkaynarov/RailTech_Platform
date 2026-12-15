@@ -248,3 +248,37 @@ def test_serializer_errors_name_their_own_field(pw, registry):  # noqa: F811
     assert bad_signer.status_code == 400 and bad_signer.json()["detail"] == "SIGNER_REQUIRED"
     no_file = client.post(url, {k: v for k, v in base().items() if k != "file"}, format="multipart")
     assert no_file.status_code == 400 and no_file.json()["detail"] == "NO_FILE_PROVIDED"
+
+
+def test_our_signature_survives_entering_the_clients_scan(pw, registry):  # noqa: F811
+    """OBL-PAPER-FIX: наша подпись уже стоит (подписали в EDS) — вносится только скан клиента и дата: без подписанта,
+    без реестра; `manager_signed_at`, `manager_signer` и `signatory_*` остаются как были."""
+    ours_at = timezone.now() - dt.timedelta(days=5)
+    contract = contract_in(
+        pw,
+        S.ISSUED_EXTERNAL,
+        client_signed_at=timezone.now() - dt.timedelta(days=3),
+        manager_signed_at=ours_at,
+        manager_signer=pw.director,
+        signatory_name="Борис Пример",
+        signatory_position="Заместитель",
+    )
+    registry.down()  # реестра нет — и это не мешает: он здесь не нужен
+    day = timezone.localdate() - dt.timedelta(days=1)
+    response = _record(pw.accountant, contract, signed_on=day)  # подписант не назван
+    assert response.status_code == 200, response.content
+    contract.refresh_from_db()
+    assert contract.status.code == S.SIGNED and contract.signed_file
+    assert contract.signed_at.date() == day
+    assert contract.manager_signed_at == ours_at
+    assert contract.manager_signer_id == pw.director.pk
+    assert (contract.signatory_name, contract.signatory_position) == ("Борис Пример", "Заместитель")
+    assert registry.checks == []  # реестр не спрашивали
+    assert Deal.objects.get(pk=pw.deal.pk).stage.code == DealStageCode.CLOSED_WON
+
+
+def test_without_our_signature_the_signer_is_still_required(pw, registry):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    response = _record(pw.accountant, contract)
+    assert response.status_code == 400 and response.json()["detail"] == "SIGNER_REQUIRED"
+    _untouched(contract, S.ISSUED_EXTERNAL)

@@ -281,7 +281,7 @@
         "deviation": "Waiting: the decision on the deviation",
         "send_to_client": "Waiting: send the contract to the client",
         "client": "Waiting: the client's agreement",
-        "mark_signed": "Waiting: mark the client's signature"
+        "mark_signed": "Waiting: the scan signed by the client"
       },
       "withWho": "{{what}} — {{names}}",
       "more": "and {{n}} more",
@@ -351,7 +351,7 @@
       "project": "The draft has not been sent to the client yet.",
       "atClient": "The contract is with the counterparty. Awaiting a reply.",
       "atClientSigned": "Signed by us. Awaiting the client's agreement.",
-      "agreedSignedOurs": "The client agreed the wording and our signature is already in. Awaiting the client's signature: mark it below once signed.",
+      "agreedSignedOurs": "The client agreed the wording and our signature is already in. Awaiting the client's signature: enter the scan signed by the client.",
       "atClientUnreached": "Not sent to the client: no e-mail.",
       "client_agreed": "Awaiting our signature.",
       "issued_at_operator": "Awaiting our signature.",
@@ -818,6 +818,8 @@
     "offSystemTitle": "Signed outside the system",
     "offSystemText": "Only a person without an account may sign. Sign on paper and enter the scan.",
     "originalTitle": "Signed original",
+    "clientScanTitle": "Scan signed by the client",
+    "clientScanHint": "Our signature is already in. Attach the scan of the contract signed by the client and give the signing date.",
     "originalAction": "Enter",
     "originalDone": "Original entered, contract signed",
     "who": "Signed by",

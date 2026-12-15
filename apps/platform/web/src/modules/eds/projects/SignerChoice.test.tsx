@@ -233,4 +233,33 @@ describe("OBL-PAPER-FIX: одно окно и честная причина", ()
     expect(within(panel).queryByLabelText("Скан подписанного договора")).toBeNull();
     expect(within(panel).queryByRole("form", { name: "Ожидает подписания" })).toBeNull();
   });
+
+  it("наша подпись уже стоит: окно просит только скан клиента и дату — без подписанта и без обращения к реестру", async () => {
+    signIn("accountant@demo.example");
+    let registryCalls = 0;
+    server.use(
+      http.get("*/eds/projects/:ref/contract/signers", () => {
+        registryCalls += 1;
+        return HttpResponse.json({ items: [] });
+      }),
+    );
+    renderAt(PR(106));
+    const panel = await screen.findByRole("region", { name: "Документы проекта" });
+    const open = await within(panel).findByRole("button", { name: "Внести подписанный оригинал" });
+    fireEvent.click(open);
+    const dialog = await screen.findByRole("dialog", { name: "Скан, подписанный клиентом" });
+    expect(within(dialog).queryByText("Кто подписал")).toBeNull();
+    expect(within(dialog).getByText(/Наша подпись уже стоит/)).toBeInTheDocument();
+    expect(registryCalls).toBe(0);
+  });
+
+  it("нашей подписи ещё нет: окно спрашивает подписанта из реестра", async () => {
+    signIn("accountant@demo.example");
+    renderAt(PR(105));
+    const panel = await screen.findByRole("region", { name: "Документы проекта" });
+    const open = await within(panel).findByRole("button", { name: "Внести подписанный оригинал" });
+    fireEvent.click(open);
+    const dialog = await screen.findByRole("dialog", { name: "Подписанный оригинал" });
+    expect(within(dialog).getByText("Кто подписал")).toBeInTheDocument();
+  });
 });

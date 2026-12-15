@@ -39,7 +39,11 @@ def log_unavailable(operation: str, error: EdsSigningUnavailable) -> None:
 
 
 def _host() -> str:
-    return urlsplit(settings.EDS_INTERNAL_URL).netloc or "unknown"
+    """Хост и порт EDS для журнала: без логина и пароля из адреса (`netloc` их содержит)."""
+    parts = urlsplit(settings.EDS_INTERNAL_URL)
+    if not parts.hostname:
+        return "unknown"
+    return f"{parts.hostname}:{parts.port}" if parts.port else parts.hostname
 
 
 def _headers() -> dict[str, str]:

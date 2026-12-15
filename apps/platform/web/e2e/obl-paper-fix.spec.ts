@@ -7,7 +7,9 @@ import { loginAndWait, settledScreenshot as shot, spaGoto, waitForMotionEnd } fr
 // когда реестр не подключён — говорит об этом, не «Повторите позже». Снимки 1440 и 390 (E2E_SCREENSHOT_DIR=docs/screens/obl-paper-fix).
 const DOCS = { role: "region", name: "Документы проекта" } as const;
 const WIDTHS = [1440, 390] as const;
-const PR = `/eds/projects/${encodeURIComponent("ПР-2026-106")}`;
+// 105 — наша подпись ещё не стоит (подписант из реестра); 106 — подписали в EDS, ждём скан клиента (режим «скан клиента»)
+const PR = `/eds/projects/${encodeURIComponent("ПР-2026-105")}`;
+const PR_OURS = `/eds/projects/${encodeURIComponent("ПР-2026-106")}`;
 
 async function noViolations(page: Page, context: string): Promise<void> {
   await waitForMotionEnd(page);
@@ -90,5 +92,36 @@ test.describe("OBL-PAPER-FIX: одна форма и честная причин
       await noViolations(page, `реестр не подключён, ${String(width)}`);
     }
     await registry(page, "ok");
+  });
+
+  test("наша подпись уже стоит: окно просит только скан клиента и дату, подписант остаётся", async ({
+    page,
+  }) => {
+    await loginAndWait(page, "accountant@demo.example");
+    await spaGoto(page, PR_OURS);
+    const panel = page.getByRole(DOCS.role, { name: DOCS.name });
+    await expect(panel.getByRole("button", { name: "Внести подписанный оригинал" })).toHaveCount(1);
+    await expect(panel.getByRole("button", { name: "Отметить: подписан" })).toHaveCount(0);
+    await panel.getByRole("button", { name: "Внести подписанный оригинал" }).click();
+    const form = page.getByRole("dialog", { name: "Скан, подписанный клиентом" });
+    await expect(form).toBeVisible();
+    await expect(form.getByText("Кто подписал")).toHaveCount(0);
+    await form.getByLabel("Дата подписания").fill("01.12.2026");
+    await form.getByLabel("Дата подписания").press("Enter");
+    await form.locator('input[type="file"]').setInputFiles({
+      name: "dogovor.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4 demo scan"),
+    });
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await shot(page, `client-scan-${String(width)}`);
+      await noViolations(page, `скан клиента, ${String(width)}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await form.getByRole("button", { name: "Внести" }).click();
+    await expect(form).toBeHidden();
+    // подписант и время нашей подписи — как были
+    await expect(panel.locator("dd", { hasText: "Рахимов А., директор" })).toBeVisible();
   });
 });
