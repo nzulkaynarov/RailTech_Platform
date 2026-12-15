@@ -16,6 +16,11 @@ export interface EdsDocumentRow {
   signer?: EdsPerson | null;
   /** КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status` */
   quote_state?: QuoteLifecycle | null;
+  /**
+   * Версия КП, заменившая эту (ERP): вместо слова состояния — «Заменена версией N»; `null` или нет поля — не заменена
+   * @nullable
+   */
+  superseded_by?: number | null;
   /** Исходящее письмо не ушло адресату (СЦ-1): строка остаётся в «Исходящих» с меткой «Не отправлено» */
   undelivered: boolean;
   kind: EdsRegistryKind;

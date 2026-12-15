@@ -157,6 +157,7 @@ export * from "./calcRequestItem";
 export * from "./calcRequestList";
 export * from "./calcRequestRow";
 export * from "./calcRequestText";
+export * from "./calcReviseIn";
 export * from "./calcRights";
 export * from "./calcSheet";
 export * from "./calcState";

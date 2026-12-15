@@ -14,6 +14,7 @@ import type {
 } from "../../../shared/api/generated/model";
 import { useListEdsDocuments } from "../../../shared/api/generated/platform-bff";
 import { quotePath } from "../drafts/api";
+import { SupersededTag } from "../drafts/QuoteStatus";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { useShownValue } from "../../../shared/lib/useShownKey";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -251,6 +252,8 @@ function SubjectCell({
 /** Статус строки; у письма, которое не ушло адресату, — метка исхода: поэтому оно в «Исходящих», а не в «Архиве» (СЦ-1). */
 function RowStatus({ row }: { row: EdsDocumentRow }) {
   const { t } = useTranslation("documents");
+  // КП заменено более новой версией — «Заменена версией N», а не «Закрыто с заявкой»
+  if (row.superseded_by) return <SupersededTag version={row.superseded_by} />;
   return (
     <>
       <DocumentStatusTag

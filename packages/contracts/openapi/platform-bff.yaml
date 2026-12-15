@@ -14843,6 +14843,38 @@ paths:
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '503': {$ref: '#/components/responses/BackendUnavailable'}
 
+  /erp/calc/{number}/revise:
+    post:
+      tags: [calc]
+      operationId: reviseCalcQuote
+      summary: 'Расчёт · «Исправить» одобренное, но не отправленное КП'
+      description: >-
+        ERP `POST /calc/{deal_id}/revise/` (REVISE-BEFORE-SEND). КП одобрено директором и клиенту не уходило. Одной транзакцией:
+        версия остаётся в истории (статус «Закрыто»), открывается черновик версии +1 с тем же номером и строками, визы собираются
+        заново, резервы снимаются; кто и когда — в журнале КП. Причина необязательна. Уже отправленное КП — 409
+        `details.reason = quote_already_sent` (правка через «Отозвать и исправить»); не одобрено или не последняя версия — 409
+        `quote_not_ready_to_send`. Раздел `erp.calc` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/CalcNumberPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CalcReviseIn'}
+      responses:
+        '200':
+          description: Расчёт открыт — черновик новой версии
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CalcSheet'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CalcConflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
   /erp/calc-close-reasons:
     get:
       tags: [calc]
@@ -26324,6 +26356,7 @@ components:
         quote_state:
           oneOf: [{$ref: '#/components/schemas/QuoteLifecycle'}, {type: 'null'}]
           description: 'КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status`'
+        superseded_by: {type: [integer, 'null'], description: 'Версия КП, заменившая эту (ERP): вместо слова состояния — «Заменена версией N»; `null` или нет поля — не заменена'}
         undelivered: {type: boolean, description: 'Исходящее письмо не ушло адресату (СЦ-1): строка остаётся в «Исходящих» с меткой «Не отправлено»'}
         kind: {$ref: '#/components/schemas/EdsRegistryKind'}
         id: {type: string, format: uuid}
@@ -27179,6 +27212,17 @@ components:
         client_link:
           oneOf: [{$ref: '#/components/schemas/QuoteClientLink'}, {type: 'null'}]
           description: 'Ссылка клиента на отправленное КП в Кабинете (ДК-1); `null` — КП ещё не отправлено или ERP не ответила'
+        can_revise_before_send:
+          type: boolean
+          description: >-
+            КП одобрено и не отправлено, ERP разрешает «Исправить» и раздел `erp.calc` полный: кнопка «Исправить»
+            (`reviseCalcQuote`). Для отправленного КП — `client_decision.can_withdraw`
+        erp_quote_id:
+          type: [integer, 'null']
+          description: 'id КП в ERP: «Исправить» шлёт его обратно, ERP откажет (409), если версия уже другая'
+        superseded_in_calc:
+          type: boolean
+          description: 'Заменяющая версия есть только в расчёте заявки (ERP), в EDS её маршрута ещё нет: из карточки истории ведём в расчёт `/erp/calc/{номер}`, а не в «КП на одобрение»'
         sources: {$ref: '#/components/schemas/Sources'}
     QuoteClientLink:
       type: object
@@ -33722,6 +33766,11 @@ components:
           description: >-
             Клиент отклонил КП, заявка в расчёте и у сотрудника право `quote.build`: доступны «Новая версия КП»
             (`newCalcQuoteVersion`) и «Отказ по заявке» (`loseCalcRequest`)
+        can_revise_before_send:
+          type: boolean
+          description: >-
+            КП одобрено директором и клиенту не уходило, заявка в расчёте, у сотрудника право `quote.build`: доступно
+            «Исправить» (`reviseCalcQuote`)
         vat_rate: {$ref: '#/components/schemas/DecimalString'}
         terms: {$ref: '#/components/schemas/CalcTerms'}
 
@@ -34280,6 +34329,14 @@ components:
       properties:
         reason: {type: string, minLength: 1, maxLength: 2000, description: Причина отзыва КП — в журнал КП}
         quote_id: {type: integer, minimum: 1, description: 'id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT`'}
+
+    CalcReviseIn:
+      type: object
+      additionalProperties: false
+      required: [quote_id]
+      properties:
+        quote_id: {type: integer, minimum: 1, description: 'id КП из карточки (`QuoteApprovalCard.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_READY_TO_SEND`'}
+        reason: {type: [string, 'null'], maxLength: 2000, description: 'Что меняем — в журнал КП (необязательно, внутренняя правка)'}
 
     CalcParseIn:
       type: object

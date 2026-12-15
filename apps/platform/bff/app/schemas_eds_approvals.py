@@ -321,6 +321,12 @@ class QuoteApprovalCard(BaseModel):
     client_comments: list[QuoteClientComment]
     client_decision: QuoteClientDecision | None = None
     client_link: QuoteClientLink | None = None
+    #: REVISE-BEFORE-SEND: одобрено, не отправлено — «Исправить»;
+    #: id КП уходит обратно в ERP для сверки версии
+    can_revise_before_send: bool = False
+    erp_quote_id: int | None = None
+    #: Заменяющая версия только в расчёте ERP: маршрута EDS у неё ещё нет
+    superseded_in_calc: bool = False
     sources: Sources
 
 
