@@ -5065,6 +5065,7 @@ schemas:
       "phone": {"max_length": 50, "required": false, "type": "string"}
       "position": {"max_length": 255, "required": false, "type": "string"}
       "is_primary": {"required": false, "type": "boolean"}
+      "crm_demoted": {"items": {"type": "integer"}, "required": false, "type": "array"}
   "PatchedDeskPersonRightInRequest":
     used_by: {"request": ["parties_people_cabinet_right"], "response": []}
     meta: {"type": "object"}

@@ -110,6 +110,7 @@ if TYPE_CHECKING:
     from app.services.staff_telegram_link import StaffTelegramLinkService
     from app.services.staff_tickets import StaffTicketService
     from app.services.telegram_groups import TelegramGroupService
+    from app.services.user_access import UserAccessService
     from app.services.user_invites import UserInviteService
     from app.services.user_positions import UserPositionService
     from app.services.users import UserService
@@ -351,6 +352,13 @@ class Container:
             on_telegram_released=enqueue_staff_chat_removal,
             positions=self.staff_positions,
         )
+
+    @cached_property
+    def user_access_service(self) -> "UserAccessService":
+        """Запись личной строки прав сотрудника (ACCESS-PERSON-WRITE, ADR-0033)."""
+        from app.services.user_access import UserAccessService
+
+        return UserAccessService(self.session_factory, erp_sync=_enqueue_erp_sync)
 
     @cached_property
     def platform_role_service(self) -> "PlatformRoleService":

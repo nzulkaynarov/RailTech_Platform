@@ -16,4 +16,4 @@ def roles_of_view(authed: Authed, role: str | None) -> View:
                 details={"reason": "role_not_assigned", "role": role},
             )
         return View.of(chosen)
-    return View.of(authed.roles)
+    return authed.view

@@ -12,6 +12,7 @@ from app.main import create_app
 from app.models.auth import AuditLog, User
 from app.repositories import users as repo
 from app.services.platform_roles import PlatformRoleService
+from app.services.user_access import UserAccessService
 from app.services.users import UserService
 from tests.integration.crm_helpers import login, make_user
 from tests.integration.test_platform_access import Queue
@@ -26,6 +27,7 @@ def make_client(
         container = app.state.container
         container.__dict__["user_service"] = UserService(sessions, erp_sync=queue)
         container.__dict__["platform_role_service"] = PlatformRoleService(sessions, erp_sync=queue)
+        container.__dict__["user_access_service"] = UserAccessService(sessions, erp_sync=queue)
         yield test_client
 
 

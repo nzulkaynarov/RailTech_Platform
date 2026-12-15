@@ -9,7 +9,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Header, Response, status
 
 from app.api.deps import ContainerDep, get_rbac, require
 from app.schemas.platform_roles import (
@@ -99,7 +99,12 @@ async def get_role(role_id: int, _: Reader, container: ContainerDep) -> Platform
 
 @router.patch("/{role_id}", response_model=PlatformRoleOut)
 async def update_role(
-    role_id: int, body: PlatformRoleUpdate, who: Admin, container: ContainerDep, rbac: RbacDep
+    role_id: int,
+    body: PlatformRoleUpdate,
+    who: Admin,
+    container: ContainerDep,
+    rbac: RbacDep,
+    x_step_up_token: Annotated[str | None, Header()] = None,
 ) -> PlatformRoleOut:
     patch = RolePatch(
         name=body.name,
@@ -108,7 +113,11 @@ async def update_role(
         restricted_fields=body.restricted_fields,
         version=body.version,
     )
-    view = await container.platform_role_service.update(who.actor, role_id, patch)
+
+    async def step_up() -> None:
+        await container.second_factor_service.require_step_up(who.user_id, x_step_up_token)
+
+    view = await container.platform_role_service.update(who.actor, role_id, patch, step_up)
     await rbac.safe_reload()
     return to_out(view)
 

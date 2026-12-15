@@ -37,6 +37,8 @@ ROLE_IN_USE_MESSAGE = (
 ROLE_SYSTEM_MESSAGE = "Системную роль нельзя изменить или удалить."
 NAME_TAKEN_MESSAGE = "Роль с таким названием уже есть."
 ROLE_VERSION_MESSAGE = "Роль изменена другим пользователем — обновите страницу."
+ACCESS_VERSION_MESSAGE = "Права сотрудника изменил другой человек — обновите страницу."
+ACCESS_NOT_MATERIALIZED_MESSAGE = "У сотрудника нет личных прав: сначала выдайте ему набор."
 GRANT_EXCEEDS_MESSAGE = "Вы не можете выдать больше, чем имеете сами."
 GRANT_TARGET_MESSAGE = "Нельзя менять сотрудника с доступом выше вашего."
 GRANT_HOLDER_MESSAGE = "Эту роль держит сотрудник с доступом выше вашего: менять её нельзя."
@@ -91,6 +93,12 @@ def crm_error(response: httpx.Response) -> PlatformError:
             count = users if isinstance(users, int) else 0
             message = ROLE_IN_USE_MESSAGE.format(employees=count)
             return _replace(base, "ROLE_IN_USE", message, reason=code, employees=count)
+        if code == "access_version_conflict":
+            current = details.get("current")
+            extra = {"current_version": current} if isinstance(current, int) else {}
+            return _replace(base, "CONFLICT", ACCESS_VERSION_MESSAGE, reason=code, **extra)
+        if code == "access_not_materialized":
+            return _replace(base, "CONFLICT", ACCESS_NOT_MATERIALIZED_MESSAGE, reason=code)
         if code == "role_version_conflict":
             current = details.get("current")
             extra = {"current_version": current} if isinstance(current, int) else {}
@@ -198,6 +206,16 @@ class CrmUsers:
         )
         return user
 
+    async def set_access(
+        self, user_id: str, payload: dict[str, Any], step_up: str | None = None
+    ) -> dict[str, Any]:
+        """Записать личную строку прав: матрица разделов, поля и версия (правило выдачи, второй
+        фактор при повышении, «последний владелец и директор» проверяет CRM)."""
+        written: dict[str, Any] = await self._json(
+            "PUT", f"/api/v1/users/{user_id}/access", 200, json=payload, step_up=step_up
+        )
+        return written
+
     async def reset_second_factor(self, user_id: str, reason: str) -> None:
         """Сбросить второй фактор сотрудника (ДВ-4б): причина — в журнале CRM, сессии сотрудника
         закрываются, при следующем входе он настраивает фактор заново."""
@@ -263,9 +281,12 @@ class CrmRoles:
         role: dict[str, Any] = await self._users._json("POST", ROLES, 201, json=payload)
         return role
 
-    async def update(self, role_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    async def update(
+        self, role_id: str, payload: dict[str, Any], step_up: str | None = None
+    ) -> dict[str, Any]:
+        """Правка набора: если она поднимает строку держателя — `step_up` (код второго фактора)."""
         role: dict[str, Any] = await self._users._json(
-            "PATCH", f"{ROLES}/{role_id}", 200, json=payload
+            "PATCH", f"{ROLES}/{role_id}", 200, json=payload, step_up=step_up
         )
         return role
 

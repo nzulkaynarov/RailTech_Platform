@@ -25,4 +25,8 @@ export interface CapabilityRow {
   others: CapabilityPerson[];
   /** @minimum 0 */
   others_total: number;
+  /** Строку можно выставить на странице человека: у производной строки и «только владельцу» — нет. Только карточка человека (`/admin/users/{id}/capabilities`) */
+  editable?: boolean;
+  /** Самый высокий уровень, который читающий может выдать этой строке (по его собственной матрице; владелец платформы — любой). Только карточка человека. Отказ при записи всё равно решает CRM */
+  max_level?: CapabilityLevel;
 }

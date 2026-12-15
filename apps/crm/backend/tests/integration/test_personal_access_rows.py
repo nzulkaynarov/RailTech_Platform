@@ -59,7 +59,7 @@ async def test_issuing_sets_fills_the_personal_row_and_the_owner_mark(
     assert (view.is_platform_owner, view.applied_set_id) == (False, None)
     async with sessions() as session:
         row = await _personal(session, ann.id)
-        sets = await prepo.sets_of_user(session, ann.id)
+        sets = await prepo.set_links_of_user(session, ann.id)
         assert row.access == merge_access([RoleGrant(dict(s.access)) for s in sets])
         assert await prepo.personal_ids_of_user(session, ann.id) == [row.id]
         rules = (await prepo.policy_rows(session))[role_subject(row.id)]

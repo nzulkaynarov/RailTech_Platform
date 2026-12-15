@@ -8664,9 +8664,12 @@ paths:
         роли, которую видел клиент. Права сотрудников с этой
         ролью CRM пересчитывает сразу (CRM) и фоном (ERP). Системную роль изменить нельзя — 409 `ROLE_SYSTEM`; изменение,
         после которого не остаётся ни одного администратора, — 409 `LAST_ADMIN`; роль изменена после чтения клиентом — 409
-        `CONFLICT` с `details.reason = role_version_conflict` (SPA предлагает обновить страницу).
+        `CONFLICT` с `details.reason = role_version_conflict` (SPA предлагает обновить страницу). Правка, после которой
+        личная строка хотя бы одного держателя окажется выше прежней, требует свежий код второго фактора
+        (`X-Step-Up-Token`, ДВ-4б) — иначе 403 `STEP_UP_REQUIRED`.
       parameters:
         - $ref: '#/components/parameters/RoleIdPath'
+        - $ref: '#/components/parameters/StepUpToken'
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
         required: true
@@ -8823,6 +8826,86 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+    put:
+      tags: [admin]
+      operationId: setEmployeeCapabilities
+      summary: Выдать или забрать возможности одному человеку (уровни строк -> матрица разделов)
+      description: >-
+        ACCESS-PERSON-WRITE (ADR-0033 п. 3, 6). Раздел `admin` — полный. Уровни строк каталога переводятся в дельту к личной матрице
+        человека (`apply_changes` по таблице `write` каталога) и записываются в CRM одной записью; разделы вне каталога возможностей
+        и ручные правки не теряются. «Вместе с этим изменится» — `POST …/preview` до сохранения. Выдачу проверяет CRM: владелец
+        платформы выдаёт любое, держатель «вести сотрудников» — не выше своего уровня по каждому разделу и полю, невладелец не
+        правит владельца и человека выше себя — 403 `FORBIDDEN` с `details.reason = grant_exceeds_own` (`sections`, `fields`,
+        `levels`, `kind`). Любое повышение требует свежий код второго фактора (`X-Step-Up-Token`) — иначе 403 `STEP_UP_REQUIRED`;
+        понижение кода не требует. Устаревшая `version` — 409 `CONFLICT` с `details.reason = access_version_conflict`
+        (`current_version`). Оставить компанию без владельца платформы или директора нельзя — 409 `LAST_ADMIN` / `LAST_DIRECTOR`.
+        Строке нельзя выставить такой уровень (производная, «только владельцу») — 422 `VALIDATION_FAILED`. Ответ — карточка
+        после записи.
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+        - $ref: '#/components/parameters/StepUpToken'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeCapabilitiesUpdate'
+      responses:
+        '200':
+          description: Карточка возможностей после записи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeCapabilities'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`CONFLICT` (`details.reason = access_version_conflict`), `LAST_ADMIN`, `LAST_DIRECTOR`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /admin/users/{id}/capabilities/preview:
+    post:
+      tags: [admin]
+      operationId: previewEmployeeCapabilities
+      summary: «Вместе с этим изменится» — что изменит правка уровней до сохранения
+      description: >-
+        ACCESS-PERSON-WRITE. Ничего не записывает. Считает тот же перевод «уровни -> матрица», что и запись: итоговые уровни
+        правленых строк (`reached`), строки, которые изменились вместе с ними (`together`), требует ли правка свежего второго
+        фактора (`raises`) и новые предупреждения `only_decider` / `nobody_decides`, которых до правки не было. Раздел `admin` — от
+        чтения; право выдать проверяет только запись.
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeCapabilitiesChange'
+      responses:
+        '200':
+          description: Что изменится
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CapabilityChangePreview'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /me/capabilities:
     get:
       tags: [admin]
@@ -21208,7 +21291,17 @@ components:
           items: {$ref: '#/components/schemas/CapabilityPerson'}
           description: Кто ещё держит строку на этом уровне или выше (только карточка человека)
         others_total: {type: integer, minimum: 0}
-
+        editable:
+          type: boolean
+          description: >-
+            Строку можно выставить на странице человека: у производной строки и «только владельцу» — нет. Только карточка человека
+            (`/admin/users/{id}/capabilities`)
+        max_level:
+          allOf:
+            - $ref: '#/components/schemas/CapabilityLevel'
+          description: >-
+            Самый высокий уровень, который читающий может выдать этой строке (по его собственной матрице; владелец платформы — любой).
+            Только карточка человека. Отказ при записи всё равно решает CRM
     CapabilityGroup:
       type: object
       additionalProperties: false
@@ -21266,6 +21359,63 @@ components:
         person: {$ref: '#/components/schemas/CapabilityPerson'}
         has_deputy: {type: boolean}
 
+    EmployeeCapabilitiesChange:
+      type: object
+      additionalProperties: false
+      description: Правка уровней строк каталога одному человеку
+      properties:
+        levels:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/CapabilityLevel'}
+          description: Ключ строки каталога -> желаемый уровень
+        flags:
+          type: object
+          additionalProperties: {type: boolean}
+          description: Пометки, не относящиеся к уровню (например `totals_only`) -> включить или выключить
+    EmployeeCapabilitiesUpdate:
+      type: object
+      additionalProperties: false
+      required: [version]
+      description: Правка уровней с версией личной строки, которую прочитал клиент
+      properties:
+        version: {type: integer, minimum: 1}
+        levels:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/CapabilityLevel'}
+        flags:
+          type: object
+          additionalProperties: {type: boolean}
+    CapabilityEffect:
+      type: object
+      additionalProperties: false
+      required: [key, before, after, partial_before, partial_after]
+      description: Строка, которую не правили, но она изменилась вместе с правленой («вместе с этим изменится»)
+      properties:
+        key: {type: string}
+        before: {$ref: '#/components/schemas/CapabilityLevel'}
+        after: {$ref: '#/components/schemas/CapabilityLevel'}
+        partial_before: {type: boolean}
+        partial_after: {type: boolean}
+    CapabilityChangePreview:
+      type: object
+      additionalProperties: false
+      required: [reached, together, raises, warnings]
+      properties:
+        reached:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/CapabilityLevel'}
+          description: Итоговый уровень правленых строк; расходится с желаемым, если раздел держит другая строка
+        together:
+          type: array
+          items: {$ref: '#/components/schemas/CapabilityEffect'}
+        raises:
+          type: boolean
+          description: Правка что-то повышает — запись потребует свежий второй фактор
+        warnings:
+          type: array
+          description: Новые предупреждения, которых до правки не было
+          items: {$ref: '#/components/schemas/CapabilityWarning'}
+
     EmployeeCapabilities:
       type: object
       additionalProperties: false
@@ -21292,6 +21442,12 @@ components:
           type: array
           items: {$ref: '#/components/schemas/CapabilityWarning'}
         free_for_all: {$ref: '#/components/schemas/CapabilityText'}
+        version:
+          type: integer
+          minimum: 1
+          description: >-
+            Версия личной строки прав человека: её присылает запись (`PUT`). Только `/admin/users/{id}/capabilities`; у человека
+            без личной строки нет поля
         grantors:
           type: array
           items: {$ref: '#/components/schemas/CapabilityPerson'}
