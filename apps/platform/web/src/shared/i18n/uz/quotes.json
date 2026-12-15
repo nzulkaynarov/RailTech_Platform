@@ -211,7 +211,7 @@
     },
     "superseded": "Bu {{version}}-versiya, uni {{next}}-versiya almaştirdi. Qaror «Tasdiqlaş uçun TT» röyxatidagi amaldagi versiya böyiça qabul qilinadi; bu — tarix.",
     "supersededOpen": "{{next}}-versiyani oçiş",
-    "supersededInCalc": "Bu {{version}}-versiya, uni {{next}}-versiya almaştirdi: u hozircha so‘rov hisob-kitobida va tasdiqlaşga yuborilmagan. Bu — tarix.",
+    "supersededInCalc": "Bu {{version}}-versiya, uni {{next}}-versiya almaştirdi: u hozircha söröv hisob-kitobida va tasdiqlaşga yuborilmagan. Bu — tarix.",
     "supersededCalcOpen": "{{next}}-versiya hisob-kitobini oçiş",
     "clientDecision": {
       "title": "Mijoz qarori",
