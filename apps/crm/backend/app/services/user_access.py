@@ -113,7 +113,12 @@ class UserAccessService:
             prior = _prior_rights(user, roles_before)
             try:
                 personal, created = await repo.ensure_personal(
-                    session, user_id, actor.user_id, roles_before, list(user.erp_role_codes or [])
+                    session,
+                    user_id,
+                    actor.user_id,
+                    roles_before,
+                    list(user.erp_role_codes or []),
+                    list(user.platform_access or ["crm"]),
                 )
             except BaseRolesNotExpressibleError as exc:
                 raise AccessNotDerivableError(
@@ -149,7 +154,7 @@ class UserAccessService:
             personal.updated_by = actor.user_id
             await session.flush()
             await repo.replace_policies(session, personal.id, crm_policies(new_access))
-            await _apply_derived(session, actor, user, personal, roles_before)
+            await _apply_derived(session, actor, user, personal, roles_before, created=created)
             await audit.record(
                 session,
                 actor,
@@ -208,13 +213,22 @@ async def _apply_derived(
     user: User,
     personal: PlatformRole,
     roles_before: list[str],
+    *,
+    created: bool = False,
 ) -> None:
     """Роль CRM (для старого фронта) и доступ к системам — по новой матрице, как при выдаче роли;
-    администраторов CRM остаётся ≥ 1."""
+    администраторов CRM остаётся ≥ 1. Заведя строку, системы не прибавляют сами: ERP — только если
+    он уже был или в матрице есть раздел ERP (учётную запись ERP и провижининг выдаёт матрица
+    владельца, а не заведение строки)."""
     derived = derive_access(
         [RoleGrant(dict(personal.access), tuple(personal.restricted_fields), None)]
     )
-    user.platform_access = sorted(set(derived.platform_access) | {"crm"})
+    if created:
+        wants_erp = any(key.startswith("erp.") for key in personal.access)
+        held = set(user.platform_access or [])
+        user.platform_access = sorted(held | {"crm"} | ({"erp"} if wants_erp else set()))
+    else:
+        user.platform_access = sorted(set(derived.platform_access) | {"crm"})
     user.erp_role_codes = []
     if roles_before != [derived.crm_role]:
         if (

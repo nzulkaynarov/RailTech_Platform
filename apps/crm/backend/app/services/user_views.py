@@ -104,7 +104,9 @@ def _derived_of(user: User, roles: list[str]) -> tuple[PersonalAccess | None, st
     """Матрица, которую заведёт первая запись (версия 0), либо причина, почему лениво строку
     завести нельзя (`admin` CRM, роли ERP): тогда права меняют набором ролей."""
     try:
-        access, fields = matrix_from_base_roles(roles, list(user.erp_role_codes or []))
+        access, fields = matrix_from_base_roles(
+            roles, list(user.erp_role_codes or []), user.platform_access or ["crm"]
+        )
     except BaseRolesNotExpressibleError as exc:
         return None, exc.reason
     return PersonalAccess(access, fields, 0), None
