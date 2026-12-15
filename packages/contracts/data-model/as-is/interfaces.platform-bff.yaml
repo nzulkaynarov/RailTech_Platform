@@ -3102,6 +3102,7 @@ schemas:
       "contact_name": {"description": "Кому уйдёт КП — контакт заявки или основной контакт клиента", "nullable": true, "required": true, "type": "string"}
       "company_id": {"description": "КОНТ-1. Компания клиента — адрес карточки, где добавить e-mail контакту", "nullable": true, "required": false, "type": "integer"}
       "contact_id": {"description": "КОНТ-1. Контакт, которому уйдёт КП, если он есть — карточка открывает его правку", "nullable": true, "required": false, "type": "integer"}
+      "contact_archived": {"description": "Контакт заявки удалён (в архиве): получателя нет, главный контакт его не заменяет; нет значения — как false", "required": false, "type": "boolean"}
       "telegram": {"description": "Контакт подключён к боту и клиент известен CRM", "required": true, "type": "boolean"}
       "cabinet": {"description": "Клиент уже входил в кабинет или ему доставлено приглашение — письмо ушло и не стоит в очереди", "required": true, "type": "boolean"}
       "email": {"description": "У контакта есть e-mail и почта настроена", "required": true, "type": "boolean"}
