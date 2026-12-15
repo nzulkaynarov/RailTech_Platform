@@ -79891,7 +79891,7 @@ export const getCreateManufacturerUrl = () => {
 };
 
 /**
- * ERP `POST catalog/manufacturers/` — право `catalog.manage`. Название уникально без учёта регистра — 409 `CONFLICT` (`details.reason = manufacturer_exists`). Раздел `erp.stock` — полный.
+ * ERP `POST catalog/manufacturers/` — право `catalog.manage`. Название уникально без учёта регистра и пробелов — 409 `CONFLICT` (`details.reason = manufacturer_exists`; `details.existing` — `{id, name}` бренда-двойника, `details.existing_id` — его номер: выбор бренда в карточке предлагает его, а не заводит второй). Раздел `erp.stock` — полный.
  * @summary Расчёт · Справочники: добавить бренд
  */
 export const createManufacturer = async (

@@ -52935,6 +52935,11 @@ export const getGetCatalogLookupsResponseMock = (
   ).map(() => ({
     code: faker.helpers.fromRegExp("^[a-z0-9_-]{1,32}$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    names: {
+      ru: faker.string.alpha({ length: { min: 1, max: 120 } }),
+      uz: faker.string.alpha({ length: { min: 10, max: 120 } }),
+      en: faker.string.alpha({ length: { min: 10, max: 120 } }),
+    },
     has_validity: faker.datatype.boolean(),
     client_visible_default: faker.datatype.boolean(),
   })),

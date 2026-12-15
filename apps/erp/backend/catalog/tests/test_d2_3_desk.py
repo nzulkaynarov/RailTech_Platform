@@ -498,9 +498,9 @@ def test_manufacturers_are_writable_with_catalog_manage_only(world):
         world, "supply", "post", "catalog/manufacturers/", {"name": "Siemens-Test", "website": "https://example.test"}
     )
     assert created.status_code == 201 and created.json()["is_active"] is True
-    assert send(world, "supply", "post", "catalog/manufacturers/", {"name": "siemens-test"}).json() == {
-        "detail": "MANUFACTURER_EXISTS"
-    }
+    twin = send(world, "supply", "post", "catalog/manufacturers/", {"name": "siemens-test"})
+    assert twin.status_code == 400 and twin.json()["detail"] == "MANUFACTURER_EXISTS"
+    assert twin.json()["existing_id"] == created.json()["id"]
     pk = created.json()["id"]
     assert send(world, "manager", "patch", f"catalog/manufacturers/{pk}/", {"is_active": False}).status_code == 403
     assert (
