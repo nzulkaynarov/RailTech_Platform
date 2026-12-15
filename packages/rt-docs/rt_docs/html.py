@@ -22,6 +22,7 @@ from .formatters import format_date
 from .labels import (
     DRAFT_MARK,
     EXECUTOR,
+    FOOTER_LABELS,
     MISSING_BLOCK,
     NO_NUMBER,
     REPLY_TO,
@@ -467,13 +468,23 @@ def _identity_running(w: _Writer, letterhead: Letterhead, meta: DocumentMeta, la
     w.w("</tr></table></div>")
 
 
+# Метка перед номером («ИНН», «STIR», «Acc.», «Reg. No.») — из подписей подвала всех языков, второго списка нет.
 _FOOT_LABEL_NUMBER = re.compile(
-    r"(?i)\b(Код НДС|НДС|ИНН|МФО|ОКЭД|ОКПО|СТИР|ПИНФЛ|INN|MFO|TIN|р/с|Тел\.?:?|Tel\.?:?|факс:?) (?=[\d+])"
+    r"(?<![\w.])("
+    + "|".join(
+        re.escape(label).replace(r"\ ", "[ \u00a0]")
+        for label in sorted(
+            {value for names in FOOTER_LABELS.values() for value in names.values()}, key=len, reverse=True
+        )
+    )
+    + r"|факс:?)[ \u00a0](?=[\d+])",
+    re.IGNORECASE,
 )
 _FOOT_SOFT_GLUE = re.compile(r"(?<=\S{5})\u00a0(?!\d)")
 _FOOT_GLUE_MAX = 18  # элемент адреса длиннее — слова в нём склеены не жёстко
-_FOOT_HOUSE = re.compile(r", (?=\d{1,4}[A-Za-zА-Яа-я]?(?:,|$))")
-_FOOT_INITIALS = re.compile(r" (?=[А-ЯЁA-Z]\.)|(?<=\b[А-ЯЁA-Z]\.) (?=[А-ЯЁA-Z][а-яёa-z])")
+_FOOT_HOUSE = re.compile(r", (?=\d{1,4}(?:/\d{1,4})?[A-Za-zА-Яа-я]?(?:,|$))")
+_UP, _LOW = "А-ЯЁA-ZÖĞŞÇ", "а-яёa-zöğşç"
+_FOOT_INITIALS = re.compile(rf"(?<!:) (?=[{_UP}]\.)|(?<=\b[{_UP}]\.) (?=[{_UP}][{_LOW}])")
 _FOOT_DIGIT_GAP = re.compile(r"(?<=\d) (?=\d)")
 _FOOT_LONG_WORD = 16  # слово без пробелов не короче: можно рвать после «@», «.», «/», «-»
 _FOOT_HYPHEN_WORD = 24  # слово с дефисом не длиннее: не рвать по дефису
@@ -519,6 +530,19 @@ def _width(token: str) -> float:
     )
 
 
+_FOOT_NUMBER_DIGITS = 6  # столько цифр и больше: номер (счёт, телефон, ИНН), его колонка не сжимается
+_FOOT_NOWRAP_MAX = 40  # кусок длиннее не склеивается: не поместится в колонку, переносится где придётся
+
+
+def _nowrap(chunk: str) -> str:
+    return f'<span class="rt-nw">{e(chunk)}</span>' if len(chunk) <= _FOOT_NOWRAP_MAX else e(chunk)
+
+
+def _unit(chunk: str) -> float:
+    """Ширина, которую колонка обязана дать куску: целиком, а переносимому (длиннее порога) — 12 знаков."""
+    return _width(chunk) if len(chunk) <= _FOOT_NOWRAP_MAX else _width(chunk[:12])
+
+
 def _foot_line(w: _Writer, line: str, *, postal: bool) -> tuple[str, float, float]:
     """Строка подвала в HTML и длина самого длинного неразрывного куска (для ширины колонки).
 
@@ -539,18 +563,19 @@ def _foot_line(w: _Writer, line: str, *, postal: bool) -> tuple[str, float, floa
         shown = e(token)
         if len(token) >= _FOOT_LONG_WORD and re.search(r"[A-Za-z]", token) and NBSP not in token:
             # Почта, сайт: рвутся только после «@», «.», «/»; дефис внутри куска неразрывный (не «demo-» / «supply»).
-            chunks = re.split(r"(?<=[@./])", token)
-            unit = max(unit, *(_width(chunk) for chunk in chunks))
-            out.append("<wbr>".join(f'<span class="rt-nw">{e(chunk)}</span>' for chunk in chunks if chunk))
+            # Кусок длиннее колонки остаётся переносимым (иначе он вылезет за лист).
+            chunks = [chunk for chunk in re.split(r"(?<=[@./])", token) if chunk]
+            unit = max(unit, *(_unit(chunk) for chunk in chunks))
+            out.append("<wbr>".join(_nowrap(chunk) for chunk in chunks))
             continue
         if "-" in token and len(token) > _FOOT_HYPHEN_WORD:  # длинное слово рвётся по дефису
-            unit = max(unit, *(_width(chunk) for chunk in re.split(r"(?<=-)", token)))
+            unit = max(unit, *(_unit(chunk) for chunk in re.split(r"(?<=-)", token)))
             out.append(shown)
             continue
-        unit = max(unit, _width(token))
-        if NBSP in token and any(c.isdigit() for c in token):
-            number = max(number, _width(token))
-        out.append(f'<span class="rt-nw">{shown}</span>' if "-" in token else shown)
+        unit = max(unit, _unit(token))
+        if NBSP in token and sum(c.isdigit() for c in token) >= _FOOT_NUMBER_DIGITS:
+            number = max(number, _unit(token))
+        out.append(_nowrap(token) if "-" in token else shown)
     return " ".join(out), unit, number
 
 

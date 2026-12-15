@@ -124,6 +124,7 @@ FOOTER_LABELS: dict[str, dict[Lang, str]] = {
     "account": {"ru": "р/с", "uz": "h/r", "en": "Acc."},
     "account_foreign": {"ru": "Счёт", "uz": "Hisob", "en": "Account"},
     "registration": {"ru": "Рег. №", "uz": "Röyxat №", "en": "Reg. No."},
+    "vat": {"ru": "Код НДС", "uz": "QQS kodi", "en": "VAT code"},
 }
 
 

@@ -708,3 +708,35 @@ def test_unit_without_a_translation_stays_as_recorded(world):
     _dress(world)
     _items(world["quote"])
     assert "2 шт." in _render(world["quote"], lang="uz")["html"]
+
+
+@pytest.mark.django_db
+def test_footer_warning_of_the_generator_reaches_the_log_with_kind_and_number_only(world, caplog):
+    """Подвал не поместился — предупреждение `rt_docs` не пропадает: строка в логе, без названий и реквизитов."""
+    import dataclasses
+
+    from rt_docs import pdf as rt_pdf
+
+    _dress(world)
+    _items(world["quote"])
+    real = rt_pdf.render_pdf
+
+    def warned(body, **kwargs):
+        return dataclasses.replace(real(body, **kwargs), warnings=("Подвал не помещается: ООО Секрет",))
+
+    with patch.object(rt_pdf, "render_pdf", warned), caplog.at_level("WARNING", logger=rt_documents.logger.name):
+        _render(world["quote"])
+    records = [r for r in caplog.records if "render warnings" in r.getMessage()]
+    assert len(records) == 1, caplog.text
+    line = records[0].getMessage()
+    assert "kind=quote" in line and f"number={world['quote'].number}" in line
+    assert "Секрет" not in line and "ООО" not in line
+
+
+@pytest.mark.django_db
+def test_no_warning_no_log_line(world, caplog):
+    _dress(world)
+    _items(world["quote"])
+    with caplog.at_level("WARNING", logger=rt_documents.logger.name):
+        _render(world["quote"])
+    assert not [r for r in caplog.records if "render warnings" in r.getMessage()]

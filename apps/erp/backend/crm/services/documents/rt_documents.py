@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import base64
+import logging
 import re
 from dataclasses import replace
 from decimal import Decimal
@@ -19,6 +20,8 @@ from typing import Any
 
 from django.conf import settings
 from django.utils.translation import gettext as _
+
+logger = logging.getLogger(__name__)
 
 
 def enabled(kind: str) -> bool:
@@ -401,6 +404,14 @@ def _template_body(body_html: str, *, scalars: dict[str, Any], blocks: dict[str,
     return html_to_body(PLACEHOLDER_RE.sub(sub, body_html or ""), lang=lang, catalog=load_catalog()).body
 
 
+def _pdf_bytes(result, kind: str, number: str | None) -> bytes:
+    """PDF результата рендера; предупреждения генератора (подвал не поместился и т.п.) — в лог с видом и номером
+    документа, без названий и реквизитов: иначе их не увидит никто."""
+    if result.warnings:
+        logger.warning("rt_docs render warnings: kind=%s number=%s count=%d", kind, number or "-", len(result.warnings))
+    return result.pdf
+
+
 def invoice_pdf(invoice, items, totals: dict[str, Any], brand: dict[str, Any], *, draft: bool, body_html: str) -> bytes:
     """Счёт на rt_docs: рамка прежнего счёта (оплата до, договор, «Поставщик» и «Плательщик») и тело по шаблону
     компании, замороженной редакции или образцу платформы; блоки — позиции, итоги с НДС и прописью, платёжные
@@ -500,7 +511,7 @@ def invoice_pdf(invoice, items, totals: dict[str, Any], brand: dict[str, Any], *
         draft=draft,
         highlight_missing=False,
     )
-    return result.pdf
+    return _pdf_bytes(result, "invoice", invoice.number)
 
 
 def _invoice_grid_meta(invoice, issued, *, draft: bool = False):
@@ -686,7 +697,7 @@ def act_pdf(act, totals: dict[str, Any], brand: dict[str, Any], *, draft: bool, 
         draft=draft,
         highlight_missing=False,
     )
-    return result.pdf
+    return _pdf_bytes(result, "act", act.number)
 
 
 def _act_grid_meta(act, invoice, *, draft: bool, verification_code, verification_url):
@@ -929,7 +940,7 @@ def contract_pdf(
         draft=draft,
         highlight_missing=False,
     )
-    return result.pdf
+    return _pdf_bytes(result, "contract", contract.number)
 
 
 def _contract_meta(contract, quote, *, draft: bool, grid: bool, code: str, cabinet: str, frame):
@@ -1370,7 +1381,7 @@ def quote_pdf(
         draft=draft,
         highlight_missing=False,
     )
-    return result.pdf
+    return _pdf_bytes(result, "quote", number)
 
 
 def _quote_verify_caption(verify_url: str | None) -> str | None:
@@ -1564,4 +1575,4 @@ def _quote_grid_pdf(
         draft=draft,
         highlight_missing=False,
     )
-    return result.pdf
+    return _pdf_bytes(result, "quote", number)

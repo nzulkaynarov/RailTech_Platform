@@ -514,3 +514,14 @@ async def test_letterhead_tells_whether_mail_is_connected(
     monkeypatch.setenv("RT_BUS_SECRET_EDS_CRM", PAIR)
     again = await client.get("/api/v1/letterhead", headers=staff["manager"].headers)
     assert again.json()["mail_connected"] is True
+
+
+def test_render_warnings_reach_the_log_with_kind_and_number_only(caplog: pytest.LogCaptureFixture) -> None:
+    payload = {"meta": {"number": "ИСХ-1", "kind_label": "Письмо", "addressee": ["ООО Секрет"]}}
+    with caplog.at_level("WARNING"):
+        renders.log_render_warnings({"warnings": ["Подвал не помещается: ООО Секрет"]}, payload, "h1")
+        renders.log_render_warnings({"warnings": []}, payload, "h2")
+    lines = [r.getMessage() for r in caplog.records if "render_warnings" in r.getMessage()]
+    assert len(lines) == 1, caplog.text
+    assert "ИСХ-1" in lines[0] and "Письмо" in lines[0] and "'count': 1" in lines[0]
+    assert "Секрет" not in lines[0]
