@@ -11648,7 +11648,7 @@ export interface components {
       deputy?: components["schemas"]["DeputyPeriod"];
       warnings: components["schemas"]["CapabilityWarning"][];
       free_for_all: components["schemas"]["CapabilityText"];
-      /** @description Версия личной строки прав человека: её присылает запись (`PUT`). Только `/admin/users/{id}/capabilities`; у человека без личной строки нет поля */
+      /** @description Версия личной строки прав человека: её присылает запись (`PUT`). Только `/admin/users/{id}/capabilities`; 0 — строки ещё нет, права выведены из ролей человека и первая запись заведёт строку; нет поля — вывести нечего */
       version?: number;
       /** @description Только `/me/capabilities`: действующие сотрудники, которые выдают возможности («Сотрудники и возможности — работать», раздел `admin` на изменение). Пустой список — выдать некому; нет поля — не известно. */
       grantors?: components["schemas"]["CapabilityPerson"][];

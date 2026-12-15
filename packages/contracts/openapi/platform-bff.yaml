@@ -21539,7 +21539,7 @@ components:
       required: [version]
       description: Правка уровней с версией личной строки, которую прочитал клиент
       properties:
-        version: {type: integer, minimum: 1}
+        version: {type: integer, minimum: 0}
         levels:
           type: object
           additionalProperties: {$ref: '#/components/schemas/CapabilityLevel'}
@@ -21605,10 +21605,10 @@ components:
         free_for_all: {$ref: '#/components/schemas/CapabilityText'}
         version:
           type: integer
-          minimum: 1
+          minimum: 0
           description: >-
-            Версия личной строки прав человека: её присылает запись (`PUT`). Только `/admin/users/{id}/capabilities`; у человека
-            без личной строки нет поля
+            Версия личной строки прав человека: её присылает запись (`PUT`). Только `/admin/users/{id}/capabilities`; 0 — строки
+            ещё нет, права выведены из ролей человека и первая запись заведёт строку; нет поля — вывести нечего
         grantors:
           type: array
           items: {$ref: '#/components/schemas/CapabilityPerson'}

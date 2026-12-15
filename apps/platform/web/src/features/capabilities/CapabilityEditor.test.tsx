@@ -190,6 +190,25 @@ describe("правка возможностей на странице челов
     expect(readCapEdits()["u-demo-manager"]?.version).toBe(6);
   });
 
+  it("нет личной строки (версия 0): редактор открыт, запись с версией 0 заводит строку", async () => {
+    window.localStorage.setItem(
+      "rt-pf-mock-limits",
+      JSON.stringify({ cannotManage: [], cannotGrant: [], noPersonalRow: ["u-demo-manager"] }),
+    );
+    const page = await openPerson();
+    expect(screen.queryByText(/ещё не заведены/)).toBeNull();
+    expect(radio(page, "quote", "Смотреть").disabled).toBe(false);
+    fireEvent.click(radio(page, "quote", "Смотреть"));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Сохранить" })).toBeEnabled();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Несохранённые изменения" })).toBeNull();
+    });
+    expect(readCapEdits()["u-demo-manager"]?.version).toBe(1);
+  });
+
   it("отказ «выше своего уровня» — текст правила выдачи; «последний владелец» — понятной строкой", async () => {
     const page = await openPerson();
     server.use(

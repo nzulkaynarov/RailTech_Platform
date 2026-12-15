@@ -115,6 +115,29 @@ for (const width of WIDTHS) {
       expect(await savedLevel(page, "requests")).toBe("view");
     });
 
+    test("человек без личной строки: владелец даёт одну возможность и сохраняет", async ({
+      page,
+    }) => {
+      await scenario(page, {
+        cannotManage: [],
+        cannotGrant: [],
+        noPersonalRow: ["u-demo-manager"],
+      });
+      await loginAndWait(page, "admin@demo.example");
+      await openPerson(page, "u-demo-manager", "Демо Менеджеров");
+      await expect(page.getByText("ещё не заведены")).toHaveCount(0);
+      await expect(level(page, "requests", "Смотреть")).toBeEnabled();
+      await settledScreenshot(page, "person-page-no-row");
+
+      await level(page, "requests", "Смотреть").check({ force: true });
+      const bar = page.getByRole("region", { name: BAR });
+      await expect(bar.getByRole("button", { name: "Сохранить" })).toBeEnabled();
+      await bar.getByRole("button", { name: "Сохранить" }).click();
+      await expect(page.getByText("Сохранено")).toBeVisible();
+      await expect(level(page, "requests", "Смотреть")).toBeChecked();
+      expect(await savedLevel(page, "requests")).toBe("view");
+    });
+
     test("затенённая строка: причина одной строкой, выбрать нельзя", async ({ page }) => {
       await scenario(page, { cannotManage: [], cannotGrant: [], capMax: { quote: "work" } });
       await loginAndWait(page, "admin@demo.example");

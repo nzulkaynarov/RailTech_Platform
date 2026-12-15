@@ -243,7 +243,11 @@ const COUPLINGS: Record<string, string[]> = {
   requests: ["quote", "clients"],
 };
 
-const editsOf = (id: string): PersonEdits => readCapEdits()[id] ?? { version: 1, levels: {} };
+const editsOf = (id: string): PersonEdits =>
+  readCapEdits()[id] ?? {
+    version: readLimits().noPersonalRow?.includes(id) ? 0 : 1,
+    levels: {},
+  };
 const writeEdits = writeCapEdits;
 const rankOf = (level: CapabilityLevel) => ORDER.indexOf(level);
 

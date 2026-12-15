@@ -15,6 +15,8 @@ interface Limits {
   readerResources?: Record<string, string>;
   /** Строки возможностей, которые читающий-невладелец выдаёт не выше этого уровня (`max_level`): `{ "payments": "view" }` */
   capMax?: Record<string, "none" | "view" | "work" | "decide">;
+  /** Сотрудники без личной строки прав (ACCESS-PERSON-ROW): карточка отдаёт `version` 0, первая запись заводит строку */
+  noPersonalRow?: string[];
 }
 
 export function readLimits(): Limits {

@@ -71,10 +71,31 @@ def _role_views(raw_roles: list[dict[str, Any]]) -> dict[int, RoleView]:
     }
 
 
+def _derived_view(derived: Any) -> RoleView | None:
+    """Строки ещё нет: матрица, выведенная CRM из ролей человека (`derived_access`, версия 0)."""
+    if not isinstance(derived, dict):
+        return None
+    return RoleView(
+        id=0,
+        name="",
+        system=False,
+        code=None,
+        access=dict(derived.get("access") or {}),
+        restricted_fields=list(derived.get("restricted_fields") or []),
+    )
+
+
+def _matrix_version(own: Any, derived: Any) -> int | None:
+    if isinstance(own, dict):
+        return int(own["version"]) if own.get("version") else None
+    return 0 if isinstance(derived, dict) else None
+
+
 def _person(user: dict[str, Any], roles: dict[int, RoleView], names: dict[str, str]) -> Person:
     name = str(user.get("full_name") or "")
     held = [roles[int(ref.id)] for ref in role_refs(user) if int(ref.id) in roles]
     own = user.get("personal_access")
+    derived = user.get("derived_access") if not isinstance(own, dict) else None
     personal = (
         RoleView(
             id=0,
@@ -85,7 +106,7 @@ def _person(user: dict[str, Any], roles: dict[int, RoleView], names: dict[str, s
             restricted_fields=list(own.get("restricted_fields") or []),
         )
         if isinstance(own, dict)
-        else None
+        else _derived_view(derived)
     )
     version = user.get("avatar_version")
     return Person(
@@ -98,7 +119,7 @@ def _person(user: dict[str, Any], roles: dict[int, RoleView], names: dict[str, s
         deputy=deputy_of(user, names),
         is_owner=bool(user.get("is_platform_owner")),
         personal=personal,
-        version=int(own["version"]) if isinstance(own, dict) and own.get("version") else None,
+        version=_matrix_version(own, derived),
     )
 
 
@@ -237,11 +258,11 @@ def _not_settable(exc: NotSettableError) -> PlatformError:
 
 
 def _own_matrix(person: Person) -> tuple[dict[str, str], list[str]]:
-    """Личная матрица человека; нет строки — отказ, как в CRM (набор выдают отдельно)."""
+    """Личная матрица человека; строки ещё нет — выведенная CRM из его ролей (версия 0)."""
     if person.personal is None or person.version is None:
         raise PlatformError(
             "CONFLICT",
-            "У сотрудника нет личных прав: сначала выдайте ему набор.",
+            "Права сотрудника ещё нельзя прочитать: обновите страницу.",
             status_code=409,
             details={"reason": "access_not_materialized"},
         )

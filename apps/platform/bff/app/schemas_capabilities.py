@@ -119,8 +119,9 @@ class EmployeeCapabilities(BaseModel):
     free_for_all: CapabilityText
     # «Нет доступа»: кто выдаёт («Сотрудники и возможности: работать»); нет поля — не известно
     grantors: list[CapabilityPerson] | None = None
-    # Версия личной строки прав человека: её присылает запись (`PUT`); нет строки — нет поля
-    version: int | None = Field(default=None, ge=1)
+    # Версия личной строки прав человека: её присылает запись (`PUT`); 0 — строки ещё нет (права выведены
+    # из ролей, первая запись заведёт её); вывести нечего — нет поля
+    version: int | None = Field(default=None, ge=0)
 
 
 class MatrixCell(BaseModel):
@@ -169,9 +170,10 @@ class EmployeeCapabilitiesChange(BaseModel):
 
 
 class EmployeeCapabilitiesUpdate(EmployeeCapabilitiesChange):
-    """Запись правки: версия личной строки, которую прочитал клиент."""
+    """Запись правки: версия личной строки, которую прочитал клиент. 0 — строки ещё нет
+    (карточка отдала матрицу из ролей человека): первая запись заводит её (ACCESS-PERSON-ROW)."""
 
-    version: int = Field(ge=1)
+    version: int = Field(ge=0)
 
 
 class CapabilityEffect(BaseModel):
