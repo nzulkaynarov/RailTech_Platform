@@ -31,6 +31,7 @@ TITLE = "Внесён подписанный оригинал договора"
 SOURCES = frozenset({S.DRAFT, S.PENDING_CLIENT, S.PENDING_MANAGER, S.ISSUED_EXTERNAL})
 PERMISSION = "contract.sign"
 UNAVAILABLE_WORDS = "Реестр полномочий подписи сейчас недоступен. Повторите через минуту."
+NOT_CONFIGURED_WORDS = "Реестр полномочий не подключён — обратитесь к администратору."
 
 
 class Refusal(str):
@@ -56,11 +57,22 @@ def _signer_ids(signer: Optional[dict]) -> tuple:
     return signer.get("crm_user_id") or None, signer.get("erp_person_id") or None
 
 
+def _registry_refusal(operation: str, error) -> Refusal:
+    """Реестр не ответил: не настроен (повтор не поможет) или временно недоступен; причина — в журнале."""
+    from integration.services import eds_signing
+
+    eds_signing.log_unavailable(operation, error)
+    if isinstance(error, eds_signing.EdsSigningNotConfigured):
+        return Refusal("SIGNING_REGISTRY_NOT_CONFIGURED", NOT_CONFIGURED_WORDS)
+    return Refusal("SIGNING_REGISTRY_UNAVAILABLE", UNAVAILABLE_WORDS)
+
+
 def registry_signer(contract, signer: Optional[dict], on_date: dt.date) -> Tuple[Optional[dict], Optional[Refusal]]:
     """Подписант из реестра EDS: `(человек из ответа EDS, None)` или `(None, отказ)`.
 
     Коды: `SIGNER_REQUIRED` (не выбран), `SIGNER_NOT_AUTHORIZED` (вне реестра, отозвано, истекло, сумма выше лимита, другая
-    валюта — причина словами EDS в `.reason`), `SIGNING_REGISTRY_UNAVAILABLE` (EDS не ответил: это не «нет полномочия»).
+    валюта — причина словами EDS в `.reason`), `SIGNING_REGISTRY_UNAVAILABLE` (EDS не ответил: это не «нет полномочия»), `SIGNING_REGISTRY_NOT_CONFIGURED` (токен
+    ERP → EDS не задан).
     """
     from integration.services import eds_signing
 
@@ -80,8 +92,8 @@ def registry_signer(contract, signer: Optional[dict], on_date: dt.date) -> Tuple
             crm_user_id=crm_user_id,
             erp_person_id=erp_person_id,
         )
-    except eds_signing.EdsSigningUnavailable:
-        return None, Refusal("SIGNING_REGISTRY_UNAVAILABLE", UNAVAILABLE_WORDS)
+    except eds_signing.EdsSigningUnavailable as error:
+        return None, _registry_refusal("check", error)
     if not verdict.get("allowed") or not verdict.get("signer"):
         return None, Refusal(
             "SIGNER_NOT_AUTHORIZED",
@@ -97,8 +109,8 @@ def list_signers(contract, on_date: Optional[dt.date] = None) -> Tuple[Optional[
     amount, currency = _amount_currency(contract)
     try:
         return eds_signing.paper_signers("contract", amount, currency, on_date or timezone.localdate()), None
-    except eds_signing.EdsSigningUnavailable:
-        return None, Refusal("SIGNING_REGISTRY_UNAVAILABLE", UNAVAILABLE_WORDS)
+    except eds_signing.EdsSigningUnavailable as error:
+        return None, _registry_refusal("list", error)
 
 
 def stamp_signatory(contract, signer: dict) -> list:

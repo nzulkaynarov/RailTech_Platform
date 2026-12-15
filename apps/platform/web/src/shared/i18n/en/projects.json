@@ -393,12 +393,6 @@
       "cancel": "Keep it",
       "disabled": "The button becomes available once you write a reason."
     },
-    "scan": {
-      "label": "Scan of the signed contract",
-      "hint": "PDF, JPG, PNG or WEBP, up to 20 MB.",
-      "submit": "Attach scan",
-      "choose": "Choose a scan file — the button becomes available."
-    },
     "files": {
       "pdf": "Contract PDF",
       "scan": "Signed scan",
@@ -524,13 +518,6 @@
         "send_new_edition": "Send new edition for signature",
         "restore_renewal": "Restore renewal"
       }
-    },
-    "sign": {
-      "title": "Awaiting signature",
-      "hint": "Once both sides have signed, mark it here — a scan or a note is enough.",
-      "noteLabel": "Or a note",
-      "noteHint": "Where and when it was signed, where the original is.",
-      "term": "The contract term is counted when you mark it."
     },
     "remark": {
       "title": "Counterparty remarks",
@@ -788,7 +775,8 @@
     "signer_required": "Choose who signed.",
     "signed_on_invalid": "Enter the signing date.",
     "signed_on_in_future": "The signing date cannot be in the future.",
-    "signing_registry": "The authority registry did not respond. Try again later."
+    "signing_registry": "The authority registry did not respond. Try again later.",
+    "signing_registry_not_configured": "The authority registry is not connected. Contact your administrator."
   },
   "state": {
     "retry": "Retry",

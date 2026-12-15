@@ -17,7 +17,6 @@ import type {
 import {
   useActEdsProjectContract,
   useCreateEdsProjectContract,
-  useScanEdsProjectContract,
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
@@ -34,7 +33,6 @@ import { ClientRecordToggle } from "./ClientRecordToggle";
 import { ContractTermBlock } from "./ContractTermBlock";
 import { PaperOriginalBlock } from "./PaperOriginalBlock";
 import { RemarkBlock } from "./RemarkBlock";
-import { SignedMark } from "./SignedMark";
 import { contractAgreedVia, contractSignedNote, contractStateKey, signingStep } from "./model";
 import { SigningButton } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
@@ -46,7 +44,7 @@ const FINAL: ReadonlySet<string> = new Set(["signed", "cancelled"]);
 function primaryOf(
   card: ProjectCard,
   allowed: readonly ProjectContractActionsItem[],
-): Action | "attach_scan" | null {
+): Action | null {
   const contract = card.contract;
   if (!contract) return null;
   // ДП-1: пока замечания контрагента на согласовании, договор двигают ответы ответственных, а не отметка сотрудника
@@ -58,7 +56,7 @@ function primaryOf(
       return pick("send_to_client"); // ДОК-10: ERP не отдаёт действие, пока договору по шаблону что-то мешает
     case "client_agreed":
     case "issued_at_operator":
-      return pick("mark_signed"); // «Ожидает подписания»: скан или заметка (ДП-1)
+      return null; // «Ожидает подписания»: подпись вносит одно окно — «Внести подписанный оригинал» (OBL-PAPER-FIX)
     case "rejected":
       return pick("revise");
     default:
@@ -187,9 +185,8 @@ function ContractBody({
     onDone?.();
   };
   const act = useActEdsProjectContract({ mutation: { onError: fail } });
-  const scan = useScanEdsProjectContract({ mutation: { onError: fail } });
   const create = useCreateEdsProjectContract({ mutation: { onError: fail } });
-  const busy = act.isPending || scan.isPending || create.isPending;
+  const busy = act.isPending || create.isPending;
 
   // Договора ещё нет: кнопка «Сформировать проект» живёт в строке документа (`ContractCreateButton`).
   if (!contract) return null;
@@ -230,28 +227,7 @@ function ContractBody({
     );
   };
   let primaryBlock: ReactNode = null;
-  if (primary === "mark_signed") {
-    primaryBlock = (
-      <SignedMark
-        busy={busy}
-        error={error}
-        onScan={(file) => {
-          setError(null);
-          scan.mutate(
-            { ref, data: { file } },
-            {
-              onSuccess: (next) => {
-                done(next, "attach_scan");
-              },
-            },
-          );
-        }}
-        onNote={(text) => {
-          send("mark_signed", { note: text });
-        }}
-      />
-    );
-  } else if (primary !== null) {
+  if (primary !== null) {
     primaryBlock = (
       <form
         key={primary}
@@ -267,7 +243,7 @@ function ContractBody({
             send(primary, { channel, counterparty_person: person.trim() });
             return;
           }
-          if (primary !== "attach_scan") send(primary, {});
+          send(primary, {});
         }}
       >
         {primary === "client_agreed" ? (

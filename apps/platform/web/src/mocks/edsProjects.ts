@@ -74,6 +74,7 @@ const MOCK_HOLDERS = [
   },
 ];
 let signerMode: "one" | "several" | "off_system" = "one";
+let registryMode: "ok" | "unavailable" | "not_configured" = "ok";
 
 function guard(need: Level) {
   const session = readSession();
@@ -889,7 +890,18 @@ export const edsProjectsHandlers = [
   http.get("*/eds/projects/:ref/contract/signers", () => {
     const ok = guard("full");
     if (ok.error) return ok.error;
+    if (registryMode !== "ok") {
+      return failure(503, "BACKEND_UNAVAILABLE", "Сервис временно недоступен.", "erp", {
+        reason: registryMode === "unavailable" ? "signing_registry" : "signing_registry_not_configured",
+      });
+    }
     return HttpResponse.json({ items: MOCK_HOLDERS });
+  }),
+
+  // Только мок: реестр полномочий отвечает (`ok`), временно молчит (`unavailable`) или не подключён (`not_configured`)
+  http.post("*/eds/projects/:ref/mock/registry", async ({ request }) => {
+    registryMode = ((await request.json()) as { mode: typeof registryMode }).mode;
+    return HttpResponse.json({ ok: true });
   }),
 
   // Только мок: сколько держателей полномочия у реестра (`several` — двое, `off_system` — один без учётной записи)

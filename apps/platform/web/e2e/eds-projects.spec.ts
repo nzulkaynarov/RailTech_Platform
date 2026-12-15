@@ -124,21 +124,18 @@ test.describe("Проекты: бухгалтер", () => {
     await expect(page.getByRole("heading", { level: 1, name: /Проекты/ })).toBeVisible();
     await openProject(page, 111);
 
-    // скан: файл не выбран — кнопка неактивна; чужой тип не принимается; PDF — «Подписан (скан)»
-    const submit = panel.getByRole("button", { name: "Отметить: подписан" });
-    await expect(submit).toBeDisabled();
-    const input = panel.getByLabel("Скан подписанного договора");
-    await input.setInputFiles({
-      name: "notes.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("not a scan"),
-    });
-    await expect(submit).toBeDisabled();
-    await expect(panel.getByText(/Нужен PDF или изображение/)).toBeVisible();
-    await input.setInputFiles(SCAN("dogovor-demo.pdf"));
-    await expect(submit).toBeEnabled();
-    await submit.click();
-    await expect(panel.getByText("Договор подписан.").first()).toBeVisible();
+    // OBL-PAPER-FIX: одна форма — окно «Внести подписанный оригинал»; второй формы со сканом на странице нет
+    await expect(panel.getByRole("button", { name: "Отметить: подписан" })).toHaveCount(0);
+    await panel.getByRole("button", { name: "Внести подписанный оригинал" }).click();
+    const form = page.getByRole("dialog", { name: "Подписанный оригинал" });
+    await expect(form.getByRole("button", { name: "Внести" })).toBeDisabled();
+    await form.getByRole("combobox").click();
+    await page.getByTitle(/Демо Директоров/).click();
+    await form.getByLabel("Дата подписания").fill("01.12.2026");
+    await form.getByLabel("Дата подписания").press("Enter");
+    await form.locator('input[type="file"]').setInputFiles(SCAN("dogovor-demo.pdf"));
+    await form.getByRole("button", { name: "Внести" }).click();
+    await expect(form).toBeHidden();
     await expect(panel.getByText("Подписан", { exact: true }).first()).toBeVisible();
     await settledScreenshot(page, "contract-signed");
     await expectNoViolations(page, "договор подписан");

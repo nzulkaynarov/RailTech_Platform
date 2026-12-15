@@ -393,12 +393,6 @@
       "cancel": "Bekor qilmaslik",
       "disabled": "Sabab yozilgandan keyin tugma faollaşadi."
     },
-    "scan": {
-      "label": "Imzolangan şartnoma skani",
-      "hint": "PDF, JPG, PNG yoki WEBP, 20 MB gaça.",
-      "submit": "Skanni biriktiriş",
-      "choose": "Skan faylini tanlang — tugma faollaşadi."
-    },
     "files": {
       "pdf": "Şartnoma PDF",
       "scan": "Imzolangan skan",
@@ -524,13 +518,6 @@
         "send_new_edition": "Yangi tahrirni imzoga yuboriş",
         "restore_renewal": "Uzaytirişni qaytariş"
       }
-    },
-    "sign": {
-      "title": "Imzolaş kutilmoqda",
-      "hint": "Ikki tomon imzolagaç, bu yerda belgilang — skan yoki izoh yetarli.",
-      "noteLabel": "Yoki izoh",
-      "noteHint": "Qayerda va qaçon imzolangan, asl nusxa qayerda.",
-      "term": "Şartnoma muddati belgilaş paytida hisoblanadi."
     },
     "remark": {
       "title": "Kontragent izohlari",
@@ -788,7 +775,8 @@
     "signer_required": "Kim imzolaganini tanlang.",
     "signed_on_invalid": "Imzolangan sanani kiriting.",
     "signed_on_in_future": "Imzolangan sana kelajakda böla olmaydi.",
-    "signing_registry": "Vakolatlar reyestri javob bermadi. Keyinroq urinib köring."
+    "signing_registry": "Vakolatlar reyestri javob bermadi. Keyinroq urinib köring.",
+    "signing_registry_not_configured": "Vakolatlar reyestri ulanmagan. Administratorga murojaat qiling."
   },
   "state": {
     "retry": "Qayta uriniş",

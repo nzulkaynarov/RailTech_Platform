@@ -8,23 +8,44 @@ ERP не хранит реестр и не угадывает подписант
 from __future__ import annotations
 
 import datetime as dt
+import logging
 from decimal import Decimal
 from typing import Any, Optional
+from urllib.parse import urlsplit
 
 import httpx
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 10
 
 
 class EdsSigningUnavailable(Exception):
-    """Сеть, токен или EDS временно недоступны."""
+    """Сеть или EDS временно недоступны. `reason` — короткая причина для журнала (без секретов)."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class EdsSigningNotConfigured(EdsSigningUnavailable):
+    """Токен ERP → EDS не задан: повтор не поможет, нужна настройка окружения."""
+
+
+def log_unavailable(operation: str, error: EdsSigningUnavailable) -> None:
+    """Одна строка: что не вышло и почему (`token_not_set` / `HTTP n` / класс ошибки сети и хост); токена в ней нет."""
+    logger.warning("eds_signing unavailable: operation=%s reason=%s", operation, error.reason)
+
+
+def _host() -> str:
+    return urlsplit(settings.EDS_INTERNAL_URL).netloc or "unknown"
 
 
 def _headers() -> dict[str, str]:
     token = settings.SERVICE_TOKEN_ERP_TO_EDS
     if not token:
-        raise EdsSigningUnavailable("SERVICE_TOKEN_ERP_TO_EDS is not set")
+        raise EdsSigningNotConfigured("token_not_set")
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -39,7 +60,7 @@ def _call(method: str, path: str, **kwargs: Any) -> dict[str, Any]:
     try:
         response = httpx.request(method, url, headers=_headers(), timeout=TIMEOUT_SECONDS, **kwargs)
     except httpx.HTTPError as exc:
-        raise EdsSigningUnavailable(str(exc)) from exc
+        raise EdsSigningUnavailable(f"{type(exc).__name__} host={_host()}") from exc
     if response.status_code != 200:
         raise EdsSigningUnavailable(f"HTTP {response.status_code}")
     return dict(response.json())
