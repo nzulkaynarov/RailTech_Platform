@@ -20049,7 +20049,7 @@ paths:
       operationId: createManufacturer
       summary: 'Расчёт · Справочники: добавить бренд'
       description: >-
-        ERP `POST catalog/manufacturers/` — право `catalog.manage`. Название уникально без учёта регистра — 409 `CONFLICT` (`details.reason = manufacturer_exists`). Раздел `erp.stock` — полный.
+        ERP `POST catalog/manufacturers/` — право `catalog.manage`. Название уникально без учёта регистра и пробелов — 409 `CONFLICT` (`details.reason = manufacturer_exists`; `details.existing` — `{id, name}` бренда-двойника, `details.existing_id` — его номер: выбор бренда в карточке предлагает его, а не заводит второй). Раздел `erp.stock` — полный.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
@@ -37967,10 +37967,11 @@ components:
     CatalogDocumentKind:
       type: object
       additionalProperties: false
-      required: [code, name, has_validity, client_visible_default]
+      required: [code, name, names, has_validity, client_visible_default]
       properties:
         code: {$ref: '#/components/schemas/TechDocKind'}
         name: {type: string}
+        names: {$ref: '#/components/schemas/LocalizedName'}
         has_validity: {type: boolean, description: 'У документа этого вида есть срок действия'}
         client_visible_default: {type: boolean, description: 'Новый документ этого вида по умолчанию виден клиенту'}
     TechDocReviewState:

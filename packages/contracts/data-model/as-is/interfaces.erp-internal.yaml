@@ -2059,6 +2059,8 @@ schemas:
       "id": {"required": true, "type": "integer"}
       "code": {"required": true, "type": "string"}
       "name": {"required": true, "type": "string"}
+      "name_uz": {"description": "Название по-узбекски; пусто — показывается русское.", "required": true, "type": "string"}
+      "name_en": {"description": "Название по-английски; пусто — показывается русское.", "required": true, "type": "string"}
       "has_validity": {"description": "У документа этого вида есть срок действия.", "required": true, "type": "boolean"}
       "client_visible_default": {"description": "Новый документ этого вида по умолчанию виден клиенту.", "required": true, "type": "boolean"}
       "sort_order": {"required": true, "type": "integer"}
@@ -3510,6 +3512,8 @@ schemas:
     properties:
       "detail": {"description": "Код ошибки или фраза DRF", "required": true, "type": "string"}
       "message": {"description": "Текст для человека (не у всех ошибок)", "required": false, "type": "string"}
+      "existing_id": {"description": "Номер уже существующей записи (`*_EXISTS`)", "required": false, "type": "integer"}
+      "existing": {"additionalProperties": {}, "description": "Уже существующая запись для выбора: `{id, name}` (`MANUFACTURER_EXISTS`, `COMPANY_EXISTS`)", "required": false, "type": "object"}
   "FieldEntry":
     used_by: {"request": [], "response": ["catalog_product_provenance"]}
     meta: {"type": "object"}
