@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { readQuotes, writeQuotes } from "../../../mocks/fixtures/approvals";
 import { renderAt, setupApprovalTests, signIn } from "../../../test/approvalsKit";
-import { confirmDialog } from "../../../test/confirmDialog";
+import { confirmSend } from "../../../test/confirmDialog";
 
 // D17G-2 (гейт D1-7): после одобрения в карточке КП — отчёт «Отправка клиенту» по каналам с причиной; тот, кто отправляет
 // КП (раздел «Клиенты» полный), может отправить по невыбранному каналу и повторно — по не сработавшему.
@@ -22,6 +22,7 @@ describe("Отправка клиенту: отчёт по каналам", () =
     expect(within(report).getByText("Почта — не отправлено: письмо не ушло")).toBeVisible();
 
     fireEvent.click(within(report).getByRole("button", { name: "Отправить повторно: Почта" }));
+    await confirmSend();
 
     expect(
       await within(report).findByText("Почта — передано почтовому сервису, итог ещё не пришёл"),
@@ -146,7 +147,7 @@ describe("Отправка клиенту: отчёт по каналам", () =
     expect(within(form).getByRole("checkbox", { name: "Почта" })).toBeDisabled();
     expect(within(form).getByText("Недоступна: нет e-mail у контакта.")).toBeVisible();
     fireEvent.click(within(form).getByRole("button", { name: "Одобрить КП" }));
-    await confirmDialog();
+    await confirmSend();
 
     const report = await screen.findByRole("list", { name: "Каналы отправки" });
     expect(within(report).getByText("Telegram-бот — отправлено")).toBeVisible();

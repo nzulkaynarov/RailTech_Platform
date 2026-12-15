@@ -10,4 +10,6 @@ export interface ContactEditIn {
   phone?: string;
   /** @maxLength 255 */
   position?: string;
+  /** true — сделать контакт «главным»: получателем КП, если у сделки контакта нет; у компании он один, прежний снимается */
+  is_primary?: boolean;
 }

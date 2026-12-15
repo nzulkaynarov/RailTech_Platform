@@ -319,6 +319,18 @@ describe("карточка «Почта»", () => {
     });
   });
 
+  it("письма документов (КП) пачкой не уходят: строка с числом и ссылка на «Отправленные»", async () => {
+    const state = readIntegrations();
+    writeIntegrations({ ...state, smtp: { ...state.smtp, missed: 1, documents_missed: 2 } });
+    const side = await openPanel("mail");
+    const note = await within(side).findByText("Документы отправьте из их карточек: 2");
+    const alert = note.closest(".ant-alert") as HTMLElement;
+    expect(within(alert).getByRole("link", { name: "Отправленные" })).toHaveAttribute(
+      "href",
+      "/eds/mail?tab=sent",
+    );
+  });
+
   it("пропущенных писем нет или только чтение — предложения нет", async () => {
     const state = readIntegrations();
     writeIntegrations({ ...state, smtp: { ...state.smtp, missed: 2 } });

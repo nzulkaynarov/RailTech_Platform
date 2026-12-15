@@ -119,7 +119,7 @@ def test_contact_created_makes_an_erp_contact_without_the_right_to_act(company):
     assert (
         contact.telegram_user_id == 100000001 and contact.language == "ru" and contact.preferred_channel == "telegram"
     )
-    assert contact.is_primary is True
+    assert contact.is_primary is False, "у компании уже есть главный контакт ERP: снимок его не отбирает"
     assert contact.can_act is False, "право действовать в Cabinet не выдаётся молча (FIX-54)"
 
 
@@ -204,13 +204,95 @@ def test_contact_republished_after_the_handoff_brings_position_and_username_once
     assert CrmContactMapping.objects.filter(crm_contact_id=58).count() == 1
 
 
-def test_the_primary_contact_is_one_per_company(company):
+def test_a_crm_snapshot_never_takes_the_primary_mark_from_an_erp_contact(company):
+    """Новый контакт CRM и правка контакта, которого CRM считает главным, главного ERP не снимают: получатель КП
+    не меняется молча. Двух главных снимок не создаёт."""
     first = Contact.objects.filter(company=company).get()
-    assert first.is_primary
+    assert first.is_primary and not CrmContactMapping.objects.filter(contact=first).exists()
+
     projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.created")
+
     first.refresh_from_db()
-    assert first.is_primary is False
+    newcomer = CrmContactMapping.objects.get(crm_contact_id=58).contact
+    assert first.is_primary is True and newcomer.is_primary is False
+
+    later = T0 + timedelta(minutes=5)
+    projections.apply_contact_snapshot(
+        contact_data(at=later, is_primary=True, phone="+998901112299"), "contact.updated"
+    )
+
+    first.refresh_from_db()
+    newcomer.refresh_from_db()
+    assert first.is_primary is True and newcomer.is_primary is False
     assert Contact.objects.filter(company=company, is_primary=True).count() == 1
+
+
+def test_a_crm_snapshot_marks_the_primary_when_no_erp_contact_holds_it(company):
+    """Главного ERP нет — между контактами CRM отметку ведёт CRM: снимок применяется и снимает прежнего контакта CRM."""
+    Contact.objects.filter(company=company).update(is_primary=False)
+    projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.created")
+    assert CrmContactMapping.objects.get(crm_contact_id=58).contact.is_primary is True
+
+    projections.apply_contact_snapshot(
+        contact_data(crm_contact_id=59, at=T0 + timedelta(minutes=1), is_primary=True, email="z@example.test"),
+        "contact.created",
+    )
+
+    assert Contact.objects.filter(company=company, is_primary=True).count() == 1
+    assert CrmContactMapping.objects.get(crm_contact_id=59).contact.is_primary is True
+    assert CrmContactMapping.objects.get(crm_contact_id=58).contact.is_primary is False
+
+
+def test_explicit_mark_of_a_contact_crm_already_calls_primary_reaches_erp(company):
+    """Путь «Сделать главным» у контакта CRM, которого CRM и так считает главным: снимок был подавлен (главный ERP),
+    BFF снимает отметку ERP (`release-primary`), CRM публикует тот же снимок с прежним `updated_at` — ERP применяет
+    его повторно: главный один, это контакт CRM (иначе главного нет совсем)."""
+    from portal.desk import contact_edit
+
+    first = Contact.objects.filter(company=company).get()
+    projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.created")
+    crm_contact = CrmContactMapping.objects.get(crm_contact_id=58).contact
+    assert first.is_primary and not crm_contact.is_primary, "снимок подавлен"
+
+    contact_edit.release_erp_primaries(crm_contact, actor=None)
+    again = projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.updated")
+
+    first.refresh_from_db()
+    crm_contact.refresh_from_db()
+    assert again.applied
+    assert (first.is_primary, crm_contact.is_primary) == (False, True)
+    assert Contact.objects.filter(company=company, is_primary=True).count() == 1
+
+
+def test_a_suppressed_snapshot_is_applied_on_resend_once_the_erp_primary_is_gone(company):
+    """Главного ERP удалили (или сняли), CRM переотправил тот же снимок — контакт CRM становится главным."""
+    first = Contact.objects.filter(company=company).get()
+    projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.created")
+    crm_contact = CrmContactMapping.objects.get(crm_contact_id=58).contact
+    assert not crm_contact.is_primary
+
+    still = projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.updated")
+    assert not still.applied, "пока главный ERP на месте, повтор не меняет ничего"
+
+    first.delete()
+    resent = projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.updated")
+
+    crm_contact.refresh_from_db()
+    assert resent.applied and crm_contact.is_primary is True
+
+
+def test_a_contact_deleted_in_crm_loses_the_primary_mark(company):
+    """Удалённый в CRM контакт уходит в архив без отметки «главный»: иначе она держит место и блокирует отметку
+    другого контакта (получатель КП)."""
+    Contact.objects.filter(company=company).update(is_primary=False)
+    projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.created")
+    crm_contact = CrmContactMapping.objects.get(crm_contact_id=58).contact
+    assert crm_contact.is_primary is True
+
+    projections.apply_contact_deleted(deleted_data(at=T0 + timedelta(minutes=1)))
+
+    crm_contact.refresh_from_db()
+    assert crm_contact.archived_at is not None and crm_contact.is_primary is False
 
 
 def test_a_telegram_id_taken_by_another_erp_contact_is_not_stolen(company, caplog):
@@ -460,3 +542,58 @@ def test_republished_snapshot_of_the_same_moment_adds_the_owner_but_older_one_do
     older["client"]["owner"] = {"crm_user_id": 99, "full_name": "Другой"}
     assert projections.apply_client_snapshot(older).status == projections.SKIPPED_STALE
     assert CrmClientMapping.objects.get(crm_client_id=42).owner_crm_user_id == 77
+
+
+def test_a_crm_primary_snapshot_clears_an_old_archived_primary_row_and_the_request_contact_is_active(company):
+    """Старая строка «архив + главный» (имя раньше по алфавиту) после снимка с новым главным не остаётся главной."""
+    from types import SimpleNamespace
+
+    from integration.services import client_requests
+
+    from crm.services.quotes._shared import resolve_quote_recipient
+
+    Contact.objects.filter(company=company).update(is_primary=False)
+    gone = Contact.objects.create(
+        company=company, name="Аброр Удалённый", email="gone@old.example.uz", is_primary=True, archived_at=T0
+    )
+    CrmContactMapping.objects.create(crm_contact_id=57, contact=gone)
+
+    projections.apply_contact_snapshot(
+        contact_data(
+            59,
+            at=T0 + timedelta(minutes=1),
+            is_primary=True,
+            full_name="Бобур Новый",
+            email="bobur@example.test",
+            phone_e164="+998901110059",
+            telegram_user_id=None,
+        ),
+        "contact.created",
+    )
+
+    gone.refresh_from_db()
+    assert gone.is_primary is False
+    picked = client_requests._contact(company, {})
+    assert picked.archived_at is None and picked.name == "Бобур Новый"
+    recipient = resolve_quote_recipient(
+        SimpleNamespace(deal=SimpleNamespace(client=None, contact=picked, company=company))
+    )
+    assert "gone@old.example.uz" not in str(recipient)
+
+
+def test_readers_never_pick_an_archived_contact_even_if_nothing_cleared_the_old_primary_flag(company):
+    """Старая строка «архив + главный», главного после неё никто не отмечал; архивное имя сортируется раньше активного:
+    читатели (контакт заявки, отправитель события, помощник) берут активного, не удалённого."""
+    from types import SimpleNamespace
+
+    from integration.services import client_requests, event_builders
+    from parties.models.contacts import active_primary_or_first
+
+    Contact.objects.filter(company=company).delete()
+    Contact.objects.create(company=company, name="Аброр Удалённый", is_primary=True, archived_at=T0)
+    active = Contact.objects.create(company=company, name="Бобур Активный", is_primary=False)
+
+    assert active_primary_or_first(company) == active
+    assert client_requests._contact(company, {}) == active
+    deal = SimpleNamespace(company=company, contact=None, client=None, assigned_to=None, manager=None)
+    assert event_builders.request_parties(deal)["contact_name"] == "Бобур Активный"
