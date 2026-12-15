@@ -1,11 +1,14 @@
 import { App, Button, Tooltip } from "antd";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { ProjectSigningInKind } from "../../../shared/api/generated/model";
+import type { ProjectSigner, ProjectSigningInKind } from "../../../shared/api/generated/model";
 import { useRequestEdsProjectSigning } from "../../../shared/api/generated/platform-bff";
 import { useDeniedReason } from "../../../features/capabilities/useDeniedReason";
 import { projectRef } from "./api";
+import { ApiError } from "../../../shared/api/errors";
 import { useActionError } from "./errors";
+import { OffSystemDialog, OriginalDialog, SignerChoiceDialog } from "./SignerDialogs";
 import { useApplyCard } from "./useProjectMutations";
 
 /** «На подпись»: документ уходит шагом «Подписать» уполномоченному в EDS (SIGN-4, ADR-0024). */
@@ -14,12 +17,15 @@ export function SigningButton({
   kind,
   documentId,
   holders = [],
+  canRecordOriginal = false,
 }: {
   objectId: string;
   kind: ProjectSigningInKind;
   documentId: number;
   /** Кто в компании может отправить документ на визы (ERP, `who_can.request_signing`): имена в причине у закрытой кнопки */
   holders?: readonly { name: string }[];
+  /** ERP отдал действие `record_original` (`contract.original_actions`): иначе пути «внести оригинал» нет */
+  canRecordOriginal?: boolean;
 }) {
   const { t } = useTranslation("projects");
   const { message } = App.useApp();
@@ -30,6 +36,9 @@ export function SigningButton({
   const paymentsDenied = useDeniedReason("eds.payments", "full");
   const denied = projectsDenied ?? (kind === "invoice" ? paymentsDenied : null);
   const fail = useActionError(t("signing.failed"));
+  // OBL-1b: подписать вправе несколько человек или только человек без учётной записи — окно вместо текста отказа
+  const [dialog, setDialog] = useState<"choose" | "offSystem" | "original" | null>(null);
+  const [signers, setSigners] = useState<readonly ProjectSigner[]>([]);
   const request = useRequestEdsProjectSigning({
     mutation: {
       onSuccess: (card) => {
@@ -37,7 +46,18 @@ export function SigningButton({
         // Договор: итог «на визах» уже сказан на карточке (блокировка с ролями, слово шага) — второго сообщения о том же нет
         if (kind !== "contract") void message.success(t("signing.sent"));
       },
-      onError: fail,
+      onError: (error) => {
+        const reason = error instanceof ApiError ? error.details["reason"] : null;
+        if (error instanceof ApiError && typeof reason === "string") {
+          const list = error.details["signers"];
+          if (reason === "signer_choice_required" || reason === "signing_off_system") {
+            setSigners(Array.isArray(list) ? (list as ProjectSigner[]) : []);
+            setDialog(reason === "signer_choice_required" ? "choose" : "offSystem");
+            return;
+          }
+        }
+        fail(error);
+      },
     },
   });
   if (denied !== null) {
@@ -59,15 +79,59 @@ export function SigningButton({
       </>
     );
   }
+  const send = (signerId?: number) => {
+    request.mutate({
+      ref: projectRef(objectId),
+      data: {
+        kind,
+        document_id: documentId,
+        ...(signerId === undefined ? {} : { signer_crm_user_id: signerId }),
+      },
+    });
+  };
+  const original =
+    kind === "contract" && canRecordOriginal
+      ? () => {
+          setDialog("original");
+        }
+      : undefined;
+  const close = () => {
+    setDialog(null);
+  };
   return (
-    <Button
-      size="small"
-      loading={request.isPending}
-      onClick={() => {
-        request.mutate({ ref: projectRef(objectId), data: { kind, document_id: documentId } });
-      }}
-    >
-      {t("signing.action")}
-    </Button>
+    <>
+      <Button
+        size="small"
+        loading={request.isPending}
+        onClick={() => {
+          send();
+        }}
+      >
+        {t("signing.action")}
+      </Button>
+      {dialog === "choose" ? (
+        <SignerChoiceDialog
+          signers={signers}
+          busy={request.isPending}
+          onChoose={(id) => {
+            close();
+            send(id);
+          }}
+          onOriginal={original}
+          onCancel={close}
+        />
+      ) : null}
+      {dialog === "offSystem" ? <OffSystemDialog onOriginal={original} onCancel={close} /> : null}
+      {dialog === "original" ? (
+        <OriginalDialog
+          objectId={objectId}
+          onDone={() => {
+            close();
+            void message.success(t("signer.originalDone"));
+          }}
+          onCancel={close}
+        />
+      ) : null}
+    </>
   );
 }

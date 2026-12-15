@@ -1,12 +1,24 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { chooseOption } from "../../../test/fields";
 import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
 
 setupProjectTests();
 
 const PR = `/eds/projects/${encodeURIComponent("ПР-2026-104")}`;
 const FLAG = "rt-pf-mock-contract-template";
+
+/** «Подписать от компании»: подписанта называют из списка уполномоченных (OBL-1), без выбора подписи нет */
+async function signOurs(panel: HTMLElement): Promise<void> {
+  fireEvent.click(within(panel).getByRole("button", { name: "Подписать от компании" }));
+  const dialog = await screen.findByRole("dialog", { name: "Кто подписывает от компании" });
+  await chooseOption(
+    within(dialog).getByRole("combobox", { name: "Кто подписывает" }),
+    "Демо Директоров",
+  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Подписать от компании" }));
+}
 
 async function documents(user: string): Promise<HTMLElement> {
   signIn(user);
@@ -34,7 +46,7 @@ describe("Проект: договор по утверждённому шабл�
     // «На согласование клиенту» не предлагается, пока что-то мешает
     expect(within(panel).queryByRole("button", { name: "На согласование клиенту" })).toBeNull();
 
-    fireEvent.click(within(panel).getByRole("button", { name: "Подписать от компании" }));
+    await signOurs(panel);
     expect(await within(panel).findByText(/Договор у контрагента\./)).toBeVisible();
     expect(within(panel).getByText("В Кабинете клиента").closest("li")).toHaveTextContent("готово");
   });
@@ -64,7 +76,7 @@ describe("Проект: договор по утверждённому шабл�
       within(panel).getByText(/Клиенту не уйдёт, пока держатель «Право» не решит/),
     ).toBeVisible();
     // подпись есть, а клиенту всё равно не уходит
-    fireEvent.click(within(panel).getByRole("button", { name: "Подписать от компании" }));
+    await signOurs(panel);
     await screen.findByText("Договор подписан от компании.");
     expect(within(panel).queryByText(/Договор у контрагента\./)).toBeNull();
     expect(within(panel).queryByRole("button", { name: "Одобрить отступление" })).toBeNull();
