@@ -40,3 +40,40 @@ def test_needs_phone_first(
         )
         is expected
     )
+
+
+@pytest.mark.parametrize(("reply_by_telegram", "expected"), [(False, True), (True, False)])
+def test_a_lead_who_replies_by_telegram_never_waits_for_the_number(
+    reply_by_telegram: bool, expected: bool
+) -> None:
+    """CHAN-3: менеджера зовём сразу, номер просим следом, отказ ничего не блокирует."""
+    assert (
+        needs_phone_first(
+            required=True,
+            source="lead",
+            has_phone=False,
+            is_client=False,
+            owner_mode="bot",
+            consent_given=True,
+            reply_by_telegram=reply_by_telegram,
+        )
+        is expected
+    )
+
+
+@pytest.mark.parametrize(("asks_left", "expected"), [(True, True), (False, False)])
+def test_no_waiting_for_the_number_after_the_automatic_limit(
+    asks_left: bool, expected: bool
+) -> None:
+    assert (
+        needs_phone_first(
+            required=True,
+            source="lead",
+            has_phone=False,
+            is_client=False,
+            owner_mode="bot",
+            consent_given=True,
+            asks_left=asks_left,
+        )
+        is expected
+    )

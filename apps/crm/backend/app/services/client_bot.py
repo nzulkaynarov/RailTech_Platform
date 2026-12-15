@@ -18,12 +18,16 @@ from app.domain.bot_menu import MenuVariant, menu_variant, should_ask_phone
 from app.domain.consent import consent_required
 from app.domain.handoff_gate import needs_phone_first
 from app.domain.language import detect_language, mismatch_offer
+from app.domain.phone_asks import asks_left, asks_only_at_handoff, counted
 from app.domain.triggers import TriggerSignals, evaluate
 from app.models.clients import Document, ServiceRequest
 from app.models.qualification import Escalation
 from app.repositories import documents as docs_repo
+from app.repositories import events as bus_events
 from app.repositories import leads as repo
+from app.repositories.lead_intake import has_open_escalation
 from app.schemas.settings import Language
+from app.security import audit
 from app.services import escalation, message_log
 from app.services.conversation_support import current_lead, lang_of, verified_client
 from app.services.conversation_types import EscalationHook, Outgoing
@@ -78,7 +82,13 @@ class ClientBotService:
                 else None
             )
             client_id = await verified_client(session, tg_user_id)
-        live = lead if lead is not None and lead.erased_at is None else None
+            live = lead if lead is not None and lead.erased_at is None else None
+            by_telegram = live is not None and asks_only_at_handoff(
+                live.reply_to, live.qualification
+            )
+            handoff = (
+                live is not None and by_telegram and await has_open_escalation(session, live.id)
+            )
         ask = should_ask_phone(
             enabled=cfg.bot.ask_phone,
             already_asked=bool(live and (live.qualification or {}).get(PHONE_ASKED)),
@@ -86,6 +96,9 @@ class ClientBotService:
             is_client=client_id is not None,
             stage=live.stage if live else None,
             owner_mode=live.owner_mode if live else None,
+            asks_left=asks_left(live.qualification if live else None, cfg.bot.phone_auto_requests),
+            handoff_only=by_telegram,
+            has_handoff=handoff,
         )
         return ChatStatus(
             variant=menu_variant(
@@ -102,7 +115,7 @@ class ClientBotService:
         async with self._sessions() as session, session.begin():
             lead, _ = await current_lead(session, tg_user_id)
             if lead is not None:
-                stored = dict(lead.qualification or {})
+                stored = counted(lead.qualification)
                 stored[PHONE_ASKED] = datetime.now(UTC).isoformat()
                 lead.qualification = stored
 
@@ -128,11 +141,13 @@ class ClientBotService:
                 consent_given=not consent_required(
                     live.consent_given_at, live.consent_version, cfg.texts.consent_version
                 ),
+                reply_by_telegram=asks_only_at_handoff(live.reply_to, live.qualification),
+                asks_left=asks_left(live.qualification, cfg.bot.phone_auto_requests),
             )
             if live is None or not hold:
                 return None
             now = datetime.now(UTC).isoformat()
-            stored = dict(live.qualification or {})
+            stored = counted(live.qualification)
             stored[HANDOFF_PENDING] = now
             stored.setdefault(PHONE_ASKED, now)
             live.qualification = stored
@@ -194,6 +209,18 @@ class ClientBotService:
                     escalations = list(merged.escalation_ids)
                 elif lead_id is not None:
                     escalations = await self._latest_active_escalation(session, lead_id)
+                if lead_id is not None:
+                    # The number is Telegram-confirmed (the contact is the sender's own): the lead
+                    # history shows who shared it and how, without the number itself.
+                    await audit.record(
+                        session,
+                        audit.Actor.system(),
+                        "lead.phone_shared",
+                        "lead",
+                        lead_id,
+                        after={"source": "telegram", "merged": merged is not None},
+                    )
+                    await bus_events.publish(session, "lead.updated", lead_id=lead_id)
         logger.info("lead_phone_saved", tg_user_id=tg_user_id)
         for escalation_id in escalations:
             await self._refresh_card(escalation_id)

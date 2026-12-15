@@ -25,7 +25,7 @@ async def test_the_phone_request_started_by_take_finishes_before_the_app_stops(
 ) -> None:
     finished: list[int] = []
 
-    async def request_phone(who: Any, lead_id: int) -> Any:
+    async def request_phone(who: Any, lead_id: int, **_: Any) -> Any:
         await asyncio.sleep(0.3)  # работа дольше, чем остановка приложения без ожидания
         finished.append(lead_id)
         return SimpleNamespace()
