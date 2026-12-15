@@ -32336,6 +32336,12 @@ components:
           type: string
         name:
           type: string
+        name_uz:
+          type: string
+          description: Название по-узбекски; пусто — показывается русское.
+        name_en:
+          type: string
+          description: Название по-английски; пусто — показывается русское.
         has_validity:
           type: boolean
           description: У документа этого вида есть срок действия.
@@ -32350,6 +32356,8 @@ components:
       - has_validity
       - id
       - name
+      - name_en
+      - name_uz
       - sort_order
     DeskDuplicate:
       type: object
@@ -36777,6 +36785,13 @@ components:
         message:
           type: string
           description: Текст для человека (не у всех ошибок)
+        existing_id:
+          type: integer
+          description: Номер уже существующей записи (`*_EXISTS`)
+        existing:
+          type: object
+          description: 'Уже существующая запись для выбора: `{id, name}` (`MANUFACTURER_EXISTS`, `COMPANY_EXISTS`)'
+          additionalProperties: {}
       required:
       - detail
     FieldEntry:

@@ -16,7 +16,8 @@ for (const width of WIDTHS) {
     const dir = process.env["E2E_SCREENSHOT_DIR"];
     const shot = async (name: string) => {
       await waitForMotionEnd(page);
-      if (dir) await page.screenshot({ path: `${dir}/${name}-${String(width)}.png`, fullPage: true });
+      if (dir)
+        await page.screenshot({ path: `${dir}/${name}-${String(width)}.png`, fullPage: true });
     };
 
     // --- справочник видов документов: добавить вид, скрыть другой
@@ -64,9 +65,13 @@ for (const width of WIDTHS) {
     await upload.getByRole("combobox", { name: "Вид" }).focus();
     await page.keyboard.press("ArrowDown");
     await expect(
-      page.locator(".ant-select-item-option").filter({ hasText: "Сертификат качества изготовителя" }),
+      page
+        .locator(".ant-select-item-option")
+        .filter({ hasText: "Сертификат качества изготовителя" }),
     ).toHaveCount(1);
-    await expect(page.locator(".ant-select-item-option").filter({ hasText: "Инструкция" })).toHaveCount(0);
+    await expect(
+      page.locator(".ant-select-item-option").filter({ hasText: "Инструкция" }),
+    ).toHaveCount(0);
     await shot("upload-kinds");
     // список antd закрывается до axe: его строки — известное исключение библиотеки, а форма вокруг проверяется
     await page.keyboard.press("Escape");

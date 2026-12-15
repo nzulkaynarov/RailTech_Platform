@@ -515,9 +515,9 @@
     "openapi_schemas": 2672,
     "operations": 1755,
     "operations_with_operation_id": 1755,
-    "properties_all_nested": 14814,
+    "properties_all_nested": 14818,
     "properties_all_nested_events": 783,
-    "properties_with_description": 4896,
+    "properties_with_description": 4900,
     "properties_with_extension": 19,
     "properties_with_max_length": 1451,
     "properties_with_pattern": 420
@@ -596,8 +596,8 @@
         "current,detail,expected,fields,free,given,max,missing_date,missing_prices,number,on_hand,reserved,shipped,target": 1,
         "detail": 2,
         "detail,details": 1,
+        "detail,existing,existing_id,message": 1,
         "detail,fields": 1,
-        "detail,message": 1,
         "detail,missing,stage,zone": 1,
         "detail,missing_blocks": 1,
         "detail,used": 1,
@@ -776,8 +776,8 @@
       "openapi": "3.0.3",
       "operations": 603,
       "operations_with_operation_id": 603,
-      "properties_all_nested": 4336,
-      "properties_top_level": 4336,
+      "properties_all_nested": 4340,
+      "properties_top_level": 4340,
       "schemas": 795
     },
     "erp-portal": {

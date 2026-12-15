@@ -354,7 +354,16 @@ def test_kinds_list_is_readable_by_any_staff_and_hides_inactive_ones(world):
         body = world["clients"][who].get("/api/v1/catalog/document-kinds/").json()
         codes = [k["code"] for k in body["results"]]
         assert codes[0] == "certificate" and "pnr" not in codes and "other" in codes, who
-        assert set(body["results"][0]) == {"id", "code", "name", "has_validity", "client_visible_default", "sort_order"}
+        assert set(body["results"][0]) == {
+            "id",
+            "code",
+            "name",
+            "name_uz",
+            "name_en",
+            "has_validity",
+            "client_visible_default",
+            "sort_order",
+        }
 
 
 def test_document_with_number_dates_and_visibility_is_saved_and_shown_on_the_card(world):
