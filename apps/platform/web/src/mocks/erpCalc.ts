@@ -479,7 +479,7 @@ function cardOfCalc(calc: MockCalc, user: Me) {
     crm_wait: null as CalcRequestRow["crm_wait"],
     request: sheet.request,
     close: sheet.close,
-    contact: contactOf(sheet.close.allowed),
+    contact: contactOf(sheet.close?.allowed === true),
   };
 }
 

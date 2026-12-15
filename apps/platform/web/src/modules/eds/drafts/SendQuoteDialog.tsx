@@ -20,7 +20,8 @@ export const MAIL_DOCUMENTS_MAX_BYTES = 15 * 1024 * 1024;
 
 export interface SendQuoteDialogProps {
   /** КП, которое уйдёт: номер, получатель (`channels.contact_name`) и PDF берутся из карточки */
-  quote: Pick<QuoteApprovalCard, "id" | "number" | "channels" | "mail_documents" | "request">;
+  quote: Pick<QuoteApprovalCard, "id" | "number" | "channels" | "mail_documents"> &
+    Partial<Pick<QuoteApprovalCard, "request">>;
   /** Каналы, по которым уйдёт КП */
   channels: readonly QuoteSendChannel[];
   open: boolean;
@@ -104,7 +105,7 @@ export function SendQuoteDialog({
                             <RequestContactPicker
                               id={pickerId}
                               number={quote.request.number}
-                              companyId={info.company_id}
+                              companyId={String(info.company_id)}
                               contactId=""
                               onChanged={() => {
                                 setChanging(false);
