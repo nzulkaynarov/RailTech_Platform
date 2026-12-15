@@ -37925,6 +37925,10 @@ export const getRegisterEdsImportResponseMock = (): ImportDetail =>
           { ...getRegisterEdsImportResponseImportDuplicateMock() },
           null,
         ]),
+        request_number: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       },
     },
     {
@@ -37993,6 +37997,10 @@ export const getRegisterEdsImportResponseMock = (): ImportDetail =>
         can_review: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
         duplicate_of: faker.helpers.arrayElement([
           { ...getRegisterEdsImportResponseImportDuplicateMock() },
+          null,
+        ]),
+        request_number: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
         ]),
       },
@@ -38187,6 +38195,10 @@ export const getGetEdsImportResponseMock = (): ImportDetail => ({
       { ...getGetEdsImportResponseImportDuplicateMock() },
       null,
     ]),
+    request_number: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
 });
 
@@ -38283,6 +38295,10 @@ export const getCancelEdsImportResponseMock = (): ImportDetail => ({
       { ...getCancelEdsImportResponseImportDuplicateMock() },
       null,
     ]),
+    request_number: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
 });
 
@@ -38377,6 +38393,10 @@ export const getRereadEdsImportResponseMock = (): ImportDetail => ({
     can_review: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     duplicate_of: faker.helpers.arrayElement([
       { ...getRereadEdsImportResponseImportDuplicateMock() },
+      null,
+    ]),
+    request_number: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
   },
@@ -44379,6 +44399,20 @@ export const getParseCalcTextResponseMock = (
 });
 
 export const getParseCalcFileResponseMock = (
+  overrideResponse: Partial<Extract<CalcParseJob, object>> = {},
+): CalcParseJob => ({
+  job_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  registered_import: faker.helpers.arrayElement([
+    {
+      import_id: faker.string.uuid(),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    undefined,
+  ]),
+  ...overrideResponse,
+});
+
+export const getParseCalcRequestFileResponseMock = (
   overrideResponse: Partial<Extract<CalcParseJob, object>> = {},
 ): CalcParseJob => ({
   job_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -72293,6 +72327,30 @@ export const getParseCalcFileMockHandler = (
   );
 };
 
+export const getParseCalcRequestFileMockHandler = (
+  overrideResponse?:
+    | CalcParseJob
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<CalcParseJob> | CalcParseJob),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/calc/:number/parse-request-file/:fileId",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getParseCalcRequestFileResponseMock(),
+        { status: 202 },
+      );
+    },
+    options,
+  );
+};
+
 export const getListCalcPreviousMockHandler = (
   overrideResponse?:
     | CalcPreviousPage
@@ -76881,6 +76939,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getCloseCalcRequestMockHandler(),
   getParseCalcTextMockHandler(),
   getParseCalcFileMockHandler(),
+  getParseCalcRequestFileMockHandler(),
   getListCalcPreviousMockHandler(),
   getCopyCalcLinesMockHandler(),
   getListStockBalancesMockHandler(),

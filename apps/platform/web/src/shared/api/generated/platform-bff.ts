@@ -56944,6 +56944,120 @@ export const useParseCalcFile = <
   return useMutation(getParseCalcFileMutationOptions(options), queryClient);
 };
 
+export const getParseCalcRequestFileUrl = (number: string, fileId: number) => {
+  return `/api/v1/erp/calc/${number}/parse-request-file/${fileId}`;
+};
+
+/**
+ * Тот же разбор, что `parse-file`, но по номеру файла из «Файлов заявки» (`request.files[].id`): сотрудник ничего не загружает. BFF берёт сохранённый файл у ERP от имени сотрудника (права на файл — как у скачивания), регистрирует его в архиве «Импорт» тем же путём, что загруженный (`registered_import`; номер заявки — в ключе источника), и ставит ERP `POST /calc/{deal_id}/parse-request-file/{file_id}/?import_id=`: она читает файл из своего хранилища, второй копии там нет (в архиве «Импорт» копия есть: каждый новый разбор — отдельный импорт). Файл больше 10 МБ — 422 `file_too_large` до регистрации в архиве. Только исходник этой заявки: чужой файл или не исходник — 404 `NOT_FOUND`; файла нет в хранилище — 404 `file_missing`. Тип и размер — как у `parse-file` (422 `details.reason = file_type_unsupported` или `file_too_large`). Пока задание по этому файлу идёт, повтор (второе окно, повторное нажатие) возвращает тот же `job_id` и живой импорт этого задания (`registered_import`), нового не заводит; то же после его завершения, пока импорт жив (окно закрыли и вернулись): готовое предложение по тому же `job_id`, без нового импорта, копии файла и повторного вызова модели. Итог — `GET /erp/calc-jobs/{job_id}`. Раздел `erp.calc` — полный.
+ * @summary Расчёт · ИИ-разбор файла, уже приложенного к заявке (предложение)
+ */
+export const parseCalcRequestFile = async (
+  number: string,
+  fileId: number,
+  options?: Parameters<typeof http>[1],
+): Promise<CalcParseJob> => {
+  return http<CalcParseJob>(getParseCalcRequestFileUrl(number, fileId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getParseCalcRequestFileMutationKey = () => ["parseCalcRequestFile"] as const;
+
+export const getParseCalcRequestFileMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | TooManyRequestsResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof parseCalcRequestFile>>,
+    TError,
+    ParseCalcRequestFileMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof parseCalcRequestFile>>,
+  TError,
+  ParseCalcRequestFileMutationVariables,
+  TContext
+> => {
+  const mutationKey = getParseCalcRequestFileMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof parseCalcRequestFile>>,
+    ParseCalcRequestFileMutationVariables
+  > = (props) => {
+    const { number, fileId } = props ?? {};
+
+    return parseCalcRequestFile(number, fileId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ParseCalcRequestFileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof parseCalcRequestFile>>
+>;
+
+export type ParseCalcRequestFileMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | CalcConflictResponse
+  | ValidationFailedResponse
+  | TooManyRequestsResponse
+  | BackendUnavailableResponse
+>;
+export type ParseCalcRequestFileMutationVariables = { number: string; fileId: number };
+
+/**
+ * @summary Расчёт · ИИ-разбор файла, уже приложенного к заявке (предложение)
+ */
+export const useParseCalcRequestFile = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | TooManyRequestsResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof parseCalcRequestFile>>,
+      TError,
+      ParseCalcRequestFileMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof parseCalcRequestFile>>,
+  TError,
+  ParseCalcRequestFileMutationVariables,
+  TContext
+> => {
+  return useMutation(getParseCalcRequestFileMutationOptions(options), queryClient);
+};
+
 export const getListCalcPreviousUrl = (number: string) => {
   return `/api/v1/erp/calc/${number}/previous`;
 };

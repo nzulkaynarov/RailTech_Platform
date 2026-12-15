@@ -2692,6 +2692,165 @@ def parse_file_check(filename: str, content: bytes) -> str:
     return extension
 
 
+def parse_request_file_check_access(deal_id: int, user, file_id: int) -> None:
+    """Права и принадлежность файла — как у разбора, без чтения байтов (чужой файл или заявка — 404)."""
+    from .draft_quote import deal_request_file
+
+    parse_payload(deal_id, user, None, has_file=True)
+    deal_request_file(_deal_or_404(deal_id), file_id)
+
+
+def parse_request_file_payload(deal_id: int, user, file_id: int) -> dict:
+    """Задание разбора для файла, уже приложенного к заявке: права и заявка — как у `parse_payload`, файл — исходник
+    ЭТОЙ заявки (чужой или не исходник — 404, как при скачивании); байты читаются из хранилища ERP (в ERP копия не создаётся).
+    Размер — по сохранённому файлу до чтения; файла нет в хранилище — 404 `FILE_MISSING`."""
+    import base64
+
+    from .draft_quote import deal_request_file
+
+    payload = parse_payload(deal_id, user, None, has_file=True)
+    attachment = deal_request_file(_deal_or_404(deal_id), file_id)
+    name = attachment.original_filename or ""
+    try:
+        size = attachment.file.size
+    except (FileNotFoundError, OSError, ValueError):
+        raise CalcError("FILE_MISSING", 404)
+    from django.conf import settings
+
+    if size > getattr(settings, "AI_IMPORT_MAX_BYTES", 10 * 1024 * 1024):
+        raise CalcError("FILE_TOO_LARGE", 400)
+    try:
+        with attachment.file.open("rb") as handle:
+            content = handle.read()
+    except (FileNotFoundError, OSError):
+        raise CalcError("FILE_MISSING", 404)
+    parse_file_check(name, content)
+    payload.update(file_b64=base64.b64encode(content).decode(), filename=(name or "request")[:200])
+    return payload
+
+
+@dataclass
+class ParseClaim:
+    """Итог попытки занять «разбор этого файла этим сотрудником»: `running_task` — идёт задание (вернуть его номер и
+    импорт реестра, под которым оно идёт), `busy` — соседний запрос ставит задание прямо сейчас; иначе метка занята
+    нами."""
+
+    running_task: Optional[str] = None
+    running_import: Optional[str] = None
+    busy: bool = False
+
+
+_PARSE_PENDING = {"pending": True}
+_PARSE_PENDING_SECONDS = 120
+_PARSE_RUNNING_SECONDS = 24 * 3600  # как у результата задания: вернувшееся окно находит готовое
+#: Сколько задание может ждать старта в очереди `ai` (её делят разборы архива до 900 с и интерактивные задания,
+#: `concurrency` 2): дольше — воркер отбрасывает его (`expires`, состояние REVOKED).
+PARSE_QUEUE_WAIT_SECONDS = 1800
+#: `run_ai_job` убивается по `time_limit=600`: стартовавшее давнее этого (с запасом) задание уже не идёт.
+_PARSE_RUN_LIMIT_SECONDS = 600 + 120
+#: Не стартовавшее и ждущее дольше срока очереди (с запасом) — потеряно: брокер его не отдал.
+_PARSE_QUEUE_LOST_SECONDS = PARSE_QUEUE_WAIT_SECONDS + 120
+
+
+def _parse_request_file_key(deal_id: int, file_id: int, user) -> str:
+    # `user.pk` в ключе: разбор и импорт одного сотрудника другому не видны
+    return f"calc-parse-request-file:{deal_id}:{file_id}:{user.pk}"
+
+
+def _label_state(label) -> Optional[str]:
+    """Итог задания из метки: `running` / `done` / `failed` / `lost`; метки задания нет — `None`.
+
+    Идёт: стартовало не позже предела выполнения назад либо ждёт в очереди не дольше её срока. Потеряно: стартовало
+    и не закончилось за предел, либо не стартовало за срок очереди. Отброшенное воркером (REVOKED) — `failed`."""
+    import time
+
+    from celery.result import AsyncResult
+
+    from sourcing.ai_parse_marks import started_at
+
+    if not isinstance(label, dict) or not label.get("task"):
+        return None
+    result = AsyncResult(label["task"])
+    if result.ready():
+        if result.state == "REVOKED" or result.failed():
+            return "failed"
+        raw = result.result
+        if isinstance(raw, dict) and (raw.get("error") or raw.get("status") in ("failed", "error")):
+            return "failed"
+        return "done"
+    now = time.time()
+    started = started_at(label["task"])
+    if started is not None:
+        return "lost" if now - started > _PARSE_RUN_LIMIT_SECONDS else "running"
+    return "lost" if now - float(label.get("at") or 0) > _PARSE_QUEUE_LOST_SECONDS else "running"
+
+
+def parse_request_file_last(deal_id: int, file_id: int, user) -> Optional[dict]:
+    """Последний разбор этого файла этим сотрудником: `{"task", "import", "state"}`, и после завершения задания, пока
+    не истёк срок метки. Нет разбора — `None`. Кэш недоступен — `CacheUnavailable` (503): «нет метки» означало бы
+    второй платный разбор."""
+    from django.core.cache import cache
+
+    from core.cache import fail_closed
+
+    with fail_closed():
+        label = cache.get(_parse_request_file_key(deal_id, file_id, user))
+    state = _label_state(label)
+    if state is None:
+        return None
+    return {"task": label["task"], "import": label.get("import"), "state": state}
+
+
+def parse_request_file_claim(deal_id: int, file_id: int, user) -> ParseClaim:
+    """Атомарно (`cache.add`) занять метку разбора файла: повторное нажатие, пока задание идёт, не плодит второе.
+    Метку закончившегося, упавшего или потерянного задания заменяет только один из конкурентов: замена идёт под
+    короткой блокировкой (`cache.add`) и только если метка не изменилась с момента чтения.
+
+    Всё под `fail_closed()`: при недоступном Redis `add` отвечал бы «занято нами» без метки, и каждое нажатие ставило
+    бы новый платный разбор — вместо этого `CacheUnavailable` (503)."""
+    from django.core.cache import cache
+
+    from core.cache import fail_closed
+
+    key = _parse_request_file_key(deal_id, file_id, user)
+    with fail_closed():
+        if cache.add(key, _PARSE_PENDING, timeout=_PARSE_PENDING_SECONDS):
+            return ParseClaim()
+        seen = cache.get(key)
+        if seen == _PARSE_PENDING:
+            return ParseClaim(busy=True)
+        if _label_state(seen) == "running":
+            return ParseClaim(running_task=seen["task"], running_import=seen.get("import"))
+        lock = f"{key}:replace"
+        if not cache.add(lock, 1, timeout=10):
+            return ParseClaim(busy=True)
+        try:
+            if cache.get(key) != seen:  # метку успели сменить: не затираем чужую
+                return ParseClaim(busy=True)
+            cache.set(key, _PARSE_PENDING, timeout=_PARSE_PENDING_SECONDS)
+            return ParseClaim()
+        finally:
+            cache.delete(lock)
+
+
+def parse_request_file_remember(deal_id: int, file_id: int, user, task_id: str, import_id: Optional[str]) -> None:
+    import time
+
+    from django.core.cache import cache
+
+    cache.set(
+        _parse_request_file_key(deal_id, file_id, user),
+        {"task": task_id, "import": import_id, "at": time.time()},
+        timeout=_PARSE_RUNNING_SECONDS,
+    )
+
+
+def parse_request_file_forget(deal_id: int, file_id: int, user) -> None:
+    from django.core.cache import cache
+
+    cache.delete(_parse_request_file_key(deal_id, file_id, user))
+
+
 def parse_proposal(text: str, *, content: Optional[bytes] = None, filename: str = "request.txt") -> dict:
     """ИИ-разбор текста или файла заявки (план 1.1) в строки — ПРЕДЛОЖЕНИЕ: ничего не записывается, строки добавляет
     человек (`add_lines`). Модель — через шлюз ИИ по алиасу (`ai.services.intake`)."""

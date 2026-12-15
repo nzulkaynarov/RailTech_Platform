@@ -185,6 +185,7 @@ from crm.views.calc import (
     CalcLineVisaView,
     CalcLostView,
     CalcNewVersionView,
+    CalcParseRequestFileView,
     CalcParseView,
     CalcPreviousView,
     CalcReadyView,
@@ -441,6 +442,11 @@ urlpatterns = (
         path("api/v1/calc/<int:deal_id>/close/", CalcCloseView.as_view(), name="calc-close"),
         path("api/v1/calc/close-reasons/", CalcCloseReasonsView.as_view(), name="calc-close-reasons"),
         path("api/v1/calc/<int:deal_id>/parse/", CalcParseView.as_view(), name="calc-parse"),
+        path(
+            "api/v1/calc/<int:deal_id>/parse-request-file/<int:file_id>/",
+            CalcParseRequestFileView.as_view(),
+            name="calc-parse-request-file",
+        ),
         path("api/v1/calc/<int:deal_id>/previous/", CalcPreviousView.as_view(), name="calc-previous"),
         path("api/v1/calc/<int:deal_id>/copy/", CalcCopyView.as_view(), name="calc-copy"),
         # D2-2 — «Склад» Платформы: остатки, резервы, заказы поставщикам, приёмка, отгрузки, запросы цен.
