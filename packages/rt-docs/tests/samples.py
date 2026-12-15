@@ -91,8 +91,8 @@ def row(*cells: Node, emphasis: bool = False) -> Node:
     return node
 
 
-def signature(*parties: dict[str, Any], stamp: bool = True) -> Node:
-    return {"type": "signature", "attrs": {"parties": list(parties), "stamp": stamp}}
+def signature(*parties: dict[str, Any], stamp: bool = True, sign_place: bool = False) -> Node:
+    return {"type": "signature", "attrs": {"parties": list(parties), "stamp": stamp, "sign_place": sign_place}}
 
 
 def body(content: list[Node], *, lang: str = "ru", **page: Any) -> dict[str, Any]:

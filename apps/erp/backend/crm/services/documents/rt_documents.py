@@ -1532,7 +1532,9 @@ def _quote_grid_pdf(
     basis = (quote.signatory_basis_text or "").strip()
     # Основание полномочий: доверенность, приказ — печатается (ADR-0024 п. 5); «Устав» по умолчанию не возвращаем.
     basis_text = basis if quote_is_signed(quote) and quote.signatory_basis != "charter" and basis else None
-    content.append({"type": "signature", "attrs": {"parties": [party], "stamp": True}})
+    # Место подписи и печати — опция вызывающего, не умолчание: КП законченный документ без пустого места (владелец
+    # 2026-12-15); подлинность — QR и «Проверка:» в подвале. Позже значение задаст шаблон вида.
+    content.append({"type": "signature", "attrs": {"parties": [party], "sign_place": False}})
 
     code = "" if draft else ensure_quote_verification(quote)
     signed = quote_is_signed(quote)

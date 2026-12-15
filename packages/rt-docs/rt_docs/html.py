@@ -251,22 +251,33 @@ class _Writer:
         self.w("</tr></table>")
 
     def signature_row(self, node: Mapping[str, Any], party: Mapping[str, Any]) -> None:
-        """Подпись одним рядом (стандарт §4, Б3): строка-обращение (`meta.closing`), ниже в одну строку должность ·
-        место подписи и печати (~45 мм) · имя. Должность и имя — как записаны у подписанта, без названия компании; нет
-        их — остаётся место подписи. Два состояния: «подписано в системе» — отметка в тонкой рамке без картинки, иначе
-        «М. П.», если тело его просит. QR проверки здесь нет — он в подвале каждой страницы."""
+        """Подпись одной стороны (стандарт §4 п. 4, три состояния): строка-обращение (`meta.closing`) и
+        1. «без места подписи» — умолчание: ниже должность, ниже имя полужирным, слева, плотно; ни места, ни «М. П.»;
+        2. «место для подписи и печати» — только если вызывающий просит (`sign_place`): в одну строку должность · место
+           подписи (~45 мм) · имя, «М. П.», если тело его просит (`stamp`);
+        3. «подписано в системе» — отметка в тонкой рамке без картинки (состояние 2 с рамкой вместо места).
+        Должность и имя — как записаны у подписанта, без названия компании. QR проверки здесь нет — он в подвале."""
         lang, meta, draft = self.lang, self.meta, self.options.draft
+        signed = not draft and bool(meta.signed_text)
         self.w('<div class="rt-sign-wrap">')
         if meta.closing:
             self.w(f'<div class="rt-regards">{self.t(meta.closing)}</div>')
+        if not signed and not node.get("sign_place"):
+            self.w('<div class="rt-sign-compact">')
+            if party.get("position"):
+                self.w(f"<div>{self.field(party['position'])}</div>")
+            if party.get("name"):
+                self.w(f'<div class="rt-strong">{self.field(party["name"])}</div>')
+            self.w("</div></div>")
+            return
         self.w('<table class="rt-sign-row"><tr><td class="rt-sign-who">')
         if party.get("position"):
             self.w(self.field(party["position"]))
         self.w('</td><td class="rt-sign-mark">')
-        if not draft and meta.signed_text:
+        if signed:
             self.w(
                 f'<div class="rt-sign-stamp"><div class="rt-strong">{e(grid_label("signed", lang))}</div>'
-                f"<div>{e(meta.signed_text)}</div></div>"
+                f"<div>{e(meta.signed_text or '')}</div></div>"
             )
             basis = party.get("basis") or meta.basis_text
             if basis:
@@ -461,6 +472,7 @@ _FOOT_LABEL_NUMBER = re.compile(
 )
 _FOOT_SOFT_GLUE = re.compile(r"(?<=\S{5})\u00a0(?!\d)")
 _FOOT_GLUE_MAX = 18  # элемент адреса длиннее — слова в нём склеены не жёстко
+_FOOT_HOUSE = re.compile(r", (?=\d{1,4}[A-Za-zА-Яа-я]?(?:,|$))")
 _FOOT_INITIALS = re.compile(r" (?=[А-ЯЁA-Z]\.)|(?<=\b[А-ЯЁA-Z]\.) (?=[А-ЯЁA-Z][а-яёa-z])")
 _FOOT_DIGIT_GAP = re.compile(r"(?<=\d) (?=\d)")
 _FOOT_LONG_WORD = 16  # слово без пробелов не короче: можно рвать после «@», «.», «/», «-»
@@ -517,6 +529,8 @@ def _foot_line(w: _Writer, line: str, *, postal: bool) -> tuple[str, float, floa
         text = ", ".join(
             _FOOT_SOFT_GLUE.sub(" ", part) if len(part) > _FOOT_GLUE_MAX else part for part in text.split(", ")
         )
+    if postal:  # номер дома не остаётся один на строке: «ул. Образцовая, 46»
+        text = _FOOT_HOUSE.sub(f",{NBSP}", text)
     text = _FOOT_INITIALS.sub(NBSP, text)
     text = _FOOT_DIGIT_GAP.sub(NBSP, _FOOT_LABEL_NUMBER.sub(lambda m: m.group(1).replace(" ", NBSP) + NBSP, text))
     out = []
@@ -524,9 +538,10 @@ def _foot_line(w: _Writer, line: str, *, postal: bool) -> tuple[str, float, floa
     for token in text.split(" "):
         shown = e(token)
         if len(token) >= _FOOT_LONG_WORD and re.search(r"[A-Za-z]", token) and NBSP not in token:
-            shown = re.sub(r"([@./_-])(?=[^\s<&])", r"\1<wbr>", shown)
-            unit = max(unit, *(_width(chunk) for chunk in re.split(r"(?<=[@./_-])", token)))
-            out.append(shown)
+            # Почта, сайт: рвутся только после «@», «.», «/»; дефис внутри куска неразрывный (не «demo-» / «supply»).
+            chunks = re.split(r"(?<=[@./])", token)
+            unit = max(unit, *(_width(chunk) for chunk in chunks))
+            out.append("<wbr>".join(f'<span class="rt-nw">{e(chunk)}</span>' for chunk in chunks if chunk))
             continue
         if "-" in token and len(token) > _FOOT_HYPHEN_WORD:  # длинное слово рвётся по дефису
             unit = max(unit, *(_width(chunk) for chunk in re.split(r"(?<=-)", token)))

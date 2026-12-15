@@ -218,6 +218,7 @@ main.rt-body ol, main.rt-body ol li { break-inside: avoid; }
 .rt-id-note { border-top: 0.75pt solid #cbd5e1; padding-top: 1.2mm; font-size: 7pt; }
 .rt-sign-wrap { margin: 1.6em 0 0; break-inside: avoid; break-before: avoid; }
 .rt-regards { margin-bottom: 1.2em; break-after: avoid; }
+.rt-sign-compact { line-height: 1.35; break-inside: avoid; }
 table.rt-sign-row { width: 100%; border-collapse: collapse; table-layout: fixed; break-inside: avoid; }
 table.rt-sign-row td { vertical-align: bottom; padding: 0; line-height: 1.35; height: 13mm; }
 table.rt-sign-row td.rt-sign-who { width: 36%; padding-right: 3mm; }

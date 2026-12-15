@@ -70,7 +70,7 @@ def _dress(world, *, contact=True, requested_on=None):
     )
     world["user"].save()
     quote.frozen_at = timezone.now()
-    quote.number = "RFQ-1226-03"
+    quote.number = "RFQ-0127-01"
     quote.delivery_lead_time_days = 150
     quote.payment_terms = "100 % предоплата"
     quote.valid_until = date(2027, 1, 13)
@@ -455,10 +455,21 @@ def test_b3_qr_in_the_footer_and_one_signature_row_in_the_body(world):
     assert "<svg" not in body and "rt-sign-qrbox" not in html and "rt-verify-block" not in html
     assert "<svg" in html[html.index('class="rt-foot-qr"') :]
     row = body[body.index("rt-sign-wrap") :]
+    assert row.index("С уважением,") < row.index("Начальник отдела") < row.index("Аскар Подписантов")
     assert (
-        row.index("С уважением,") < row.index("Начальник отдела") < row.index("М. П.") < row.index("Аскар Подписантов")
-    )
+        "М. П." not in row and "rt-stamp-mark" not in row and "rt-sign-mark" not in row
+    ), "места подписи по умолчанию нет"
+    assert "<td" not in row, "и пустой колонки нет"
     assert "Демо-Поставка" not in row, "название компании в подписи не печатается"
+
+
+@pytest.mark.django_db
+def test_b3_quote_asks_for_no_sign_place_the_caller_decides(world):
+    _dress(world)
+    _items(world["quote"])
+    seen = _render(world["quote"])
+    node = next(n for n in seen["body"]["doc"]["content"] if n["type"] == "signature")
+    assert node["attrs"]["sign_place"] is False and "stamp" not in node["attrs"]
 
 
 @pytest.mark.django_db
@@ -488,7 +499,7 @@ def test_b3_no_signer_means_closing_and_place_only_without_invented_words(world)
     _items(world["quote"])
     html = _render(world["quote"])["html"]
     row = html[html.index("rt-sign-wrap") : html.index("</main>")]
-    assert "С уважением," in row and '<td class="rt-sign-who"></td>' in row and '<td class="rt-sign-name"></td>' in row
+    assert "С уважением," in row and "<td" not in row and "rt-strong" not in row
     assert "Директор" not in row and "Подписант" not in row
 
 
@@ -499,7 +510,7 @@ def test_b3_profile_signer_without_a_position_prints_the_name_only(world):
     _profile(world["seller"], signatory_name="Аскар Подписантов", signatory_position="")
     html = _render(world["quote"])["html"]
     row = html[html.index("rt-sign-wrap") : html.index("</main>")]
-    assert '<td class="rt-sign-who"></td>' in row and "Аскар Подписантов" in row and "Директор" not in row
+    assert "Аскар Подписантов" in row and "Директор" not in row and "<td" not in row
     footer = _render(world["quote"])["kwargs"]["letterhead"].footer_columns[1]
     assert footer.lines[0] == "Аскар Подписантов", "и в подвале нет подставленной должности"
 
@@ -516,7 +527,7 @@ def test_b3_head_role_is_a_set_of_rights_not_a_signer_the_row_stays_empty(world)
     world["user"].save()
     html = _render(world["quote"])["html"]
     row = _sign_row(html)
-    assert '<td class="rt-sign-who"></td>' in row and '<td class="rt-sign-name"></td>' in row
+    assert "<td" not in row and "rt-strong" not in row
     assert "Менеджеров" not in row and "Исполнительный директор" not in row
     assert rt_documents.quote_signer(world["quote"], None, "ru") == ("", "")
 

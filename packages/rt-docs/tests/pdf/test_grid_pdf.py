@@ -180,6 +180,8 @@ def test_long_numbers_and_company_names_are_not_broken() -> None:
         assert kept in text, kept
     assert all(word in text for word in ("Генеральный", "директор", "Абдурахмонов", "Алишер", "Бахтиярович"))
     assert "ООО «Демо-Поставка»" in text, "название с дефисом в одну строку"
+    assert text.count("demo-supply-company.") >= 2, "дефис в почте и сайте не рвётся: кусок до точки цел"
+    assert "demo- " not in text and "supply- " not in text
     assert result.warnings == ()
 
 

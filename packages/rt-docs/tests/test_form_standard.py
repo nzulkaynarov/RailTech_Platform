@@ -29,10 +29,15 @@ META = replace(
 
 
 def sheet(
-    meta: DocumentMeta = META, *, draft: bool = False, parties: list[dict[str, Any]] | None = None, lang: str = "ru"
+    meta: DocumentMeta = META,
+    *,
+    draft: bool = False,
+    parties: list[dict[str, Any]] | None = None,
+    lang: str = "ru",
+    sign_place: bool = False,
 ) -> str:
     party = parties if parties is not None else [{"position": "Директор", "name": "А. Подписантов"}]
-    body = samples.body([samples.para("Текст"), samples.signature(*party)], lang=lang)
+    body = samples.body([samples.para("Текст"), samples.signature(*party, sign_place=sign_place)], lang=lang)
     resolved = resolve(body, values={}, blocks={}, catalog=load_catalog())
     return build_html(
         resolved.content,
@@ -64,12 +69,43 @@ def test_b3_draft_has_no_qr_and_no_check_line() -> None:
     assert "rt-foot-qr" not in html.replace("td.rt-foot-qr", "") and 'class="rt-foot-verify"' not in html
 
 
-def test_b3_signature_is_one_row_position_place_name() -> None:
-    html = sheet()
-    row = html[html.index('<div class="rt-sign-wrap">') : html.index("</main>")]
+def _row(html: str) -> str:
+    return html[html.index('<div class="rt-sign-wrap">') : html.index("</main>")]
+
+
+def test_b3_default_is_no_sign_place_closing_position_name_tight() -> None:
+    row = _row(sheet())
+    assert row.index("С уважением,") < row.index("Директор") < row.index("А. Подписантов")
+    assert '<div class="rt-strong">А. Подписантов</div>' in row, "имя полужирным"
+    assert "rt-sign-row" not in row and "rt-sign-mark" not in row and "rt-stamp-mark" not in row
+    assert "М. П." not in row and "<td" not in row, "ни пустой середины, ни «М. П.»"
+    assert "ООО" not in row, "название компании в подписи не печатается"
+
+
+def test_b3_attribute_absent_means_no_sign_place_even_with_stamp_set() -> None:
+    node = {
+        "type": "signature",
+        "attrs": {"parties": [{"position": "Директор", "name": "А. Подписантов"}], "stamp": True},
+    }
+    body = samples.body([samples.para("Текст"), node])
+    resolved = resolve(body, values={}, blocks={}, catalog=load_catalog())
+    html = build_html(
+        resolved.content,
+        lang="ru",
+        letterhead=samples.GRID_LETTERHEAD,
+        meta=META,
+        setup=page_setup(Layout.COMMERCIAL, __import__("rt_docs").Orientation.PORTRAIT, None, Tuning()),
+        options=HtmlOptions(page_numbers=True, highlight_missing=False, draft=False),
+    )
+    row = _row(html)
+    assert "rt-sign-compact" in row and "rt-stamp-mark" not in row and "М. П." not in row
+
+
+def test_b3_sign_place_true_gives_the_former_row_position_place_name() -> None:
+    row = _row(sheet(sign_place=True))
     assert row.index("С уважением,") < row.index("Директор") < row.index("М. П.") < row.index("А. Подписантов")
     assert row.count("<tr>") == 1, "один ряд"
-    assert "ООО" not in row, "название компании в подписи не печатается"
+    assert 'class="rt-sign-mark"' in row and "ООО" not in row
 
 
 def test_b3_signed_state_is_a_thin_frame_with_moment_and_no_seal_mark() -> None:
@@ -79,15 +115,21 @@ def test_b3_signed_state_is_a_thin_frame_with_moment_and_no_seal_mark() -> None:
     assert "<img" not in html[html.index('<div class="rt-sign-wrap">') :], "картинки подписи нет"
 
 
-def test_b3_without_signer_only_the_closing_and_the_place_remain() -> None:
-    html = sheet(parties=[{}])
-    row = html[html.index('<div class="rt-sign-wrap">') : html.index("</main>")]
+def test_b3_without_signer_default_keeps_only_the_closing() -> None:
+    row = _row(sheet(parties=[{}]))
+    assert "С уважением," in row and "<td" not in row and "rt-strong" not in row
+
+
+def test_b3_without_signer_with_sign_place_the_place_remains() -> None:
+    row = _row(sheet(parties=[{}], sign_place=True))
     assert "С уважением," in row and '<td class="rt-sign-who"></td>' in row and '<td class="rt-sign-name"></td>' in row
 
 
-def test_b3_position_alone_prints_without_a_name() -> None:
-    html = sheet(parties=[{"name": "А. Подписантов"}])
-    assert '<td class="rt-sign-who"></td>' in html and "А. Подписантов" in html
+def test_b3_name_alone_prints_without_a_position() -> None:
+    row = _row(sheet(parties=[{"name": "А. Подписантов"}]))
+    assert "А. Подписантов" in row and "Директор" not in row
+    place = _row(sheet(parties=[{"name": "А. Подписантов"}], sign_place=True))
+    assert '<td class="rt-sign-who"></td>' in place and "А. Подписантов" in place
 
 
 def test_b3_no_closing_means_no_closing_line() -> None:
@@ -170,7 +212,11 @@ def test_footer_numbers_are_glued_and_long_emails_break_after_separators() -> No
         "Код НДС 3260 1000 0001",
     ):
         assert number.replace(" ", NBSP) in html, f"номер склеен неразрывными пробелами: {number}"
-    assert "info@<wbr>very-<wbr>long-<wbr>demo-<wbr>supply.<wbr>example" in html, "почта рвётся после @, дефиса и точки"
+    assert (
+        '<span class="rt-nw">info@</span><wbr><span class="rt-nw">very-long-demo-supply.</span><wbr>'
+        '<span class="rt-nw">example</span>'
+    ) in html, "почта рвётся только после @ и точки, дефис неразрывный"
+    assert "<wbr>-" not in html and "-<wbr>" not in html
     assert '<span class="rt-nw">«Демо-Поставка»</span>' in html, "название с дефисом не рвётся по дефису"
     assert f"<div>г.{NBSP}Ташкент" in html, "адрес первой колонки переносится по запятой"
 
@@ -214,3 +260,23 @@ def test_uzbek_strings_of_the_sheet_use_the_new_latin_alphabet() -> None:
                 checked += 1
                 assert not old.search(text), f"{module.__name__}.{name}: {text!r}"
     assert checked > 40
+
+
+def test_footer_house_number_is_glued_to_the_street() -> None:
+    from rt_docs import FooterColumn
+
+    letterhead = replace(
+        samples.GRID_LETTERHEAD,
+        footer_columns=(FooterColumn(title="ООО «Тест»", lines=("г. Ташкент, ул. Образцовая, 46, офис 12",)),),
+    )
+    body = samples.body([samples.para("Текст")])
+    resolved = resolve(body, values={}, blocks={}, catalog=load_catalog())
+    html = build_html(
+        resolved.content,
+        lang="ru",
+        letterhead=letterhead,
+        meta=META,
+        setup=page_setup(Layout.COMMERCIAL, __import__("rt_docs").Orientation.PORTRAIT, None, Tuning()),
+        options=HtmlOptions(page_numbers=True, highlight_missing=False, draft=False),
+    )
+    assert f"Образцовая,{NBSP}46" in html, "номер дома не отрывается от улицы"
