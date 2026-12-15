@@ -170,7 +170,8 @@ def resolve_quote_contact(quote):
     deal = quote.deal
     contact = getattr(deal, "contact", None)
     if contact is not None:
-        return contact
+        # Контакт сделки удалён (в архиве): получателя нет, другого человека не подставляем
+        return None if contact.archived_at is not None else contact
     company = getattr(deal, "company", None)
     if company is None:
         return None
@@ -188,7 +189,7 @@ def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:
     silently skipped the email while the КП was already marked SENT — «отправлено в никуда».
 
     One rule for every channel (see ``resolve_quote_contact``): the deal's registered buyer (``deal.client``) with an
-    email, else the deal's contact with an email, else the company contact marked «главный» (`is_primary`, not
+    email, else the deal's contact with an email (an archived deal contact means no recipient), else the company contact marked «главный» (`is_primary`, not
     archived) with an email. No other substitution: never «first in the list».
     """
     deal = quote.deal
@@ -196,6 +197,8 @@ def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:
     if client and client.email:
         return client.email, (client.get_full_name() or client.email)
     contact = getattr(deal, "contact", None)
+    if contact is not None and contact.archived_at is not None:
+        return None  # контакт сделки удалён: получателя нет, другого человека не подставляем
     if contact and contact.email:
         return contact.email, contact.name
     if contact is None:

@@ -1086,3 +1086,29 @@ def test_draft_quote_cannot_be_delivered(world):
     response = _deliver(world["calc"], quote, "telegram")
 
     assert response.status_code == 400 and response.json()["detail"] == "INVALID_STATUS"
+
+
+def test_archived_deal_contact_is_no_recipient_and_nobody_is_put_in_his_place(world):
+    """Контакт сделки удалён (в архиве): получателя нет — как «Получатель не выбран», отправка отказана, главного
+    контакта компании вместо него не подставляем."""
+    from django.utils import timezone
+
+    from crm.services.quotes import resolve_quote_recipient
+    from crm.services.quotes._shared import resolve_quote_contact
+
+    gone = _contact(world, telegram=700501, email="gone@example.test", company=world["client"])
+    _two_contacts(world, primary_email="primary@example.test")
+    world["deal"].contact = gone
+    world["deal"].save(update_fields=["contact"])
+    gone.archived_at = timezone.now()
+    gone.save(update_fields=["archived_at"])
+    quote, _ = _approve_with(world, ["telegram", "email"])
+
+    assert resolve_quote_contact(quote) is None
+    assert resolve_quote_recipient(quote) is None
+    body = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+    assert body["channel_availability"]["contact_name"] is None
+    assert body["channel_availability"]["contact_id"] is None
+    for channel, code in (("email", "CONTACT_EMAIL_REQUIRED"), ("telegram", "CONTACT_TELEGRAM_REQUIRED")):
+        refused = _deliver(world["calc"], quote, channel)
+        assert refused.status_code == 400 and refused.json()["detail"] == code

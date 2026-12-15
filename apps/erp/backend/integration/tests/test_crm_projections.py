@@ -579,3 +579,21 @@ def test_a_crm_primary_snapshot_clears_an_old_archived_primary_row_and_the_reque
         SimpleNamespace(deal=SimpleNamespace(client=None, contact=picked, company=company))
     )
     assert "gone@old.example.uz" not in str(recipient)
+
+
+def test_readers_never_pick_an_archived_contact_even_if_nothing_cleared_the_old_primary_flag(company):
+    """Старая строка «архив + главный», главного после неё никто не отмечал; архивное имя сортируется раньше активного:
+    читатели (контакт заявки, отправитель события, помощник) берут активного, не удалённого."""
+    from types import SimpleNamespace
+
+    from integration.services import client_requests, event_builders
+    from parties.models.contacts import active_primary_or_first
+
+    Contact.objects.filter(company=company).delete()
+    Contact.objects.create(company=company, name="Аброр Удалённый", is_primary=True, archived_at=T0)
+    active = Contact.objects.create(company=company, name="Бобур Активный", is_primary=False)
+
+    assert active_primary_or_first(company) == active
+    assert client_requests._contact(company, {}) == active
+    deal = SimpleNamespace(company=company, contact=None, client=None, assigned_to=None, manager=None)
+    assert event_builders.request_parties(deal)["contact_name"] == "Бобур Активный"
