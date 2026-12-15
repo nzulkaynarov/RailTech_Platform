@@ -847,13 +847,14 @@ def _avatar_version(profile: dict[str, Any]) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
 
 
-def personal_of(profile: dict[str, Any]) -> SessionPersonal | None:
-    """Личная строка из `/me` CRM (`personal_access`); поля нет или `null` (старые записи без
-    строки) — `None`, права по наборам. Строка есть, но не читается — пустая строка (закрыто, а не
-    права по наборам: нечитаемая строка не должна открывать то, что человеку могли снять)."""
+def personal_of(profile: dict[str, Any]) -> SessionPersonal:
+    """Личная строка из `/me` CRM (`personal_access`) — единственный источник прав (ADR-0033 п. 2).
+    Нет поля, `null` или строка не читается — пустая строка: закрыто, как в CRM (человек без строки
+    прав не имеет; строку создаёт и выдача наборов, и перенос). Права по наборам остаются только у
+    сессии, созданной до выкладки (нет атрибута `personal`), и до первого обновления профиля."""
     raw = profile.get("personal_access")
     if raw is None:
-        return None
+        return SessionPersonal()
     try:
         return SessionPersonal.model_validate(raw)
     except ValueError:

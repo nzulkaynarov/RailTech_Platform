@@ -2,6 +2,7 @@
 и `personal_access`; BFF считает доступ, поля и `require` по строке, а потребители «по роли»
 (решающий / исполнитель, «из какой роли», `?role=`) берут набор в пределах строки."""
 
+import json
 from typing import Any
 
 import httpx
@@ -16,7 +17,6 @@ from app.feeds.work_roles import EXECUTION_KINDS, executor_access, wants_work
 from app.rbac import View
 from app.session import SessionData, SessionPersonal, SessionRole
 from tests.conftest import Web
-from tests.consts import CRM_URL
 from tests.roles import ref
 from tests.test_admin_roles import CrmRoles
 from tests.test_capabilities_api import eds  # noqa: F401
@@ -128,34 +128,6 @@ def test_execution_kinds_and_executor_access_do_not_change_for_an_unedited_row(
     assert before.access == after.access
 
 
-async def test_attribution_from_roles_is_the_same_for_an_unedited_row(
-    web: Web,
-    be: Any,
-    eds: Any,  # noqa: F811
-) -> None:
-    a, b = ref("SUPPLY"), ref("ACCOUNTANT")
-    be.router.get(f"{CRM_URL}/api/v1/responsibility-zones/mine").mock(
-        return_value=httpx.Response(200, json={"items": []})
-    )
-    be.router.get(f"{CRM_URL}/api/v1/team/granters").mock(return_value=httpx.Response(200, json=[]))
-    rows: dict[str, dict[str, list[str]]] = {}
-    for name, personal in (("old", None), ("new", {**union(a, b), "version": 1})):
-        if personal is None:
-            be.profile.pop("personal_access", None)
-        else:
-            be.profile["personal_access"] = personal
-        await web.login([a, b])
-        resp = await web.client.get("/api/v1/me/capabilities")
-        assert resp.status_code == 200, resp.text[:300]
-        rows[name] = {
-            r["key"]: [x["name"] for x in r["from_roles"]]
-            for g in resp.json()["groups"]
-            for r in g["rows"]
-        }
-        await web.client.post("/api/v1/auth/logout")
-    assert rows["old"] == rows["new"]
-
-
 async def test_a_raised_row_opens_a_section_no_set_gives(web: Web) -> None:
     """Ручное повышение через PUT действует: у «Снабженца» раздела `admin` нет, строка его даёт."""
     CrmRoles(web.be)  # список ролей CRM для `GET /admin/roles`
@@ -236,6 +208,17 @@ def test_attribution_from_roles_stays_inside_the_row() -> None:
     edited = prepare([Person("1", "x", "x", None, None, roles=sets, personal=row)])[0]
     assert [r.name for r in from_roles(whole, "contract")] == [a["code"], b["code"]]
     assert [r.name for r in from_roles(edited, "contract")] == [b["code"]]
+    unedited_row = RoleView(
+        id=0,
+        name="",
+        system=False,
+        code=None,
+        access=merged["access"],
+        restricted_fields=merged["restricted_fields"],
+    )
+    same = prepare([Person("1", "x", "x", None, None, roles=sets, personal=unedited_row)])[0]
+    for key in whole.states:  # строка равна объединению наборов: атрибуция прежняя
+        assert [r.name for r in from_roles(same, key)] == [r.name for r in from_roles(whole, key)]
 
 
 async def test_an_unreadable_row_closes_instead_of_falling_back_to_the_sets(web: Web) -> None:
@@ -248,8 +231,36 @@ async def test_an_unreadable_row_closes_instead_of_falling_back_to_the_sets(web:
     assert me["restricted_fields"] == []
 
 
-def test_no_row_in_the_profile_keeps_the_rights_of_the_sets() -> None:
+async def test_a_null_row_closes_everything(web: Web) -> None:
+    """CRM без строки прав не даёт: BFF не даёт больше (`null` и нет поля — закрыто)."""
     from app.auth import personal_of
 
-    assert personal_of({}) is None
-    assert personal_of({"personal_access": None}) is None
+    assert personal_of({}) == SessionPersonal()
+    assert personal_of({"personal_access": None}) == SessionPersonal()
+    supply = ref("SUPPLY")
+    web.be.profile["personal_access"] = None
+    await web.login([supply])
+    assert (await web.client.get("/api/v1/erp/stock/orders")).status_code == 403
+    assert (await web.client.get("/api/v1/me")).json()["resources"] == {}
+
+
+async def test_a_session_from_before_the_release_uses_the_sets_until_the_profile_refresh(
+    web: Web,
+) -> None:
+    """Сессия без атрибута `personal` (создана до выкладки): по наборам, пока профиль не обновится;
+    после обновления (кэш 60 с) — по строке."""
+    supply = ref("SUPPLY")
+    web.be.profile["personal_access"] = {
+        "access": {"dashboard.queue": "read"},
+        "restricted_fields": [],
+        "version": 3,
+    }
+    await web.login([supply])
+    key = next(k for k in web.redis.values if k.startswith("session:"))
+    stored = json.loads(web.redis.values[key])
+    assert stored["personal"] is not None
+    stored.pop("personal")  # так выглядит сессия до выкладки
+    web.redis.values[key] = json.dumps(stored)
+    assert (await web.client.get("/api/v1/erp/stock/orders")).status_code != 403  # по наборам
+    web.clock.t += 61  # профиль обновился
+    assert (await web.client.get("/api/v1/erp/stock/orders")).status_code == 403  # по строке

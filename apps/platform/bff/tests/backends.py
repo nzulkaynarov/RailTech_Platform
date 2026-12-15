@@ -23,25 +23,55 @@ def make_jwt(exp: float, jti: int) -> str:
     return f"{seg({'alg': 'none'})}.{seg({'exp': int(exp), 'jti': jti})}.sig"
 
 
+_RANK = {"read": 1, "full": 2}
+
+
+def personal_of_refs(held: list[dict[str, Any]]) -> dict[str, Any]:
+    """Личная строка, как её собирает CRM из выданных наборов (объединение матриц и полей)."""
+    access: dict[str, str] = {}
+    for role in held:
+        for key, level in role["access"].items():
+            if _RANK[level] > _RANK.get(access.get(key, ""), 0):
+                access[key] = level
+    fields = sorted({f for role in held for f in role["restricted_fields"]})
+    return {"access": access, "restricted_fields": fields, "version": 1}
+
+
+class Profile(dict[str, Any]):
+    """`/me` CRM; `personal_access`, заданный тестом явно, `set_roles` не пересчитывает."""
+
+    pinned = False
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        if key == "personal_access":
+            self.pinned = True
+        super().__setitem__(key, value)
+
+
 def profile(
     roles: list[Role], *, access: tuple[str, ...] = ("crm", "erp"), user_id: int = 7
-) -> dict[str, Any]:
+) -> Profile:
     held = refs(roles)
-    return {
-        "id": user_id,
-        "email": "ivan.test@example.org",
-        "full_name": "Иван Тестов",
-        "roles": ["viewer"],
-        "is_active": True,
-        "must_change_password": False,
-        "platform_access": list(access),
-        "platform_role_ids": [r["id"] for r in held],
-        "platform_role_refs": held,
-        # Пометка владельца CRM ставит держателю набора «Администратор» (ADR-0033 п. 5)
-        "is_platform_owner": any(r.get("code") == "ADMIN" for r in held),
-        "position": "Менеджер по продажам",
-        "language": "ru",
-    }
+    result = Profile(
+        {
+            "id": user_id,
+            "email": "ivan.test@example.org",
+            "full_name": "Иван Тестов",
+            "roles": ["viewer"],
+            "is_active": True,
+            "must_change_password": False,
+            "platform_access": list(access),
+            "platform_role_ids": [r["id"] for r in held],
+            "platform_role_refs": held,
+            # Пометка владельца CRM ставит держателю набора «Администратор» (ADR-0033 п. 5)
+            "is_platform_owner": any(r.get("code") == "ADMIN" for r in held),
+            "position": "Менеджер по продажам",
+            "language": "ru",
+            "personal_access": personal_of_refs(held),
+        }
+    )
+    result.pinned = False
+    return result
 
 
 class Backends:
@@ -111,6 +141,8 @@ class Backends:
         self.profile["platform_role_ids"] = [r["id"] for r in held]
         self.profile["platform_role_refs"] = held
         self.profile["is_platform_owner"] = any(r.get("code") == "ADMIN" for r in held)
+        if not self.profile.pinned:  # строка собрана из наборов, как это делает CRM при выдаче
+            dict.__setitem__(self.profile, "personal_access", personal_of_refs(held))
 
     # --- CRM ---
     def _crm_tokens(self) -> tuple[str, str]:
