@@ -25,7 +25,7 @@ from .tasks_ai import run_ai_job
 logger = logging.getLogger(__name__)
 
 
-def enqueue_ai_job(feature: str, payload: dict, user) -> Response:
+def enqueue_ai_job(feature: str, payload: dict, user, *, expires: int | None = None) -> Response:
     """Queue one AI job on the "ai" queue and record its ownership. Returns 202 {"task_id"}.
 
     Ordering matters: the ownership row is created FIRST with a pre-generated task id, then
@@ -37,6 +37,9 @@ def enqueue_ai_job(feature: str, payload: dict, user) -> Response:
     every interactive AI feature passes through — BEFORE any row is written or task queued,
     so a runaway/abusive tenant hits a 429 instead of an unbounded Anthropic bill. The cap
     is generous; legitimate use never reaches it (see sourcing/ai_spend_cap.py).
+
+    `expires` (seconds): a job still waiting in the queue after that long is dropped by the worker
+    (state REVOKED) instead of running late and paying for a result nobody waits for.
     """
     if is_ai_daily_cap_reached(user):
         return Response({"detail": "AI_DAILY_CAP_REACHED"}, status=status.HTTP_429_TOO_MANY_REQUESTS)
@@ -50,7 +53,8 @@ def enqueue_ai_job(feature: str, payload: dict, user) -> Response:
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
     try:
-        run_ai_job.apply_async(args=[feature, payload], task_id=task_id)
+        options = {"expires": expires} if expires else {}
+        run_ai_job.apply_async(args=[feature, payload], task_id=task_id, **options)
     except OperationalError:
         # Celery broker unreachable — nothing ran; drop the ownership row so the id
         # doesn't dangle as an eternally-PENDING job.
