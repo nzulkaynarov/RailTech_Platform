@@ -166,7 +166,9 @@
         "not_claimed": "the quote has no seller company",
         "no_recipient": "the request has no client contact",
         "send_failed": "sending failed",
-        "occurred_on_in_future": "The date cannot be later than today."
+        "occurred_on_in_future": "The date cannot be later than today.",
+        "documents_unavailable": "a product document is no longer visible to the client, the window was refreshed — check the documents again",
+        "documents_limit": "the documents do not fit in the letter — uncheck some"
       },
       "noChannels": "No channels: the contact has no email or messenger.",
       "error": "The system stopped the automatic sending: {{reason}}.",
@@ -281,7 +283,12 @@
       "markPrimary": "Mark the primary contact",
       "toArchived": "The request contact was deleted",
       "telegram": "{{channel}}: the company chats",
-      "file": "File"
+      "file": "File",
+      "documents": "Product documents",
+      "documentsTooMany": "A letter holds at most {{max}} documents — uncheck some",
+      "documentsTooLarge": "Attachments exceed {{max}} MB — uncheck some documents",
+      "sizeKb": "{{n}} KB",
+      "sizeMb": "{{n}} MB"
     }
   },
   "panel": {
@@ -396,7 +403,9 @@
       "forbidden": "the action is not available to your role",
       "unavailable": "the documents service is not responding, what you typed stays in the form",
       "validation": "check the comment",
-      "unknown": "something went wrong, what you typed stays in the form"
+      "unknown": "something went wrong, what you typed stays in the form",
+      "documents_unavailable": "a product document is no longer visible to the client, the window was refreshed — check the documents again",
+      "documents_limit": "the documents do not fit in the letter — uncheck some"
     },
     "submitNoChannels": "Approve without sending",
     "submitFor": "Approve quote for {{name}}",

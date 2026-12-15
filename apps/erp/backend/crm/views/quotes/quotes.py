@@ -49,8 +49,25 @@ _DELIVER_ERRORS = frozenset(
         "QUOTE_HAS_UNPRICED_LINES",
         "BELOW_FLOOR_JUSTIFICATION_REQUIRED",
         "RECIPIENT_REQUIRED",
+        # QUOTE-ITEM-DOCS: документы товаров в письме
+        "DOCUMENT_NOT_AVAILABLE",
+        "DOCUMENTS_TOO_MANY",
+        "DOCUMENTS_TOO_LARGE",
+        "DOCUMENT_FILE_MISSING",
     }
 )
+
+
+def _document_ids(data) -> list[int] | None:
+    """`document_ids` тела запроса: список целых; нет поля — `None`; всё остальное — пустой выбор не подставляется, а
+    ошибка формы превращается в `DOCUMENT_NOT_AVAILABLE` (невидимый документ не приложить кривым запросом)."""
+    raw = data.get("document_ids") if hasattr(data, "get") else None
+    if raw is None:
+        return None
+    if not isinstance(raw, list) or any(isinstance(i, bool) or not isinstance(i, int) for i in raw):
+        raise ValueError("DOCUMENT_NOT_AVAILABLE")
+    return raw
+
 
 # Поля КП, влияющие на сумму/состав предложения: PATCH вне DRAFT → 409 (FIX-55, D-04).
 _QUOTE_PRICING_FIELDS = frozenset(
@@ -122,6 +139,8 @@ class QuoteViewSet(
         "send_to_client": "quote.send",
         # D17G-2: отправка по одному каналу из карточки КП Платформы — то же право и та же объектная проверка.
         "deliver": "quote.send",
+        # QUOTE-ITEM-DOCS: выбор документов товаров для письма — то же право и та же объектная проверка, что у отправки.
+        "stage_mail_documents": "quote.send",
         # КЛИЕНТ-ЗА-1: «Передано клиенту вне системы» — то же право и та же объектная проверка.
         "hand_over": "quote.send",
         # Виза расчёта — назначенный исполнитель шага (EDS-03, волна 12): право проверяет сервис по назначению.
@@ -411,7 +430,18 @@ class QuoteViewSet(
         ),
         request=inline_serializer(
             name="QuoteDeliverRequest",
-            fields={"channel": drf_serializers.ChoiceField(choices=["telegram", "email"])},
+            fields={
+                "channel": drf_serializers.ChoiceField(choices=["telegram", "email"]),
+                "document_ids": drf_serializers.ListField(
+                    child=drf_serializers.IntegerField(),
+                    required=False,
+                    help_text=(
+                        "Документы товаров из окна отправки (`mail_documents` КП), вложениями в письмо; только канал `email`. "
+                        "Невидимый клиенту документ — 400 DOCUMENT_NOT_AVAILABLE, число и размер сверх предела — "
+                        "DOCUMENTS_TOO_MANY / DOCUMENTS_TOO_LARGE, письмо не уходит"
+                    ),
+                ),
+            },
         ),
         responses={
             200: QuoteSerializer,
@@ -435,11 +465,56 @@ class QuoteViewSet(
             return _chain_error_response("ROLE_NOT_PERMITTED")
         channel = request.data.get("channel")
         try:
-            quote = deliver(quote.pk, channel if isinstance(channel, str) else "", request.user)
+            quote = deliver(
+                quote.pk, channel if isinstance(channel, str) else "", request.user, _document_ids(request.data)
+            )
         except ValueError as exc:
             code = str(exc)
             return _chain_error_response(code if code in _DELIVER_ERRORS else "INVALID_STATUS")
         return Response(self.get_serializer(quote).data)
+
+    @extend_schema(
+        summary="Запомнить документы товаров для письма КП (QUOTE-ITEM-DOCS)",
+        description=(
+            "Окно одобрения КП директором: выбранные документы позиций уходят вложениями в письмо, которое отправит ERP после "
+            "решения. Правило то же, что у `deliver`: только видимые клиенту документы позиций этого КП, число и размер в "
+            "пределах письма; иначе 400 (DOCUMENT_NOT_AVAILABLE, DOCUMENTS_TOO_MANY, DOCUMENTS_TOO_LARGE, DOCUMENT_FILE_MISSING) и "
+            "ничего не запоминается. Пустой список — письмо без документов."
+        ),
+        request=inline_serializer(
+            name="QuoteMailDocumentsRequest",
+            fields={"document_ids": drf_serializers.ListField(child=drf_serializers.IntegerField())},
+        ),
+        responses={
+            200: inline_serializer(
+                name="QuoteMailDocumentsResult",
+                fields={"document_ids": drf_serializers.ListField(child=drf_serializers.IntegerField())},
+            ),
+            400: OpenApiResponse(
+                description="Документ не доступен клиенту или превышен предел письма (код в `detail`)"
+            ),
+            403: OpenApiResponse(description="ROLE_NOT_PERMITTED"),
+            404: OpenApiResponse(description="QUOTE_NOT_FOUND"),
+        },
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["post"], url_path="mail-documents", permission_classes=[IsAuthenticated])
+    def stage_mail_documents(self, request, pk=None):
+        """Выбор документов товаров для письма КП: проверка на сервере, запись в `send_report` КП."""
+        from crm.services.quotes import can_send_quote_to_client, mail_documents
+
+        quote = Quote.objects.select_related("status", "prepared_by", "deal").filter(pk=pk).first()
+        if quote is None:
+            return Response({"detail": "QUOTE_NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
+        # одобряет директор (`quote.review`) или отправляет менеджер заявки: право то же, что у отправки
+        if not can_send_quote_to_client(request.user, quote):
+            return _chain_error_response("ROLE_NOT_PERMITTED")
+        try:
+            ids = mail_documents.stage(quote, _document_ids(request.data) or [])
+        except ValueError as exc:
+            code = str(exc)
+            return _chain_error_response(code if code in mail_documents.ERROR_CODES else "INVALID_STATUS")
+        return Response({"document_ids": ids})
 
     @extend_schema(
         summary="Duplicate a КП into a new DRAFT version (Odoo «Duplicate»)",

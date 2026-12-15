@@ -356,6 +356,12 @@ class ApprovalsFake(EdsFake):
         be.router.post(url__regex=rf"^{re.escape(ERP_URL)}/api/v1/crm/quotes/\d+/deliver/$").mock(
             side_effect=self._deliver
         )
+        # QUOTE-ITEM-DOCS: выбор документов из окна одобрения; None — 200, иначе (статус, код ERP).
+        self.documents_error: tuple[int, str] | None = None
+        self.staged_documents: list[list[int]] = []
+        be.router.post(
+            url__regex=rf"^{re.escape(ERP_URL)}/api/v1/crm/quotes/\d+/mail-documents/$"
+        ).mock(side_effect=self._stage_documents)
         # ДК-1: «Отозвать ссылку» — ERP гасит ссылки; None — 200, иначе (статус, код ERP).
         self.revoke_error: tuple[int, str] | None = None
         self.revoked: list[str] = []
@@ -408,6 +414,15 @@ class ApprovalsFake(EdsFake):
             ]
             self.erp_quote = {**self.erp_quote, "status_code": "SENT", "send_report": report}
         return httpx.Response(200, json={"id": 1203})
+
+    def _stage_documents(self, request: httpx.Request) -> httpx.Response:
+        self.erp_paths.append(request.url.path)
+        if self.documents_error is not None:
+            status, code = self.documents_error
+            return httpx.Response(status, json={"detail": code})
+        ids = json.loads(request.content)["document_ids"]
+        self.staged_documents.append(ids)
+        return httpx.Response(200, json={"document_ids": ids})
 
     def _revoke(self, request: httpx.Request) -> httpx.Response:
         self.erp_paths.append(request.url.path)

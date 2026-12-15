@@ -1289,6 +1289,7 @@ export * from "./quoteLetterRef";
 export * from "./quoteLifecycle";
 export * from "./quoteLine";
 export * from "./quoteLineMismatchItem";
+export * from "./quoteMailDocument";
 export * from "./quoteSendChannel";
 export * from "./quoteSendIn";
 export * from "./quoteSendInChannel";

@@ -9,6 +9,8 @@ export type DecisionReason =
   | "eds_not_granted"
   | "forbidden"
   | "unavailable"
+  | "documents_unavailable"
+  | "documents_limit"
   | "validation"
   | "unknown";
 
@@ -19,9 +21,23 @@ const KNOWN: ReadonlySet<string> = new Set<DecisionReason>([
   "eds_not_granted",
 ]);
 
+/** Отказ ERP по документам товаров в письме КП (`details.backend_code`, QUOTE-ITEM-DOCS): окно обновляется, решение не принято. */
+export function documentsFailure(
+  error: unknown,
+): "documents_unavailable" | "documents_limit" | null {
+  if (!(error instanceof ApiError)) return null;
+  const code = error.details["backend_code"];
+  if (code === "DOCUMENT_NOT_AVAILABLE" || code === "DOCUMENT_FILE_MISSING") {
+    return "documents_unavailable";
+  }
+  return code === "DOCUMENTS_TOO_MANY" || code === "DOCUMENTS_TOO_LARGE" ? "documents_limit" : null;
+}
+
 /** Подкод EDS (`details.reason`), иначе причина по статусу ответа; сеть оборвалась до ответа — «недоступно». */
 export function decisionReason(error: unknown): DecisionReason {
   if (error instanceof ApiError) {
+    const documents = documentsFailure(error);
+    if (documents) return documents;
     const reason = error.details["reason"];
     if (typeof reason === "string" && KNOWN.has(reason)) return reason as DecisionReason;
     if (error.status === 403) return "forbidden";
