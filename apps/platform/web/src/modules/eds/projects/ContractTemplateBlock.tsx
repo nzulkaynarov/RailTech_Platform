@@ -8,10 +8,16 @@ import type {
 } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { StatusTag } from "../../../shared/ui/StatusTag";
+import { SignerPickDialog } from "./SignerDialogs";
 
 type Send = (
   action: ProjectContractActionInAction,
-  extra?: { text?: string; approve?: boolean },
+  extra?: {
+    text?: string;
+    approve?: boolean;
+    signer_crm_user_id?: number;
+    signer_person_id?: number;
+  },
 ) => void;
 
 /**
@@ -20,11 +26,13 @@ type Send = (
  * ERP (`template.actions`); текст договора здесь не правится — закреплённый текст меняется только новой редакцией шаблона.
  */
 export function ContractTemplateBlock({
+  objectId,
   template,
   busy,
   pending,
   send,
 }: {
+  objectId: string;
   template: ProjectContractTemplate;
   busy: boolean;
   pending: string | null;
@@ -34,6 +42,7 @@ export function ContractTemplateBlock({
   const { date } = useFormat();
   const fieldId = useId();
   const [asking, setAsking] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [text, setText] = useState("");
   const [touched, setTouched] = useState(false);
   const may = (action: ProjectContractTemplate["actions"][number]) =>
@@ -83,11 +92,24 @@ export function ContractTemplateBlock({
           loading={pending === "sign_ours"}
           disabled={busy}
           onClick={() => {
-            send("sign_ours");
+            setPicking(true);
           }}
         >
           {t("contract.template.action.sign_ours")}
         </Button>
+      ) : null}
+      {picking ? (
+        <SignerPickDialog
+          objectId={objectId}
+          busy={pending === "sign_ours"}
+          onPick={(signer) => {
+            setPicking(false);
+            send("sign_ours", signer);
+          }}
+          onCancel={() => {
+            setPicking(false);
+          }}
+        />
       ) : null}
       {may("decide_deviation") ? (
         <div className="pf-ctpl-row">

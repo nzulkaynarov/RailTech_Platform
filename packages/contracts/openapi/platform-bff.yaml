@@ -3566,6 +3566,75 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /eds/projects/{ref}/contract/signers:
+    get:
+      tags: [eds-projects]
+      operationId: listEdsProjectContractSigners
+      summary: 'EDS · Проект: кто вправе подписать договор от нашей стороны (реестр полномочий)'
+      description: >-
+        ERP `GET /crm/contracts/{id}/paper-signers/` → реестр EDS на вид «договор», сумму договора и сегодняшний день.
+        Человек без учётной записи — с `signs_off_system=true` («вне системы»): кликом он подписать не может, но может быть
+        назван подписантом внесённого оригинала. Право `contract.sign`. Реестр не ответил — 503 (`details.reason` `signing_registry`).
+      parameters:
+        - $ref: '#/components/parameters/ProjectRefPath'
+      responses:
+        '200':
+          description: Уполномоченные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSigners'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /eds/projects/{ref}/contract/original:
+    post:
+      tags: [eds-projects]
+      operationId: recordEdsProjectContractOriginal
+      summary: 'EDS · Проект: внести подписанный на бумаге оригинал договора → «Подписан»'
+      description: >-
+        ERP `POST /crm/contracts/{id}/record-original/` (multipart: `file`, `signed_on`, и ровно одно из `signer_crm_user_id` /
+        `signer_person_id`). Подписант — строго из реестра полномочий EDS (человек с учётной записью или без неё); нажавший
+        пишется «кто внёс», подписантом не становится. Визы не блокируют: если не собирались, в карточке `paper_original.visas_skipped`.
+        Отказы: 422 `signer_required`, `signed_on_invalid`, `signed_on_in_future`, `scan_*`; 409 `signer_not_authorized`
+        (`details.signers`), `contract_transition_not_allowed`; 503 — реестр не ответил. Право `contract.sign`.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ProjectRefPath'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProjectOriginalUpload'
+      responses:
+        '200':
+          description: Оригинал внесён, договор подписан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCard'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+        '413':
+          $ref: '#/components/responses/ProjectPayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /eds/projects/{ref}/contract/remarks:
     post:
       tags: [eds-projects]
@@ -13449,6 +13518,28 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /eds/signing/people:
+    get:
+      tags: [signing]
+      operationId: listSigningPeople
+      summary: 'EDS · Люди своей компании для полномочия без учётной записи'
+      description: >-
+        EDS `GET /signing/people`: люди с действующей связью с организацией бланка (справочник PTY-16, без e-mail и телефона).
+        Ключ `erp_person_id` уходит в `POST /eds/signing/authorities` как `person_id`. Право `eds.signing.manage` — полный.
+      responses:
+        '200':
+          description: Люди
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningPeople'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /eds/signing/setup-hint:
     get:
       tags: [signing]
@@ -20804,7 +20895,10 @@ components:
       description: >-
         409 `CONFLICT` — `details.reason`: `contract_transition_not_allowed` (договор сейчас в другом статусе),
         `act_sign_not_allowed`, `act_already_exists`, `no_invoice`, `contract_exists`, `delivery_transition_not_allowed`
-        (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку
+        (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку.
+        OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только
+        человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх
+        `details.signers` — уполномоченные (`ProjectSigner`)
       content:
         application/json:
           schema:
@@ -25007,6 +25101,54 @@ components:
           type: string
           format: binary
           description: Скан подписанного документа — PDF, jpg, png или webp до 20 МБ
+    ProjectOriginalUpload:
+      type: object
+      required: [file, signed_on]
+      properties:
+        file:
+          type: string
+          format: binary
+          description: Скан подписанного на бумаге договора с обеими подписями — PDF, jpg, png или webp до 20 МБ
+        signed_on:
+          type: string
+          format: date
+          description: Когда подписан оригинал; не позже сегодня
+        signer_crm_user_id:
+          type: integer
+          description: Подписант с учётной записью (из списка уполномоченных)
+        signer_person_id:
+          type: integer
+          description: Подписант без учётной записи (ключ человека PTY-16, из списка уполномоченных)
+    ProjectSigner:
+      type: object
+      additionalProperties: false
+      required: [crm_user_id, erp_person_id, full_name, position, signs_off_system]
+      properties:
+        crm_user_id: {type: [integer, 'null'], description: 'Сотрудник с учётной записью'}
+        erp_person_id: {type: [integer, 'null'], description: 'Человек без учётной записи (PTY-16)'}
+        full_name: {type: string}
+        position: {type: [string, 'null']}
+        signs_off_system: {type: boolean, description: 'Без учётной записи: подписывает вне системы'}
+    ProjectSigners:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ProjectSigner'}
+    ProjectPaperOriginal:
+      type: object
+      additionalProperties: false
+      required: [signer_name, signer_position, signer_without_account, signed_on, recorded_by, recorded_at, visas_skipped]
+      properties:
+        signer_name: {type: string}
+        signer_position: {type: string}
+        signer_without_account: {type: boolean}
+        signed_on: {type: [string, 'null'], format: date}
+        recorded_by: {type: string, description: 'Кто внёс оригинал'}
+        recorded_at: {type: [string, 'null'], format: date-time}
+        visas_skipped: {type: boolean, description: 'Визы не собирались — оригинал внесён'}
     ProjectMoney:
       type: object
       properties:
@@ -25401,6 +25543,15 @@ components:
           type: array
           description: 'КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента, прежних замечаний на согласовании нет и есть право `contract.manage`. Считает ERP'
           items: {type: string, enum: [record_remark]}
+        original_actions:
+          type: array
+          description: 'OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`. Считает ERP'
+          items: {type: string, enum: [record_original]}
+        paper_original:
+          description: 'OBL-1: что внесено на бумаге; null — оригинал не вносили'
+          oneOf:
+            - $ref: '#/components/schemas/ProjectPaperOriginal'
+            - type: 'null'
         send_blocker:
           description: 'Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP'
           oneOf:
@@ -26076,6 +26227,16 @@ components:
           type: [string, 'null']
           format: date
           description: 'Только `record_client_decline`, `record_client_restore`, обязательно: когда клиент сообщил; не позже сегодняшнего дня'
+        signer_crm_user_id:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 2147483647
+          description: 'Только `sign_ours`, ровно одно из `signer_crm_user_id` / `signer_person_id`: подписант с учётной записью из `GET /eds/projects/{ref}/contract/signers`; нажавший подписантом не записывается'
+        signer_person_id:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 2147483647
+          description: 'Только `sign_ours`: подписант без учётной записи (ключ человека PTY-16) из того же списка'
       required: [action]
     OnBehalfNote:
       type: object
@@ -27806,6 +27967,11 @@ components:
           enum: [contract, invoice, act]
         document_id:
           type: integer
+        signer_crm_user_id:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: 'OBL-1b: кто подписывает (`crm_user_id`) — из списка уполномоченных; держатель один — не нужен. Несколько держателей и подписант не назван — 409 `signer_choice_required` с `details.signers`'
     DocumentClientLink:
       type: object
       additionalProperties: false
@@ -30765,12 +30931,30 @@ components:
       type: string
       pattern: '^[a-z][a-z_]{0,31}$'
       description: Код значения справочника `signing-kinds` («Настройки · Справочники»)
+    SigningPerson:
+      type: object
+      additionalProperties: false
+      required: [erp_person_id, full_name, position]
+      properties:
+        erp_person_id: {type: integer}
+        full_name: {type: string}
+        position: {type: [string, 'null']}
+    SigningPeople:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/SigningPerson'}
     SigningAuthorityIn:
       type: object
       additionalProperties: false
-      required: [holder_id, kinds, basis, valid_from]
+      required: [kinds, basis, valid_from]
+      description: 'Ровно один держатель: `holder_id` (сотрудник) или `person_id` (человек без учётной записи, OBL-1b); иначе 422'
       properties:
-        holder_id: {type: string, pattern: '^[1-9][0-9]*$', description: '`crm_user_id` держателя'}
+        holder_id: {type: string, pattern: '^[1-9][0-9]*$', description: '`crm_user_id` держателя с учётной записью'}
+        person_id: {type: integer, minimum: 1, maximum: 2147483647, description: 'Ключ человека (PTY-16) из `GET /eds/signing/people`: держатель без учётной записи, подписывает вне системы'}
         kinds:
           type: array
           minItems: 1

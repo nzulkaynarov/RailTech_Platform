@@ -19,6 +19,8 @@ from crm.serializers.projects import (
     ClientOnBehalfInSerializer,
     ContractConflictSerializer,
     ContractFlowSerializer,
+    ContractOriginalInSerializer,
+    ContractPaperSignersSerializer,
     ContractRecordRemarkInSerializer,
     ContractRemarkDecideInSerializer,
     ContractRemarkVoteInSerializer,
@@ -34,6 +36,12 @@ _HTTP = {
     "CONTRACT_TRANSITION_NOT_ALLOWED": 409,
     "CONTRACT_VISAS_REQUIRED": 409,
     "CONTRACT_OUR_SIGNATURE_REQUIRED": 409,
+    # OBL-1: подписант оригинала и подписи от компании — из реестра полномочий EDS
+    "SIGNER_REQUIRED": 400,
+    "SIGNED_ON_INVALID": 400,
+    "SIGNED_ON_IN_FUTURE": 400,
+    "SIGNER_NOT_AUTHORIZED": 409,
+    "SIGNING_REGISTRY_UNAVAILABLE": 424,  # не 5xx: реестр EDS недоступен, сам ERP работает
     "ACT_SIGN_NOT_ALLOWED": 409,
     # ДОК-10: что мешает отправить договор по шаблону клиенту
     "CONTRACT_DEVIATION_PENDING": 409,
@@ -88,7 +96,10 @@ def _first_error(body) -> str:
 
 
 def _fail(error: str) -> Response:
-    return Response({"detail": error}, status=_HTTP.get(error, 400))
+    body = {"detail": str(error)}
+    if getattr(error, "reason", ""):  # OBL-1: отказ по подписанту — причина словами (`Refusal.reason`)
+        body["reason"] = error.reason
+    return Response(body, status=_HTTP.get(str(error), 400))
 
 
 class ContractFlowMixin:
@@ -364,6 +375,67 @@ class ContractFlowMixin:
     )
     def attach_scan(self, request, pk=None):
         return self._transition(request, pk, "attach_scan", with_file=True)
+
+    @extend_schema(
+        summary="Внести подписанный на бумаге оригинал: скан, подписант из реестра полномочий EDS, дата (OBL-1)",
+        description=(
+            "Скан с обеими подписями, подписант от нашей стороны — `signer_crm_user_id` (с учётной записью) или "
+            "`signer_person_id` (без неё), строго из реестра полномочий EDS на вид «договор» и сумму договора, и дата "
+            "подписания. Договор становится «Подписан», сделка — выиграна. Визы не блокируют: если не собраны, это "
+            "видно в карточке и журнале. Нажавший пишется как «кто внёс». Отказы: `SIGNER_REQUIRED`, "
+            "`SIGNER_NOT_AUTHORIZED` (в теле `reason`), `SIGNING_REGISTRY_UNAVAILABLE` (424), `SIGNED_ON_INVALID`, "
+            "`SIGNED_ON_IN_FUTURE`, `SCAN_REQUIRED`, `SCAN_INVALID`, `CONTRACT_TRANSITION_NOT_ALLOWED`."
+        ),
+        request={"multipart/form-data": ContractOriginalInSerializer},
+        responses={200: ContractFlowSerializer, **_ERRORS},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["post"], url_path="record-original", parser_classes=[MultiPartParser, FormParser])
+    def record_original(self, request, pk=None):
+        from crm.services import contract_original
+
+        contract = self.get_object()
+        body = ContractOriginalInSerializer(data=request.data)
+        if not body.is_valid():
+            # ошибка называет своё поле: скан, дата или подписант — а не «дата» на всё
+            fields = set(body.errors)
+            if "file" in fields:
+                return _fail("NO_FILE_PROVIDED")
+            if "signed_on" in fields:
+                return _fail("SIGNED_ON_INVALID")
+            if fields & {"signer_crm_user_id", "signer_person_id"}:
+                return _fail("SIGNER_REQUIRED")
+            return _fail("VALIDATION_FAILED")
+        data = body.validated_data
+        updated, error = contract_original.record_original(
+            contract.id,
+            request.user,
+            scan=data["file"],
+            signer={"crm_user_id": data.get("signer_crm_user_id"), "erp_person_id": data.get("signer_person_id")},
+            signed_on=data["signed_on"],
+        )
+        if error:
+            return _fail(error)
+        return Response(ContractFlowSerializer(updated, context=self.get_serializer_context()).data)
+
+    @extend_schema(
+        summary="Кто вправе подписать этот договор от нас: из реестра полномочий EDS (OBL-1)",
+        description="Уполномоченные на вид «договор» и сумму договора сегодня: с учётной записью и без неё.",
+        responses={200: ContractPaperSignersSerializer, **_ERRORS},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["get"], url_path="paper-signers")
+    def paper_signers(self, request, pk=None):
+        from crm.services import contract_original
+        from crm.services.contract_flow import is_staff, may
+
+        # список уполномоченных — не для покупателя сделки и не для сотрудника без права подписи: проверка до объекта
+        if not (is_staff(request.user) and may(request.user, "contract.sign")):
+            return Response({"detail": "MEMBER_REQUIRED_FOR_ACTION"}, status=403)
+        signers, error = contract_original.list_signers(self.get_object())
+        if error:
+            return _fail(error)
+        return Response({"signers": signers})
 
 
 class ActFlowMixin:
