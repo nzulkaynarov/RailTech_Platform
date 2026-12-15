@@ -117,6 +117,12 @@ def describe_error_responses(result, generator=None, request=None, public=None):
         "properties": {
             "detail": {"type": "string", "description": "Код ошибки или фраза DRF"},
             "message": {"type": "string", "description": "Текст для человека (не у всех ошибок)"},
+            "existing_id": {"type": "integer", "description": "Номер уже существующей записи (`*_EXISTS`)"},
+            "existing": {
+                "type": "object",
+                "description": "Уже существующая запись для выбора: `{id, name}` (`MANUFACTURER_EXISTS`, `COMPANY_EXISTS`)",
+                "additionalProperties": {},
+            },
         },
         "required": ["detail"],
     }

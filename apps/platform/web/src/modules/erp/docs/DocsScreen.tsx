@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Drawer, Input, Select, Skeleton } from "antd";
 import { Suspense, lazy, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { localName } from "../../eds/dictionaries";
 import { Link, useSearchParams } from "react-router";
 
 import { canEdit } from "../../../app/access";
@@ -225,7 +226,10 @@ export function DocsScreen() {
                 setKind(value);
                 setPage(1);
               }}
-              options={kinds.map((k) => ({ value: k.code, label: k.name }))}
+              options={kinds.map((k) => ({
+                value: k.code,
+                label: localName(k.names, i18n.language),
+              }))}
             />
           </FilterField>
           <FilterField id={reviewId} label={t("docs.review.filter")} width={220}>

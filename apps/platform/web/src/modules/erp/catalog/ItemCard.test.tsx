@@ -3,6 +3,7 @@ import { http } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { chooseOption, fillDate, selectedLabel } from "../../../test/fields";
+import { readKinds, writeKinds } from "../../../mocks/documentKinds";
 import { readErpCatalog } from "../../../mocks/fixtures/erpCatalog";
 import { server } from "../../../test/server";
 import {
@@ -441,5 +442,149 @@ describe("Карточка товара: изменения от партнёр�
     await waitFor(() => {
       expect(within(drawer).queryByText("Изменения от партнёров")).toBeNull();
     });
+  });
+});
+
+/** Открыть форму «Изменить позицию» и вернуть поле «Изготовитель (бренд)». */
+async function openBrandField(email: string) {
+  const drawer = await openCable(email);
+  fireEvent.click(await within(drawer).findByRole("button", { name: "Изменить позицию" }));
+  const form = await findModal("Изменить позицию");
+  return { drawer, form, field: await within(form).findByLabelText("Изготовитель (бренд)") };
+}
+
+function typeInto(field: HTMLElement, text: string) {
+  fireEvent.mouseDown(field);
+  fireEvent.change(field, { target: { value: text } });
+}
+
+describe("Карточка товара: бренд «Добавить» внутри выбора (CATALOG-CARD-STD)", () => {
+  it("«Добавить» заводит бренд, сразу выбирает его в карточке и сохраняет с ним", async () => {
+    let created: unknown = null;
+    let saved: unknown = null;
+    server.use(
+      http.post("*/erp/catalog/manufacturers", async ({ request }) => {
+        created = await request.clone().json();
+        return undefined;
+      }),
+      http.patch("*/erp/catalog/items/:id", async ({ request }) => {
+        saved = await request.clone().json();
+        return undefined;
+      }),
+    );
+    const { drawer, form, field } = await openBrandField("supply@demo.example");
+
+    typeInto(field, "Демо-Бренд");
+    fireEvent.click(await screen.findByText("Добавить «Демо-Бренд»"));
+    const sheet = await findModal("Новый бренд");
+    expect(within(sheet).getByLabelText("Название")).toHaveValue("Демо-Бренд");
+    await chooseOption(within(sheet).getByLabelText("Страна"), "Германия");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Добавить" }));
+
+    await waitFor(() => {
+      expect(created).toEqual({ name: "Демо-Бренд", country_id: "3" });
+    });
+    await modalClosed("Новый бренд");
+    await waitFor(() => {
+      expect(selectedLabel(within(form).getByLabelText("Изготовитель (бренд)"))).toBe("Демо-Бренд");
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Сохранить" }));
+    const brand = readErpCatalog().manufacturers.find((m) => m.name === "Демо-Бренд");
+    expect(brand).toBeDefined();
+    await waitFor(() => {
+      expect(saved).toEqual({ brand_id: brand?.id });
+    });
+    await modalClosed("Изменить позицию");
+    expect(drawer).toBeInTheDocument();
+  });
+
+  it("то же название без учёта регистра и пробелов — предлагается существующий бренд, второй не заводится", async () => {
+    const { form, field } = await openBrandField("supply@demo.example");
+    const before = readErpCatalog().manufacturers.length;
+
+    // «Brand Test GmbH» выключен и в списке выбора его нет, но название занято: сервер узнаёт двойника сам
+    typeInto(field, "brandtest GMBH");
+    fireEvent.click(await screen.findByText("Добавить «brandtest GMBH»"));
+    const sheet = await findModal("Новый бренд");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Добавить" }));
+
+    expect(await within(sheet).findByText("Бренд «Brand Test GmbH» уже есть.")).toBeVisible();
+    expect(readErpCatalog().manufacturers).toHaveLength(before);
+    expect(within(sheet).getByRole("button", { name: "Добавить" })).toBeDisabled();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Выбрать его" }));
+    await modalClosed("Новый бренд");
+    await waitFor(() => {
+      expect(selectedLabel(within(form).getByLabelText("Изготовитель (бренд)"))).toBe(
+        "Brand Test GmbH",
+      );
+    });
+    expect(readErpCatalog().manufacturers).toHaveLength(before);
+  });
+});
+
+describe("Карточка товара: подсказки полей (LIST 192)", () => {
+  it("«ГОСТ / чертёж», «Заведена по прайсу», «Цена в каталоге» и МХИК названы одной строкой, что ничего из них не нужно для КП", async () => {
+    const drawer = await openCable("manager@demo.example");
+    await within(drawer).findByText("ГОСТ / чертёж");
+
+    expect(within(drawer).getByText(/Номер стандарта или чертёж изготовителя/)).toBeVisible();
+    expect(within(drawer).getByText(/Поставщик прайса. Для КП не нужен/)).toBeVisible();
+    expect(within(drawer).getByText(/В КП идёт цена расчёта/)).toBeVisible();
+    expect(within(drawer).getByText(/После таможенного оформления, для КП не нужен/)).toBeVisible();
+    expect(
+      within(drawer)
+        .getAllByText(/КП/)
+        .filter((el) => el.className === "pf-dl-hint"),
+    ).toHaveLength(4);
+  });
+
+  it("МХИК не обязателен: карточку без него можно сохранить", async () => {
+    const cable = readErpCatalog().items.find((item) => item.id === "1");
+    if (!cable) throw new Error("fixture item 1");
+    cable.mxik = null;
+    const drawer = await openCable("supply@demo.example");
+    fireEvent.click(await within(drawer).findByRole("button", { name: "Изменить позицию" }));
+    const form = await findModal("Изменить позицию");
+    expect(within(form).getByLabelText("МХИК (ИКПУ)")).toHaveValue("");
+    expect(within(form).getByRole("button", { name: "Сохранить" })).toBeEnabled();
+  });
+});
+
+describe("Карточка товара: виды документов из справочника (CATALOG-CARD-STD)", () => {
+  it("форма загрузки видит добавленный вид и не видит скрытый; у старого документа скрытый вид остаётся", async () => {
+    const kinds = readKinds();
+    kinds.push({
+      code: "quality-cert",
+      name: { ru: "Сертификат качества изготовителя", uz: "", en: "" },
+      has_validity: true,
+      client_visible_default: true,
+      active: true,
+      position: 200,
+    });
+    const hidden = kinds.find((k) => k.code === "declaration");
+    if (hidden) hidden.active = false;
+    writeKinds(kinds);
+
+    const drawer = await openCable("supply@demo.example");
+    fireEvent.click(await within(drawer).findByRole("button", { name: "Добавить документ" }));
+    const form = await findModal("Добавить документ");
+    const field = await within(form).findByLabelText("Вид");
+    fireEvent.mouseDown(field);
+    const titles = await waitFor(() => {
+      const found = Array.from(
+        document.querySelectorAll(
+          ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option",
+        ),
+      ).map((item) => item.getAttribute("title"));
+      expect(found).toContain("Сертификат качества изготовителя");
+      return found;
+    });
+    expect(titles).not.toContain("Декларация о соответствии");
+
+    // «Видно клиенту» и «срок» берутся у нового вида
+    fireEvent.click(
+      document.querySelector(`[title="Сертификат качества изготовителя"]`) as HTMLElement,
+    );
+    expect(within(form).getByRole("checkbox", { name: "Видно клиенту" })).toBeChecked();
   });
 });

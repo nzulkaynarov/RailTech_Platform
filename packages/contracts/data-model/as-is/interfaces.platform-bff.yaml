@@ -9511,6 +9511,7 @@ schemas:
     properties:
       "code": {"ref": "TechDocKind", "required": true}
       "name": {"required": true, "type": "string"}
+      "names": {"ref": "LocalizedName", "required": true}
       "has_validity": {"description": "У документа этого вида есть срок действия", "required": true, "type": "boolean"}
       "client_visible_default": {"description": "Новый документ этого вида по умолчанию виден клиенту", "required": true, "type": "boolean"}
   "TechDocReviewState":

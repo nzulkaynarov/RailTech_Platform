@@ -181,6 +181,7 @@ async def get_lookups(authed: Reader) -> Lookups:
             DocumentKindRef(
                 code=text(k.get("code")),
                 name=text(k.get("name")),
+                names=localized(k),
                 has_validity=bool(k.get("has_validity")),
                 client_visible_default=bool(k.get("client_visible_default")),
             )
