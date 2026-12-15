@@ -637,3 +637,37 @@ async def test_the_author_of_a_legacy_import_can_cancel_it_without_the_import_ca
     assert response.status_code == 200, response.text
     check(response, "/eds/imports/{id}", "get")
     assert response.json()["can_cancel"] is True
+
+
+SOMEONE_ELSE = {"kind": "employee", "ref": 8, "person": {"crm_user_id": 8, "full_name": "Коллега"}}
+USED_LINK = {"domain": "erp", "record_type": "request", "record_id": "104", "count": 2}
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        pytest.param({"author": SOMEONE_ELSE, "state": "parsing"}, id="someone-elses"),
+        pytest.param({"state": "parsing", "links": [USED_LINK]}, id="own-but-used"),
+        pytest.param({"state": "done"}, id="own-but-done"),
+        pytest.param({"state": "cancelled"}, id="own-but-cancelled"),
+    ],
+)
+async def test_without_the_import_capability_only_the_own_open_unused_legacy_import_is_cancellable(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+    fields: dict[str, Any],
+) -> None:
+    eds = eds_for(be)
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        own_import(source_ref="legacy:request:RQ-2026-104", **fields),
+    )
+    erp.get(f"{API}/ai/imports/{IMPORT_ID}/access/").mock(
+        return_value=httpx.Response(200, json={"can_review": True})
+    )
+    await web.login(["SUPPLY"])  # без «Импорта»
+    response = await web.client.get(f"/api/v1/eds/imports/{IMPORT_ID}")
+    assert response.status_code == 200, response.text
+    assert response.json()["can_cancel"] is False
