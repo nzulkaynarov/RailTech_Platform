@@ -3,7 +3,6 @@
   "files": [
     "app/auth/ChangePasswordPage.tsx",
     "features/assign-deputy/EmployeeDeputy.tsx",
-    "features/assign-role/AssignRoleForm.tsx",
     "features/assign-role/DisableEmployee.tsx",
     "features/first-run/SetupBanner.tsx",
     "features/invite-employee/InviteEmployeeForm.tsx",
