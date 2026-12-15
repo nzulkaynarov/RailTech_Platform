@@ -27327,6 +27327,18 @@ components:
       properties:
         running:
           type: boolean
+        state:
+          nullable: true
+          description: |-
+            Итог последнего задания: идёт / готово / упало / потеряно (не готово и старше предела)
+
+            * `running` - running
+            * `done` - done
+            * `failed` - failed
+            * `lost` - lost
+          oneOf:
+          - $ref: '#/components/schemas/CalcParseRequestFileStateStateEnum'
+          - $ref: '#/components/schemas/NullEnum'
         task_id:
           type: string
           nullable: true
@@ -27335,6 +27347,18 @@ components:
           nullable: true
       required:
       - running
+    CalcParseRequestFileStateStateEnum:
+      enum:
+      - running
+      - done
+      - failed
+      - lost
+      type: string
+      description: |-
+        * `running` - running
+        * `done` - done
+        * `failed` - failed
+        * `lost` - lost
     CalcPartnerExpired:
       type: object
       properties:

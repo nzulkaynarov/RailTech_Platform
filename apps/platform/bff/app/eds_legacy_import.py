@@ -127,9 +127,10 @@ async def own_legacy_import(
 
 
 async def live_legacy_import(authed: Authed, import_id: str | None) -> LegacyImportRef | None:
-    """Живой (не закрытый) свой импорт прежнего входа по номеру из ERP — второе окно разбора того же
-    файла получает импорт идущего задания, а не заводит ещё один. Нет, чужой, закрыт или EDS не
-    ответил — `None`."""
+    """Живой (не закрытый, не «Не прочитан») свой импорт прежнего входа по номеру из ERP.
+
+    Второе окно разбора того же файла получает импорт идущего задания, а не заводит ещё один.
+    Нет, чужой, закрыт или EDS не ответил — `None`."""
     if not import_id:
         return None
     try:
@@ -139,7 +140,7 @@ async def live_legacy_import(authed: Authed, import_id: str | None) -> LegacyImp
         raw = response.json()
         author = raw["author"]
         mine = author["kind"] == "employee" and int(author["ref"]) == int(authed.data.user_id)
-        live = raw.get("state") not in ("done", "cancelled")
+        live = raw.get("state") not in ("done", "cancelled", "unreadable")
         legacy = str(raw.get("source_ref") or "").startswith(_REF_PREFIX)
         if not (mine and live and legacy):
             return None

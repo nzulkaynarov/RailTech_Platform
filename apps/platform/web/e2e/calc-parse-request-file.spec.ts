@@ -45,4 +45,35 @@ for (const width of WIDTHS) {
     await expect(open).toBeVisible();
     await expect(open).toHaveAttribute("href", /\/erp\/calc\/RQ-2026-197/);
   });
+
+  test(`разбор без импорта: «Разобрать ещё раз», ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
+    await loginAndWait(page, "supply@demo.example");
+    await spaGoto(page, `/erp/calc/${encodeURIComponent("RQ-2026-197")}?parse=1`);
+    const dialog = page.getByRole("dialog", { name: "Разбор заявки" });
+    await dialog.getByRole("button", { name: "Разобрать файл spec.pdf" }).click();
+    await expect(dialog.getByText("Обследование насосного агрегата · 6 шт.")).toBeVisible();
+    const dir = process.env["E2E_SCREENSHOT_DIR"];
+    // Разбор остался без импорта (страница вернулась из кеша переходов): «Добавить выбранные» недоступна,
+    // предлагается «Разобрать ещё раз»
+    await page.evaluate(
+      `window.dispatchEvent(new Event("pagehide"));
+       const back = new Event("pageshow");
+       Object.defineProperty(back, "persisted", { value: true });
+       window.dispatchEvent(back);`,
+    );
+    await expect(dialog.getByText(/без записи в архиве/)).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /Добавить выбранные/ })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Разобрать ещё раз" })).toBeEnabled();
+    await waitForMotionEnd(page);
+    if (dir)
+      await page.screenshot({
+        path: `${dir}/calc-parse-request-file-lost-${String(width)}.png`,
+        fullPage: true,
+      });
+    const lost = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(lost.violations.map((v) => v.id)).toEqual([]);
+  });
 }

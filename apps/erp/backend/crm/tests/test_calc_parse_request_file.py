@@ -212,7 +212,12 @@ def test_a_repeat_while_running_returns_the_import_of_the_running_job_and_state_
         second = _api(world["supply"]).post(_url(world, f"{url}?import_id={uuid.uuid4()}"))
 
     assert first.status_code == 202, first.content
-    assert state.json() == {"running": True, "task_id": first.json()["task_id"], "import_id": first_import}
+    assert state.json() == {
+        "running": True,
+        "state": "running",
+        "task_id": first.json()["task_id"],
+        "import_id": first_import,
+    }
     assert second.json()["running"] is True
     assert second.json()["import_id"] == first_import  # второе окно получает живой импорт, а не новый
 
@@ -223,7 +228,7 @@ def test_state_of_a_finished_or_unknown_parse_is_not_running(world, settings):
     response = _api(world["supply"]).get(_url(world, f"parse-request-file/{spec.pk}/"))
 
     assert response.status_code == 200
-    assert response.json() == {"running": False, "task_id": None, "import_id": None}
+    assert response.json() == {"running": False, "state": None, "task_id": None, "import_id": None}
 
 
 def test_a_failed_enqueue_releases_the_claim(world, settings):
@@ -239,6 +244,17 @@ def test_a_failed_enqueue_releases_the_claim(world, settings):
     assert cache.get(key) is None
 
 
+def _finished(result=None, failed=False):
+    """Задание закончилось: `ready()`, `failed()` и `result` подменены (в тестах нет брокера и бэкенда результатов)."""
+    from celery.result import AsyncResult
+
+    return (
+        mock.patch.object(AsyncResult, "ready", return_value=True),
+        mock.patch.object(AsyncResult, "failed", return_value=failed),
+        mock.patch.object(AsyncResult, "result", new_callable=mock.PropertyMock, return_value=result or {}),
+    )
+
+
 def test_state_after_the_job_finished_still_returns_the_last_job_and_its_import(world, settings):
     settings.AI_IMPORT_ENABLED = True
     spec = attach(world["deal"], "заявка.xlsx", _xlsx())
@@ -247,10 +263,102 @@ def test_state_after_the_job_finished_still_returns_the_last_job_and_its_import(
 
     with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async"):
         first = _api(world["supply"]).post(_url(world, f"{url}?import_id={import_id}"))
-    with mock.patch("celery.result.AsyncResult.ready", return_value=True):
+    ready, failed, result = _finished({"lines": []})
+    with ready, failed, result:
         state = _api(world["supply"]).get(_url(world, url))
 
-    assert state.json() == {"running": False, "task_id": first.json()["task_id"], "import_id": import_id}
+    assert state.json() == {
+        "running": False,
+        "state": "done",
+        "task_id": first.json()["task_id"],
+        "import_id": import_id,
+    }
     from crm.services import calculation
 
     assert calculation._PARSE_RUNNING_SECONDS == 24 * 3600
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [({"failed": True}, "failed"), ({"result": {"error": "AI_EXTRACT_FAILED"}}, "failed")],
+)
+def test_state_of_a_failed_job_is_failed_so_it_is_not_handed_out_again(world, settings, kwargs, expected):
+    settings.AI_IMPORT_ENABLED = True
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+    url = f"parse-request-file/{spec.pk}/"
+    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async"):
+        _api(world["supply"]).post(_url(world, f"{url}?import_id={uuid.uuid4()}"))
+    ready, failed, result = _finished(**kwargs)
+    with ready, failed, result:
+        state = _api(world["supply"]).get(_url(world, url))
+    assert state.json()["state"] == expected and state.json()["running"] is False
+
+
+def test_a_lost_job_is_not_running_after_the_limit_and_a_new_post_queues_a_new_job(world, settings):
+    """Настоящий `AsyncResult` задания, которое не выполнялось (без подмены `ready()`): не готово. Пока моложе предела -
+    идёт; старше - потеряно: GET не называет его идущим, новый POST ставит новое задание."""
+    from crm.services import calculation
+
+    settings.AI_IMPORT_ENABLED = True
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+    url = f"parse-request-file/{spec.pk}/"
+    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async"):
+        first = _api(world["supply"]).post(_url(world, f"{url}?import_id={uuid.uuid4()}"))
+    assert _api(world["supply"]).get(_url(world, url)).json()["state"] == "running"
+
+    key = calculation._parse_request_file_key(world["deal"].pk, spec.pk, world["supply"])
+    label = cache.get(key)
+    label["at"] -= calculation._PARSE_LOST_AFTER_SECONDS + 5
+    cache.set(key, label, timeout=600)
+
+    state = _api(world["supply"]).get(_url(world, url)).json()
+    assert state["state"] == "lost" and state["running"] is False
+    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async") as queued:
+        second = _api(world["supply"]).post(_url(world, f"{url}?import_id={uuid.uuid4()}"))
+    assert second.status_code == 202 and "running" not in second.json()
+    assert second.json()["task_id"] != first.json()["task_id"]
+    queued.assert_called_once()
+
+
+def test_the_label_of_one_employee_is_not_seen_by_another(world, settings):
+    settings.AI_IMPORT_ENABLED = True
+    spec = attach(world["deal"], "заявка.xlsx", _xlsx())
+    url = f"parse-request-file/{spec.pk}/"
+    other = world["engineer"]
+    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async"):
+        mine = _api(world["supply"]).post(_url(world, f"{url}?import_id={uuid.uuid4()}"))
+    seen = _api(other).get(_url(world, url))
+    assert seen.status_code == 200, seen.content
+    assert seen.json() == {"running": False, "state": None, "task_id": None, "import_id": None}
+    with mock.patch("sourcing.ai_jobs.run_ai_job.apply_async") as queued:
+        theirs = _api(other).post(_url(world, url))
+    assert theirs.status_code == 202 and "running" not in theirs.json()
+    assert theirs.json()["task_id"] != mine.json()["task_id"]
+    queued.assert_called_once()  # своё задание, а не чужое
+
+
+def test_a_label_changed_during_the_replace_is_not_overwritten(world):
+    """Замена метки закончившегося задания идёт под блокировкой и не затирает метку, которую успели сменить."""
+    from crm.services import calculation
+
+    key = calculation._parse_request_file_key(world["deal"].pk, 1, world["supply"])
+    old = {"task": "t-old", "import": None, "at": 0.0}
+    cache.set(key, old, timeout=600)
+    fresh = {"task": "t-new", "import": None, "at": 9e9}
+    from django.core.cache import caches
+
+    backend = caches["default"]
+    real_get = backend.get
+    calls = {"n": 0}
+
+    def racing_get(name, *args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 2:  # второе чтение - внутри блокировки: соседний запрос уже заменил метку
+            backend.set(key, fresh, timeout=600)
+        return real_get(name, *args, **kwargs)
+
+    with mock.patch.object(backend, "get", side_effect=racing_get):
+        claim = calculation.parse_request_file_claim(world["deal"].pk, 1, world["supply"])
+
+    assert claim.busy is True
+    assert real_get(key) == fresh

@@ -567,7 +567,8 @@ class CalcParseRequestFileView(RoleGatedViewMixin, APIView):
         last = calc.parse_request_file_last(deal_id, file_id, request.user)
         return Response(
             {
-                "running": bool(last and last["running"]),
+                "running": bool(last and last["state"] == "running"),
+                "state": last["state"] if last else None,
                 "task_id": last["task"] if last else None,
                 "import_id": last["import"] if last else None,
             }

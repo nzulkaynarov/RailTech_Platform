@@ -613,8 +613,12 @@ schemas:
     meta: {"type": "object"}
     properties:
       "running": {"required": true, "type": "boolean"}
+      "state": {"description": "Итог последнего задания: идёт / готово / упало / потеряно (не готово и старше предела)", "nullable": true, "oneOf": [{"ref": "CalcParseRequestFileStateStateEnum"}, {"ref": "NullEnum"}], "required": false}
       "task_id": {"nullable": true, "required": false, "type": "string"}
       "import_id": {"nullable": true, "required": false, "type": "string"}
+  "CalcParseRequestFileStateStateEnum":
+    used_by: {"request": [], "response": ["calc_parse_request_file_retrieve"]}
+    meta: {"description": "* `running` - running", "enum": ["running", "done", "failed", "lost"], "type": "string"}
   "CalcPartnerExpired":
     used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_sheet", "calc_start", "calc_terms_update"]}
     meta: {"type": "object"}
@@ -4021,7 +4025,7 @@ schemas:
       "status": {"required": true, "type": "string"}
       "count": {"required": true, "type": "integer"}
   "NullEnum":
-    used_by: {"request": [], "response": ["calc_close", "calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_request_card", "calc_request_intake", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "catalog_partner_applications_approve", "catalog_partner_applications_contract_decision", "catalog_partner_applications_create", "catalog_partner_applications_from_archive", "catalog_partner_applications_invite", "catalog_partner_applications_list", "catalog_partner_applications_prepare_contract", "catalog_partner_applications_reject", "catalog_partner_applications_remarks", "catalog_partner_applications_retrieve", "catalog_partner_applications_send_contract", "catalog_partner_applications_signed_scan", "crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve", "parties_organizations_list", "parties_organizations_partner_hint", "stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_price_request", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update", "stock_orders_list", "stock_price_request_answer", "stock_price_request_answer_on_behalf", "stock_price_request_create", "stock_price_requests_list"]}
+    used_by: {"request": [], "response": ["calc_close", "calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_parse_request_file_retrieve", "calc_ready", "calc_request_card", "calc_request_intake", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "catalog_partner_applications_approve", "catalog_partner_applications_contract_decision", "catalog_partner_applications_create", "catalog_partner_applications_from_archive", "catalog_partner_applications_invite", "catalog_partner_applications_list", "catalog_partner_applications_prepare_contract", "catalog_partner_applications_reject", "catalog_partner_applications_remarks", "catalog_partner_applications_retrieve", "catalog_partner_applications_send_contract", "catalog_partner_applications_signed_scan", "crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve", "parties_organizations_list", "parties_organizations_partner_hint", "stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_price_request", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update", "stock_orders_list", "stock_price_request_answer", "stock_price_request_answer_on_behalf", "stock_price_request_create", "stock_price_requests_list"]}
     meta: {"enum": [null]}
   "NumberingPreviewItem":
     used_by: {"request": [], "response": ["crm_numbering_scheme_preview_create"]}

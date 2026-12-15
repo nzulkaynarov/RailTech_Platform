@@ -755,9 +755,11 @@ async def parse_request_file(
     # Разбор файла идёт или готов под живым импортом (второе окно, повтор, возврат): отдаём его
     # задание и импорт; нового импорта, копии файла и повторного вызова модели нет
     state = await erp.call_calc("GET", path)
-    if state.get("task_id"):
+    outcome = state.get("state")
+    if state.get("task_id") and outcome in ("running", "done"):
+        # упавшее и потерянное задания не отдаются: новый разбор, прежний импорт окно отменяет
         live = await live_legacy_import(authed, state.get("import_id"))
-        if state.get("running") is True or live is not None:
+        if outcome == "running" or live is not None:
             return _job({"task_id": state["task_id"]}, live)
     name, content = await _read_stored_file(authed, deal_id, file_id)
     kind = mimetypes.guess_type(name)[0] or "application/octet-stream"

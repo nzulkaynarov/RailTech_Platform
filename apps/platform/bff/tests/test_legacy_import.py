@@ -330,7 +330,8 @@ async def test_a_refusal_of_erp_cancels_the_import_of_an_attached_file(
 def running_state(router: respx.MockRouter, import_id: str | None = IMPORT_ID) -> None:
     router.get(f"{CALC}/104/parse-request-file/7/").mock(
         return_value=httpx.Response(
-            200, json={"running": True, "task_id": "job-7", "import_id": import_id}
+            200,
+            json={"running": True, "state": "running", "task_id": "job-7", "import_id": import_id},
         )
     )
 
@@ -459,7 +460,8 @@ async def test_a_window_back_after_the_job_finished_gets_the_same_import_and_no_
     stored_route = erp.get(f"{API}/crm/deals/104/request-files/7/")
     erp.get(f"{CALC}/104/parse-request-file/7/").mock(
         return_value=httpx.Response(
-            200, json={"running": False, "task_id": "job-7", "import_id": IMPORT_ID}
+            200,
+            json={"running": False, "state": "done", "task_id": "job-7", "import_id": IMPORT_ID},
         )
     )
     post = erp.post(f"{CALC}/104/parse-request-file/7/")
@@ -494,7 +496,8 @@ async def test_a_finished_job_whose_import_was_cancelled_is_parsed_anew(
     )
     erp.get(f"{CALC}/104/parse-request-file/7/").mock(
         return_value=httpx.Response(
-            200, json={"running": False, "task_id": "job-6", "import_id": IMPORT_ID}
+            200,
+            json={"running": False, "state": "done", "task_id": "job-6", "import_id": IMPORT_ID},
         )
     )
     post = erp.post(f"{CALC}/104/parse-request-file/7/").mock(
@@ -506,5 +509,80 @@ async def test_a_finished_job_whose_import_was_cancelled_is_parsed_anew(
     )
     assert result.status_code == 202, result.text
     assert result.json()["job_id"] == "job-8"
+    assert post.call_count == 1
+    assert len(eds.made("POST", "imports")) == 1
+
+
+def _file_and_post(router: respx.MockRouter, state: dict) -> respx.Route:
+    router.get(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(200, json=state)
+    )
+    router.get(f"{API}/crm/deals/104/request-files/7/").mock(
+        return_value=httpx.Response(
+            200,
+            content=b"PK\x03\x04 stored",
+            headers={"content-disposition": "attachment; filename=request.xlsx"},
+        )
+    )
+    return router.post(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(202, json={"task_id": "job-new"})
+    )
+
+
+@pytest.mark.parametrize(
+    ("outcome", "import_state"),
+    [("failed", "awaiting_review"), ("lost", "awaiting_review"), ("done", "unreadable")],
+)
+async def test_a_failed_lost_or_unreadable_parse_is_not_handed_out_again(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+    outcome: str,
+    import_state: str,
+) -> None:
+    """Упавшее/потерянное задание или импорт «Не прочитан» не живые: новый разбор и новый импорт."""
+    eds = eds_for(be)
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        own_import(state=import_state, source_ref="legacy:request:RQ-2026-104"),
+    )
+    post = _file_and_post(
+        erp,
+        {"running": False, "state": outcome, "task_id": "job-old", "import_id": IMPORT_ID},
+    )
+    await web.login(["SUPPLY", "REGISTRAR"])
+    result = await web.client.post(
+        "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert result.status_code == 202, result.text
+    assert result.json()["job_id"] == "job-new"
+    assert post.call_count == 1
+    assert len(eds.made("POST", "imports")) == 1
+
+
+async def test_an_import_of_another_author_is_never_handed_out_again(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    """Живой импорт чужого автора не отдаётся: свой новый, задание заново."""
+    eds = eds_for(be)
+    stranger = {"kind": "employee", "ref": 99, "person": {"crm_user_id": 99, "full_name": "Чужой"}}
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        own_import(author=stranger, source_ref="legacy:request:RQ-2026-104"),
+    )
+    post = _file_and_post(
+        erp,
+        {"running": False, "state": "done", "task_id": "job-old", "import_id": IMPORT_ID},
+    )
+    await web.login(["SUPPLY", "REGISTRAR"])
+    result = await web.client.post(
+        "/api/v1/erp/calc/RQ-2026-104/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert result.status_code == 202, result.text
+    assert result.json()["job_id"] == "job-new"
     assert post.call_count == 1
     assert len(eds.made("POST", "imports")) == 1
