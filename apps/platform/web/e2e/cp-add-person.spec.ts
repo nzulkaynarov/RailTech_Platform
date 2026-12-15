@@ -20,6 +20,8 @@ for (const width of [1440, 390] as const) {
         width === 390 ? page.getByRole("dialog").last() : page.locator("#pf-context-panel");
       const contacts = panel.getByRole("region", { name: "Контакты" });
       await expect(contacts).toBeVisible();
+      // на телефоне лист прокручивается внутри: кнопки блока должны быть в кадре
+      await contacts.getByRole("button", { name: "Добавить человека" }).scrollIntoViewIfNeeded();
       await waitForMotionEnd(page);
       if (dir) await page.screenshot({ path: `${dir}/card-${String(width)}.png`, fullPage: true });
       await expectNoViolations(page, "карточка клиента с «Добавить человека»");
@@ -31,6 +33,9 @@ for (const width of [1440, 390] as const) {
       await form.getByLabel("Телефон").fill("+998 90 123 00 99");
       await form.getByRole("button", { name: "Добавить" }).click();
       await expect(form.getByText("Похоже на Малика Тестова")).toBeVisible();
+      await form.getByRole("button", { name: "Другой человек" }).evaluate((el) => {
+        el.scrollIntoView({ block: "center" });
+      });
       await waitForMotionEnd(page);
       if (dir)
         await page.screenshot({ path: `${dir}/similar-${String(width)}.png`, fullPage: true });
