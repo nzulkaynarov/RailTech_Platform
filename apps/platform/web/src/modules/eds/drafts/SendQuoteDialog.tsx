@@ -1,3 +1,6 @@
+import { Checkbox } from "antd";
+import { useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -7,15 +10,23 @@ import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { QuotePdfLink } from "./QuotePdfLink";
 
+/**
+ * Предел письма для документов товаров — зеркало ERP (`crm.services.quotes.mail_documents`: вложений в письме не больше 10, одно —
+ * PDF КП; все вложения вместе не больше 20 МБ, 5 МБ оставлено под PDF). Окно говорит об этом до отправки; решает сервер.
+ */
+export const MAIL_DOCUMENTS_MAX = 9;
+export const MAIL_DOCUMENTS_MAX_BYTES = 15 * 1024 * 1024;
+
 export interface SendQuoteDialogProps {
   /** КП, которое уйдёт: номер, получатель (`channels.contact_name`) и PDF берутся из карточки */
-  quote: Pick<QuoteApprovalCard, "id" | "number" | "channels">;
+  quote: Pick<QuoteApprovalCard, "id" | "number" | "channels" | "mail_documents">;
   /** Каналы, по которым уйдёт КП */
   channels: readonly QuoteSendChannel[];
   open: boolean;
   /** Запрос отправки идёт: «Отправить» занята */
   loading?: boolean;
-  onConfirm: () => void;
+  /** `documentIds` — документы товаров, оставшиеся отмеченными (пусто, если блока нет или письмо не уходит) */
+  onConfirm: (documentIds: number[]) => void;
   onCancel: () => void;
 }
 
@@ -34,6 +45,23 @@ export function SendQuoteDialog({
 }: SendQuoteDialogProps) {
   const { t } = useTranslation("quotes");
   const info = quote.channels;
+  // Документы товаров — только вложениями в письмо: блок есть, когда уходит почта и у позиций есть документы для клиента
+  const documents = channels.includes("email") ? (quote.mail_documents ?? []) : [];
+  const [unchecked, setUnchecked] = useState<number[]>([]);
+  const chosen = documents.filter((doc) => !unchecked.includes(doc.id));
+  const chosenBytes = chosen.reduce((sum, doc) => sum + doc.size_bytes, 0);
+  const documentsError =
+    chosen.length > MAIL_DOCUMENTS_MAX
+      ? t("card.sendDialog.documentsTooMany", { max: MAIL_DOCUMENTS_MAX })
+      : chosenBytes > MAIL_DOCUMENTS_MAX_BYTES
+        ? t("card.sendDialog.documentsTooLarge", {
+            max: Math.round(MAIL_DOCUMENTS_MAX_BYTES / (1024 * 1024)),
+          })
+        : null;
+  const close = () => {
+    setUnchecked([]);
+    onCancel();
+  };
   // Никаких подстановок: нет контакта сделки (и «главного», и покупателя) — «Получатель не выбран», отправки нет.
   const noRecipient = info != null && info.contact_name == null;
   const names = channels.map((channel) =>
@@ -47,9 +75,13 @@ export function SendQuoteDialog({
       title={t("card.sendDialog.title", { number: quote.number })}
       okLabel={t("card.sendDialog.ok")}
       loading={loading}
-      okDisabled={noRecipient}
-      onOk={onConfirm}
-      onCancel={onCancel}
+      okDisabled={noRecipient || documentsError !== null}
+      onOk={() => {
+        const ids = chosen.map((doc) => doc.id);
+        setUnchecked([]);
+        onConfirm(ids);
+      }}
+      onCancel={close}
     >
       <DefinitionList
         items={[
@@ -66,7 +98,7 @@ export function SendQuoteDialog({
                           <Link
                             className="pf-focusable"
                             to={partnerPath(info.company_id)}
-                            onClick={onCancel}
+                            onClick={close}
                           >
                             {t("card.sendDialog.markPrimary")}
                           </Link>
@@ -84,8 +116,53 @@ export function SendQuoteDialog({
             label: t("card.sendDialog.file"),
             value: <QuotePdfLink quoteId={quote.id} number={quote.number} />,
           },
+          ...(documents.length > 0
+            ? [
+                {
+                  label: t("card.sendDialog.documents"),
+                  value: (
+                    <div className="pf-send-docs">
+                      {documents.map((doc) => (
+                        <Checkbox
+                          key={doc.id}
+                          checked={!unchecked.includes(doc.id)}
+                          onChange={(event) => {
+                            setUnchecked((prev) =>
+                              event.target.checked
+                                ? prev.filter((id) => id !== doc.id)
+                                : [...prev, doc.id],
+                            );
+                          }}
+                        >
+                          {doc.title}
+                          <span className="pf-hint">
+                            {" · "}
+                            {doc.kind_name}
+                            {doc.number ? ` ${doc.number}` : ""}
+                            {" · "}
+                            {formatSize(doc.size_bytes, t)}
+                          </span>
+                        </Checkbox>
+                      ))}
+                      {documentsError ? (
+                        <p className="pf-field-error" role="alert">
+                          {documentsError}
+                        </p>
+                      ) : null}
+                    </div>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
     </Dialog>
   );
+}
+
+/** Размер вложения: КБ до мегабайта, дальше МБ с одним знаком. */
+function formatSize(bytes: number, t: TFunction<"quotes">): string {
+  return bytes < 1024 * 1024
+    ? t("card.sendDialog.sizeKb", { n: Math.max(1, Math.round(bytes / 1024)) })
+    : t("card.sendDialog.sizeMb", { n: (bytes / (1024 * 1024)).toFixed(1) });
 }

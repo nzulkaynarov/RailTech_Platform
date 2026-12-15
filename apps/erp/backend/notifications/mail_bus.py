@@ -39,6 +39,8 @@ MAIL_SERVICE = "crm"
 MAX_RECIPIENTS = 10
 MAX_ATTACHMENTS = 10
 MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024
+#: Все вложения одного письма вместе (QUOTE-ITEM-DOCS): письмо с КП и документами товаров не должно превысить предел почты.
+MAX_ATTACHMENTS_TOTAL_BYTES = 20 * 1024 * 1024
 LINK_TTL = timedelta(hours=24)
 DEFAULT_PURPOSE = "erp_mail"
 
@@ -155,6 +157,14 @@ def build_request(
         purpose = DEFAULT_PURPOSE
 
     secret = _pair_secret()
+    # Предел всех вложений вместе — до того, как первое из них уйдёт в хранилище
+    sizes = [
+        len(i.content) if isinstance(i.content, bytes) else len(str(i.content).encode("utf-8")) for i in attachments
+    ]
+    if sum(sizes) > MAX_ATTACHMENTS_TOTAL_BYTES:
+        raise MailRequestError(
+            "MAIL_ATTACHMENTS_TOO_LARGE", f"вложения письма больше {MAX_ATTACHMENTS_TOTAL_BYTES} байт"
+        )
     meta, links = [], []
     for item in attachments:
         content = item.content if isinstance(item.content, bytes) else str(item.content).encode("utf-8")

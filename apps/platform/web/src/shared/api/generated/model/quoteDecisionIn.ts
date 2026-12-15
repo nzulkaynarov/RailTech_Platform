@@ -18,4 +18,9 @@ export interface QuoteDecisionIn {
    * @maxItems 3
    */
   channels?: QuoteSendChannel[];
+  /**
+   * Только `approve` с каналом `email` — документы товаров из окна одобрения, вложениями в письмо автоотправки. ERP проверяет их до решения: невидимый клиенту документ или превышение предела письма — 409, решение не принимается
+   * @maxItems 9
+   */
+  document_ids?: number[];
 }
