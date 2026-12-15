@@ -232,7 +232,9 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     });
     fireEvent.click(within(form).getByRole("button", { name: "Добавить" }));
     expect(await within(form).findByText("Похоже на Лола Бухгалтерова")).toBeVisible();
-    expect(within(form).getByText("Совпала почта")).toBeVisible();
+    // одна почта — один контакт: только «Это он» и строка, чей это адрес
+    expect(within(form).getByText("Этот адрес принадлежит Лола Бухгалтерова")).toBeVisible();
+    expect(within(form).queryByRole("button", { name: "Другой человек" })).toBeNull();
     fireEvent.click(within(form).getByRole("button", { name: "Это он" }));
     await waitFor(() => {
       expect(within(contacts).queryByRole("form")).toBeNull();
@@ -241,17 +243,18 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     expect(within(contacts).queryByText("Директор Демов")).toBeNull();
   });
 
-  it("CP-ADD-PERSON: «Другой человек» создаёт контакт, хотя канал совпал", async () => {
+  it("CP-ADD-PERSON: «Другой человек» при совпавшем телефоне создаёт контакт", async () => {
     await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
     const panel = await panelEl();
     const contacts = await within(panel).findByRole("region", { name: "Контакты" });
     fireEvent.click(within(contacts).getByRole("button", { name: "Добавить человека" }));
     const form = within(contacts).getByRole("form", { name: "Новый человек" });
     fireEvent.change(within(form).getByLabelText("ФИО"), { target: { value: "Директор Демов" } });
-    fireEvent.change(within(form).getByLabelText("E-mail"), {
-      target: { value: "buh@relservice.example" },
+    fireEvent.change(within(form).getByLabelText("Телефон"), {
+      target: { value: "+998 90 123 00 99" },
     });
     fireEvent.click(within(form).getByRole("button", { name: "Добавить" }));
+    expect(await within(form).findByText("Совпал телефон")).toBeVisible();
     fireEvent.click(await within(form).findByRole("button", { name: "Другой человек" }));
     expect(await within(contacts).findByText("Директор Демов")).toBeVisible();
   });

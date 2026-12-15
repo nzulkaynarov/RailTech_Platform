@@ -132,7 +132,8 @@
     "similarOther": "Boşqa odam",
     "addToContacts": "Kontaktlarga qöşiş",
     "addToContactsNamed": "Kontaktlarga qöşiş: {{name}}",
-    "addedToContacts": "Kontaktlarga qöşildi"
+    "similarEmailTaken": "Bu manzil {{name}} ga tegişli",
+    "addToContactsNoChannel": "Bu odamda ism yoki aloqa kanali yöq — kontaktni qölda qöşing."
   },
   "clientSees": {
     "in_work": "Işga qabul qilindi, hisoblayapmiz",

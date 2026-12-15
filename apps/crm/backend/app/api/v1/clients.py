@@ -48,6 +48,7 @@ from app.schemas.leads import ActionResult
 from app.schemas.notices import InvitationOut, InviteRequest
 from app.security import audit
 from app.security.principal import Principal
+from app.services.client_contacts import lead_contact_values
 from app.services.documents import MAX_BYTES, NewDocument
 from app.services.request_contacts import lead_identity, lead_person_contact
 
@@ -111,7 +112,7 @@ async def _lead_briefs(
         brief.contact_id = known.id if known else None
         if known is None:
             identity = await lead_identity(session, lead)
-            brief.can_add_contact = bool(lead.phone_e164 or lead.email or identity)
+            brief.can_add_contact = lead_contact_values(client.id, lead, identity) is not None
         out.append(brief)
     return out
 

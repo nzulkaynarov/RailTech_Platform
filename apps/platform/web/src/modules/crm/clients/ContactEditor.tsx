@@ -223,7 +223,8 @@ export function ContactEditor({
 /**
  * Добавление человека клиенту (CP-ADD-PERSON): та же форма, что правка контакта, плюс ФИО. Контакты клиента ведёт CRM.
  * Совпал по почте или телефону с контактом компании — второго не создаём: «Похоже на …», выбор «Это он» (открыть
- * существующего) или «Другой человек» (создать). Сопоставляет сервер — тем же правилом, что в заявке.
+ * существующего) или, если совпал телефон или мессенджер, «Другой человек» (создать). Одна почта — один контакт:
+ * при совпадении почты только «Это он». Сопоставляет сервер — тем же правилом, что в заявке.
  */
 export function NewContactEditor({
   clientId,
@@ -277,7 +278,9 @@ export function NewContactEditor({
         match ? (
           <div className="pf-contact-editor-match" role="status">
             <strong>{t("card.similar", { name: match.name })}</strong>
-            {match.channel ? (
+            {match.channel === "email" ? (
+              <span className="pf-hint">{t("card.similarEmailTaken", { name: match.name })}</span>
+            ) : match.channel ? (
               <span className="pf-hint">
                 {t(`card.similarBy.${match.channel}`, { defaultValue: "" })}
               </span>
@@ -291,13 +294,15 @@ export function NewContactEditor({
               >
                 {t("card.similarSame")}
               </Button>
-              <Button
-                onClick={() => {
-                  send(true);
-                }}
-              >
-                {t("card.similarOther")}
-              </Button>
+              {match.channel === "email" ? null : (
+                <Button
+                  onClick={() => {
+                    send(true);
+                  }}
+                >
+                  {t("card.similarOther")}
+                </Button>
+              )}
             </div>
           </div>
         ) : failure ? (

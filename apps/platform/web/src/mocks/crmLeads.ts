@@ -490,6 +490,10 @@ export const crmLeadsHandlers = [
         contact_channel: phone !== "" && digits(known.phone) === phone ? "phone" : "email",
       });
     }
+    // Как CRM: одна почта — один контакт, «другой человек» с занятой почтой отказ получает
+    if (email !== "" && client.contacts.some((c) => (c.email ?? "").toLowerCase() === email)) {
+      return rejected(409, "email_taken", "Этот адрес уже у другого контакта.");
+    }
     const id = client.id * 10 + client.contacts.length + 1;
     client.contacts.push({
       id,

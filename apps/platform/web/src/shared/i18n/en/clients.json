@@ -132,7 +132,8 @@
     "similarOther": "Another person",
     "addToContacts": "Add to contacts",
     "addToContactsNamed": "Add to contacts: {{name}}",
-    "addedToContacts": "Added to contacts"
+    "similarEmailTaken": "This address belongs to {{name}}",
+    "addToContactsNoChannel": "This person has no name or contact channel — add the contact manually."
   },
   "clientSees": {
     "in_work": "Accepted, we are calculating",

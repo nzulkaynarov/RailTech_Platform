@@ -65,6 +65,44 @@ def _contact_out(row: ClientContact, bad: bounces.Undeliverable | None) -> Conta
     return out
 
 
+def lead_contact_values(
+    client_id: int, lead: Lead, identity: TelegramIdentity | None
+) -> dict[str, Any] | None:
+    """Поля контакта из лида для «Добавить в контакты»; `None` — имени или канала нет.
+
+    Один источник правды: по нему и действие, и флаг `can_add_contact` в карточке клиента.
+    Telegram берётся, только если привязка этого клиента подтверждена; почта — если валидна."""
+    name = lead.display_name.strip() or (
+        suggested_name(identity.tg_first_name, identity.tg_username, identity.phone_e164 or "")
+        if identity
+        else ""
+    )
+    try:
+        email = contact_email(lead.email)
+    except ValidationFailedError:
+        email = None
+    phone = lead.phone_e164 or (identity.phone_e164 if identity else None)
+    linked = (
+        identity
+        if identity is not None
+        and identity.client_id == client_id
+        and identity.verified_at is not None
+        else None
+    )
+    if not name or not (phone or email or linked):
+        return None
+    return {
+        "full_name": name,
+        "position": None,
+        "phone_e164": phone,
+        "email": email,
+        "is_primary": False,
+        "note": None,
+        "telegram_identity_id": linked.id if linked else None,
+        "preferred_channel": None,
+    }
+
+
 class ClientContactService:
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self._sessions = sessions
@@ -155,41 +193,13 @@ class ClientContactService:
             if known is not None:
                 return known.id
             identity = await lead_identity(session, lead)
-            name = lead.display_name.strip() or (
-                suggested_name(
-                    identity.tg_first_name, identity.tg_username, identity.phone_e164 or ""
-                )
-                if identity
-                else ""
-            )
-            try:
-                email = contact_email(lead.email)
-            except ValidationFailedError:
-                email = None
-            phone = lead.phone_e164 or (identity.phone_e164 if identity else None)
-            linked = (
-                identity
-                if identity is not None
-                and identity.client_id == client_id
-                and identity.verified_at is not None
-                else None
-            )
-            if not name or not (phone or email or linked):
+            values = lead_contact_values(client_id, lead, identity)
+            if values is None:
                 raise ValidationFailedError(
                     "the lead has no name or channel to make a contact",
                     reason=Reason.CONTACT_CHANNEL_REQUIRED,
                     field="lead",
                 )
-            values = {
-                "full_name": name,
-                "position": None,
-                "phone_e164": phone,
-                "email": email,
-                "is_primary": False,
-                "note": None,
-                "telegram_identity_id": linked.id if linked else None,
-                "preferred_channel": None,
-            }
             return await _insert(session, who, client_id, values, lead_id=lead_id)
 
     async def update(

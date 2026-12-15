@@ -564,9 +564,15 @@ function Body({
                           { id: card.id, lead: link.lead },
                           {
                             onSuccess: refresh,
-                            onError: () => {
+                            onError: (error) => {
+                              const reason =
+                                error instanceof ApiError ? error.details["reason"] : null;
                               setLeadFailure(
-                                t("clients:counterparty.people.editor.failed.other_create"),
+                                t(
+                                  reason === "contact_channel_required"
+                                    ? "clients:card.addToContactsNoChannel"
+                                    : "clients:counterparty.people.editor.failed.other_create",
+                                ),
                               );
                             },
                           },

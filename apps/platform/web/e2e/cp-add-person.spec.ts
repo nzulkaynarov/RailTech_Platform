@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
-// CP-ADD-PERSON на MSW: в карточке контрагента («Клиент») — «Добавить человека» (форма контакта с ФИО), совпадение по почте
+// CP-ADD-PERSON на MSW: в карточке контрагента («Заявки и проекты») — «Добавить человека» (форма контакта с ФИО), совпадение по телефону
 // даёт «Похоже на …», из «Переписки» человек добавляется в контакты без ввода. Снимки 1440 и 390 с axe.
 const dir = process.env["E2E_SCREENSHOT_DIR"];
 
@@ -28,9 +28,9 @@ for (const width of [1440, 390] as const) {
       const form = contacts.getByRole("form", { name: "Новый человек" });
       await form.getByLabel("ФИО").fill("Директор Демов");
       await form.getByLabel("Должность").fill("Директор");
-      await form.getByLabel("E-mail").fill("buh@relservice.example");
+      await form.getByLabel("Телефон").fill("+998 90 123 00 99");
       await form.getByRole("button", { name: "Добавить" }).click();
-      await expect(form.getByText("Похоже на Лола Бухгалтерова")).toBeVisible();
+      await expect(form.getByText("Похоже на Малика Тестова")).toBeVisible();
       await waitForMotionEnd(page);
       if (dir)
         await page.screenshot({ path: `${dir}/similar-${String(width)}.png`, fullPage: true });

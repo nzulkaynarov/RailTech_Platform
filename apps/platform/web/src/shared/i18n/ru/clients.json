@@ -132,7 +132,8 @@
     "similarOther": "Другой человек",
     "addToContacts": "Добавить в контакты",
     "addToContactsNamed": "Добавить в контакты: {{name}}",
-    "addedToContacts": "Добавлен в контакты"
+    "similarEmailTaken": "Этот адрес принадлежит {{name}}",
+    "addToContactsNoChannel": "У этого человека нет имени или канала связи — добавьте контакт вручную."
   },
   "clientSees": {
     "in_work": "Принято в работу, считаем",

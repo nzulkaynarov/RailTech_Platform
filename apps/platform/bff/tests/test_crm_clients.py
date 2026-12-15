@@ -782,6 +782,23 @@ async def test_add_contact_from_lead_sends_only_the_lead_number(
     assert crm.last("POST", "clients/12/contacts/from-lead/2041").content == b""
 
 
+async def test_add_contact_from_lead_without_channel_keeps_the_reason(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """Лид без имени или канала: причина 422 доходит до экрана — честное сообщение."""
+    crm.error(
+        "POST",
+        "clients/12/contacts/from-lead/2041",
+        422,
+        "validation_failed",
+        reason="contact_channel_required",
+    )
+    await web.login(["MANAGER"])
+    response = await web.send("POST", f"{BASE}/12/contacts/from-lead/L-2041")
+    assert response.status_code == 422
+    assert response.json()["details"]["reason"] == "contact_channel_required"
+
+
 async def test_card_marks_lead_people_who_can_be_added(web: Web, crm: CrmLeadsFake) -> None:
     detail = client_detail(12)
     detail["leads"][0].update({"contact_id": None, "can_add_contact": True})
