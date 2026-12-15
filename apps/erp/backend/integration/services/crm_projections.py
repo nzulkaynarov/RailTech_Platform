@@ -193,7 +193,10 @@ def _primary_still_pending(state: CrmProjectionState, updated_at: datetime, snap
         return False
     # Применится, только если отметку больше не держит контакт ERP; пока держит — повтор снова был бы подавлен
     return not Contact.objects.filter(
-        company_id=mapping.contact.company_id, is_primary=True, crm_contact_mapping__isnull=True
+        company_id=mapping.contact.company_id,
+        is_primary=True,
+        archived_at__isnull=True,
+        crm_contact_mapping__isnull=True,
     ).exists()
 
 
@@ -288,7 +291,7 @@ def _apply_primary(company_id: int, contact_pk: Optional[int], fields: dict[str,
     if not fields.get("is_primary"):
         return
     Company.objects.select_for_update(no_key=True).get(pk=company_id)
-    held = Contact.objects.filter(company_id=company_id, is_primary=True)
+    held = Contact.objects.filter(company_id=company_id, is_primary=True, archived_at__isnull=True)
     if contact_pk is not None:
         held = held.exclude(pk=contact_pk)
     if held.filter(crm_contact_mapping__isnull=True).exists():
@@ -307,6 +310,7 @@ def archive_contact(contact: Contact, at: datetime) -> None:
     from portal.models import MagicLinkToken, PortalSession
 
     contact.archived_at = at
+    contact.is_primary = False  # архивный контакт не «главный»: иначе блокирует отметку другого (получатель КП)
     contact.can_act = False
     contact.is_admin = False
     contact.telegram_user_id = None
@@ -315,6 +319,7 @@ def archive_contact(contact: Contact, at: datetime) -> None:
     contact.save(
         update_fields=[
             "archived_at",
+            "is_primary",
             "can_act",
             "is_admin",
             "telegram_user_id",

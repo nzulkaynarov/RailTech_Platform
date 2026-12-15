@@ -281,6 +281,20 @@ def test_a_suppressed_snapshot_is_applied_on_resend_once_the_erp_primary_is_gone
     assert resent.applied and crm_contact.is_primary is True
 
 
+def test_a_contact_deleted_in_crm_loses_the_primary_mark(company):
+    """Удалённый в CRM контакт уходит в архив без отметки «главный»: иначе она держит место и блокирует отметку
+    другого контакта (получатель КП)."""
+    Contact.objects.filter(company=company).update(is_primary=False)
+    projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.created")
+    crm_contact = CrmContactMapping.objects.get(crm_contact_id=58).contact
+    assert crm_contact.is_primary is True
+
+    projections.apply_contact_deleted(deleted_data(at=T0 + timedelta(minutes=1)))
+
+    crm_contact.refresh_from_db()
+    assert crm_contact.archived_at is not None and crm_contact.is_primary is False
+
+
 def test_a_telegram_id_taken_by_another_erp_contact_is_not_stolen(company, caplog):
     Contact.objects.create(company=company, name="Другой", email="x@y.z", telegram_user_id=100000001)
     with caplog.at_level(logging.WARNING):

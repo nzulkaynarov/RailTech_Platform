@@ -256,7 +256,9 @@ def _create_contacts(
                 # Как у снимка CRM (`crm_projections._apply_primary`): блокировка компании; у компании уже есть
                 # главный (контакт ERP, найденная по ИНН компания) — новый контакт CRM приходит неглавным.
                 Company.objects.select_for_update(no_key=True).get(pk=company.pk)
-                mark_primary = not Contact.objects.filter(company=company, is_primary=True).exists()
+                mark_primary = not Contact.objects.filter(
+                    company=company, is_primary=True, archived_at__isnull=True
+                ).exists()
             contact = Contact.objects.create(
                 company=company,
                 name=item["name"].strip(),

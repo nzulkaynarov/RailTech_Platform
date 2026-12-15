@@ -321,3 +321,21 @@ def test_primary_mark_is_ordered_with_the_other_writers_of_the_flag(light_world,
     assert first.status_code == 200, first.content
     primaries = Contact.objects.filter(company=company, is_primary=True)
     assert primaries.count() == 1, [c.name for c in primaries]
+
+
+def test_archived_primary_row_does_not_block_marking_an_erp_contact(world):
+    """Старая строка: контакт CRM удалён (в архиве), но с отметкой «главный». Она не держит место: отметка другого
+    контакта проходит сразу, без 409 `PRIMARY_HELD_BY_CRM` про удалённый контакт."""
+    from django.utils import timezone
+
+    CrmClientMapping.objects.create(crm_client_id=77, company=world["company"])
+    CrmContactMapping.objects.create(crm_contact_id=502, contact=world["malika"])
+    world["malika"].is_primary = True
+    world["malika"].archived_at = timezone.now()
+    world["malika"].save(update_fields=["is_primary", "archived_at"])
+
+    done = patch(world, world["anvar"], {"is_primary": True})
+
+    assert done.status_code == 200, done.content
+    world["anvar"].refresh_from_db()
+    assert world["anvar"].is_primary is True
