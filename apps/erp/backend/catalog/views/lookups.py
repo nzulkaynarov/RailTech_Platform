@@ -122,7 +122,8 @@ class CategoryViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
 class ManufacturerExists(Exception):
     """Бренд с таким названием (без учёта регистра и пробелов) уже есть: ответ 400
     `{"detail": "MANUFACTURER_EXISTS", "existing_id": 7, "existing": {"id": 7, "name": "…"}}` — `existing` это он сам,
-    чтобы форма предложила его, а не завела второй. Числа в теле остаются числами (`APIException` превратил бы их в строки)."""
+    чтобы форма предложила его, а не завела второй. Числа в теле остаются числами (`APIException` превратил бы их в строки).
+    """
 
     def __init__(self, twin=None):
         super().__init__("MANUFACTURER_EXISTS")

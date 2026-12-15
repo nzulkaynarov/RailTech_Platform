@@ -190,7 +190,9 @@ def _catalog_specs() -> tuple["Spec", ...]:
             DocumentKind,
             ("Виды документов товара", "Mahsulot hujjatlari turlari", "Product document kinds"),
             attrs=(
-                Attr("has_validity", "boolean", ("Имеет срок действия", "Amal qilish muddati bor", "Has validity period")),
+                Attr(
+                    "has_validity", "boolean", ("Имеет срок действия", "Amal qilish muddati bor", "Has validity period")
+                ),
                 Attr(
                     "client_visible_default",
                     "boolean",

@@ -515,7 +515,7 @@
     "openapi_schemas": 2672,
     "operations": 1755,
     "operations_with_operation_id": 1755,
-    "properties_all_nested": 14813,
+    "properties_all_nested": 14814,
     "properties_all_nested_events": 783,
     "properties_with_description": 4896,
     "properties_with_extension": 19,
@@ -794,8 +794,8 @@
       "openapi": "3.1.0",
       "operations": 635,
       "operations_with_operation_id": 635,
-      "properties_all_nested": 5478,
-      "properties_top_level": 5335,
+      "properties_all_nested": 5479,
+      "properties_top_level": 5336,
       "schemas": 1077
     }
   }

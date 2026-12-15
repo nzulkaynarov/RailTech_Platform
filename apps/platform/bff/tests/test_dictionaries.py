@@ -291,7 +291,7 @@ async def test_erp_values_have_codes_given_by_people(
 async def test_document_kinds_of_a_product_are_an_erp_calc_list(
     web: Web, be: Backends, eds: EdsFake
 ) -> None:
-    """CATALOG-CARD-STD: виды документов товара правятся в «Справочниках» (код латиницей, два флага), не в админке ERP."""
+    """CATALOG-CARD-STD: виды документов товара правятся в «Справочниках», не в админке ERP."""
     row = {**ERP_ITEM, "code": "quality-cert", "attrs": {"has_validity": True}}
     created = be.router.post(f"{ERP_URL}/api/v1/dictionaries/document-kinds").mock(
         return_value=httpx.Response(201, json=row)
@@ -305,12 +305,17 @@ async def test_document_kinds_of_a_product_are_an_erp_calc_list(
     made = await web.send(
         "POST",
         f"{BASE}/document-kinds",
-        json={"code": "quality-cert", "name": {"ru": "Сертификат"}, "attrs": {"has_validity": True}},
+        json={
+            "code": "quality-cert",
+            "name": {"ru": "Сертификат"},
+            "attrs": {"has_validity": True},
+        },
     )
     assert made.status_code == 201, made.text
     assert json.loads(created.calls.last.request.content)["code"] == "quality-cert"
     used = await web.send("DELETE", f"{BASE}/document-kinds/quality-cert")
-    assert used.status_code == 409 and used.json()["details"]["reason"] == "value_in_use"
+    assert used.status_code == 409
+    assert used.json()["details"]["reason"] == "value_in_use"
     assert refused.call_count == 1
     await web.send("POST", "/auth/logout")
     assert (await web.login(["MANAGER"])).status_code == 200

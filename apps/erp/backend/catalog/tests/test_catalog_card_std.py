@@ -85,7 +85,11 @@ def test_add_change_hide_restore_and_order_a_kind(operator):  # noqa: F811
     api = _api(operator)
     created = _kind(
         api,
-        name={"ru": "Сертификат качества изготовителя", "uz": "Ishlab çiqaruvçi sifat sertifikati", "en": "Quality certificate"},
+        name={
+            "ru": "Сертификат качества изготовителя",
+            "uz": "Ishlab çiqaruvçi sifat sertifikati",
+            "en": "Quality certificate",
+        },
         attrs={"has_validity": True, "client_visible_default": True},
     )
     assert created.status_code == 201, created.content
@@ -112,7 +116,9 @@ def test_add_change_hide_restore_and_order_a_kind(operator):  # noqa: F811
 @pytest.mark.parametrize("code", ["Quality", "has space", "x" * 33, "кириллица", ""])
 def test_kind_code_is_latin_lowercase(operator, code):  # noqa: F811
     refused = _kind(_api(operator), code=code)
-    assert refused.status_code == 422 and refused.json()["details"]["fields"] == {"code": refused.json()["details"]["fields"]["code"]}
+    assert refused.status_code == 422 and refused.json()["details"]["fields"] == {
+        "code": refused.json()["details"]["fields"]["code"]
+    }
     assert not DocumentKind.objects.filter(code=code).exists()
 
 
@@ -163,8 +169,6 @@ def test_a_hidden_kind_is_offered_nowhere_but_stays_on_old_documents(world, oper
 
 
 def test_writing_the_dictionary_needs_settings_edit(world):
-    refused = world["clients"]["manager"].post(
-        DICT, {"code": "blocked", "name": {"ru": "Не пройдёт"}}, format="json"
-    )
+    refused = world["clients"]["manager"].post(DICT, {"code": "blocked", "name": {"ru": "Не пройдёт"}}, format="json")
     assert refused.status_code == 403
     assert not DocumentKind.objects.filter(code="blocked").exists()
