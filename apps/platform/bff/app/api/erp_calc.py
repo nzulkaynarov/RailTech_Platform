@@ -33,9 +33,9 @@ from app.schemas_erp_calc import (
     CalcCatalogItem,
     CalcCatalogPage,
     CalcCloseIn,
-    CalcContactIn,
     CalcCloseReason,
     CalcCloseReasonList,
+    CalcContactIn,
     CalcCopyIn,
     CalcCopyResult,
     CalcLinePatch,
@@ -676,7 +676,9 @@ async def set_request_contact(
     и запись в журнал делает ERP."""
     erp = _erp(authed)
     deal_id = await erp.deal_id(number, any_request=True)
-    raw = await erp.call_calc("POST", f"{deal_id}/contact/", json={"contact_id": int(body.contact_id)})
+    raw = await erp.call_calc(
+        "POST", f"{deal_id}/contact/", json={"contact_id": int(body.contact_id)}
+    )
     return to_request_card(raw)
 
 

@@ -35,7 +35,9 @@ describe("Заявка: контакт заявки (REQ-CONTACT)", () => {
   });
 
   it("у компании нет активных людей: вместо выбора — «Добавить человека» в её карточку", async () => {
-    server.use(http.get("*/people/counterparties/:id/people", () => HttpResponse.json({ items: [] })));
+    server.use(
+      http.get("*/people/counterparties/:id/people", () => HttpResponse.json({ items: [] })),
+    );
     await openDraft("universal@demo.example");
     const link = await screen.findByRole("link", { name: "Добавить человека" });
     expect(link).toHaveAttribute("href", expect.stringContaining("1003"));

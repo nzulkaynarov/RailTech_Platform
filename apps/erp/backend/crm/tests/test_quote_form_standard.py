@@ -770,6 +770,7 @@ def test_legacy_quote_addressee_prints_no_archived_contact(world, settings):
     quote = type(world["quote"]).objects.get(pk=world["quote"].pk)
     assert "Рустамов Б. Н." not in str(_render(quote)["body"])
 
+
 @pytest.mark.django_db
 def test_archived_deal_contact_is_not_printed_as_the_addressee(world):
     """Контакт сделки удалён: человек в адресате не печатается (как при «контакта нет»: главный компании, иначе только
