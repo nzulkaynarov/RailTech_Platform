@@ -410,7 +410,7 @@ class ErpProjects:
         }
         if body.occurred_on is not None:  # КЛИЕНТ-ЗАМЕЧАНИЯ: когда клиент сообщил
             payload["occurred_on"] = body.occurred_on.isoformat()
-        if body.action == "sign_ours":  # OBL-1: подписант из реестра полномочий, нажавший — «кто отметил»
+        if body.action == "sign_ours":  # OBL-1: подписант из реестра; ушло — «кто отметил»
             if body.signer_crm_user_id is not None:
                 payload["signer_crm_user_id"] = body.signer_crm_user_id
             if body.signer_person_id is not None:
