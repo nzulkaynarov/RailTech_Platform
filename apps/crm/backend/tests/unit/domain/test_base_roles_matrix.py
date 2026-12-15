@@ -35,14 +35,28 @@ def _rbac(access: dict[str, str], pid: int) -> Rbac:
     return Rbac.from_rules(CASBIN, seed + [list(r) for r in rules])
 
 
+SYSTEMS = {"with_erp": ("crm", "erp"), "crm_only": ("crm",)}
+
+
+def _erp_before(roles: tuple[str, ...], systems: tuple[str, ...]) -> set[str]:
+    """Права ERP до строки: нет доступа к ERP — нет и прав."""
+    return set(erp_access(roles).permissions) if "erp" in systems else set()
+
+
 @pytest.mark.parametrize("roles", [(), ("viewer",), ("manager",), ("manager", "viewer")], ids=str)
-def test_the_row_created_from_base_roles_loses_no_right(roles: tuple[str, ...]) -> None:
-    access, fields = matrix_from_base_roles(roles)
+@pytest.mark.parametrize("systems", sorted(SYSTEMS))
+def test_the_row_created_from_base_roles_loses_no_right_and_adds_no_system(
+    roles: tuple[str, ...], systems: str
+) -> None:
+    access, fields = matrix_from_base_roles(roles, (), SYSTEMS[systems])
     rbac = _rbac(access, 999)
-    before = _granted(rbac, roles)
-    after = _granted(rbac, (), [999])
-    assert before - after == set()  # CRM
-    assert set(erp_access(roles).permissions) - set(erp_permissions_for(access, fields)) == set()
+    assert _granted(rbac, roles) - _granted(rbac, (), [999]) == set()  # CRM
+    erp_after = set(erp_permissions_for(access, fields))
+    assert _erp_before(roles, SYSTEMS[systems]) - erp_after == set()
+    if "erp" not in SYSTEMS[systems]:
+        # систем столько же: раздела ERP в матрице нет, значит и учётной записи ERP не выдадут
+        assert not [key for key in access if key.startswith("erp.")]
+        # права ERP без учётной записи ERP значения не имеют: она не заводится
     assert eds_permissions_of([]) == ()  # базовые роли EDS не дают: терять нечего
 
 
@@ -60,20 +74,30 @@ def test_chosen_erp_roles_are_not_expressible() -> None:
 
 
 # Что первая запись добавляет сверх прежних прав (в PR — «Хвосты»; допустимо, потому что заведение
-# строки всегда подтверждается вторым фактором): (CRM, ERP, EDS). Неустранимо: ERP `people.read`
-# даёт и `erp.calc`, и `erp.stock`; EDS `files.upload` — `erp.calc`, единственный раздел с
-# правами расчёта менеджера.
+# строки всегда подтверждается вторым фактором): (CRM, ERP, EDS) по ролям и системам. Неустранимо:
+# ERP `people.read` даёт раздел `crm.leads` (любой уровень), EDS `files.upload` —
+# `crm.clients: full` (права `clients:write` и `deals:write` менеджера иначе не выдать); CRM
+# `documents:read` и `kb:read` — `crm.clients: read` и `crm.leads: read` viewer. Разделов ERP без
+# доступа к ERP нет.
 GAINS = {
-    "viewer": ({"documents:read", "kb:read"}, {"people.read"}, set()),
-    "manager": (set(), {"people.read"}, {"files.upload"}),
+    ("viewer", "with_erp"): ({"documents:read", "kb:read"}, {"people.read"}, set()),
+    ("manager", "with_erp"): (set(), {"people.read"}, {"files.upload"}),
+    ("viewer", "crm_only"): ({"documents:read", "kb:read"}, set(), set()),
+    ("manager", "crm_only"): (set(), set(), {"files.upload"}),
 }
 
 
-@pytest.mark.parametrize("role", sorted(GAINS))
-def test_what_the_first_write_adds_beyond_the_prior_rights_is_listed(role: str) -> None:
-    access, fields = matrix_from_base_roles((role,))
+@pytest.mark.parametrize(("role", "systems"), sorted(GAINS))
+def test_what_the_first_write_adds_beyond_the_prior_rights_is_listed(
+    role: str, systems: str
+) -> None:
+    access, fields = matrix_from_base_roles((role,), (), SYSTEMS[systems])
     rbac = _rbac(access, 999)
     crm = _granted(rbac, (), [999]) - _granted(rbac, (role,))
-    erp = set(erp_permissions_for(access, fields)) - set(erp_access((role,)).permissions)
+    erp = (
+        set(erp_permissions_for(access, fields)) - _erp_before((role,), SYSTEMS[systems])
+        if "erp" in SYSTEMS[systems]
+        else set()  # учётной записи ERP нет, права ERP матрицы ничего не дают
+    )
     eds = set(eds_permissions_for(access))
-    assert (crm, erp, eds) == GAINS[role]
+    assert (crm, erp, eds) == GAINS[(role, systems)]

@@ -257,6 +257,7 @@ async def ensure_personal(
     granted_by: int | None,
     base_roles: Sequence[str],
     erp_role_codes: Sequence[str] = (),
+    platform_access: Sequence[str] = ("crm", "erp"),
 ) -> tuple[PlatformRole, bool]:
     """Личная строка сотрудника; нет — заводит (ACCESS-PERSON-ROW): по его наборам, а без наборов —
     по базовым ролям CRM (`matrix_from_base_roles`): у строки базовые роли прав уже не дают, поэтому
@@ -276,7 +277,7 @@ async def ensure_personal(
             raise RuntimeError("the personal row was not materialized")
         return created, True
     else:
-        access, fields = matrix_from_base_roles(base_roles, erp_role_codes)
+        access, fields = matrix_from_base_roles(base_roles, erp_role_codes, platform_access)
         personal = PlatformRole(
             code=None,
             name=f"personal:{user_id}",

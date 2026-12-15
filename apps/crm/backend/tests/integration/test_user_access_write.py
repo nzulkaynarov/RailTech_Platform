@@ -376,7 +376,46 @@ async def test_a_write_equal_to_the_derived_matrix_still_journals_applies_and_pu
     async with sessions() as session:
         user = await users_repo.get(session, bare)
         assert user is not None
-        assert sorted(user.platform_access) == ["crm", "erp"]  # `_apply_derived` отработал
+        assert sorted(user.platform_access) == [
+            "crm"
+        ]  # `_apply_derived` отработал, ERP не прибавил
+
+
+@pytest.mark.parametrize("role", ["manager", "viewer"])
+async def test_a_person_without_erp_gets_no_erp_account_from_the_first_write(
+    stand: Stand, role: str
+) -> None:
+    """Заведение строки не выдаёт ERP: ни раздела в матрице, ни системы, ни провижининга."""
+    _, owner = await stand.owner()
+    bare = await _bare(stand, f"{role}@railtech.uz", role)
+    await _set_state(stand, bare, platform_access=["crm"], erp_role_codes=[])
+    derived = (await stand.users.get(bare)).derived_access
+    assert derived is not None
+    assert not [key for key in derived.access if key.startswith("erp.")]
+    stand.queue.jobs.clear()
+    await stand.write(owner, bare, dict(derived.access), version=0)
+    async with stand.sessions() as session:
+        user = await users_repo.get(session, bare)
+        assert user is not None
+        assert sorted(user.platform_access) == ["crm"]  # системы те же
+    assert stand.queue.jobs == []  # провижининг ERP не ставили
+
+
+@pytest.mark.parametrize(("role", "section"), [("manager", "erp.calc"), ("viewer", "erp.stock")])
+async def test_a_person_with_erp_keeps_it_and_the_derived_matrix_carries_the_erp_section(
+    stand: Stand, role: str, section: str
+) -> None:
+    _, owner = await stand.owner()
+    bare = await _bare(stand, f"{role}-erp@railtech.uz", role)
+    await _set_state(stand, bare, platform_access=["crm", "erp"], erp_role_codes=[])
+    derived = (await stand.users.get(bare)).derived_access
+    assert derived is not None
+    assert section in derived.access
+    await stand.write(owner, bare, dict(derived.access), version=0)
+    async with stand.sessions() as session:
+        user = await users_repo.get(session, bare)
+        assert user is not None
+        assert sorted(user.platform_access) == ["crm", "erp"]
 
 
 async def test_a_base_admin_is_refused_and_keeps_his_rights(stand: Stand) -> None:
