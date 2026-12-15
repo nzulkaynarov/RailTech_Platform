@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.bot import keyboards
 from app.domain import client_texts
 from app.domain.errors import ConflictError, NotFoundError, Reason
+from app.domain.phone_asks import asks_left, counted
 from app.models.auth import AuditLog
 from app.models.leads import Lead, TelegramIdentity
 from app.repositories import cabinet_chat as cabinet_repo
@@ -54,7 +55,8 @@ Skipped = Literal["phone_known", "recent"]
 class PhoneRequestResult:
     sent: bool
     channel: Literal["telegram", "email"] | None = None
-    reason: Skipped | None = None
+    #: `limit` — только у автоматической просьбы («Взять»); кнопка менеджера его не получает.
+    reason: Skipped | Literal["limit"] | None = None
 
 
 async def requested_at(session: AsyncSession, lead_id: int) -> datetime | None:
@@ -97,8 +99,14 @@ class PhoneRequestService:
         self._bot_provider = bot_provider
         self._dry_run = telegram_dry_run
 
-    async def request_phone(self, who: Principal, lead_id: int) -> PhoneRequestResult:
-        """Просьба о номере выбранным клиентом каналом. 409 `no_reply_channel` — просить некуда."""
+    async def request_phone(
+        self, who: Principal, lead_id: int, *, automatic: bool = False
+    ) -> PhoneRequestResult:
+        """Просьба о номере выбранным клиентом каналом. 409 `no_reply_channel` — просить некуда.
+
+        `automatic` — просьба от «Взять» (CHAN-3): считается в лимите автоматических просьб за лид
+        (`bot.phone_auto_requests`, вместе с просьбой бота при передаче); кнопка менеджера
+        «Запросить номер» лимитом не ограничена."""
         now = datetime.now(UTC)
         async with self._sessions() as session:
             lead = await _lead(session, lead_id)
@@ -107,6 +115,9 @@ class PhoneRequestService:
             last = await requested_at(session, lead_id)
             if last is not None and now - last < COOLDOWN:
                 return PhoneRequestResult(False, reason="recent")
+            limit = (await self._settings.get()).bot.phone_auto_requests
+            if automatic and not asks_left(lead.qualification, limit):
+                return PhoneRequestResult(False, reason="limit")
             via = (await cabinet_repo.reply_vias(session, [lead]))[lead_id]
             identity = await session.scalar(
                 select(TelegramIdentity)
@@ -136,6 +147,9 @@ class PhoneRequestService:
             await audit.record(
                 session, who.actor, ACTION, "lead", lead_id, after={"channel": channel}
             )
+            counted_lead = await repo.get_lead(session, lead_id, for_update=True)
+            if automatic and counted_lead is not None:
+                counted_lead.qualification = counted(counted_lead.qualification)
         return PhoneRequestResult(True, channel)
 
     async def bot_link(self, who: Principal, lead_id: int) -> str:

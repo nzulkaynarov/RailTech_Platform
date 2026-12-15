@@ -502,9 +502,11 @@ import type {
   ProjectFileGenerating,
   ProjectInvoiceCancelIn,
   ProjectInvoiceCreateIn,
+  ProjectOriginalUpload,
   ProjectPage,
   ProjectPayloadTooLargeResponse,
   ProjectScanUpload,
+  ProjectSigners,
   ProjectSigningIn,
   ProviderKeyIn,
   ProviderKeyResult,
@@ -591,6 +593,7 @@ import type {
   SigningAuthorityList,
   SigningAuthorityPatch,
   SigningDecisionIn,
+  SigningPeople,
   SigningResolution,
   SigningRevokeIn,
   SigningSetupHint,
@@ -12536,6 +12539,285 @@ export const useScanEdsProjectContract = <
   TContext
 > => {
   return useMutation(getScanEdsProjectContractMutationOptions(options), queryClient);
+};
+
+export const getListEdsProjectContractSignersUrl = (ref: string) => {
+  return `/api/v1/eds/projects/${ref}/contract/signers`;
+};
+
+/**
+ * ERP `GET /crm/contracts/{id}/paper-signers/` → реестр EDS на вид «договор», сумму договора и сегодняшний день. Человек без учётной записи — с `signs_off_system=true` («вне системы»): кликом он подписать не может, но может быть назван подписантом внесённого оригинала. Право `contract.sign`. Реестр не ответил — 503 (`details.reason` `signing_registry`).
+ * @summary EDS · Проект: кто вправе подписать договор от нашей стороны (реестр полномочий)
+ */
+export const listEdsProjectContractSigners = async (
+  ref: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ProjectSigners> => {
+  return http<ProjectSigners>(getListEdsProjectContractSignersUrl(ref), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListEdsProjectContractSignersQueryKey = (ref: string) => {
+  return [`/api/v1/eds/projects/${ref}/contract/signers`] as const;
+};
+
+export const getListEdsProjectContractSignersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listEdsProjectContractSigners>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listEdsProjectContractSigners>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListEdsProjectContractSignersQueryKey(ref);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listEdsProjectContractSigners>>> = ({
+    signal,
+  }) => listEdsProjectContractSigners(ref, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: ref !== null && ref !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listEdsProjectContractSigners>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListEdsProjectContractSignersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listEdsProjectContractSigners>>
+>;
+export type ListEdsProjectContractSignersQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useListEdsProjectContractSigners<
+  TData = Awaited<ReturnType<typeof listEdsProjectContractSigners>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listEdsProjectContractSigners>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listEdsProjectContractSigners>>,
+          TError,
+          Awaited<ReturnType<typeof listEdsProjectContractSigners>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListEdsProjectContractSigners<
+  TData = Awaited<ReturnType<typeof listEdsProjectContractSigners>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listEdsProjectContractSigners>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listEdsProjectContractSigners>>,
+          TError,
+          Awaited<ReturnType<typeof listEdsProjectContractSigners>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListEdsProjectContractSigners<
+  TData = Awaited<ReturnType<typeof listEdsProjectContractSigners>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listEdsProjectContractSigners>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary EDS · Проект: кто вправе подписать договор от нашей стороны (реестр полномочий)
+ */
+
+export function useListEdsProjectContractSigners<
+  TData = Awaited<ReturnType<typeof listEdsProjectContractSigners>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listEdsProjectContractSigners>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListEdsProjectContractSignersQueryOptions(ref, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getRecordEdsProjectContractOriginalUrl = (ref: string) => {
+  return `/api/v1/eds/projects/${ref}/contract/original`;
+};
+
+/**
+ * ERP `POST /crm/contracts/{id}/record-original/` (multipart: `file`, `signed_on`, и ровно одно из `signer_crm_user_id` / `signer_person_id`). Подписант — строго из реестра полномочий EDS (человек с учётной записью или без неё); нажавший пишется «кто внёс», подписантом не становится. Визы не блокируют: если не собирались, в карточке `paper_original.visas_skipped`. Отказы: 422 `signer_required`, `signed_on_invalid`, `signed_on_in_future`, `scan_*`; 409 `signer_not_authorized` (`details.signers`), `contract_transition_not_allowed`; 503 — реестр не ответил. Право `contract.sign`.
+ * @summary EDS · Проект: внести подписанный на бумаге оригинал договора → «Подписан»
+ */
+export const recordEdsProjectContractOriginal = async (
+  ref: string,
+  projectOriginalUpload: ProjectOriginalUpload,
+  options?: Parameters<typeof http>[1],
+): Promise<ProjectCard> => {
+  const formData = new FormData();
+  formData.append(`file`, projectOriginalUpload.file);
+  formData.append(`signed_on`, projectOriginalUpload.signed_on);
+  if (projectOriginalUpload.signer_crm_user_id !== undefined) {
+    formData.append(`signer_crm_user_id`, projectOriginalUpload.signer_crm_user_id.toString());
+  }
+  if (projectOriginalUpload.signer_person_id !== undefined) {
+    formData.append(`signer_person_id`, projectOriginalUpload.signer_person_id.toString());
+  }
+
+  return http<ProjectCard>(getRecordEdsProjectContractOriginalUrl(ref), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getRecordEdsProjectContractOriginalMutationKey = () =>
+  ["recordEdsProjectContractOriginal"] as const;
+
+export const getRecordEdsProjectContractOriginalMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ProjectPayloadTooLargeResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordEdsProjectContractOriginal>>,
+    TError,
+    RecordEdsProjectContractOriginalMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordEdsProjectContractOriginal>>,
+  TError,
+  RecordEdsProjectContractOriginalMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecordEdsProjectContractOriginalMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordEdsProjectContractOriginal>>,
+    RecordEdsProjectContractOriginalMutationVariables
+  > = (props) => {
+    const { ref, data } = props ?? {};
+
+    return recordEdsProjectContractOriginal(ref, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordEdsProjectContractOriginalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordEdsProjectContractOriginal>>
+>;
+export type RecordEdsProjectContractOriginalMutationBody = ProjectOriginalUpload;
+export type RecordEdsProjectContractOriginalMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ProjectConflictResponse
+  | ProjectPayloadTooLargeResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type RecordEdsProjectContractOriginalMutationVariables = {
+  ref: string;
+  data: ProjectOriginalUpload;
+};
+
+/**
+ * @summary EDS · Проект: внести подписанный на бумаге оригинал договора → «Подписан»
+ */
+export const useRecordEdsProjectContractOriginal = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ProjectPayloadTooLargeResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordEdsProjectContractOriginal>>,
+      TError,
+      RecordEdsProjectContractOriginalMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordEdsProjectContractOriginal>>,
+  TError,
+  RecordEdsProjectContractOriginalMutationVariables,
+  TContext
+> => {
+  return useMutation(getRecordEdsProjectContractOriginalMutationOptions(options), queryClient);
 };
 
 export const getRecordEdsProjectContractRemarksUrl = (ref: string) => {
@@ -51013,6 +51295,124 @@ export function useResolveSigners<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getResolveSignersQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListSigningPeopleUrl = () => {
+  return `/api/v1/eds/signing/people`;
+};
+
+/**
+ * EDS `GET /signing/people`: люди с действующей связью с организацией бланка (справочник PTY-16, без e-mail и телефона). Ключ `erp_person_id` уходит в `POST /eds/signing/authorities` как `person_id`. Право `eds.signing.manage` — полный.
+ * @summary EDS · Люди своей компании для полномочия без учётной записи
+ */
+export const listSigningPeople = async (
+  options?: Parameters<typeof http>[1],
+): Promise<SigningPeople> => {
+  return http<SigningPeople>(getListSigningPeopleUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSigningPeopleQueryKey = () => {
+  return [`/api/v1/eds/signing/people`] as const;
+};
+
+export const getListSigningPeopleQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSigningPeople>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listSigningPeople>>, TError, TData>>;
+  request?: SecondParameter<typeof http>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSigningPeopleQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSigningPeople>>> = ({ signal }) =>
+    listSigningPeople({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSigningPeople>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListSigningPeopleQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSigningPeople>>
+>;
+export type ListSigningPeopleQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse
+>;
+
+export function useListSigningPeople<
+  TData = Awaited<ReturnType<typeof listSigningPeople>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listSigningPeople>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSigningPeople>>,
+          TError,
+          Awaited<ReturnType<typeof listSigningPeople>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListSigningPeople<
+  TData = Awaited<ReturnType<typeof listSigningPeople>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listSigningPeople>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSigningPeople>>,
+          TError,
+          Awaited<ReturnType<typeof listSigningPeople>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListSigningPeople<
+  TData = Awaited<ReturnType<typeof listSigningPeople>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listSigningPeople>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary EDS · Люди своей компании для полномочия без учётной записи
+ */
+
+export function useListSigningPeople<
+  TData = Awaited<ReturnType<typeof listSigningPeople>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listSigningPeople>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListSigningPeopleQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

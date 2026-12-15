@@ -781,7 +781,14 @@
     "occurred_on_in_future": "Enter a date, not later than today.",
     "occurred_on_invalid": "Enter a date, not later than today.",
     "comment_required": "Write the remarks in words.",
-    "file_invalid": "The file does not fit: DOCX or XLSX up to 20 MB."
+    "file_invalid": "The file does not fit: DOCX or XLSX up to 20 MB.",
+    "signer_choice_required": "Several people may sign. Choose the signer.",
+    "signing_off_system": "Signing happens outside the system: enter the signed original.",
+    "signer_not_authorized": "This person is not authorized to sign.",
+    "signer_required": "Choose who signed.",
+    "signed_on_invalid": "Enter the signing date.",
+    "signed_on_in_future": "The signing date cannot be in the future.",
+    "signing_registry": "The authority registry did not respond. Try again later."
   },
   "state": {
     "retry": "Retry",
@@ -813,5 +820,29 @@
     "visas": "Contract awaiting visas",
     "on_signature": "Contract awaiting signature",
     "signed": "Contract signed, send it to the client"
+  },
+  "signer": {
+    "choiceTitle": "Who signs",
+    "pickTitle": "Who signs for the company",
+    "offSystem": "outside the system",
+    "offSystemHint": "A person without an account signs outside the system: enter the signed original.",
+    "recordOriginal": "Enter signed original",
+    "offSystemTitle": "Signed outside the system",
+    "offSystemText": "Only a person without an account may sign. Sign on paper and enter the scan.",
+    "originalTitle": "Signed original",
+    "originalAction": "Enter",
+    "originalDone": "Original entered, contract signed",
+    "who": "Signed by",
+    "whoSigns": "Who signs",
+    "none": "No authorized people",
+    "signedOn": "Signing date",
+    "scan": "Scan",
+    "scanHint": "PDF or image up to 20 MB, both signatures",
+    "visasSkipped": "Approvals were not collected.",
+    "fields": {
+      "signer": "Signed by",
+      "signedOn": "Signing date",
+      "recordedBy": "Entered by"
+    }
   }
 }

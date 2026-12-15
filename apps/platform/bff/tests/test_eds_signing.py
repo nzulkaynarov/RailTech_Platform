@@ -460,3 +460,62 @@ def test_capabilities_reader_ignores_a_person_without_account() -> None:
         "5",
         "person-17",
     }  # у «person-17» нет сотрудника в матрице: строка ни к кому не липнет
+
+
+async def test_authority_for_a_person_without_account_is_issued_by_person_id(
+    web: Web, eds: EdsFake, check: ContractChecker
+) -> None:
+    """OBL-1b: `person_id` вместо `holder_id` — в EDS уходит `erp_person_id`, без `crm_user_id`."""
+    assert (await web.login(["ADMIN"])).status_code == 200
+    detail = {
+        **EDS_DETAIL,
+        "holder": None,
+        "off_system_holder": {
+            "erp_person_id": 17,
+            "full_name": "Анна Пример",
+            "position": "Директор",
+        },
+    }
+    eds.answer("POST", "signing/authorities", httpx.Response(201, json=detail))
+    form = {k: v for k, v in FORM.items() if k != "holder_id"}
+    created = await web.send("POST", f"{BASE}/authorities", json={**form, "person_id": 17})
+    check(created, "/eds/signing/authorities", "post")
+    assert created.status_code == 201, created.text
+    assert created.json()["holder_kind"] == "person"
+    [request] = eds.made("POST", "signing/authorities")
+    sent = json.loads(request.read())
+    assert sent["erp_person_id"] == 17
+    assert sent["crm_user_id"] is None
+
+
+async def test_exactly_one_holder_is_required(web: Web, eds: EdsFake) -> None:
+    assert (await web.login(["ADMIN"])).status_code == 200
+    for extra in ({"person_id": 17}, {"holder_id": None}):
+        body = (
+            {**FORM, **extra}
+            if "person_id" in extra
+            else {k: v for k, v in FORM.items() if k != "holder_id"}
+        )
+        assert (await web.send("POST", f"{BASE}/authorities", json=body)).status_code == 422
+    assert eds.made("POST", "signing/authorities") == []
+
+
+async def test_people_picker_lists_people_without_contacts(
+    web: Web, eds: EdsFake, check: ContractChecker
+) -> None:
+    assert (await web.login(["ADMIN"])).status_code == 200
+    eds.answer(
+        "GET",
+        "signing/people",
+        httpx.Response(
+            200,
+            json={
+                "items": [{"erp_person_id": 17, "full_name": "Анна Пример", "position": "Директор"}]
+            },
+        ),
+    )
+    response = await web.client.get(f"{BASE}/people")
+    check(response, "/eds/signing/people", "get")
+    assert response.json() == {
+        "items": [{"erp_person_id": 17, "full_name": "Анна Пример", "position": "Директор"}]
+    }

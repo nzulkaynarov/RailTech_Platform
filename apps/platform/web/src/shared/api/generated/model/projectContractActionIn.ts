@@ -51,4 +51,18 @@ export interface ProjectContractActionIn {
    * @nullable
    */
   occurred_on?: string | null;
+  /**
+   * Только `sign_ours`, ровно одно из `signer_crm_user_id` / `signer_person_id`: подписант с учётной записью из `GET /eds/projects/{ref}/contract/signers`; нажавший подписантом не записывается
+   * @minimum 1
+   * @maximum 2147483647
+   * @nullable
+   */
+  signer_crm_user_id?: number | null;
+  /**
+   * Только `sign_ours`: подписант без учётной записи (ключ человека PTY-16) из того же списка
+   * @minimum 1
+   * @maximum 2147483647
+   * @nullable
+   */
+  signer_person_id?: number | null;
 }

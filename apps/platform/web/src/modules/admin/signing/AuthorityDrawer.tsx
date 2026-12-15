@@ -23,6 +23,7 @@ import {
   useGetSigningAuthority,
   useListDictionaryItems,
   useListEdsStaff,
+  useListSigningPeople,
   useUpdateSigningAuthority,
   useUploadSigningBasisFile,
 } from "../../../shared/api/generated/platform-bff";
@@ -153,10 +154,18 @@ export function AuthorityDrawer({
   const extra = (authority?.kinds ?? [])
     .filter((code) => !known.has(code))
     .map((code) => ({ value: code, label: kindName(code) }));
-  const people = (staff.data?.items ?? []).map((p) => ({
-    value: p.id,
-    label: p.position ? `${p.name} · ${p.position}` : p.name,
-  }));
+  const outside = useListSigningPeople({ query: { staleTime: 5 * 60_000 } });
+  const people = [
+    ...(staff.data?.items ?? []).map((p) => ({
+      value: p.id,
+      label: p.position ? `${p.name} · ${p.position}` : p.name,
+    })),
+    // OBL-1b: человек без учётной записи — подписывает вне системы, помечен в списке
+    ...(outside.data?.items ?? []).map((p) => ({
+      value: `p:${String(p.erp_person_id)}`,
+      label: [p.full_name, p.position, t("form.offSystem")].filter(Boolean).join(" · "),
+    })),
+  ];
   const title =
     target.mode === "new"
       ? t("drawer.addTitle")

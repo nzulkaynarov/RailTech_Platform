@@ -107,7 +107,8 @@
     "cancel": "Cancel",
     "saved": "Saved",
     "savedFileFailed": "The authority was saved but the file was not attached. Choose it again.",
-    "revoke": "Revoke"
+    "revoke": "Revoke",
+    "offSystem": "outside the system"
   },
   "errors": {
     "DEFAULT": "Could not save. Try again.",
