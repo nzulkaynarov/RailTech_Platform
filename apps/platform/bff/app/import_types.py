@@ -17,10 +17,17 @@ from app.rbac import allows
 
 PRICE_LIST: Final = "price_list"
 REQUEST: Final = "request"
+DICTIONARY: Final = "dictionary"
 IMPORT_CAPABILITY: Final = "eds.inbox.register"
 
-#: тип документа импорта → возможность раздела, куда попадают записи
-TYPE_CAPABILITY: Final[dict[str, str]] = {PRICE_LIST: "erp.stock", REQUEST: "erp.calc"}
+#: тип документа импорта → возможности раздела (любая из них), куда попадают записи;
+#: справочник — тот же круг, что правит его вручную
+#: (`api/dictionaries.py`: администратор и «Настройки компании»)
+TYPE_CAPABILITY: Final[dict[str, tuple[str, ...]]] = {
+    PRICE_LIST: ("erp.stock",),
+    REQUEST: ("erp.calc",),
+    DICTIONARY: ("company.settings", "admin"),
+}
 SECTION_PREFIX: Final = "section:"
 
 
@@ -34,8 +41,8 @@ def registrable_types(authed: Authed) -> list[str]:
     «Импорта» (любой тип)."""
     return [
         code
-        for code, resource in TYPE_CAPABILITY.items()
-        if allows(authed.access, resource, "full")
+        for code, resources in TYPE_CAPABILITY.items()
+        if any(allows(authed.access, resource, "full") for resource in resources)
     ]
 
 

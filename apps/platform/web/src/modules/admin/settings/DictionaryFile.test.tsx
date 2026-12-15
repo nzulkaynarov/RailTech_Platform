@@ -73,3 +73,15 @@ describe("Справочники файлом (решение владельца
     });
   });
 });
+
+describe("Файл справочника ERP — окно «Импорт» (IMPORT-DICT-1, ADR-0034)", () => {
+  it("«Загрузить» у справочника ERP открывает окно «Импорт» с шаблоном этого справочника, прежнего диалога нет", async () => {
+    signInAs("admin@demo.example");
+    renderApp("/admin/dictionaries?list=currencies");
+    expect(await screen.findByRole("button", { name: "Скачать" })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Загрузить" }));
+    const dialog = await screen.findByRole("dialog", { name: "Импорт" });
+    expect(within(dialog).getByRole("button", { name: "Скачать шаблон xlsx" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: /загрузка файла/ })).toBeNull();
+  });
+});

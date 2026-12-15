@@ -56897,6 +56897,61 @@
                 "type": "string",
                 "description": "* `none` - none\n* `requested` - requested\n* `approved` - approved\n* `rejected` - rejected"
             },
+            "DictionaryColumn": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DictionaryName"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Название поля вида; null — общий столбец"
+                    }
+                },
+                "required": [
+                    "key",
+                    "name"
+                ]
+            },
+            "DictionaryKind": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "$ref": "#/components/schemas/DictionaryName"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "name"
+                ]
+            },
+            "DictionaryName": {
+                "type": "object",
+                "properties": {
+                    "ru": {
+                        "type": "string"
+                    },
+                    "uz": {
+                        "type": "string"
+                    },
+                    "en": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "en",
+                    "ru",
+                    "uz"
+                ]
+            },
             "DisplayStatusEnum": {
                 "enum": [
                     "draft",
@@ -58759,6 +58814,11 @@
                         "type": "string",
                         "format": "date",
                         "nullable": true
+                    },
+                    "dictionary_kind": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Справочник: вид, куда пишет импорт"
                     }
                 }
             },
@@ -58877,6 +58937,15 @@
                         "nullable": true,
                         "description": "Только у заявки: для кого и что будет создано"
                     },
+                    "dictionary": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ReviewDictionary"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Только у справочника: вид и столбцы"
+                    },
                     "result": {
                         "type": "object",
                         "additionalProperties": {},
@@ -58887,6 +58956,7 @@
                     "applied_at",
                     "can_apply",
                     "counts",
+                    "dictionary",
                     "editable",
                     "file_name",
                     "header",
@@ -71338,6 +71408,44 @@
                     "units_missing"
                 ]
             },
+            "ReviewDictionary": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Выбранный вид справочника; null — ещё не выбран"
+                    },
+                    "name": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DictionaryName"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "columns": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DictionaryColumn"
+                        },
+                        "description": "Столбцы файла и окна — из описания вида (одно на вид)"
+                    },
+                    "kinds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DictionaryKind"
+                        },
+                        "description": "Виды справочников ERP, которые загружаются файлом"
+                    }
+                },
+                "required": [
+                    "columns",
+                    "kind",
+                    "kinds",
+                    "name"
+                ]
+            },
             "ReviewHeader": {
                 "type": "object",
                 "properties": {
@@ -71380,6 +71488,11 @@
                         "format": "date",
                         "nullable": true,
                         "description": "Заявка: принятый срок «Нужно к»"
+                    },
+                    "dictionary_kind": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Справочник: вид, куда пишет импорт"
                     }
                 }
             },

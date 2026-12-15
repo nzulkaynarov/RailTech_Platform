@@ -75,11 +75,18 @@ def _progress_of(result) -> dict | None:
     return None
 
 
+#: Сколько хранится тип, с которым работа поставлена (нужен автоперезапуску потерянной задачи).
+RESTART_TYPE_TTL = 24 * 3600
+
+
 def restart_if_lost(task_id: str) -> bool | None:
     """Потерянную задачу — в очередь снова, один раз. `True` — перезапущена только что или идёт перезапуск; `False` —
     уже перезапускалась и снова потеряна (отказ); `None` — работа не потеряна."""
     if not lost(task_id):
         return None
+    launched_type = cache.get(f"import-type:{task_id}")
+    if launched_type is None:
+        return False  # тип запуска неизвестен: перезапуск без него снял бы защиту от смены типа — отказ, запуск вручную
     key = f"import-restart:{task_id}"
     now = time.time()
     try:
@@ -100,7 +107,9 @@ def restart_if_lost(task_id: str) -> bool | None:
     ImportTask.objects.filter(pk=row.pk).update(created_at=timezone.now())
     from ai.tasks import run_import_job
 
-    run_import_job.apply_async(args=[kind_of(task_id), str(import_id), row.owner_id], task_id=task_id)
+    run_import_job.apply_async(
+        args=[kind_of(task_id), str(import_id), row.owner_id, launched_type or None], task_id=task_id
+    )
     return True
 
 
@@ -201,7 +210,38 @@ def _resolver(user):
     return resolve_supplier
 
 
-def run(kind: str, import_id: uuid.UUID, user, *, task=None, tally: Progress | None = None) -> dict:
+TYPE_CHANGED = "type_changed"
+
+
+def refusal(kind: str, import_id: uuid.UUID, user, expected_type: str | None) -> str | None:
+    """Работа начинается с проверки по базе: тип черновика тот, с которым её запустили, и у запустившего есть право на этот
+    тип. Тип можно сменить между постановкой в очередь и началом работы — запись по новому типу чужого права не получает.
+    """
+    from ai import views_imports as rights
+
+    draft = ImportDraft.objects.filter(import_id=import_id).first()
+    if draft is None:
+        return None  # «импорт не найден» скажет сама проверка или запись
+    current = review.effective_type(draft)
+    if expected_type is not None and current != expected_type:
+        return TYPE_CHANGED
+    needed = rights.TYPE_PERMISSIONS.get(current or "")
+    if current == review.PRICE_LIST_TYPE and kind != "apply":
+        return None  # проверка прайса — как у окна: цены поставщика проверяются при запуске
+    if needed is not None and not rights._holds(user, needed):
+        return "ROLE_NOT_PERMITTED"
+    return None
+
+
+def run(
+    kind: str,
+    import_id: uuid.UUID,
+    user,
+    *,
+    task=None,
+    tally: Progress | None = None,
+    expected_type: str | None = None,
+) -> dict:
     """Тело задачи: итог для опроса. Отказ по правилам — `{"status": "error", "message": код}`: ничего не записано
     (применение атомарно), неожиданный сбой остаётся сбоем задачи. `task` — задача Celery: у неё ход и «я ещё последняя».
     """
@@ -215,6 +255,9 @@ def run(kind: str, import_id: uuid.UUID, user, *, task=None, tally: Progress | N
         if kind == "check" and task_id and not is_latest_check(import_id, task_id):
             raise Superseded
 
+    denied = refusal(kind, import_id, user, expected_type)
+    if denied is not None:
+        return {"status": "error", "kind": kind, "message": denied}
     try:
         if kind == "check":
             if task_id and not is_latest_check(import_id, task_id):
@@ -240,7 +283,8 @@ def _already_running_or_done(task_id: str) -> bool:
     return not (isinstance(value, dict) and value.get("status") == "error")
 
 
-def enqueue(kind: str, import_id: uuid.UUID, user) -> str:
+def enqueue(kind: str, import_id: uuid.UUID, user, expected_type: str | None = None) -> str:
+    """`expected_type` — тип, с которым работа поставлена: если к её началу в базе другой, записи не будет."""
     from ai.tasks import run_import_job
 
     if kind == "apply":
@@ -262,7 +306,8 @@ def enqueue(kind: str, import_id: uuid.UUID, user) -> str:
         cache.set(key, task_id, timeout=3600)
         if previous:
             AsyncResult(previous).revoke()  # не начатую снимает; начатая выходит сама (`is_latest_check`)
-    run_import_job.apply_async(args=[kind, str(import_id), user.pk], task_id=task_id)
+    cache.set(f"import-type:{task_id}", expected_type or "", timeout=RESTART_TYPE_TTL)  # для автоперезапуска
+    run_import_job.apply_async(args=[kind, str(import_id), user.pk, expected_type], task_id=task_id)
     return task_id
 
 
