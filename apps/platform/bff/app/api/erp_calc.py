@@ -48,9 +48,9 @@ from app.schemas_erp_calc import (
     CalcProposalLine,
     CalcRequestCard,
     CalcRequestList,
+    CalcReviseIn,
     CalcSheet,
     CalcTermsPatch,
-    CalcReviseIn,
     CalcWithdrawIn,
     to_mismatches,
     to_request_card,
@@ -123,7 +123,7 @@ _MESSAGES = {
         "КП уже отправлено клиенту: используйте «Отозвать и исправить». Обновите экран."
     ),
     "QUOTE_NOT_READY_TO_SEND": (
-        "КП уже нельзя исправить таким образом: оно не одобрено или заменено новой версией. Обновите экран."
+        "КП уже нельзя исправить так: оно не одобрено или заменено новой версией. Обновите экран."
     ),
     "REQUEST_NOT_CLOSABLE": (
         "Заявку уже нельзя закрыть: она закрыта или стала проектом. Обновите экран."

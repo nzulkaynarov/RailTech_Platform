@@ -773,7 +773,10 @@ async def test_revise_before_send_is_proxied_reason_optional_and_refusals_in_wor
     assert ok.json()["quote"]["version"] == 2
 
     sent = await call(
-        web, "POST", f"/erp/calc/{ENCODED}/revise", {"quote_id": 77, "reason": " Лист вместо упаковки "}
+        web,
+        "POST",
+        f"/erp/calc/{ENCODED}/revise",
+        {"quote_id": 77, "reason": " Лист вместо упаковки "},
     )
     assert sent.status_code == 409
     check(sent, "/erp/calc/{number}/revise", "post")

@@ -819,11 +819,12 @@ async def test_sent_quote_offers_to_withdraw_and_revise_only_with_the_calc_right
 async def test_approved_unsent_quote_offers_to_revise_only_with_the_calc_right(
     web: Web, eds: ApprovalsFake, check: ContractChecker
 ) -> None:
-    """REVISE-BEFORE-SEND: «Исправить» — ERP `can_revise_before_send` и «Расчёт» полный; id КП уходит с карточкой."""
+    """REVISE-BEFORE-SEND: «Исправить» — ERP `can_revise_before_send` и «Расчёт» полный."""
     _approved(eds, "READY_TO_SEND", {}, can_revise_before_send=True, client_decision=None)
     assert (await web.login(["MANAGER_ALL"])).status_code == 200
     body = (await web.client.get(QUOTE)).json()
-    assert body["can_revise_before_send"] is True and body["erp_quote_id"] == 1203
+    assert body["can_revise_before_send"] is True
+    assert body["erp_quote_id"] == 1203
     response = await web.client.get(QUOTE)
     check(response, "/eds/quotes/{ref}", "get")
 
