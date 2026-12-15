@@ -21,7 +21,7 @@ from weasyprint import HTML
 from weasyprint.formatting_structure import boxes
 
 from rt_docs.fetcher import ResourcePolicy
-from rt_docs.labels import footer_label
+from rt_docs.labels import footer_label, grid_label
 from rt_docs.model import FooterColumn, Lang, Layout
 from rt_docs.pdf import IsolatedFontConfiguration, SafeURLFetcher
 from rt_docs.prepare import document_html, prepare
@@ -278,7 +278,8 @@ def corpus() -> list[Case]:
                 (
                     FooterColumn(title="ООО «Демо-Поставка»", lines=("г. Ташкент,", "ул. Образцовая, 46")),
                     FooterColumn(
-                        title="Руководство", lines=("Директор", "А. Директорова", f"{label('registration')} 1234567")
+                        title=grid_label("management", lang),
+                        lines=("Директор", "А. Директорова", f"{label('registration')} 1234567"),
                     ),
                     FooterColumn(
                         lines=(f"{label('phone')} +998 71 123 45 67", "info@demo-supply.example", "demo-supply.example")
@@ -396,6 +397,33 @@ def more_cases() -> Iterator[Case]:
     )
     yield Case("address_wider_than_the_area", first([long_address, "Uzbekistan"], HEAVY))
     yield Case("address_part_wider_than_the_area", first([" ".join(["Республика-Узбекистан"] * 12) + ", 46"], BASE))
+    bank_line = (
+        "АКБ «Национальный Образцовый банк Республики Узбекистан», г. Ташкент, ул. Образцовая, 46, МФО 00450, "
+        "р/с 2020 8000 9001 2345 6001, ИНН 300 000 001, Код НДС 3260 1000 0001"
+    )
+    phones = "Тел.: +998 71 200-00-01, +998 71 200-00-02, +998 71 200-00-03, +998 71 200-00-04, +998 71 200-00-05"
+    near_area = (
+        "р/с 2020 8000 9001 2345 6001 в АКБ «Национальный Образцовый"
+        " банк Республики Узбекистан» МФО 00450 ИНН 300 000 001"
+    )
+    yield Case(
+        "eds_bank_in_one_line",
+        (*BASE[:3], FooterColumn(lines=(bank_line,)), BASE[4]),
+        ("р/с 2020 8000 9001 2345 6001,", "МФО 00450,", "ИНН 300 000 001,"),
+    )
+    yield Case(
+        "eds_bank_in_one_line_alone",
+        (FooterColumn(lines=(bank_line,)),),
+        ("р/с 2020 8000 9001 2345 6001,", "МФО 00450,", "ИНН 300 000 001,"),
+    )
+    yield Case(
+        "many_phones_in_one_line", (*BASE[:2], FooterColumn(lines=(phones,)), *BASE[3:]), ("+998 71 200-00-04,",)
+    )
+    yield Case(
+        "account_line_near_the_area",
+        (*BASE[:3], FooterColumn(lines=(near_area,)), BASE[4]),
+        ("р/с 2020 8000 9001 2345 6001",),
+    )
     storage = FooterColumn(title="Склад", lines=("ул. Складская, 7", "Тел.: +998 71 200-00-09"))
     yield Case("six_base", (*BASE, storage))
     yield Case(
@@ -471,6 +499,10 @@ def squeeze(text: str) -> str:
     return re.sub(r"[\s\u00a0\u200b\u2060]", "", text)
 
 
+def squeeze_spaces(text: str) -> str:
+    return re.sub(r"[\s\u00a0]+", " ", text.replace("\u200b", "")).strip()
+
+
 def sources(case: Case) -> str:
     return squeeze(
         "".join(
@@ -499,6 +531,14 @@ def defects(case: Case, block: Any, width_mm: float) -> list[str]:
         words = [b for b in line.descendants() if isinstance(b, boxes.TextBox) and b.text.strip()]
         if words and words[0].text.lstrip().startswith(","):
             problems.append(f"{case.name}: строка начинается с запятой «{words[0].text.strip()[:20]}»")
+    visible = [
+        squeeze_spaces("".join(t.text for t in line.descendants() if isinstance(t, boxes.TextBox)))
+        for line in block.descendants()
+        if isinstance(line, boxes.LineBox)
+    ]
+    for atom in case.whole:
+        if not any(squeeze_spaces(atom) in line for line in visible):
+            problems.append(f"{case.name}: «{atom}» не на одной строке {visible}")
     if squeeze("".join(b.text for b in texts(block))) != sources(case):
         problems.append(f"{case.name}: текст подвала потерян или переставлен")
     return problems
