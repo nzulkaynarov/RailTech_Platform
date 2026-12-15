@@ -109,12 +109,14 @@ class ClientContactService:
             suggestions=suggestions,
         )
 
-    async def create(self, who: Principal, client_id: int, body: ContactCreateIn) -> int:
+    async def create(
+        self, who: Principal, client_id: int, body: ContactIn | ContactCreateIn
+    ) -> int:
         values = _values(body)
         async with self._sessions() as session, session.begin():
             client = await _client(session, client_id, lock=True)
             await _check_identity(session, client_id, values["telegram_identity_id"])
-            if not body.new_person:
+            if not (isinstance(body, ContactCreateIn) and body.new_person):
                 # The only matcher of the system: the person already is a contact — the server
                 # never makes a twin, the manager picks «this one» or «another person».
                 identity = (
