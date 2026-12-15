@@ -810,6 +810,8 @@ async def test_lookups_collect_units_categories_currencies_and_countries(
                         "id": 1,
                         "code": "certificate",
                         "name": "Сертификат соответствия",
+                        "name_uz": "Muvofiqlik sertifikati",
+                        "name_en": "",
                         "has_validity": True,
                         "client_visible_default": True,
                         "sort_order": 10,
@@ -840,6 +842,12 @@ async def test_lookups_collect_units_categories_currencies_and_countries(
         {
             "code": "certificate",
             "name": "Сертификат соответствия",
+            # название на языке интерфейса выбирает экран; пустое английское — русское
+            "names": {
+                "ru": "Сертификат соответствия",
+                "uz": "Muvofiqlik sertifikati",
+                "en": "",
+            },
             "has_validity": True,
             "client_visible_default": True,
         }
@@ -974,6 +982,22 @@ async def test_duplicate_reference_rows_are_conflicts_with_a_reason(web: Web, be
     brand = await call(web, "POST", "/erp/catalog/manufacturers", {"name": "Brand"})
     assert brand.status_code == 409
     assert brand.json()["details"]["reason"] == "manufacturer_exists"
+
+    # CATALOG-CARD-STD: ERP называет бренд-двойник, экран выбирает его, а не заводит второй
+    router.post(f"{API}/catalog/manufacturers/").mock(
+        return_value=httpx.Response(
+            400,
+            json={
+                "detail": "MANUFACTURER_EXISTS",
+                "existing_id": 7,
+                "existing": {"id": 7, "name": "Demo Brand"},
+            },
+        )
+    )
+    twin = await call(web, "POST", "/erp/catalog/manufacturers", {"name": " demo  brand"})
+    assert twin.status_code == 409
+    assert twin.json()["details"]["existing_id"] == "7"
+    assert twin.json()["details"]["existing"] == {"id": 7, "name": "Demo Brand"}
 
     router.post(f"{API}/master-data/hs-codes/").mock(
         return_value=httpx.Response(400, json={"detail": "HS_CODE_INVALID"})

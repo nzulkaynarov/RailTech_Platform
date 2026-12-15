@@ -100,6 +100,8 @@ OWNERS: Final[dict[str, Owner]] = {
     # код строки выдаёт ERP
     "categories": _CALC,
     "manufacturers": _CALC,
+    # CATALOG-CARD-STD: виды документов товара (код латиницей, срок действия, «видно клиенту по умолчанию»)
+    "document-kinds": _CALC,
     "signing-kinds": _SIGNING,
     "close-reasons": _CLOSE_REASONS,
     "letter-kinds": _DOCUMENTS,

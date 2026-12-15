@@ -66,6 +66,10 @@ class Spec:
     no_delete: bool = False
     #: Русское название не повторяется (после нормализации: регистр, пробелы, ё/е): второго «Инженера» не заводят.
     unique_name_ru: bool = False
+    #: Длина названия на каждом языке (у видов документов товара — 120, как поле модели).
+    name_max: int = 255
+    #: Строку, на которую уже ссылаются, не удаляют (мягкая ссылка по коду без внешнего ключа: `PROTECT` её не держит).
+    in_use: Optional[Callable[[models.Model], bool]] = None
 
 
 def _category_parent(row: models.Model) -> str:
@@ -124,7 +128,8 @@ def _set_website(row: models.Model, value: Any) -> Optional[str]:
 
 def _catalog_specs() -> tuple["Spec", ...]:
     from catalog.constants import TrackingClass
-    from catalog.models import Category, Manufacturer
+    from catalog.models import Category, DocumentKind, Manufacturer, TechDocument
+    from catalog.models.tech_docs import KIND_CODE_PATTERN
 
     tracking_names = {
         TrackingClass.SERIAL: ("Серийный", "Seriyali", "Serial"),
@@ -177,6 +182,26 @@ def _catalog_specs() -> tuple["Spec", ...]:
             ),
             codes="generated",
             related=("country",),
+        ),
+        # CATALOG-CARD-STD: виды документов товара (сертификат, паспорт…); код латиницей задаётся при создании и не
+        # меняется — по нему документы ссылаются на вид, поэтому использованный вид только выключают.
+        Spec(
+            "document-kinds",
+            DocumentKind,
+            ("Виды документов товара", "Mahsulot hujjatlari turlari", "Product document kinds"),
+            attrs=(
+                Attr("has_validity", "boolean", ("Имеет срок действия", "Amal qilish muddati bor", "Has validity period")),
+                Attr(
+                    "client_visible_default",
+                    "boolean",
+                    ("По умолчанию видно клиенту", "Standart böyiça mijozga körinadi", "Visible to client by default"),
+                ),
+            ),
+            code_upper=False,
+            code_pattern=re.compile(KIND_CODE_PATTERN),
+            unique_name_ru=True,
+            name_max=120,
+            in_use=lambda row: TechDocument.objects.filter(kind=row.code).exists(),
         ),
     )
 
@@ -426,7 +451,7 @@ def _apply(spec: Spec, row: models.Model, data: dict[str, Any]) -> None:
         for lang, field in (("ru", "name"), ("uz", "name_uz"), ("en", "name_en")):
             if lang in name:
                 text = str(name.get(lang) or "").strip()
-                if len(text) > 255:
+                if len(text) > spec.name_max:
                     errors[f"name.{lang}"] = "too_long"
                 setattr(row, field, text)
     attrs = data.get("attrs") or {}
@@ -595,7 +620,7 @@ def reorder(kind: str, codes: list[str]) -> dict[str, Any]:
 def delete(kind: str, code: str) -> None:
     spec = spec_of(kind)
     row = _get(spec, code)
-    if spec.no_delete:
+    if spec.no_delete or (spec.in_use is not None and spec.in_use(row)):
         raise DictionaryError(
             409, "CONFLICT", "Значение уже используется — его можно только скрыть.", {"reason": "value_in_use"}
         )

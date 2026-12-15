@@ -465,6 +465,13 @@ tr > td.pf-col-num {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* Пояснение к полю (CATALOG-CARD-STD): под значением, вторичный цвет (контраст не ниже 4.5:1) */
+.pf-dl-hint {
+  display: block;
+  color: var(--rt-color-text-secondary);
+  font-size: 12px;
+  line-height: 20px;
+}
 @media (max-width: 420px) {
   .pf-dl {
     grid-template-columns: minmax(0, 1fr);
