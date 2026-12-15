@@ -408,4 +408,9 @@ def run_ai_job(self, feature: str, payload: dict) -> dict:
     handler = FEATURE_HANDLERS.get(feature)
     if handler is None:
         raise ValueError(f"Unknown AI job feature: {feature}")
+    if feature == "calc_parse_text":
+        # ERP отличает ждущее в очереди задание от потерянного по метке старта (best effort: без кэша - без метки)
+        from sourcing.ai_parse_marks import mark_started
+
+        mark_started(str(self.request.id or "adhoc"))
     return run_traced_job(str(self.request.id or "adhoc"), feature, handler, payload)

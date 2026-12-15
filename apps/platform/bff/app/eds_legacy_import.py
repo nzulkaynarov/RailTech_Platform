@@ -12,12 +12,13 @@
 (`discard_legacy`) закрывает только что созданный импорт, чтобы он не висел «Разбирается».
 """
 
+import re
 import uuid
 from typing import Literal
 
 import structlog
 
-from app.api.eds_imports import BASE, _outgoing, _parse_form
+from app.api.eds_imports import BASE, REQUEST_REF_PREFIX, _outgoing, _parse_form
 from app.deps import Authed
 from app.eds_documents import EdsProxy
 from app.errors import PlatformError
@@ -36,6 +37,20 @@ _REF_PREFIX = "legacy:"
 _ENTRY_TYPE: dict[LegacyEntry, str] = {"price": PRICE_LIST, "request": REQUEST}
 
 
+#: Номер расчёта в ключе источника: ровно то, что принимает EDS
+#: (`legacy:request:<номер>`, латиница, цифры, `-/_.`).
+_REQUEST_NUMBER = re.compile(r"(?!.*\.\.)[A-Za-z0-9_/-][A-Za-z0-9._/-]{0,39}")
+
+
+def source_ref_for(entry: LegacyEntry, request_number: str | None) -> str:
+    """Ключ источника: у «Разобрать заявку» с известным номером расчёта — `legacy:request:<номер>`
+    (номер ставит BFF из уже проверенного номера расчёта, не из тела запроса); номер
+    неподходящего вида — прежний ключ без номера."""
+    if entry == "request" and request_number and _REQUEST_NUMBER.fullmatch(request_number):
+        return f"{REQUEST_REF_PREFIX}{request_number}"
+    return f"{_REF_PREFIX}{entry}"
+
+
 def _may_register(authed: Authed, entry: LegacyEntry) -> bool:
     return may_register(authed, _ENTRY_TYPE[entry])
 
@@ -47,12 +62,16 @@ async def register_legacy(
     body: bytes | None = None,
     content_type: str = "",
     text: str | None = None,
+    request_number: str | None = None,
+    file: tuple[str, bytes, str] | None = None,
 ) -> LegacyImportRef | None:
-    """Зарегистрировать импорт: `body` — multipart как пришёл от браузера, либо `text`."""
+    """Зарегистрировать импорт: `body` — multipart как пришёл от браузера, либо `text`, либо готовый
+    `file` (имя, байты, тип) — например, файл заявки, который BFF сам взял у ERP."""
     if not _may_register(authed, entry):
         return None
     try:
-        file = None
+        if file is not None and len(file[1]) > MAX_LEGACY_BYTES:
+            return None
         if body is not None:
             if len(body) > MAX_LEGACY_BYTES:
                 return None
@@ -64,7 +83,7 @@ async def register_legacy(
         payload, outgoing_type = _outgoing(
             file,
             None if file is not None else text,
-            {"source_kind": "platform", "source_ref": f"{_REF_PREFIX}{entry}"},
+            {"source_kind": "platform", "source_ref": source_ref_for(entry, request_number)},
         )
         response = await EdsProxy(authed.call).raw(
             "POST", BASE, content=payload, content_type=outgoing_type
@@ -104,6 +123,30 @@ async def own_legacy_import(
         return str(import_id) if mine and legacy else None
     except Exception as exc:  # noqa: BLE001 — реестр не должен ронять применение (сеть, таймаут EDS, чужой формат)
         log.warning("legacy_import_check_failed", error=type(exc).__name__)
+        return None
+
+
+async def live_legacy_import(authed: Authed, import_id: str | None) -> LegacyImportRef | None:
+    """Живой (не закрытый, не «Не прочитан») свой импорт прежнего входа по номеру из ERP.
+
+    Второе окно разбора того же файла получает импорт идущего задания, а не заводит ещё один.
+    Нет, чужой, закрыт или EDS не ответил — `None`."""
+    if not import_id:
+        return None
+    try:
+        response = await EdsProxy(authed.call).raw("GET", f"{BASE}/{import_id}")
+        if response.status_code != 200:
+            return None
+        raw = response.json()
+        author = raw["author"]
+        mine = author["kind"] == "employee" and int(author["ref"]) == int(authed.data.user_id)
+        live = raw.get("state") not in ("done", "cancelled", "unreadable")
+        legacy = str(raw.get("source_ref") or "").startswith(_REF_PREFIX)
+        if not (mine and live and legacy):
+            return None
+        return LegacyImportRef(import_id=raw["import_id"], number=raw["number"])
+    except Exception as exc:  # noqa: BLE001 — реестр не должен ронять разбор
+        log.warning("legacy_import_live_check_failed", error=type(exc).__name__)
         return None
 
 

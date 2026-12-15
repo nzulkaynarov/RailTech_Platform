@@ -29,6 +29,7 @@ from ..serializers.calc import (
     CalcLinesInSerializer,
     CalcLostInSerializer,
     CalcParseInSerializer,
+    CalcParseRequestFileStateSerializer,
     CalcPreviousListSerializer,
     CalcRequestCardSerializer,
     CalcSheetSerializer,
@@ -466,6 +467,24 @@ class CalcCloseReasonsView(APIView):
             return _fail(exc)
 
 
+def _attach_import_id(request, payload: dict):
+    """ИМП-1б-2: импорт реестра EDS, под которым читается заявка (`?import_id=`); итог чтения уйдёт ему
+    (`erp.import.parsed`). Неверный или чужой номер — ответ-отказ, иначе `None`."""
+    raw_import_id = request.query_params.get("import_id")
+    if not raw_import_id:
+        return None
+    from ai.services.legacy_read import is_registry_owned
+
+    try:
+        payload["import_id"] = str(uuid.UUID(raw_import_id))
+    except ValueError:
+        return Response({"detail": "IMPORT_ID_INVALID"}, status=status.HTTP_400_BAD_REQUEST)
+    if is_registry_owned(payload["import_id"]):
+        # Импорт читает разбор реестра: чужой итог запросом сотрудника не меняется.
+        return Response({"detail": "IMPORT_ID_INVALID"}, status=status.HTTP_400_BAD_REQUEST)
+    return None
+
+
 class CalcParseView(RoleGatedViewMixin, APIView):
     """POST /api/v1/calc/<deal_id>/parse/ — ИИ-разбор текста заявки в строки: задание в очереди ИИ, ответ — предложение
     (`GET /api/v1/sourcing/ai-status/<task_id>/`, результат `{proposal: [...]}`); строки не пишутся."""
@@ -521,19 +540,90 @@ class CalcParseView(RoleGatedViewMixin, APIView):
         if not getattr(settings, "AI_IMPORT_ENABLED", False):
             # Выключенный ИИ — состояние настроек компании, а не сбой сервиса: 409 (BFF не путает его с «ERP недоступна»).
             return Response({"detail": "AI_DISABLED"}, status=status.HTTP_409_CONFLICT)
-        raw_import_id = request.query_params.get("import_id")
-        if raw_import_id:
-            # ИМП-1б-2: импорт реестра EDS, под которым читается заявка; итог чтения уйдёт ему (`erp.import.parsed`).
-            from ai.services.legacy_read import is_registry_owned
-
-            try:
-                payload["import_id"] = str(uuid.UUID(raw_import_id))
-            except ValueError:
-                return Response({"detail": "IMPORT_ID_INVALID"}, status=status.HTTP_400_BAD_REQUEST)
-            if is_registry_owned(payload["import_id"]):
-                # Импорт читает разбор реестра: чужой итог запросом сотрудника не меняется.
-                return Response({"detail": "IMPORT_ID_INVALID"}, status=status.HTTP_400_BAD_REQUEST)
+        refused = _attach_import_id(request, payload)
+        if refused is not None:
+            return refused
         return enqueue_ai_job("calc_parse_text", payload, request.user)
+
+
+class CalcParseRequestFileView(RoleGatedViewMixin, APIView):
+    """POST /api/v1/calc/<deal_id>/parse-request-file/<file_id>/ — тот же ИИ-разбор, что `parse/`, но по файлу, уже
+    приложенному к заявке: байты читаются из сохранённого файла, второй копии в хранилище нет. Пока первое задание по
+    этому файлу идёт, повтор возвращает его же `task_id` (`running: true`); `import_id` — как у `parse/`."""
+
+    permission_classes = [IsAuthenticated]
+    required_permissions = {"GET": "quote.build", "POST": "quote.build"}
+
+    @extend_schema(
+        tags=TAGS,
+        responses={200: CalcParseRequestFileStateSerializer, **READ_ERRORS},
+        description="Последний разбор этого файла этим сотрудником (задание и импорт реестра; `running` - идёт ли он), и после завершения, пока не истёк срок метки (сутки). Метку не ставит.",
+    )
+    def get(self, request, deal_id: int, file_id: int):
+        try:
+            calc.parse_request_file_check_access(deal_id, request.user, file_id)
+        except CalcError as exc:
+            return _fail(exc)
+        last = calc.parse_request_file_last(deal_id, file_id, request.user)
+        return Response(
+            {
+                "running": bool(last and last["state"] == "running"),
+                "state": last["state"] if last else None,
+                "task_id": last["task"] if last else None,
+                "import_id": last["import"] if last else None,
+            }
+        )
+
+    @extend_schema(
+        operation_id="calc_parse_request_file",
+        summary="ИИ-разбор файла, приложенного к заявке, в строки (предложение)",
+        tags=TAGS,
+        request=None,
+        parameters=[
+            OpenApiParameter(
+                "import_id",
+                str,
+                required=False,
+                description="ИМП-1б-2: импорт реестра EDS, под которым читается заявка",
+            )
+        ],
+        responses={
+            202: CalcJobSerializer,
+            429: OpenApiResponse(CalcErrorSerializer, description="Дневной лимит ИИ компании"),
+            500: OpenApiResponse(CalcErrorSerializer, description="Очередь ИИ недоступна"),
+            **ERRORS,
+        },
+    )
+    def post(self, request, deal_id: int, file_id: int):
+        from django.conf import settings
+
+        from sourcing.ai_jobs import enqueue_ai_job
+
+        try:
+            payload = calc.parse_request_file_payload(deal_id, request.user, file_id)
+        except CalcError as exc:
+            return _fail(exc)
+        if not getattr(settings, "AI_IMPORT_ENABLED", False):
+            return Response({"detail": "AI_DISABLED"}, status=status.HTTP_409_CONFLICT)
+        refused = _attach_import_id(request, payload)
+        if refused is not None:
+            return refused
+        claim = calc.parse_request_file_claim(deal_id, file_id, request.user)
+        if claim.running_task:
+            return Response(
+                {"task_id": claim.running_task, "running": True, "import_id": claim.running_import},
+                status=status.HTTP_202_ACCEPTED,
+            )
+        if claim.busy:
+            return Response({"detail": "PARSE_IN_PROGRESS"}, status=status.HTTP_409_CONFLICT)
+        response = enqueue_ai_job("calc_parse_text", payload, request.user, expires=calc.PARSE_QUEUE_WAIT_SECONDS)
+        if response.status_code == status.HTTP_202_ACCEPTED:
+            calc.parse_request_file_remember(
+                deal_id, file_id, request.user, response.data["task_id"], payload.get("import_id")
+            )
+        else:
+            calc.parse_request_file_forget(deal_id, file_id, request.user)
+        return response
 
 
 class CalcCatalogView(APIView):

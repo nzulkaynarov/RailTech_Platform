@@ -9,14 +9,22 @@ BFF не решает (CONVENTIONS.md §2 п. 2): зону строки, виз�
 ошибок ERP.
 """
 
+import mimetypes
+import re
 from typing import Annotated, Any, Literal
+from urllib.parse import unquote
 
 from fastapi import APIRouter, Body, Depends, Path, Query, Request, status
 from fastapi.responses import StreamingResponse
 
 from app.clients.erp_company import ErpCompany, erp_error
 from app.deps import Authed, require, require_any
-from app.eds_legacy_import import discard_legacy, own_legacy_import, register_legacy
+from app.eds_legacy_import import (
+    discard_legacy,
+    live_legacy_import,
+    own_legacy_import,
+    register_legacy,
+)
 from app.erp_request_files import stream_request_file
 from app.errors import PlatformError
 from app.feeds.numbers import deal_number
@@ -636,7 +644,7 @@ async def parse_text(
     erp = _erp(authed)
     deal_id = await erp.deal_id(number)
     text = body.text if body is not None and body.text else ""
-    registered = await register_legacy(authed, "request", text=text)
+    registered = await register_legacy(authed, "request", text=text, request_number=number)
     try:
         data = await erp.call_calc(
             "POST", f"{deal_id}/parse/", json={"text": text}, params=_import_params(registered)
@@ -699,7 +707,7 @@ async def parse_file(request: Request, authed: Builder, number: Number) -> CalcP
     erp = _erp(authed)
     deal_id = await erp.deal_id(number)
     registered = await register_legacy(
-        authed, "request", body=bytes(body), content_type=content_type
+        authed, "request", body=bytes(body), content_type=content_type, request_number=number
     )
     try:
         data = await erp.call_calc(
@@ -713,3 +721,86 @@ async def parse_file(request: Request, authed: Builder, number: Number) -> CalcP
         await discard_legacy(authed, registered)
         raise
     return _job(data, registered)
+
+
+def _stored_name(disposition: str) -> str:
+    """Имя файла из `Content-Disposition` ERP (`filename*=UTF-8''…` или `filename="…"`)."""
+    star = re.search(r"filename\*=UTF-8''([^;]+)", disposition, re.IGNORECASE)
+    if star:
+        return unquote(star.group(1))
+    plain = re.search(r'filename="?([^";]+)"?', disposition, re.IGNORECASE)
+    return unquote(plain.group(1)) if plain else "request"
+
+
+@router.post(
+    "/calc/{number}/parse-request-file/{file_id}",
+    response_model=CalcParseJob,
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model_exclude_unset=True,
+    operation_id="parseCalcRequestFile",
+)
+async def parse_request_file(
+    authed: Builder, number: Number, file_id: Annotated[int, Path(ge=1, le=2**31 - 1)]
+) -> CalcParseJob:
+    """Файл, уже приложенный к заявке, — в тот же ИИ-разбор по его номеру, без повторной загрузки.
+
+    Как у загруженного файла: BFF сам берёт сохранённый файл у ERP от имени сотрудника (права на
+    файл — как у скачивания) и регистрирует его в архиве «Импорт» тем же путём; сотрудник ничего не
+    загружает. ERP читает файл из своего хранилища (чужой — 404, тип и размер — как у `parse-file`):
+    второй копии в хранилище ERP нет. Пока задание по файлу идёт, повтор возвращает его же номер
+    без нового импорта."""
+    erp = _erp(authed)
+    deal_id = await erp.deal_id(number)
+    path = f"{deal_id}/parse-request-file/{file_id}/"
+    # Разбор файла идёт или готов под живым импортом (второе окно, повтор, возврат): отдаём его
+    # задание и импорт; нового импорта, копии файла и повторного вызова модели нет
+    state = await erp.call_calc("GET", path)
+    outcome = state.get("state")
+    if outcome == "lost":
+        # Задание потеряно: его импорт никто не закроет — свой живой отменяем до нового
+        await discard_legacy(authed, await live_legacy_import(authed, state.get("import_id")))
+    if state.get("task_id") and outcome in ("running", "done"):
+        # упавшее и потерянное задания не отдаются: новый разбор, прежний импорт окно отменяет
+        live = await live_legacy_import(authed, state.get("import_id"))
+        if outcome == "running" or live is not None:
+            return _job({"task_id": state["task_id"]}, live)
+    name, content = await _read_stored_file(authed, deal_id, file_id)
+    kind = mimetypes.guess_type(name)[0] or "application/octet-stream"
+    registered = await register_legacy(
+        authed, "request", file=(name, content, kind), request_number=number
+    )
+    try:
+        data = await erp.call_calc("POST", path, params=_import_params(registered))
+    except BaseException:
+        await discard_legacy(authed, registered)
+        raise
+    if data.get("running") is True:
+        # Гонка двух окон: задание уже идёт под другим импортом — наш лишний отменяем, берём живой
+        await discard_legacy(authed, registered)
+        registered = await live_legacy_import(authed, data.get("import_id"))
+    return _job(data, registered)
+
+
+async def _read_stored_file(authed: Builder, deal_id: int, file_id: int) -> tuple[str, bytes]:
+    """Сохранённый файл заявки у ERP, не больше `MAX_PARSE_FILE_BYTES`: размер сверяется с
+    заголовком до чтения, чтение обрывается на пределе (422 `file_too_large`)."""
+    upstream = await authed.call(
+        "erp", "GET", f"/api/v1/crm/deals/{deal_id}/request-files/{file_id}/", stream=True
+    )
+    try:
+        if upstream.status_code != 200:
+            await upstream.aread()
+            raise erp_error(upstream)
+        declared = upstream.headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > MAX_PARSE_FILE_BYTES:
+            raise _file_too_large()
+        chunks: list[bytes] = []
+        total = 0
+        async for chunk in upstream.aiter_bytes():
+            total += len(chunk)
+            if total > MAX_PARSE_FILE_BYTES:
+                raise _file_too_large()
+            chunks.append(chunk)
+        return _stored_name(upstream.headers.get("content-disposition", "")), b"".join(chunks)
+    finally:
+        await upstream.aclose()

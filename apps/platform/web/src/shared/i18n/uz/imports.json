@@ -121,6 +121,7 @@
     "createdMore": "va yana {{count}}",
     "continue": "Davom ettiriş",
     "reviewBy": "Tekşiradi: {{name}}.",
+    "openCalc": "Hisob-kitobni oçiş",
     "openReview": "Tekşiruvni oçiş",
     "reread": {
       "question": "Bu qanday fayl?",
@@ -211,8 +212,8 @@
   "types": {
     "supplier_quote": "Yetkazib beruvçi TT",
     "price_list": "Narxnoma",
-    "client_request": "Mijoz sörovi",
-    "request": "Mijoz sörovi",
+    "client_request": "Mijoz arizasi",
+    "request": "Mijoz arizasi",
     "dictionary": "Maʼlumotnoma"
   },
   "legacy": {
@@ -222,7 +223,7 @@
     "request": "Buyurtmani tahlil qiliş",
     "section": {
       "price_list": "Narxnoma",
-      "request": "Mijoz sörovi"
+      "request": "Mijoz arizasi"
     }
   },
   "review": {
