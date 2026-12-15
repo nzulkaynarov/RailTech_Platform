@@ -53,7 +53,7 @@ Registrant = Annotated[
     Depends(
         require_any(
             ("eds.inbox.register", "full"),
-            *((resource, "full") for resource in dict.fromkeys(TYPE_CAPABILITY.values())),
+            *((resource, "full") for resource in dict.fromkeys(sum(TYPE_CAPABILITY.values(), ()))),
         )
     ),
 ]
@@ -68,6 +68,8 @@ Reader = Annotated[
             ("eds.inbox.register", "full"),
             ("erp.stock", "full"),
             ("erp.calc", "full"),
+            ("company.settings", "full"),
+            ("admin", "full"),
         )
     ),
 ]

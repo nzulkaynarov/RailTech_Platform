@@ -19,6 +19,7 @@ import { downloadFile } from "../../../shared/api/download";
 import { localName } from "../../eds/dictionaries";
 import { DataTable } from "../../../shared/ui/DataTable/DataTable";
 import { FormSheet } from "../../../shared/ui/FormSheet";
+import { ImportWindow } from "../../eds/imports/ImportWindow";
 
 const ACCEPT =
   ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
@@ -59,6 +60,7 @@ function rowText(
 /**
  * «Скачать» и «Загрузить» у справочника (решение владельца 2026-11-11): шаблон — это выгрузка списка; загрузка сначала
  * проверяется без записи, «Применить» доступно, только если в файле нет ошибок. Удалять файлом нельзя.
+ * Справочники ERP загружает общее окно «Импорт» (IMPORT-DICT-1); у EDS и CRM остаётся этот путь — следующим срезом.
  */
 export function DictionaryFile({
   dictionary,
@@ -78,6 +80,7 @@ export function DictionaryFile({
   const [result, setResult] = useState<DictionaryImportResult | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const title = localName(dictionary.name, i18n.language);
 
   const close = () => {
@@ -119,18 +122,40 @@ export function DictionaryFile({
   return (
     <>
       <Button onClick={() => void download()}>{t("settings.dict.file.download")}</Button>
-      <Upload
-        accept={ACCEPT}
-        showUploadList={false}
-        disabled={readOnly}
-        beforeUpload={(picked) => {
-          setFile(picked);
-          void run(picked, true);
-          return false;
-        }}
-      >
-        <Button disabled={readOnly}>{t("settings.dict.file.upload")}</Button>
-      </Upload>
+      {dictionary.owner === "erp" ? (
+        // справочники ERP загружает общее окно «Импорт» (IMPORT-DICT-1, ADR-0034)
+        <Button
+          disabled={readOnly}
+          onClick={() => {
+            setImporting(true);
+          }}
+        >
+          {t("settings.dict.file.upload")}
+        </Button>
+      ) : (
+        <Upload
+          accept={ACCEPT}
+          showUploadList={false}
+          disabled={readOnly}
+          beforeUpload={(picked) => {
+            setFile(picked);
+            void run(picked, true);
+            return false;
+          }}
+        >
+          <Button disabled={readOnly}>{t("settings.dict.file.upload")}</Button>
+        </Upload>
+      )}
+      {importing ? (
+        <ImportWindow
+          type="dictionary"
+          dictionaryKind={kind}
+          onClose={() => {
+            setImporting(false);
+            onApplied?.(); // запись шла фоном в окне: показанный своим экраном список перечитать при закрытии
+          }}
+        />
+      ) : null}
       {file !== null ? (
         <FormSheet
           layer="drawer"

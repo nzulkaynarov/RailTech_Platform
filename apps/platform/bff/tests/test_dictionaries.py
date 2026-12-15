@@ -473,44 +473,30 @@ async def test_bad_file_names_the_problem_and_only_admin_uploads(web: Web, eds: 
     assert (await _upload(web, CSV)).status_code == 403
 
 
-async def test_given_codes_add_by_code_and_need_a_code(
-    web: Web, be: Backends, eds: EdsFake
+@pytest.mark.parametrize("kind", ["currencies", "countries", "units", "banks", "delivery-basis"])
+async def test_erp_dictionary_file_goes_only_through_the_import_window(
+    web: Web, be: Backends, kind: str
 ) -> None:
-    """Списки ERP (`codes = given`): новый код — новая строка с этим кодом, без кода — ошибка;
-    код ищется без учёта регистра."""
-    be.router.get(f"{ERP_URL}/api/v1/dictionaries/currencies").mock(
+    """IMPORT-DICT-1 (ADR-0034): прежний вход файлом закрыт для видов ERP (их загружает окно
+    «Импорт», тесты — `ai/tests/test_import_dictionary.py` в ERP); до ERP запрос не доходит."""
+    listed = be.router.get(f"{ERP_URL}/api/v1/dictionaries/{kind}").mock(
         return_value=httpx.Response(200, json={"items": [ERP_ITEM]})
     )
-    created = be.router.post(f"{ERP_URL}/api/v1/dictionaries/currencies").mock(
-        return_value=httpx.Response(201, json={**ERP_ITEM, "code": "KZT"})
-    )
-    patched = be.router.patch(f"{ERP_URL}/api/v1/dictionaries/currencies/USD").mock(
-        return_value=httpx.Response(200, json=ERP_ITEM)
+    written = be.router.post(f"{ERP_URL}/api/v1/dictionaries/{kind}").mock(
+        return_value=httpx.Response(201, json=ERP_ITEM)
     )
     assert (await web.login(["ADMIN"])).status_code == 200
-
-    async def upload(body: str, *, dry_run: bool = True) -> httpx.Response:
-        return await web.client.post(
-            f"{BASE}/currencies/import",
-            params={"dry_run": str(dry_run).lower()},
-            content=body.encode(),
+    for dry_run in ("true", "false"):
+        response = await web.client.post(
+            f"{BASE}/{kind}/import",
+            params={"dry_run": dry_run},
+            content="code;name_ru\nusd;Доллар\n".encode(),
             headers={CSRF_HEADER: web.csrf, "Content-Type": "application/octet-stream"},
         )
-
-    head = "code;name_ru;symbol\n"
-    checked = (await upload(head + "usd;;US$\nKZT;Тенге;₸\n;Без кода;\n")).json()
-    update, add, bad = checked["rows"]
-    assert (update["code"], update["action"], update["fields"]) == ("USD", "update", ["symbol"])
-    assert (add["code"], add["action"]) == ("KZT", "add")
-    assert bad["errors"] == [{"field": "code", "reason": "required"}]
-    applied = await upload(head + "usd;;US$\nKZT;Тенге;₸\n", dry_run=False)
-    assert applied.json()["applied"] is True, applied.text
-    assert json.loads(created.calls.last.request.content) == {
-        "code": "KZT",
-        "name": {"ru": "Тенге", "uz": "", "en": ""},
-        "attrs": {"symbol": "₸"},
-    }
-    assert json.loads(patched.calls.last.request.content) == {"attrs": {"symbol": "US$"}}
+        assert response.status_code == 409, response.text
+        assert response.json()["details"]["reason"] == "use_import_window"
+    assert not written.called
+    assert not listed.called
 
 
 def test_decimal_cells_compare_as_numbers() -> None:

@@ -3168,6 +3168,25 @@ schemas:
   "DeviationEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
     meta: {"description": "* `none` - none", "enum": ["none", "requested", "approved", "rejected"], "type": "string"}
+  "DictionaryColumn":
+    used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_manual", "ai_import_review", "ai_import_type"]}
+    meta: {"type": "object"}
+    properties:
+      "key": {"required": true, "type": "string"}
+      "name": {"allOf": [{"ref": "DictionaryName"}], "description": "Название поля вида; null — общий столбец", "nullable": true, "required": true}
+  "DictionaryKind":
+    used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_manual", "ai_import_review", "ai_import_type"]}
+    meta: {"type": "object"}
+    properties:
+      "kind": {"required": true, "type": "string"}
+      "name": {"ref": "DictionaryName", "required": true}
+  "DictionaryName":
+    used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_manual", "ai_import_review", "ai_import_type"]}
+    meta: {"type": "object"}
+    properties:
+      "ru": {"required": true, "type": "string"}
+      "uz": {"required": true, "type": "string"}
+      "en": {"required": true, "type": "string"}
   "DisplayStatusEnum":
     used_by: {"request": [], "response": ["finance_receivables_attach_confirmation", "finance_receivables_board", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc"]}
     meta: {"description": "* `draft` - draft", "enum": ["draft", "issued", "proof_received", "partially_paid", "paid", "overdue", "cancelled"], "type": "string"}
@@ -3663,6 +3682,7 @@ schemas:
       "company_id": {"nullable": true, "required": false, "type": "integer"}
       "contact_id": {"nullable": true, "required": false, "type": "integer"}
       "needed_by": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "dictionary_kind": {"description": "Справочник: вид, куда пишет импорт", "min_length": 1, "required": false, "type": "string"}
   "ImportJobInKindEnum":
     used_by: {"request": ["ai_import_job"], "response": []}
     meta: {"description": "* `check` - check", "enum": ["check", "apply"], "type": "string"}
@@ -3702,6 +3722,7 @@ schemas:
       "can_apply": {"required": true, "type": "boolean"}
       "applied_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "request": {"allOf": [{"ref": "RequestTarget"}], "description": "Только у заявки: для кого и что будет создано", "nullable": true, "required": true}
+      "dictionary": {"allOf": [{"ref": "ReviewDictionary"}], "description": "Только у справочника: вид и столбцы", "nullable": true, "required": true}
       "result": {"additionalProperties": {}, "nullable": true, "required": true, "type": "object"}
   "ImportReviewStateEnum":
     used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_manual", "ai_import_review", "ai_import_type"]}
@@ -6561,6 +6582,14 @@ schemas:
       "accepted": {"description": "Строки, которые попадут в базу: из документа, внесённые и принятые", "required": true, "type": "integer"}
       "units_missing": {"description": "Заявка: принятые строки без единицы справочника", "required": true, "type": "integer"}
       "matched": {"description": "Прайс: у скольких строк подбор «Похоже»/«уже есть» уже посчитан (фоном); меньше строк — ещё считается", "required": true, "type": "integer"}
+  "ReviewDictionary":
+    used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_manual", "ai_import_review", "ai_import_type"]}
+    meta: {"type": "object"}
+    properties:
+      "kind": {"description": "Выбранный вид справочника; null — ещё не выбран", "nullable": true, "required": true, "type": "string"}
+      "name": {"allOf": [{"ref": "DictionaryName"}], "nullable": true, "required": true}
+      "columns": {"description": "Столбцы файла и окна — из описания вида (одно на вид)", "items": {"ref": "DictionaryColumn"}, "required": true, "type": "array"}
+      "kinds": {"description": "Виды справочников ERP, которые загружаются файлом", "items": {"ref": "DictionaryKind"}, "required": true, "type": "array"}
   "ReviewHeader":
     used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_manual", "ai_import_review", "ai_import_type"]}
     meta: {"type": "object"}
@@ -6573,6 +6602,7 @@ schemas:
       "company_name": {"description": "Заявка: название компании", "nullable": true, "required": false, "type": "string"}
       "contact_id": {"description": "Заявка: выбранный человек", "nullable": true, "required": false, "type": "integer"}
       "needed_by": {"description": "Заявка: принятый срок «Нужно к»", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "dictionary_kind": {"description": "Справочник: вид, куда пишет импорт", "nullable": true, "required": false, "type": "string"}
   "ReviewKindEnum":
     used_by: {"request": [], "response": ["catalog_field_proposals_accept", "catalog_field_proposals_reject", "catalog_items_create", "catalog_items_list", "catalog_items_merge", "catalog_items_publish", "catalog_items_retrieve", "catalog_items_return", "catalog_items_unpublish", "catalog_items_update"]}
     meta: {"description": "* `card` - card", "enum": ["card", "changes"], "type": "string"}

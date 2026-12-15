@@ -14,6 +14,7 @@ from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
 from tests.consts import ERP_URL
 from tests.eds_letters_support import EdsFake, eds_error_body
+from tests.roles import custom
 
 BASE = "/api/v1/eds/imports"
 IMPORT_ID = "6f1b8c1e-2d3a-4f55-9a66-0b7c8d9e1f23"
@@ -107,10 +108,13 @@ async def test_upload_needs_the_import_capability_and_reading_needs_the_archive(
     for code in ("MANAGER", "ADMIN"):
         assert (await web.login([code])).status_code == 200
         assert (await upload(web, body, content_type)).status_code == 403, code
+    # администратор (`company.settings`) читает архив как автор справочника файлом (EDS отдаёт ему
+    # только его импорты), но загрузить файл без типа не может
     assert (await web.login(["ADMIN"])).status_code == 200
-    for path in ("", "/counts", f"/{IMPORT_ID}", f"/{IMPORT_ID}/source"):
-        assert (await web.client.get(BASE + path)).status_code == 403, path
+    assert (await upload(web, body, content_type)).status_code == 403
     assert eds.made("POST", "imports") == []
+    assert (await web.login(["SUPPLY"])).status_code == 200
+    assert (await upload(web, body, content_type)).status_code == 403
     assert (await web.login(["MANAGER"])).status_code == 200
     assert (await web.client.get(BASE)).status_code == 200  # читает архив, но не загружает
 
@@ -559,3 +563,27 @@ async def test_erp_is_not_asked_where_there_is_no_review_window(
 
     assert card["can_review"] is None
     assert access.call_count == 0
+
+
+async def test_dictionary_editor_registers_a_dictionary_import_by_section(
+    web: Web, eds: EdsFake
+) -> None:
+    """IMPORT-DICT-1: справочник файлом грузит тот, кто правит справочники вручную
+    (`company.settings`), без «Импорта»; другой тип ему не открыт."""
+    editor = custom(41, "Справочники", {"company.settings": "full"})
+    assert (await web.login([editor])).status_code == 200
+    types = (await web.client.get(f"{BASE}/types")).json()
+    assert types == {"any": False, "types": ["dictionary"]}
+    body, content_type = form(("file", "countries.xlsx", b"x", "application/octet-stream"))
+
+    async def go(kind: str) -> httpx.Response:
+        return await web.client.post(
+            f"{BASE}?type={kind}",
+            content=body,
+            headers={"content-type": content_type, CSRF_HEADER: web.csrf},
+        )
+
+    assert (await go("price_list")).status_code == 403
+    assert (await go("dictionary")).status_code == 201
+    out = eds.made("POST", "imports")[0].read()
+    assert b"section:dictionary" in out

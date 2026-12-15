@@ -5257,6 +5257,34 @@ schemas:
       "company_name": {"description": "Заявка: название компании", "nullable": true, "required": false, "type": "string"}
       "contact_id": {"description": "Заявка: выбранный человек", "nullable": true, "required": false, "type": "integer"}
       "needed_by": {"description": "Заявка: принятый срок «Нужно к»", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "dictionary_kind": {"description": "Справочник: вид, куда пишет импорт", "nullable": true, "required": false, "type": "string"}
+  "DictionaryName":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader", "startManualImport"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "ru": {"required": true, "type": "string"}
+      "uz": {"required": true, "type": "string"}
+      "en": {"required": true, "type": "string"}
+  "DictionaryKindOption":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader", "startManualImport"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"required": true, "type": "string"}
+      "name": {"ref": "DictionaryName", "required": true}
+  "DictionaryColumn":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader", "startManualImport"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "key": {"required": true, "type": "string"}
+      "name": {"description": "Название поля вида; null — общий столбец", "nullable": true, "ref": "DictionaryName", "required": true}
+  "ImportReviewDictionary":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader", "startManualImport"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"description": "Выбранный вид справочника; null — ещё не выбран", "nullable": true, "required": true, "type": "string"}
+      "name": {"nullable": true, "ref": "DictionaryName", "required": true}
+      "columns": {"description": "Столбцы файла и окна — из описания вида (одно на вид)", "items": {"ref": "DictionaryColumn"}, "required": true, "type": "array"}
+      "kinds": {"description": "Виды справочников ERP, которые загружаются файлом", "items": {"ref": "DictionaryKindOption"}, "required": true, "type": "array"}
   "RequestCompany":
     used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader", "startManualImport"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -5339,6 +5367,7 @@ schemas:
       "can_apply": {"required": true, "type": "boolean"}
       "applied_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "request": {"description": "Только у заявки: для кого и что будет создано", "nullable": true, "ref": "RequestTarget", "required": false}
+      "dictionary": {"description": "Только у справочника: вид и столбцы", "nullable": true, "ref": "ImportReviewDictionary", "required": false}
       "result": {"additionalProperties": true, "nullable": true, "required": true, "type": "object"}
   "ImportCompareField":
     used_by: {"request": [], "response": ["compareImportRow"]}
@@ -5433,6 +5462,7 @@ schemas:
       "company_id": {"description": "Заявка: компания, выбранная из записей", "nullable": true, "required": false, "type": "integer"}
       "contact_id": {"description": "Заявка: человек этой компании", "nullable": true, "required": false, "type": "integer"}
       "needed_by": {"description": "Заявка: принятый срок «Нужно к» (ключ не прислан — прежний остаётся)", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "dictionary_kind": {"description": "Справочник: вид, куда пишет импорт", "max_length": 64, "nullable": true, "pattern": "^[a-z0-9-]+$", "required": false, "type": "string"}
   "ProvenanceEntry":
     used_by: {"request": [], "response": ["getCatalogItemProvenance"]}
     meta: {"additionalProperties": false, "type": "object"}

@@ -39,10 +39,12 @@ export const eds: ModuleConfig = {
     },
     {
       // ИМП-1г (ADR-0034): архив импортов «Документы → Импорт» — читают входящие (`eds.inbox`), загружает держатель
-      // возможности «Импорт» (`eds.inbox.register`); счётчик «Ждут проверки» — в пункте меню.
+      // возможности «Импорт» (`eds.inbox.register`); справочник файлом — `company.settings` (IMPORT-DICT-1); счётчик — в пункте меню.
       key: "imports",
       path: "/eds/imports",
-      access: { anyOf: ["eds.inbox", "eds.inbox.register", "erp.stock", "erp.calc"] },
+      access: {
+        anyOf: ["eds.inbox", "eds.inbox.register", "erp.stock", "erp.calc", "company.settings"],
+      },
       defaults: { panelOpen: false },
     },
     {

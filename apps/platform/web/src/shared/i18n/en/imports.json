@@ -63,7 +63,12 @@
     "ai_unavailable": "text and scan parsing is unavailable right now",
     "ai_budget_exhausted": "today's parsing limit is used up",
     "ai_policy_strict_scan": "scans and photos are not sent to parsing under the data protection policy",
-    "unknown": "no reason given"
+    "unknown": "no reason given",
+    "empty_file": "the file is empty",
+    "not_utf8": "csv must be UTF-8",
+    "unreadable_file": "the file cannot be read: xlsx or csv is needed",
+    "too_many_rows": "the file has more than 2000 rows",
+    "missing_columns": "the first row has no code and name columns — use the template"
   },
   "noType": "—",
   "partner": "partner",
@@ -195,7 +200,7 @@
     "product_not_found": "Card not found.",
     "company_not_found": "No such company.",
     "contact_not_found": "No such person in this company.",
-    "cancel_not_supported": "A created request cannot be removed by cancelling the import: close it in the request itself.",
+    "cancel_not_supported": "What an import wrote cannot be removed by cancelling it: fix it in the dictionary itself or close the request in the request itself.",
     "counterparty_required": "Choose the request company.",
     "unit_required": "Every row needs a unit from the dictionary.",
     "proposals_unaccepted": "Accept the proposed rows.",
@@ -208,7 +213,8 @@
     "supplier_quote": "Supplier quote",
     "price_list": "Price list",
     "client_request": "Client request",
-    "request": "Client request"
+    "request": "Client request",
+    "dictionary": "Reference list"
   },
   "legacy": {
     "link": "Import {{number}}",
@@ -497,5 +503,49 @@
     "runAgain": "Run again",
     "matching": "Matching similar cards: {{done}} of {{total}}",
     "priceValue": "Price: {{value}}"
+  },
+  "dictionary": {
+    "kind": "List",
+    "kindPlaceholder": "Choose a list",
+    "check": "Check — nothing is written.",
+    "done": "Result.",
+    "summary": "To add {{added}}, to change {{updated}}, unchanged {{unchanged}}.",
+    "failed": "with errors: {{count}}",
+    "table": "File rows",
+    "line": "#",
+    "name": "Name",
+    "action": "Result",
+    "details": "Was → now",
+    "apply": "Write",
+    "empty": "empty",
+    "actions": {
+      "add": "Will be added",
+      "update": "Will change",
+      "error": "Error"
+    },
+    "reasons": {
+      "required": "{{field}}: empty",
+      "invalid": "{{field}}: invalid value",
+      "unknown": "no such code",
+      "duplicate": "duplicate code",
+      "too_long": "name longer than 120 characters"
+    },
+    "columns": {
+      "code": "Code",
+      "name_ru": "Name (Russian)",
+      "name_uz": "Name (Uzbek)",
+      "name_en": "Name (English)",
+      "active": "Active"
+    },
+    "errors": {
+      "IMPORT_FAILED": "It did not work. Nothing is written.",
+      "dictionary_errors": "The file has errors: fix them and upload it again.",
+      "dictionary_rejected": "The list rejected a row: nothing is written.",
+      "dictionary_kind_required": "Choose a list.",
+      "no_rows": "The file has no rows.",
+      "JOB_LOST": "The job was lost. Start it again.",
+      "SUPERSEDED": "A newer check was started.",
+      "ROLE_NOT_PERMITTED": "Lists are edited by those who are allowed to."
+    }
   }
 }
