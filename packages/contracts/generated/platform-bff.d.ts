@@ -8106,6 +8106,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/calc-request/{number}/executors": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Заявка · Кому передать: активные сотрудники, которые могут вести заявки
+     * @description ERP `GET /calc/{deal_id}/executors/`. Список готовит ERP: активные сотрудники своей компании с правом отправлять КП клиенту, по имени; `current` — нынешний исполнитель. Раздел `erp.calc` — чтение.
+     */
+    get: operations["listCalcExecutors"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/calc-request/{number}/executor": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Заявка · «Передать коллеге»: сменить исполнителя
+     * @description ERP `POST /calc/{deal_id}/executor/`. Исполнитель заявки (`deal.manager`) — тот, чьи имя, телефон и почта печатаются в следующих КП; уже отправленные КП не меняются. Право то же, что на «Закрыть заявку»: ответственный или держатель зоны продаж, иначе 403. Принять заявку может активный сотрудник с правом отправлять КП: иначе 422, `details.fields = [executor]`, `details.reason = executor_not_eligible`. Закрытая заявка или проект — 409 `request_not_editable`. Тот же человек — 200 без изменений. В журнал сделки — кто и кому. Раздел `erp.calc` — полный.
+     */
+    post: operations["setCalcRequestExecutor"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/calc/{number}/close": {
     parameters: {
       query?: never;
@@ -20173,6 +20213,29 @@ export interface components {
       /** @description IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора или задание есть */
       crm_wait?: components["schemas"]["CalcCrmWait"] | null;
       close: components["schemas"]["CalcClose"];
+      /** @description Исполнитель заявки — наш человек, чьи имя, телефон и почта печатаются в документах; null — не назначен */
+      executor?: components["schemas"]["CalcExecutor"] | null;
+      /** @description Заявку можно передать коллеге: она открыта, сотрудник — ответственный или держатель зоны продаж */
+      can_hand_over?: boolean;
+    };
+    CalcExecutor: {
+      /** @description Сотрудник (код ERP) */
+      id: number;
+      name: string;
+    };
+    CalcExecutorOption: {
+      id: number;
+      name: string;
+      position?: string | null;
+      /** @description Сейчас исполнитель заявки */
+      current?: boolean;
+    };
+    CalcExecutorOptionList: {
+      items: components["schemas"]["CalcExecutorOption"][];
+    };
+    CalcExecutorIn: {
+      /** @description Сотрудник из списка `GET /erp/calc-request/{number}/executors` */
+      executor: number;
     };
     CalcCloseIn: {
       /** @description Код причины из `GET /erp/calc-close-reasons` */
@@ -38398,6 +38461,69 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listCalcExecutors: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Кому можно передать заявку */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalcExecutorOptionList"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  setCalcRequestExecutor: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CalcExecutorIn"];
+      };
+    };
+    responses: {
+      /** @description Исполнитель сменён */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalcRequestCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CalcConflict"];
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

@@ -673,3 +673,6 @@ msgstr "Şartnoma muddati uzaytirildi: %(number)s. Yangi muddat — %(until)sga�
 
 msgid "Мы отказались от продления договора %(number)s: он закончится %(until)s."
 msgstr "Biz %(number)s şartnomasini uzaytirişdan boş tortdik: u %(until)sda tugaydi."
+
+msgid "Исполнитель"
+msgstr "Ijroçi"
