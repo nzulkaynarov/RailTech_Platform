@@ -2226,25 +2226,10 @@ def _open_new_version(deal: Deal, task: CalcTask, source: Quote, user, *, withdr
     from .quotes._shared import _log_quote
     from .quotes.duplicate import duplicate_quote
 
-    copy = duplicate_quote(source.pk, user)
+    copy = duplicate_quote(source.pk, user, carry_calc=True)
     # Версии одного КП несут один номер (SPEC-v3 §2.1–2.2): «КП-2026/NNN, версия 2»; уникальна пара номер + версия.
     copy.number = source.number
     copy.save(update_fields=["number", "updated_at"])
-    old_items = list(source.items.order_by("position", "id").select_related("calc"))
-    new_items = list(copy.items.order_by("position", "id"))
-    for old, new in zip(old_items, new_items, strict=False):
-        line = calc_of(old)
-        if line is not None:
-            CalcLine.objects.create(
-                item=new,
-                kind=line.kind,
-                crew_rate=line.crew_rate,
-                crew_days=line.crew_days,
-                price_basis=line.price_basis,
-                margin_percent=line.margin_percent,
-                partner_priced=line.partner_priced,
-                partner_chosen=line.partner_chosen,
-            )
     how = "отозвана нами" if withdrawn else "отклонена клиентом"
     _log_quote(
         source,

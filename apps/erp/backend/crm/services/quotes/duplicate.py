@@ -93,8 +93,32 @@ _COPIED_CHARGE_FIELDS = (
 )
 
 
+#: Поля строки расчёта, которые переходят в новую версию (визы — нет: новая версия собирает их заново).
+_COPIED_CALC_FIELDS = (
+    "kind",
+    "crew_rate",
+    "crew_days",
+    "price_basis",
+    "margin_percent",
+    "partner_priced",
+    "partner_chosen",
+)
+
+
+def _copy_calc_lines(source_items: list, new_items: list) -> None:
+    from sales.models.calc_lines import CalcLine
+
+    rows = []
+    for old, new in zip(source_items, new_items):
+        line = CalcLine.objects.filter(item_id=old.pk).first()
+        if line is not None:
+            rows.append(CalcLine(item=new, **{field: getattr(line, field) for field in _COPIED_CALC_FIELDS}))
+    if rows:
+        CalcLine.objects.bulk_create(rows)
+
+
 @transaction.atomic
-def duplicate_quote(quote_id: int, actor) -> Quote:
+def duplicate_quote(quote_id: int, actor, *, carry_calc: bool = False) -> Quote:
     """Deep-copy КП ``quote_id`` into a NEW DRAFT quote on the same deal (version = max+1).
 
     Authorization is the caller's job (view / ``can_duplicate_quote``) — this is the pure
@@ -141,6 +165,10 @@ def duplicate_quote(quote_id: int, actor) -> Quote:
     ]
     if new_charges:
         QuoteCharge.objects.bulk_create(new_charges)
+    if carry_calc:
+        # Строки расчёта создаются ДО пересчёта: без них цена «от маржи» пересчитывалась по умолчанию (наценка 20 %),
+        # а не по марже строки, и версия 2 открывалась с ценой ниже отправленной (QUOTE-REVISE-PRICE).
+        _copy_calc_lines(source_items, new_items)
 
     # Recalculate: freezes a FRESH fx_snapshot and computes subtotal/charges/VAT/total so the
     # copy's totals are correct from the start (not inherited from the source).
