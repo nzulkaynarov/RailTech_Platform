@@ -40,7 +40,6 @@ import {
   CURRENCIES,
   DEALS,
   DELIVERY_BASES,
-  DOC_KINDS,
   MOCK_TODAY,
   type MockBrigade,
   type MockImage,
@@ -51,7 +50,6 @@ import {
   type MockSupplier,
   UNITS,
   dealNumber,
-  kindName,
   nextId,
   productRef,
   readErpCatalog,
@@ -60,6 +58,7 @@ import {
 } from "./fixtures/erpCatalog";
 import { readCompanyMock, updateCompanyMock } from "./fixtures/company";
 import { partnerPriceVisibility } from "./erpSupplierAccess";
+import { activeKindRefs, kindTitle, readKinds } from "./documentKinds";
 import { buildMe, readSession } from "./mockSession";
 import { thumbnailOf } from "./fixtures/itemRef";
 import { markOf } from "./doNotWorkMarks";
@@ -549,7 +548,7 @@ export const erpCatalogHandlers = [
       currencies: CURRENCIES,
       countries: COUNTRIES,
       delivery_bases: DELIVERY_BASES,
-      document_kinds: DOC_KINDS,
+      document_kinds: activeKindRefs(),
     });
   }),
 
@@ -1296,8 +1295,24 @@ export const erpCatalogHandlers = [
     const name = (data.name ?? "").trim();
     if (!name) return invalid("name", "name_required");
     const state = readErpCatalog();
-    if (state.manufacturers.some((m) => m.name.toLowerCase() === name.toLowerCase()))
-      return conflict("manufacturer_exists", "Такой производитель уже есть в справочнике.");
+    // Без учёта регистра и пробелов, выключенные тоже; ERP называет двойника (`existing`)
+    const key = (text: string) => text.toLowerCase().split(/\s+/).join("");
+    const twin = state.manufacturers.find((m) => key(m.name) === key(name));
+    if (twin) {
+      return HttpResponse.json(
+        {
+          code: "CONFLICT",
+          message: "Такой производитель уже есть в справочнике.",
+          source: "erp",
+          details: {
+            reason: "manufacturer_exists",
+            existing_id: twin.id,
+            existing: { id: Number(twin.id), name: twin.name },
+          },
+        },
+        { status: 409 },
+      );
+    }
     const country = COUNTRIES.find((c) => c.id === data.country_id);
     const row: Manufacturer = {
       id: nextId(),
@@ -1375,7 +1390,8 @@ export const erpCatalogHandlers = [
     const dealId = form.fields["deal_id"] || null;
     if (!productId && !dealId) return invalid("product_id", "tech_doc_link_required");
     const kind = form.fields["kind"] || "other";
-    if (!DOC_KINDS.some((k) => k.code === kind)) return invalid("kind", "tech_doc_kind_invalid");
+    if (!readKinds().some((k) => k.active && k.code === kind))
+      return invalid("kind", "tech_doc_kind_invalid");
     const issuedAt = form.fields["issued_at"] || null;
     const validUntil = form.fields["valid_until"] || null;
     if (issuedAt && validUntil && validUntil < issuedAt)
@@ -1392,7 +1408,7 @@ export const erpCatalogHandlers = [
     const doc = {
       id: nextId(),
       kind,
-      kind_name: kindName(kind),
+      kind_name: kindTitle(kind),
       number: (form.fields["number"] ?? "").trim(),
       issued_by: (form.fields["issued_by"] ?? "").trim(),
       issued_at: issuedAt,
@@ -1401,7 +1417,7 @@ export const erpCatalogHandlers = [
       client_visible:
         form.fields["client_visible"] !== undefined
           ? form.fields["client_visible"] === "true"
-          : DOC_KINDS.some((k) => k.code === kind && k.client_visible_default),
+          : readKinds().some((k) => k.code === kind && k.client_visible_default),
       review_state: "approved" as const,
       partner: null,
       title: (form.fields["title"] ?? "").trim() || name.replace(/\.[^.]+$/, ""),
@@ -1425,10 +1441,10 @@ export const erpCatalogHandlers = [
     const data = await body<TechDocUpdate>(request);
     const doc = found.doc;
     if (data.kind !== undefined) {
-      if (!DOC_KINDS.some((k) => k.code === data.kind))
+      if (!readKinds().some((k) => k.active && k.code === data.kind))
         return invalid("kind", "tech_doc_kind_invalid");
       doc.kind = data.kind;
-      doc.kind_name = kindName(data.kind);
+      doc.kind_name = kindTitle(data.kind);
     }
     if (data.title !== undefined && data.title.trim()) doc.title = data.title.trim();
     if (data.number !== undefined) doc.number = data.number.trim();
@@ -1454,7 +1470,7 @@ export const erpCatalogHandlers = [
       doc.review_state = "approved";
       doc.client_visible =
         data.client_visible ??
-        DOC_KINDS.some((k) => k.code === doc.kind && k.client_visible_default);
+        readKinds().some((k) => k.code === doc.kind && k.client_visible_default);
     } else {
       doc.review_state = "rejected";
       doc.client_visible = false;

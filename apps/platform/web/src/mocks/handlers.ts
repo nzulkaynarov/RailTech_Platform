@@ -52,6 +52,7 @@ import { edsInstructionsHandlers } from "./edsInstructions";
 import { banksHandlers } from "./banks";
 import { catalogFilesHandlers } from "./catalogFiles";
 import { staffPositionHandlers } from "./staffPositions";
+import { documentKindHandlers } from "./documentKindsDictionary";
 import { dictionariesHandlers } from "./dictionaries";
 import { erpDictionaryHandlers } from "./erpDictionaries";
 import { edsLettersHandlers } from "./edsLetters";
@@ -288,6 +289,7 @@ export const handlers = [
   ...edsLettersHandlers,
   ...banksHandlers, // раньше общих справочников: `/dictionaries/banks` — свой мок
   ...staffPositionHandlers, // должности сотрудников (DM-POSITIONS-1): справочник и очередь «не из справочника»
+  ...documentKindHandlers, // виды документов товара (CATALOG-CARD-STD): справочник «Справочники» и формы загрузки
   ...catalogFilesHandlers, // категории и производители каталога (план 3.8) — тоже свой мок
   ...erpDictionaryHandlers,
   ...dictionariesHandlers,

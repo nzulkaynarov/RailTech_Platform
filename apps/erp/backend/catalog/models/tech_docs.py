@@ -37,6 +37,9 @@ class DocumentKind(models.Model):
         verbose_name=_("Код"),
     )
     name = models.CharField(max_length=120, verbose_name=_("Название"))
+    # Названия на других языках интерфейса (пусто — показывается русское); правятся в «Настройки · Справочники».
+    name_uz = models.CharField(max_length=120, blank=True, default="", verbose_name=_("Название (узб.)"))
+    name_en = models.CharField(max_length=120, blank=True, default="", verbose_name=_("Название (англ.)"))
     has_validity = models.BooleanField(
         default=False, verbose_name=_("Имеет срок действия"), help_text=_("Сертификат, декларация: срок «действует до»")
     )

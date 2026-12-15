@@ -11089,7 +11089,7 @@ export interface paths {
     put?: never;
     /**
      * Расчёт · Справочники: добавить бренд
-     * @description ERP `POST catalog/manufacturers/` — право `catalog.manage`. Название уникально без учёта регистра — 409 `CONFLICT` (`details.reason = manufacturer_exists`). Раздел `erp.stock` — полный.
+     * @description ERP `POST catalog/manufacturers/` — право `catalog.manage`. Название уникально без учёта регистра и пробелов — 409 `CONFLICT` (`details.reason = manufacturer_exists`; `details.existing` — `{id, name}` бренда-двойника, `details.existing_id` — его номер: выбор бренда в карточке предлагает его, а не заводит второй). Раздел `erp.stock` — полный.
      */
     post: operations["createManufacturer"];
     delete?: never;
@@ -23549,6 +23549,7 @@ export interface components {
     CatalogDocumentKind: {
       code: components["schemas"]["TechDocKind"];
       name: string;
+      names: components["schemas"]["LocalizedName"];
       /** @description У документа этого вида есть срок действия */
       has_validity: boolean;
       /** @description Новый документ этого вида по умолчанию виден клиенту */

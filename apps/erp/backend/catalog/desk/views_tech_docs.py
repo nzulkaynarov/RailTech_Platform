@@ -248,7 +248,7 @@ class TechDocDeskViewSet(DeskViewSet):
 
 
 class DocumentKindDeskViewSet(DeskViewSet):
-    """Виды документов товара (данные): читает любой сотрудник бэк-офиса, правит администратор в Django admin."""
+    """Виды документов товара (данные): читает любой сотрудник бэк-офиса, правит администратор в «Настройки · Справочники» (`dictionaries/document-kinds`)."""
 
     # ACCESS-0: справочник — чтение без права области.
     read_area = READ_OPEN
@@ -273,6 +273,8 @@ class DocumentKindDeskViewSet(DeskViewSet):
                     "id": k.pk,
                     "code": k.code,
                     "name": k.name,
+                    "name_uz": k.name_uz,
+                    "name_en": k.name_en,
                     "has_validity": k.has_validity,
                     "client_visible_default": k.client_visible_default,
                     "sort_order": k.sort_order,

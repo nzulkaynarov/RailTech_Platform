@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 176, "views": 1, "columns": 2322, "foreign_keys": 429, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
+counts: {"tables": 176, "views": 1, "columns": 2324, "foreign_keys": 429, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -364,6 +364,8 @@ tables:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(32)", "native": "varchar(32)", "null": false}
       - {"name": "name", "type": "string(120)", "native": "varchar(120)", "null": false}
+      - {"name": "name_uz", "type": "string(120)", "native": "varchar(120)", "null": false, "default": ""}
+      - {"name": "name_en", "type": "string(120)", "native": "varchar(120)", "null": false, "default": ""}
       - {"name": "has_validity", "type": "bool", "native": "boolean", "null": false, "default": false}
       - {"name": "client_visible_default", "type": "bool", "native": "boolean", "null": false, "default": false}
       - {"name": "is_active", "type": "bool", "native": "boolean", "null": false, "default": true}
