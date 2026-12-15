@@ -51,7 +51,7 @@ def test_one_page_letter_has_the_info_block_window_and_footer(one_page: RenderRe
     for label in ("Письмо", "Исх. №", "Дата", "На ваш №", "Исполнитель", "Почта", "Код проверки"):
         assert label in text, label
     assert "ООО «Тест» · ул. Садыка Азимова, 47/33 · 100000 Ташкент" in text, "строка обратного адреса над окном"
-    assert "АО «Пример Логистик»" in text and "Руководство" in text and "Код НДС 3260 1000 0001" in text
+    assert "АО «Пример Логистик»" in text and "Руководство" in text and "Код НДС 3260 1000 0001" in flat(text)
     assert "Стр." not in text, "на одной странице номера страниц нет"
     assert not any(old in text for old in OLD_PASSPORT), "паспорта письма больше нет"
 
@@ -62,7 +62,7 @@ def test_three_page_letter_pages_footer_and_running_head() -> None:
     first, second, third = (flat(page.text) for page in pages(result.pdf))
     for number, text in enumerate((first, second, third), start=1):
         assert f"Стр. {number} из 3" in text
-        assert "Руководство" in text and "Код НДС 3260 1000 0001" in text, f"подвал на странице {number}"
+        assert "Руководство" in text and "Код НДС 3260 1000 0001" in flat(text), f"подвал на странице {number}"
     assert "Исполнитель" in first and "Исполнитель" not in second, "полный инфоблок — только на первой странице"
     assert "Исх. №" in second and "ИСХ-015/26" in second and "Дата" in second, "мини-инфоблок со 2-й страницы"
     assert "Письмо" not in second

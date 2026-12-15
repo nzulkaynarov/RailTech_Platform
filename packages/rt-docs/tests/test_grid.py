@@ -78,7 +78,7 @@ def test_running_head_footer_and_fold_marks() -> None:
     assert 'class="rt-runhead"' in html and 'class="rt-idfoot"' in html
     assert "element(rtrunhead)" in html and "@page :first { @top-center { content: none; } }" in html
     assert '<div class="rt-pn"></div>' in html and "counter(page)" in html
-    assert html.count("<td>") >= 5 and "Руководство" in html and "Код НДС 3260 1000 0001" in html
+    assert html.count("<td>") >= 5 and "Руководство" in html and "Код НДС 3260 1000 0001".replace(" ", "\u00a0") in html
     assert '<div class="rt-fold rt-fold-1"></div><div class="rt-fold rt-hole"></div>' in html
     assert '<div class="rt-fold rt-fold-2"></div>' in html
 

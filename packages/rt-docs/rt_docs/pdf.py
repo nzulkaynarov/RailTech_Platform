@@ -105,6 +105,7 @@ class Measured:
     document: Any
     policy: ResourcePolicy
     stats: PageStats
+    notes: tuple[str, ...] = ()
 
 
 #: Зазор между низом подвала и краем листа, мм.
@@ -135,43 +136,67 @@ def footer_overflow_mm(document: Any) -> float:
     return max(worst, 0.0)
 
 
-def _layout(prepared: Prepared, tuning: Tuning, *, page_numbers: bool) -> tuple[Any, ResourcePolicy]:
-    """Вёрстка; если подвал выше нижнего поля — поле растёт под него (подвал не обрезается, тело уступает место)."""
+#: Потолок нижнего поля под подвал — треть высоты листа; выше подвал не растёт, документ предупреждает.
+FOOTER_CEILING_SHARE = 1 / 3
+_PAGE_HEIGHT_MM = {"portrait": 297.0, "landscape": 210.0}
+FOOTER_PASSES = 3
+
+
+def _layout(prepared: Prepared, tuning: Tuning, *, page_numbers: bool) -> tuple[Any, ResourcePolicy, tuple[str, ...]]:
+    """Вёрстка; если подвал выше нижнего поля — поле растёт под него (подвал не обрезается, тело уступает место).
+
+    Поле не выше трети листа; упёрлись в потолок или подвал не сошёлся за `FOOTER_PASSES` проходов — предупреждение
+    в третьем элементе (документ не обрезается молча)."""
     policy = ResourcePolicy(logo=prepared.letterhead.logo)
-    bottom: float | None = None
-    for _ in range(3):
+    setup = prepared.setup(tuning)
+    ceiling = _PAGE_HEIGHT_MM[str(setup.orientation)] * FOOTER_CEILING_SHARE
+
+    def render(bottom: float | None) -> Any:
         html = document_html(prepared, tuning, page_numbers=page_numbers, bottom_mm=bottom)
-        document = HTML(string=html, base_url=None, url_fetcher=SafeURLFetcher(policy)).render(
+        return HTML(string=html, base_url=None, url_fetcher=SafeURLFetcher(policy)).render(
             font_config=IsolatedFontConfiguration()
         )
+
+    bottom: float | None = None
+    document = render(bottom)
+    for _ in range(FOOTER_PASSES):
         extra = footer_overflow_mm(document)
         if extra <= 0.01:
-            break
-        bottom = (bottom or prepared.setup(tuning).margins_mm[2]) + extra + 0.5
-    return document, policy
+            return document, policy, ()
+        wanted = (bottom or setup.margins_mm[2]) + extra + 0.5
+        if wanted > ceiling:
+            document = render(ceiling)
+            return document, policy, (FOOTER_CEILING_NOTE,)
+        bottom = wanted
+        document = render(bottom)
+    return document, policy, (() if footer_overflow_mm(document) <= 0.01 else (FOOTER_UNSETTLED_NOTE,))
+
+
+FOOTER_CEILING_NOTE = "Подвал не помещается: нижнее поле выросло до трети листа, остаток может быть обрезан."
+FOOTER_UNSETTLED_NOTE = "Подвал не уложился за три прохода вёрстки: возможна обрезка."
 
 
 def measure(prepared: Prepared, tuning: Tuning | None, deadline: Deadline) -> Measured:
     """Проход вёрстки для статистики (кандидаты «Подогнать» и первый проход итогового рендера)."""
     deadline.check()
     effective = tuning if tuning is not None else prepared.tuning
-    document, policy = _layout(prepared, effective, page_numbers=False)
-    return Measured(effective, prepared.setup(effective), document, policy, page_stats(document))
+    document, policy, notes = _layout(prepared, effective, page_numbers=False)
+    return Measured(effective, prepared.setup(effective), document, policy, page_stats(document), notes)
 
 
 def finish(prepared: Prepared, measured: Measured, deadline: Deadline, passes: int) -> RenderResult:
     """PDF из измеренного прохода; при двух и более страницах — ещё один проход с «Стр. N из M» (разбивка та же)."""
-    document, policy, stats = measured.document, measured.policy, measured.stats
+    document, policy, stats, notes = measured.document, measured.policy, measured.stats, measured.notes
     if stats.pages > 1:
         deadline.check()
-        document, policy = _layout(prepared, measured.tuning, page_numbers=True)
+        document, policy, notes = _layout(prepared, measured.tuning, page_numbers=True)
         stats = page_stats(document)
         passes += 1
     deadline.check()
     pdf = document.write_pdf()
     used = replace(measured.tuning, density=measured.setup.density, line_height=measured.setup.line_height)
     blocked = tuple(dict.fromkeys([*measured.policy.blocked, *policy.blocked]))
-    return RenderResult(pdf, stats, used, prepared.warnings, blocked, passes)
+    return RenderResult(pdf, stats, used, (*prepared.warnings, *notes), blocked, passes)
 
 
 def render_prepared(

@@ -137,15 +137,18 @@ def test_phone_one_form() -> None:
     assert format_phone("") == ""
 
 
-def test_footer_emails_phones_accounts_and_codes_are_never_broken() -> None:
+def test_footer_numbers_are_glued_and_long_emails_break_after_separators() -> None:
     from rt_docs import FooterColumn
 
     letterhead = replace(
         samples.GRID_LETTERHEAD,
         footer_columns=(
-            FooterColumn(title="ООО «Тест»", lines=("г. Ташкент, ул. Образцовая, 46",)),
+            FooterColumn(title="ООО «Демо-Поставка»", lines=("г. Ташкент, ул. Образцовая, 46",)),
             FooterColumn(lines=("info@very-long-demo-supply.example", "+998 71 123 45 67", "demo-supply.example")),
-            FooterColumn(title="АКБ «Банк-Образец»", lines=("МФО 00421", "р/с 2020 8000 2053 7430 2001")),
+            FooterColumn(
+                title="АКБ «Банк-Образец»",
+                lines=("МФО 00421", "р/с 2020 8000 9001 2345 6001 в АКБ «Банк-Образец», МФО 00421"),
+            ),
             FooterColumn(lines=("ИНН 300 000 001", "Код НДС 3260 1000 0001")),
         ),
     )
@@ -159,18 +162,16 @@ def test_footer_emails_phones_accounts_and_codes_are_never_broken() -> None:
         setup=page_setup(Layout.COMMERCIAL, __import__("rt_docs").Orientation.PORTRAIT, None, Tuning()),
         options=HtmlOptions(page_numbers=True, highlight_missing=False, draft=False),
     ).split("</style>", 1)[1]
-    for text in (
-        "info@very-long-demo-supply.example",
-        "demo-supply.example",
+    for number in (
         "+998 71 123 45 67",
         "МФО 00421",
-        "р/с 2020 8000 2053 7430 2001",
+        "р/с 2020 8000 9001 2345 6001",
         "ИНН 300 000 001",
         "Код НДС 3260 1000 0001",
     ):
-        assert (
-            f'<div class="rt-nw">{text}</div>' in html or f'<div class="rt-nw">{text.replace(" ", NBSP)}</div>' in html
-        ), text
+        assert number.replace(" ", NBSP) in html, f"номер склеен неразрывными пробелами: {number}"
+    assert "info@<wbr>very-<wbr>long-<wbr>demo-<wbr>supply.<wbr>example" in html, "почта рвётся после @, дефиса и точки"
+    assert '<span class="rt-nw">«Демо-Поставка»</span>' in html, "название с дефисом не рвётся по дефису"
     assert f"<div>г.{NBSP}Ташкент" in html, "адрес первой колонки переносится по запятой"
 
 

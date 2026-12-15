@@ -34,7 +34,7 @@ from .labels import (
 )
 from .model import DocumentMeta, FooterColumn, InfoRow, Lang, Layout, Letterhead, Orientation
 from .resolve import Node
-from .typography import address, tidy
+from .typography import NBSP, address, tidy
 
 LOGO_URL = "rtdocs:logo"
 _SAFE_HREF = re.compile(r"^(https?://|mailto:|tel:)[^\s<>\"']+$")
@@ -438,21 +438,13 @@ def _identity_running(w: _Writer, letterhead: Letterhead, meta: DocumentMeta, la
             note += f" · {grid_label('verify', w.lang)} {meta.verification_code}"
         w.w(f'<div class="rt-id-note">{w.t(note)}</div>')
     if columns:
-        w.w('<table class="rt-fcols"><tr>')
-        for index, column in enumerate(columns[:5]):
-            w.w("<td>")
-            if column.title:
-                w.w(f'<div class="rt-strong">{w.t(column.title)}</div>')
-            # Почта, телефон, счета, ИНН, МФО, коды — одной строкой; адрес первой колонки — по запятой.
-            w.w(
-                "".join(
-                    f'<div class="rt-nw">{w.addr(line)}</div>'
-                    if index and _atomic_line(line)
-                    else f"<div>{w.addr(line)}</div>"
-                    for line in column.lines
-                )
-            )
-            w.w("</td>")
+        rendered = [_foot_column(w, column, index) for index, column in enumerate(columns[:5])]
+        widths = _foot_widths([(need, longest, number, wish) for _, need, longest, number, wish in rendered])
+        w.w('<table class="rt-fcols"><colgroup>')
+        w.w("".join(f'<col style="width: {width:.2f}%">' for width in widths))
+        w.w("</colgroup><tr>")
+        for html, *_ in rendered:
+            w.w(f"<td>{html}</td>")
         w.w("</tr></table>")
     if qr:
         w.w(f'<div class="rt-foot-verify">{e(grid_label("verify_line", w.lang))}: ')
@@ -464,12 +456,103 @@ def _identity_running(w: _Writer, letterhead: Letterhead, meta: DocumentMeta, la
     w.w("</tr></table></div>")
 
 
-def _atomic_line(line: str) -> bool:
-    """Строка подвала, которую нельзя переносить: короткая (должность, имя, номер, счёт) либо слово без пробелов
-    (почта, сайт). Длинная строка переносится только по запятой (`address`), внутри элемента — нет."""
-    text = line.strip()
-    single_word = " " not in text and "\u00a0" not in text
-    return bool(text) and (single_word or len(text) <= 32)
+_FOOT_LABEL_NUMBER = re.compile(
+    r"(?i)\b(Код НДС|НДС|ИНН|МФО|ОКЭД|ОКПО|СТИР|ПИНФЛ|INN|MFO|TIN|р/с|Тел\.?:?|Tel\.?:?|факс:?) (?=[\d+])"
+)
+_FOOT_SOFT_GLUE = re.compile(r"(?<=\S{5})\u00a0(?!\d)")
+_FOOT_GLUE_MAX = 18  # элемент адреса длиннее — слова в нём склеены не жёстко
+_FOOT_INITIALS = re.compile(r" (?=[А-ЯЁA-Z]\.)|(?<=\b[А-ЯЁA-Z]\.) (?=[А-ЯЁA-Z][а-яёa-z])")
+_FOOT_DIGIT_GAP = re.compile(r"(?<=\d) (?=\d)")
+_FOOT_LONG_WORD = 16  # слово без пробелов не короче: можно рвать после «@», «.», «/», «-»
+_FOOT_HYPHEN_WORD = 24  # слово с дефисом не длиннее: не рвать по дефису
+
+
+_FOOT_CELL_PAD_MM = 2.6
+_FOOT_TITLE_ONE_LINE = 28.0  # название компании в одну строку, если оно не шире (мм)
+_FOOT_AREA_MM = 158.0  # колонки подвала книжного листа: 175 мм поля минус QR; без QR или на альбомном — только шире
+
+
+def _share(mm: float) -> float:
+    return (mm * 1.05 + _FOOT_CELL_PAD_MM) / _FOOT_AREA_MM * 100  # +5 %: запас на кернинг
+
+
+def _foot_widths(columns: Sequence[tuple[float, float, float, float]]) -> list[float]:
+    """Ширины колонок подвала, %, по (кусок, строка, номер, желаемая ширина названия).
+
+    Каждой колонке — то, что нужно её неразрывному куску, остаток — пропорционально длине строк. Не хватает места:
+    сжимаются сперва колонки со словами (слова переносятся), номера держатся до последнего; если и этого мало —
+    пропорциональное сжатие."""
+    minimum = [_share(need) for need, *_ in columns]
+    floor = [min(m, _share(max(number, 12.0))) for m, (_, _, number, _) in zip(minimum, columns, strict=True)]
+    spare = 100 - sum(minimum)
+    if spare <= 0:
+        room = sum(minimum) - sum(floor)
+        if sum(floor) < 100 and room > 0:
+            t = (100 - sum(floor)) / room
+            return [f + (m - f) * t for m, f in zip(minimum, floor, strict=True)]
+        return [100 * value / sum(floor) for value in floor]
+    wished = [max(_share(wish) - m, 0.0) for m, (*_, wish) in zip(minimum, columns, strict=True)]
+    granted = min(spare, sum(wished))
+    widths = [m + (granted * w / sum(wished) if sum(wished) else 0.0) for m, w in zip(minimum, wished, strict=True)]
+    spare -= granted
+    lines = [longest or 1.0 for _, longest, _, _ in columns]
+    return [value + spare * longest / sum(lines) for value, longest in zip(widths, lines, strict=True)]
+
+
+def _width(token: str) -> float:
+    """Ширина неразрывного куска в мм при 6,5 pt (с запасом): цифры, строчные и прописные — разные."""
+    return sum(
+        1.42 if c.isdigit() else 0.8 if c == NBSP else 1.55 if c.isupper() else 1.4 if c.isalpha() else 1.2
+        for c in token
+    )
+
+
+def _foot_line(w: _Writer, line: str, *, postal: bool) -> tuple[str, float, float]:
+    """Строка подвала в HTML и длина самого длинного неразрывного куска (для ширины колонки).
+
+    Номера склеены неразрывными пробелами (сам номер, не вся строка), слово с дефисом не рвётся по дефису, длинные почта
+    и сайт рвутся после «@», «.» (`<wbr>`), чтобы колонка не раздвигалась."""
+    text = address(line, w.lang) if postal else tidy(line, w.lang)
+    if postal:  # узкая колонка: длинный элемент адреса может переноситься между словами, кроме «ул. X» и «офис 12»
+        text = ", ".join(
+            _FOOT_SOFT_GLUE.sub(" ", part) if len(part) > _FOOT_GLUE_MAX else part for part in text.split(", ")
+        )
+    text = _FOOT_INITIALS.sub(NBSP, text)
+    text = _FOOT_DIGIT_GAP.sub(NBSP, _FOOT_LABEL_NUMBER.sub(lambda m: m.group(1).replace(" ", NBSP) + NBSP, text))
+    out = []
+    unit = number = 0.0
+    for token in text.split(" "):
+        shown = e(token)
+        if len(token) >= _FOOT_LONG_WORD and re.search(r"[A-Za-z]", token) and NBSP not in token:
+            shown = re.sub(r"([@./_-])(?=[^\s<&])", r"\1<wbr>", shown)
+            unit = max(unit, *(_width(chunk) for chunk in re.split(r"(?<=[@./_-])", token)))
+            out.append(shown)
+            continue
+        if "-" in token and len(token) > _FOOT_HYPHEN_WORD:  # длинное слово рвётся по дефису
+            unit = max(unit, *(_width(chunk) for chunk in re.split(r"(?<=-)", token)))
+            out.append(shown)
+            continue
+        unit = max(unit, _width(token))
+        if NBSP in token and any(c.isdigit() for c in token):
+            number = max(number, _width(token))
+        out.append(f'<span class="rt-nw">{shown}</span>' if "-" in token else shown)
+    return " ".join(out), unit, number
+
+
+def _foot_column(w: _Writer, column: FooterColumn, index: int) -> tuple[str, float, float, float, float]:
+    """Колонка подвала: HTML, самый длинный неразрывный кусок и самая длинная строка (знаки) — для ширины колонок."""
+    parts: list[str] = []
+    need = longest = number = wish = 0.0
+    if column.title:
+        title, unit, _ = _foot_line(w, column.title, postal=False)
+        parts.append(f'<div class="rt-strong">{title}</div>')
+        need, longest = unit * 1.1, float(len(column.title))
+        wish = max(unit, min(_width(column.title), _FOOT_TITLE_ONE_LINE)) * 1.1
+    for line in column.lines:
+        html, unit, digits = _foot_line(w, line, postal=not index)
+        parts.append(f"<div>{html}</div>")
+        need, longest, number = max(need, unit), max(longest, min(len(line), 40)), max(number, digits)
+    return "".join(parts), max(need, 11.0), longest, number, max(wish, need)
 
 
 def _verify_url(meta: DocumentMeta) -> str:

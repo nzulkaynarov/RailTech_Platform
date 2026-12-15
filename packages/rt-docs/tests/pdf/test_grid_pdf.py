@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Any
 
 import pytest
+from weasyprint.formatting_structure import boxes
 
 from rt_docs.model import FooterColumn, Layout, RenderResult
-from rt_docs.pdf import _layout, footer_overflow_mm, render_pdf
+from rt_docs.pdf import FOOTER_EDGE_MM, _layout, footer_overflow_mm, render_pdf
 from rt_docs.prepare import document_html, prepare
 from tests import samples
-from tests.pdf.pdfcheck import fonts, pages
+from tests.pdf.pdfcheck import MM, fonts, pages
 
 
 def flat(text: str) -> str:
@@ -44,7 +46,7 @@ def test_running_head_from_the_second_page_and_footer_on_each(quote: RenderResul
     assert "КП №" in second and "QT-2026-104" in second and "Стр. 2 из 2" in second
     assert "Коммерческое предложение" not in second
     for text in (first, second):
-        assert "Руководство" in text and "Код НДС 3260 1000 0001" in text
+        assert "Руководство" in text and "Код НДС 3260 1000 0001" in flat(text)
 
 
 def test_only_package_fonts(quote: RenderResult) -> None:
@@ -74,18 +76,121 @@ LONG_FOOTER = replace(
 )
 
 
-def test_long_footer_is_never_cut_and_body_yields_the_room() -> None:
+PX_MM = 25.4 / 96
+PAGE_W_MM, PAGE_H_MM, RIGHT_MARGIN_MM = 210.0, 297.0, 15.0
+FULL_NAME = ("Генеральный директор", "Абдурахмонов Алишер Бахтиярович")
+LONG_CONTACTS = replace(
+    samples.GRID_LETTERHEAD,
+    footer_columns=(
+        FooterColumn(
+            title="ООО «Демо-Поставка»", lines=("Республика Узбекистан, г. Ташкент, Мирзо-Улугбекский район",)
+        ),
+        FooterColumn(title="Руководство", lines=FULL_NAME),
+        FooterColumn(
+            lines=(
+                "Тел.: +998 71 200 00 00 / факс +998 71 200 00 01",
+                "sales.department@demo-supply-company.uz",
+                "www.demo-supply-company.example",
+            )
+        ),
+        FooterColumn(
+            title="Акционерный коммерческий банк «Национальный Образцовый банк Республики»",
+            lines=("МФО 00421", "р/с 2020 8000 9001 2345 6001 в АКБ «Национальный Образцовый банк»"),
+        ),
+        FooterColumn(lines=("ИНН 300 000 001", "Код НДС 3260 1000 0001")),
+    ),
+)
+
+
+def geometry(document: Any) -> list[dict[str, float]]:
+    """Независимая от пакета геометрия по боксам WeasyPrint: на каждой странице правый край и низ листьев подвала
+    (текст, QR), верх подвала, низ тела — всё в мм, размер листа."""
+    out = []
+    for page in document.pages:
+        box = page._page_box
+        foot, body = [], []
+        for child in box.children:
+            leaves = [d for d in child.descendants() if not getattr(d, "children", None)]
+            if isinstance(child, boxes.MarginBox):
+                if child.at_keyword == "@bottom-center":
+                    foot += leaves
+            else:
+                body += leaves
+        assert foot, "подвал есть на каждой странице"
+        out.append(
+            {
+                "width": box.margin_width() * PX_MM,
+                "height": box.margin_height() * PX_MM,
+                "foot_right": max((f.position_x + f.margin_width()) * PX_MM for f in foot),
+                "foot_bottom": max((f.position_y + f.margin_height()) * PX_MM for f in foot),
+                "foot_top": min(f.position_y * PX_MM for f in foot),
+                "body_bottom": max((b.position_y + b.margin_height()) * PX_MM for b in body if b.margin_height() > 0),
+            }
+        )
+    return out
+
+
+def laid_out(letterhead: Any, paragraphs: int, numbers: bool = True) -> Any:
+    body = samples.body([samples.para(sentence) for sentence in samples.SENTENCES * paragraphs])
+    prepared = prepare(body, letterhead=letterhead, layout=Layout.COMMERCIAL, meta=FOOT_META)
+    return _layout(prepared, prepared.tuning, page_numbers=numbers)[0]
+
+
+@pytest.mark.parametrize(
+    ("letterhead", "paragraphs", "min_pages"),
+    [
+        (LONG_FOOTER, 12, 2),  # самый длинный адрес
+        (LONG_CONTACTS, 1, 1),  # длинная почта и полная ФИО
+        (LONG_CONTACTS, 22, 3),  # три страницы
+    ],
+)
+def test_footer_stays_inside_the_sheet_and_below_the_body(letterhead: Any, paragraphs: int, min_pages: int) -> None:
+    document = laid_out(letterhead, paragraphs)
+    pages_geo = geometry(document)
+    assert len(pages_geo) >= min_pages
+    for number, g in enumerate(pages_geo, 1):
+        where = f"страница {number}: {g}"
+        assert g["foot_bottom"] <= PAGE_H_MM - FOOTER_EDGE_MM + 0.1, f"низ подвала и QR выше края на 4 мм; {where}"
+        assert g["foot_right"] <= PAGE_W_MM - RIGHT_MARGIN_MM + 0.3, f"правый край QR и «Проверка:» в поле; {where}"
+        assert g["body_bottom"] <= g["foot_top"] + 0.1, f"тело выше подвала; {where}"
+
+
+def test_long_footer_is_never_cut_and_words_survive() -> None:
     body = samples.body([samples.para(sentence) for sentence in samples.SENTENCES * 12])
-    prepared = prepare(body, letterhead=LONG_FOOTER, layout=Layout.COMMERCIAL, meta=FOOT_META)
-    document, _ = _layout(prepared, prepared.tuning, page_numbers=True)
-    assert footer_overflow_mm(document) == 0, "подвал целиком в нижнем поле"
     result = render_pdf(body, letterhead=LONG_FOOTER, layout=Layout.COMMERCIAL, meta=FOOT_META)
-    assert result.stats.pages >= 2
+    assert result.stats.pages >= 2 and result.warnings == ()
     for page in pages(result.pdf):
         text = flat(page.text)
         assert "Проверка:" in text, "адрес и код проверки — на каждой странице"
         assert all(word in text for word in LONG_ADDRESS.replace("-", " ").split()), "адрес не обрезан: все слова"
         assert "р/с 2020 8000 0000 0000 0002" in text and "Код НДС 3260 1000 0001" in text
+
+
+def test_long_numbers_and_company_names_are_not_broken() -> None:
+    body = samples.body([samples.para("Текст")])
+    result = render_pdf(body, letterhead=LONG_CONTACTS, layout=Layout.COMMERCIAL, meta=FOOT_META)
+    text = flat(pages(result.pdf)[0].text)
+    for kept in (
+        "+998 71 200 00 00",
+        "+998 71 200 00 01",
+        "р/с 2020 8000 9001 2345 6001",
+        "ИНН 300 000 001",
+        "Код НДС 3260 1000 0001",
+    ):
+        assert kept in text, kept
+    assert all(word in text for word in ("Генеральный", "директор", "Абдурахмонов", "Алишер", "Бахтиярович"))
+    assert "ООО «Демо-Поставка»" in text, "название с дефисом в одну строку"
+    assert result.warnings == ()
+
+
+def test_extreme_footer_hits_the_ceiling_with_a_warning_and_stays_a4() -> None:
+    lines = tuple(f"Очень длинная строка подвала номер {n} с адресом и реквизитами компании" for n in range(60))
+    extreme = replace(samples.GRID_LETTERHEAD, footer_columns=(FooterColumn(lines=lines),))
+    body = samples.body([samples.para("Текст")])
+    result = render_pdf(body, letterhead=extreme, layout=Layout.COMMERCIAL, meta=FOOT_META)
+    assert any("Подвал не помещается" in warning for warning in result.warnings), result.warnings
+    for page in pages(result.pdf):
+        assert (round(page.width / MM), round(page.height / MM)) == (210, 297), "лист остаётся A4"
 
 
 def test_a_short_footer_keeps_the_standard_margin() -> None:
@@ -95,6 +200,6 @@ def test_a_short_footer_keeps_the_standard_margin() -> None:
         layout=Layout.COMMERCIAL,
         meta=samples.GRID_META,
     )
-    document, _ = _layout(prepared, prepared.tuning, page_numbers=False)
+    document, _, _ = _layout(prepared, prepared.tuning, page_numbers=False)
     assert footer_overflow_mm(document) == 0
     assert "margin: 20mm 15mm 20mm 20mm" in document_html(prepared, prepared.tuning, page_numbers=False)
