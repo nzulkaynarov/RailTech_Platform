@@ -433,6 +433,7 @@
     "rate_limit_per_minute": 20,
     "unresponsive_days": 7,
     "ask_phone": true,
+    "phone_auto_requests": 2,
     "assist_enabled": true,
     "assist_max_input_chars": 2000
   },
