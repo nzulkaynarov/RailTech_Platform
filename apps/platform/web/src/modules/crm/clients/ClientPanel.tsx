@@ -1,7 +1,7 @@
 import { useCrumbTitle } from "../../../shared/lib/crumbTitle";
 import { Alert, Button, Select, Skeleton } from "antd";
 import type { TFunction } from "i18next";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
@@ -20,6 +20,7 @@ import type {
 import {
   useConfirmCrmPartnerRequest,
   useDeclineCrmPartnerRequest,
+  useAddCrmClientContactFromLead,
   useGetCrmClient,
   useResendCrmClientInvitation,
   useRetryCrmRequest,
@@ -38,19 +39,31 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { reasonError } from "../common/errors";
 import { useRefreshCrm } from "../common/params";
 import { ClientGroupSection } from "./ClientGroupSection";
+import { NewContactEditor } from "./ContactEditor";
 import { transferReason } from "./labels";
 
 import "../crm.css";
 
-function Contact({ contact }: { contact: ClientContactView }) {
+function Contact({ contact, highlighted }: { contact: ClientContactView; highlighted: boolean }) {
   const { t } = useTranslation("clients");
+  const ref = useRef<HTMLLIElement>(null);
+  // «Это он»: форма закрыта, показываем уже существующего человека
+  useEffect(() => {
+    if (highlighted) ref.current?.focus();
+  }, [highlighted]);
   const rows = [
     contact.telegram ? `${t("card.channels.telegram")}: @${contact.telegram}` : null,
     contact.phone ? `${t("card.channels.phone")}: ${contact.phone}` : null,
     contact.email ? `${t("card.channels.email")}: ${contact.email}` : null,
   ].filter((row): row is string => row !== null);
   return (
-    <li className="pf-crm-entry">
+    <li
+      className="pf-crm-entry"
+      ref={ref}
+      tabIndex={highlighted ? -1 : undefined}
+      aria-current={highlighted ? "true" : undefined}
+      data-testid={highlighted ? "contact-existing" : undefined}
+    >
       <div className="pf-fp-row" style={{ alignItems: "center" }}>
         <strong>{contact.name}</strong>
         {contact.position ? <span className="pf-hint">{contact.position}</span> : null}
@@ -417,6 +430,11 @@ function Body({
   const { me } = useAuth();
   const canWrite = canEdit(me, "crm.clients");
   const handoff = card.handoff.status;
+  const refresh = useRefreshCrm();
+  const [adding, setAdding] = useState(false);
+  const [existingId, setExistingId] = useState<number | null>(null);
+  const fromLead = useAddCrmClientContactFromLead();
+  const [leadFailure, setLeadFailure] = useState<string | null>(null);
   return (
     <div className="pf-fp-stack">
       {/* Вкладкой карточки контрагента — без своей шапки: название и ИНН уже над вкладками */}
@@ -470,12 +488,41 @@ function Body({
         {card.contacts.length ? (
           <ul className="pf-crm-entries">
             {card.contacts.map((contact) => (
-              <Contact key={contact.id} contact={contact} />
+              <Contact key={contact.id} contact={contact} highlighted={contact.id === existingId} />
             ))}
           </ul>
         ) : (
           <p className="pf-fp-sub">{t("clients:card.noContacts")}</p>
         )}
+        {canWrite && adding ? (
+          <NewContactEditor
+            clientId={card.id}
+            onCreated={() => {
+              setAdding(false);
+              setExistingId(null);
+              refresh();
+            }}
+            onExisting={(contactId) => {
+              setAdding(false);
+              setExistingId(contactId);
+            }}
+            onCancel={() => {
+              setAdding(false);
+            }}
+          />
+        ) : canWrite ? (
+          <div>
+            <Button
+              size="small"
+              onClick={() => {
+                setExistingId(null);
+                setAdding(true);
+              }}
+            >
+              {t("clients:card.addPerson")}
+            </Button>
+          </div>
+        ) : null}
       </section>
 
       <section className="pf-fp-block" aria-labelledby={`pf-client-${String(card.id)}-invite-h`}>
@@ -503,12 +550,41 @@ function Body({
                 {link.last_message_at ? (
                   <span className="pf-hint"> · {fmt.activity(link.last_message_at)}</span>
                 ) : null}
+                {canWrite && link.can_add_contact ? (
+                  <>
+                    {" "}
+                    <Button
+                      type="link"
+                      size="small"
+                      style={{ padding: 0 }}
+                      loading={fromLead.isPending && fromLead.variables.lead === link.lead}
+                      aria-label={t("clients:card.addToContactsNamed", { name: link.name })}
+                      onClick={() => {
+                        setLeadFailure(null);
+                        fromLead.mutate(
+                          { id: card.id, lead: link.lead },
+                          {
+                            onSuccess: refresh,
+                            onError: () => {
+                              setLeadFailure(
+                                t("clients:counterparty.people.editor.failed.other_create"),
+                              );
+                            },
+                          },
+                        );
+                      }}
+                    >
+                      {t("clients:card.addToContacts")}
+                    </Button>
+                  </>
+                ) : null}
               </li>
             ))}
           </ul>
         ) : (
           <p className="pf-fp-sub">{t("clients:card.noLeads")}</p>
         )}
+        <ErrorNote message={leadFailure} />
       </section>
 
       <ClientGroupSection clientId={card.id} />

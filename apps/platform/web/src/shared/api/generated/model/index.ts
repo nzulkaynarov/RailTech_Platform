@@ -273,6 +273,8 @@ export * from "./clientCardHandoff";
 export * from "./clientCardHandoffStatus";
 export * from "./clientCardSources";
 export * from "./clientContactChannel";
+export * from "./clientContactCreated";
+export * from "./clientContactIn";
 export * from "./clientContactView";
 export * from "./clientContactViewPreferredChannel";
 export * from "./clientDocumentRow";

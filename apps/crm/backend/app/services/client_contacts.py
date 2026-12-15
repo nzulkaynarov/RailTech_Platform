@@ -13,11 +13,23 @@ from app.bus import events as bus_events
 from app.domain.contacts import contact_email, contact_phone, suggested_name
 from app.domain.errors import ConflictError, NotFoundError, Reason, ValidationFailedError
 from app.models.clients import Client, ClientContact
-from app.models.leads import TelegramIdentity
-from app.schemas.clients import ClientContacts, ContactIn, ContactOut, ContactSuggestion
+from app.models.leads import Lead, TelegramIdentity
+from app.schemas.clients import (
+    ClientContacts,
+    ContactCreateIn,
+    ContactIn,
+    ContactOut,
+    ContactSuggestion,
+)
 from app.security import audit
 from app.security.principal import Principal
 from app.services import bounces
+from app.services.request_contacts import (
+    CONTACT_MATCHES_EXISTING,
+    lead_identity,
+    lead_person_contact,
+    same_person,
+)
 
 AUDITED = (
     "full_name",
@@ -97,27 +109,86 @@ class ClientContactService:
             suggestions=suggestions,
         )
 
-    async def create(self, who: Principal, client_id: int, body: ContactIn) -> int:
+    async def create(self, who: Principal, client_id: int, body: ContactCreateIn) -> int:
         values = _values(body)
         async with self._sessions() as session, session.begin():
-            await _client(session, client_id, lock=True)
+            client = await _client(session, client_id, lock=True)
             await _check_identity(session, client_id, values["telegram_identity_id"])
-            await _check_email_free(session, client_id, values["email"], None)
-            demoted = await _clear_primary(session, client_id) if values["is_primary"] else []
-            row = ClientContact(client_id=client_id, **values)
-            session.add(row)
-            await session.flush()
-            await audit.record(
-                session,
-                who.actor,
-                "client.contact_create",
-                "client",
-                client_id,
-                after={"contact_id": row.id, **_snapshot(row)},
+            if not body.new_person:
+                # The only matcher of the system: the person already is a contact — the server
+                # never makes a twin, the manager picks «this one» or «another person».
+                identity = (
+                    await session.get(TelegramIdentity, values["telegram_identity_id"])
+                    if values["telegram_identity_id"]
+                    else None
+                )
+                match = await same_person(
+                    session,
+                    client,
+                    phone=values["phone_e164"],
+                    email=values["email"],
+                    identity=identity,
+                )
+                if match is not None:
+                    found, channel = match
+                    raise ConflictError(
+                        "the person already is a contact of the company",
+                        reason=CONTACT_MATCHES_EXISTING,
+                        field="contact",
+                        contact_id=found.id,
+                        contact_name=found.full_name,
+                        contact_channel=channel,
+                    )
+            return await _insert(session, who, client_id, values)
+
+    async def add_from_lead(self, who: Principal, client_id: int, lead_id: int) -> int:
+        """«Добавить в контакты» из переписки: имя и каналы — из лида, вводить нечего. Человек уже
+        контакт компании — его id, второго не создаём."""
+        async with self._sessions() as session, session.begin():
+            client = await _client(session, client_id, lock=True)
+            lead = await session.get(Lead, lead_id)
+            if lead is None or lead.client_id != client_id:
+                raise NotFoundError("lead not found")
+            known = await lead_person_contact(session, client, lead)
+            if known is not None:
+                return known.id
+            identity = await lead_identity(session, lead)
+            name = lead.display_name.strip() or (
+                suggested_name(
+                    identity.tg_first_name, identity.tg_username, identity.phone_e164 or ""
+                )
+                if identity
+                else ""
             )
-            await bus_events.contact_created(session, row, who.actor)
-            await _publish_demoted(session, demoted, who)
-            return row.id
+            try:
+                email = contact_email(lead.email)
+            except ValidationFailedError:
+                email = None
+            phone = lead.phone_e164 or (identity.phone_e164 if identity else None)
+            linked = (
+                identity
+                if identity is not None
+                and identity.client_id == client_id
+                and identity.verified_at is not None
+                else None
+            )
+            if not name or not (phone or email or linked):
+                raise ValidationFailedError(
+                    "the lead has no name or channel to make a contact",
+                    reason=Reason.CONTACT_CHANNEL_REQUIRED,
+                    field="lead",
+                )
+            values = {
+                "full_name": name,
+                "position": None,
+                "phone_e164": phone,
+                "email": email,
+                "is_primary": False,
+                "note": None,
+                "telegram_identity_id": linked.id if linked else None,
+                "preferred_channel": None,
+            }
+            return await _insert(session, who, client_id, values, lead_id=lead_id)
 
     async def update(
         self, who: Principal, client_id: int, contact_id: int, body: ContactIn
@@ -171,6 +242,33 @@ class ClientContactService:
                 client_id,
                 before={"contact_id": contact_id, **before},
             )
+
+
+async def _insert(
+    session: AsyncSession,
+    who: Principal,
+    client_id: int,
+    values: dict[str, Any],
+    *,
+    lead_id: int | None = None,
+) -> int:
+    await _check_email_free(session, client_id, values["email"], None)
+    demoted = await _clear_primary(session, client_id) if values["is_primary"] else []
+    row = ClientContact(client_id=client_id, **values)
+    session.add(row)
+    await session.flush()
+    extra = {"from_lead": lead_id} if lead_id is not None else {}
+    await audit.record(
+        session,
+        who.actor,
+        "client.contact_create",
+        "client",
+        client_id,
+        after={"contact_id": row.id, **_snapshot(row), **extra},
+    )
+    await bus_events.contact_created(session, row, who.actor)
+    await _publish_demoted(session, demoted, who)
+    return row.id
 
 
 async def _client(session: AsyncSession, client_id: int, *, lock: bool = False) -> Client:

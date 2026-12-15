@@ -119,7 +119,20 @@
       "contacts": "kontaktlar",
       "requests": "arizalar",
       "documents": "hujjatlar"
-    }
+    },
+    "addPerson": "Odam qöşiş",
+    "newPerson": "Yangi odam",
+    "similar": "{{name}}ga öxşaydi",
+    "similarBy": {
+      "email": "Poçta mös keldi",
+      "phone": "Telefon mös keldi",
+      "telegram": "Telegram mös keldi"
+    },
+    "similarSame": "Bu şu",
+    "similarOther": "Boşqa odam",
+    "addToContacts": "Kontaktlarga qöşiş",
+    "addToContactsNamed": "Kontaktlarga qöşiş: {{name}}",
+    "addedToContacts": "Kontaktlarga qöşildi"
   },
   "clientSees": {
     "in_work": "Işga qabul qilindi, hisoblayapmiz",
@@ -245,8 +258,11 @@
           "contact_exists": "Bu manzil boşqa kontaktda bor.",
           "invalid_email": "E-mail manzilni tekşiring.",
           "invalid_phone": "Telefon raqamini tekşiring.",
-          "other": "Saqlab bölmadi. Qayta urining."
-        }
+          "other": "Saqlab bölmadi. Qayta urining.",
+          "other_create": "Qöşib bölmadi. Qayta urining."
+        },
+        "name": "F.I.Ş.",
+        "create": "Qöşiş"
       }
     },
     "partnerAccount": {

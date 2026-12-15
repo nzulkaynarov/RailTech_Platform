@@ -145,6 +145,8 @@ async def test_card_360_collects_contacts_leads_requests_and_documents(
             "name": "Азиз Демо",
             "status": "client",
             "last_message_at": "2026-10-27T09:00:00Z",
+            "contact": None,
+            "can_add_contact": False,
         }
     ]
     quote, failed, paid, lost = card["requests"]
@@ -685,3 +687,109 @@ async def test_card_does_not_promise_the_cabinet_when_erp_does_not_answer(
     await web.login(["DIRECTOR"])
 
     assert (await web.client.get(f"{BASE}/12")).json()["in_cabinet"] is False
+
+
+async def test_add_person_creates_the_contact_in_crm(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """CP-ADD-PERSON: контакты клиента ведёт CRM; в неё уходит ровно то, что ввёл сотрудник."""
+    crm.answer("POST", "clients/12/contacts", 201, {"id": 77})
+    await web.login(["MANAGER"])
+    body = {"full_name": "Директор Демо", "position": "Директор", "email": "d@demo.example"}
+    response = check(
+        await web.send("POST", f"{BASE}/12/contacts", json=body),
+        "/crm/clients/{id}/contacts",
+        "post",
+    )
+    assert response.status_code == 201
+    assert response.json() == {"id": 77}
+    sent = crm.body("POST", "clients/12/contacts")
+    assert sent["full_name"] == "Директор Демо"
+    assert sent["email"] == "d@demo.example"
+    assert sent["new_person"] is False
+
+
+async def test_add_person_without_the_right_is_forbidden_before_crm(
+    web: Web, crm: CrmLeadsFake
+) -> None:
+    await web.login(["ACCOUNTANT"])  # клиенты — только чтение: читает карточку, но не правит
+    assert (await web.client.get(f"{BASE}/12")).status_code == 200
+    crm.calls.clear()
+    response = await web.send("POST", f"{BASE}/12/contacts", json={"full_name": "Директор Демо"})
+    assert response.status_code == 403
+    assert crm.calls == []
+    from_lead = await web.send("POST", f"{BASE}/12/contacts/from-lead/L-2041")
+    assert from_lead.status_code == 403
+    assert crm.calls == []
+
+
+async def test_add_person_match_returns_the_found_contact(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """Совпадение по почте или телефону — 409 с найденным человеком, второго контакта нет."""
+    crm.error(
+        "POST",
+        "clients/12/contacts",
+        409,
+        "conflict",
+        reason="contact_matches_existing",
+        contact_id=51,
+        contact_name="Азиз Демо",
+        contact_channel="email",
+    )
+    await web.login(["MANAGER"])
+    response = check(
+        await web.send(
+            "POST", f"{BASE}/12/contacts", json={"full_name": "Директор", "email": "a@demo.example"}
+        ),
+        "/crm/clients/{id}/contacts",
+        "post",
+    )
+    assert response.status_code == 409
+    details = response.json()["details"]
+    assert details["reason"] == "contact_matches_existing"
+    assert (details["contact_id"], details["contact_name"], details["contact_channel"]) == (
+        51,
+        "Азиз Демо",
+        "email",
+    )
+
+
+async def test_add_person_another_one_is_passed_on(web: Web, crm: CrmLeadsFake) -> None:
+    crm.answer("POST", "clients/12/contacts", 201, {"id": 78})
+    await web.login(["MANAGER"])
+    response = await web.send(
+        "POST",
+        f"{BASE}/12/contacts",
+        json={"full_name": "Директор", "email": "a@demo.example", "new_person": True},
+    )
+    assert response.status_code == 201
+    assert crm.body("POST", "clients/12/contacts")["new_person"] is True
+
+
+async def test_add_contact_from_lead_sends_only_the_lead_number(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """«Добавить в контакты» из переписки: вводить нечего — в CRM уходит номер лида, без полей."""
+    crm.answer("POST", "clients/12/contacts/from-lead/2041", 201, {"id": 79})
+    await web.login(["MANAGER"])
+    response = check(
+        await web.send("POST", f"{BASE}/12/contacts/from-lead/L-2041"),
+        "/crm/clients/{id}/contacts/from-lead/{lead}",
+        "post",
+    )
+    assert response.json() == {"id": 79}
+    assert crm.last("POST", "clients/12/contacts/from-lead/2041").content == b""
+
+
+async def test_card_marks_lead_people_who_can_be_added(web: Web, crm: CrmLeadsFake) -> None:
+    detail = client_detail(12)
+    detail["leads"][0].update({"contact_id": None, "can_add_contact": True})
+    crm.answer("GET", "clients/12", body=detail)
+    await web.login(["MANAGER"])
+    card = (await web.client.get(f"{BASE}/12")).json()
+    assert (card["leads"][0]["contact"], card["leads"][0]["can_add_contact"]) == (None, True)
+    detail["leads"][0].update({"contact_id": 51, "can_add_contact": False})
+    crm.answer("GET", "clients/12", body=detail)
+    card = (await web.client.get(f"{BASE}/12")).json()
+    assert (card["leads"][0]["contact"], card["leads"][0]["can_add_contact"]) == (51, False)

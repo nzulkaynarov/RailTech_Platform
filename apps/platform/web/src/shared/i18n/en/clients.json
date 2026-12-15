@@ -119,7 +119,20 @@
       "contacts": "contacts",
       "requests": "requests",
       "documents": "documents"
-    }
+    },
+    "addPerson": "Add person",
+    "newPerson": "New person",
+    "similar": "Looks like {{name}}",
+    "similarBy": {
+      "email": "Email matches",
+      "phone": "Phone matches",
+      "telegram": "Telegram matches"
+    },
+    "similarSame": "That's them",
+    "similarOther": "Another person",
+    "addToContacts": "Add to contacts",
+    "addToContactsNamed": "Add to contacts: {{name}}",
+    "addedToContacts": "Added to contacts"
   },
   "clientSees": {
     "in_work": "Accepted, we are calculating",
@@ -245,8 +258,11 @@
           "contact_exists": "This address belongs to another contact.",
           "invalid_email": "Check the email address.",
           "invalid_phone": "Check the phone number.",
-          "other": "Could not save. Try again."
-        }
+          "other": "Could not save. Try again.",
+          "other_create": "Could not add. Try again."
+        },
+        "name": "Full name",
+        "create": "Add"
       }
     },
     "partnerAccount": {

@@ -119,7 +119,20 @@
       "contacts": "контакты",
       "requests": "заявки",
       "documents": "документы"
-    }
+    },
+    "addPerson": "Добавить человека",
+    "newPerson": "Новый человек",
+    "similar": "Похоже на {{name}}",
+    "similarBy": {
+      "email": "Совпала почта",
+      "phone": "Совпал телефон",
+      "telegram": "Совпал Telegram"
+    },
+    "similarSame": "Это он",
+    "similarOther": "Другой человек",
+    "addToContacts": "Добавить в контакты",
+    "addToContactsNamed": "Добавить в контакты: {{name}}",
+    "addedToContacts": "Добавлен в контакты"
   },
   "clientSees": {
     "in_work": "Принято в работу, считаем",
@@ -245,8 +258,11 @@
           "contact_exists": "Этот адрес уже у другого контакта.",
           "invalid_email": "Проверьте адрес e-mail.",
           "invalid_phone": "Проверьте номер телефона.",
-          "other": "Не удалось сохранить. Повторите."
-        }
+          "other": "Не удалось сохранить. Повторите.",
+          "other_create": "Не удалось добавить. Повторите."
+        },
+        "name": "ФИО",
+        "create": "Добавить"
       }
     },
     "partnerAccount": {

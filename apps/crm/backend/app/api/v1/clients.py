@@ -1,5 +1,6 @@
 """Клиенты, документы, привязка Telegram, сервисные запросы (PLAN Фаза 6, SPEC §10.1)."""
 
+from collections.abc import Sequence
 from datetime import date, datetime
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
@@ -48,6 +49,7 @@ from app.schemas.notices import InvitationOut, InviteRequest
 from app.security import audit
 from app.security.principal import Principal
 from app.services.documents import MAX_BYTES, NewDocument
+from app.services.request_contacts import lead_identity, lead_person_contact
 
 router = APIRouter(prefix="/api/v1", tags=["clients"])
 
@@ -98,6 +100,22 @@ async def create_client(body: ClientCreate, who: ClientWriter, container: Contai
     return Created(id=await container.client_service.create(who, body.name, body.inn, body.segment))
 
 
+async def _lead_briefs(
+    session: AsyncSession, client: Client, leads: Sequence[Lead]
+) -> list[LeadBrief]:
+    """Лиды клиента; у каждого — контакт, который и есть этот человек, или «можно добавить»."""
+    out = []
+    for lead in leads:
+        brief = LeadBrief.model_validate(lead, from_attributes=True)
+        known = await lead_person_contact(session, client, lead)
+        brief.contact_id = known.id if known else None
+        if known is None:
+            identity = await lead_identity(session, lead)
+            brief.can_add_contact = bool(lead.phone_e164 or lead.email or identity)
+        out.append(brief)
+    return out
+
+
 @router.get("/clients/{client_id}", response_model=ClientDetail)
 async def get_client(client_id: int, _: ClientReader, container: ContainerDep) -> ClientDetail:
     async with container.session_factory() as session:
@@ -120,6 +138,7 @@ async def get_client(client_id: int, _: ClientReader, container: ContainerDep) -
         ).all()
         invitation = await container.portal_invites.current(session, client_id)
         partner_requests = await container.partner_clients.pending_of(session, client_id)
+        leads_out = await _lead_briefs(session, client, leads)
     return ClientDetail(
         **_client_out(client, await _today(container)).model_dump(),
         partner_requests=[
@@ -137,7 +156,7 @@ async def get_client(client_id: int, _: ClientReader, container: ContainerDep) -
         invitation=invitation,
         identities=linked,
         candidates=candidates,
-        leads=[LeadBrief.model_validate(lead, from_attributes=True) for lead in leads],
+        leads=leads_out,
         service_requests=[
             ServiceRequestOut.model_validate(r, from_attributes=True) for r in requests
         ],

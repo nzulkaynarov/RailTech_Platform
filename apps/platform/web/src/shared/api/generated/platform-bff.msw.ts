@@ -181,6 +181,7 @@ import type {
   ChargeTemplateList,
   ChargeTypeList,
   ClientCard,
+  ClientContactCreated,
   ClientInvitation,
   ClientList,
   ClientOnBehalfSource,
@@ -50775,6 +50776,8 @@ export const getGetCrmClientResponseMock = (
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
     ]),
+    contact: faker.helpers.arrayElement([faker.number.int(), null]),
+    can_add_contact: faker.datatype.boolean(),
   })),
   requests: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -50869,6 +50872,14 @@ export const getConfirmCrmPartnerRequestResponseMock = (
 export const getDeclineCrmPartnerRequestResponseMock = (
   overrideResponse: Partial<Extract<PartnerRequestDecision, object>> = {},
 ): PartnerRequestDecision => ({ client_id: faker.number.int(), ...overrideResponse });
+
+export const getAddCrmClientContactResponseMock = (
+  overrideResponse: Partial<Extract<ClientContactCreated, object>> = {},
+): ClientContactCreated => ({ id: faker.number.int(), ...overrideResponse });
+
+export const getAddCrmClientContactFromLeadResponseMock = (
+  overrideResponse: Partial<Extract<ClientContactCreated, object>> = {},
+): ClientContactCreated => ({ id: faker.number.int(), ...overrideResponse });
 
 export const getResendCrmClientInvitationResponseMock = (
   overrideResponse: Partial<Extract<ClientInvitation, object>> = {},
@@ -72924,6 +72935,54 @@ export const getDeclineCrmPartnerRequestMockHandler = (
   );
 };
 
+export const getAddCrmClientContactMockHandler = (
+  overrideResponse?:
+    | ClientContactCreated
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ClientContactCreated> | ClientContactCreated),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/crm/clients/:id/contacts",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAddCrmClientContactResponseMock(),
+        { status: 201 },
+      );
+    },
+    options,
+  );
+};
+
+export const getAddCrmClientContactFromLeadMockHandler = (
+  overrideResponse?:
+    | ClientContactCreated
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ClientContactCreated> | ClientContactCreated),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/crm/clients/:id/contacts/from-lead/:lead",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAddCrmClientContactFromLeadResponseMock(),
+        { status: 201 },
+      );
+    },
+    options,
+  );
+};
+
 export const getResendCrmClientInvitationMockHandler = (
   overrideResponse?:
     | ClientInvitation
@@ -76443,6 +76502,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetCrmClientMockHandler(),
   getConfirmCrmPartnerRequestMockHandler(),
   getDeclineCrmPartnerRequestMockHandler(),
+  getAddCrmClientContactMockHandler(),
+  getAddCrmClientContactFromLeadMockHandler(),
   getResendCrmClientInvitationMockHandler(),
   getListCrmTelegramGroupsMockHandler(),
   getBindCrmTelegramGroupMockHandler(),
