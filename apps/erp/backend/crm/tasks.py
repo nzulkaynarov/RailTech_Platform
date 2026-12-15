@@ -401,6 +401,19 @@ def send_quote_email(self, quote_id: int) -> dict:
         finally:
             quote.pdf_file.close()
 
+    # QUOTE-ITEM-DOCS: документы товаров, отмеченные сотрудником в окне отправки, — вложениями в то же письмо.
+    from crm.services.quotes import mail_documents
+
+    try:
+        doc_attachments, mailed_documents = mail_documents.collect_for_email(quote)
+    except (
+        ValueError
+    ) as exc:  # размер или потерянный файл: письмо без выбранных документов не уходит, причина в журнале
+        logger.warning("Quote %s: email not sent, product documents rejected: %s", quote_id, exc)
+        mail_documents.clear(quote)
+        return {"quote_id": quote_id, "status": "documents_rejected", "reason": str(exc)}
+    attachments = [*attachments, *doc_attachments]
+
     from crm.services.documents import public_quote_url
 
     # ДК-1: письмо ведёт в Кабинет — своя ссылка на получателя (`/d/<токен>`, в базе только хеш). Не получилось выпустить
@@ -435,7 +448,7 @@ def send_quote_email(self, quote_id: int) -> dict:
             revoke_quote_links(quote, None)
         logger.info("Quote %s withdrawn while the email was being prepared — nothing sent", quote_id)
         return {"quote_id": quote_id, "status": "withdrawn"}
-    send_templated_email(
+    mail_log = send_templated_email(
         "quote_sent",
         {
             "recipient_name": to_name,
@@ -457,7 +470,17 @@ def send_quote_email(self, quote_id: int) -> dict:
         # журнал КП и `Quote.send_report` (`notifications/mail_bus.py`).
         ref=("quote", quote.pk),
     )
-    logger.info("Quote %s email handed to the CRM mail service for %s", quote_id, to_email)
+    logger.info(
+        "Quote %s email handed to the CRM mail service (%d product document(s))", quote_id, len(mailed_documents)
+    )
+    from core.models import EmailLog
+
+    if mailed_documents and mail_log.status != EmailLog.STATUS_FAILED:
+        from portal.services.catalog_documents import record_mail_issue
+
+        for document in mailed_documents:
+            record_mail_issue(document, quote=quote)
+    mail_documents.clear(quote)
     if minted is not None:
         # ДК-4: та же личная ссылка — в бот, если у получателя привязан Telegram (письмо остаётся основным каналом).
         from portal.services.doc_links import send_link_telegram

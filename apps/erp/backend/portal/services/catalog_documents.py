@@ -29,6 +29,16 @@ def find_client_document(product_id: int, document_id: int) -> TechDocument | No
     return client_visible_documents().filter(pk=document_id, product_id=product_id).first()
 
 
+def client_documents_for_products(product_ids) -> list[TechDocument]:
+    """Документы карточек из `product_ids` на уровне документа — тот же предикат `client_visible_documents`, что у Кабинета
+    (`find_client_document`): «видно клиенту», проверка пройдена, срок не прошёл. Публикация карточки здесь НЕ требуется:
+    это условие Кабинета (`find_client_document`), а в письме КП товар уже раскрыт клиенту самим КП. Порядок — по id."""
+    ids = {pid for pid in product_ids if pid}
+    if not ids:
+        return []
+    return list(client_visible_documents().filter(product_id__in=ids).order_by("id"))
+
+
 def download_name(document: TechDocument) -> str:
     """Название документа + расширение хранимого файла: `Сертификат_соответствия.pdf`."""
     stem = _UNSAFE_FILENAME.sub("_", (document.title or "").strip()).strip("_.")[:_MAX_STEM].strip("_.")
@@ -89,4 +99,35 @@ def record_issue(document: TechDocument, *, contact, session, ip: str) -> None:
         entity_id=document.pk,
         company_id=contact.company_id,
         contact_id=contact.pk,
+    )
+
+
+def record_mail_issue(document: TechDocument, *, quote, user=None) -> None:
+    """Аудит выдачи документа товара клиенту письмом КП: тот же журнал и те же поля, что у `record_issue` (вид, номер,
+    id документа и карточки), источник `quote_mail`, плюс КП. Ни имени, ни почты получателя в записи нет — только id контакта.
+    """
+    from crm.models import ActivityLog
+    from crm.services.quotes._shared import resolve_quote_contact
+
+    contact = resolve_quote_contact(quote)
+    ActivityLog.objects.create(
+        action="Документ товара отправлен клиенту письмом КП",
+        event_code="catalog.document_mailed",
+        event_params={
+            "document_id": document.pk,
+            "kind": document.kind,
+            "number": document.number,
+            "product_id": document.product_id,
+            "source": "quote_mail",
+            "quote_id": quote.pk,
+            "quote_number": quote.number or "",
+            "contact_id": contact.pk if contact is not None else None,
+        },
+        detail=document.title,
+        user=user,
+        entity_type="tech_document",
+        entity_id=document.pk,
+        company_id=quote.deal.company_id,
+        contact_id=contact.pk if contact is not None else None,
+        deal_id=quote.deal_id,
     )

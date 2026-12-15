@@ -36,6 +36,7 @@ from app.eds_approvals import (
     revoke_client_link,
     send_quote,
     signing_page,
+    stage_mail_documents,
 )
 from app.eds_documents import API, EdsProxy
 from app.eds_projects import project_error
@@ -231,6 +232,10 @@ async def decide_quote(
     id: ApprovalId, body: QuoteDecisionIn, authed: QuoteDecider
 ) -> QuoteApprovalCard:
     proxy = _proxy(authed)
+    if body.decision == "approve" and "email" in body.channels:
+        # Документы товаров — вложениями в письмо автоотправки: ERP проверяет их ДО решения
+        # (отказ — решения нет)
+        await stage_mail_documents(authed, proxy, str(id), body.document_ids)
     return await quote_card(authed, proxy, await _decide(proxy, id, body.for_eds()))
 
 
@@ -244,7 +249,9 @@ async def send_quote_by_channel(
     id: ApprovalId, body: QuoteSendIn, authed: QuoteSender
 ) -> QuoteApprovalCard:
     proxy = _proxy(authed)
-    route = await send_quote(authed, proxy, str(id), body.channel, body.idempotency_key)
+    route = await send_quote(
+        authed, proxy, str(id), body.channel, body.idempotency_key, body.document_ids
+    )
     return await quote_card(authed, proxy, route)
 
 

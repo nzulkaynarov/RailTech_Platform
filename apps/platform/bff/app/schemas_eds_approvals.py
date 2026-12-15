@@ -145,10 +145,23 @@ class QuoteChannelReasons(BaseModel):
     email: DeliveryReason | None
 
 
+class QuoteMailDocument(BaseModel):
+    """Документ товара из позиции КП, видимый клиенту: строка блока «Документы товаров» окна
+    отправки (без файла)."""
+
+    id: int
+    title: str
+    kind_name: str
+    number: str
+    file_name: str
+    size_bytes: int
+
+
 class QuoteChannels(BaseModel):
     contact_name: str | None
     company_id: int | None = None
     contact_id: int | None = None
+    contact_archived: bool = False
     telegram: bool
     cabinet: bool
     email: bool
@@ -187,10 +200,17 @@ class QuoteDelivery(BaseModel):
     handed_over: QuoteHandedOver | None
 
 
+#: Не больше документов товаров в одном письме (10 вложений письма минус PDF КП; предел ERP).
+MAIL_DOCUMENTS_MAX = 9
+
+
 class QuoteSendIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     channel: SendChannel
+    # Документы товаров из окна отправки — вложениями в письмо (только `email`);
+    # видимость клиенту проверяет ERP
+    document_ids: list[int] = Field(default_factory=list, max_length=MAIL_DOCUMENTS_MAX)
     # Ключ повтора: окно отправки создаёт его при каждом открытии; повтор с тем же ключом
     # (повторное нажатие в том же окне) возвращает первый результат, второе письмо не уходит.
     idempotency_key: str | None = Field(default=None, min_length=8, max_length=100)
@@ -295,6 +315,8 @@ class QuoteApprovalCard(BaseModel):
     checklist: list[QuoteChecklistLine]
     steps: list[EdsRouteStep]
     channels: QuoteChannels | None
+    # Документы позиций КП, видимые клиенту (правило Кабинета): блок окна отправки; нет — пусто
+    mail_documents: list[QuoteMailDocument] = Field(default_factory=list)
     delivery: QuoteDelivery | None
     client_comments: list[QuoteClientComment]
     client_decision: QuoteClientDecision | None = None
@@ -427,6 +449,8 @@ class SigningApprovalPage(BaseModel):
 
 class QuoteDecisionIn(_DecisionIn):
     channels: list[Channel] = Field(default_factory=list, max_length=3)
+    # Документы товаров из окна одобрения — вложениями в письмо автоотправки (с каналом `email`)
+    document_ids: list[int] = Field(default_factory=list, max_length=MAIL_DOCUMENTS_MAX)
 
     @field_validator("channels")
     @classmethod
@@ -435,7 +459,7 @@ class QuoteDecisionIn(_DecisionIn):
 
     @model_validator(mode="after")
     def _channels_only_for_approve(self) -> "QuoteDecisionIn":
-        if self.channels and self.decision != "approve":
+        if (self.channels or self.document_ids) and self.decision != "approve":
             raise ValueError("channels are for approve only")
         return self
 

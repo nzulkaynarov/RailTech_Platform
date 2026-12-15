@@ -18167,6 +18167,64 @@ paths:
                 $ref: '#/components/schemas/ErrorDetail'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/crm/quotes/{id}/mail-documents/:
+    post:
+      operationId: crm_quotes_mail_documents_create
+      description: 'Окно одобрения КП директором: выбранные документы позиций уходят вложениями в письмо, которое отправит
+        ERP после решения. Правило то же, что у `deliver`: только видимые клиенту документы позиций этого КП, число и размер
+        в пределах письма; иначе 400 (DOCUMENT_NOT_AVAILABLE, DOCUMENTS_TOO_MANY, DOCUMENTS_TOO_LARGE, DOCUMENT_FILE_MISSING)
+        и ничего не запоминается. Пустой список — письмо без документов.'
+      summary: Запомнить документы товаров для письма КП (QUOTE-ITEM-DOCS)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Коммерческое предложение.
+        required: true
+      tags:
+      - CRM
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteMailDocumentsRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuoteMailDocumentsRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuoteMailDocumentsRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteMailDocumentsResult'
+          description: ''
+        '400':
+          description: Документ не доступен клиенту или превышен предел письма (код в `detail`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: ROLE_NOT_PERMITTED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '404':
+          description: QUOTE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/quotes/{id}/pricing-assist/:
     get:
       operationId: crm_quotes_pricing_assist_retrieve
@@ -45284,6 +45342,12 @@ components:
           - $ref: '#/components/schemas/QuoteChannelAvailability'
           nullable: true
           readOnly: true
+        mail_documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteMailDocument'
+          nullable: true
+          readOnly: true
         can_send:
           type: boolean
           nullable: true
@@ -45394,6 +45458,7 @@ components:
       - fx_snapshot
       - id
       - items
+      - mail_documents
       - number
       - outgoing_number
       - partner_price_until
@@ -45451,6 +45516,10 @@ components:
           type: integer
           nullable: true
           description: Контакт, которому уйдёт КП, если он есть (КОНТ-1)
+        contact_archived:
+          type: boolean
+          default: false
+          description: 'Контакт заявки удалён (в архиве): получателя нет, главный его не заменяет'
         channels:
           type: array
           items:
@@ -45833,6 +45902,13 @@ components:
       properties:
         channel:
           $ref: '#/components/schemas/QuoteDeliverRequestChannelEnum'
+        document_ids:
+          type: array
+          items:
+            type: integer
+          description: Документы товаров из окна отправки (`mail_documents` КП), вложениями в письмо; только канал `email`.
+            Невидимый клиенту документ — 400 DOCUMENT_NOT_AVAILABLE, число и размер сверх предела — DOCUMENTS_TOO_MANY / DOCUMENTS_TOO_LARGE,
+            письмо не уходит
       required:
       - channel
     QuoteEconomics:
@@ -46333,6 +46409,49 @@ components:
           description: Для деления расходов «в цене» по весу; пусто — вес не задан
       required:
       - quote
+    QuoteMailDocument:
+      type: object
+      description: 'Документ товара, который можно приложить к письму КП (QUOTE-ITEM-DOCS): видимый клиенту, без файла и имени
+        загрузки.'
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        kind_name:
+          type: string
+        number:
+          type: string
+        file_name:
+          type: string
+          description: 'Имя вложения в письме: название документа и расширение файла'
+        size_bytes:
+          type: integer
+      required:
+      - file_name
+      - id
+      - kind_name
+      - number
+      - size_bytes
+      - title
+    QuoteMailDocumentsRequestRequest:
+      type: object
+      properties:
+        document_ids:
+          type: array
+          items:
+            type: integer
+      required:
+      - document_ids
+    QuoteMailDocumentsResult:
+      type: object
+      properties:
+        document_ids:
+          type: array
+          items:
+            type: integer
+      required:
+      - document_ids
     QuoteRef:
       type: object
       properties:

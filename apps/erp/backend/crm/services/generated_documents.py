@@ -703,15 +703,21 @@ def resolve_document_recipient(document, override_email=None):
     """The document's outgoing email recipient as ``(email, display_name)``, or ``None``.
 
     An explicit override (seller typed an address) wins; else the document's own contact, then the
-    deal's offline contact, then the deal's registered buyer, then the buyer company's email."""
+    deal's offline contact, then the deal's registered buyer, then the buyer company's email. An archived contact is
+    never a recipient and nobody takes its place."""
     if override_email:
         return override_email, override_email
+    # Удалённый (архивный) контакт получателем не бывает, и вместо него никого не подставляем (как у КП)
     contact = getattr(document, "contact", None)
+    if contact is not None and contact.archived_at is not None:
+        return None
     if contact and contact.email:
         return contact.email, contact.name
     deal = document.deal
     if deal is not None:
         deal_contact = getattr(deal, "contact", None)
+        if deal_contact is not None and deal_contact.archived_at is not None:
+            return None
         if deal_contact and deal_contact.email:
             return deal_contact.email, deal_contact.name
         client = getattr(deal, "client", None)

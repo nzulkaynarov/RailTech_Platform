@@ -116,9 +116,14 @@ for (const width of WIDTHS) {
       const panel: Locator = page.getByTestId("cap-page");
       await expect(panel.getByRole("heading", { level: 1, name: "Демо Менеджеров" })).toBeVisible();
 
-      await panel.getByRole("button", { name: "Изменить роли" }).click();
-      await panel.getByRole("checkbox", { name: /^Снабженец/ }).check();
-      await panel.getByRole("button", { name: "Сохранить", exact: true }).click();
+      await panel
+        .locator('[data-capability="quote"]')
+        .getByRole("radio", { name: "Решать" })
+        .check({ force: true });
+      await page
+        .getByRole("region", { name: "Несохранённые изменения" })
+        .getByRole("button", { name: "Сохранить", exact: true })
+        .click();
       const stepUp = page.getByRole("dialog", { name: "Введите код из приложения" });
       await expect(stepUp).toBeVisible();
       await stepUp.getByLabel("Код из приложения или резервный").fill("123456");
