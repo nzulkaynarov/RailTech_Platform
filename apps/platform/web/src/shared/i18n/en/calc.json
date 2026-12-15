@@ -373,6 +373,8 @@
     "reason_unknown": "Pick a reason from the list.",
     "comment_required": "Enter a comment.",
     "request_not_closable": "The request can no longer be closed: it is closed or became a project.",
+    "executor_not_eligible": "This employee cannot work with requests.",
+    "request_not_editable": "The request is closed or became a project: the executor cannot be changed.",
     "reason_not_allowed_after_quote": "The quote is already with the client: pick another reason.",
     "offer_not_available": "The partner price is no longer valid: pick another or request a price.",
     "margin_out_of_range": "Margin is outside 0–95 %.",
@@ -422,6 +424,13 @@
     "days": "{{count}} d",
     "save": "Save",
     "validUntilPast": "The date cannot be in the past."
+  },
+  "executor": {
+    "label": "Executor",
+    "handOver": "Hand over to a colleague",
+    "placeholder": "Choose an employee",
+    "empty": "Nobody to choose",
+    "none": "Not assigned"
   },
   "close": {
     "button": "Close request",

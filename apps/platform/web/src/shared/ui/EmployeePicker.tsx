@@ -22,7 +22,13 @@ interface Props {
   emptyText?: string;
   allowClear?: boolean;
   disabled?: boolean;
+  /** Список открыт сразу (поле появилось по кнопке «Передать…») */
+  defaultOpen?: boolean;
+  /** Список открылся или закрылся (закрыт без выбора — поле можно убрать) */
+  onOpenChange?: (open: boolean) => void;
   "aria-describedby"?: string;
+  /** Имя поля, когда рядом нет подписи */
+  "aria-label"?: string;
 }
 
 /**
@@ -39,7 +45,10 @@ export function EmployeePicker({
   emptyText,
   allowClear = true,
   disabled,
+  defaultOpen,
+  onOpenChange,
   "aria-describedby": describedBy,
+  "aria-label": ariaLabel,
 }: Props) {
   const byId = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
   return (
@@ -51,8 +60,12 @@ export function EmployeePicker({
       value={value || undefined}
       loading={loading}
       disabled={disabled}
+      defaultOpen={defaultOpen}
+      autoFocus={defaultOpen}
+      onOpenChange={onOpenChange}
       placeholder={placeholder}
       aria-describedby={describedBy}
+      aria-label={ariaLabel}
       notFoundContent={loading ? undefined : emptyText}
       optionFilterProp="search"
       optionLabelProp="title"

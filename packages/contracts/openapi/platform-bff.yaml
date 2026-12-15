@@ -14916,6 +14916,60 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '503': {$ref: '#/components/responses/BackendUnavailable'}
 
+  /erp/calc-request/{number}/executors:
+    get:
+      tags: [calc]
+      operationId: listCalcExecutors
+      summary: 'Заявка · Кому передать: активные сотрудники, которые могут вести заявки'
+      description: >-
+        ERP `GET /calc/{deal_id}/executors/`. Список готовит ERP: активные сотрудники своей компании с правом отправлять КП
+        клиенту, по имени; `current` — нынешний исполнитель. Раздел `erp.calc` — чтение.
+      parameters:
+        - $ref: '#/components/parameters/CalcNumberPath'
+      responses:
+        '200':
+          description: Кому можно передать заявку
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CalcExecutorOptionList'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
+  /erp/calc-request/{number}/executor:
+    post:
+      tags: [calc]
+      operationId: setCalcRequestExecutor
+      summary: 'Заявка · «Передать коллеге»: сменить исполнителя'
+      description: >-
+        ERP `POST /calc/{deal_id}/executor/`. Исполнитель заявки (`deal.manager`) — тот, чьи имя, телефон и почта печатаются
+        в следующих КП; уже отправленные КП не меняются. Право то же, что на «Закрыть заявку»:
+        ответственный или держатель зоны продаж, иначе 403. Принять заявку может активный сотрудник с правом отправлять
+        КП: иначе 422, `details.fields = [executor]`, `details.reason = executor_not_eligible`. Закрытая заявка или проект —
+        409 `request_not_editable`. Тот же человек — 200 без изменений. В журнал сделки — кто и кому. Раздел `erp.calc` —
+        полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/CalcNumberPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CalcExecutorIn'}
+      responses:
+        '200':
+          description: Исполнитель сменён
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CalcRequestCard'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CalcConflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
   /erp/calc/{number}/close:
     post:
       tags: [calc]
@@ -34180,6 +34234,46 @@ components:
             - {type: 'null'}
           description: 'IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора или задание есть'
         close: {$ref: '#/components/schemas/CalcClose'}
+        executor:
+          oneOf:
+            - {$ref: '#/components/schemas/CalcExecutor'}
+            - {type: 'null'}
+          description: 'Исполнитель заявки — наш человек, чьи имя, телефон и почта печатаются в документах; null — не назначен'
+        can_hand_over: {type: boolean, description: 'Заявку можно передать коллеге: она открыта, сотрудник — ответственный или держатель зоны продаж'}
+
+    CalcExecutor:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: integer, description: Сотрудник (код ERP)}
+        name: {type: string}
+
+    CalcExecutorOption:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        position: {type: [string, 'null']}
+        current: {type: boolean, description: Сейчас исполнитель заявки}
+
+    CalcExecutorOptionList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/CalcExecutorOption'}
+
+    CalcExecutorIn:
+      type: object
+      additionalProperties: false
+      required: [executor]
+      properties:
+        executor: {type: integer, minimum: 1, description: 'Сотрудник из списка `GET /erp/calc-request/{number}/executors`'}
 
     CalcCloseIn:
       type: object
