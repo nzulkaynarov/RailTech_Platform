@@ -25,7 +25,8 @@ from app.domain.errors import (
     ValidationFailedError,
 )
 from app.domain.lead_access import loses_work_role
-from app.domain.platform_roles import derive_access
+from app.domain.platform_roles import RoleGrant, derive_access, merge_access
+from app.domain.platform_roles_generated import ROLE_ACCESS, ROLE_RESTRICTED_FIELDS
 from app.domain.staff_positions import StaffPosition, norm_text
 from app.domain.staff_positions import find as find_position
 from app.models.auth import PasswordResetToken, RefreshToken, User
@@ -47,12 +48,17 @@ from app.services.user_handover import hand_over_work
 from app.services.user_parts import check_roles, normalize_email
 from app.services.user_platform import (
     ADMIN_CODE,
+    HolderAfter,
+    Matrix,
+    above,
     can_manage,
     checked_position,
     enforce_grant_limit,
     enforce_target_limit,
     grants_of,
-    guard_system_holders,
+    guard_holders,
+    guard_patch_holder,
+    patch_state,
     resolve_patch,
     resolve_requested,
     standing_from,
@@ -100,7 +106,8 @@ class UserService:
         async with self._sessions() as session:
             users = await repo.list_users(session)
             roles = await repo.roles_by_user(session)
-            platform = await prepo.sets_by_user(session)
+            platform = await prepo.set_links_by_user(session)
+            personal = await prepo.roles_by_user(session)
             pending = await repo.erp_sync_pending_ids(session)
             catalog = await copy_in(session)
             me = (
@@ -111,7 +118,11 @@ class UserService:
         views = [
             with_position_names(
                 view_of(
-                    u, roles.get(u.id, []), platform.get(u.id, []), erp_pending=u.id in pending
+                    u,
+                    roles.get(u.id, []),
+                    platform.get(u.id, []),
+                    erp_pending=u.id in pending,
+                    personal=next(iter(personal.get(u.id, [])), None),
                 ),
                 catalog,
             )
@@ -132,6 +143,7 @@ class UserService:
                         is_owner=by_id[v.id].is_platform_owner,
                         sets=platform.get(v.id, []),
                         base_roles=roles.get(v.id, []),
+                        personal=next(iter(personal.get(v.id, [])), None),
                     ),
                 ),
             )
@@ -243,18 +255,15 @@ class UserService:
         async with self._sessions() as session:
             await enforce_target_limit(session, actor, user_id)
 
-    async def adds_roles(self, user_id: int, patch: UserPatch) -> bool:
-        """Выдаёт ли правка роль, которой у сотрудника нет (платформенную или базовую CRM): выдача
-        требует свежий код второго фактора (ДВ-4б); снятие и прочие правки — нет."""
-        async with self._sessions() as session:
-            if patch.platform_role_ids is not None:
-                held_ids = set(await prepo.role_ids_of_user(session, user_id))
-                return bool(set(patch.platform_role_ids) - held_ids)
-            if patch.roles is not None:
-                return bool(set(patch.roles) - set(await repo.roles_of(session, user_id)))
-        return False
-
-    async def update(self, actor: Actor, user_id: int, patch: UserPatch) -> UserView:
+    async def update(
+        self,
+        actor: Actor,
+        user_id: int,
+        patch: UserPatch,
+        step_up: Callable[[], Awaitable[None]] | None = None,
+    ) -> UserView:
+        """Изменить сотрудника. `step_up` зовётся внутри транзакции, после блокировок и проверки
+        права, если правка выдаёт роль или поднимает личную строку (второй фактор, ДВ-4б)."""
         if patch.roles is not None:
             check_roles(patch.roles)
         position = None if patch.position is None else (checked_position(patch.position) or "")
@@ -273,9 +282,11 @@ class UserService:
             if user is None:
                 raise NotFoundError("user not found")
             roles = await repo.roles_of(session, user_id)
-            held = await prepo.sets_of_user(session, user_id)
+            held = await prepo.set_links_of_user(session, user_id)
             before = view_of(user, roles, held)
-            fields_before = snapshots.user_fields(user, held)
+            fields_before = snapshots.user_fields(
+                user, held, await prepo.roles_of_user(session, user_id)
+            )
             erp_before = access_state_of(before)
             requested = await resolve_requested(session, patch.platform_role_ids)
             await enforce_target_limit(session, actor, user_id)
@@ -290,17 +301,11 @@ class UserService:
                     and (patch.platform_access is not None or patch.erp_role_codes is not None)
                 ),
             )
-            await guard_system_holders(
-                session,
-                user_id=user_id,
-                user_active=user.is_active,
-                held=held,
-                requested=requested,
-                deactivating=patch.is_active is False,
-                user_service=user.is_service,
-                becoming_service=patch.is_service is True,
-            )
-            patch = resolve_patch(held, requested, patch)
+            matrix, owner_after = await patch_state(session, user, requested)
+            await guard_patch_holder(session, user, patch, matrix, owner_after)
+            if step_up is not None and await _adds_roles(session, user_id, patch):
+                await step_up()
+            patch = resolve_patch(matrix, patch)
             if patch.roles is not None:
                 check_roles(patch.roles)
             new_roles = None if patch.roles is None else sorted(set(patch.roles))
@@ -353,7 +358,7 @@ class UserService:
             after = view_of(user, roles, effective)
             changed = snapshots.changed_user_fields(
                 fields_before,
-                snapshots.user_fields(user, effective),
+                snapshots.user_fields(user, effective, await prepo.roles_of_user(session, user_id)),
             )
             await audit.record(
                 session,
@@ -623,6 +628,42 @@ def _check_password(password: str, email: str) -> None:
         ) from exc
 
 
+async def _adds_roles(session: AsyncSession, user_id: int, patch: UserPatch) -> bool:
+    """Выдаёт ли правка роль, которой у сотрудника нет (платформенную или базовую CRM), или
+    поднимает его личную строку (те же наборы переписывают её матрицей наборов): выдача требует
+    свежий код второго фактора; снятие и прочие правки — нет."""
+    if patch.platform_role_ids is not None:
+        held_ids = set(await prepo.set_link_ids_of_user(session, user_id))
+        if set(patch.platform_role_ids) - held_ids:
+            return True
+        personal = next(iter(await prepo.roles_of_user(session, user_id)), None)
+        wanted = await prepo.by_ids(session, sorted(set(patch.platform_role_ids)))
+        if personal is None or not wanted:
+            return False
+        have = (personal.access, personal.restricted_fields)
+        return above(have, prepo.sets_matrix(wanted))
+    if patch.roles is not None:
+        return bool(set(patch.roles) - set(await repo.roles_of(session, user_id)))
+    return False
+
+
+async def _raised_to_admin(
+    session: AsyncSession, user_id: int, held: Sequence[PlatformRole]
+) -> Matrix:
+    """Матрица администратора: текущая личная строка, поднятая до ADMIN по каждому разделу (максимум
+    из строки и ADMIN); нет строки — наборы вместе с ADMIN."""
+    admin = (ROLE_ACCESS[ADMIN_CODE], ROLE_RESTRICTED_FIELDS[ADMIN_CODE])
+    personal = next(iter(await prepo.roles_of_user(session, user_id)), None)
+    if personal is None:
+        return prepo.sets_matrix(held)
+    grants = [
+        RoleGrant(dict(personal.access), tuple(personal.restricted_fields), None),
+        RoleGrant(dict(admin[0]), tuple(admin[1]), ADMIN_CODE),
+    ]
+    fields = list(dict.fromkeys([*personal.restricted_fields, *admin[1]]))
+    return merge_access(grants), fields
+
+
 async def _upsert_admin(
     session: AsyncSession,
     email: str,
@@ -632,14 +673,20 @@ async def _upsert_admin(
     *,
     platform_admin: bool = False,
 ) -> int:
+    await repo.lock_admin_set(session)
+    await prepo.lock_system_roles(session)
     user = await repo.by_email(session, email, for_update=True)
     created = user is None
     if user is None:
         user = User(email=normalize_email(email), full_name=full_name, password_hash="")
         session.add(user)
         await session.flush()
-    held = await prepo.sets_of_user(session, user.id)
-    fields_before = None if created else snapshots.user_fields(user, held)
+    held = await prepo.set_links_of_user(session, user.id)
+    fields_before = (
+        None
+        if created
+        else snapshots.user_fields(user, held, await prepo.roles_of_user(session, user.id))
+    )
     user.password_hash = hash_password(secret)
     user.must_change_password = temporary
     user.is_active = True
@@ -651,8 +698,15 @@ async def _upsert_admin(
         if admin_role is None:
             raise NotFoundError("system role ADMIN is missing: apply migrations")
         held = [*held, admin_role] if admin_role.id not in {r.id for r in held} else held
-        derived = derive_access(grants_of(held))
+        # Строку не переписывают копией «наборы + ADMIN»: её только поднимают до ADMIN по каждому
+        # разделу (ручное повышение остаётся, ручное понижение до ADMIN не ниже).
+        matrix = await _raised_to_admin(session, user.id, held)
+        await guard_holders(
+            session, [HolderAfter(user.id, True, bool(user.is_service), True, matrix)]
+        )
+        derived = derive_access([RoleGrant(dict(matrix[0]), tuple(matrix[1]), None)])
         await prepo.set_user_roles(session, user.id, [r.id for r in held], None)
+        await prepo.write_personal_matrix(session, user.id, matrix, None)
         user.platform_access = list(derived.platform_access)
         user.erp_role_codes = list(derived.erp_role_codes)
         await repo.set_roles(session, user.id, [derived.crm_role], None)
@@ -679,7 +733,7 @@ async def _publish_admin(
         return
     changed = snapshots.changed_user_fields(
         fields_before,
-        snapshots.user_fields(user, held),
+        snapshots.user_fields(user, held, await prepo.roles_of_user(session, user.id)),
     )
     await bus_events.user_updated(session, user, system, changed)
 
@@ -772,8 +826,9 @@ async def _loaded_view(
     view = view_of(
         user,
         roles if roles is not None else await repo.roles_of(session, user.id),
-        await prepo.sets_of_user(session, user.id),
+        await prepo.set_links_of_user(session, user.id),
         erp_pending=user.id in await repo.erp_sync_pending_ids(session, user.id),
+        personal=next(iter(await prepo.roles_of_user(session, user.id)), None),
     )
     return with_position_names(view, await copy_in(session)) if user.position_code else view
 

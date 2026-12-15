@@ -84,7 +84,7 @@ async def test_a_staff_manager_cannot_give_the_admin_role_to_self_or_another(sta
             await stand.users.update(hr, target, UserPatch(platform_role_ids=[admin]))
         assert "owner" in denied.value.details["sections"]  # type: ignore[operator]
     async with stand.sessions() as session:
-        assert [r.code for r in await prepo.sets_of_user(session, hr_id)] != ["ADMIN"]
+        assert [r.code for r in await prepo.set_links_of_user(session, hr_id)] != ["ADMIN"]
 
 
 async def test_a_role_above_own_level_in_any_section_is_refused(stand: Stand) -> None:
@@ -143,7 +143,7 @@ async def test_a_staff_manager_cannot_raise_own_level(stand: Stand) -> None:
     with pytest.raises(GrantExceedsError):  # добавить себе директора к своей роли
         await stand.users.update(hr, hr_id, UserPatch(platform_role_ids=[own_role, director]))
     async with stand.sessions() as session:
-        assert director not in [r.id for r in await prepo.sets_of_user(session, hr_id)]
+        assert director not in [r.id for r in await prepo.set_links_of_user(session, hr_id)]
 
 
 async def test_the_last_owner_is_still_protected(stand: Stand) -> None:

@@ -5,7 +5,7 @@
 """
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Any
 
@@ -19,6 +19,8 @@ from app.capabilities import (
     held_by,
     summarize,
 )
+from app.capability_write import max_grantable, settable_levels
+from app.rbac import intersect
 from app.schemas import RoleRef
 from app.schemas_capabilities import (
     CapabilityAction,
@@ -73,7 +75,15 @@ class Person:
     roles: list[RoleView]
     deputy: DeputyPeriod | None = None
     is_owner: bool = False
+    # Личная строка прав человека — действующая матрица (ADR-0033 п. 2): когда она есть, строки
+    # считаются по ней, а `roles` — только «откуда» (наборы, которыми строка была заполнена).
+    personal: RoleView | None = None
+    version: int | None = None
     states: dict[str, RowState] = field(default_factory=dict)
+
+    @property
+    def effective(self) -> list[RoleView]:
+        return [self.personal] if self.personal is not None else self.roles
 
     def ref(self) -> CapabilityPerson:
         return CapabilityPerson(
@@ -83,6 +93,16 @@ class Person:
             position=self.position,
             avatar_url=self.avatar_url,
         )
+
+
+@dataclass(frozen=True)
+class GrantReader:
+    """Кто читает карточку: матрица и поля, по которым считается «максимальный уровень, который
+    можно выдать» (подсказка экрану, право решает CRM при записи)."""
+
+    access: Mapping[str, str]
+    fields: Sequence[str]
+    owner: bool
 
 
 @dataclass(frozen=True)
@@ -103,22 +123,32 @@ def prepare(people: Iterable[Person]) -> list[Person]:
     """Считает строки каталога каждого сотрудника по объединению его ролей."""
     out = list(people)
     for person in out:
-        person.states = evaluate(held_by(person.roles, owner=person.is_owner))
+        person.states = evaluate(held_by(person.effective, owner=person.is_owner))
     return out
 
 
 def _from_roles(person: Person, cap_key: str) -> list[RoleRef]:
     """Роли, каждая из которых сама по себе даёт этой строке уровень выше «нет»."""
     refs: list[RoleRef] = []
+    if person.states[cap_key].level == "none":
+        return refs  # ручная правка могла забрать то, что давал набор
     for role in person.roles:
         owner = person.is_owner and role.grants_owner
+        if person.personal is not None:  # набор — только в пределах личной строки
+            access, fields = intersect(role.access, role.restricted_fields, person.personal)
+            role = replace(role, access=access, restricted_fields=fields)
         if evaluate(held_by([role], owner=owner))[cap_key].level != "none":
             refs.append(role.ref())
     return refs
 
 
 def _row(
-    cap: Mapping[str, Any], person: Person, everyone: Sequence[Person], *, with_others: bool
+    cap: Mapping[str, Any],
+    person: Person,
+    everyone: Sequence[Person],
+    *,
+    with_others: bool,
+    reader: GrantReader | None = None,
 ) -> CapabilityRow:
     state = person.states[cap["key"]]
     others: list[Person] = []
@@ -152,7 +182,18 @@ def _row(
         from_roles=_from_roles(person, cap["key"]),
         others=[p.ref() for p in others[:OTHERS_MAX]],
         others_total=len(others),
+        **_grant_hint(cap["key"], reader),
     )
+
+
+def _grant_hint(key: str, reader: GrantReader | None) -> dict[str, Any]:
+    """«Правится ли» строка и «максимальный уровень, который может выдать читающий»."""
+    if reader is None:
+        return {}
+    return {
+        "editable": bool(settable_levels(key)),
+        "max_level": max_grantable(key, reader.access, reader.fields, owner=reader.owner),
+    }
 
 
 def has_deputy(person: Person, today: date) -> bool:
@@ -184,6 +225,29 @@ def warnings(
     return found
 
 
+def new_warnings(
+    everyone: Sequence[Person],
+    person_id: str,
+    after: Mapping[str, RowState],
+    extras: Extras,
+    today: date,
+) -> list[CapabilityWarning]:
+    """Предупреждения, которых до правки не было: «единственный, кто решает» и «никто не решает»,
+    если строки человека станут `after`. Человека нет в списке (отключён) — компания не меняется."""
+    before = warnings(everyone, extras, today)
+    changed = [p for p in everyone if p.id != person_id]
+    current = next((p for p in everyone if p.id == person_id), None)
+    if current is None:
+        return []
+    ghost = replace(current, states=dict(after))
+    seen = {(w.code, w.capability, w.person.id if w.person else None) for w in before}
+    return [
+        w
+        for w in warnings([*changed, ghost], extras, today)
+        if (w.code, w.capability, w.person.id if w.person else None) not in seen
+    ]
+
+
 def card(
     person: Person,
     everyone: Sequence[Person],
@@ -192,12 +256,15 @@ def card(
     *,
     with_others: bool = True,
     grantors: list[CapabilityPerson] | None = None,
+    reader: GrantReader | None = None,
 ) -> EmployeeCapabilities:
     """Карточка «Что может этот человек»: итог словами, строки по шагам, подпись, зоны."""
     summary = summarize(person.states)
     by_group: dict[str, list[CapabilityRow]] = {g["key"]: [] for g in GROUPS}
     for cap in CAPABILITIES:
-        by_group[cap["group"]].append(_row(cap, person, everyone, with_others=with_others))
+        by_group[cap["group"]].append(
+            _row(cap, person, everyone, with_others=with_others, reader=reader)
+        )
     zones = extras.zones.get(person.id, [])
     return EmployeeCapabilities(
         employee=person.ref(),
@@ -221,6 +288,7 @@ def card(
         warnings=warnings(everyone, extras, today, only=person.id) if with_others else [],
         free_for_all=_text(FREE_FOR_ALL),
         grantors=grantors,
+        version=person.version,
     )
 
 

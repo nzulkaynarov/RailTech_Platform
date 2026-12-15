@@ -25,10 +25,7 @@ test.describe("ИМП-1б-2: итог применения в архиве им�
       const dialog = page.getByRole("dialog", { name: "Разбор заявки" });
       await dialog.locator('input[type="file"]').setInputFiles(REQUEST_FILE);
       await expect(dialog.getByText("Обследование насосного агрегата · 6 шт.")).toBeVisible();
-      const number = await dialog
-        .getByTestId("legacy-import")
-        .getByRole("link", { name: /IMP-\d{4}-\d{4}/ })
-        .textContent();
+      const number = await dialog.getByTestId("legacy-import").textContent();
       await dialog.getByRole("button", { name: /^Добавить выбранные/ }).click();
       await expect(dialog).toHaveCount(0);
 

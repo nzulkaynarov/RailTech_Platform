@@ -11852,6 +11852,187 @@
                 }
             }
         },
+        "/api/v1/calc/{deal_id}/parse-request-file/{file_id}/": {
+            "get": {
+                "operationId": "calc_parse_request_file_retrieve",
+                "description": "Последний разбор этого файла этим сотрудником (задание и импорт реестра; `running` - идёт ли он), и после завершения, пока не истёк срок метки (сутки). Метку не ставит.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "deal_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "file_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Calc"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcParseRequestFileState"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Нет права (зона строки, роль) или не сотрудник"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Заявки, задания расчёта или строки нет"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "calc_parse_request_file",
+                "description": "POST /api/v1/calc/<deal_id>/parse-request-file/<file_id>/ — тот же ИИ-разбор, что `parse/`, но по файлу, уже\nприложенному к заявке: байты читаются из сохранённого файла, второй копии в хранилище нет. Пока первое задание по\nэтому файлу идёт, повтор возвращает его же `task_id` (`running: true`); `import_id` — как у `parse/`.",
+                "summary": "ИИ-разбор файла, приложенного к заявке, в строки (предложение)",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "deal_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "file_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "ИМП-1б-2: импорт реестра EDS, под которым читается заявка"
+                    }
+                ],
+                "tags": [
+                    "Calc"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcJob"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Дневной лимит ИИ компании"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Очередь ИИ недоступна"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Тело не прошло проверку или отказ правила строки"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Нет права (зона строки, роль) или не сотрудник"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Заявки, задания расчёта или строки нет"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/calc/{deal_id}/previous/": {
             "get": {
                 "operationId": "calc_previous_list",
@@ -45709,6 +45890,15 @@
                 "properties": {
                     "task_id": {
                         "type": "string"
+                    },
+                    "running": {
+                        "type": "boolean",
+                        "description": "Это задание уже шло: повторный запрос вернул его же"
+                    },
+                    "import_id": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Импорт реестра, под которым идёт это задание (если был передан)"
                     }
                 },
                 "required": [
@@ -46153,6 +46343,47 @@
                         "description": "docx, xlsx, xls, pdf, png, jpg, csv, txt — до 10 МБ"
                     }
                 }
+            },
+            "CalcParseRequestFileState": {
+                "type": "object",
+                "properties": {
+                    "running": {
+                        "type": "boolean"
+                    },
+                    "state": {
+                        "nullable": true,
+                        "description": "Итог последнего задания: идёт / готово / упало / потеряно (не готово и старше предела)\n\n* `running` - running\n* `done` - done\n* `failed` - failed\n* `lost` - lost",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/CalcParseRequestFileStateStateEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
+                    "task_id": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "import_id": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "running"
+                ]
+            },
+            "CalcParseRequestFileStateStateEnum": {
+                "enum": [
+                    "running",
+                    "done",
+                    "failed",
+                    "lost"
+                ],
+                "type": "string",
+                "description": "* `running` - running\n* `done` - done\n* `failed` - failed\n* `lost` - lost"
             },
             "CalcPartnerExpired": {
                 "type": "object",

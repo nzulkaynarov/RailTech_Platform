@@ -78,6 +78,7 @@ import type {
   CalendarLink,
   CalendarLinkIssued,
   CallNoteView,
+  CapabilityChangePreview,
   CapabilityMatrix,
   CardProvenance,
   CatalogCategory,
@@ -214,6 +215,8 @@ import type {
   EmailTemplateUpdate,
   Employee,
   EmployeeCapabilities,
+  EmployeeCapabilitiesChange,
+  EmployeeCapabilitiesUpdate,
   EmployeeCredentials,
   EmployeeInvite,
   EmployeeList,
@@ -32086,7 +32089,7 @@ export const getUpdateRoleUrl = (id: string) => {
 };
 
 /**
- * Не присланное поле не меняется (кроме `version` нужно хотя бы одно — иначе 422); `version` — обязательная версия роли, которую видел клиент. Права сотрудников с этой ролью CRM пересчитывает сразу (CRM) и фоном (ERP). Системную роль изменить нельзя — 409 `ROLE_SYSTEM`; изменение, после которого не остаётся ни одного администратора, — 409 `LAST_ADMIN`; роль изменена после чтения клиентом — 409 `CONFLICT` с `details.reason = role_version_conflict` (SPA предлагает обновить страницу).
+ * Не присланное поле не меняется (кроме `version` нужно хотя бы одно — иначе 422); `version` — обязательная версия роли, которую видел клиент. Права сотрудников с этой ролью CRM пересчитывает сразу (CRM) и фоном (ERP). Системную роль изменить нельзя — 409 `ROLE_SYSTEM`; изменение, после которого не остаётся ни одного администратора, — 409 `LAST_ADMIN`; роль изменена после чтения клиентом — 409 `CONFLICT` с `details.reason = role_version_conflict` (SPA предлагает обновить страницу). Правка, после которой личная строка хотя бы одного держателя окажется выше прежней, требует свежий код второго фактора (`X-Step-Up-Token`, ДВ-4б) — иначе 403 `STEP_UP_REQUIRED`.
  * @summary Переименовать роль, изменить описание, матрицу или поля с ограничением
  */
 export const updateRole = async (
@@ -32789,6 +32792,247 @@ export function useGetEmployeeCapabilities<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getSetEmployeeCapabilitiesUrl = (id: string) => {
+  return `/api/v1/admin/users/${id}/capabilities`;
+};
+
+/**
+ * ACCESS-PERSON-WRITE (ADR-0033 п. 3, 6). Раздел `admin` — полный. Уровни строк каталога переводятся в дельту к личной матрице человека (`apply_changes` по таблице `write` каталога) и записываются в CRM одной записью; разделы вне каталога возможностей и ручные правки не теряются. «Вместе с этим изменится» — `POST …/preview` до сохранения. Выдачу проверяет CRM: владелец платформы выдаёт любое, держатель «вести сотрудников» — не выше своего уровня по каждому разделу и полю, невладелец не правит владельца и человека выше себя — 403 `FORBIDDEN` с `details.reason = grant_exceeds_own` (`sections`, `fields`, `levels`, `kind`). Любое повышение требует свежий код второго фактора (`X-Step-Up-Token`) — иначе 403 `STEP_UP_REQUIRED`; понижение кода не требует. Устаревшая `version` — 409 `CONFLICT` с `details.reason = access_version_conflict` (`current_version`). Оставить компанию без владельца платформы или директора нельзя — 409 `LAST_ADMIN` / `LAST_DIRECTOR`. Строке нельзя выставить такой уровень (производная, «только владельцу») — 422 `VALIDATION_FAILED`. Ответ — карточка после записи.
+ * @summary Выдать или забрать возможности одному человеку (уровни строк -> матрица разделов)
+ */
+export const setEmployeeCapabilities = async (
+  id: string,
+  employeeCapabilitiesUpdate: EmployeeCapabilitiesUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<EmployeeCapabilities> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<EmployeeCapabilities>(getSetEmployeeCapabilitiesUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(employeeCapabilitiesUpdate),
+  });
+};
+
+export const getSetEmployeeCapabilitiesMutationKey = () => ["setEmployeeCapabilities"] as const;
+
+export const getSetEmployeeCapabilitiesMutationOptions = <
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | Error | ValidationFailedResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setEmployeeCapabilities>>,
+    TError,
+    SetEmployeeCapabilitiesMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setEmployeeCapabilities>>,
+  TError,
+  SetEmployeeCapabilitiesMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetEmployeeCapabilitiesMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setEmployeeCapabilities>>,
+    SetEmployeeCapabilitiesMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return setEmployeeCapabilities(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetEmployeeCapabilitiesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setEmployeeCapabilities>>
+>;
+export type SetEmployeeCapabilitiesMutationBody = EmployeeCapabilitiesUpdate;
+export type SetEmployeeCapabilitiesMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | Error | ValidationFailedResponse
+>;
+export type SetEmployeeCapabilitiesMutationVariables = {
+  id: string;
+  data: EmployeeCapabilitiesUpdate;
+};
+
+/**
+ * @summary Выдать или забрать возможности одному человеку (уровни строк -> матрица разделов)
+ */
+export const useSetEmployeeCapabilities = <
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | Error | ValidationFailedResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setEmployeeCapabilities>>,
+      TError,
+      SetEmployeeCapabilitiesMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setEmployeeCapabilities>>,
+  TError,
+  SetEmployeeCapabilitiesMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetEmployeeCapabilitiesMutationOptions(options), queryClient);
+};
+
+export const getPreviewEmployeeCapabilitiesUrl = (id: string) => {
+  return `/api/v1/admin/users/${id}/capabilities/preview`;
+};
+
+/**
+ * ACCESS-PERSON-WRITE. Ничего не записывает. Считает тот же перевод «уровни -> матрица», что и запись: итоговые уровни правленых строк (`reached`), строки, которые изменились вместе с ними (`together`), требует ли правка свежего второго фактора (`raises`) и новые предупреждения `only_decider` / `nobody_decides`, которых до правки не было. Раздел `admin` — от чтения; право выдать проверяет только запись.
+ * @summary «Вместе с этим изменится» — что изменит правка уровней до сохранения
+ */
+export const previewEmployeeCapabilities = async (
+  id: string,
+  employeeCapabilitiesChange: EmployeeCapabilitiesChange,
+  options?: Parameters<typeof http>[1],
+): Promise<CapabilityChangePreview> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CapabilityChangePreview>(getPreviewEmployeeCapabilitiesUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(employeeCapabilitiesChange),
+  });
+};
+
+export const getPreviewEmployeeCapabilitiesMutationKey = () =>
+  ["previewEmployeeCapabilities"] as const;
+
+export const getPreviewEmployeeCapabilitiesMutationOptions = <
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | ValidationFailedResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof previewEmployeeCapabilities>>,
+    TError,
+    PreviewEmployeeCapabilitiesMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof previewEmployeeCapabilities>>,
+  TError,
+  PreviewEmployeeCapabilitiesMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPreviewEmployeeCapabilitiesMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof previewEmployeeCapabilities>>,
+    PreviewEmployeeCapabilitiesMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return previewEmployeeCapabilities(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PreviewEmployeeCapabilitiesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof previewEmployeeCapabilities>>
+>;
+export type PreviewEmployeeCapabilitiesMutationBody = EmployeeCapabilitiesChange;
+export type PreviewEmployeeCapabilitiesMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | ValidationFailedResponse
+>;
+export type PreviewEmployeeCapabilitiesMutationVariables = {
+  id: string;
+  data: EmployeeCapabilitiesChange;
+};
+
+/**
+ * @summary «Вместе с этим изменится» — что изменит правка уровней до сохранения
+ */
+export const usePreviewEmployeeCapabilities = <
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | ValidationFailedResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof previewEmployeeCapabilities>>,
+      TError,
+      PreviewEmployeeCapabilitiesMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof previewEmployeeCapabilities>>,
+  TError,
+  PreviewEmployeeCapabilitiesMutationVariables,
+  TContext
+> => {
+  return useMutation(getPreviewEmployeeCapabilitiesMutationOptions(options), queryClient);
+};
 
 export const getGetMyCapabilitiesUrl = () => {
   return `/api/v1/me/capabilities`;
@@ -56965,6 +57209,120 @@ export const useParseCalcFile = <
   TContext
 > => {
   return useMutation(getParseCalcFileMutationOptions(options), queryClient);
+};
+
+export const getParseCalcRequestFileUrl = (number: string, fileId: number) => {
+  return `/api/v1/erp/calc/${number}/parse-request-file/${fileId}`;
+};
+
+/**
+ * Тот же разбор, что `parse-file`, но по номеру файла из «Файлов заявки» (`request.files[].id`): сотрудник ничего не загружает. BFF берёт сохранённый файл у ERP от имени сотрудника (права на файл — как у скачивания), регистрирует его в архиве «Импорт» тем же путём, что загруженный (`registered_import`; номер заявки — в ключе источника), и ставит ERP `POST /calc/{deal_id}/parse-request-file/{file_id}/?import_id=`: она читает файл из своего хранилища, второй копии там нет (в архиве «Импорт» копия есть: каждый новый разбор — отдельный импорт). Файл больше 10 МБ — 422 `file_too_large` до регистрации в архиве. Только исходник этой заявки: чужой файл или не исходник — 404 `NOT_FOUND`; файла нет в хранилище — 404 `file_missing`. Тип и размер — как у `parse-file` (422 `details.reason = file_type_unsupported` или `file_too_large`). Пока задание по этому файлу идёт, повтор (второе окно, повторное нажатие) возвращает тот же `job_id` и живой импорт этого задания (`registered_import`), нового не заводит; то же после его завершения, пока импорт жив (окно закрыли и вернулись): готовое предложение по тому же `job_id`, без нового импорта, копии файла и повторного вызова модели. Итог — `GET /erp/calc-jobs/{job_id}`. Раздел `erp.calc` — полный.
+ * @summary Расчёт · ИИ-разбор файла, уже приложенного к заявке (предложение)
+ */
+export const parseCalcRequestFile = async (
+  number: string,
+  fileId: number,
+  options?: Parameters<typeof http>[1],
+): Promise<CalcParseJob> => {
+  return http<CalcParseJob>(getParseCalcRequestFileUrl(number, fileId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getParseCalcRequestFileMutationKey = () => ["parseCalcRequestFile"] as const;
+
+export const getParseCalcRequestFileMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | TooManyRequestsResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof parseCalcRequestFile>>,
+    TError,
+    ParseCalcRequestFileMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof parseCalcRequestFile>>,
+  TError,
+  ParseCalcRequestFileMutationVariables,
+  TContext
+> => {
+  const mutationKey = getParseCalcRequestFileMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof parseCalcRequestFile>>,
+    ParseCalcRequestFileMutationVariables
+  > = (props) => {
+    const { number, fileId } = props ?? {};
+
+    return parseCalcRequestFile(number, fileId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ParseCalcRequestFileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof parseCalcRequestFile>>
+>;
+
+export type ParseCalcRequestFileMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | CalcConflictResponse
+  | ValidationFailedResponse
+  | TooManyRequestsResponse
+  | BackendUnavailableResponse
+>;
+export type ParseCalcRequestFileMutationVariables = { number: string; fileId: number };
+
+/**
+ * @summary Расчёт · ИИ-разбор файла, уже приложенного к заявке (предложение)
+ */
+export const useParseCalcRequestFile = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | TooManyRequestsResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof parseCalcRequestFile>>,
+      TError,
+      ParseCalcRequestFileMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof parseCalcRequestFile>>,
+  TError,
+  ParseCalcRequestFileMutationVariables,
+  TContext
+> => {
+  return useMutation(getParseCalcRequestFileMutationOptions(options), queryClient);
 };
 
 export const getListCalcPreviousUrl = (number: string) => {

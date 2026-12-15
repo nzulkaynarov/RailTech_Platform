@@ -50,6 +50,21 @@ describe("«Документы → Импорт»: автор без права 
   });
 });
 
+describe("«Документы → Импорт»: импорт «Разбор заявки» (CALC-PARSE-REQUEST-FILE)", () => {
+  it("карточка называет тип «Заявка» и ведёт к расчёту, а не к окну проверки", async () => {
+    signIn("supply@demo.example");
+    const registered = await registerLegacyImport(null, "legacy:request:RQ-2026-097", "Насос 2 шт");
+    expect(registered).toBeDefined();
+    renderAt(`/eds/imports?import=${registered?.import_id ?? ""}&panel=open`);
+    const panel = await panelEl();
+    expect(await within(panel).findByText("Заявка клиента")).toBeVisible();
+    expect(within(panel).getByText(/Платформа · Разбор заявки/)).toBeVisible();
+    const open = within(panel).getByRole("link", { name: "Открыть расчёт" });
+    expect(open).toHaveAttribute("href", "/erp/calc/RQ-2026-097");
+    expect(within(panel).queryByRole("link", { name: "Открыть проверку" })).toBeNull();
+  });
+});
+
 describe("«Документы → Импорт»: архив (доска 150)", () => {
   it("виды со счётчиками, колонки и состояния словами; причина «Не прочитан»; тип «—», пока не известен", async () => {
     await openArchive();

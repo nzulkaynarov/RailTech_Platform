@@ -41,6 +41,7 @@ from app.repositories import users as users_repo
 from app.security.audit import Actor
 
 if TYPE_CHECKING:
+    from app.models.auth import User
     from app.services.users import UserPatch
 
 ADMIN_CODE = "ADMIN"
@@ -121,57 +122,123 @@ async def resolve_requested(
     return found
 
 
-def resolve_patch(
-    held: Sequence[PlatformRole], requested: Sequence[PlatformRole] | None, patch: "UserPatch"
-) -> "UserPatch":
-    """Патч с вычисленными ролями CRM и доступом, если роли Платформы управляют ими."""
-    effective = held if requested is None else requested
-    if effective:
-        derived = derive_access(grants_of(effective))
-        return replace(
-            patch,
-            roles=[derived.crm_role],
-            platform_access=list(derived.platform_access),
-            erp_role_codes=list(derived.erp_role_codes),
+def resolve_patch(matrix: "Matrix | None", patch: "UserPatch") -> "UserPatch":
+    """Патч с ролями CRM и доступом, вычисленными по ЛИЧНОЙ матрице после изменения (не по наборам:
+    ручная правка строки не отменяется любой другой правкой). Нет строки — патч как есть."""
+    if matrix is None:
+        return patch
+    derived = derive_access([RoleGrant(dict(matrix[0]), tuple(matrix[1]), None)])
+    return replace(
+        patch,
+        roles=[derived.crm_role],
+        platform_access=list(derived.platform_access),
+        erp_role_codes=list(derived.erp_role_codes),
+    )
+
+
+Matrix = tuple[Mapping[str, str], Sequence[str]]
+
+
+def above(have: Matrix, want: Matrix) -> bool:
+    """В `want` что-то выше, чем в `have`: раздел старше или поле добавлено."""
+    sections, fields = exceeding(have[0], have[1], want[0], want[1])
+    return bool(sections or fields)
+
+
+_OWNER_MATRIX: Matrix = (ROLE_ACCESS["ADMIN"], ROLE_RESTRICTED_FIELDS["ADMIN"])
+_DIRECTOR_MATRIX: Matrix = (ROLE_ACCESS[DIRECTOR_CODE], ROLE_RESTRICTED_FIELDS[DIRECTOR_CODE])
+
+
+@dataclass(frozen=True, slots=True)
+class HolderAfter:
+    """Каким станет человек после изменения: активен, служебный, пометка владельца и ЛИЧНАЯ
+    матрица (`None` — личной строки не будет)."""
+
+    user_id: int
+    active: bool
+    service: bool
+    owner: bool
+    matrix: Matrix | None
+
+
+def _holds(active: bool, service: bool, matrix: Matrix | None, want: Matrix) -> bool:
+    return active and not service and matrix is not None and not above(matrix, want)
+
+
+async def guard_holders(session: AsyncSession, changes: Sequence[HolderAfter]) -> None:
+    """ЕДИНОЕ узкое место «последнего владельца и директора»: каждая запись, что меняет личную
+    строку человека или выводит его из счёта (PUT матрицы, PATCH сотрудника — активность, служебная
+    пометка, наборы; правка набора — каждый держатель), зовёт его ДО записи, под `lock_admin_set` и
+    `lock_system_roles`.
+
+    Держатель — активный неслужебный человек, чья действующая личная строка не ниже матрицы роли
+    (владелец — плюс пометка). Для каждой матрицы: кто был держателем и перестал, а держателей после
+    изменения не осталось, — 409 `last_admin` / `last_director`. Не держатель, которого записью
+    только поднимают (но не до полной матрицы), ничего не «теряет»."""
+    changed = {c.user_id: c for c in changes}
+    owners_before: set[int] = set()
+    directors_before: set[int] = set()
+    for user, personal in await repo.active_people_with_personal(session):
+        if personal is None:
+            continue
+        matrix: Matrix = (personal.access, personal.restricted_fields)
+        if user.is_platform_owner and not above(matrix, _OWNER_MATRIX):
+            owners_before.add(user.id)
+        if not above(matrix, _DIRECTOR_MATRIX):
+            directors_before.add(user.id)
+
+    def after(before: set[int], want: Matrix, *, owners: bool) -> set[int]:
+        kept = before - set(changed)
+        gained = {
+            c.user_id
+            for c in changed.values()
+            if (c.owner or not owners) and _holds(c.active, c.service, c.matrix, want)
+        }
+        return kept | gained
+
+    owners_after = after(owners_before, _OWNER_MATRIX, owners=True)
+    if (owners_before & set(changed)) - owners_after and not owners_after:
+        raise LastAdminError("the last active platform owner cannot lose the ownership rights")
+    directors_after = after(directors_before, _DIRECTOR_MATRIX, owners=False)
+    if (directors_before & set(changed)) - directors_after and not directors_after:
+        raise LastDirectorError("the last active director cannot lose the director rights")
+
+
+async def patch_state(
+    session: AsyncSession, user: "User", requested: Sequence[PlatformRole] | None
+) -> tuple[Matrix | None, bool]:
+    """Личная матрица и пометка владельца человека ПОСЛЕ правки `PATCH`: наборы в запросе
+    переписывают строку (как `materialize_personal`), без них строка остаётся как есть."""
+    if requested is None:
+        personal = next(iter(await repo.roles_of_user(session, user.id)), None)
+        matrix: Matrix | None = (
+            None if personal is None else (personal.access, personal.restricted_fields)
         )
-    return patch
+        return matrix, bool(user.is_platform_owner)
+    return repo.sets_matrix(requested), any(grants_owner(r) for r in requested)
 
 
-async def guard_system_holders(
+async def guard_patch_holder(
     session: AsyncSession,
-    *,
-    user_id: int,
-    user_active: bool,
-    held: Sequence[PlatformRole],
-    requested: Sequence[PlatformRole] | None,
-    deactivating: bool,
-    user_service: bool = False,
-    becoming_service: bool = False,
+    user: "User",
+    patch: "UserPatch",
+    matrix: Matrix | None,
+    owner: bool,
 ) -> None:
-    """Нельзя оставить компанию без активного администратора или директора (409).
-
-    Служебная учётная запись в счёт не идёт: пометка последнего настоящего держателя служебным —
-    такая же потеря роли, как снятие или отключение."""
-    if not user_active or user_service:
-        return  # неактивный и служебный сотрудник в счёт «последнего» не идёт
-    keep = None if requested is None else {r.id for r in requested}
-    for role in held:
-        if not role.is_system:
-            continue
-        leaving = deactivating or becoming_service or (keep is not None and role.id not in keep)
-        if not leaving:
-            continue
-        # Владелец платформы — пометка на человеке (ДОСТ-2, ADR-0033 п. 5, 7).
-        if (
-            grants_owner(role)
-            and await users_repo.count_active_owners(session, excluding=user_id) == 0
-        ):
-            raise LastAdminError("the last active platform owner cannot lose the ownership")
-        if (
-            role.code == DIRECTOR_CODE
-            and await repo.count_active_holders(session, role.id, excluding=user_id) == 0
-        ):
-            raise LastDirectorError("the last active director cannot lose the DIRECTOR role")
+    """Узкое место для `PATCH /users/{id}`: активность, служебная пометка, матрица и пометка
+    владельца после правки (`patch_state`)."""
+    await guard_holders(
+        session,
+        [
+            HolderAfter(
+                user.id,
+                user.is_active if patch.is_active is None else patch.is_active,
+                user.is_service if patch.is_service is None else patch.is_service,
+                owner,
+                matrix,
+            )
+        ],
+    )
 
 
 OWNER_KEY = "owner"  # в `details.sections` отказа: пометка «владелец платформы»
@@ -194,10 +261,19 @@ class Standing:
 
 
 def standing_from(
-    *, is_owner: bool, sets: Sequence[PlatformRole], base_roles: Iterable[str]
+    *,
+    is_owner: bool,
+    sets: Sequence[PlatformRole],
+    base_roles: Iterable[str],
+    personal: PlatformRole | None = None,
 ) -> Standing:
     """Уровень по уже прочитанным данным: единственное место, где он считается (проверка правила
-    и признаки «могу» для экранов берут его отсюда)."""
+    и признаки «могу» для экранов берут его отсюда). Есть личная строка — уровень по ней: она и
+    есть действующая матрица, а после ручной правки (ACCESS-PERSON-WRITE) расходится с наборами."""
+    if personal is not None:
+        return Standing(
+            dict(personal.access), tuple(personal.restricted_fields), is_owner, is_owner, True
+        )
     access, fields = repo.sets_matrix(sets)
     legacy_admin = not sets and "admin" in base_roles
     return Standing(access, tuple(fields), is_owner, is_owner or legacy_admin, bool(sets))
@@ -205,10 +281,10 @@ def standing_from(
 
 async def standing_of(session: AsyncSession, user_id: int) -> Standing:
     user = await users_repo.get(session, user_id)
-    sets = await repo.sets_of_user(session, user_id)
-    base_roles = [] if sets else await users_repo.roles_of(session, user_id)
+    personal = next(iter(await repo.roles_of_user(session, user_id)), None)
+    base_roles = [] if personal else await users_repo.roles_of(session, user_id)
     owner = bool(user is not None and user.is_platform_owner)
-    return standing_from(is_owner=owner, sets=sets, base_roles=base_roles)
+    return standing_from(is_owner=owner, sets=[], base_roles=base_roles, personal=personal)
 
 
 TARGET = "target"  # `details.kind`: нельзя менять самого сотрудника (его уровень выше вашего)
