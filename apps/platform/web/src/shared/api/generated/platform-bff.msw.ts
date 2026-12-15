@@ -39371,7 +39371,7 @@ export const getGetCalcSheetResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -39821,7 +39821,7 @@ export const getStartCalcResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -40265,7 +40265,7 @@ export const getAddCalcLinesResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -40712,7 +40712,7 @@ export const getUpdateCalcLineResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -41162,7 +41162,7 @@ export const getDeleteCalcLineResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -41612,7 +41612,7 @@ export const getSignCalcLineResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -42059,7 +42059,7 @@ export const getUpdateCalcTermsResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -42509,7 +42509,7 @@ export const getMarkCalcReadyResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -42956,7 +42956,7 @@ export const getNewCalcQuoteVersionResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -43409,7 +43409,7 @@ export const getLoseCalcRequestResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -43859,7 +43859,7 @@ export const getWithdrawCalcQuoteResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -44309,7 +44309,7 @@ export const getReviseCalcQuoteResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -44941,7 +44941,7 @@ export const getCopyCalcLinesResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -45820,7 +45820,7 @@ export const getReserveCalcLineResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {
@@ -46270,7 +46270,7 @@ export const getReleaseCalcLineReservationResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
-    can_revise_before_send: faker.datatype.boolean(),
+    can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
       {

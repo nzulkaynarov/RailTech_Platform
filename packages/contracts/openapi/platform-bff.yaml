@@ -33465,7 +33465,7 @@ components:
     CalcQuote:
       type: object
       additionalProperties: false
-      required: [number, version, state, director_comment, rejected_by, reject_reason, can_revise, can_revise_before_send, vat_rate]
+      required: [number, version, state, director_comment, rejected_by, reject_reason, can_revise, vat_rate]
       properties:
         number: {type: [string, 'null'], description: Номер КП появляется при «Расчёт готов»}
         version:

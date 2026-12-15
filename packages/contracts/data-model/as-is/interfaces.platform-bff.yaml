@@ -6664,7 +6664,7 @@ schemas:
       "rejected_by": {"description": "При `state = rejected` — кто отклонил КП: клиент (кабинет, бот, офлайн) или директор; иначе null (D26G-3)", "enum": ["client", "director", null], "nullable": true, "required": true, "type": "string"}
       "reject_reason": {"description": "Причина клиента или комментарий директора при `state = rejected`", "nullable": true, "required": true, "type": "string"}
       "can_revise": {"description": "Клиент отклонил КП, заявка в расчёте и у сотрудника право `quote.build`: доступны «Новая версия КП» (`newCalcQuoteVersion`) и «Отказ по заявке» (`loseCalcRequest`)", "required": true, "type": "boolean"}
-      "can_revise_before_send": {"description": "КП одобрено директором и клиенту не уходило, заявка в расчёте, у сотрудника право `quote.build`: доступно «Исправить» (`reviseCalcQuote`)", "required": true, "type": "boolean"}
+      "can_revise_before_send": {"description": "КП одобрено директором и клиенту не уходило, заявка в расчёте, у сотрудника право `quote.build`: доступно «Исправить» (`reviseCalcQuote`)", "required": false, "type": "boolean"}
       "vat_rate": {"ref": "DecimalString", "required": true}
       "terms": {"ref": "CalcTerms", "required": false}
   "CalcTerms":

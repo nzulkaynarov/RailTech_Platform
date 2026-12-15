@@ -40,7 +40,7 @@ export interface CalcQuote {
   /** Клиент отклонил КП, заявка в расчёте и у сотрудника право `quote.build`: доступны «Новая версия КП» (`newCalcQuoteVersion`) и «Отказ по заявке» (`loseCalcRequest`) */
   can_revise: boolean;
   /** КП одобрено директором и клиенту не уходило, заявка в расчёте, у сотрудника право `quote.build`: доступно «Исправить» (`reviseCalcQuote`) */
-  can_revise_before_send: boolean;
+  can_revise_before_send?: boolean;
   vat_rate: DecimalString;
   terms?: CalcTerms;
 }
