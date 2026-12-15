@@ -334,6 +334,8 @@ def delivery_lead(item: QuoteItem, ctx: _Context) -> Optional[int]:
     current = item.lead_time_days or 0
     if zone_of(item) != Zone.GOODS or not item.product_id:
         return current
+    if current and getattr(item, "calc", None) is not None and item.calc.lead_manual:
+        return current  # срок вписал человек: это данные, даже если он совпал со сроком «со склада» своего предложения
     info = _stock_of(item, ctx)
     available = max(info["available"], 0) if info is not None else 0
     if available >= item.quantity:

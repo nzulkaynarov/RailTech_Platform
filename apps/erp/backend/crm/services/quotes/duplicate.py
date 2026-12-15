@@ -125,6 +125,27 @@ def _copy_calc_lines(source_items: list, new_items: list) -> None:
         CalcLine.objects.bulk_create(rows)
 
 
+def _fill_terms_from_company_defaults(quote: Quote) -> None:
+    """Новая версия КП: пустые «Условия оплаты» и «Действует до» — из настроек компании-продавца. Заданные вручную условия не
+    трогаются; срок в прошлом — не выбор человека, а просроченное значение прежней версии: его заменяет срок по умолчанию (нет
+    настройки — остаётся как был). Историю (уже отправленные и импортированные КП) это не меняет: работает только на новой копии."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from accounts.models import Company
+
+    from .access import apply_company_quote_defaults
+
+    company = Company.objects.filter(pk=quote.seller_company_id).first() if quote.seller_company_id else None
+    apply_company_quote_defaults(quote, company)
+    days = company.settings.default_offer_validity_days if company is not None and company.settings else None
+    today = timezone.localdate()
+    if days is not None and quote.valid_until is not None and quote.valid_until < today:
+        quote.valid_until = today + timedelta(days=days)
+        quote.save(update_fields=["valid_until", "updated_at"])
+
+
 @transaction.atomic
 def duplicate_quote(quote_id: int, actor, *, carry_calc: bool = False) -> Quote:
     """Deep-copy КП ``quote_id`` into a NEW DRAFT quote on the same deal (version = max+1).
@@ -151,6 +172,10 @@ def duplicate_quote(quote_id: int, actor, *, carry_calc: bool = False) -> Quote:
         **{field: getattr(source, field) for field in _COPIED_QUOTE_FIELDS},
         **({field: getattr(source, field) for field in _CARRIED_FX_FIELDS} if carry_calc else {}),
     )
+
+    # Условия новой версии: введённые человеком остаются; пустые берутся из настроек компании, а истёкший срок
+    # «действует до» не переносится (новая версия идёт клиенту сегодня).
+    _fill_terms_from_company_defaults(new_quote)
 
     # Clone line items + charges in bulk (bypasses per-row save/recalc); recalculate_quote
     # rebuilds landed_cost/final_price + the header totals in one pass afterwards.
