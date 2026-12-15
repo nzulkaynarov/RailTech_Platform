@@ -345,6 +345,18 @@ class RemarkCardSerializer(serializers.Serializer):
     )
 
 
+class PaperOriginalCardSerializer(serializers.Serializer):
+    """OBL-1: внесённый подписанный оригинал — кто подписал от нас и кто внёс."""
+
+    signer_name = serializers.CharField()
+    signer_position = serializers.CharField(allow_blank=True)
+    signer_without_account = serializers.BooleanField(help_text="Подписал вне системы: учётной записи нет")
+    signed_on = serializers.DateField(allow_null=True)
+    recorded_by = serializers.CharField(allow_blank=True)
+    recorded_at = serializers.DateTimeField(allow_null=True)
+    visas_skipped = serializers.BooleanField(help_text="Визы не собирались — оригинал внесён")
+
+
 class ContractCardSerializer(ContractRefSerializer):
     template = ContractTemplateCardSerializer(allow_null=True)
     term = ContractTermCardSerializer(allow_null=True, required=False, help_text="Срок: только у подписанного договора")
@@ -390,6 +402,16 @@ class ContractCardSerializer(ContractRefSerializer):
         child=serializers.ChoiceField(choices=["record_remark"]),
         required=False,
         help_text="КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента и есть право `contract.manage`",
+    )
+    original_actions = serializers.ListField(
+        child=serializers.ChoiceField(choices=["record_original"]),
+        required=False,
+        help_text="OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`",
+    )
+    paper_original = PaperOriginalCardSerializer(
+        allow_null=True,
+        required=False,
+        help_text="OBL-1: что внесено на бумаге (подписант, дата, кто внёс, «визы не собирались»); `null` — оригинал не вносили",
     )
     client_reachable = serializers.BooleanField(
         allow_null=True,
@@ -660,6 +682,35 @@ class ContractRecordRemarkInSerializer(ClientOnBehalfInSerializer):
 class ContractScanInSerializer(serializers.Serializer):
     file = serializers.FileField(help_text="Скан подписанного договора: PDF, jpg, png или webp до 20 МБ")
     note = serializers.CharField(required=False, allow_blank=True)
+
+
+class ContractSignerInSerializer(serializers.Serializer):
+    """Подписант от нашей стороны — из реестра полномочий EDS: сотрудник с учётной записью или человек без неё (ровно один)."""
+
+    signer_crm_user_id = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+    signer_person_id = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+
+
+class ContractOriginalInSerializer(ContractSignerInSerializer):
+    file = serializers.FileField(
+        help_text="Скан подписанного на бумаге договора (обе подписи): PDF, jpg, png или webp до 20 МБ"
+    )
+    signed_on = serializers.DateField(help_text="Когда подписан оригинал; не позже сегодня")
+
+
+class ContractPaperSignerSerializer(serializers.Serializer):
+    """Кто вправе подписать договор от нас (ответ EDS): имя и должность — как в реестре и справочнике людей."""
+
+    crm_user_id = serializers.IntegerField(allow_null=True)
+    erp_person_id = serializers.IntegerField(allow_null=True)
+    full_name = serializers.CharField()
+    position = serializers.CharField(allow_null=True)
+    signs_off_system = serializers.BooleanField(help_text="Нет учётной записи: подписывает вне системы")
+    basis_text = serializers.CharField(allow_null=True)
+
+
+class ContractPaperSignersSerializer(serializers.Serializer):
+    signers = ContractPaperSignerSerializer(many=True)
 
 
 class ActScanInSerializer(serializers.Serializer):

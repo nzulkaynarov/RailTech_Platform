@@ -891,7 +891,13 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
         id=raw.id,
         number=number,
         version=raw.object.quote_version or 1,
-        superseded_by=raw.object.superseded_by_version,
+        # «Заменена версией N»: версию заменил маршрут EDS, до отправки («Исправить») — версия ERP
+        superseded_by=raw.object.superseded_by_version
+        or (
+            erp_quote.get("superseded_by_version")
+            if erp_quote and isinstance(erp_quote.get("superseded_by_version"), int)
+            else None
+        ),
         round=raw.round,
         status=raw.status,
         quote_state=quote_lifecycle(raw.status, erp_quote),

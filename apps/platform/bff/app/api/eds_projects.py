@@ -33,6 +33,7 @@ from app.schemas_eds_projects import (
     InvoiceCreateIn,
     ProjectCard,
     ProjectPage,
+    ProjectSigners,
     ProjectSigningIn,
     ProjectStage,
 )
@@ -211,7 +212,30 @@ async def record_contract_remarks_file(ref: Ref, request: Request, authed: Write
     "/projects/{ref}/signing", response_model=ProjectCard, operation_id="requestEdsProjectSigning"
 )
 async def request_signing(ref: Ref, body: ProjectSigningIn, authed: Writer) -> ProjectCard:
-    return await _erp(authed).request_signing(ref, body.kind, body.document_id)
+    return await _erp(authed).request_signing(
+        ref, body.kind, body.document_id, body.signer_crm_user_id
+    )
+
+
+@router.get(
+    "/projects/{ref}/contract/signers",
+    response_model=ProjectSigners,
+    operation_id="listEdsProjectContractSigners",
+)
+async def contract_signers(ref: Ref, authed: Writer) -> ProjectSigners:
+    """Кто вправе подписать договор от нас (реестр); «вне системы» — без учётной записи."""
+    return await _erp(authed).contract_signers(ref)
+
+
+@router.post(
+    "/projects/{ref}/contract/original",
+    response_model=ProjectCard,
+    operation_id="recordEdsProjectContractOriginal",
+)
+async def contract_original(ref: Ref, request: Request, authed: Writer) -> ProjectCard:
+    """«Внести подписанный оригинал» (OBL-1): скан, подписант, дата — один multipart."""
+    content, content_type = await _scan_body(request)
+    return await _erp(authed).contract_original(ref, content, content_type)
 
 
 # --- счёт --------------------------------------------------------------------------------------

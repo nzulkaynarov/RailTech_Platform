@@ -620,10 +620,16 @@ def decide_deviation(contract_id: int, user: CustomUser, *, approve_it: bool):
 
 
 @transaction.atomic
-def sign_by_company(contract_id: int, user: CustomUser):
-    """Подпись от компании до отправки (настройка «Продажи»): право `contract.sign`, договор по шаблону, ещё не ушёл клиенту."""
+def sign_by_company(contract_id: int, user: CustomUser, signer: Optional[dict] = None):
+    """Подпись от компании до отправки (настройка «Продажи»): право `contract.sign`, договор по шаблону, ещё не ушёл клиенту.
+
+    Подписанта называет нажавший, и он обязан быть в реестре полномочий EDS (вид «договор», сумма договора, сегодня); сам
+    нажавший подписантом не записывается — он «кто отметил» в журнале (OBL-1). `signer` — `{crm_user_id}` или
+    `{erp_person_id}`. Новые коды отказа: `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED`, `SIGNING_REGISTRY_UNAVAILABLE`.
+    """
     from ..models import Contract
     from ..tasks import render_document_pdf
+    from . import contract_original
     from .contract_flow import is_staff, may
 
     contract = (
@@ -639,14 +645,25 @@ def sign_by_company(contract_id: int, user: CustomUser):
         return None, "CONTRACT_ALREADY_SENT"
     if contract.manager_signed_at is not None:
         return None, "CONTRACT_ALREADY_SIGNED_BY_US"
-    contract.manager_signer = user
+    person, refusal = contract_original.registry_signer(contract, signer, timezone.localdate())
+    if refusal:
+        return None, refusal
+    fields = ["manager_signer", "manager_signed_at", "updated_at", *contract_original.stamp_signatory(contract, person)]
+    contract.manager_signer = contract_original.account_user(person)
     contract.manager_signed_at = timezone.now()
-    contract.save(update_fields=["manager_signer", "manager_signed_at", "updated_at"])
+    contract.save(update_fields=fields)
     ActivityLog.objects.create(
         action="Договор подписан от компании до отправки",
         detail=f"Договор {contract.number} / сделка #{contract.deal_id}",
         event_code="contract.signed_by_us",
-        event_params={"number": contract.number, "deal_id": contract.deal_id},
+        event_params={
+            "number": contract.number,
+            "deal_id": contract.deal_id,
+            "signer_name": person["full_name"],
+            "signer_position": person.get("position") or "",
+            "signer_without_account": not person.get("crm_user_id"),
+            "recorded_by": user.get_full_name() or user.email,
+        },
         user=user,
         level="INFO",
         entity_type="contract",

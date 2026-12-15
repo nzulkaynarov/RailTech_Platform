@@ -31,7 +31,7 @@ from crm.serializers import (
     InvoiceSerializer,
     PaymentSerializer,
 )
-from crm.serializers.projects import ContractFlowSerializer
+from crm.serializers.projects import ContractFlowSerializer, ContractSignerInSerializer
 from crm.views.billing_filters import ActFilter, ContractFilter, FulfillmentFilter, InvoiceFilter, PaymentFilter
 from crm.views.billing_flow import ActFlowMixin, ContractFlowMixin
 from crm.views.document_links import DocumentLinksMixin
@@ -143,15 +143,44 @@ class CommercialSigningMixin:
 
     signing_kind = ""
 
+    @extend_schema(
+        summary="Отправить на подпись уполномоченному в EDS; подписанта называет отправитель (OBL-1b)",
+        description=(
+            "`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один — "
+            "берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком "
+            "`signers`; подписать вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне "
+            "списка — 409 `SIGNER_NOT_AUTHORIZED`."
+        ),
+        request=ContractSignerInSerializer,
+        tags=["CRM"],
+    )
     @action(detail=True, methods=["post"], url_path="request-signing")
     def request_signing(self, request, pk=None):
+        from crm.services.signing_choice import choose_signer
         from crm.services.signing_outbound import SigningRequestError, request_commercial_signing
 
         document = self.get_object()
+        body = ContractSignerInSerializer(data=request.data if isinstance(request.data, dict) else {})
+        # Названный подписант не «теряется»: мусор в теле — 400, а не «подписант не назван» (OBL-1b)
+        if not body.is_valid() or (
+            body.validated_data.get("signer_crm_user_id") is not None
+            and body.validated_data.get("signer_person_id") is not None
+        ):
+            return Response({"code": "VALIDATION_FAILED", "detail": "VALIDATION_FAILED"}, status=400)
+        named = body.validated_data.get("signer_crm_user_id")
         try:
-            created = request_commercial_signing(kind=self.signing_kind, doc=document, user=request.user)
+            if body.validated_data.get("signer_person_id") is not None:
+                # человек без учётной записи кликом не подписывает: путь — «подписано вне системы + скан»
+                raise SigningRequestError(
+                    "SIGNING_OFF_SYSTEM",
+                    "Подписать кликом можно только человеку с учётной записью. Внесите подписанный оригинал со сканом.",
+                )
+            signer = choose_signer(self.signing_kind, document, named)
+            created = request_commercial_signing(
+                kind=self.signing_kind, doc=document, user=request.user, requested_signer=signer
+            )
         except SigningRequestError as exc:
-            return Response({"code": exc.code, "detail": exc.message}, status=exc.status)
+            return Response({"code": exc.code, "detail": exc.message, **exc.extra}, status=exc.status)
         return Response(_signing_status(created), status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["get"], url_path="signing-status")
@@ -186,6 +215,8 @@ class ContractViewSet(
 ):
     """Contracts -- generated from approved quotes, double-signed."""
 
+    # OBL-1: список уполномоченных — чтение, но не для всех сотрудников: его видит тот, кто вправе внести оригинал
+    required_read_permissions = {"paper_signers": "contract.sign"}
     required_permissions = {
         "create": "contract.manage",
         "update": "contract.manage",
@@ -203,6 +234,8 @@ class ContractViewSet(
         "mark_issued": "contract.sign",
         "attach_scan": "contract.sign",
         "mark_signed": "contract.sign",
+        # OBL-1: оригинал, подписанный на бумаге, и подписанты из реестра полномочий
+        "record_original": "contract.sign",
         # ДП-1: ответственных и директора определяет сервис (автор КП, «Право», подпись), а не одно право роли
         "remark_vote": SELF_SERVICE,
         "remark_decide": SELF_SERVICE,
@@ -348,21 +381,32 @@ class ContractViewSet(
     def _template_flow(self, fn, *args, **kwargs):
         contract, err = fn(*args, **kwargs)
         if err:
+            from crm.views.billing_flow import _fail
+
+            if str(err).startswith("SIGN") and str(err) != "SIGNATURE":
+                return _fail(err)
             forbidden = err in {"MEMBER_REQUIRED_FOR_ACTION", "DEVIATION_DECISION_FORBIDDEN"}
             return Response({"detail": err}, status=403 if forbidden else 409)
         return Response(ContractFlowSerializer(contract).data)
 
     @extend_schema(
         summary="Sign a template contract by the company before sending (ДОК-10)",
+        description=(
+            "Подписант — из реестра полномочий EDS (OBL-1): `signer_crm_user_id` или `signer_person_id` (ровно один). "
+            "Нажавший подписантом не записывается — он «кто отметил»."
+        ),
         tags=["CRM"],
-        request=None,
+        request=ContractSignerInSerializer,
         responses={200: ContractFlowSerializer},
     )
     @action(detail=True, methods=["post"], url_path="sign-ours")
     def sign_ours(self, request, pk=None):
         from crm.services import contract_templates
 
-        return self._template_flow(contract_templates.sign_by_company, self.get_object().pk, request.user)
+        body = ContractSignerInSerializer(data=request.data if isinstance(request.data, dict) else {})
+        data = body.validated_data if body.is_valid() else {}
+        signer = {"crm_user_id": data.get("signer_crm_user_id"), "erp_person_id": data.get("signer_person_id")}
+        return self._template_flow(contract_templates.sign_by_company, self.get_object().pk, request.user, signer)
 
     @extend_schema(
         summary="Request a deviation from the approved template (ДОК-10)",

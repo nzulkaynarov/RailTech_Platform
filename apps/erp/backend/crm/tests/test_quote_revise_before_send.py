@@ -102,3 +102,29 @@ def test_card_flag_follows_the_state(world):  # noqa: F811
     _set_quote_status(quote, "SENT")
     quote.refresh_from_db()
     assert calc.can_revise_before_send(deal, quote, world["supply"]) is False
+
+
+def test_replaced_version_reads_superseded_in_the_card_and_is_not_counted_as_sent(world):  # noqa: F811
+    """Версия остаётся в «Закрыто», но слово даёт следующая версия («Заменена версией 2»); клиенту она не уходила."""
+    from portal import projections
+
+    from crm.services.calculation import quote_sent_to_client
+
+    quote, _goods = _approved_unsent(world)
+    assert _revise(world).status_code == 200
+    card = _api(world["supply"]).get(f"/api/v1/crm/quotes/{quote.pk}/")
+    assert card.status_code == 200, card.content
+    assert card.json()["status_code"] == "CLOSED" and card.json()["superseded_by_version"] == 2
+    v2 = Quote.objects.get(deal=world["deal"], version=2)
+    assert _api(world["supply"]).get(f"/api/v1/crm/quotes/{v2.pk}/").json()["superseded_by_version"] is None
+    quote.refresh_from_db()
+    assert quote.deal.stage.code not in ("CLOSED_LOST", "CLOSED"), "заявка не закрыта"
+    assert not quote_sent_to_client(quote.deal), "клиенту КП не уходило: счётчики «отправлено» его не считают"
+    assert not Quote.objects.filter(projections.client_quotes_q(), pk=quote.pk).exists(), "клиент его не видит"
+
+
+def test_closed_with_the_request_has_no_replacing_version(world):  # noqa: F811
+    quote, _goods = _approved_unsent(world)
+    _set_quote_status(quote, "CLOSED")
+    card = _api(world["supply"]).get(f"/api/v1/crm/quotes/{quote.pk}/")
+    assert card.json()["superseded_by_version"] is None

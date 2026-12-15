@@ -1779,6 +1779,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/projects/{ref}/contract/signers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · Проект: кто вправе подписать договор от нашей стороны (реестр полномочий)
+     * @description ERP `GET /crm/contracts/{id}/paper-signers/` → реестр EDS на вид «договор», сумму договора и сегодняшний день. Человек без учётной записи — с `signs_off_system=true` («вне системы»): кликом он подписать не может, но может быть назван подписантом внесённого оригинала. Право `contract.sign`. Реестр не ответил — 503 (`details.reason` `signing_registry`).
+     */
+    get: operations["listEdsProjectContractSigners"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/projects/{ref}/contract/original": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * EDS · Проект: внести подписанный на бумаге оригинал договора → «Подписан»
+     * @description ERP `POST /crm/contracts/{id}/record-original/` (multipart: `file`, `signed_on`, и ровно одно из `signer_crm_user_id` / `signer_person_id`). Подписант — строго из реестра полномочий EDS (человек с учётной записью или без неё); нажавший пишется «кто внёс», подписантом не становится. Визы не блокируют: если не собирались, в карточке `paper_original.visas_skipped`. Отказы: 422 `signer_required`, `signed_on_invalid`, `signed_on_in_future`, `scan_*`; 409 `signer_not_authorized` (`details.signers`), `contract_transition_not_allowed`; 503 — реестр не ответил. Право `contract.sign`.
+     */
+    post: operations["recordEdsProjectContractOriginal"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/projects/{ref}/contract/remarks": {
     parameters: {
       query?: never;
@@ -7154,6 +7194,26 @@ export interface paths {
      * @description EDS `GET /signing/resolve`. Подбор по реестру с учётом лимита, срока, отзыва и замещения: замещение переводит задачу заместителю, но прав не даёт — он вправе подписать только при своём полномочии. Ответ: кандидаты, отклонённые с причиной и объяснение по-русски. `amount` и `currency` — вместе.
      */
     get: operations["resolveSigners"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/signing/people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · Люди своей компании для полномочия без учётной записи
+     * @description EDS `GET /signing/people`: люди с действующей связью с организацией бланка (справочник PTY-16, без e-mail и телефона). Ключ `erp_person_id` уходит в `POST /eds/signing/authorities` как `person_id`. Право `eds.signing.manage` — полный.
+     */
+    get: operations["listSigningPeople"];
     put?: never;
     post?: never;
     delete?: never;
@@ -13766,6 +13826,48 @@ export interface components {
        */
       file: string;
     };
+    ProjectOriginalUpload: {
+      /**
+       * Format: binary
+       * @description Скан подписанного на бумаге договора с обеими подписями — PDF, jpg, png или webp до 20 МБ
+       */
+      file: string;
+      /**
+       * Format: date
+       * @description Когда подписан оригинал; не позже сегодня
+       */
+      signed_on: string;
+      /** @description Подписант с учётной записью (из списка уполномоченных) */
+      signer_crm_user_id?: number;
+      /** @description Подписант без учётной записи (ключ человека PTY-16, из списка уполномоченных) */
+      signer_person_id?: number;
+    };
+    ProjectSigner: {
+      /** @description Сотрудник с учётной записью */
+      crm_user_id: number | null;
+      /** @description Человек без учётной записи (PTY-16) */
+      erp_person_id: number | null;
+      full_name: string;
+      position: string | null;
+      /** @description Без учётной записи: подписывает вне системы */
+      signs_off_system: boolean;
+    };
+    ProjectSigners: {
+      items: components["schemas"]["ProjectSigner"][];
+    };
+    ProjectPaperOriginal: {
+      signer_name: string;
+      signer_position: string;
+      signer_without_account: boolean;
+      /** Format: date */
+      signed_on: string | null;
+      /** @description Кто внёс оригинал */
+      recorded_by: string;
+      /** Format: date-time */
+      recorded_at: string | null;
+      /** @description Визы не собирались — оригинал внесён */
+      visas_skipped: boolean;
+    };
     ProjectMoney: {
       amount: string;
       currency: string;
@@ -14013,6 +14115,10 @@ export interface components {
       remark?: components["schemas"]["ProjectContractRemark"] | null;
       /** @description КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента, прежних замечаний на согласовании нет и есть право `contract.manage`. Считает ERP */
       record_actions?: "record_remark"[];
+      /** @description OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`. Считает ERP */
+      original_actions?: "record_original"[];
+      /** @description OBL-1: что внесено на бумаге; null — оригинал не вносили */
+      paper_original?: components["schemas"]["ProjectPaperOriginal"] | null;
       /** @description Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP */
       send_blocker?: components["schemas"]["ProjectContractSendBlocker"] | null;
       /** @description ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */
@@ -14448,6 +14554,10 @@ export interface components {
        * @description Только `record_client_decline`, `record_client_restore`, обязательно: когда клиент сообщил; не позже сегодняшнего дня
        */
       occurred_on?: string | null;
+      /** @description Только `sign_ours`, ровно одно из `signer_crm_user_id` / `signer_person_id`: подписант с учётной записью из `GET /eds/projects/{ref}/contract/signers`; нажавший подписантом не записывается */
+      signer_crm_user_id?: number | null;
+      /** @description Только `sign_ours`: подписант без учётной записи (ключ человека PTY-16) из того же списка */
+      signer_person_id?: number | null;
     };
     OnBehalfNote: {
       channel: components["schemas"]["OnBehalfChannel"];
@@ -15935,6 +16045,8 @@ export interface components {
       /** @enum {string} */
       kind: "contract" | "invoice" | "act";
       document_id: number;
+      /** @description OBL-1b: кто подписывает (`crm_user_id`) — из списка уполномоченных; держатель один — не нужен. Несколько держателей и подписант не назван — 409 `signer_choice_required` с `details.signers` */
+      signer_crm_user_id?: number;
     };
     DocumentClientLink: {
       /** @description Адрес получателя, замаскированный (`a***@domain`) */
@@ -17671,9 +17783,20 @@ export interface components {
     SigningAuthorityStatus: "active" | "expiring" | "scheduled" | "expired" | "revoked";
     /** @description Код значения справочника `signing-kinds` («Настройки · Справочники») */
     SigningKindCode: string;
+    SigningPerson: {
+      erp_person_id: number;
+      full_name: string;
+      position: string | null;
+    };
+    SigningPeople: {
+      items: components["schemas"]["SigningPerson"][];
+    };
+    /** @description Ровно один держатель: `holder_id` (сотрудник) или `person_id` (человек без учётной записи, OBL-1b); иначе 422 */
     SigningAuthorityIn: {
-      /** @description `crm_user_id` держателя */
-      holder_id: string;
+      /** @description `crm_user_id` держателя с учётной записью */
+      holder_id?: string;
+      /** @description Ключ человека (PTY-16) из `GET /eds/signing/people`: держатель без учётной записи, подписывает вне системы */
+      person_id?: number;
       kinds: components["schemas"]["SigningKindCode"][];
       /** @description Лимит суммы; `null` — без лимита */
       limit?: components["schemas"]["EdsMoney"] | null;
@@ -23677,7 +23800,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — `details.reason`: `contract_transition_not_allowed` (договор сейчас в другом статусе), `act_sign_not_allowed`, `act_already_exists`, `no_invoice`, `contract_exists`, `delivery_transition_not_allowed` (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку */
+    /** @description 409 `CONFLICT` — `details.reason`: `contract_transition_not_allowed` (договор сейчас в другом статусе), `act_sign_not_allowed`, `act_already_exists`, `no_invoice`, `contract_exists`, `delivery_transition_not_allowed` (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку. OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх `details.signers` — уполномоченные (`ProjectSigner`) */
     ProjectConflict: {
       headers: {
         [name: string]: unknown;
@@ -26885,6 +27008,70 @@ export interface operations {
     };
     responses: {
       /** @description Скан прикреплён, договор подписан */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ProjectConflict"];
+      413: components["responses"]["ProjectPayloadTooLarge"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listEdsProjectContractSigners: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Уполномоченные */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectSigners"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  recordEdsProjectContractOriginal: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["ProjectOriginalUpload"];
+      };
+    };
+    responses: {
+      /** @description Оригинал внесён, договор подписан */
       200: {
         headers: {
           [name: string]: unknown;
@@ -36715,6 +36902,29 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listSigningPeople: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Люди */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningPeople"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

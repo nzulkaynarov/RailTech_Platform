@@ -107,7 +107,8 @@
     "savedFileFailed": "Vakolat saqlandi, lekin fayl biriktirilmadi. Uni qayta tanlang.",
     "revoke": "Bekor qiliş",
     "vakolat": "Işonçnomaga havola",
-    "vakolatHint": "Majburiy emas: işonçnomalar reyestridagi yozuv"
+    "vakolatHint": "Majburiy emas: işonçnomalar reyestridagi yozuv",
+    "offSystem": "tizimdan taşqarida"
   },
   "errors": {
     "DEFAULT": "Saqlab bölmadi. Qayta urinib köring.",

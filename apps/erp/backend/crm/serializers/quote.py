@@ -285,6 +285,7 @@ class QuoteSerializer(serializers.ModelSerializer):
     # QUOTE-WITHDRAW-REVISE: «Отозвать и исправить» доступно; кто, когда и почему отозвал (статус «Отозвано нами»).
     can_withdraw = serializers.SerializerMethodField()
     can_revise_before_send = serializers.SerializerMethodField()
+    superseded_by_version = serializers.SerializerMethodField()
     withdrawn = serializers.SerializerMethodField()
 
     @extend_schema_field(serializers.BooleanField(allow_null=True))
@@ -296,6 +297,18 @@ class QuoteSerializer(serializers.ModelSerializer):
 
         user = getattr(self.context.get("request"), "user", None)
         return bool(user and getattr(user, "is_authenticated", False) and can_withdraw(obj.deal, obj, user))
+
+    @extend_schema_field(serializers.IntegerField(allow_null=True))
+    def get_superseded_by_version(self, obj) -> int | None:
+        """Версия, заменившая эту до отправки («Исправить»): статус «Закрыто» остаётся, слово даёт более поздняя версия
+        заявки — «Заменена версией N». Закрытое вместе с заявкой (позднее версии нет) — `None`; только в карточке КП."""
+        if not self.context.get("include_economics"):
+            return None
+        if not obj.status_id or obj.status.code != "CLOSED":
+            return None
+        from django.db.models import Min
+
+        return Quote.objects.filter(deal_id=obj.deal_id, version__gt=obj.version).aggregate(v=Min("version"))["v"]
 
     @extend_schema_field(serializers.BooleanField(allow_null=True))
     def get_can_revise_before_send(self, obj) -> bool | None:
@@ -502,6 +515,8 @@ class QuoteSerializer(serializers.ModelSerializer):
             "can_record_client_decision",
             "can_withdraw",
             "can_revise_before_send",
+            "superseded_by_version",
+            "superseded_by_version",
             "withdrawn",
             "client_link",
             "client_reject_reason",

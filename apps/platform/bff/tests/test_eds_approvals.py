@@ -829,6 +829,27 @@ async def test_approved_unsent_quote_offers_to_revise_only_with_the_calc_right(
     check(response, "/eds/quotes/{ref}", "get")
 
 
+async def test_version_replaced_before_sending_reads_superseded_not_closed_with_the_request(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """REVISE-BEFORE-SEND: у заменённой до отправки версии слово «Заменена версией N»."""
+    _approved(eds, "CLOSED", {}, can_revise_before_send=False, superseded_by_version=2)
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    response = await web.client.get(QUOTE)
+    check(response, "/eds/quotes/{ref}", "get")
+    assert response.json()["superseded_by"] == 2
+
+
+async def test_closed_with_the_request_stays_closed_without_a_later_version(
+    web: Web, eds: ApprovalsFake
+) -> None:
+    _approved(eds, "CLOSED", {}, can_revise_before_send=False, superseded_by_version=None)
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    body = (await web.client.get(QUOTE)).json()
+    assert body["superseded_by"] is None
+    assert body["quote_state"] == "closed"
+
+
 async def test_revise_is_hidden_when_the_erp_says_no(web: Web, eds: ApprovalsFake) -> None:
     _approved(eds, "READY_TO_SEND", {}, can_revise_before_send=False)
     assert (await web.login(["MANAGER_ALL"])).status_code == 200
