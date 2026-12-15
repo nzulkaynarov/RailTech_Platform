@@ -231,8 +231,9 @@ async def test_resolution_lists_the_person_marked_as_signing_off_system_but_not_
 async def test_signing_request_never_goes_to_a_person_without_account(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
-    """Человек без учётной записи — с самым сильным полномочием (без лимита) и первым по номеру: запрос всё равно уходит
-    держателю с учётной записью. Если вписать человека в `candidates`, тест краснеет."""
+    """Человек без учётной записи — с самым сильным полномочием (без лимита): подписантом клика не бывает. Отправитель
+    назвал держателя с учётной записью — маршрут открывается ему и только ему; не названного нет (это выбор, см.
+    `test_an_account_holder_next_to_an_off_system_one_is_a_choice_not_a_default`)."""
     await seed_person(client, container)
     await issue(client, staff["admin"], **charter(PERSON_ID, "quote"))
     await issue(
@@ -245,8 +246,13 @@ async def test_signing_request_never_goes_to_a_person_without_account(
         limit_amount="900000000.00",
         limit_currency="UZS",
     )
-    envelope = signing_requested(kind="quote", object_id=7, number="КП-7")
-    envelope["data"]["requested_signer"] = None
+    envelope = signing_requested(
+        kind="quote",
+        object_id=7,
+        number="КП-7",
+        signer_crm_user_id=staff["director"].id,
+        signer_name=staff["director"].name,
+    )
     assert await deliver_erp(client, container, envelope) == "processed"
     mine = await client.get(
         "/api/v1/approvals", params={"template": ["signing"], "status": ["open"]}, headers=staff["director"].headers
@@ -333,9 +339,10 @@ async def test_a_sole_off_system_holder_gets_no_request_and_the_document_says_so
     assert open_routes.json()["items"] == []
 
 
-async def test_an_account_holder_is_the_signer_even_next_to_an_off_system_one(
+async def test_an_account_holder_next_to_an_off_system_one_is_a_choice_not_a_default(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
+    """Держателей двое (один вне системы): подписанта не выбирает ни порядок, ни «у кого есть учётная запись»."""
     await seed_person(client, container)
     await issue(client, staff["admin"], **charter(PERSON_ID, "quote"))
     await issue(
@@ -349,10 +356,25 @@ async def test_an_account_holder_is_the_signer_even_next_to_an_off_system_one(
     envelope = signing_requested(kind="quote", object_id=32, number="КП-32")
     envelope["data"]["requested_signer"] = None
     assert await deliver_erp(client, container, envelope) == "processed"
+    decided = (await outbox(container, "signing.decided"))[-1]["data"]
+    assert decided["decision"] == "rejected" and "Выберите подписанта" in decided["comment"]
+    assert "Анна Пример" in decided["comment"] and staff["director"].name in decided["comment"]
     open_routes = await client.get(
         "/api/v1/approvals", params={"template": ["signing"], "status": ["open"]}, headers=staff["director"].headers
     )
-    assert len(open_routes.json()["items"]) == 1
+    assert open_routes.json()["items"] == []
+    named = signing_requested(
+        kind="quote",
+        object_id=33,
+        number="КП-33",
+        signer_crm_user_id=staff["director"].id,
+        signer_name=staff["director"].name,
+    )
+    assert await deliver_erp(client, container, named) == "processed"
+    opened = await client.get(
+        "/api/v1/approvals", params={"template": ["signing"], "status": ["open"]}, headers=staff["director"].headers
+    )
+    assert len(opened.json()["items"]) == 1
 
 
 # --- организация и архив -----------------------------------------------------------------------------------------

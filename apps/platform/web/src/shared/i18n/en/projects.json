@@ -823,6 +823,7 @@
   },
   "signer": {
     "choiceTitle": "Who signs",
+    "pickTitle": "Who signs for the company",
     "offSystem": "outside the system",
     "offSystemHint": "A person without an account signs outside the system: enter the signed original.",
     "recordOriginal": "Enter signed original",

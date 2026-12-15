@@ -1,5 +1,5 @@
 import { Button, Radio } from "antd";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ProjectSigner } from "../../../shared/api/generated/model";
@@ -14,12 +14,28 @@ import { EmployeePicker } from "../../../shared/ui/EmployeePicker";
 import { FileField } from "../../../shared/ui/FileField";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { projectRef } from "./api";
-import { useFailedText } from "./errors";
+import { useFailedText, useReasonText } from "./errors";
 import { signerKey } from "./signerKey";
 import { useApplyCard } from "./useProjectMutations";
 
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp";
 const MAX_SIZE = 20 * 1024 * 1024;
+
+/** Список уполномоченных договора; отказ или сбой реестра — словами (причина, а не «нет уполномоченных»). */
+function useSigners(objectId: string) {
+  const query = useListEdsProjectContractSigners(projectRef(objectId));
+  const describe = useReasonText();
+  const [problem, setProblem] = useState<string | null>(null);
+  const failure: unknown = query.error;
+  useEffect(() => {
+    if (failure === null || failure === undefined) {
+      setProblem(null);
+      return;
+    }
+    void describe(failure, false).then(setProblem);
+  }, [failure, describe]);
+  return { items: query.data?.items ?? [], loading: query.isLoading, problem };
+}
 
 /**
  * Подписать вправе несколько человек, и подписант не назван: отправитель выбирает из списка держателей. Человек без
@@ -123,7 +139,7 @@ export function OriginalDialog({
   const ids = { signer: useId(), date: useId(), file: useId() };
   const apply = useApplyCard(objectId);
   const failed = useFailedText();
-  const signers = useListEdsProjectContractSigners(projectRef(objectId));
+  const signers = useSigners(objectId);
   const [signer, setSigner] = useState<string | undefined>(undefined);
   const [signedOn, setSignedOn] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -139,7 +155,7 @@ export function OriginalDialog({
       },
     },
   });
-  const items = signers.data?.items ?? [];
+  const items = signers.items;
   const chosen = items.find((s) => signerKey(s) === signer);
   const today = companyToday();
   const ready = chosen !== undefined && signedOn !== "" && files.length === 1;
@@ -170,8 +186,8 @@ export function OriginalDialog({
         <EmployeePicker
           id={ids.signer}
           value={signer}
-          loading={signers.isLoading}
-          emptyText={t("signer.none")}
+          loading={signers.loading}
+          emptyText={signers.problem ?? t("signer.none")}
           options={items.map((s) => ({
             id: signerKey(s),
             name: s.signs_off_system ? `${s.full_name} · ${t("signer.offSystem")}` : s.full_name,
@@ -192,7 +208,62 @@ export function OriginalDialog({
           maxSize={MAX_SIZE}
         />
       </FormField>
-      <ErrorNote message={error} />
+      <ErrorNote message={signers.problem ?? error} />
+    </Dialog>
+  );
+}
+
+/**
+ * «Подписать от компании» до отправки клиенту: подписанта называет нажавший из списка уполномоченных (с учётной записью
+ * и без неё); сам он подписантом не записывается. Подписи нет без выбора.
+ */
+export function SignerPickDialog({
+  objectId,
+  busy,
+  onPick,
+  onCancel,
+}: {
+  objectId: string;
+  busy: boolean;
+  onPick: (signer: { signer_crm_user_id?: number; signer_person_id?: number }) => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation("projects");
+  const id = useId();
+  const signers = useSigners(objectId);
+  const [signer, setSigner] = useState<string | undefined>(undefined);
+  const chosen = signers.items.find((s) => signerKey(s) === signer);
+  return (
+    <Dialog
+      title={t("signer.pickTitle")}
+      okLabel={t("contract.template.action.sign_ours")}
+      okDisabled={chosen === undefined}
+      loading={busy}
+      onOk={() => {
+        if (!chosen) return;
+        onPick(
+          chosen.crm_user_id !== null
+            ? { signer_crm_user_id: chosen.crm_user_id }
+            : { signer_person_id: chosen.erp_person_id ?? 0 },
+        );
+      }}
+      onCancel={onCancel}
+    >
+      <FormField id={id} label={t("signer.who")}>
+        <EmployeePicker
+          id={id}
+          value={signer}
+          loading={signers.loading}
+          emptyText={signers.problem ?? t("signer.none")}
+          options={signers.items.map((s) => ({
+            id: signerKey(s),
+            name: s.signs_off_system ? `${s.full_name} · ${t("signer.offSystem")}` : s.full_name,
+            position: s.position,
+          }))}
+          onChange={setSigner}
+        />
+      </FormField>
+      <ErrorNote message={signers.problem} />
     </Dialog>
   );
 }

@@ -258,9 +258,12 @@ async def handle_signing_request(
                 session, bus, snap, fallback, check.message or "Нет полномочий подписать документ.", None
             )
         signer_id = check.candidate.signer.crm_user_id
-    elif len(resolution.candidates) > 1:
+    elif len(resolution.candidates) + len(resolution.off_system) > 1:
         # OBL-1b: подписанта не выбирает порядок в списке — его называет отправитель (ERP передаёт `requested_signer`).
-        names = ", ".join(c.signer.full_name for c in resolution.candidates)
+        # Считаются и держатели вне системы: настоящий подписант может быть именно тем человеком.
+        names = ", ".join(
+            [c.signer.full_name for c in resolution.candidates] + [o.full_name for o in resolution.off_system]
+        )
         return await _publish_rejected(
             session,
             bus,

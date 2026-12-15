@@ -410,6 +410,11 @@ class ErpProjects:
         }
         if body.occurred_on is not None:  # КЛИЕНТ-ЗАМЕЧАНИЯ: когда клиент сообщил
             payload["occurred_on"] = body.occurred_on.isoformat()
+        if body.action == "sign_ours":  # OBL-1: подписант из реестра полномочий, нажавший — «кто отметил»
+            if body.signer_crm_user_id is not None:
+                payload["signer_crm_user_id"] = body.signer_crm_user_id
+            if body.signer_person_id is not None:
+                payload["signer_person_id"] = body.signer_person_id
         if body.action == "decide_deviation":
             payload["approve"] = bool(body.approve)
         if body.action == "remark_vote":  # ДП-1: «Согласен» / «Не согласен» (слова — в `text`)

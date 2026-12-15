@@ -66,7 +66,7 @@ def choose_signer(kind: str, doc: Any, signer_crm_user_id: Optional[int]) -> Opt
         if user is None:
             raise SigningRequestError(SIGNER_NOT_AUTHORIZED, "У подписанта нет учётной записи в системе.")
         return user
-    if len(with_account) > 1:
+    if len(holders) > 1:  # считаются и держатели вне системы: подписант может быть именно тем человеком
         raise SigningRequestError(
             SIGNER_CHOICE_REQUIRED,
             "Подписать вправе несколько человек: выберите подписанта.",
@@ -78,5 +78,10 @@ def choose_signer(kind: str, doc: Any, signer_crm_user_id: Optional[int]) -> Opt
 
 
 def _named_without_registry(signer_crm_user_id: Optional[int]) -> Optional[CustomUser]:
-    """Реестр не ответил: названного подписанта передаём как есть — EDS проверит сам."""
-    return _user_of(signer_crm_user_id) if signer_crm_user_id is not None else None
+    """Реестр не ответил: названного подписанта передаём как есть — EDS проверит сам. Без учётной записи — отказ."""
+    if signer_crm_user_id is None:
+        return None
+    user = _user_of(signer_crm_user_id)
+    if user is None:
+        raise SigningRequestError(SIGNER_NOT_AUTHORIZED, "У подписанта нет учётной записи в системе.")
+    return user

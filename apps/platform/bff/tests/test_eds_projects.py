@@ -1137,7 +1137,11 @@ async def test_signing_request_refusal_of_erp_keeps_its_reason(
 @pytest.mark.parametrize(
     ("body", "slug", "expected"),
     [
-        ({"action": "sign_ours"}, "sign-ours", {}),
+        (
+            {"action": "sign_ours", "signer_crm_user_id": 41},
+            "sign-ours",
+            {"signer_crm_user_id": 41},
+        ),
         (
             {"action": "request_deviation", "text": "  Оплата 30 дней  "},
             "request-deviation",
@@ -1228,11 +1232,15 @@ async def test_lawyer_decides_a_deviation_and_leads_the_contract(
     )
     assert decided.status_code == 200
     assert erp.body("POST", rf"contracts/{CONTRACT_ID}/decide-deviation/") == {"approve": True}
-    led = await web.send("POST", f"{BASE}/{NUMBER}/contract", json={"action": "sign_ours"})
+    led = await web.send(
+        "POST", f"{BASE}/{NUMBER}/contract", json={"action": "sign_ours", "signer_crm_user_id": 41}
+    )
     assert led.status_code == 200
     assert len(erp.posts()) == 2
     await _as(web, "ENGINEER")
-    other = await web.send("POST", f"{BASE}/{NUMBER}/contract", json={"action": "sign_ours"})
+    other = await web.send(
+        "POST", f"{BASE}/{NUMBER}/contract", json={"action": "sign_ours", "signer_crm_user_id": 41}
+    )
     assert other.status_code == 403
     assert len(erp.posts()) == 2
 
@@ -1555,3 +1563,28 @@ async def test_card_shows_what_was_entered_on_paper(web: Web, erp: ProjectsFake)
     assert contract["original_actions"] == ["record_original"]
     assert contract["paper_original"]["visas_skipped"] is True
     assert contract["paper_original"]["signer_without_account"] is True
+
+
+async def test_sign_ours_sends_the_named_signer_and_needs_exactly_one(
+    web: Web, erp: ProjectsFake
+) -> None:
+    """OBL-1: «Подписать от компании» без подписанта ERP не принимает — BFF не шлёт пустое тело."""
+    await _as(web, "ACCOUNTANT")
+    url = f"{BASE}/{NUMBER}/contract"
+    for data in (
+        {"action": "sign_ours"},
+        {"action": "sign_ours", "signer_crm_user_id": 41, "signer_person_id": 4107},
+        {"action": "send_to_client", "signer_crm_user_id": 41},
+    ):
+        assert (await web.send("POST", url, json=data)).status_code == 422, data
+    assert erp.posts() == []
+    erp.answer("POST", rf"contracts/{CONTRACT_ID}/sign-ours/", httpx.Response(200, json={}))
+    ok = await web.send("POST", url, json={"action": "sign_ours", "signer_person_id": 4107})
+    assert ok.status_code == 200, ok.text
+    assert erp.body("POST", rf"contracts/{CONTRACT_ID}/sign-ours/") == {"signer_person_id": 4107}
+    erp.answer("POST", rf"contracts/{CONTRACT_ID}/sign-ours/", httpx.Response(200, json={}))
+    await web.send("POST", url, json={"action": "sign_ours", "signer_crm_user_id": 41})
+    sent = [
+        json.loads(c.content) for c in erp.calls_to("POST", rf"contracts/{CONTRACT_ID}/sign-ours/")
+    ]
+    assert sent[-1] == {"signer_crm_user_id": 41}

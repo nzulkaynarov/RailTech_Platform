@@ -788,7 +788,7 @@
     "signer_required": "Kim imzolaganini tanlang.",
     "signed_on_invalid": "Imzolangan sanani kiriting.",
     "signed_on_in_future": "Imzolangan sana kelajakda böla olmaydi.",
-    "signing_registry": "Vakolatlar reyestri javob bermadi. Keyinroq urinib körıng."
+    "signing_registry": "Vakolatlar reyestri javob bermadi. Keyinroq urinib köring."
   },
   "state": {
     "retry": "Qayta uriniş",
@@ -823,6 +823,7 @@
   },
   "signer": {
     "choiceTitle": "Kim imzolaydi",
+    "pickTitle": "Kompaniya nomidan kim imzolaydi",
     "offSystem": "tizimdan taşqarida",
     "offSystemHint": "Hisobi yöq odam tizimdan taşqarida imzolaydi: imzolangan asl nusxani kiriting.",
     "recordOriginal": "Imzolangan asl nusxani kiriting",
@@ -834,7 +835,7 @@
     "who": "Kim imzoladi",
     "none": "Vakolatli odam yöq",
     "signedOn": "Imzolangan sana",
-    "scan": "Skaner",
+    "scan": "Skan",
     "scanHint": "PDF yoki rasm, 20 MB gaça, ikkala imzo",
     "visasSkipped": "Vizalar yiğilmagan.",
     "fields": {

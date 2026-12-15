@@ -206,6 +206,7 @@ function signed(
   text: string,
   note: string,
   hasScan = false,
+  signedOn: string | null = null,
 ): Response {
   const c = p.contract;
   if (!c) return notFound();
@@ -224,7 +225,12 @@ function signed(
     {
       ...p,
       invoices: p.invoices.length > 0 ? p.invoices : [draft],
-      contract: { ...c, status: "signed", signed_at: now(), has_scan: hasScan },
+      contract: {
+        ...c,
+        status: "signed",
+        signed_at: signedOn ? `${signedOn}T09:00:00+05:00` : now(),
+        has_scan: hasScan,
+      },
     },
     code,
     "contract",
@@ -467,6 +473,15 @@ function templateAction(
   const decided = body.approve === true ? "approved" : "rejected";
   let step: { template: typeof tpl; code: string; label: string };
   if (body.action === "sign_ours") {
+    const named = body.signer_crm_user_id ?? body.signer_person_id;
+    if (named === undefined || named === null) {
+      return failure(
+        400,
+        "SIGNER_REQUIRED",
+        "Назовите подписанта из списка уполномоченных.",
+        "erp",
+      );
+    }
     if (tpl.signed_ours_at) {
       return conflict("contract_already_signed_by_us", "Договор уже подписан от компании.");
     }
@@ -919,6 +934,7 @@ export const edsProjectsHandlers = [
       "Внесён подписанный оригинал договора",
       "",
       true,
+      fields["signed_on"] ?? null,
     );
   }),
 

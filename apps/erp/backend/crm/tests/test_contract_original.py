@@ -195,6 +195,11 @@ def test_paper_signers_list_comes_from_the_registry(pw, registry):  # noqa: F811
     assert response.status_code == 200
     assert {s["full_name"] for s in response.json()["signers"]} == {"Анна Пример", "Борис Пример"}
     assert api(pw.supply).get(URL.format(id=contract.id, action="paper-signers")).status_code == 403
+    # покупатель этой сделки и чужая компания реестр подписантов не читают (ФИО и ключи людей — не для клиента)
+    for outsider in (pw.outsider, pw.stranger, pw.manager):
+        got = api(outsider).get(URL.format(id=contract.id, action="paper-signers"))
+        assert got.status_code in (403, 404), (outsider, got.status_code)
+        assert "Анна Пример" not in got.content.decode()
 
 
 # ── подпись от компании до отправки: подписант назван, нажавший — только «кто отметил» ────────────────────────────────────
@@ -227,3 +232,19 @@ def test_sign_ours_without_a_named_signer_is_refused(pw, registry):  # noqa: F81
     assert unknown.status_code == 409 and unknown.json()["detail"] == "SIGNER_NOT_AUTHORIZED"
     contract.refresh_from_db()
     assert contract.manager_signed_at is None and contract.manager_signer is None
+
+
+def test_serializer_errors_name_their_own_field(pw, registry):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    url = URL.format(id=contract.id, action="record-original")
+    client = api(pw.accountant)
+
+    def base():  # файл читается один раз — на каждый запрос свой
+        return {"file": scan(), "signed_on": "2026-12-01", "signer_person_id": PERSON}
+
+    bad_date = client.post(url, {**base(), "signed_on": "не дата"}, format="multipart")
+    assert bad_date.status_code == 400 and bad_date.json()["detail"] == "SIGNED_ON_INVALID"
+    bad_signer = client.post(url, {**base(), "signer_person_id": "abc"}, format="multipart")
+    assert bad_signer.status_code == 400 and bad_signer.json()["detail"] == "SIGNER_REQUIRED"
+    no_file = client.post(url, {k: v for k, v in base().items() if k != "file"}, format="multipart")
+    assert no_file.status_code == 400 and no_file.json()["detail"] == "NO_FILE_PROVIDED"

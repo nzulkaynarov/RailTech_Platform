@@ -397,7 +397,15 @@ class ContractFlowMixin:
         contract = self.get_object()
         body = ContractOriginalInSerializer(data=request.data)
         if not body.is_valid():
-            return _fail("NO_FILE_PROVIDED" if "file" in body.errors else "SIGNED_ON_INVALID")
+            # ошибка называет своё поле: скан, дата или подписант — а не «дата» на всё
+            fields = set(body.errors)
+            if "file" in fields:
+                return _fail("NO_FILE_PROVIDED")
+            if "signed_on" in fields:
+                return _fail("SIGNED_ON_INVALID")
+            if fields & {"signer_crm_user_id", "signer_person_id"}:
+                return _fail("SIGNER_REQUIRED")
+            return _fail("VALIDATION_FAILED")
         data = body.validated_data
         updated, error = contract_original.record_original(
             contract.id,
@@ -419,7 +427,11 @@ class ContractFlowMixin:
     @action(detail=True, methods=["get"], url_path="paper-signers")
     def paper_signers(self, request, pk=None):
         from crm.services import contract_original
+        from crm.services.contract_flow import is_staff, may
 
+        # список уполномоченных — не для покупателя сделки и не для сотрудника без права подписи: проверка до объекта
+        if not (is_staff(request.user) and may(request.user, "contract.sign")):
+            return Response({"detail": "MEMBER_REQUIRED_FOR_ACTION"}, status=403)
         signers, error = contract_original.list_signers(self.get_object())
         if error:
             return _fail(error)

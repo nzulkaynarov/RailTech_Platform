@@ -116,4 +116,33 @@ test.describe("OBL-1b: подписант из реестра", () => {
       await noViolations(page, `оригинал внесён, ${String(width)}`);
     }
   });
+
+  test("договор по шаблону: подписать от компании с выбором подписанта, затем договор у клиента", async ({
+    page,
+  }) => {
+    await page.addInitScript(`window.localStorage.setItem("rt-pf-mock-contract-template", "on");`);
+    await loginAndWait(page, "accountant@demo.example");
+    await spaGoto(page, PR(104));
+    const panel = page.getByRole(DOCS.role, { name: DOCS.name });
+    await panel.getByRole("button", { name: "Сформировать проект договора по КП" }).click();
+    await panel.getByRole("button", { name: "Подписать от компании" }).click();
+    const dialog = page.getByRole("dialog", { name: "Кто подписывает от компании" });
+    await expect(dialog).toBeVisible();
+    // без выбора подписи нет
+    await expect(dialog.getByRole("button", { name: "Подписать от компании" })).toBeDisabled();
+    await dialog.getByRole("combobox").click();
+    await page
+      .getByTitle(/Демо Директоров/)
+      .first()
+      .click();
+    await shot(page, "sign-ours-pick-1440");
+    await dialog.getByRole("button", { name: "Подписать от компании" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(panel.getByRole("button", { name: "Подписать от компании" })).toHaveCount(0);
+    // наша подпись поставлена с подписантом, и договор ушёл клиенту сам (автоотправка после подписи)
+    await expect(panel.getByText("Договор у контрагента. Ждём ответ.")).toBeVisible();
+    await expect(panel.getByRole("list", { name: "Путь договора" })).toContainText(
+      /Наша подпись\s*готово/,
+    );
+  });
 });

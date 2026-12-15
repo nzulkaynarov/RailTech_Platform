@@ -103,3 +103,45 @@ def test_unavailable_registry_does_not_stop_the_request(mapped, eds_registry):  
     named = contract_in(mapped, S.DRAFT)
     assert _send(mapped, named, CRM_DIRECTOR).status_code == 201
     assert _events()[-1]["data"]["requested_signer"]["crm_user_id"] == CRM_DIRECTOR
+
+
+def test_an_account_holder_next_to_an_off_system_one_is_still_a_choice(mapped, eds_registry):  # noqa: F811
+    """Подмен по алгоритму нет: держателей двое (один вне системы) — выбирает отправитель, а не «тот, у кого есть учётная запись»."""
+    eds_registry.add_user(CRM_DIRECTOR, "Борис Пример")
+    eds_registry.add_person(4107, "Анна Пример")
+    contract = contract_in(mapped, S.DRAFT)
+    response = _send(mapped, contract)
+    assert response.status_code == 409 and response.json()["code"] == "SIGNER_CHOICE_REQUIRED"
+    assert {s["full_name"] for s in response.json()["signers"]} == {"Борис Пример", "Анна Пример"}
+    assert _requests(contract) == 0 and not _events()
+
+
+@pytest.mark.parametrize("junk", [0, -3, "abc", 1.5, "", [1]])
+def test_a_junk_named_signer_is_a_bad_request_not_an_unnamed_one(mapped, eds_registry, junk):  # noqa: F811
+    eds_registry.add_user(CRM_DIRECTOR, "Борис Пример")
+    eds_registry.add_user(CRM_ACCOUNTANT, "Вера Пример")
+    contract = contract_in(mapped, S.DRAFT)
+    response = api(mapped.admin).post(URL.format(id=contract.id), {"signer_crm_user_id": junk}, format="json")
+    assert response.status_code == 400, response.content
+    assert _requests(contract) == 0 and not _events()
+
+
+def test_a_person_without_account_cannot_be_named_for_a_click(mapped, eds_registry):  # noqa: F811
+    eds_registry.add_user(CRM_DIRECTOR, "Борис Пример")
+    eds_registry.add_person(4107, "Анна Пример")
+    contract = contract_in(mapped, S.DRAFT)
+    response = api(mapped.admin).post(URL.format(id=contract.id), {"signer_person_id": 4107}, format="json")
+    assert response.status_code == 409 and response.json()["code"] == "SIGNING_OFF_SYSTEM"
+    both = api(mapped.admin).post(
+        URL.format(id=contract.id), {"signer_crm_user_id": CRM_DIRECTOR, "signer_person_id": 4107}, format="json"
+    )
+    assert both.status_code == 400
+    assert _requests(contract) == 0 and not _events()
+
+
+def test_a_named_signer_without_account_is_refused_when_the_registry_is_down(mapped, eds_registry):  # noqa: F811
+    eds_registry.down()
+    contract = contract_in(mapped, S.DRAFT)
+    response = _send(mapped, contract, 987654)  # в CRM такого сотрудника нет
+    assert response.status_code == 409 and response.json()["code"] == "SIGNER_NOT_AUTHORIZED"
+    assert _requests(contract) == 0 and not _events()

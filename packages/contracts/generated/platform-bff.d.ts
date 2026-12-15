@@ -14424,6 +14424,10 @@ export interface components {
        * @description Только `record_client_decline`, `record_client_restore`, обязательно: когда клиент сообщил; не позже сегодняшнего дня
        */
       occurred_on?: string | null;
+      /** @description Только `sign_ours`, ровно одно из `signer_crm_user_id` / `signer_person_id`: подписант с учётной записью из `GET /eds/projects/{ref}/contract/signers`; нажавший подписантом не записывается */
+      signer_crm_user_id?: number | null;
+      /** @description Только `sign_ours`: подписант без учётной записи (ключ человека PTY-16) из того же списка */
+      signer_person_id?: number | null;
     };
     OnBehalfNote: {
       channel: components["schemas"]["OnBehalfChannel"];

@@ -208,6 +208,8 @@ function ContractBody({
       text?: string;
       approve?: boolean;
       agreement_number?: string;
+      signer_crm_user_id?: number;
+      signer_person_id?: number;
     } = {},
   ) => {
     setError(null);
@@ -398,6 +400,7 @@ function ContractBody({
 
       {contract.template ? (
         <ContractTemplateBlock
+          objectId={objectId}
           template={contract.template}
           busy={busy}
           pending={pending}
@@ -526,6 +529,7 @@ function ContractBody({
           kind="contract"
           documentId={contract.id}
           holders={card.who_can.request_signing}
+          canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
         />
       ) : null}
     </div>

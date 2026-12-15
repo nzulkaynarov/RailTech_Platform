@@ -161,8 +161,20 @@ class CommercialSigningMixin:
 
         document = self.get_object()
         body = ContractSignerInSerializer(data=request.data if isinstance(request.data, dict) else {})
-        named = body.validated_data.get("signer_crm_user_id") if body.is_valid() else None
+        # Названный подписант не «теряется»: мусор в теле — 400, а не «подписант не назван» (OBL-1b)
+        if not body.is_valid() or (
+            body.validated_data.get("signer_crm_user_id") is not None
+            and body.validated_data.get("signer_person_id") is not None
+        ):
+            return Response({"code": "VALIDATION_FAILED", "detail": "VALIDATION_FAILED"}, status=400)
+        named = body.validated_data.get("signer_crm_user_id")
         try:
+            if body.validated_data.get("signer_person_id") is not None:
+                # человек без учётной записи кликом не подписывает: путь — «подписано вне системы + скан»
+                raise SigningRequestError(
+                    "SIGNING_OFF_SYSTEM",
+                    "Подписать кликом можно только человеку с учётной записью. Внесите подписанный оригинал со сканом.",
+                )
             signer = choose_signer(self.signing_kind, document, named)
             created = request_commercial_signing(
                 kind=self.signing_kind, doc=document, user=request.user, requested_signer=signer

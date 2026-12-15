@@ -107,3 +107,33 @@ describe("OBL-1b: выбор подписанта", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("OBL-1b: список уполномоченных и путь «внести оригинал»", () => {
+  it.each([
+    [403, "FORBIDDEN"],
+    [503, "BACKEND_UNAVAILABLE"],
+  ])(
+    "ответ %i при чтении списка: слова причины, а не «Нет уполномоченных»",
+    async (status, code) => {
+      signIn("accountant@demo.example");
+      server.use(
+        refuse("signer_choice_required"),
+        http.get("*/eds/projects/:ref/contract/signers", () =>
+          HttpResponse.json(
+            { code, message: "x", source: "erp", details: { reason: "signing_registry" } },
+            { status },
+          ),
+        ),
+      );
+      renderAt(PR(105));
+      await press("На подпись");
+      const dialog = await screen.findByRole("dialog", { name: "Кто подписывает" });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Внести подписанный оригинал" }));
+      const original = await screen.findByRole("dialog", { name: "Подписанный оригинал" });
+      await waitFor(() => {
+        expect(within(original).getByRole("alert")).toBeInTheDocument();
+      });
+      expect(within(original).queryByText("Нет уполномоченных")).not.toBeInTheDocument();
+    },
+  );
+});

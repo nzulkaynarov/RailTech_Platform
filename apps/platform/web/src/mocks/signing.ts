@@ -294,7 +294,10 @@ const forbidden = () =>
 
 const expired = () => failure(401, "SESSION_EXPIRED", "Сессия истекла");
 
+const OFF_SYSTEM_PERSON = { id: "p:4107", name: "Демо Учредителева", initials: "ДУ" } as const;
+
 function person(id: string): PersonRef {
+  if (id === OFF_SYSTEM_PERSON.id) return OFF_SYSTEM_PERSON;
   return personOf(id) ?? { id, name: `Сотрудник ${id}`, initials: "СТ" };
 }
 
@@ -588,13 +591,15 @@ export const signingHandlers = [
       vakolat_url: blank(body.vakolat_url),
     };
     const bad = problems(terms);
-    if (!body.holder_id || !personOf(body.holder_id)) bad.push("crm_user_id");
+    // держатель — сотрудник (`holder_id`) или человек без учётной записи (`person_id`, OBL-1a)
+    const holder = body.person_id === 4107 ? OFF_SYSTEM_PERSON.id : (body.holder_id ?? "");
+    if (!holder || (holder !== OFF_SYSTEM_PERSON.id && !personOf(holder))) bad.push("crm_user_id");
     if (bad.length > 0) return invalid(bad);
     const now = new Date().toISOString();
     const created: Stored = {
       ...terms,
       id: crypto.randomUUID(),
-      holderId: body.holder_id ?? "",
+      holderId: holder,
       note: blank(body.note),
       file: null,
       revoked: null,

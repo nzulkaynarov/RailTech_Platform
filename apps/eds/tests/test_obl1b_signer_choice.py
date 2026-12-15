@@ -112,23 +112,24 @@ async def test_a_sole_off_system_holder_gets_the_way_out_in_the_refusal(
     assert "вне системы" in decided["comment"] and "оригинал" in decided["comment"]
 
 
-def _signing_file(path: Path) -> bool:
-    return any(word in path.name for word in ("sign", "contract", "billing"))
-
-
 def test_the_first_of_the_list_is_picked_nowhere() -> None:
-    """Храповик: выбор «первого по порядку» не возвращается ни в EDS, ни в ERP, ни в BFF."""
+    """Храповик: выбор «первого по порядку» не возвращается ни в EDS, ни в ERP (весь backend), ни в BFF."""
     root = Path(__file__).resolve().parents[2]
     pattern = re.compile(r"candidates\[0\]")
+    skipped = {"tests", ".venv", ".venv-tools", "node_modules", "migrations"}
     hits = []
-    for base in (root / "eds" / "app", root / "erp" / "backend" / "crm", root / "platform" / "bff" / "app"):
+    scanned = 0
+    for base in (root / "eds" / "app", root / "erp" / "backend", root / "platform" / "bff" / "app"):
         for path in base.rglob("*.py"):
-            if "tests" in path.parts:
+            if skipped & set(path.relative_to(root).parts) or path.name.startswith("test_"):
                 continue
-            if base.name != "app" and not _signing_file(path):  # EDS — весь код; ERP — файлы подписи и договора
-                continue
-            if pattern.search(path.read_text(encoding="utf-8")):
+            scanned += 1
+            text = path.read_text(encoding="utf-8")
+            if (
+                pattern.search(text) and "signer" in text
+            ):  # `candidates[0]` в коде подписи; прочие «кандидаты» — не о нём
                 hits.append(str(path.relative_to(root)))
+    assert scanned > 500  # обход действительно прошёл по коду, а не по пустому месту
     assert hits == []
 
 

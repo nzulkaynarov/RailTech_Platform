@@ -17,12 +17,15 @@ export function SigningButton({
   kind,
   documentId,
   holders = [],
+  canRecordOriginal = false,
 }: {
   objectId: string;
   kind: ProjectSigningInKind;
   documentId: number;
   /** Кто в компании может отправить документ на визы (ERP, `who_can.request_signing`): имена в причине у закрытой кнопки */
   holders?: readonly { name: string }[];
+  /** ERP отдал действие `record_original` (`contract.original_actions`): иначе пути «внести оригинал» нет */
+  canRecordOriginal?: boolean;
 }) {
   const { t } = useTranslation("projects");
   const { message } = App.useApp();
@@ -87,7 +90,7 @@ export function SigningButton({
     });
   };
   const original =
-    kind === "contract"
+    kind === "contract" && canRecordOriginal
       ? () => {
           setDialog("original");
         }
