@@ -1,4 +1,4 @@
-import { Button } from "antd";
+import { Button, Flex } from "antd";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -44,7 +44,7 @@ function HandOverPicker({
     .filter((row) => row.id !== current)
     .map((row) => ({ id: String(row.id), name: row.name, position: row.position }));
   return (
-    <div className="pf-calc-executor-picker">
+    <Flex vertical flex="1 1 15rem">
       <EmployeePicker
         id={`executor-${number}`}
         value={undefined}
@@ -66,7 +66,7 @@ function HandOverPicker({
         }}
       />
       <ErrorNote message={error} />
-    </div>
+    </Flex>
   );
 }
 
@@ -81,7 +81,7 @@ export function Executor({ number, labelled = false }: { number: string; labelle
   const card = query.data;
   if (!card) return null;
   return (
-    <span className="pf-calc-executor" data-testid="request-executor">
+    <Flex wrap gap="small" align="center" data-testid="request-executor">
       {labelled ? <span className="pf-hint">{t("executor.label")}:</span> : null}
       <span className="pf-calc-executor-name">{card.executor?.name ?? t("executor.none")}</span>
       {card.can_hand_over === true ? (
@@ -104,6 +104,6 @@ export function Executor({ number, labelled = false }: { number: string; labelle
           </Button>
         )
       ) : null}
-    </span>
+    </Flex>
   );
 }
