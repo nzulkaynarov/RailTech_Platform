@@ -14,7 +14,7 @@ async function signOurs(panel: HTMLElement): Promise<void> {
   fireEvent.click(within(panel).getByRole("button", { name: "Подписать от компании" }));
   const dialog = await screen.findByRole("dialog", { name: "Кто подписывает от компании" });
   await chooseOption(
-    within(dialog).getByRole("combobox", { name: "Кто подписал" }),
+    within(dialog).getByRole("combobox", { name: "Кто подписывает" }),
     "Демо Директоров",
   );
   fireEvent.click(within(dialog).getByRole("button", { name: "Подписать от компании" }));

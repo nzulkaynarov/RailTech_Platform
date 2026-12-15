@@ -1419,7 +1419,7 @@ async def test_signing_request_names_the_chosen_signer(web: Web, erp: ProjectsFa
         rf"contracts/{CONTRACT_ID}/request-signing/",
         httpx.Response(201, json={"status": "pending"}),
     )
-    body = {"kind": "contract", "document_id": CONTRACT_ID, "signer_id": "41"}
+    body = {"kind": "contract", "document_id": CONTRACT_ID, "signer_crm_user_id": 41}
     assert (await web.send("POST", f"{BASE}/{NUMBER}/signing", json=body)).status_code == 200
     assert erp.body("POST", rf"contracts/{CONTRACT_ID}/request-signing/") == {
         "signer_crm_user_id": 41
@@ -1438,10 +1438,12 @@ async def test_signing_request_without_a_signer_sends_none(web: Web, erp: Projec
     assert erp.body("POST", rf"contracts/{CONTRACT_ID}/request-signing/") == {}
 
 
-@pytest.mark.parametrize("bad", ["0", "abc", "-5", "1.5"])
-async def test_signer_id_must_be_a_user_id(web: Web, erp: ProjectsFake, bad: str) -> None:
+@pytest.mark.parametrize("bad", [0, "abc", -5, 1.5])
+async def test_signer_crm_user_id_must_be_a_user_id(
+    web: Web, erp: ProjectsFake, bad: object
+) -> None:
     await _as(web, "ACCOUNTANT")
-    body = {"kind": "contract", "document_id": CONTRACT_ID, "signer_id": bad}
+    body = {"kind": "contract", "document_id": CONTRACT_ID, "signer_crm_user_id": bad}
     assert (await web.send("POST", f"{BASE}/{NUMBER}/signing", json=body)).status_code == 422
     assert erp.posts() == []
 

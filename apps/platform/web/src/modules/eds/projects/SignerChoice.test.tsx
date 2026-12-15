@@ -61,16 +61,44 @@ describe("OBL-1b: выбор подписанта", () => {
     expect(off).toBeDisabled();
     expect(within(dialog).getAllByText(/вне системы/)[0]).toBeInTheDocument();
     expect(await within(dialog).findByRole("button", { name: /На подпись/ })).toBeDisabled();
+    expect(
+      within(dialog).getByText(/Подпись человека без учётной записи ставится вне системы/),
+    ).toBeInTheDocument();
   });
 
-  it("выбранный подписант уходит в запросе как signer_id", async () => {
+  it("все держатели с учётной записью: подсказки про подпись вне системы нет", async () => {
+    signIn("accountant@demo.example");
+    server.use(
+      http.post("*/eds/projects/:ref/signing", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "x",
+            source: "erp",
+            details: {
+              reason: "signer_choice_required",
+              signers: [HOLDERS[0], { ...HOLDERS[0], crm_user_id: 42, full_name: "Вера Пример" }],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderAt(PR(105));
+    await press("На подпись");
+    const dialog = await screen.findByRole("dialog", { name: "Кто подписывает" });
+    expect(within(dialog).getByText(/Вера Пример/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/без учётной записи ставится вне системы/)).toBeNull();
+  });
+
+  it("выбранный подписант уходит в запросе как signer_crm_user_id", async () => {
     signIn("accountant@demo.example");
     const bodies: unknown[] = [];
     server.use(
       http.post("*/eds/projects/:ref/signing", async ({ request }) => {
-        const body = (await request.json()) as { signer_id?: string };
+        const body = (await request.json()) as { signer_crm_user_id?: number };
         bodies.push(body);
-        if (body.signer_id === undefined) {
+        if (body.signer_crm_user_id === undefined) {
           return HttpResponse.json(
             {
               code: "CONFLICT",
@@ -92,7 +120,7 @@ describe("OBL-1b: выбор подписанта", () => {
     await waitFor(() => {
       expect(bodies).toHaveLength(2);
     });
-    expect(bodies[1]).toMatchObject({ signer_id: "41" });
+    expect(bodies[1]).toMatchObject({ signer_crm_user_id: 41 });
   });
 
   it("единственный держатель вне системы: отказ «подпись вне системы» и путь «внести оригинал»", async () => {
@@ -130,6 +158,7 @@ describe("OBL-1b: список уполномоченных и путь «вне
       const dialog = await screen.findByRole("dialog", { name: "Кто подписывает" });
       fireEvent.click(within(dialog).getByRole("button", { name: "Внести подписанный оригинал" }));
       const original = await screen.findByRole("dialog", { name: "Подписанный оригинал" });
+      expect(within(original).getByText("Кто подписал")).toBeInTheDocument();
       await waitFor(() => {
         expect(within(original).getByRole("alert")).toBeInTheDocument();
       });

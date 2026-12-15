@@ -833,6 +833,7 @@
     "originalAction": "Enter",
     "originalDone": "Original entered, contract signed",
     "who": "Signed by",
+    "whoSigns": "Who signs",
     "none": "No authorized people",
     "signedOn": "Signing date",
     "scan": "Scan",

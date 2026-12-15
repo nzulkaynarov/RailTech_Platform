@@ -212,7 +212,9 @@ async def record_contract_remarks_file(ref: Ref, request: Request, authed: Write
     "/projects/{ref}/signing", response_model=ProjectCard, operation_id="requestEdsProjectSigning"
 )
 async def request_signing(ref: Ref, body: ProjectSigningIn, authed: Writer) -> ProjectCard:
-    return await _erp(authed).request_signing(ref, body.kind, body.document_id, body.signer_id)
+    return await _erp(authed).request_signing(
+        ref, body.kind, body.document_id, body.signer_crm_user_id
+    )
 
 
 @router.get(

@@ -89,7 +89,9 @@ export function SignerChoiceDialog({
           </Radio>
         ))}
       </Radio.Group>
-      <p className="pf-hint">{t("signer.offSystemHint")}</p>
+      {signers.some((s) => s.signs_off_system) ? (
+        <p className="pf-hint">{t("signer.offSystemHint")}</p>
+      ) : null}
       {onOriginal ? (
         <Button type="link" onClick={onOriginal} className="pf-signer-link">
           {t("signer.recordOriginal")}
@@ -247,7 +249,7 @@ export function SignerPickDialog({
       }}
       onCancel={onCancel}
     >
-      <FormField id={id} label={t("signer.who")}>
+      <FormField id={id} label={t("signer.whoSigns")}>
         <EmployeePicker
           id={id}
           value={signer}

@@ -27681,9 +27681,10 @@ components:
           enum: [contract, invoice, act]
         document_id:
           type: integer
-        signer_id:
-          type: string
-          pattern: '^[1-9][0-9]*$'
+        signer_crm_user_id:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
           description: 'OBL-1b: кто подписывает (`crm_user_id`) — из списка уполномоченных; держатель один — не нужен. Несколько держателей и подписант не назван — 409 `signer_choice_required` с `details.signers`'
     DocumentClientLink:
       type: object

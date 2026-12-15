@@ -462,7 +462,7 @@ class ErpProjects:
         return await self.card(ref)
 
     async def request_signing(
-        self, ref: str, kind: str, document_id: int, signer_id: str | None = None
+        self, ref: str, kind: str, document_id: int, signer_crm_user_id: int | None = None
     ) -> ProjectCard:
         """На подпись уполномоченному (SIGN-4): документ должен принадлежать этому проекту."""
         card = await self.raw_card(ref)
@@ -475,7 +475,7 @@ class ErpProjects:
             raise not_found()
         slug = {"contract": "contracts", "invoice": "invoices", "act": "acts"}[kind]
         # ERP отвечает 201 (запрос создан), в контракте `erp-internal` — 200: принимаем оба.
-        payload = {"signer_crm_user_id": int(signer_id)} if signer_id else {}
+        payload = {"signer_crm_user_id": signer_crm_user_id} if signer_crm_user_id else {}
         await self._json(
             "POST", f"{API}/{slug}/{document_id}/request-signing/", ok=(200, 201), json=payload
         )

@@ -85,7 +85,7 @@ export function SigningButton({
       data: {
         kind,
         document_id: documentId,
-        ...(signerId === undefined ? {} : { signer_id: String(signerId) }),
+        ...(signerId === undefined ? {} : { signer_crm_user_id: signerId }),
       },
     });
   };

@@ -944,9 +944,15 @@ export const edsProjectsHandlers = [
     if (ok.error) return ok.error;
     const p = findProject(refOf(request));
     if (!p) return notFound();
-    const body = (await request.json()) as { kind: string; signer_id?: string };
+    const body = (await request.json()) as { kind: string; signer_crm_user_id?: number };
+    const named = body.signer_crm_user_id;
+    if (named !== undefined && !(Number.isInteger(named) && named >= 1 && named <= 2147483647)) {
+      return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "bff", {
+        fields: ["signer_crm_user_id"],
+      });
+    }
     const c = p.contract;
-    if (body.kind === "contract" && signerMode !== "one" && body.signer_id === undefined) {
+    if (body.kind === "contract" && signerMode !== "one" && body.signer_crm_user_id === undefined) {
       const several = signerMode === "several";
       return failure(409, "CONFLICT", "Подписать вправе несколько человек.", "erp", {
         reason: several ? "signer_choice_required" : "signing_off_system",

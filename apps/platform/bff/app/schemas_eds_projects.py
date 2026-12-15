@@ -7,13 +7,12 @@ BFF не решает: шаг пути, статус для клиента, «п
 """
 
 import datetime as dt
-from typing import Annotated, Any, Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    StringConstraints,
     ValidationError,
     model_validator,
 )
@@ -131,7 +130,7 @@ class ProjectSigningIn(BaseModel):
     kind: Literal["contract", "invoice", "act"]
     document_id: int
     # OBL-1b: кто подписывает, из списка уполномоченных; держатель один — не нужен
-    signer_id: Annotated[str | None, StringConstraints(pattern=r"^[1-9][0-9]*$")] = None
+    signer_crm_user_id: int | None = Field(default=None, ge=1, le=2**31 - 1)
 
 
 class ProjectSigner(BaseModel):
