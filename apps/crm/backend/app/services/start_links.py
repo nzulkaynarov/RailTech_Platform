@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain import client_texts
 from app.domain.lead_origin import origin_from_start_payload
+from app.domain.phone_asks import LINK_ENTRY_KEY
 from app.domain.stages import OwnerMode, can_give_to_bot
 from app.domain.start_link import StartLink, parse_start_payload, verify_lead_link
 from app.models.deals import Deal
@@ -57,6 +58,9 @@ class StartLinkResult:
     texts: list[str] = field(default_factory=list)
     # The request went to the bot: the handler asks the dialog to answer it (WEB-LEAD-TG-BOT).
     answer_saved_request: bool = False
+    # The signed link of a request was valid and this chat is now the request's chat (CHAN-3): the
+    # handler answers at once, without the greeting, the language picker or the consent question.
+    bound: bool = False
 
 
 class StartLinkService:
@@ -244,7 +248,7 @@ class StartLinkService:
             logger.info("start_lead_link_invalid", lead_id=lead.id)
             return stale
         if target_id == lead.id:
-            return StartLinkResult([client_texts.start_lead_bound(lead.language)])
+            return StartLinkResult([client_texts.start_lead_bound(lead.language)], bound=True)
         target = await repo.get_lead(session, target_id)
         taken = await session.scalar(
             select(TelegramIdentity.id).where(TelegramIdentity.lead_id == target_id).limit(1)
@@ -274,7 +278,8 @@ class StartLinkService:
             await events.publish(session, "lead.updated", lead_id=target.id)
             await events.publish(session, "lead.updated", lead_id=lead.id)
             answer = given and await self._save_request_as_question(session, target.id)
-            return StartLinkResult([client_texts.start_lead_bound(target.language)], answer)
+            self._mark_link_entry(target, moment)
+            return StartLinkResult([client_texts.start_lead_bound(target.language)], answer, True)
         outcome = await merge_with_lead(session, identity, target_id)
         if outcome is None:
             return stale
@@ -289,4 +294,11 @@ class StartLinkService:
         survivor = await repo.get_lead(session, outcome.survivor_id)
         language = survivor.language if survivor is not None else lead.language
         answer = given and await self._save_request_as_question(session, outcome.survivor_id)
-        return StartLinkResult([client_texts.start_lead_bound(language)], answer)
+        if survivor is not None:
+            self._mark_link_entry(survivor, moment)
+        return StartLinkResult([client_texts.start_lead_bound(language)], answer, True)
+
+    @staticmethod
+    def _mark_link_entry(lead: Lead, moment: datetime) -> None:
+        """The person came by the signed link: the phone is asked only at the handoff (CHAN-3)."""
+        lead.qualification = {**(lead.qualification or {}), LINK_ENTRY_KEY: moment.isoformat()}

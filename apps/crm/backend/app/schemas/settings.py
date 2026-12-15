@@ -321,6 +321,9 @@ class BotSettings(StrictModel):
     unresponsive_days: int = Field(default=7, ge=1, le=90)  # BUSINESS §5: 7 дней
     # Q-020: один раз предложить «Поделиться номером» (квалификация или запрос менеджера).
     ask_phone: bool = True
+    # CHAN-3: сколько раз за лид бот сам просит номер (при передаче и при «Взять» без номера);
+    # дальше — только кнопка менеджера «Запросить номер».
+    phone_auto_requests: int = Field(default=2, ge=0, le=5)
     # Q-019: ИИ-помощь менеджеру при ответе («Черновик», «Улучшить») — только по кнопке.
     assist_enabled: bool = True
     assist_max_input_chars: int = Field(default=2000, ge=200, le=4000)

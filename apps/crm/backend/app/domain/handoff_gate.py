@@ -21,12 +21,17 @@ def needs_phone_first(
     is_client: bool,
     owner_mode: str | None,
     consent_given: bool,
+    reply_by_telegram: bool = False,
 ) -> bool:
     """True — не передавать, а сначала попросить номер.
 
     Только для лида, которого ведёт бот: на паузе (ждёт менеджера) и у менеджера — без изменений;
     до согласия номер не просим — сначала согласие, как и для любого сообщения.
+    Лид, выбравший ответ в Telegram (CHAN-3), не ждёт: менеджера зовём сразу, номер просим
+    следом одной кнопкой, и отказ ничего не блокирует.
     """
     if not required or source != "lead" or has_phone or is_client or not consent_given:
+        return False
+    if reply_by_telegram:
         return False
     return owner_mode == OwnerMode.BOT

@@ -175,6 +175,7 @@ async def merge_leads(session: AsyncSession, mine: Lead, other: Lead) -> MergeOu
             .values(status="closed", resolved_at=now, outcome="merged")
         )
     _apply(survivor, plan)
+    survivor.reply_to = survivor.reply_to or absorbed.reply_to  # the chosen reply channel stays
     if plan.absorbed_origin:
         survivor.qualification = append_fact(
             dict(survivor.qualification or {}),
