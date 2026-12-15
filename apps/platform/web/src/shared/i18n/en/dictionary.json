@@ -30,7 +30,8 @@
       "accepted": "Accepted by client",
       "declined": "Declined by client",
       "expired": "Expired",
-      "closed": "Closed with the request"
+      "closed": "Closed with the request",
+      "withdrawn": "Withdrawn by us"
     },
     "contract": {
       "draft": "Draft",

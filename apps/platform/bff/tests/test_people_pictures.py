@@ -494,6 +494,36 @@ async def test_primary_held_by_crm_contact_is_demoted_in_crm_before_erp_marks(
     assert order == ["erp", "crm", "erp+demoted"]
 
 
+async def test_primary_mark_with_only_an_archived_crm_primary_goes_straight_to_erp(
+    web: Web, be: Any
+) -> None:
+    """Контакт CRM удалён (в ERP в архиве): ERP не отвечает 409, CRM не трогаем (раньше — 404)."""
+    await web.login(["DIRECTOR"])
+    router: respx.MockRouter = be.router
+    erp = router.patch(f"{API}/parties/people/34/").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "id": 34,
+                "position": None,
+                "is_primary": True,
+                "has_email": True,
+                "has_phone": False,
+            },
+        )
+    )
+    crm_put = router.put(f"{CRM_URL}/api/v1/clients/77/contacts/502").mock(
+        return_value=httpx.Response(404, json={"detail": "Контакт не найден."})
+    )
+
+    done = await web.send("PATCH", "/api/v1/people/contacts/34", json={"is_primary": True})
+
+    assert done.status_code == 200, done.text
+    assert done.json()["is_primary"] is True
+    assert erp.call_count == 1
+    assert not crm_put.called
+
+
 async def test_primary_mark_fails_after_crm_demoted_leaves_no_primary_not_a_wrong_one(
     web: Web, be: Any
 ) -> None:
@@ -642,3 +672,53 @@ async def test_erp_release_failing_never_reaches_crm(web: Web, be: Any) -> None:
 
     assert failed.status_code >= 400
     assert put.call_count == 0
+
+
+async def test_primary_retry_without_crm_demoted_when_the_snapshot_already_cleared_it(
+    web: Web, be: Any
+) -> None:
+    """К повтору снимок CRM уже снял отметку в ERP: пустой список, вызов без `crm_demoted`."""
+    await web.login(["DIRECTOR"])
+    router: respx.MockRouter = be.router
+    bodies: list[dict[str, Any]] = []
+
+    def erp(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.read())
+        bodies.append(body)
+        if len(bodies) == 1:
+            return httpx.Response(
+                409,
+                json={
+                    "detail": "PRIMARY_HELD_BY_CRM",
+                    "crm_client_id": 77,
+                    "crm_contact_ids": [502],
+                },
+            )
+        if len(bodies) == 2:
+            return httpx.Response(
+                409,
+                json={"detail": "PRIMARY_HELD_BY_CRM", "crm_client_id": 77, "crm_contact_ids": []},
+            )
+        return httpx.Response(
+            200,
+            json={
+                "id": 34,
+                "position": None,
+                "is_primary": True,
+                "has_email": True,
+                "has_phone": False,
+            },
+        )
+
+    router.patch(f"{API}/parties/people/34/").mock(side_effect=erp)
+    router.get(f"{CRM_URL}/api/v1/clients/77/contacts").mock(
+        return_value=httpx.Response(200, json={"suggestions": [], "contacts": [_crm_primary_row()]})
+    )
+    router.put(f"{CRM_URL}/api/v1/clients/77/contacts/502").mock(
+        return_value=httpx.Response(200, json={})
+    )
+
+    done = await web.send("PATCH", "/api/v1/people/contacts/34", json={"is_primary": True})
+
+    assert done.status_code == 200, done.text
+    assert [b.get("crm_demoted") for b in bodies] == [None, [502], None]

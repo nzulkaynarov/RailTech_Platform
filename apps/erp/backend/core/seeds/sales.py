@@ -22,6 +22,7 @@ QUOTE_STATUSES = [
     ("REJECTED", "Отклонено", 40),
     ("EXPIRED", "Срок истёк", 50),
     ("CLOSED", "Закрыто вместе с заявкой", 60),
+    ("WITHDRAWN", "Отозвано нами", 65),
 ]
 
 CONTRACT_STATUSES = [

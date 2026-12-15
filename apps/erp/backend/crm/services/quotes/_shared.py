@@ -9,6 +9,9 @@ package ``__init__`` for the historical public import surface.
 
 from typing import Optional, Tuple
 
+from django.db import transaction
+from rest_framework.exceptions import APIException
+
 from accounts.models import Company, CompanyMember
 from crm.constants import QuoteStatusCode
 from crm.models import ActivityLog, QuoteStatus
@@ -167,7 +170,8 @@ def resolve_quote_contact(quote):
     deal = quote.deal
     contact = getattr(deal, "contact", None)
     if contact is not None:
-        return contact
+        # Контакт сделки удалён (в архиве): получателя нет, другого человека не подставляем
+        return None if contact.archived_at is not None else contact
     company = getattr(deal, "company", None)
     if company is None:
         return None
@@ -185,7 +189,7 @@ def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:
     silently skipped the email while the КП was already marked SENT — «отправлено в никуда».
 
     One rule for every channel (see ``resolve_quote_contact``): the deal's registered buyer (``deal.client``) with an
-    email, else the deal's contact with an email, else the company contact marked «главный» (`is_primary`, not
+    email, else the deal's contact with an email (an archived deal contact means no recipient), else the company contact marked «главный» (`is_primary`, not
     archived) with an email. No other substitution: never «first in the list».
     """
     deal = quote.deal
@@ -193,6 +197,8 @@ def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:
     if client and client.email:
         return client.email, (client.get_full_name() or client.email)
     contact = getattr(deal, "contact", None)
+    if contact is not None and contact.archived_at is not None:
+        return None  # контакт сделки удалён: получателя нет, другого человека не подставляем
     if contact and contact.email:
         return contact.email, contact.name
     if contact is None:
@@ -200,3 +206,35 @@ def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:
         if primary is not None and primary.email:
             return primary.email, primary.name
     return None
+
+
+class QuoteDealChanged(APIException):
+    """КП перенесли на другую заявку между чтением и блокировкой: 409 во вьюхах, исключение в задачах (задача повторится)."""
+
+    status_code = 409
+    default_detail = "QUOTE_DEAL_CHANGED"
+    default_code = "QUOTE_DEAL_CHANGED"
+
+
+@transaction.atomic
+def lock_deal_then_quote(quote_id, *related):
+    """Заявка, затем КП — под блокировкой до конца транзакции; `None`, если КП нет.
+
+    Порядок «заявка → КП» один для ВСЕХ путей, которые меняют статус КП или стадию заявки (принятие и отказ клиента,
+    отправка, передача, итог письма, решение директора, «Отозвать и исправить», новая версия): иначе две транзакции
+    ждут друг друга и Postgres обрывает одну (`deadlock detected`, 500 вместо 409). Таблица путей — в описании PR #1238.
+
+    Заявка берётся `FOR NO KEY UPDATE`: пути, меняющие саму заявку, по-прежнему исключают друг друга, а вставки журнала и
+    уведомлений со ссылкой на заявку (`FOR KEY SHARE`) её не ждут."""
+    from crm.models import Deal, Quote
+
+    deal_id = Quote.objects.filter(pk=quote_id).values_list("deal_id", flat=True).first()
+    if deal_id is None:
+        return None
+    Deal.objects.select_for_update(of=("self",), no_key=True).filter(pk=deal_id).first()
+    quote = Quote.objects.select_for_update(of=("self",)).select_related(*related).filter(pk=quote_id).first()
+    if quote is not None and quote.deal_id != deal_id:
+        # КП перенесли на другую заявку, пока мы ждали. Повтор держал бы прежнюю заявку и ждал новую — встречный порядок
+        # «КП → заявка», то есть deadlock; одна попытка и отказ: откат транзакции снимает обе блокировки.
+        raise QuoteDealChanged()
+    return quote

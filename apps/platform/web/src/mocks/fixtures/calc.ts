@@ -358,7 +358,16 @@ function wideCalc(base: MockCalc): MockCalc {
 export function seedCalcs(): MockCalc[] {
   const seeds = baseCalcs();
   const first = seeds.find((c) => c.number === "ЗВ-2026-097");
-  return first ? [...seeds, wideCalc(first)] : seeds;
+  if (!first) return seeds;
+  // CALC-PARSE-REQUEST-FILE: заявка с латинским номером и приложенным файлом — номер идёт в ключ источника импорта
+  const latin: MockCalc = {
+    ...first,
+    number: "RQ-2026-197",
+    title: "Насосы Н65 с монтажом (латинский номер)",
+    lines: [],
+    requestFiles: [{ id: 8, name: "spec.pdf", uploaded_at: "2026-10-27T05:40:00Z" }],
+  };
+  return [...seeds, wideCalc(first), latin];
 }
 
 function baseCalcs(): MockCalc[] {

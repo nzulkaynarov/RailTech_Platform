@@ -236,18 +236,25 @@ def test_primary_held_by_a_crm_contact_is_refused_until_crm_demotes_it(world):
 
 
 def test_release_primary_frees_only_erp_owned_contacts(world):
-    """Перед явной отметкой контакта CRM: главные ERP сняты, контакты CRM не тронуты (их ведёт CRM)."""
-    CrmContactMapping.objects.create(crm_contact_id=503, contact=world["malika"])
+    """Перед явной отметкой контакта CRM: главные ERP сняты, главный контакт CRM не тронут (его ведёт CRM)."""
+    target = Contact.objects.create(company=world["company"], name="Целевой Контакт", email="t@south.example.uz")
+    CrmContactMapping.objects.create(crm_contact_id=503, contact=target)
+    other_crm = Contact.objects.create(
+        company=world["company"], name="Главный Из CRM", email="c@south.example.uz", is_primary=True
+    )
+    CrmContactMapping.objects.create(crm_contact_id=504, contact=other_crm)
     world["anvar"].is_primary = True
     world["anvar"].save(update_fields=["is_primary"])
 
-    done = world["clients"]["supply"].post(f"{PEOPLE}{world['malika'].pk}/release-primary/")
+    done = world["clients"]["supply"].post(f"{PEOPLE}{target.pk}/release-primary/")
 
     assert done.status_code == 200, done.content
     assert done.json() == {"released": [world["anvar"].pk]}
     world["anvar"].refresh_from_db()
+    other_crm.refresh_from_db()
     assert world["anvar"].is_primary is False
-    assert world["clients"]["manager"].post(f"{PEOPLE}{world['malika'].pk}/release-primary/").status_code == 403
+    assert other_crm.is_primary is True, "контакт CRM остаётся главным: его ведёт CRM"
+    assert world["clients"]["manager"].post(f"{PEOPLE}{target.pk}/release-primary/").status_code == 403
 
 
 @pytest.mark.django_db(transaction=True)
@@ -314,3 +321,54 @@ def test_primary_mark_is_ordered_with_the_other_writers_of_the_flag(light_world,
     assert first.status_code == 200, first.content
     primaries = Contact.objects.filter(company=company, is_primary=True)
     assert primaries.count() == 1, [c.name for c in primaries]
+
+
+def test_archived_primary_row_does_not_block_marking_an_erp_contact(world):
+    """Старая строка: контакт CRM удалён (в архиве), но с отметкой «главный». Она не держит место: отметка другого
+    контакта проходит сразу, без 409 `PRIMARY_HELD_BY_CRM` про удалённый контакт."""
+    from django.utils import timezone
+
+    CrmClientMapping.objects.create(crm_client_id=77, company=world["company"])
+    CrmContactMapping.objects.create(crm_contact_id=502, contact=world["malika"])
+    world["malika"].is_primary = True
+    world["malika"].archived_at = timezone.now()
+    world["malika"].save(update_fields=["is_primary", "archived_at"])
+
+    done = patch(world, world["anvar"], {"is_primary": True})
+
+    assert done.status_code == 200, done.content
+    world["anvar"].refresh_from_db()
+    assert world["anvar"].is_primary is True
+
+
+def test_marking_a_contact_clears_an_old_archived_primary_row_and_it_is_never_the_request_contact(world):
+    """Старая строка «архив + главный», имя раньше по алфавиту: после отметки другого контакта она не главная, и
+    заявка (`_contact`) и получатель КП берут отметенного, а не удалённого."""
+    from types import SimpleNamespace
+
+    from django.utils import timezone
+    from integration.services import client_requests
+
+    from crm.services.quotes._shared import resolve_quote_recipient
+
+    gone = Contact.objects.create(
+        company=world["company"],
+        name="Аброр Удалённый",
+        email="gone@old.example.uz",
+        is_primary=True,
+        archived_at=timezone.now(),
+    )
+    world["anvar"].email = "anvar@south.example.uz"
+    world["anvar"].save(update_fields=["email"])
+
+    done = patch(world, world["anvar"], {"is_primary": True})
+
+    assert done.status_code == 200, done.content
+    gone.refresh_from_db()
+    assert gone.is_primary is False
+    picked = client_requests._contact(world["company"], {})
+    assert picked.pk == world["anvar"].pk
+    recipient = resolve_quote_recipient(
+        SimpleNamespace(deal=SimpleNamespace(client=None, contact=picked, company=world["company"]))
+    )
+    assert "gone@old.example.uz" not in str(recipient)

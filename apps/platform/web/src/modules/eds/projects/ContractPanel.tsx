@@ -32,6 +32,7 @@ import { ReasonForm } from "./forms";
 import { ContractTemplateBlock } from "./ContractTemplateBlock";
 import { ClientRecordToggle } from "./ClientRecordToggle";
 import { ContractTermBlock } from "./ContractTermBlock";
+import { PaperOriginalBlock } from "./PaperOriginalBlock";
 import { RemarkBlock } from "./RemarkBlock";
 import { SignedMark } from "./SignedMark";
 import { contractAgreedVia, contractSignedNote, contractStateKey, signingStep } from "./model";
@@ -207,6 +208,8 @@ function ContractBody({
       text?: string;
       approve?: boolean;
       agreement_number?: string;
+      signer_crm_user_id?: number;
+      signer_person_id?: number;
     } = {},
   ) => {
     setError(null);
@@ -397,6 +400,7 @@ function ContractBody({
 
       {contract.template ? (
         <ContractTemplateBlock
+          objectId={objectId}
           template={contract.template}
           busy={busy}
           pending={pending}
@@ -450,6 +454,7 @@ function ContractBody({
         />
       ) : null}
       {primaryBlock}
+      <PaperOriginalBlock objectId={objectId} contract={contract} />
 
       {canReject ? (
         <ActionToggle
@@ -524,6 +529,7 @@ function ContractBody({
           kind="contract"
           documentId={contract.id}
           holders={card.who_can.request_signing}
+          canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
         />
       ) : null}
     </div>

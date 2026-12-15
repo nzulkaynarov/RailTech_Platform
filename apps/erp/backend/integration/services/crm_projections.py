@@ -178,6 +178,28 @@ def _telegram_fields(snapshot: Mapping[str, Any], contact: Optional[Contact]) ->
     }
 
 
+def _primary_still_pending(state: CrmProjectionState, updated_at: datetime, snapshot: Mapping[str, Any]) -> bool:
+    """Снимок с тем же `updated_at` и `is_primary=true`, а контакт в ERP не главный: прошлое применение подавило
+    отметку (главным был контакт ERP), и теперь его нет или ему сняли отметку перед явной отметкой контакта CRM.
+    Такой повтор применяем снова: иначе CRM считает контакт главным, ERP — нет, и главного нет совсем."""
+    if state.deleted or state.applied_at != updated_at or not snapshot.get("is_primary"):
+        return False
+    mapping = (
+        CrmContactMapping.objects.select_related("contact")
+        .filter(crm_contact_id=int(snapshot["crm_contact_id"]), contact__archived_at__isnull=True)
+        .first()
+    )
+    if mapping is None or mapping.contact.is_primary:
+        return False
+    # Применится, только если отметку больше не держит контакт ERP; пока держит — повтор снова был бы подавлен
+    return not Contact.objects.filter(
+        company_id=mapping.contact.company_id,
+        is_primary=True,
+        archived_at__isnull=True,
+        crm_contact_mapping__isnull=True,
+    ).exists()
+
+
 @transaction.atomic
 def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.updated") -> Outcome:
     """`contact.created` / `contact.updated`: проекция контакта по `crm_contact_id` (нет проекции — создаётся)."""
@@ -188,7 +210,7 @@ def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.u
 
     advisory_lock_contact(crm_contact_id)  # общая с «Создать заявку»: контакт одного человека создаётся один раз
     state = _state(CrmProjectionKind.CONTACT, crm_contact_id)
-    if state is not None and state.applied_at >= updated_at:
+    if state is not None and state.applied_at >= updated_at and not _primary_still_pending(state, updated_at, snapshot):
         # Удалён позже снимка (надгробие) или снимок уже применён/старее — не применяем.
         status = SKIPPED_NO_CHANGE if state.applied_at == updated_at and not state.deleted else SKIPPED_STALE
         return _log(Outcome(status, f"применено до {state.applied_at.isoformat()}"), event_type, crm_contact_id)
@@ -269,7 +291,9 @@ def _apply_primary(company_id: int, contact_pk: Optional[int], fields: dict[str,
     if not fields.get("is_primary"):
         return
     Company.objects.select_for_update(no_key=True).get(pk=company_id)
-    held = Contact.objects.filter(company_id=company_id, is_primary=True)
+    # Старая строка «архив + главный» (удалён в CRM до правки) не держит место, но и не остаётся «главным»
+    Contact.objects.filter(company_id=company_id, is_primary=True, archived_at__isnull=False).update(is_primary=False)
+    held = Contact.objects.filter(company_id=company_id, is_primary=True, archived_at__isnull=True)
     if contact_pk is not None:
         held = held.exclude(pk=contact_pk)
     if held.filter(crm_contact_mapping__isnull=True).exists():
@@ -288,6 +312,7 @@ def archive_contact(contact: Contact, at: datetime) -> None:
     from portal.models import MagicLinkToken, PortalSession
 
     contact.archived_at = at
+    contact.is_primary = False  # архивный контакт не «главный»: иначе блокирует отметку другого (получатель КП)
     contact.can_act = False
     contact.is_admin = False
     contact.telegram_user_id = None
@@ -296,6 +321,7 @@ def archive_contact(contact: Contact, at: datetime) -> None:
     contact.save(
         update_fields=[
             "archived_at",
+            "is_primary",
             "can_act",
             "is_admin",
             "telegram_user_id",

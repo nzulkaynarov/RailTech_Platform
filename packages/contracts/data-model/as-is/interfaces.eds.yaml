@@ -472,7 +472,7 @@ schemas:
       "import_id": {"ref": "Uuid", "required": false}
       "type_hint": {"ref": "ImportTypeCode", "required": false}
       "source_kind": {"ref": "ImportSourceKind", "required": false}
-      "source_ref": {"description": "Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла. `legacy:price` и `legacy:request`", "max_length": 128, "required": false, "type": "string"}
+      "source_ref": {"description": "Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла. `legacy:price`, `legacy:request` и `legacy:request:<номер расчёта>`", "max_length": 128, "required": false, "type": "string"}
   "ImportAuthor":
     used_by: {"request": [], "response": ["getImport", "listImports", "registerImport", "rereadImport", "updateImport"]}
     meta: {"additionalProperties": false, "type": "object"}

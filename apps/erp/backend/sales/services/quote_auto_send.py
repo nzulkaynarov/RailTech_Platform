@@ -337,16 +337,15 @@ def deliver(quote_id: int, channel: str, user, document_ids: Optional[list[int]]
     from crm.constants import QuoteStatusCode
     from crm.models import Quote
     from crm.services import QuoteLifecycleService
-    from crm.services.quotes._shared import _log_quote
+    from crm.services.quotes._shared import _log_quote, lock_deal_then_quote
 
     if channel not in DELIVERABLE:
         raise ValueError("UNKNOWN_CHANNEL")
     with transaction.atomic():
-        quote = (
-            Quote.objects.select_for_update(of=("self",))
-            .select_related("deal__company", "deal__client", "deal__contact", "status")
-            .get(pk=quote_id)
-        )
+        # заявка → КП: тот же порядок, что у принятия и отзыва (`lock_deal_then_quote`), иначе гонка даёт deadlock
+        quote = lock_deal_then_quote(quote_id, "deal__company", "deal__client", "deal__contact", "status")
+        if quote is None:
+            raise Quote.DoesNotExist(f"Quote {quote_id} does not exist")
         reason = _CHECKS[channel](quote)
         if reason is not None:
             raise ValueError(reason)

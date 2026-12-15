@@ -143,6 +143,16 @@ def auto_invoice_on_closed_won(self, deal_id: int) -> dict:
     return result
 
 
+def _expire_if_still_sent(quote, expired_status) -> bool:
+    """`SENT` → `EXPIRED` условным `update`: КП, которое за это время отозвали («Отозвать и исправить») или решил клиент,
+    поверх не перезаписывается. `True` — переведено."""
+    from .models import Quote
+
+    return bool(
+        Quote.objects.filter(pk=quote.pk, status__code="SENT").update(status=expired_status, updated_at=timezone.now())
+    )
+
+
 @shared_task(
     bind=True,
     name="crm.expire_stale_quotes",
@@ -177,8 +187,9 @@ def expire_stale_quotes(self) -> dict:
 
     count = 0
     for q in stale_qs:
-        q.status = expired_status
-        q.save(update_fields=["status", "updated_at"])
+        # условный update: КП, отозванное или решённое за это время, поверх не перезаписывается
+        if not _expire_if_still_sent(q, expired_status):
+            continue
         ActivityLog.objects.create(
             action="КП просрочено",
             detail=f"Quote #{q.id} v{q.version} (deal #{q.deal_id}) — valid_until={q.valid_until}",
@@ -355,7 +366,12 @@ def send_quote_email(self, quote_id: int) -> dict:
 
     from .models import Quote
 
-    quote = Quote.objects.select_related("deal__client", "deal__contact", "deal__company").get(pk=quote_id)
+    quote = Quote.objects.select_related("deal__client", "deal__contact", "deal__company", "status").get(pk=quote_id)
+
+    if quote.status_id and quote.status.code == "WITHDRAWN":
+        # «Отозвать и исправить» успело раньше этой задачи: письма и живой ссылки на отозванную версию не будет
+        logger.info("Quote %s withdrawn before the email task ran — nothing sent", quote_id)
+        return {"quote_id": quote_id, "status": "withdrawn"}
 
     if not quote.pdf_file:
         _render_pdf_for("quote", quote_id)
@@ -423,6 +439,15 @@ def send_quote_email(self, quote_id: int) -> dict:
 
     presentation_ccy = getattr(quote.quote_currency, "code", None) or BASE_CURRENCY
     quote_number = quote.number or f"{quote.deal_id}-в{quote.version}"
+    # Отзыв («Отозвать и исправить») мог пройти, пока рисовался PDF и выпускалась ссылка: письма с отозванной версией
+    # не будет, ссылка гасится
+    if Quote.objects.filter(pk=quote_id, status__code="WITHDRAWN").exists():
+        if minted is not None:
+            from portal.services.doc_links import revoke_quote_links
+
+            revoke_quote_links(quote, None)
+        logger.info("Quote %s withdrawn while the email was being prepared — nothing sent", quote_id)
+        return {"quote_id": quote_id, "status": "withdrawn"}
     mail_log = send_templated_email(
         "quote_sent",
         {

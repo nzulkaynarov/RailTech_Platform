@@ -526,6 +526,19 @@ class CalcLinePatchSerializer(serializers.Serializer):
         return attrs
 
 
+class CalcWithdrawInSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=2000, help_text="Причина отзыва КП (обязательна)")
+    quote_id = serializers.IntegerField(
+        help_text="КП, которое отзывают (обязательно): сверка с последней версией заявки, устаревшая карточка — 409"
+    )
+
+    def validate_reason(self, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("REASON_REQUIRED")
+        return value
+
+
 class CalcLostInSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=1000, help_text="Причина отказа по заявке (обязательна)")
 
@@ -544,6 +557,22 @@ class CalcParseInSerializer(serializers.Serializer):
 
 class CalcJobSerializer(serializers.Serializer):
     task_id = serializers.CharField()
+    running = serializers.BooleanField(required=False, help_text="Это задание уже шло: повторный запрос вернул его же")
+    import_id = serializers.CharField(
+        required=False, allow_null=True, help_text="Импорт реестра, под которым идёт это задание (если был передан)"
+    )
+
+
+class CalcParseRequestFileStateSerializer(serializers.Serializer):
+    running = serializers.BooleanField()
+    state = serializers.ChoiceField(
+        choices=["running", "done", "failed", "lost"],
+        required=False,
+        allow_null=True,
+        help_text="Итог последнего задания: идёт / готово / упало / потеряно (не готово и старше предела)",
+    )
+    task_id = serializers.CharField(required=False, allow_null=True)
+    import_id = serializers.CharField(required=False, allow_null=True)
 
 
 class CalcCatalogItemSerializer(serializers.Serializer):

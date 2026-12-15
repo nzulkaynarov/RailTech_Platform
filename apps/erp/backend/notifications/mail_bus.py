@@ -280,10 +280,9 @@ def _failure_text(data: dict[str, Any]) -> str:
 
 def _apply_quote_result(quote_id: int, sent: bool, data: dict[str, Any]) -> None:
     """Итог письма с КП: `send_report` (если КП отправлялось письмом) и журнал КП; повтор — без второй записи."""
-    from crm.models import Quote
-    from crm.services.quotes._shared import _log_quote
+    from crm.services.quotes._shared import _log_quote, lock_deal_then_quote
 
-    quote = Quote.objects.select_for_update().filter(pk=quote_id).first()
+    quote = lock_deal_then_quote(quote_id)  # заявка → КП: журнал ссылается на заявку, порядок как у отзыва
     if quote is None:
         return
     report = dict(quote.send_report or {})

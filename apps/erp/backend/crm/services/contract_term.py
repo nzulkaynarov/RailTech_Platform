@@ -819,7 +819,7 @@ def on_old_edition(seller_company, today: Optional[dt.date] = None):
 def send_new_edition(contract_id: int, actor) -> Tuple[Optional[Contract], Optional[str]]:
     """Одним действием отправить контрагенту новую редакцию шаблона на подпись в Кабинет (новый договор, прежний действует)."""
     from .contract_flow import is_staff, may
-    from .contract_templates import sign_by_company, try_auto_send, unfilled_variables
+    from .contract_templates import try_auto_send, unfilled_variables
     from .contracts import _initial_contract_wordings, _next_contract_number
 
     if not (is_staff(actor) and may(actor, "contract.manage")):
@@ -867,11 +867,9 @@ def send_new_edition(contract_id: int, actor) -> Tuple[Optional[Contract], Optio
         edition=newer.edition,
         old_edition=old.template_edition,
     )
-    if may(actor, "contract.sign") and not sign_by_company(new.pk, actor)[1]:
-        new.refresh_from_db()
-    else:
-        try_auto_send(new)
-        new.refresh_from_db()
+    # OBL-1: нажавший не становится подписантом нового договора: подпись нашей стороны ставят отдельно, подписант — из реестра.
+    try_auto_send(new)
+    new.refresh_from_db()
     return new, None
 
 

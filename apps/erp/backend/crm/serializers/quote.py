@@ -16,7 +16,12 @@ from master_data.serializers import DeliveryBasisSerializer
 
 from .charge import QuoteChargeSerializer
 from .item import QuoteItemSerializer
-from .quote_client_decision import QuoteClientDecisionMetaSerializer, client_decision_of
+from .quote_client_decision import (
+    QuoteClientDecisionMetaSerializer,
+    QuoteWithdrawalSerializer,
+    client_decision_of,
+    withdrawal_of,
+)
 
 
 class QuoteClientLinkSerializer(serializers.Serializer):
@@ -289,6 +294,23 @@ class QuoteSerializer(serializers.ModelSerializer):
     # A1 волны 18a: решение клиента, записанное сотрудником по подтверждению клиента, и право его записать.
     client_decision = serializers.SerializerMethodField()
     can_record_client_decision = serializers.SerializerMethodField()
+    # QUOTE-WITHDRAW-REVISE: «Отозвать и исправить» доступно; кто, когда и почему отозвал (статус «Отозвано нами»).
+    can_withdraw = serializers.SerializerMethodField()
+    withdrawn = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.BooleanField(allow_null=True))
+    def get_can_withdraw(self, obj) -> bool | None:
+        """Отправленное КП, ждущее решения клиента, можно отозвать и исправить (`quote.build`); только в карточке КП."""
+        if not self.context.get("include_economics"):
+            return None
+        from crm.services.calculation import can_withdraw
+
+        user = getattr(self.context.get("request"), "user", None)
+        return bool(user and getattr(user, "is_authenticated", False) and can_withdraw(obj.deal, obj, user))
+
+    @extend_schema_field(QuoteWithdrawalSerializer(allow_null=True))
+    def get_withdrawn(self, obj) -> dict | None:
+        return withdrawal_of(obj)
 
     # ДК-1: ссылка клиента на КП в Кабинете (состояние, кому, открывали ли) — для «Отозвать ссылку» в Платформе.
     client_link = serializers.SerializerMethodField()
@@ -490,6 +512,8 @@ class QuoteSerializer(serializers.ModelSerializer):
             "partner_price_until",
             "client_decision",
             "can_record_client_decision",
+            "can_withdraw",
+            "withdrawn",
             "client_link",
             "client_reject_reason",
             "items",
@@ -588,6 +612,8 @@ class QuoteSerializer(serializers.ModelSerializer):
         "partner_price_until",
         "client_decision",
         "can_record_client_decision",
+        "can_withdraw",
+        "withdrawn",
         "client_link",
         "client_reject_reason",
     )
