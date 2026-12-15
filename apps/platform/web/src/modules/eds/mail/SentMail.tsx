@@ -13,6 +13,8 @@ import {
   useListSentMail,
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
+import { DefinitionList } from "../../../shared/ui/DefinitionList";
+import { Dialog } from "../../../shared/ui/Dialog";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { StatusTag } from "../../../shared/ui/StatusTag";
@@ -193,8 +195,11 @@ function SentMailDrawer({ row, onClose }: { row: SentMailRow; onClose: () => voi
   const queryClient = useQueryClient();
   const body = useGetSentMailBody(Number(row.id));
   const [pending, setPending] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const resend = async () => {
+    if (pending) return;
+    setConfirming(false);
     setPending(true);
     setError(null);
     try {
@@ -224,7 +229,13 @@ function SentMailDrawer({ row, onClose }: { row: SentMailRow; onClose: () => voi
       destroyOnHidden
       extra={
         row.resendable ? (
-          <Button type="primary" loading={pending} onClick={() => void resend()}>
+          <Button
+            type="primary"
+            loading={pending}
+            onClick={() => {
+              setConfirming(true);
+            }}
+          >
             {t("mail.sent.resend")}
           </Button>
         ) : null
@@ -246,6 +257,31 @@ function SentMailDrawer({ row, onClose }: { row: SentMailRow; onClose: () => voi
           {t("mail.sent.attachments", { names: body.data.attachments.join(", ") })}
         </p>
       ) : null}
+      <Dialog
+        open={confirming}
+        title={t("mail.sent.resendDialog.title")}
+        okLabel={t("mail.sent.resendDialog.ok")}
+        loading={pending}
+        onOk={() => void resend()}
+        onCancel={() => {
+          setConfirming(false);
+        }}
+      >
+        <DefinitionList
+          items={[
+            { label: t("mail.sent.resendDialog.to"), value: row.to },
+            { label: t("mail.sent.resendDialog.subject"), value: row.subject },
+            ...(body.data && body.data.attachments.length > 0
+              ? [
+                  {
+                    label: t("mail.sent.resendDialog.attachments"),
+                    value: body.data.attachments.join(", "),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </Dialog>
     </Drawer>
   );
 }

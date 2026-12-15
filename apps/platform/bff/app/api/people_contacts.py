@@ -10,6 +10,7 @@ ERP проецирует контакты клиентов CRM) и партнё�
 from datetime import date
 from typing import Annotated, Any, Literal
 
+import httpx
 from fastapi import APIRouter, Depends, Path, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -980,12 +981,17 @@ class ContactEditIn(BaseModel):
     email: str | None = Field(default=None, max_length=254)
     phone: str | None = Field(default=None, max_length=50)
     position: str | None = Field(default=None, max_length=255)
+    is_primary: bool | None = Field(
+        default=None,
+        description="Сделать контакт «главным» (получатель КП без контакта сделки); он один.",
+    )
 
 
 class ContactEdited(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str
     position: str | None
+    is_primary: bool = False
     has_email: bool
     has_phone: bool
 
@@ -1000,7 +1006,7 @@ def _taken() -> PlatformError:
 
 
 async def _edit_in_crm(
-    authed: Authed, owner: dict[str, Any], changes: dict[str, str]
+    authed: Authed, owner: dict[str, Any], changes: dict[str, Any]
 ) -> dict[str, Any]:
     """Контакт пришёл из CRM и принадлежит ей: правка идёт в CRM, в ERP она придёт по шине."""
     base = f"/api/v1/clients/{owner['crm_client_id']}/contacts"
@@ -1020,7 +1026,7 @@ async def _edit_in_crm(
         "position": changes.get("position", row.get("position")),
         "phone": changes.get("phone", row.get("phone_e164")),
         "email": changes.get("email", row.get("email")),
-        "is_primary": row["is_primary"],
+        "is_primary": changes.get("is_primary", row["is_primary"]),
         "note": row.get("note"),
         "telegram_identity_id": row.get("telegram_identity_id"),
         "preferred_channel": row.get("preferred_channel"),
@@ -1042,6 +1048,31 @@ async def _edit_in_crm(
     return body
 
 
+async def _demote_crm_primaries_then_retry(
+    authed: Authed, id: str, changes: dict[str, Any], refused: httpx.Response
+) -> httpx.Response:
+    """Прежний главный может принадлежать CRM. Порядок безопасного отказа: СНАЧАЛА CRM снимает
+    отметку у своих контактов, ПОТОМ ERP отмечает нового. Упал второй шаг — главного нет нигде,
+    окно КП говорит «Получатель не выбран»; тихой подмены получателя не бывает."""
+    found = refused.json() if refused.content else {}
+    if not isinstance(found, dict) or found.get("detail") != "PRIMARY_HELD_BY_CRM":
+        return refused
+    ids = [n for n in found.get("crm_contact_ids", []) if isinstance(n, int)]
+    if not ids or not isinstance(found.get("crm_client_id"), int):
+        return refused
+    for crm_contact_id in ids:
+        owner = {"crm_client_id": found["crm_client_id"], "crm_contact_id": crm_contact_id}
+        await _edit_in_crm(authed, owner, {"is_primary": False})
+    path = f"/api/v1/parties/people/{id}/"
+    retried = await authed.call("erp", "PATCH", path, json={**changes, "crm_demoted": ids})
+    again = retried.json() if retried.status_code == 409 and retried.content else {}
+    held_again = isinstance(again, dict) and again.get("detail") == "PRIMARY_HELD_BY_CRM"
+    if held_again and again.get("crm_contact_ids") == []:
+        # Снимок CRM уже дошёл до ERP и снял отметку: главных из CRM нет, список теперь пустой
+        return await authed.call("erp", "PATCH", path, json=changes)
+    return retried
+
+
 @router.patch(
     "/people/contacts/{id}",
     response_model=ContactEdited,
@@ -1053,17 +1084,30 @@ async def edit_contact(
     """КОНТ-1. e-mail, телефон, должность контакта клиента. Право, формат, занятый адрес, журнал —
     стороне владельца контакта: ERP (`deal.manage`, `supply.manage`) или CRM, если он из CRM.
     Значений в ответе нет."""
-    changes = {k: v.strip() for k, v in body.model_dump(exclude_none=True).items()}
+    changes = {
+        k: (v.strip() if isinstance(v, str) else v)
+        for k, v in body.model_dump(exclude_none=True).items()
+    }
     response = await authed.call("erp", "PATCH", f"/api/v1/parties/people/{id}/", json=changes)
+    if response.status_code == status.HTTP_409_CONFLICT and changes.get("is_primary") is True:
+        response = await _demote_crm_primaries_then_retry(authed, id, changes, response)
     if response.status_code == status.HTTP_409_CONFLICT:
         found = response.json() if response.content else {}
         if isinstance(found, dict) and found.get("detail") == "CONTACT_OWNED_BY_CRM":
             if not isinstance(found.get("crm_client_id"), int):
                 raise erp_error(response)
+            if changes.get("is_primary") is True:
+                # Порядок безопасного отказа: СНАЧАЛА ERP снимает своих главных, ПОТОМ CRM
+                released = await authed.call(
+                    "erp", "POST", f"/api/v1/parties/people/{id}/release-primary/"
+                )
+                if released.status_code >= 400:
+                    raise erp_error(released)
             row = await _edit_in_crm(authed, found, changes)
             return ContactEdited(
                 id=id,
                 position=_text(row.get("position")),
+                is_primary=bool(row.get("is_primary")),
                 has_email=bool(row.get("email")),
                 has_phone=bool(row.get("phone")),
             )
@@ -1078,6 +1122,7 @@ async def edit_contact(
     return ContactEdited(
         id=id,
         position=_text(done.get("position")),
+        is_primary=bool(done.get("is_primary")),
         has_email=bool(done.get("has_email")),
         has_phone=bool(done.get("has_phone")),
     )

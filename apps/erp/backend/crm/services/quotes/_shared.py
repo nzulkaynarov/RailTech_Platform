@@ -164,6 +164,22 @@ def _log_quote(
     )
 
 
+def resolve_quote_contact(quote):
+    """The person a КП is addressed to for non-mail channels: the deal's contact, else the company contact
+    marked «главный» (`is_primary`, not archived), else ``None``. No other substitution: never «first in the list»."""
+    deal = quote.deal
+    contact = getattr(deal, "contact", None)
+    if contact is not None:
+        # Контакт сделки удалён (в архиве): получателя нет, другого человека не подставляем
+        return None if contact.archived_at is not None else contact
+    company = getattr(deal, "company", None)
+    if company is None:
+        return None
+    primaries = list(company.contacts.filter(archived_at__isnull=True, is_primary=True).order_by("pk")[:2])
+    # Два «главных» — нарушение «он один»: не выбираем «первого», получателя нет (окно скажет «Получатель не выбран»)
+    return primaries[0] if len(primaries) == 1 else None
+
+
 def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:
     """The КП's outgoing email recipient as ``(email, display_name)``, or ``None``.
 
@@ -172,16 +188,23 @@ def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:
     ``crm.tasks.send_quote_email`` task (B5). They MUST agree: when they drifted, the task
     silently skipped the email while the КП was already marked SENT — «отправлено в никуда».
 
-    Registered buyer (``deal.client``) wins over the offline contact (``deal.contact``),
-    matching the unified-send rule: one action, channel adapts to who the recipient is.
+    One rule for every channel (see ``resolve_quote_contact``): the deal's registered buyer (``deal.client``) with an
+    email, else the deal's contact with an email (an archived deal contact means no recipient), else the company contact marked «главный» (`is_primary`, not
+    archived) with an email. No other substitution: never «first in the list».
     """
     deal = quote.deal
     client = getattr(deal, "client", None)
     if client and client.email:
         return client.email, (client.get_full_name() or client.email)
     contact = getattr(deal, "contact", None)
+    if contact is not None and contact.archived_at is not None:
+        return None  # контакт сделки удалён: получателя нет, другого человека не подставляем
     if contact and contact.email:
         return contact.email, contact.name
+    if contact is None:
+        primary = resolve_quote_contact(quote)
+        if primary is not None and primary.email:
+            return primary.email, primary.name
     return None
 
 

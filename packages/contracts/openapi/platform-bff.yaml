@@ -1,14 +1,14 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.146.0
+  version: 0.145.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
 
-    **0.146.0 (REQ-EXECUTOR) — аддитивно: исполнитель заявки. `GET /erp/calc-request/{number}` и `POST /erp/calc/{number}/close` отдают `executor` и `can_hand_over`; `GET /erp/calc-request/{number}/executors` — кому можно передать; `POST /erp/calc-request/{number}/executor` — «Передать коллеге». Потребитель — web Платформы, в этом же PR.**
+    **0.145.0 (REQ-EXECUTOR, аддитивно, номер версии не меняется) — аддитивно: исполнитель заявки. `GET /erp/calc-request/{number}` и `POST /erp/calc/{number}/close` отдают `executor` и `can_hand_over`; `GET /erp/calc-request/{number}/executors` — кому можно передать; `POST /erp/calc-request/{number}/executor` — «Передать коллеге». Потребитель — web Платформы, в этом же PR.**
 
     **0.138.0 (ИМП-2Г) — `GET /erp/calc/requests`: `due` строки реестра может быть `null` — заявка без задания расчёта (ждёт резолюции директора) теперь в списке «Заявок»; `GET /erp/calc-request/{number}`: `request.items` — строки заявки как написаны (текст, количество, единица). Единственный потребитель `due` — web Платформы, переведён в этом же PR.**
 
@@ -5190,6 +5190,48 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /eds/quotes/{id}/pdf:
+    get:
+      tags: [eds-approvals]
+      operationId: downloadQuotePdf
+      summary: 'EDS · PDF коммерческого предложения'
+      description: >-
+        PDF потоком (ERP `download-pdf` КП этого маршрута): у отправленного КП — тот же сохранённый файл, что получил клиент; у ещё не
+        отправленного — текущая отрисовка тем же генератором с пометкой «Проект». Всегда клиентская проекция: себестоимости и маржи в файле
+        нет. Читает тот, кто читает карточку КП (раздел `eds.drafts` — чтение). PDF ещё готовится — 202 с `Retry-After`. Маршрут не
+        КП — 404. ERP не собирает PDF (цена ниже себестоимости, нет курса, КП не закреплено) — 409 с причиной.
+      parameters:
+        - $ref: '#/components/parameters/ApprovalIdPath'
+      responses:
+        '200':
+          description: PDF коммерческого предложения
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '202':
+          description: PDF ещё готовится — повторите через `retry_after` секунд
+          headers:
+            Retry-After:
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectFileGenerating'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`CONFLICT` — ERP не собирает PDF: цена ниже себестоимости, нет курса валюты, КП не закреплено; причина — `details.reason` (`below_cost`, `fx_missing`, `not_claimed`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
@@ -22651,7 +22693,13 @@ components:
           default: 0
           description: >-
             Письма и приглашения в кабинет, не ушедшие, пока почта не была настроена, — их можно отправить сейчас
-            (`POST /admin/integrations/smtp/missed`, СЦ-3). Без почты — 0.
+            (`POST /admin/integrations/smtp/missed`, СЦ-3). Без почты — 0. Письма документов (КП, с вложением) сюда не входят
+        documents_missed:
+          type: integer
+          default: 0
+          description: >-
+            Письма документов (КП и любые с вложением документа ERP), не ушедшие, пока почта не была настроена. Пачкой «Отправить»
+            они не уходят — документ отправляют из его карточки через окно подтверждения; панель показывает число строкой
       required: [configured, from_email, from_name, host, password_configured, password_last4, password_updated_at, port, secrets_enabled,
         security, username]
       type: object
@@ -24715,6 +24763,7 @@ components:
         email: {type: string, maxLength: 254}
         phone: {type: string, maxLength: 50}
         position: {type: string, maxLength: 255}
+        is_primary: {type: boolean, description: 'true — сделать контакт «главным»: получателем КП, если у сделки контакта нет; у компании он один, прежний снимается'}
     ContactEdited:
       type: object
       additionalProperties: false
@@ -24722,6 +24771,7 @@ components:
       properties:
         id: {type: string, pattern: '^[0-9]+$'}
         position: {type: [string, 'null']}
+        is_primary: {type: boolean, default: false}
         has_email: {type: boolean}
         has_phone: {type: boolean}
     ContactRight:
@@ -27051,6 +27101,13 @@ components:
           type: string
           enum: [telegram, email]
           description: Кабинет не отправляется — отправленное КП клиент видит в кабинете всегда
+        idempotency_key:
+          type: string
+          minLength: 8
+          maxLength: 100
+          description: >-
+            Ключ повтора: окно отправки создаёт его при каждом открытии. Повтор с тем же ключом (повторное нажатие в том же окне)
+            возвращает первый результат, второе письмо не уходит. Окно, открытое заново (в том числе во второй вкладке), — новый ключ
     QuoteLetterRef:
       type: object
       additionalProperties: false

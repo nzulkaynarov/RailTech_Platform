@@ -17,6 +17,7 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from django.db import transaction
 from parties.models import Company
+from parties.models.contacts import active_primary_or_first
 from portal.models import PortalRequestLine
 from portal.services import documents as portal_documents
 
@@ -204,7 +205,7 @@ def create_request_tool(context: AgentContext, arguments: Dict[str, Any]) -> Dic
 
     if is_marked(company):  # объект только что прочитан из базы
         raise ToolExecutionError("company_do_not_work")  # Х-8: заявку от такой компании не заводим
-    primary_contact = company.contacts.filter(is_primary=True).first() or company.contacts.first()
+    primary_contact = active_primary_or_first(company)
     request_stage = initial_fsm_stage()
 
     deal = create_request_deal(
