@@ -145,7 +145,7 @@
     "saved": "Saved",
     "conflict": "The data has changed, refresh.",
     "reread": "Refresh",
-    "notReady": "This person's access cannot be edited yet. Refresh the page later.",
+    "notReady": "This person’s personal access is not set up yet, so it cannot be edited here.",
     "barLabel": "Unsaved changes",
     "changed": "Changed: {{count}}",
     "together": "This will also change:",
@@ -153,6 +153,6 @@
     "cancel": "Cancel",
     "save": "Save",
     "expand": "What is included: {{name}}",
-    "derived": "Changes together with other rows"
+    "notIssued": "Not granted separately"
   }
 }

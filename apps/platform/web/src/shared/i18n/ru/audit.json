@@ -228,6 +228,7 @@
       "telegram_unlinked": "Отвязал Telegram",
       "deputy_set": "Назначил заместителя на время отсутствия",
       "deputy_cleared": "Снял замещение",
+      "access_update": "Изменил возможности сотрудника",
       "onboarding_done": "Закрыл приветствие в Платформе"
     },
     "setup": {

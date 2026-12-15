@@ -102,12 +102,7 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
         <div className="pf-cap-cols">
           <section className="pf-cap-box" id={TABLE_ID} aria-label={t("card.rows")}>
             {employee && canEdit ? (
-              <CapabilityEditor
-                id={id}
-                data={data}
-                above={employee.can_manage === false}
-                readerIsOwner={me.is_owner === true}
-              />
+              <CapabilityEditor id={id} data={data} above={employee.can_manage === false} />
             ) : (
               <CapabilityRows data={data} showOthers />
             )}

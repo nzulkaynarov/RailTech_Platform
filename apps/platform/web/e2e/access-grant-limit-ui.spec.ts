@@ -73,7 +73,9 @@ for (const width of WIDTHS) {
       await settledScreenshot(page, "grant-card-above");
     });
 
-    test("короткий отказ: не больше трёх разделов, «и ещё N»", async ({ page }) => {
+    test("отказ сервера по строке: текст правила выдачи, не длиннее пяти частей", async ({
+      page,
+    }) => {
       await setLimits(page, { cannotManage: [], cannotGrant: [] });
       await openCard(page, "u-demo-supply");
       const card = page.locator(PERSON);

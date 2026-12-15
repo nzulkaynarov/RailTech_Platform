@@ -145,14 +145,14 @@
     "saved": "Saqlandi",
     "conflict": "Maʼlumotlar özgargan, yangilang.",
     "reread": "Yangilaş",
-    "notReady": "Bu xodimning kirişini hozirça tahrirlab bölmaydi. Sahifani keyinroq yangilang.",
+    "notReady": "Bu xodimning şaxsiy kirişi hali yaratilmagan, uni bu yerda tahrirlab bölmaydi.",
     "barLabel": "Saqlanmagan özgarişlar",
     "changed": "Özgartirildi: {{count}}",
     "together": "Bu bilan birga özgaradi:",
     "previewFailed": "Bu bilan birga nima özgarişini bilib bölmadi.",
-    "cancel": "Bekor qilış",
+    "cancel": "Bekor qiliş",
     "save": "Saqlaş",
     "expand": "Nimalar kiradi: {{name}}",
-    "derived": "Boşqa qatorlar bilan birga özgaradi"
+    "notIssued": "Alohida berilmaydi"
   }
 }

@@ -830,9 +830,9 @@
       "caption": "Role matrix: sections by module and the access level of every role",
       "sectionColumn": "Module · section",
       "system": "system role",
-      "systemNote": "System role: its matrix is set by the Platform catalog and cannot be changed or deleted. Grant or remove it in Employees.",
+      "systemNote": "System role: its matrix is set by the Platform catalog and cannot be changed or deleted. A person’s capabilities are changed on their page: Employees → the person.",
       "gives": "What the role gives",
-      "assign": "Assign the role to an employee",
+      "assign": "To employees",
       "fieldsGroup": "Restricted fields",
       "cellLabel": "{{section}} — role “{{role}}”",
       "fieldLabel": "{{field}} — visible to role “{{role}}”",
@@ -870,7 +870,7 @@
         "unsaved": "The role is not created yet",
         "cancel": "Cancel",
         "created": "The role appears in the matrix and in the role list in Employees; nobody holds it yet — nobody's rights change.",
-        "assign": "Grant the role to employees in Settings · Employees."
+        "assign": "A person’s capabilities are changed on their page: Settings · Employees."
       },
       "name": "Name",
       "description": "Description (optional)",
@@ -918,8 +918,8 @@
         "DEFAULT": "The action failed. Try again."
       },
       "employeesTitle": "Employees with the role “{{name}}”",
-      "employeesEmpty": "Nobody holds the role yet. Grant it in the employee card in Employees.",
-      "openEmployee": "Change roles: {{name}}",
+      "employeesEmpty": "Nobody holds the role yet. A person’s capabilities are changed on their page: Employees → the person.",
+      "openEmployee": "Open capabilities: {{name}}",
       "viewEmployee": "Open card: {{name}}",
       "change": "Change",
       "view": "Open",
@@ -1139,7 +1139,7 @@
     },
     "employees": {
       "title": "No employees",
-      "text": "Employees with the selected role and the Assign role button will appear here."
+      "text": "Employees with the selected role will appear here."
     },
     "role": {
       "title": "No role selected",

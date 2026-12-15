@@ -24,23 +24,34 @@
   flex: 1 1 10rem;
   min-width: 0;
 }
+/* Шкала: четыре колонки, уровень всегда в своей колонке, чего у строки нет — пустое место */
 .pf-cap-scale {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: repeat(4, 4.5rem);
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
-  border: thin solid var(--rt-color-border-default, var(--rt-color-surface-split));
-  border-radius: var(--rt-radius-md, 0.375rem);
-  overflow: hidden;
+  border: 0;
 }
 .pf-cap-scale-opt {
   position: relative;
   display: inline-flex;
-  min-width: 4.25rem;
-  border-left: thin solid var(--rt-color-surface-split);
+  border: thin solid var(--rt-color-surface-split);
+  border-radius: var(--rt-radius-md, 0.375rem);
+  overflow: hidden;
   cursor: pointer;
 }
-.pf-cap-scale-opt:first-of-type {
-  border-left: 0;
+.pf-cap-scale-opt[data-level="none"] {
+  grid-column: 1;
+}
+.pf-cap-scale-opt[data-level="view"] {
+  grid-column: 2;
+}
+.pf-cap-scale-opt[data-level="work"] {
+  grid-column: 3;
+}
+.pf-cap-scale-opt[data-level="decide"] {
+  grid-column: 4;
 }
 .pf-cap-scale-opt input {
   position: absolute;
@@ -51,7 +62,7 @@
 }
 .pf-cap-scale-opt span {
   flex: 1;
-  padding: 0.1875rem 0.625rem;
+  padding: 0.1875rem 0.25rem;
   text-align: center;
   font-size: 0.75rem;
   line-height: 1.125rem;
@@ -62,6 +73,11 @@
   background: var(--rt-color-primary-default);
   color: var(--rt-color-primary-foreground);
   font-weight: 500;
+}
+/* «Нет» — не выданный уровень: нейтральный, не цвет выдачи */
+.pf-cap-scale-opt[data-level="none"] input:checked + span {
+  background: var(--rt-color-surface-muted);
+  color: var(--rt-color-text-default);
 }
 .pf-cap-scale-off {
   cursor: not-allowed;
@@ -92,7 +108,10 @@
   border: thin solid var(--rt-color-surface-split);
   border-radius: var(--rt-radius-lg, 0.5rem);
   background: var(--rt-color-surface-card);
-  box-shadow: 0 -0.25rem 0.75rem rgba(15, 23, 42, 0.08);
+  /* второй слой закрывает зазор под полосой: строки не выглядывают из-под неё */
+  box-shadow:
+    0 -0.25rem 0.75rem rgba(15, 23, 42, 0.08),
+    0 1.5rem 0 var(--rt-color-surface-card);
 }
 .pf-cap-savebar-main {
   display: flex;
@@ -122,4 +141,18 @@
 .pf-cap-edit-label {
   display: block;
   margin-bottom: 0.25rem;
+}
+
+/* Полоса сохранения не закрывает строки: внизу блока запас в её высоту */
+.pf-cap-has-bar {
+  padding-bottom: 1rem;
+}
+@media (max-width: 30rem) {
+  .pf-cap-has-bar {
+    padding-bottom: 8rem;
+  }
+  .pf-cap-scale {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
 }

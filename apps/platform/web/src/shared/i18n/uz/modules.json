@@ -830,9 +830,9 @@
       "caption": "Rollar matritsasi: modullar böyiça bölimlar va har bir rolning kiriş darajasi",
       "sectionColumn": "Modul · bölim",
       "system": "tizim roli",
-      "systemNote": "Tizim roli: uning matritsasi Platforma katalogida belgilangan, uni özgartirib yoki öçirib bölmaydi. Beriş yoki oliş — «Xodimlar» bölimida.",
+      "systemNote": "Tizim roli: uning matritsasi Platforma katalogida belgilangan, uni özgartirib yoki öçirib bölmaydi. Xodimning imkoniyatlari uning sahifasida özgaradi: «Xodimlar» → xodim.",
       "gives": "Rol nima beradi",
-      "assign": "Xodimga rol beriş",
+      "assign": "Xodimlarga",
       "fieldsGroup": "Çeklangan maydonlar",
       "cellLabel": "{{section}} — «{{role}}» roli",
       "fieldLabel": "{{field}} — «{{role}}» roli köradi",
@@ -870,7 +870,7 @@
         "unsaved": "Rol hali yaratilmagan",
         "cancel": "Bekor qiliş",
         "created": "Rol matritsada va «Xodimlar» bölimidagi rollar röyxatida paydo böladi; hozirça xodimlari yöq — heç kimning huquqlari özgarmaydi.",
-        "assign": "Rolni xodimlarga beriş — Sozlamalar · Xodimlar bölimida."
+        "assign": "Xodimning imkoniyatlari uning sahifasida özgaradi: Sozlamalar · Xodimlar."
       },
       "name": "Nomi",
       "description": "Tavsif (ixtiyoriy)",
@@ -918,8 +918,8 @@
         "DEFAULT": "Amalni bajarib bölmadi. Qayta urinib köring."
       },
       "employeesTitle": "«{{name}}» roli bilan xodimlar",
-      "employeesEmpty": "Rol hali heç kimga berilmagan. «Xodimlar» bölimidagi xodim kartoçkasida bering.",
-      "openEmployee": "Rollarni özgartiriş: {{name}}",
+      "employeesEmpty": "Rol hali heç kimga berilmagan. Xodimning imkoniyatlari uning sahifasida özgaradi: «Xodimlar» → xodim.",
+      "openEmployee": "Imkoniyatlarni ochiş: {{name}}",
       "viewEmployee": "Kartoçkani oçiş: {{name}}",
       "change": "Özgartiriş",
       "view": "Oçiş",
@@ -1139,7 +1139,7 @@
     },
     "employees": {
       "title": "Xodimlar yöq",
-      "text": "Bu yerda tanlangan roldagi xodimlar va «Xodimga rol tayinlaş» tugmasi paydo böladi."
+      "text": "Bu yerda tanlangan roldagi xodimlar paydo böladi."
     },
     "role": {
       "title": "Rol tanlanmagan",

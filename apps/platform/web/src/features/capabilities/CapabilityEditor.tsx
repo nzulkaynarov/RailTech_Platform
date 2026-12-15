@@ -1,6 +1,6 @@
 import { Alert, Button } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { employeeErrorText, grantDeniedText } from "../../entities/employee/errors";
@@ -32,7 +32,6 @@ export interface CapabilityEditorProps {
   /** Сотрудник выше уровня читающего (`Employee.can_manage = false`): правки затенены целиком */
   above: boolean;
   /** Читающий — владелец платформы: «следует из других строк» вместо «выше вашего» у неправимых строк */
-  readerIsOwner: boolean;
 }
 
 /**
@@ -41,7 +40,7 @@ export interface CapabilityEditorProps {
  * уровни выше его потолка затенены с причиной. Правки копятся в черновике; полоса внизу показывает «Изменено: N», до сохранения —
  * «Вместе с этим изменится» из `preview`; повышение просит свежий код, понижение — нет. Устаревшая версия не стирает правки.
  */
-export function CapabilityEditor({ id, data, above, readerIsOwner }: CapabilityEditorProps) {
+export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
   const { t, i18n } = useTranslation(["capabilities", "modules"]);
   const notify = useNotify();
   const queryClient = useQueryClient();
@@ -70,16 +69,22 @@ export function CapabilityEditor({ id, data, above, readerIsOwner }: CapabilityE
   }, [changesKey, id]);
 
   const put = useSetEmployeeCapabilities();
+  const saving = useRef(false);
   const reread = () => {
     put.reset();
     void queryClient.invalidateQueries({ queryKey: getGetEmployeeCapabilitiesQueryKey(id) });
   };
 
   const save = () => {
-    if (data.version === undefined || count === 0) return;
+    // Ref, а не put.isPending: состояние мутации доходит до экрана позже второго щелчка
+    if (saving.current || data.version === undefined || count === 0) return;
+    saving.current = true;
     put.mutate(
       { id, data: { version: data.version, levels: changes } },
       {
+        onSettled: () => {
+          saving.current = false;
+        },
         onSuccess: (card) => {
           queryClient.setQueryData(getGetEmployeeCapabilitiesQueryKey(id), card);
           void queryClient.invalidateQueries({ queryKey: getListEmployeesQueryKey() });
@@ -126,7 +131,7 @@ export function CapabilityEditor({ id, data, above, readerIsOwner }: CapabilityE
               : (grantDeniedText(t, error) ?? employeeErrorText(t, error))
         }
         action={
-          stale || reason === "access_not_materialized" ? (
+          stale ? (
             <Button size="small" onClick={reread}>
               {t("capabilities:edit.reread")}
             </Button>
@@ -144,7 +149,7 @@ export function CapabilityEditor({ id, data, above, readerIsOwner }: CapabilityE
   });
 
   return (
-    <div data-testid="cap-rows">
+    <div data-testid="cap-rows" className={count > 0 ? "pf-cap-has-bar" : undefined}>
       {above ? <p className="pf-hint pf-above-note">{t("modules:admin.org.card.above")}</p> : null}
       {!above && data.version === undefined ? (
         <p className="pf-hint">{t("capabilities:edit.notReady")}</p>
@@ -163,7 +168,6 @@ export function CapabilityEditor({ id, data, above, readerIsOwner }: CapabilityE
                 value={changes[row.key] ?? row.level}
                 changed={row.key in changes}
                 disabledAll={!editable}
-                readerIsOwner={readerIsOwner}
                 onChange={(level) => {
                   setLevel(row, level);
                 }}
@@ -180,7 +184,7 @@ export function CapabilityEditor({ id, data, above, readerIsOwner }: CapabilityE
               <p className="pf-cap-savebar-count">
                 {t("capabilities:edit.changed", { count })}
                 {changedKeys.length > 0
-                  ? `: ${changedKeys
+                  ? ` · ${changedKeys
                       .map(
                         (key) =>
                           `«${nameOf.get(key) ?? key}» — ${t(`capabilities:levelVerb.${changes[key] ?? "none"}`)}`,
@@ -239,14 +243,12 @@ function EditableRow({
   value,
   changed,
   disabledAll,
-  readerIsOwner,
   onChange,
 }: {
   row: CapabilityRow;
   value: CapabilityLevel;
   changed: boolean;
   disabledAll: boolean;
-  readerIsOwner: boolean;
   onChange: (level: CapabilityLevel) => void;
 }) {
   const { t, i18n } = useTranslation(["capabilities", "modules"]);
@@ -259,10 +261,9 @@ function EditableRow({
   // Затенена, если строку править нельзя или хоть один её уровень выше потолка: причина одной строкой
   const capped = !fixed && scale.some((level) => !levelAllowed(row, level));
   const shaded = disabledAll || fixed || capped;
+  // Причина «не правится» до веба не доходит (производная строка и «только владельцу» выглядят одинаково): слова нейтральные
   const reason = fixed
-    ? readerIsOwner
-      ? t("capabilities:edit.derived")
-      : t("modules:admin.org.card.above")
+    ? t("capabilities:edit.notIssued")
     : capped
       ? t("modules:admin.org.card.above")
       : null;
@@ -300,6 +301,7 @@ function EditableRow({
               <label
                 key={level}
                 className={`pf-cap-scale-opt${allowed ? "" : " pf-cap-scale-off"}`}
+                data-level={level}
               >
                 <input
                   type="radio"

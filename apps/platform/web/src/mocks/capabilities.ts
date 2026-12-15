@@ -269,7 +269,8 @@ function gateSections(key: string, level: CapabilityLevel): string[] {
     .map((alt) => alt.split(":")[0] ?? "");
   return [...new Set(found.filter(Boolean))];
 }
-const isEditable = (key: string) => key !== "exceptional";
+// `exceptional` — «только владельцу», `registry` — производная строка (следует из других): отдельно не выдаются
+const isEditable = (key: string) => key !== "exceptional" && key !== "registry";
 
 interface Change {
   reached: Record<string, CapabilityLevel>;

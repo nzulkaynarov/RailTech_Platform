@@ -122,6 +122,38 @@ describe("правка возможностей на странице челов
     expect(screen.queryByRole("region", { name: "Несохранённые изменения" })).toBeNull();
   });
 
+  it("строка, которая отдельно не выдаётся (реестр, «только владельцу»): причина нейтральная, не «Доступ выше вашего»", async () => {
+    const page = await openPerson();
+    for (const key of ["registry", "exceptional"]) {
+      expect(radio(page, key, "Нет").disabled).toBe(true);
+      expect(within(row(page, key)).getByText("Отдельно не выдаётся")).toBeVisible();
+      expect(within(row(page, key)).queryByText("Доступ выше вашего")).toBeNull();
+    }
+  });
+
+  it("двойной щелчок по «Сохранить» отправляет одну запись, а не две", async () => {
+    const page = await openPerson();
+    fireEvent.click(radio(page, "leads", "Смотреть"));
+    const bar = await screen.findByRole("region", { name: "Несохранённые изменения" });
+    await waitFor(() => {
+      expect(within(bar).getByRole("button", { name: "Сохранить" })).toBeEnabled();
+    });
+    let writes = 0;
+    const count = ({ request }: { request: Request }) => {
+      if (request.method === "PUT" && request.url.includes("/capabilities")) writes += 1;
+    };
+    server.events.on("request:start", count);
+    const save = within(bar).getByRole("button", { name: "Сохранить" });
+    fireEvent.click(save);
+    fireEvent.click(save);
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Несохранённые изменения" })).toBeNull();
+    });
+    server.events.removeListener("request:start", count);
+    expect(writes).toBe(1);
+    expect(screen.queryByText("Данные изменились, обновите.")).toBeNull();
+  });
+
   it("человек выше уровня читающего: вся шкала затенена", async () => {
     window.localStorage.setItem(
       LIMITS,
