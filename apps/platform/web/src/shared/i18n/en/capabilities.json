@@ -91,7 +91,8 @@
     "deputyPasses": "Approvals, resolutions and quote approval pass over. Signing and payment confirmation do not.",
     "unavailable": "Could not load capabilities. Refresh the page.",
     "retry": "Retry",
-    "free": "Everyone, without granting: {{text}}"
+    "free": "Everyone, without granting: {{text}}",
+    "owner": "Platform owner"
   },
   "mine": {
     "title": "My capabilities",
@@ -139,5 +140,19 @@
         "work": "work with the document registry"
       }
     }
+  },
+  "edit": {
+    "saved": "Saved",
+    "conflict": "The data has changed, refresh.",
+    "reread": "Refresh",
+    "notReady": "This person’s personal access is not set up yet, so it cannot be edited here.",
+    "barLabel": "Unsaved changes",
+    "changed": "Changed: {{count}}",
+    "together": "This will also change:",
+    "previewFailed": "Could not tell what else this will change.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "expand": "What is included: {{name}}",
+    "notIssued": "Not granted separately"
   }
 }

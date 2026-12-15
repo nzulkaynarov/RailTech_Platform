@@ -26963,6 +26963,7 @@ components:
         contact_name: {type: [string, 'null'], description: Кому уйдёт КП — контакт заявки или основной контакт клиента}
         company_id: {type: [integer, 'null'], description: 'КОНТ-1. Компания клиента — адрес карточки, где добавить e-mail контакту'}
         contact_id: {type: [integer, 'null'], description: 'КОНТ-1. Контакт, которому уйдёт КП, если он есть — карточка открывает его правку'}
+        contact_archived: {type: boolean, description: 'Контакт заявки удалён (в архиве): получателя нет, главный контакт его не заменяет; нет значения — как false'}
         telegram: {type: boolean, description: Контакт подключён к боту и клиент известен CRM}
         cabinet: {type: boolean, description: Клиент уже входил в кабинет или ему доставлено приглашение — письмо ушло и не стоит в очереди}
         email: {type: boolean, description: У контакта есть e-mail и почта настроена}

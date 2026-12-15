@@ -258,6 +258,7 @@ async def test_quote_card_collects_route_erp_lines_and_the_internal_block(
         "contact_name": "Алия Демо",
         "company_id": 7,
         "contact_id": 31,
+        "contact_archived": False,
         "telegram": True,
         "cabinet": True,
         "email": True,
@@ -447,11 +448,29 @@ async def test_unavailable_channels_come_with_reasons_from_erp_and_crm(
         "contact_name": "Алия Демо",
         "company_id": 7,
         "contact_id": 31,
+        "contact_archived": False,
         "telegram": True,
         "cabinet": False,
         "email": False,
         "reasons": {"telegram": None, "cabinet": "no_cabinet", "email": "no_email"},
     }
+
+
+async def test_deleted_deal_contact_is_passed_to_the_window(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """ERP: контакт заявки удалён (`contact_archived`) — окно получает признак: получателя нет."""
+    found = availability()
+    found.update(contact_name=None, contact_id=None, contact_archived=True)
+    eds.erp_quote = erp_quote(channel_availability=found)
+    await _director(web)
+
+    response = await web.client.get(QUOTE)
+
+    check(response, "/eds/quotes/{ref}", "get")
+    channels = response.json()["channels"]
+    assert channels["contact_name"] is None
+    assert channels["contact_archived"] is True
 
 
 async def test_email_is_off_while_mail_is_not_configured(web: Web, eds: ApprovalsFake) -> None:

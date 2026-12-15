@@ -15244,6 +15244,8 @@ export interface components {
       company_id?: number | null;
       /** @description КОНТ-1. Контакт, которому уйдёт КП, если он есть — карточка открывает его правку */
       contact_id?: number | null;
+      /** @description Контакт заявки удалён (в архиве): получателя нет, главный контакт его не заменяет; нет значения — как false */
+      contact_archived?: boolean;
       /** @description Контакт подключён к боту и клиент известен CRM */
       telegram: boolean;
       /** @description Клиент уже входил в кабинет или ему доставлено приглашение — письмо ушло и не стоит в очереди */

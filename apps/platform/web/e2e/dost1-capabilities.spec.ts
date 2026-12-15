@@ -90,14 +90,12 @@ test.describe("Что может этот человек", () => {
     await expect(page.locator(PANEL).getByTestId("cap-card")).toHaveCount(0);
     const full = page.getByTestId("cap-page");
     await expect(full.getByRole("heading", { level: 1, name: "Демо Менеджеров" })).toBeVisible();
-    // выдача прав — здесь же, на странице: роли тегами, редактор раскрывается по «Изменить роли»
+    // выдача прав — здесь же, на странице: шкала уровня в строке (ACCESS-PERSON-PAGE), галочек ролей нет
     await expect(full.getByRole("checkbox", { name: /^Менеджер(?!-)/ })).toHaveCount(0);
-    await full.getByRole("button", { name: "Изменить роли" }).click();
-    await expect(full.getByRole("button", { name: "Сохранить", exact: true })).toBeVisible();
     // «Договор» у менеджера — работать (CONTRACT-ROLE: `eds.projects: full`); раскрыть: часть действий выключена
     const contract = full.locator('[data-capability="contract"]');
-    await expect(contract.getByText("Работать")).toBeVisible();
-    await contract.getByRole("button").click();
+    await expect(contract.getByRole("radio", { name: "Работать" })).toBeChecked();
+    await contract.getByRole("button", { name: /^Что входит/ }).click();
     await expect(
       contract.getByText("готовить договор по шаблону и отправлять клиенту"),
     ).toBeVisible();
