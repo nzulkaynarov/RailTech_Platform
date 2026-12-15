@@ -927,6 +927,134 @@ def test_telegram_is_sent_again_with_a_new_quote_sent_event(world):
     assert len(sent) == 2 and sent[-1]["data"]["payload"]["channels"] == ["telegram"]
 
 
+def test_repeated_deliver_with_the_same_idempotency_key_sends_once(world):
+    """Повторное нажатие в том же окне: повтор с тем же ключом не даёт второго `quote.sent` и возвращает первый ответ."""
+    _contact(world, telegram=700210, email="")
+    quote, _ = _approve_with(world, ["telegram"])
+    assert len(bus_support.published("quote.sent")) == 1
+    url = f"/api/v1/crm/quotes/{quote.pk}/deliver/"
+    client = _api(world["calc"])
+    same = {"HTTP_IDEMPOTENCY_KEY": "send-attempt-0001"}
+
+    first = client.post(url, {"channel": "telegram"}, format="json", **same)
+    again = client.post(url, {"channel": "telegram"}, format="json", **same)
+
+    assert first.status_code == again.status_code == 200
+    assert again.headers["Idempotent-Replay"] == "true"
+    assert len(bus_support.published("quote.sent")) == 2, "после одобрения — одно повторное, не два"
+    other = client.post(url, {"channel": "telegram"}, format="json", HTTP_IDEMPOTENCY_KEY="send-attempt-0002")
+    assert other.status_code == 200 and len(bus_support.published("quote.sent")) == 3
+
+
+def test_window_names_the_one_who_gets_the_email(world):
+    """Сделка из Кабинета: зарегистрированный покупатель с e-mail и нет контакта сделки. Окно называет того, кому уйдёт
+    письмо (`resolve_quote_recipient`), а не основной контакт компании."""
+    from crm.services.quotes import resolve_quote_recipient
+
+    _contact(world, telegram=None, email="other@example.test", company=world["client"])
+    assert world["deal"].contact is None and world["deal"].client is not None
+    quote = _submitted(world)
+
+    body = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+
+    email, name = resolve_quote_recipient(quote)
+    assert email == "buyer@client.test"
+    assert body["channel_availability"]["contact_name"] == name != "Бахтиёр Каримов"
+    assert {c["channel"]: c["available"] for c in body["channel_availability"]["channels"]}["email"] is True
+
+
+def test_no_substitute_recipient_two_contacts_without_primary(world):
+    """Без подстановок: у сделки нет контакта и покупателя, у компании два контакта без «главного» — получателя нет
+    (не «первый по алфавиту»): имя пустое, каналы недоступны, отправка отказана с кодом."""
+    from parties.models import Contact
+
+    for number, name in enumerate(("Аброр Алиев", "Бахтиёр Каримов")):
+        Contact.objects.create(
+            company=world["client"],
+            name=name,
+            email=f"x{number}@example.test",
+            telegram_user_id=700300 + number,
+            is_primary=False,
+        )
+    world["deal"].contact = world["deal"].client = None
+    world["deal"].save(update_fields=["contact", "client"])
+    quote, _ = _approve_with(world, ["telegram", "email"])
+    assert quote.status.code == "READY_TO_SEND"
+
+    body = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+
+    assert body["channel_availability"]["contact_name"] is None
+    assert body["channel_availability"]["contact_id"] is None
+    by = {c["channel"]: c for c in body["channel_availability"]["channels"]}
+    assert by["email"]["reason"] == "CONTACT_EMAIL_REQUIRED"
+    assert by["telegram"]["reason"] == "CONTACT_TELEGRAM_REQUIRED"
+    for channel, code in (("email", "CONTACT_EMAIL_REQUIRED"), ("telegram", "CONTACT_TELEGRAM_REQUIRED")):
+        refused = _deliver(world["calc"], quote, channel)
+        assert refused.status_code == 400 and refused.json()["detail"] == code
+
+
+def _two_contacts(world, *, primary_email):
+    from parties.models import Contact
+
+    Contact.objects.create(company=world["client"], name="Аброр Алиев", email="other@example.test", is_primary=False)
+    Contact.objects.create(company=world["client"], name="Бахтиёр Каримов", email=primary_email, is_primary=True)
+    world["deal"].contact = world["deal"].client = None
+    world["deal"].save(update_fields=["contact", "client"])
+
+
+def test_recipient_is_the_primary_contact_with_email_when_deal_has_none(world):
+    """Одно правило для всех каналов: контакта и покупателя сделки нет — почта уходит главному контакту компании."""
+    from crm.services.quotes import resolve_quote_recipient
+
+    _two_contacts(world, primary_email="primary@example.test")
+    quote = _submitted(world)
+
+    assert resolve_quote_recipient(quote) == ("primary@example.test", "Бахтиёр Каримов")
+    body = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+    assert body["channel_availability"]["contact_name"] == "Бахтиёр Каримов"
+
+
+def test_buyer_wins_over_deal_contact_for_mail(world):
+    """Прежний порядок не меняется: есть и покупатель, и контакт сделки с e-mail — письмо покупателю."""
+    from crm.services.quotes import resolve_quote_recipient
+
+    contact = _contact(world, telegram=700401, email="contact@client.test", company=world["client"])
+    world["deal"].contact = contact
+    world["deal"].save(update_fields=["contact"])
+    assert world["deal"].client is not None
+    quote = _submitted(world)
+
+    email, _name = resolve_quote_recipient(quote)
+    assert email == world["deal"].client.email != "contact@client.test"
+
+
+def test_two_primary_contacts_leave_no_recipient_instead_of_the_first_one(world):
+    """Страховка: «главный» один. Если по какой-то причине их двое, КП не уходит «первому по номеру» — получателя нет."""
+    from crm.services.quotes import resolve_quote_recipient
+    from crm.services.quotes._shared import resolve_quote_contact
+
+    _two_contacts(world, primary_email="primary@example.test")
+    from parties.models import Contact
+
+    Contact.objects.filter(company=world["client"], name="Аброр Алиев").update(is_primary=True)
+    quote = _submitted(world)
+
+    assert resolve_quote_contact(quote) is None
+    assert resolve_quote_recipient(quote) is None
+    body = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+    assert body["channel_availability"]["contact_name"] is None
+
+
+def test_primary_contact_without_email_leaves_no_recipient(world):
+    """Главный без e-mail — получателя нет: не берём другого контакта вместо него."""
+    from crm.services.quotes import resolve_quote_recipient
+
+    _two_contacts(world, primary_email="")
+    quote = _submitted(world)
+
+    assert resolve_quote_recipient(quote) is None
+
+
 def test_unavailable_channel_cannot_be_sent_and_says_why(world):
     _contact(world, telegram=700205, email="")
     quote, _ = _approve_with(world, ["telegram"])
@@ -958,3 +1086,29 @@ def test_draft_quote_cannot_be_delivered(world):
     response = _deliver(world["calc"], quote, "telegram")
 
     assert response.status_code == 400 and response.json()["detail"] == "INVALID_STATUS"
+
+
+def test_archived_deal_contact_is_no_recipient_and_nobody_is_put_in_his_place(world):
+    """Контакт сделки удалён (в архиве): получателя нет — как «Получатель не выбран», отправка отказана, главного
+    контакта компании вместо него не подставляем."""
+    from django.utils import timezone
+
+    from crm.services.quotes import resolve_quote_recipient
+    from crm.services.quotes._shared import resolve_quote_contact
+
+    gone = _contact(world, telegram=700501, email="gone@example.test", company=world["client"])
+    _two_contacts(world, primary_email="primary@example.test")
+    world["deal"].contact = gone
+    world["deal"].save(update_fields=["contact"])
+    gone.archived_at = timezone.now()
+    gone.save(update_fields=["archived_at"])
+    quote, _ = _approve_with(world, ["telegram", "email"])
+
+    assert resolve_quote_contact(quote) is None
+    assert resolve_quote_recipient(quote) is None
+    body = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+    assert body["channel_availability"]["contact_name"] is None
+    assert body["channel_availability"]["contact_id"] is None
+    for channel, code in (("email", "CONTACT_EMAIL_REQUIRED"), ("telegram", "CONTACT_TELEGRAM_REQUIRED")):
+        refused = _deliver(world["calc"], quote, channel)
+        assert refused.status_code == 400 and refused.json()["detail"] == code

@@ -2,6 +2,7 @@
 приглашение без SMTP (409 и `skipped_no_smtp`, пароль цел) и с SMTP (письмо через очередь)."""
 
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -263,7 +264,11 @@ async def test_connector_saved_checked_and_letters_flow_through_journal(
 
 
 async def _skipped_bus_row(
-    sessions: async_sessionmaker[AsyncSession], source: str, purpose: str, key: str
+    sessions: async_sessionmaker[AsyncSession],
+    source: str,
+    purpose: str,
+    key: str,
+    ref_kind: str | None = None,
 ) -> int:
     """Письмо домена по шине, принятое без почты: тело хранится (без секрета)."""
     async with sessions() as session, session.begin():
@@ -278,6 +283,8 @@ async def _skipped_bus_row(
             source=source,
             purpose=purpose,
             request_key=key,
+            ref_kind=ref_kind,
+            ref_id="1" if ref_kind else None,
             body_ciphertext=SecretCipher(SECRETS_KEY).encrypt("Текст письма"),
         )
         session.add(row)
@@ -300,7 +307,7 @@ async def test_missed_letters_go_out_after_mail_is_connected(
         await mail.send_rendered("client_reply", "client@example.test", text)
     with pytest.raises(ConflictError):
         await mail.send_rendered("invite", "staff@example.test", text)
-    erp_id = await _skipped_bus_row(sessions, "erp", "invoice_issued", "erp-key-1")
+    erp_id = await _skipped_bus_row(sessions, "erp", "payment_received", "erp-key-1")
     eds_id = await _skipped_bus_row(sessions, "eds", "letter", "eds-key-1")
     async with sessions() as session:
         rows = {r.template: r for r in (await session.scalars(select(EmailLog))).all()}
@@ -341,12 +348,65 @@ async def test_missed_letters_go_out_after_mail_is_connected(
     assert delivered.status == "sent"
 
 
+async def test_document_letters_are_left_out_of_the_missed_batch(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient, harness: Harness
+) -> None:
+    """Письма документов ERP (КП, документ по ссылке, заказ поставщику, с вложением) не уходят
+    пачкой «Отправить» без окна: в пачку не входят, считаются отдельно (`documents_missed`) и ждут
+    отправки из карточки документа. Отбор — по `ref_kind`, вложение — запасной признак."""
+    auth = await headers(sessions, client, "admin")
+    plain_id = await _skipped_bus_row(sessions, "erp", "payment_received", "erp-key-2")
+    # Шаблоны вне `DOCUMENT_TEMPLATES`: документ узнаётся только по `ref_kind`
+    quote_id = await _skipped_bus_row(sessions, "erp", "quote_followup", "erp-quote-1", "quote")
+    link_id = await _skipped_bus_row(sessions, "erp", "invoice_notice", "erp-doc-1", "invoice")
+    order_id = await _skipped_bus_row(
+        sessions, "erp", "order_notice", "erp-order-1", "supplier_order"
+    )
+    # Приглашение в кабинет — не документ: уходит пачкой
+    invitation_id = await _skipped_bus_row(
+        sessions, "erp", "portal_invitation", "erp-invite-1", "invitation"
+    )
+    async with sessions() as session, session.begin():
+        attached = EmailLog(
+            to_email="client@example.test",
+            subject="Документ",
+            template="generated_document",
+            lang="ru",
+            status="skipped_no_smtp",
+            error="smtp_not_configured",
+            attempts=0,
+            source="erp",
+            purpose="generated_document",
+            request_key="erp-key-3",
+            body_ciphertext=SecretCipher(SECRETS_KEY).encrypt("Текст письма"),
+            links_ciphertext=SecretCipher(SECRETS_KEY).encrypt("[]"),
+            links_expire_at=datetime.now(UTC) + timedelta(days=30),
+        )
+        session.add(attached)
+        await session.flush()
+        attached_id = attached.id
+
+    saved = client.put(URL, json=connector_body(), headers=auth).json()
+    assert saved["missed"] == 2
+    assert saved["documents_missed"] == 4
+
+    sent = client.post(f"{URL}/missed", headers=auth)
+    assert sent.json() == {"queued": 2}
+    assert sorted(harness.queued) == sorted([plain_id, invitation_id]), (
+        "в пачке письма без документа"
+    )
+    async with sessions() as session:
+        rows = {r.id: r for r in (await session.scalars(select(EmailLog))).all()}
+    for document_id in (quote_id, link_id, order_id, attached_id):
+        assert rows[document_id].status == "skipped_no_smtp"
+
+
 async def test_missed_letters_wait_while_mail_is_paused(
     sessions: async_sessionmaker[AsyncSession], client: TestClient, harness: Harness
 ) -> None:
     auth = await headers(sessions, client, "admin")
     container = client.app.state.container  # type: ignore[attr-defined]
-    erp_id = await _skipped_bus_row(sessions, "erp", "invoice_issued", "erp-key-2")
+    erp_id = await _skipped_bus_row(sessions, "erp", "payment_received", "erp-key-2")
     client.put(URL, json=connector_body(), headers=auth)
 
     async def paused() -> bool:

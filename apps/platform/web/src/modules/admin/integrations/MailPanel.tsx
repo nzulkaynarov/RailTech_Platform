@@ -1,6 +1,7 @@
 import { Alert, App, Button, Input, InputNumber, Select } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import type {
   ListMailLogStatus,
@@ -333,6 +334,8 @@ function MailBody({ smtp, editable }: { smtp: SmtpConnector; editable: boolean }
     },
   });
   const missedCount = smtp.missed ?? 0;
+  // Письма документов (КП, с вложением) пачкой не уходят — документ отправляют из его карточки через окно
+  const documentsCount = smtp.documents_missed ?? 0;
   return (
     <div className="pf-panel-stack">
       <DefinitionList
@@ -377,6 +380,19 @@ function MailBody({ smtp, editable }: { smtp: SmtpConnector; editable: boolean }
             >
               {t("mail.missedSend")}
             </Button>
+          }
+        />
+      ) : null}
+      {editable && smtp.configured && documentsCount > 0 ? (
+        <Alert
+          type="info"
+          showIcon
+          role="status"
+          message={t("mail.documents", { count: documentsCount })}
+          action={
+            <Link className="pf-focusable" to="/eds/mail?tab=sent">
+              {t("mail.documentsLink")}
+            </Link>
           }
         />
       ) : null}

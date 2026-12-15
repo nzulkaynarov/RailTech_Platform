@@ -8,6 +8,7 @@ export interface ContactEdited {
   id: string;
   /** @nullable */
   position: string | null;
+  is_primary?: boolean;
   has_email: boolean;
   has_phone: boolean;
 }

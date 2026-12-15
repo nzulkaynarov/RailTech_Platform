@@ -18,3 +18,8 @@ export type Scope = "mine" | "all";
 export function scopeOf(value: string | null, fallback: Scope): Scope {
   return value === "mine" || value === "all" ? value : fallback;
 }
+
+/** PDF КП, который сотрудник открывает из карточки (BFF `downloadQuotePdf`): `id` — маршрут КП, как у карточки. */
+export function quotePdfUrl(id: string): string {
+  return `/api/v1/eds/quotes/${id}/pdf`;
+}

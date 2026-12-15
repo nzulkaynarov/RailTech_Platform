@@ -1106,6 +1106,13 @@
       "resendError": {
         "mail_not_resendable": "Bu xatni qayta yuborib bölmaydi: uning matni saqlanmaydi.",
         "smtp_not_configured": "Poçta sozlanmagan — Sozlamalar · Ulanişlar · Poçta."
+      },
+      "resendDialog": {
+        "title": "Xat yana yuborilsinmi?",
+        "to": "Kimga",
+        "subject": "Mavzu",
+        "attachments": "Ilovalar",
+        "ok": "Yuboriş"
       }
     },
     "import": {

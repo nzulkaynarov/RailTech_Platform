@@ -7,4 +7,10 @@ import type { QuoteSendInChannel } from "./quoteSendInChannel";
 export interface QuoteSendIn {
   /** Кабинет не отправляется — отправленное КП клиент видит в кабинете всегда */
   channel: QuoteSendInChannel;
+  /**
+   * Ключ повтора: окно отправки создаёт его при каждом открытии. Повтор с тем же ключом (повторное нажатие в том же окне) возвращает первый результат, второе письмо не уходит. Окно, открытое заново (в том числе во второй вкладке), — новый ключ
+   * @minLength 8
+   * @maxLength 100
+   */
+  idempotency_key?: string;
 }

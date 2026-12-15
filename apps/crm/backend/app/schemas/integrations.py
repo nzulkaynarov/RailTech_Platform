@@ -193,6 +193,9 @@ class SmtpStatusOut(BaseModel):
     # СЦ-3: письма и приглашения в кабинет, не ушедшие, пока почта не была настроена, — их можно
     # отправить сейчас (`POST /smtp/missed`).
     missed: int = Field(default=0, ge=0)
+    # Письма документов (КП, с вложением), не ушедшие без почты: в пачку не входят,
+    # документ отправляют из его карточки.
+    documents_missed: int = Field(default=0, ge=0)
 
 
 class SmtpMissedOut(BaseModel):
