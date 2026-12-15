@@ -544,6 +544,22 @@ class CalcParseInSerializer(serializers.Serializer):
 
 class CalcJobSerializer(serializers.Serializer):
     task_id = serializers.CharField()
+    running = serializers.BooleanField(required=False, help_text="Это задание уже шло: повторный запрос вернул его же")
+    import_id = serializers.CharField(
+        required=False, allow_null=True, help_text="Импорт реестра, под которым идёт это задание (если был передан)"
+    )
+
+
+class CalcParseRequestFileStateSerializer(serializers.Serializer):
+    running = serializers.BooleanField()
+    state = serializers.ChoiceField(
+        choices=["running", "done", "failed", "lost"],
+        required=False,
+        allow_null=True,
+        help_text="Итог последнего задания: идёт / готово / упало / потеряно (не готово и старше предела)",
+    )
+    task_id = serializers.CharField(required=False, allow_null=True)
+    import_id = serializers.CharField(required=False, allow_null=True)
 
 
 class CalcCatalogItemSerializer(serializers.Serializer):

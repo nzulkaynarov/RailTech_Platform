@@ -209,12 +209,15 @@ function write(rows: Stored[]): void {
  */
 export async function registerLegacyImport(
   request: Request | null,
-  ref: "legacy:price" | "legacy:request",
+  ref: "legacy:price" | "legacy:request" | `legacy:request:${string}`,
   text?: string,
+  stored?: { name: string; size: number },
 ): Promise<{ import_id: string; number: string } | undefined> {
   const me = who();
   if (!me?.importer && !me?.author) return undefined;
-  const { file } = request ? await parseForm(request) : { file: null };
+  const uploaded = request ? (await parseForm(request)).file : null;
+  // файл заявки, который BFF сам взял у ERP, приходит как есть (имя и размер)
+  const file = uploaded ?? stored ?? null;
   if (!file && !text?.trim()) return undefined;
   // EDS не принимает текстовые файлы (415): строки разобраны, номера импорта нет.
   if (file && /\.(txt|csv|tsv)$/i.test(file.name)) return undefined;
@@ -402,7 +405,14 @@ function present(item: Stored, meId: string): ImportRow {
           uploaded_at: item.createdAt,
         }
       : null,
-    type_code: item.typeCode,
+    // как в BFF: у прежнего входа тип известен по ключу источника
+    type_code:
+      item.typeCode ??
+      (item.sourceRef?.startsWith("legacy:request")
+        ? "request"
+        : item.sourceRef === "legacy:price"
+          ? "price_list"
+          : null),
     type_confirmed: item.state === "done",
     state: item.state,
     unread_reason: item.unreadReason,
@@ -441,6 +451,9 @@ function detail(item: Stored, meId: string, importer: boolean, duplicate?: Store
       item.state !== "cancelled" &&
       item.links.length === 0,
     ...(duplicate ? { duplicate_of: { id: duplicate.id, number: duplicate.number } } : {}),
+    ...((item.sourceRef ?? "").startsWith("legacy:request:")
+      ? { request_number: (item.sourceRef ?? "").slice("legacy:request:".length) }
+      : {}),
   };
 }
 
