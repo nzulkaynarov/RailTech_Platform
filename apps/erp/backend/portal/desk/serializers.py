@@ -853,6 +853,8 @@ class DeskPersonPatchIn(serializers.Serializer):
     phone = serializers.CharField(required=False, allow_blank=True, max_length=50)
     position = serializers.CharField(required=False, allow_blank=True, max_length=255)
     is_primary = serializers.BooleanField(required=False)
+    # Номера контактов CRM, которым BFF уже снял «главного» в CRM (см. `contact_edit._set_primary`)
+    crm_demoted = serializers.ListField(child=serializers.IntegerField(), required=False)
 
 
 class DeskPersonEdited(serializers.Serializer):

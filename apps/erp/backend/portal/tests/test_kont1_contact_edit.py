@@ -145,3 +145,70 @@ def test_primary_mark_is_single_and_audited(world):
     assert (
         ActivityLog.objects.filter(event_code="admin.company.contact_primary_changed").count() == 1
     ), "повтор без записи"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_parallel_primary_marks_leave_one_primary(world):
+    """Гонка на настоящих соединениях: две отметки «главного» у разных контактов одной компании идут одновременно.
+    Строка компании заблокирована, вторая ждёт первую и снимает её отметку; без блокировки обе проходят и главных
+    двое (мутация: краснеет)."""
+    import threading
+    from contextlib import contextmanager
+
+    from django.db import connections
+    from parties import persons
+
+    real = persons.edited_by
+    state = {"armed": True}
+
+    def second() -> None:
+        try:
+            patch(world, world["malika"], {"is_primary": True})
+        finally:
+            connections.close_all()
+
+    @contextmanager
+    def slow(actor):
+        with real(actor):
+            if state.pop("armed", False):
+                thread = threading.Thread(target=second)
+                state["thread"] = thread
+                thread.start()
+                thread.join(timeout=2)  # без блокировки вторая успевает целиком; с блокировкой ждёт первую
+            yield
+
+    persons.edited_by = slow
+    try:
+        first = patch(world, world["anvar"], {"is_primary": True})
+        state["thread"].join(timeout=20)
+    finally:
+        persons.edited_by = real
+    assert first.status_code == 200, first.content
+    primaries = Contact.objects.filter(company=world["company"], is_primary=True)
+    assert primaries.count() == 1, [c.name for c in primaries]
+
+
+def test_primary_held_by_a_crm_contact_is_refused_until_crm_demotes_it(world):
+    """Смешанная компания: прежний главный — контакт CRM. ERP не снимает ему отметку сам: 409 со списком до записи;
+    когда BFF снял её в CRM и назвал номер, ERP отмечает нового, и снимок CRM прежнего не возвращает."""
+    CrmClientMapping.objects.create(crm_client_id=77, company=world["company"])
+    CrmContactMapping.objects.create(crm_contact_id=502, contact=world["malika"])
+    world["malika"].is_primary = True
+    world["malika"].save(update_fields=["is_primary"])
+
+    refused = patch(world, world["anvar"], {"is_primary": True})
+
+    assert refused.status_code == 409
+    assert refused.json() == {"detail": "PRIMARY_HELD_BY_CRM", "crm_client_id": 77, "crm_contact_ids": [502]}
+    world["anvar"].refresh_from_db()
+    world["malika"].refresh_from_db()
+    assert world["anvar"].is_primary is False and world["malika"].is_primary is True, "до записи — ничего не менялось"
+
+    wrong = patch(world, world["anvar"], {"is_primary": True, "crm_demoted": [999]})
+    assert wrong.status_code == 409
+
+    done = patch(world, world["anvar"], {"is_primary": True, "crm_demoted": [502]})
+    assert done.status_code == 200, done.content
+    world["anvar"].refresh_from_db()
+    world["malika"].refresh_from_db()
+    assert world["anvar"].is_primary is True and world["malika"].is_primary is False

@@ -10,9 +10,11 @@ from __future__ import annotations
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db import transaction
+from django.utils import timezone
 from integration.models import CrmClientMapping, CrmContactMapping
 from parties import persons
-from parties.models import Contact, active_contact_q
+from parties.models import Company, Contact, active_contact_q
 from portal.desk.service import _email_ambiguous, _email_taken_in_company
 
 from catalog.desk.audit import record
@@ -38,16 +40,34 @@ def crm_owner(contact: Contact) -> dict | None:
     }
 
 
-def _set_primary(contact: Contact, value: bool, *, actor) -> None:
-    """«Главный» контакт компании — один: новый снимает отметку у прежнего (получатель КП по умолчанию)."""
-    if value:
-        for other in Contact.objects.filter(company_id=contact.company_id, is_primary=True).exclude(pk=contact.pk):
-            other.is_primary = False
-            with persons.edited_by(actor):
-                other.save(update_fields=["is_primary", "updated_at"])
-    contact.is_primary = value
-    with persons.edited_by(actor):
-        contact.save(update_fields=["is_primary", "updated_at"])
+def _set_primary(contact: Contact, value: bool, *, actor, crm_demoted: frozenset[int] = frozenset()) -> None:
+    """«Главный» контакт компании — один (получатель КП по умолчанию).
+
+    Две правки одной компании не расходятся: строка компании блокируется, прежние главные снимаются одним запросом,
+    потом отмечается контакт. Прежний главный, которым владеет CRM, снимается здесь только после того, как BFF уже снял
+    ему отметку в CRM (`crm_demoted`, номера контактов CRM): иначе снимок CRM вернул бы ему «главного». Не снят — 409
+    `PRIMARY_HELD_BY_CRM` со списком до всякой записи.
+    """
+    with transaction.atomic():
+        Company.objects.select_for_update(no_key=True).get(pk=contact.company_id)
+        if value:
+            held = Contact.objects.filter(company_id=contact.company_id, is_primary=True).exclude(pk=contact.pk)
+            mapped = dict(
+                CrmContactMapping.objects.filter(contact__in=held).values_list("contact_id", "crm_contact_id")
+            )
+            pending = sorted(set(mapped.values()) - set(crm_demoted))
+            if pending:
+                client = CrmClientMapping.objects.filter(company_id=contact.company_id).first()
+                raise ContactEditError(
+                    "PRIMARY_HELD_BY_CRM",
+                    409,
+                    crm_client_id=client.crm_client_id if client else None,
+                    crm_contact_ids=pending,
+                )
+            held.update(is_primary=False, updated_at=timezone.now())
+        contact.is_primary = value
+        with persons.edited_by(actor):
+            contact.save(update_fields=["is_primary", "updated_at"])
     record(
         actor,
         entity="company",
@@ -82,7 +102,12 @@ def update_details(contact: Contact, data: dict, *, actor) -> Contact:
     if owner is not None:
         raise ContactEditError("CONTACT_OWNED_BY_CRM", 409, **owner)
     if "is_primary" in data and bool(data["is_primary"]) != contact.is_primary:
-        _set_primary(contact, bool(data["is_primary"]), actor=actor)
+        _set_primary(
+            contact,
+            bool(data["is_primary"]),
+            actor=actor,
+            crm_demoted=frozenset(data.get("crm_demoted") or ()),
+        )
     changed = [name for name, value in clean.items() if getattr(contact, name) != value]
     if changed:
         before = {name: getattr(contact, name) for name in changed}

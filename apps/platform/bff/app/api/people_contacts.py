@@ -10,6 +10,7 @@ ERP проецирует контакты клиентов CRM) и партнё�
 from datetime import date
 from typing import Annotated, Any, Literal
 
+import httpx
 from fastapi import APIRouter, Depends, Path, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -1047,6 +1048,29 @@ async def _edit_in_crm(
     return body
 
 
+async def _demote_crm_primaries_then_retry(
+    authed: Authed, id: str, changes: dict[str, Any], refused: httpx.Response
+) -> httpx.Response:
+    """Прежний главный может принадлежать CRM. Порядок безопасного отказа: СНАЧАЛА CRM снимает
+    отметку у своих контактов, ПОТОМ ERP отмечает нового. Упал второй шаг — главного нет нигде,
+    окно КП говорит «Получатель не выбран»; тихой подмены получателя не бывает."""
+    found = refused.json() if refused.content else {}
+    if not isinstance(found, dict) or found.get("detail") != "PRIMARY_HELD_BY_CRM":
+        return refused
+    ids = [n for n in found.get("crm_contact_ids", []) if isinstance(n, int)]
+    if not ids or not isinstance(found.get("crm_client_id"), int):
+        return refused
+    for crm_contact_id in ids:
+        owner = {"crm_client_id": found["crm_client_id"], "crm_contact_id": crm_contact_id}
+        await _edit_in_crm(authed, owner, {"is_primary": False})
+    return await authed.call(
+        "erp",
+        "PATCH",
+        f"/api/v1/parties/people/{id}/",
+        json={**changes, "crm_demoted": ids},
+    )
+
+
 @router.patch(
     "/people/contacts/{id}",
     response_model=ContactEdited,
@@ -1063,6 +1087,8 @@ async def edit_contact(
         for k, v in body.model_dump(exclude_none=True).items()
     }
     response = await authed.call("erp", "PATCH", f"/api/v1/parties/people/{id}/", json=changes)
+    if response.status_code == status.HTTP_409_CONFLICT and changes.get("is_primary") is True:
+        response = await _demote_crm_primaries_then_retry(authed, id, changes, response)
     if response.status_code == status.HTTP_409_CONFLICT:
         found = response.json() if response.content else {}
         if isinstance(found, dict) and found.get("detail") == "CONTACT_OWNED_BY_CRM":

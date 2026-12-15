@@ -356,10 +356,15 @@ async def test_document_letters_are_left_out_of_the_missed_batch(
     отправки из карточки документа. Отбор — по `ref_kind`, вложение — запасной признак."""
     auth = await headers(sessions, client, "admin")
     plain_id = await _skipped_bus_row(sessions, "erp", "payment_received", "erp-key-2")
-    quote_id = await _skipped_bus_row(sessions, "erp", "quote_sent", "erp-quote-1", "quote")
-    link_id = await _skipped_bus_row(sessions, "erp", "document_link_sent", "erp-doc-1", "invoice")
+    # Шаблоны вне `DOCUMENT_TEMPLATES`: документ узнаётся только по `ref_kind`
+    quote_id = await _skipped_bus_row(sessions, "erp", "quote_followup", "erp-quote-1", "quote")
+    link_id = await _skipped_bus_row(sessions, "erp", "invoice_notice", "erp-doc-1", "invoice")
     order_id = await _skipped_bus_row(
-        sessions, "erp", "supplier_order", "erp-order-1", "supplier_order"
+        sessions, "erp", "order_notice", "erp-order-1", "supplier_order"
+    )
+    # Приглашение в кабинет — не документ: уходит пачкой
+    invitation_id = await _skipped_bus_row(
+        sessions, "erp", "portal_invitation", "erp-invite-1", "invitation"
     )
     async with sessions() as session, session.begin():
         attached = EmailLog(
@@ -382,12 +387,14 @@ async def test_document_letters_are_left_out_of_the_missed_batch(
         attached_id = attached.id
 
     saved = client.put(URL, json=connector_body(), headers=auth).json()
-    assert saved["missed"] == 1
+    assert saved["missed"] == 2
     assert saved["documents_missed"] == 4
 
     sent = client.post(f"{URL}/missed", headers=auth)
-    assert sent.json() == {"queued": 1}
-    assert harness.queued == [plain_id], "в пачке только письмо без документа"
+    assert sent.json() == {"queued": 2}
+    assert sorted(harness.queued) == sorted([plain_id, invitation_id]), (
+        "в пачке письма без документа"
+    )
     async with sessions() as session:
         rows = {r.id: r for r in (await session.scalars(select(EmailLog))).all()}
     for document_id in (quote_id, link_id, order_id, attached_id):

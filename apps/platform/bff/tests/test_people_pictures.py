@@ -433,6 +433,123 @@ async def test_primary_mark_goes_to_erp_and_to_crm_for_crm_contacts(web: Web, be
     assert json.loads(put.calls.last.request.read())["is_primary"] is True
 
 
+def _crm_primary_row() -> dict[str, Any]:
+    return {
+        "id": 502,
+        "full_name": "Дилноза Рашидова",
+        "position": None,
+        "phone_e164": None,
+        "email": "d@b.example.uz",
+        "telegram_identity_id": None,
+        "is_primary": True,
+        "note": None,
+        "preferred_channel": None,
+    }
+
+
+async def test_primary_held_by_crm_contact_is_demoted_in_crm_before_erp_marks(
+    web: Web, be: Any
+) -> None:
+    """Прежний главный — контакт CRM: СНАЧАЛА CRM снимает отметку, ПОТОМ ERP отмечает."""
+    await web.login(["DIRECTOR"])
+    router: respx.MockRouter = be.router
+    order: list[str] = []
+    held = {"detail": "PRIMARY_HELD_BY_CRM", "crm_client_id": 77, "crm_contact_ids": [502]}
+
+    def erp(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.read())
+        order.append("erp+demoted" if body.get("crm_demoted") == [502] else "erp")
+        if body.get("crm_demoted") == [502]:
+            return httpx.Response(
+                200,
+                json={
+                    "id": 34,
+                    "position": None,
+                    "is_primary": True,
+                    "has_email": True,
+                    "has_phone": False,
+                },
+            )
+        return httpx.Response(409, json=held)
+
+    def crm_put(request: httpx.Request) -> httpx.Response:
+        order.append("crm")
+        assert json.loads(request.read())["is_primary"] is False
+        return httpx.Response(200, json={})
+
+    router.patch(f"{API}/parties/people/34/").mock(side_effect=erp)
+    router.get(f"{CRM_URL}/api/v1/clients/77/contacts").mock(
+        return_value=httpx.Response(200, json={"suggestions": [], "contacts": [_crm_primary_row()]})
+    )
+    router.put(f"{CRM_URL}/api/v1/clients/77/contacts/502").mock(side_effect=crm_put)
+
+    done = await web.send("PATCH", "/api/v1/people/contacts/34", json={"is_primary": True})
+
+    assert done.status_code == 200, done.text
+    assert done.json()["is_primary"] is True
+    assert order == ["erp", "crm", "erp+demoted"]
+
+
+async def test_primary_mark_fails_after_crm_demoted_leaves_no_primary_not_a_wrong_one(
+    web: Web, be: Any
+) -> None:
+    """Второй шаг (ERP) упал после снятия в CRM: главного нет нигде, ответ — ошибка."""
+    await web.login(["DIRECTOR"])
+    router: respx.MockRouter = be.router
+    calls = {"erp": 0, "crm": 0}
+
+    def erp(request: httpx.Request) -> httpx.Response:
+        calls["erp"] += 1
+        if calls["erp"] == 1:
+            return httpx.Response(
+                409,
+                json={
+                    "detail": "PRIMARY_HELD_BY_CRM",
+                    "crm_client_id": 77,
+                    "crm_contact_ids": [502],
+                },
+            )
+        return httpx.Response(500, json={"detail": "boom"})
+
+    def crm_put(request: httpx.Request) -> httpx.Response:
+        calls["crm"] += 1
+        return httpx.Response(200, json={})
+
+    router.patch(f"{API}/parties/people/34/").mock(side_effect=erp)
+    router.get(f"{CRM_URL}/api/v1/clients/77/contacts").mock(
+        return_value=httpx.Response(200, json={"suggestions": [], "contacts": [_crm_primary_row()]})
+    )
+    router.put(f"{CRM_URL}/api/v1/clients/77/contacts/502").mock(side_effect=crm_put)
+
+    failed = await web.send("PATCH", "/api/v1/people/contacts/34", json={"is_primary": True})
+
+    assert failed.status_code >= 400
+    assert calls == {"erp": 2, "crm": 1}, "CRM уже снял, ERP повторили один раз и сдались"
+
+
+async def test_crm_step_failing_keeps_erp_untouched(web: Web, be: Any) -> None:
+    """Первый шаг (CRM) упал: ERP второй раз не вызывается, прежний главный остаётся."""
+    await web.login(["DIRECTOR"])
+    router: respx.MockRouter = be.router
+    erp = router.patch(f"{API}/parties/people/34/").mock(
+        return_value=httpx.Response(
+            409,
+            json={"detail": "PRIMARY_HELD_BY_CRM", "crm_client_id": 77, "crm_contact_ids": [502]},
+        )
+    )
+    router.get(f"{CRM_URL}/api/v1/clients/77/contacts").mock(
+        return_value=httpx.Response(200, json={"suggestions": [], "contacts": [_crm_primary_row()]})
+    )
+    router.put(f"{CRM_URL}/api/v1/clients/77/contacts/502").mock(
+        return_value=httpx.Response(500, json={})
+    )
+
+    failed = await web.send("PATCH", "/api/v1/people/contacts/34", json={"is_primary": True})
+
+    assert failed.status_code >= 400
+    assert erp.call_count == 1
+
+
 async def test_crm_contact_refused_by_erp_checks_never_reaches_crm(web: Web, be: Any) -> None:
     """КОНТ-1: адрес чужой компании с Кабинетом ERP раньше CRM, в CRM ничего не уходит."""
     await web.login(["DIRECTOR"])

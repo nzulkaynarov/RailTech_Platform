@@ -41513,6 +41513,10 @@ components:
           maxLength: 255
         is_primary:
           type: boolean
+        crm_demoted:
+          type: array
+          items:
+            type: integer
     PatchedDeskPersonRightInRequest:
       type: object
       properties:
