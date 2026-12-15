@@ -280,6 +280,7 @@ exports[`карты статусов > снимок карты: изменени
     "returned": "gold",
     "revision": "gold",
     "sent": "blue",
+    "withdrawn": "default",
   },
   "service": {
     "broken": "red",

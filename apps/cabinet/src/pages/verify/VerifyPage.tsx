@@ -167,7 +167,12 @@ export function VerifyPage() {
                     {(query.data.validity === 'expired' || query.data.superseded_at) && (
                       <p className="mt-1 text-sm text-muted-foreground">
                         {query.data.validity === 'superseded'
-                          ? t('verify.quote.supersededSub', { date: formatDate(query.data.superseded_at) })
+                          ? query.data.superseded_by_version
+                            ? t('verify.quote.supersededByVersionSub', {
+                                version: query.data.superseded_by_version,
+                                date: formatDate(query.data.superseded_at),
+                              })
+                            : t('verify.quote.supersededSub', { date: formatDate(query.data.superseded_at) })
                           : t('verify.quote.expiredSub', { date: formatDate(query.data.valid_until) })}
                       </p>
                     )}

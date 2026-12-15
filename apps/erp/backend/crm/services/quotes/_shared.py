@@ -9,6 +9,9 @@ package ``__init__`` for the historical public import surface.
 
 from typing import Optional, Tuple
 
+from django.db import transaction
+from rest_framework.exceptions import APIException
+
 from accounts.models import Company, CompanyMember
 from crm.constants import QuoteStatusCode
 from crm.models import ActivityLog, QuoteStatus
@@ -200,3 +203,35 @@ def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:
         if primary is not None and primary.email:
             return primary.email, primary.name
     return None
+
+
+class QuoteDealChanged(APIException):
+    """КП перенесли на другую заявку между чтением и блокировкой: 409 во вьюхах, исключение в задачах (задача повторится)."""
+
+    status_code = 409
+    default_detail = "QUOTE_DEAL_CHANGED"
+    default_code = "QUOTE_DEAL_CHANGED"
+
+
+@transaction.atomic
+def lock_deal_then_quote(quote_id, *related):
+    """Заявка, затем КП — под блокировкой до конца транзакции; `None`, если КП нет.
+
+    Порядок «заявка → КП» один для ВСЕХ путей, которые меняют статус КП или стадию заявки (принятие и отказ клиента,
+    отправка, передача, итог письма, решение директора, «Отозвать и исправить», новая версия): иначе две транзакции
+    ждут друг друга и Postgres обрывает одну (`deadlock detected`, 500 вместо 409). Таблица путей — в описании PR #1238.
+
+    Заявка берётся `FOR NO KEY UPDATE`: пути, меняющие саму заявку, по-прежнему исключают друг друга, а вставки журнала и
+    уведомлений со ссылкой на заявку (`FOR KEY SHARE`) её не ждут."""
+    from crm.models import Deal, Quote
+
+    deal_id = Quote.objects.filter(pk=quote_id).values_list("deal_id", flat=True).first()
+    if deal_id is None:
+        return None
+    Deal.objects.select_for_update(of=("self",), no_key=True).filter(pk=deal_id).first()
+    quote = Quote.objects.select_for_update(of=("self",)).select_related(*related).filter(pk=quote_id).first()
+    if quote is not None and quote.deal_id != deal_id:
+        # КП перенесли на другую заявку, пока мы ждали. Повтор держал бы прежнюю заявку и ждал новую — встречный порядок
+        # «КП → заявка», то есть deadlock; одна попытка и отказ: откат транзакции снимает обе блокировки.
+        raise QuoteDealChanged()
+    return quote

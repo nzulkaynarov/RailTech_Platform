@@ -798,7 +798,56 @@ async def test_sent_quote_card_offers_to_record_the_client_decision(
         "reason": None,
         "recorded_by_staff": None,
         "can_record": True,
+        "withdrawn_by": None,
+        "can_withdraw": False,
+        "erp_quote_id": 1203,
     }
+
+
+async def test_sent_quote_offers_to_withdraw_and_revise_only_with_the_calc_right(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """QUOTE-WITHDRAW-REVISE: «Отозвать и исправить» — ERP `can_withdraw` и «Расчёт» полный."""
+    _approved(eds, "SENT", {}, can_withdraw=True, client_decision=None)
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    response = await web.client.get(QUOTE)
+    check(response, "/eds/quotes/{ref}", "get")
+    assert response.json()["client_decision"]["can_withdraw"] is True
+    assert response.json()["client_decision"]["erp_quote_id"] == 1203
+
+
+async def test_withdraw_is_hidden_when_the_erp_says_no(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "SENT", {}, can_withdraw=False)
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    assert (await web.client.get(QUOTE)).json()["client_decision"]["can_withdraw"] is False
+
+
+async def test_withdrawn_quote_is_ours_with_reason_author_and_time_not_a_client_rejection(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    _approved(
+        eds,
+        "WITHDRAWN",
+        {},
+        can_withdraw=False,
+        withdrawn={
+            "reason": "Ошибка в цене",
+            "by_name": "Менеджер",
+            "at": "2026-12-14T09:30:00+05:00",
+        },
+    )
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    card = await web.client.get(QUOTE)
+    check(card, "/eds/quotes/{ref}", "get")
+    body = card.json()
+    assert body["quote_state"] == "withdrawn"
+    decision = body["client_decision"]
+    assert decision["state"] == "withdrawn"
+    assert decision["reason"] == "Ошибка в цене"
+    assert decision["withdrawn_by"] == "Менеджер"
+    assert decision["decided_at"].startswith("2026-12-14")
+    assert decision["can_record"] is False
+    assert decision["can_withdraw"] is False
 
 
 @pytest.mark.parametrize(
@@ -810,6 +859,7 @@ async def test_sent_quote_card_offers_to_record_the_client_decision(
         ("REJECTED", "declined"),
         ("EXPIRED", "expired"),
         ("CLOSED", "closed"),
+        ("WITHDRAWN", "withdrawn"),
     ],
 )
 async def test_approved_quote_has_one_state_word_on_card_and_in_the_list(

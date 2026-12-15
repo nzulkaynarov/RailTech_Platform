@@ -54,7 +54,6 @@ from app.schemas_eds_approvals import (
     QuoteHandedOver,
     QuoteInternal,
     QuoteLetterRef,
-    QuoteLifecycle,
     QuoteLine,
     QuoteLineMismatch,
     QuoteRequestRef,
@@ -69,7 +68,14 @@ from app.schemas_eds_approvals import (
     person,
     route_step,
 )
-from app.schemas_eds_documents import EdsDealRef, EdsDecision, EdsFile, EdsMoney, EdsPerson
+from app.schemas_eds_documents import (
+    EdsDealRef,
+    EdsDecision,
+    EdsFile,
+    EdsMoney,
+    EdsPerson,
+    QuoteLifecycle,
+)
 from app.schemas_item_ref import item_ref
 
 UUID_RE = re.compile(
@@ -476,6 +482,7 @@ _RESENDABLE: frozenset[DeliveryStatus] = frozenset({"failed", "skipped", "not_se
 
 
 _LIFECYCLE: dict[str, QuoteLifecycle] = {
+    "WITHDRAWN": "withdrawn",
     "SENT": "sent",
     "APPROVED": "accepted",
     "REJECTED": "declined",
@@ -665,7 +672,8 @@ def _handed_over(raw: Any, approval_id: str) -> QuoteHandedOver | None:
         return None
 
 
-_DECISION_STATES: dict[str, Literal["awaiting", "accepted", "rejected", "expired"]] = {
+_DECISION_STATES: dict[str, Literal["awaiting", "accepted", "rejected", "expired", "withdrawn"]] = {
+    "WITHDRAWN": "withdrawn",
     "SENT": "awaiting",
     "APPROVED": "accepted",
     "REJECTED": "rejected",
@@ -699,7 +707,7 @@ def _recorded_by_staff(raw: Any, approval_id: str) -> OnBehalfRecord | None:
 
 
 def _client_decision(
-    erp_quote: dict[str, Any] | None, approval_id: str, may_record: bool
+    erp_quote: dict[str, Any] | None, approval_id: str, may_record: bool, may_withdraw: bool = False
 ) -> QuoteClientDecision | None:
     """Решение клиента по отправленному КП (A1): статус ERP, атрибуция записи сотрудником, можно ли
     записать (решает ERP: `can_record_client_decision` — SENT и право `deal.manage`)."""
@@ -715,6 +723,14 @@ def _client_decision(
             erp_quote.get("approved_at") if state == "accepted" else None
         )
     reason = _text(erp_quote.get("client_reject_reason")) if state == "rejected" else None
+    withdrawn_by = None
+    if state == "withdrawn":
+        # «Отозвано нами»: причина, кто и когда — из журнала КП (ERP `withdrawn`), не отказ клиента
+        withdrawn = erp_quote.get("withdrawn")
+        withdrawn = withdrawn if isinstance(withdrawn, dict) else {}
+        reason = _text(withdrawn.get("reason"))
+        withdrawn_by = _text(withdrawn.get("by_name"))
+        decided_at = withdrawn.get("at")
     return QuoteClientDecision(
         state=state,
         decided_at=decided_at,
@@ -723,6 +739,9 @@ def _client_decision(
         can_record=bool(
             may_record and state == "awaiting" and erp_quote.get("can_record_client_decision")
         ),
+        withdrawn_by=withdrawn_by,
+        can_withdraw=bool(may_withdraw and state == "awaiting" and erp_quote.get("can_withdraw")),
+        erp_quote_id=erp_quote.get("id") if isinstance(erp_quote.get("id"), int) else None,
     )
 
 
@@ -903,7 +922,10 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
         delivery=_delivery(raw.status, erp_quote, channels, may_send, raw.id),
         client_comments=comments,
         client_decision=_client_decision(
-            erp_quote, raw.id, allows(authed.access, "crm.clients", "full")
+            erp_quote,
+            raw.id,
+            allows(authed.access, "crm.clients", "full"),
+            allows(authed.access, "erp.calc", "full"),
         ),
         client_link=_client_link(erp_quote, may_send),
         sources=feed.sources,

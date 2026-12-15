@@ -31,6 +31,7 @@ import {
   writeQuotes,
 } from "./fixtures/approvals";
 import { closeMockNotifications } from "./bellClosed";
+import { calcSheetByNumber } from "./erpCalc";
 import { recordReturn } from "./fixtures/edsDocuments";
 import { buildMe, readSession } from "./mockSession";
 import { coveringFor } from "./profileStore";
@@ -219,7 +220,11 @@ function presentQuote(
     allowed_decisions: mayDecide ? card.allowed_decisions : [],
     // «Клиент принял / отклонил» — у того, кто ведёт клиента (раздел «Клиенты» полный, ERP `deal.manage`; A1)
     client_decision: card.client_decision
-      ? { ...card.client_decision, can_record: card.client_decision.can_record && maySend }
+      ? {
+          ...card.client_decision,
+          can_record: card.client_decision.can_record && maySend,
+          can_withdraw: (card.client_decision.can_withdraw ?? false) && maySend,
+        }
       : null,
     // «Отозвать ссылку» — у того, кто отправляет КП (раздел «Клиенты» полный, ERP `quote.send`; ДК-1)
     client_link: card.client_link
@@ -446,6 +451,53 @@ export const edsApprovalsHandlers = [
         : null,
     }));
     return HttpResponse.json(presentQuote(next ?? card, ok.who.margin, false, true));
+  }),
+
+  // «Отозвать и исправить» (QUOTE-WITHDRAW-REVISE): версия в истории «Отозвано нами», ответ — расчёт заявки
+  http.post("*/erp/calc/:number/withdraw", async ({ request, params }) => {
+    const ok = guard(["erp.calc"], "full");
+    if (ok.error) return ok.error;
+    const body = (await request.json()) as { reason?: string };
+    if (!body.reason?.trim()) {
+      return failure(422, "VALIDATION_FAILED", "Укажите причину отзыва.", "bff", {
+        reason: "reason_required",
+        fields: ["reason"],
+      });
+    }
+    const number = decodeURIComponent(String(params["number"]));
+    const session = readSession();
+    const me = session ? buildMe(session) : null;
+    const card = readQuotes().find(
+      (q) => q.request?.number === number && q.client_decision?.state === "awaiting",
+    );
+    if (!card) {
+      return failure(
+        409,
+        "CONFLICT",
+        "КП уже не ждёт решения клиента: оно принято, отклонено, закрыто или заменено новой версией. Обновите экран.",
+        "bff",
+        { reason: "quote_not_awaiting_client" },
+      );
+    }
+    updateQuote(card.id, (current) => ({
+      ...current,
+      quote_state: "withdrawn",
+      client_decision: {
+        state: "withdrawn",
+        decided_at: new Date().toISOString(),
+        reason: body.reason?.trim() ?? null,
+        withdrawn_by: me?.name ?? null,
+        recorded_by_staff: null,
+        can_record: false,
+        can_withdraw: false,
+      },
+      delivery: null, // BFF: у отозванного КП отчёта об отправке нет
+      client_link: current.client_link
+        ? { ...current.client_link, state: "revoked", expires_at: null, can_revoke: false }
+        : null,
+    }));
+    const sheet = me ? calcSheetByNumber(number, me) : null;
+    return sheet ? HttpResponse.json(sheet) : failure(404, "NOT_FOUND", "Заявки нет.", "erp");
   }),
 
   http.post("*/eds/quotes/:id/client-decision", async ({ request, params }) => {
