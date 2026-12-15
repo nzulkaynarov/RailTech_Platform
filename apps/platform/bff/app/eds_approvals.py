@@ -218,20 +218,20 @@ async def quote_page(
     feed = Feed(authed)
     semaphore = asyncio.Semaphore(ENRICH_PARALLEL)
 
-    async def lifecycle(full: RawApproval | None) -> QuoteLifecycle | None:
+    async def lifecycle(full: RawApproval | None) -> tuple[QuoteLifecycle | None, int | None]:
         async with semaphore:
-            return await _lifecycle_of(feed, full)
+            return await _state_of(feed, full)
 
     states = await asyncio.gather(*(lifecycle(full) for full in details))
     rows: list[QuoteApprovalRow] = []
-    for item, full, state in zip(page.items, details, states, strict=True):
+    for item, full, (state, replaced) in zip(page.items, details, states, strict=True):
         snap = full.quote if full else None
         rows.append(
             QuoteApprovalRow(
                 id=item.id,
                 number=item.object.quote_number or item.title,
                 version=item.object.quote_version or 1,
-                superseded_by=item.object.superseded_by_version,
+                superseded_by=item.object.superseded_by_version or replaced,
                 request_number=item.object.deal_number,
                 client_name=snap.client_name if snap else None,
                 total=money(snap.total, snap.currency) if snap else None,
@@ -500,31 +500,38 @@ def quote_lifecycle(route_status: str, erp_quote: dict[str, Any] | None) -> Quot
     return _LIFECYCLE.get(str(erp_quote.get("status_code") or ""))
 
 
-async def _lifecycle_of(feed: Feed, raw: RawApproval | None) -> QuoteLifecycle | None:
-    """Состояние КП ERP для одобренного маршрута; нет КП или источник молчит — `None`."""
+async def _state_of(
+    feed: Feed, raw: RawApproval | None
+) -> tuple[QuoteLifecycle | None, int | None]:
+    """Состояние КП ERP для одобренного маршрута и версия, которая её заменила (до отправки
+    «Исправить» или после отзыва): у заменённой версии слова «Закрыто с заявкой» нет, только
+    «Заменена версией N». Нет КП или источник молчит — `(None, None)`."""
     quote_id = raw.object.erp_quote_id if raw else None
     if raw is None or raw.template != "quote" or raw.status != "approved" or quote_id is None:
-        return None
+        return None, None
     erp_quote = await feed.get("erp", f"/api/v1/crm/quotes/{quote_id}/", ttl=15)
     if not isinstance(erp_quote, dict):
-        return None
+        return None, None
     erp_version = erp_quote.get("version")
     version = raw.object.quote_version
     if isinstance(erp_version, int) and version and erp_version != version:
         # Маршрут заменённой версии: статус КП ERP относится к другой версии (слово — «Заменена N»)
-        return None
-    return quote_lifecycle(raw.status, erp_quote)
+        return None, None
+    replaced = erp_quote.get("superseded_by_version")
+    if isinstance(replaced, int):
+        return None, replaced
+    return quote_lifecycle(raw.status, erp_quote), None
 
 
 async def lifecycle_by_route(
     authed: Authed, proxy: EdsProxy, route_ids: list[str]
-) -> dict[str, QuoteLifecycle]:
+) -> dict[str, tuple[QuoteLifecycle | None, int | None]]:
     """Состояние КП после отправки для одобренных маршрутов реестра: маршрут EDS -> КП ERP.
     Нет доступа или источник молчит — маршрута в ответе нет, остаётся слово статуса маршрута."""
     feed = Feed(authed)
     semaphore = asyncio.Semaphore(ENRICH_PARALLEL)
 
-    async def one(route_id: str) -> tuple[str, QuoteLifecycle | None]:
+    async def one(route_id: str) -> tuple[str, tuple[QuoteLifecycle | None, int | None]]:
         async with semaphore:
             try:
                 raw = parse(
@@ -532,14 +539,14 @@ async def lifecycle_by_route(
                     await proxy.request("GET", f"{API}/approvals/{route_id}"),
                     "approval",
                 )
-                return route_id, await _lifecycle_of(feed, raw)
+                return route_id, await _state_of(feed, raw)
             except PlatformError as exc:
                 if exc.status_code in _SOFT:
-                    return route_id, None
+                    return route_id, (None, None)
                 raise
 
     found = await asyncio.gather(*(one(i) for i in route_ids))
-    return {route_id: state for route_id, state in found if state is not None}
+    return {route_id: pair for route_id, pair in found if pair != (None, None)}
 
 
 def erp_reason(code: object, detail: object = None) -> DeliveryReason:
@@ -901,11 +908,15 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
     client_name = (snap.client_name if snap else None) or (
         _text(deal.get("company_name")) if deal else None
     )
+    erp_replaced = erp_quote.get("superseded_by_version") if erp_quote else None
+    erp_superseded = erp_replaced if isinstance(erp_replaced, int) else None
     return QuoteApprovalCard(
         id=raw.id,
         number=number,
         version=raw.object.quote_version or 1,
-        superseded_by=raw.object.superseded_by_version,
+        # «Заменена версией N»: версию заменил маршрут EDS, до отправки («Исправить») — версия ERP
+        superseded_by=raw.object.superseded_by_version or erp_superseded,
+        superseded_in_calc=raw.object.superseded_by_version is None and erp_superseded is not None,
         round=raw.round,
         status=raw.status,
         quote_state=quote_lifecycle(raw.status, erp_quote),
@@ -943,6 +954,14 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
             allows(authed.access, "erp.calc", "full"),
         ),
         client_link=_client_link(erp_quote, may_send),
+        can_revise_before_send=bool(
+            erp_quote
+            and allows(authed.access, "erp.calc", "full")
+            and erp_quote.get("can_revise_before_send")
+        ),
+        erp_quote_id=(
+            erp_quote.get("id") if erp_quote and isinstance(erp_quote.get("id"), int) else None
+        ),
         sources=feed.sources,
         **extra,
     )

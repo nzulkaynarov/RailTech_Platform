@@ -213,6 +213,8 @@
     },
     "superseded": "Bu {{version}}-versiya, uni {{next}}-versiya almaştirdi. Qaror «Tasdiqlaş uçun TT» röyxatidagi amaldagi versiya böyiça qabul qilinadi; bu — tarix.",
     "supersededOpen": "{{next}}-versiyani oçiş",
+    "supersededInCalc": "Bu {{version}}-versiya, uni {{next}}-versiya almaştirdi: u hozirça söröv hisob-kitobida va tasdiqlaşga yuborilmagan. Bu — tarix.",
+    "supersededCalcOpen": "{{next}}-versiya hisob-kitobini oçiş",
     "clientDecision": {
       "title": "Mijoz qarori",
       "state": {
@@ -252,6 +254,11 @@
       },
       "withdrawnAt": "Qaytarib olindi: {{date}}",
       "withdrawnBy": "Qaytarib oldi: {{name}}"
+    },
+    "revise": {
+      "button": "Tuzatiş",
+      "done": "{{version}}-versiya qoralamasi oçildi",
+      "failed": "Tuzatilmadi: {{reason}}"
     },
     "withdraw": {
       "button": "Qaytarib oliş va tuzatiş",

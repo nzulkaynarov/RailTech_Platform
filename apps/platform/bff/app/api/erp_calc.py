@@ -37,6 +37,9 @@ from app.schemas_erp_calc import (
     CalcCloseReasonList,
     CalcCopyIn,
     CalcCopyResult,
+    CalcExecutorIn,
+    CalcExecutorOption,
+    CalcExecutorOptionList,
     CalcLinePatch,
     CalcLinesIn,
     CalcLostIn,
@@ -48,6 +51,7 @@ from app.schemas_erp_calc import (
     CalcProposalLine,
     CalcRequestCard,
     CalcRequestList,
+    CalcReviseIn,
     CalcSheet,
     CalcTermsPatch,
     CalcWithdrawIn,
@@ -81,6 +85,7 @@ _FIELD_OF = {
     "MARKUP_OUT_OF_RANGE": "client_price",
     "REASON_REQUIRED": "reason",
     "REASON_UNKNOWN": "reason",
+    "EXECUTOR_NOT_ELIGIBLE": "executor",
     "COMMENT_REQUIRED": "comment",
     "SERVICE_COST_FROM_CREW": "purchase_price",
     "GOODS_HAVE_NO_CREW": "crew_rate",
@@ -117,6 +122,15 @@ _MESSAGES = {
     "QUOTE_NOT_AWAITING_CLIENT": (
         "КП уже не ждёт решения клиента: оно принято, отклонено, закрыто или заменено "
         "новой версией. Обновите экран."
+    ),
+    "REQUEST_NOT_EDITABLE": (
+        "Заявка закрыта или стала проектом: исполнителя не сменить. Обновите экран."
+    ),
+    "QUOTE_ALREADY_SENT": (
+        "КП уже отправлено клиенту: используйте «Отозвать и исправить». Обновите экран."
+    ),
+    "QUOTE_NOT_READY_TO_SEND": (
+        "КП уже нельзя исправить так: оно не одобрено или заменено новой версией. Обновите экран."
     ),
     "REQUEST_NOT_CLOSABLE": (
         "Заявку уже нельзя закрыть: она закрыта или стала проектом. Обновите экран."
@@ -595,6 +609,24 @@ async def withdraw_quote(
 
 
 @router.post(
+    "/calc/{number}/revise",
+    response_model=CalcSheet,
+    response_model_exclude_unset=True,
+    operation_id="reviseCalcQuote",
+)
+async def revise_quote(
+    authed: Builder, number: Number, body: Annotated[CalcReviseIn, Body()]
+) -> CalcSheet:
+    """«Исправить» одобренное, но не отправленное КП: версия остаётся в истории, черновик версии +1,
+    визы заново; причина необязательна (REVISE-BEFORE-SEND)."""
+    payload: dict[str, Any] = {"quote_id": body.quote_id}
+    reason = (body.reason or "").strip()
+    if reason:
+        payload["reason"] = reason
+    return await _sheet(authed, number, "POST", "revise/", payload)
+
+
+@router.post(
     "/calc/{number}/lost",
     response_model=CalcSheet,
     response_model_exclude_unset=True,
@@ -657,6 +689,38 @@ async def close_request(
         f"{deal_id}/close/",
         json={"reason": body.reason.strip(), "comment": body.comment.strip()},
     )
+    return to_request_card(raw)
+
+
+@router.get(
+    "/calc-request/{number}/executors",
+    response_model=CalcExecutorOptionList,
+    operation_id="listCalcExecutors",
+)
+async def list_executors(authed: Reader, number: Number) -> CalcExecutorOptionList:
+    """Кому можно передать заявку: активные сотрудники с правом вести заявки (список — ERP)."""
+    erp = _erp(authed)
+    deal_id = await erp.deal_id(number, any_request=True)
+    data = await erp.call_calc("GET", f"{deal_id}/executors/")
+    return CalcExecutorOptionList(
+        items=[CalcExecutorOption.model_validate(row) for row in data.get("results", [])]
+    )
+
+
+@router.post(
+    "/calc-request/{number}/executor",
+    response_model=CalcRequestCard,
+    response_model_exclude_unset=True,
+    operation_id="setCalcRequestExecutor",
+)
+async def set_executor(
+    authed: Builder, number: Number, body: Annotated[CalcExecutorIn, Body()]
+) -> CalcRequestCard:
+    """«Передать коллеге»: исполнитель меняется, в журнал — кто и кому. Право (ответственный или
+    держатель зоны продаж) и допустимость сотрудника решает ERP; отправленные КП не меняются."""
+    erp = _erp(authed)
+    deal_id = await erp.deal_id(number, any_request=True)
+    raw = await erp.call_calc("POST", f"{deal_id}/executor/", json={"executor": body.executor})
     return to_request_card(raw)
 
 

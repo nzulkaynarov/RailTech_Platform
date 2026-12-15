@@ -583,3 +583,22 @@ describe("EDS · Документы: порядок по шапке (Х-15б)", 
     expect(screen.getByText("Страница 1")).toBeVisible();
   });
 });
+
+describe("EDS · Документы: КП, заменённое новой версией", () => {
+  it("в реестре — «Заменена версией 2», а не «Закрыто с заявкой»", async () => {
+    const state = readEds();
+    writeEds({
+      ...state,
+      registry: state.registry.map((entry) =>
+        entry.number === "КП-2026/112"
+          ? { ...entry, quote_state: undefined, superseded_by: 2 }
+          : entry,
+      ),
+    });
+    await openDocuments("director@demo.example", "?scope=all");
+    const line = (await screen.findByText("КП · Крепёжные наборы, 10 шт.")).closest("tr");
+    if (!line) throw new Error("нет строки КП");
+    expect(within(line).getByText("Заменена версией 2")).toBeVisible();
+    expect(within(line).queryByText(/Закрыто/)).toBeNull();
+  });
+});

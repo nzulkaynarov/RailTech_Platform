@@ -135,6 +135,8 @@ class CalcQuote(BaseModel):
     rejected_by: RejectedBy | None = None
     reject_reason: str | None = None
     can_revise: bool = False
+    #: REVISE-BEFORE-SEND: КП одобрено и не отправлено — «Исправить» (`POST /calc/{number}/revise`)
+    can_revise_before_send: bool = False
     vat_rate: str
     terms: CalcTerms | None = None
 
@@ -295,6 +297,29 @@ class CalcClose(BaseModel):
     comment: str | None
 
 
+class CalcExecutor(BaseModel):
+    """Исполнитель заявки — наш человек, чьи имя, телефон и почта печатаются в документах."""
+
+    id: int
+    name: str
+
+
+class CalcExecutorOption(CalcExecutor):
+    position: str | None = None
+    #: Сейчас исполнитель заявки
+    current: bool = False
+
+
+class CalcExecutorOptionList(BaseModel):
+    items: list[CalcExecutorOption]
+
+
+class CalcExecutorIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    executor: Annotated[int, Field(ge=1)]
+
+
 class CalcRequestCard(BaseModel):
     """Карточка заявки для «Закрыть заявку» (ЛХ-2): с заданием расчёта и без него."""
 
@@ -310,6 +335,10 @@ class CalcRequestCard(BaseModel):
     #: IMP-2E: заявка без задания расчёта ждёт клиента CRM (шаг); иначе null
     crm_wait: CrmWait | None = None
     close: CalcClose
+    #: Исполнитель заявки; null — не назначен
+    executor: CalcExecutor | None = None
+    #: Заявку можно передать коллеге (открыта; ответственный или держатель зоны продаж)
+    can_hand_over: bool = False
 
 
 def to_request_card(raw: dict[str, Any]) -> CalcRequestCard:
@@ -341,6 +370,8 @@ def to_request_card(raw: dict[str, Any]) -> CalcRequestCard:
         ),
         crm_wait=raw.get("crm_wait"),
         close=CalcClose(**raw["close"]),
+        executor=CalcExecutor(**raw["executor"]) if raw.get("executor") else None,
+        can_hand_over=raw.get("can_hand_over") is True,
     )
 
 
@@ -503,6 +534,14 @@ class CalcWithdrawIn(BaseModel):
     reason: str = Field(min_length=1, max_length=2000)
     #: id КП с карточки (обязательно): ERP откажет (409), если версия уже другая
     quote_id: int = Field(ge=1)
+
+
+class CalcReviseIn(BaseModel):
+    model_config = _STRICT
+
+    #: id КП с карточки (обязательно): ERP откажет (409), если версия уже другая
+    quote_id: int = Field(ge=1)
+    reason: str | None = Field(default=None, max_length=2000)
 
 
 class CalcParseIn(BaseModel):
@@ -722,6 +761,7 @@ def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, 
             rejected_by=quote.get("rejected_by"),
             reject_reason=quote.get("reject_reason"),
             can_revise=quote.get("can_revise") is True,
+            can_revise_before_send=quote.get("can_revise_before_send") is True,
             vat_rate=quote["vat_rate"],
             **_terms(quote.get("terms")),
         ),

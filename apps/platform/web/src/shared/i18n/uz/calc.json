@@ -373,6 +373,8 @@
     "reason_unknown": "Röyxatdan sababni tanlang.",
     "comment_required": "Izoh kiriting.",
     "request_not_closable": "Arizani endi yopib bölmaydi: u yopilgan yoki loyihaga aylangan.",
+    "executor_not_eligible": "Bu xodim arizalarni yurita olmaydi.",
+    "request_not_editable": "Ariza yopilgan yoki loyihaga aylangan: ijroçini almaştirib bölmaydi.",
     "reason_not_allowed_after_quote": "TT mijozda: boşqa sabab tanlang.",
     "offer_not_available": "Hamkor narxi endi amal qilmaydi: boşqasini tanlang yoki narx sörang.",
     "margin_out_of_range": "Marja 0–95 % çegarasidan taşqarida.",
@@ -422,6 +424,13 @@
     "days": "{{count}} kun",
     "save": "Saqlaş",
     "validUntilPast": "Sana ötgan kun bölişi mumkin emas."
+  },
+  "executor": {
+    "label": "Ijroçi",
+    "handOver": "Hamkasbga topşiriş",
+    "placeholder": "Xodimni tanlang",
+    "empty": "Tanlaydigan xodim yöq",
+    "none": "Tayinlanmagan"
   },
   "close": {
     "button": "Arizani yopiş",
