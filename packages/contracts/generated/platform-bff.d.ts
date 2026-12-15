@@ -4663,7 +4663,7 @@ export interface paths {
     head?: never;
     /**
      * Переименовать роль, изменить описание, матрицу или поля с ограничением
-     * @description Не присланное поле не меняется (кроме `version` нужно хотя бы одно — иначе 422); `version` — обязательная версия роли, которую видел клиент. Права сотрудников с этой ролью CRM пересчитывает сразу (CRM) и фоном (ERP). Системную роль изменить нельзя — 409 `ROLE_SYSTEM`; изменение, после которого не остаётся ни одного администратора, — 409 `LAST_ADMIN`; роль изменена после чтения клиентом — 409 `CONFLICT` с `details.reason = role_version_conflict` (SPA предлагает обновить страницу).
+     * @description Не присланное поле не меняется (кроме `version` нужно хотя бы одно — иначе 422); `version` — обязательная версия роли, которую видел клиент. Права сотрудников с этой ролью CRM пересчитывает сразу (CRM) и фоном (ERP). Системную роль изменить нельзя — 409 `ROLE_SYSTEM`; изменение, после которого не остаётся ни одного администратора, — 409 `LAST_ADMIN`; роль изменена после чтения клиентом — 409 `CONFLICT` с `details.reason = role_version_conflict` (SPA предлагает обновить страницу). Правка, после которой личная строка хотя бы одного держателя окажется выше прежней, требует свежий код второго фактора (`X-Step-Up-Token`, ДВ-4б) — иначе 403 `STEP_UP_REQUIRED`.
      */
     patch: operations["updateRole"];
     trace?: never;
@@ -4724,8 +4724,32 @@ export interface paths {
      * @description ДОСТ-1. Итог словами из текстов каталога (без модели), строки по шагам сделки с действиями «включено / выключено», откуда строка (`from_roles`), кто ещё может (`others`), подпись, зоны («отвечает за»), замещение, предупреждения по этому человеку. Раздел `admin` — от чтения. Отключённый сотрудник тоже открывается.
      */
     get: operations["getEmployeeCapabilities"];
-    put?: never;
+    /**
+     * Выдать или забрать возможности одному человеку (уровни строк -> матрица разделов)
+     * @description ACCESS-PERSON-WRITE (ADR-0033 п. 3, 6). Раздел `admin` — полный. Уровни строк каталога переводятся в дельту к личной матрице человека (`apply_changes` по таблице `write` каталога) и записываются в CRM одной записью; разделы вне каталога возможностей и ручные правки не теряются. «Вместе с этим изменится» — `POST …/preview` до сохранения. Выдачу проверяет CRM: владелец платформы выдаёт любое, держатель «вести сотрудников» — не выше своего уровня по каждому разделу и полю, невладелец не правит владельца и человека выше себя — 403 `FORBIDDEN` с `details.reason = grant_exceeds_own` (`sections`, `fields`, `levels`, `kind`). Любое повышение требует свежий код второго фактора (`X-Step-Up-Token`) — иначе 403 `STEP_UP_REQUIRED`; понижение кода не требует. Устаревшая `version` — 409 `CONFLICT` с `details.reason = access_version_conflict` (`current_version`). Оставить компанию без владельца платформы или директора нельзя — 409 `LAST_ADMIN` / `LAST_DIRECTOR`. Строке нельзя выставить такой уровень (производная, «только владельцу») — 422 `VALIDATION_FAILED`. Ответ — карточка после записи.
+     */
+    put: operations["setEmployeeCapabilities"];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/users/{id}/capabilities/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * «Вместе с этим изменится» — что изменит правка уровней до сохранения
+     * @description ACCESS-PERSON-WRITE. Ничего не записывает. Считает тот же перевод «уровни -> матрица», что и запись: итоговые уровни правленых строк (`reached`), строки, которые изменились вместе с ними (`together`), требует ли правка свежего второго фактора (`raises`) и новые предупреждения `only_decider` / `nobody_decides`, которых до правки не было. Раздел `admin` — от чтения; право выдать проверяет только запись.
+     */
+    post: operations["previewEmployeeCapabilities"];
     delete?: never;
     options?: never;
     head?: never;
@@ -11430,6 +11454,10 @@ export interface components {
       /** @description Кто ещё держит строку на этом уровне или выше (только карточка человека) */
       others: components["schemas"]["CapabilityPerson"][];
       others_total: number;
+      /** @description Строку можно выставить на странице человека: у производной строки и «только владельцу» — нет. Только карточка человека (`/admin/users/{id}/capabilities`) */
+      editable?: boolean;
+      /** @description Самый высокий уровень, который читающий может выдать этой строке (по его собственной матрице; владелец платформы — любой). Только карточка человека. Отказ при записи всё равно решает CRM */
+      max_level?: components["schemas"]["CapabilityLevel"];
     };
     CapabilityGroup: {
       key: string;
@@ -11468,6 +11496,46 @@ export interface components {
       person?: components["schemas"]["CapabilityPerson"];
       has_deputy?: boolean;
     };
+    /** @description Правка уровней строк каталога одному человеку */
+    EmployeeCapabilitiesChange: {
+      /** @description Ключ строки каталога -> желаемый уровень */
+      levels?: {
+        [key: string]: components["schemas"]["CapabilityLevel"];
+      };
+      /** @description Пометки, не относящиеся к уровню (например `totals_only`) -> включить или выключить */
+      flags?: {
+        [key: string]: boolean;
+      };
+    };
+    /** @description Правка уровней с версией личной строки, которую прочитал клиент */
+    EmployeeCapabilitiesUpdate: {
+      version: number;
+      levels?: {
+        [key: string]: components["schemas"]["CapabilityLevel"];
+      };
+      flags?: {
+        [key: string]: boolean;
+      };
+    };
+    /** @description Строка, которую не правили, но она изменилась вместе с правленой («вместе с этим изменится») */
+    CapabilityEffect: {
+      key: string;
+      before: components["schemas"]["CapabilityLevel"];
+      after: components["schemas"]["CapabilityLevel"];
+      partial_before: boolean;
+      partial_after: boolean;
+    };
+    CapabilityChangePreview: {
+      /** @description Итоговый уровень правленых строк; расходится с желаемым, если раздел держит другая строка */
+      reached: {
+        [key: string]: components["schemas"]["CapabilityLevel"];
+      };
+      together: components["schemas"]["CapabilityEffect"][];
+      /** @description Правка что-то повышает — запись потребует свежий второй фактор */
+      raises: boolean;
+      /** @description Новые предупреждения, которых до правки не было */
+      warnings: components["schemas"]["CapabilityWarning"][];
+    };
     EmployeeCapabilities: {
       employee: components["schemas"]["CapabilityPerson"];
       roles: components["schemas"]["RoleRef"][];
@@ -11480,6 +11548,8 @@ export interface components {
       deputy?: components["schemas"]["DeputyPeriod"];
       warnings: components["schemas"]["CapabilityWarning"][];
       free_for_all: components["schemas"]["CapabilityText"];
+      /** @description Версия личной строки прав человека: её присылает запись (`PUT`). Только `/admin/users/{id}/capabilities`; у человека без личной строки нет поля */
+      version?: number;
       /** @description Только `/me/capabilities`: действующие сотрудники, которые выдают возможности («Сотрудники и возможности — работать», раздел `admin` на изменение). Пустой список — выдать некому; нет поля — не известно. */
       grantors?: components["schemas"]["CapabilityPerson"][];
     };
@@ -31726,6 +31796,8 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
+        /** @description Свежий код второго фактора (ДВ-4б): токен из `POST /me/second-factor/step-up`, действует 5 минут. Нужен при выдаче роли и подтверждении новых банковских реквизитов; без него или с просроченным — 403 `STEP_UP_REQUIRED` (`details.reason = second_factor_not_enrolled` — фактор ещё не включён) */
+        "X-Step-Up-Token"?: components["parameters"]["StepUpToken"];
         /** @description Значение cookie `rt_pf_csrf` */
         "X-CSRF-Token": components["parameters"]["CsrfToken"];
       };
@@ -31872,6 +31944,85 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  setEmployeeCapabilities: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Свежий код второго фактора (ДВ-4б): токен из `POST /me/second-factor/step-up`, действует 5 минут. Нужен при выдаче роли и подтверждении новых банковских реквизитов; без него или с просроченным — 403 `STEP_UP_REQUIRED` (`details.reason = second_factor_not_enrolled` — фактор ещё не включён) */
+        "X-Step-Up-Token"?: components["parameters"]["StepUpToken"];
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description `crm_user_id` — число без ведущих нулей (`07` и `007` — не адрес сотрудника) */
+        id: components["parameters"]["EmployeeId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmployeeCapabilitiesUpdate"];
+      };
+    };
+    responses: {
+      /** @description Карточка возможностей после записи */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmployeeCapabilities"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description `CONFLICT` (`details.reason = access_version_conflict`), `LAST_ADMIN`, `LAST_DIRECTOR` */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  previewEmployeeCapabilities: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description `crm_user_id` — число без ведущих нулей (`07` и `007` — не адрес сотрудника) */
+        id: components["parameters"]["EmployeeId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmployeeCapabilitiesChange"];
+      };
+    };
+    responses: {
+      /** @description Что изменится */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CapabilityChangePreview"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
     };
   };
   getMyCapabilities: {

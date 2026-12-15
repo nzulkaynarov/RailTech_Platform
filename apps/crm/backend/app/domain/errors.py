@@ -288,6 +288,20 @@ class RoleVersionConflictError(ConflictError):
     code = "role_version_conflict"
 
 
+class AccessVersionConflictError(ConflictError):
+    """Личная строка прав изменена после того, как её прочитал клиент (ACCESS-PERSON-WRITE);
+    `details.current` — текущая версия."""
+
+    code = "access_version_conflict"
+
+
+class AccessNotMaterializedError(ConflictError):
+    """У сотрудника нет личной строки прав (ролей Платформы нет): матрицу ему сначала выдают
+    набором, ручная запись строку не создаёт."""
+
+    code = "access_not_materialized"
+
+
 class ActiveLeadsError(ConflictError):
     """Деактивация менеджера, который ведёт лидов, без передачи их коллеге (ADR-0015)."""
 
