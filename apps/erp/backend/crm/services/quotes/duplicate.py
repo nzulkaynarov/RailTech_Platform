@@ -8,8 +8,10 @@ flag, position, per-line margin NULL/0 semantics), all document charges, and the
 
 Deliberately NOT copied (see ``_EXCLUDED`` rationale in the code): the public link token/state,
 view/freeze/approve artefacts, the rendered PDF, the human КП number (all minted later on send),
-and — critically — ``fx_snapshot`` / ``fx_manual``: the copy must re-freeze CURRENT rates on its
-first recalc, so inheriting a stale snapshot would silently price the new КП at an old rate.
+and — critically — ``fx_snapshot``: the copy must re-freeze CURRENT rates on its first recalc, so
+inheriting a stale snapshot would silently price the new КП at an old rate. The contract rate
+(``fx_manual`` + its meta) is NOT inherited by a plain «Duplicate», but IS carried by the revise path
+(``carry_calc=True``): changing it goes through a return to draft and re-approval (M1-ERP-08).
 """
 
 import logging
@@ -39,8 +41,13 @@ _COPIED_QUOTE_FIELDS = (
     "delivery_lead_time_days",
     "delivery_note",
     "valid_until",
+    "payment_terms",
     "notes",
 )
+
+#: Договорный курс переходит в новую версию только по пути «исправить» (`carry_calc`): M1-ERP-08 — смена договорного
+#: курса идёт через возврат в черновик и новое согласование, а не молча при замене версии. Курс ЦБ перечитывается.
+_CARRIED_FX_FIELDS = ("fx_manual", "fx_manual_meta")
 
 # Content fields cloned onto each new QuoteItem. `margin_percent` is copied BY VALUE, so the DT1
 # semantics survive intact: NULL («inherit the КП margin») stays NULL, an explicit 0 («sell at
@@ -102,6 +109,7 @@ _COPIED_CALC_FIELDS = (
     "margin_percent",
     "partner_priced",
     "partner_chosen",
+    "lead_manual",
 )
 
 
@@ -141,6 +149,7 @@ def duplicate_quote(quote_id: int, actor, *, carry_calc: bool = False) -> Quote:
         # recalculate_quote below re-freezes today's rates. Inheriting the source snapshot
         # would silently price the copy at a stale FX rate.
         **{field: getattr(source, field) for field in _COPIED_QUOTE_FIELDS},
+        **({field: getattr(source, field) for field in _CARRIED_FX_FIELDS} if carry_calc else {}),
     )
 
     # Clone line items + charges in bulk (bypasses per-row save/recalc); recalculate_quote
