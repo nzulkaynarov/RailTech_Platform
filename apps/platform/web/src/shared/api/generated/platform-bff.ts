@@ -63,6 +63,8 @@ import type {
   CalcConflictResponse,
   CalcCopyIn,
   CalcCopyResult,
+  CalcExecutorIn,
+  CalcExecutorOptionList,
   CalcLinePatch,
   CalcLinesIn,
   CalcLostIn,
@@ -57252,6 +57254,277 @@ export function useGetCalcRequestCard<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getListCalcExecutorsUrl = (number: string) => {
+  return `/api/v1/erp/calc-request/${number}/executors`;
+};
+
+/**
+ * ERP `GET /calc/{deal_id}/executors/`. Список готовит ERP: активные сотрудники своей компании с правом отправлять КП клиенту, по имени; `current` — нынешний исполнитель. Раздел `erp.calc` — чтение.
+ * @summary Заявка · Кому передать: активные сотрудники, которые могут вести заявки
+ */
+export const listCalcExecutors = async (
+  number: string,
+  options?: Parameters<typeof http>[1],
+): Promise<CalcExecutorOptionList> => {
+  return http<CalcExecutorOptionList>(getListCalcExecutorsUrl(number), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCalcExecutorsQueryKey = (number: string) => {
+  return [`/api/v1/erp/calc-request/${number}/executors`] as const;
+};
+
+export const getListCalcExecutorsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCalcExecutors>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalcExecutors>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCalcExecutorsQueryKey(number);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listCalcExecutors>>> = ({ signal }) =>
+    listCalcExecutors(number, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: number !== null && number !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listCalcExecutors>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListCalcExecutorsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCalcExecutors>>
+>;
+export type ListCalcExecutorsQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useListCalcExecutors<
+  TData = Awaited<ReturnType<typeof listCalcExecutors>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalcExecutors>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalcExecutors>>,
+          TError,
+          Awaited<ReturnType<typeof listCalcExecutors>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListCalcExecutors<
+  TData = Awaited<ReturnType<typeof listCalcExecutors>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalcExecutors>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalcExecutors>>,
+          TError,
+          Awaited<ReturnType<typeof listCalcExecutors>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListCalcExecutors<
+  TData = Awaited<ReturnType<typeof listCalcExecutors>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalcExecutors>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Заявка · Кому передать: активные сотрудники, которые могут вести заявки
+ */
+
+export function useListCalcExecutors<
+  TData = Awaited<ReturnType<typeof listCalcExecutors>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalcExecutors>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListCalcExecutorsQueryOptions(number, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSetCalcRequestExecutorUrl = (number: string) => {
+  return `/api/v1/erp/calc-request/${number}/executor`;
+};
+
+/**
+ * ERP `POST /calc/{deal_id}/executor/`. Исполнитель заявки (`deal.manager`) — тот, чьи имя, телефон и почта печатаются в следующих КП; уже отправленные КП не меняются. Право то же, что на «Закрыть заявку»: ответственный или держатель зоны продаж, иначе 403. Принять заявку может активный сотрудник с правом отправлять КП: иначе 422, `details.fields = [executor]`, `details.reason = executor_not_eligible`. Закрытая заявка или проект — 409 `request_not_editable`. Тот же человек — 200 без изменений. В журнал сделки — кто и кому. Раздел `erp.calc` — полный.
+ * @summary Заявка · «Передать коллеге»: сменить исполнителя
+ */
+export const setCalcRequestExecutor = async (
+  number: string,
+  calcExecutorIn: CalcExecutorIn,
+  options?: Parameters<typeof http>[1],
+): Promise<CalcRequestCard> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CalcRequestCard>(getSetCalcRequestExecutorUrl(number), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(calcExecutorIn),
+  });
+};
+
+export const getSetCalcRequestExecutorMutationKey = () => ["setCalcRequestExecutor"] as const;
+
+export const getSetCalcRequestExecutorMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setCalcRequestExecutor>>,
+    TError,
+    SetCalcRequestExecutorMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setCalcRequestExecutor>>,
+  TError,
+  SetCalcRequestExecutorMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetCalcRequestExecutorMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setCalcRequestExecutor>>,
+    SetCalcRequestExecutorMutationVariables
+  > = (props) => {
+    const { number, data } = props ?? {};
+
+    return setCalcRequestExecutor(number, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetCalcRequestExecutorMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setCalcRequestExecutor>>
+>;
+export type SetCalcRequestExecutorMutationBody = CalcExecutorIn;
+export type SetCalcRequestExecutorMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | CalcConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type SetCalcRequestExecutorMutationVariables = { number: string; data: CalcExecutorIn };
+
+/**
+ * @summary Заявка · «Передать коллеге»: сменить исполнителя
+ */
+export const useSetCalcRequestExecutor = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setCalcRequestExecutor>>,
+      TError,
+      SetCalcRequestExecutorMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setCalcRequestExecutor>>,
+  TError,
+  SetCalcRequestExecutorMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetCalcRequestExecutorMutationOptions(options), queryClient);
+};
 
 export const getCloseCalcRequestUrl = (number: string) => {
   return `/api/v1/erp/calc/${number}/close`;
