@@ -857,6 +857,7 @@ async def test_version_replaced_before_sending_reads_superseded_not_closed_with_
     response = await web.client.get(QUOTE)
     check(response, "/eds/quotes/{ref}", "get")
     assert response.json()["superseded_by"] == 2
+    assert response.json()["quote_state"] is None, "у заменённой версии нет состояния и действий по ней"
     # версии 2 нет в EDS: из истории ведём в расчёт заявки, а не в «КП на одобрение»
     assert response.json()["superseded_in_calc"] is True
 

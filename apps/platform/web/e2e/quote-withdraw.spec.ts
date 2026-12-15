@@ -59,6 +59,7 @@ test.describe("Отозвать и исправить", () => {
 
       await dialog.getByRole("button", { name: "Отозвать" }).click();
       await expect(page).toHaveURL(/\/erp\/calc\//);
+      await expect(page.getByText("КП отозвано: открыт черновик версии 2").first()).toBeVisible();
 
       await page.goBack();
       await expect(page).toHaveURL(/\/eds\/drafts\//);

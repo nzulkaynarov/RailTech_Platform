@@ -31,7 +31,7 @@ import {
   writeQuotes,
 } from "./fixtures/approvals";
 import { closeMockNotifications } from "./bellClosed";
-import { calcSheetByNumber } from "./erpCalc";
+import { calcSheetByNumber, reopenCalcAsDraft } from "./erpCalc";
 import { recordReturn } from "./fixtures/edsDocuments";
 import { buildMe, readSession } from "./mockSession";
 import { coveringFor } from "./profileStore";
@@ -485,7 +485,7 @@ export const edsApprovalsHandlers = [
     }
     updateQuote(card.id, (current) => ({
       ...current,
-      quote_state: "withdrawn",
+      quote_state: null, // как у BFF: у заменённой версии состояния нет, «Отозвано нами» — в client_decision
       client_decision: {
         state: "withdrawn",
         decided_at: new Date().toISOString(),
@@ -496,10 +496,13 @@ export const edsApprovalsHandlers = [
         can_withdraw: false,
       },
       delivery: null, // BFF: у отозванного КП отчёта об отправке нет
+      superseded_by: current.version + 1, // как у BFF: после отзыва открыт черновик версии +1
+      superseded_in_calc: true,
       client_link: current.client_link
         ? { ...current.client_link, state: "revoked", expires_at: null, can_revoke: false }
         : null,
     }));
+    reopenCalcAsDraft(number, card); // версия 2 — черновик в расчёте, как у настоящего сервера
     const sheet = me ? calcSheetByNumber(number, me) : null;
     return sheet ? HttpResponse.json(sheet) : failure(404, "NOT_FOUND", "Заявки нет.", "erp");
   }),
@@ -530,6 +533,7 @@ export const edsApprovalsHandlers = [
       can_revise_before_send: false,
       delivery: null,
     }));
+    reopenCalcAsDraft(number, card); // версия 2 — черновик в расчёте, старая версия заменена
     const sheet = me ? calcSheetByNumber(number, me) : null;
     return sheet ? HttpResponse.json(sheet) : failure(404, "NOT_FOUND", "Заявки нет.", "erp");
   }),

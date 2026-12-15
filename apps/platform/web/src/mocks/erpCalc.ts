@@ -691,6 +691,37 @@ export function lookupCalcLine(
     : null;
 }
 
+/**
+ * Черновик версии +1, как ERP `_open_new_version`: старая версия остаётся в истории (её карточка в мокe КП), расчёт открыт
+ * заново — визы сняты, состояние «в работе», у новой версии нет ни отправки, ни решения клиента. Версии одного КП несут один
+ * номер (SPEC-v3 §2.2): «КП-2026/119, версия 2». Общее для «Новой версии КП», «Отозвать и исправить» и «Исправить» до отправки.
+ */
+function openDraftVersion(calc: MockCalc, from?: { number: string | null; version: number }): void {
+  // КП, которое правят, уже есть в расчёте: расчёт начат, версия +1 от версии карточки
+  calc.started = true;
+  calc.quoteNumber ??= from?.number ?? null;
+  calc.version = (from?.version ?? calc.version ?? 1) + 1;
+  calc.state = "in_progress";
+  calc.stage = "CALCULATION";
+  calc.quoteState = null;
+  calc.rejectedBy = null;
+  calc.rejectReason = null;
+  calc.lines = calc.lines.map((line) => ({ ...line, visa: null }));
+}
+
+/** Для моков КП: открыть черновик версии +1 в расчёте заявки; `false`, если расчёта по номеру нет. */
+export function reopenCalcAsDraft(
+  number: string,
+  from: { number: string | null; version: number },
+): boolean {
+  const calcs = read();
+  const calc = find(calcs, number);
+  if (!calc) return false;
+  openDraftVersion(calc, from);
+  write(calcs);
+  return true;
+}
+
 /** Расчёт по номеру заявки для сотрудника — ответ `PUT|DELETE …/lines/{id}/reserve` (мок склада). */
 export function calcSheetByNumber(number: string, user: Me): CalcSheet | null {
   const calc = find(read(), number);
@@ -1239,12 +1270,7 @@ export const erpCalcHandlers = [
         "Новая версия КП и отказ по заявке доступны, когда клиент отклонил КП и заявка в расчёте.",
       );
     }
-    calc.version = (calc.version ?? 1) + 1;
-    calc.state = "in_progress";
-    calc.rejectedBy = null;
-    calc.rejectReason = null;
-    // Версии одного КП несут один номер (SPEC-v3 §2.2): «КП-2026/119, версия 2»
-    calc.lines = calc.lines.map((line) => ({ ...line, visa: null }));
+    openDraftVersion(calc);
     write(calcs);
     return HttpResponse.json<CalcSheet>(present(calc, held.user));
   }),
