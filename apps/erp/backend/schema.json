@@ -69552,6 +69552,11 @@
                         "nullable": true,
                         "description": "Контакт, которому уйдёт КП, если он есть (КОНТ-1)"
                     },
+                    "contact_archived": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Контакт заявки удалён (в архиве): получателя нет, главный его не заменяет"
+                    },
                     "channels": {
                         "type": "array",
                         "items": {
