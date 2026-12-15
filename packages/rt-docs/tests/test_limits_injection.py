@@ -78,7 +78,8 @@ def test_injection_through_text_variables_cells_signature_meta_and_letterhead_is
         letterhead=Letterhead(company_name=IMG, requisites=(IMG,), footer=(IMG,)),
         layout=Layout.COMMERCIAL,
     )
-    assert out.count("&lt;img src=&quot;file:///etc/passwd&quot;&gt;") >= 10
+    # Типографика заменяет прямые кавычки «ёлочками», поэтому считаем начало экранированного тега.
+    assert out.count("&lt;img src=") >= 10
     assert_no_raw_html(out)
 
 

@@ -83,7 +83,8 @@ BODY: dict[str, Any] = {
 class StubRenderer:
     """Заглушка `rt-docs`: считает вызовы и одновременные рендеры, отдаёт фиксированный PDF или ошибку."""
 
-    def __init__(self, *, delay: float = 0.0, fail: str | None = None) -> None:
+    def __init__(self, *, delay: float = 0.0, fail: str | None = None, warnings: tuple[str, ...] = ()) -> None:
+        self.warnings = list(warnings)
         self.calls: list[dict[str, Any]] = []
         self.logos: list[bytes | None] = []
         self.active = 0
@@ -100,7 +101,7 @@ class StubRenderer:
             self.logos.append(logo)
             if self.fail:
                 raise RenderError(self.fail, "stub")
-            return {"pdf": PDF, "pages": 1, "last_page_fill": 0.4, "warnings": []}
+            return {"pdf": PDF, "pages": 1, "last_page_fill": 0.4, "warnings": self.warnings}
         finally:
             self.active -= 1
 
@@ -265,6 +266,24 @@ async def test_renders_run_one_at_a_time(
     stub = StubRenderer(delay=0.05)
     results = await asyncio.gather(*(run(container, stub, h) for h in deferred))
     assert results == ["ready", "ready"] and stub.max_active == 1
+
+
+async def test_run_logs_the_footer_warning_of_the_generator(
+    client: httpx.AsyncClient,
+    staff: dict[str, Person],
+    container: Container,
+    deferred: list[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    await deliver_letterhead(client, container)
+    doc = (await client.post("/api/v1/documents", json=letter_json(), headers=staff["manager"].headers)).json()
+    await client.post(f"/api/v1/documents/{doc['id']}/pdf", headers=staff["manager"].headers)
+    with caplog.at_level("WARNING"):
+        assert (
+            await run(container, StubRenderer(warnings=("Подвал не помещается: ООО Секрет",)), deferred[0]) == "ready"
+        )
+    lines = [r.getMessage() for r in caplog.records if "render_warnings" in r.getMessage()]
+    assert len(lines) == 1 and "Секрет" not in lines[0], caplog.text
 
 
 async def test_executor_hands_over_registrar_registers_closes_instruction_and_mails(
@@ -514,3 +533,14 @@ async def test_letterhead_tells_whether_mail_is_connected(
     monkeypatch.setenv("RT_BUS_SECRET_EDS_CRM", PAIR)
     again = await client.get("/api/v1/letterhead", headers=staff["manager"].headers)
     assert again.json()["mail_connected"] is True
+
+
+def test_render_warnings_reach_the_log_with_kind_and_number_only(caplog: pytest.LogCaptureFixture) -> None:
+    payload = {"meta": {"number": "ИСХ-1", "kind_label": "Письмо", "addressee": ["ООО Секрет"]}}
+    with caplog.at_level("WARNING"):
+        renders.log_render_warnings({"warnings": ["Подвал не помещается: ООО Секрет"]}, payload, "h1")
+        renders.log_render_warnings({"warnings": []}, payload, "h2")
+    lines = [r.getMessage() for r in caplog.records if "render_warnings" in r.getMessage()]
+    assert len(lines) == 1, caplog.text
+    assert "ИСХ-1" in lines[0] and "Письмо" in lines[0] and "'count': 1" in lines[0]
+    assert "Секрет" not in lines[0]

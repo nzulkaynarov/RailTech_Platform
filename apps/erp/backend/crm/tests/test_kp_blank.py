@@ -62,42 +62,45 @@ def test_cover_letter_is_not_a_template_engine_no_ssti():
     assert "ООО «Х»" in out
 
 
-# ── Structured terms builder: dynamic, empties skipped, «Прочие» last ─────────────
+# ── Structured terms builder: one source for the sheet and the online page, empties skipped ─────────
 
 
 def test_build_quote_terms_skips_empties_and_orders():
+    from datetime import date
+
     rows = build_quote_terms(
-        shipment_place="г. Ташкент",
-        lead_days=60,
-        payment="100% предоплата",
-        incoterm="DAP (Ташкент)",
-        warranty_months=12,
-        valid_until="30.06.2026",
-        other="Возможен аналог.",
+        {
+            "payment": "100% предоплата",
+            "incoterm": "DAP",
+            "place": "г. Ташкент",
+            "lead_days": 60,
+            "warranty_months": 12,
+            "valid_until": date(2026, 6, 30),
+        }
     )
-    labels = [r["label"] for r in rows]
-    assert labels == [
-        "Место отгрузки",
-        "Сроки поставки",
+    assert [r["label"] for r in rows] == [
         "Условия оплаты",
         "Базис поставки",
+        "Срок поставки",
+        "Срок действия",
         "Гарантия",
-        "Срок действия предложения",
-        "Прочие условия",
     ]
-    assert rows[1]["value"] == "до 60 дн."
-    assert rows[4]["value"] == "12 мес."
+    by_label = {r["label"]: r["value"] for r in rows}
+    assert by_label["Базис поставки"] == "DAP, г. Ташкент"
+    assert by_label["Срок поставки"].replace("\u00a0", " ") == "до 60 дн."
+    assert by_label["Гарантия"] == "12 мес."
 
 
 def test_build_quote_terms_omits_blank_rows():
-    rows = build_quote_terms(payment="", warranty_months=None, valid_until="30.06.2026")
-    labels = [r["label"] for r in rows]
-    assert labels == ["Срок действия предложения"]  # everything else blank → skipped
+    from datetime import date
+
+    rows = build_quote_terms({"payment": "", "warranty_months": None, "valid_until": date(2026, 6, 30)})
+    assert [r["label"] for r in rows] == ["Срок действия"]  # everything else blank → skipped
 
 
 def test_build_quote_terms_lead_with_delivery_note():
-    rows = build_quote_terms(lead_days=30, delivery_note="самовывоз")
-    assert rows[0] == {"label": "Сроки поставки", "value": "до 30 дн. · самовывоз"}
+    rows = build_quote_terms({"lead_days": 30, "delivery_note": "самовывоз"})
+    assert rows == [{"label": "Срок поставки", "value": "до 30 дн. · самовывоз"}]
 
 
 # ── End-to-end via the settings preview (same template the real PDF renders) ──────

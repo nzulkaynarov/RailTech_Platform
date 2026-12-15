@@ -182,8 +182,11 @@ def footer_columns(row: Letterhead, lang: str = "ru") -> list[dict[str, Any]]:
     if footer_lines := footer(row, lang):
         columns.append({"title": None, "lines": footer_lines[:4]})
     bank = [line.strip() for line in row.bank_details.splitlines() if line.strip()]
-    if bank:
-        columns.append({"title": bank[0], "lines": bank[1:4]})
+    if len(bank) > 1:
+        columns.append({"title": bank[0], "lines": bank[1:4]})  # название банка, затем МФО и счёт — по строкам бланка
+    elif bank:
+        # Бланк EDS хранит банк одной строкой (`bank_details`): не разбираем её, печатаем как есть, без жирного
+        columns.append({"title": None, "lines": bank})
     if row.inn.strip():
         columns.append({"title": None, "lines": [f"{_INN.get(lang, _INN['ru'])} {row.inn.strip()}"]})
     return [column for column in columns if column["title"] or column["lines"]][:5]

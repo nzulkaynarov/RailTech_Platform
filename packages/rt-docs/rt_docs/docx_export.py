@@ -244,6 +244,15 @@ class _DocxWriter:
 
     def signature(self, node: Mapping[str, Any], container: Any) -> None:
         parties: list[Mapping[str, Any]] = list(node["parties"])
+        if len(parties) == 1 and not node.get("sign_place"):
+            # Без места подписи (умолчание, стандарт §4 п. 4): должность и имя полужирным, без линии и «М. П.».
+            party = parties[0]
+            compact = [self._field(party[key]) for key in ("position", "name") if party.get(key)]
+            for i, value in enumerate(compact):
+                paragraph = container.add_paragraph()
+                paragraph.paragraph_format.keep_with_next = i < len(compact) - 1
+                paragraph.add_run(value).bold = (i == len(compact) - 1 and bool(party.get("name"))) or None
+            return
         table = container.add_table(rows=1, cols=2)
         for index, party in enumerate(parties):
             cell = table.cell(0, index)
