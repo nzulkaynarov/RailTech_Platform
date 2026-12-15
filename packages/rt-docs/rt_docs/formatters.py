@@ -368,3 +368,16 @@ def _en(value: Decimal | int | str | None, currency: str) -> str:
     else:
         tail = f"{currency.upper()} {sub:02d}/100"
     return f"{'minus ' if negative else ''}{_capitalize(words)} {tail}"
+
+
+def format_phone(raw: str | None) -> str:
+    """Телефон одним видом для всех мест бланка: «+998 71 123 45 67» (Узбекистан: код страны, код оператора, три и две
+    пары цифр). Иной номер только чистится от скобок, дефисов и повторных пробелов — цифры не придумываются."""
+    text = (raw or "").strip()
+    if not text:
+        return ""
+    digits = "".join(ch for ch in text if ch.isdigit())
+    if digits.startswith("998") and len(digits) == 12:
+        return f"+998 {digits[3:5]} {digits[5:8]} {digits[8:10]} {digits[10:12]}"
+    cleaned = "".join(ch if ch.isdigit() or ch == "+" else " " for ch in text)
+    return " ".join(cleaned.split())

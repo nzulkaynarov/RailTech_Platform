@@ -279,6 +279,7 @@
       "ok": "Yuboriş",
       "toNone": "Qabul qiluvçi tanlanmagan",
       "markPrimary": "Asosiy kontaktni belgilaş",
+      "toArchived": "Ariza kontakti öçirilgan",
       "telegram": "{{channel}}: kompaniya çatlari",
       "file": "Fayl"
     }

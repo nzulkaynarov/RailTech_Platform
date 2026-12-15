@@ -38,7 +38,7 @@ def test_letter_text_values_signature_and_executor() -> None:
     text = all_text(doc)
     assert "Уважаемый Бахтиёр Бахтиярович!" in text
     assert "[Номер заявки]" in text  # неразрешённая переменная — подписью из каталога
-    assert "А. А. Демонстрационный" in text and "М. П." in text
+    assert "А. А. Демонстрационный" in text and "М. П." not in text, "по умолчанию места подписи и печати нет"
     assert "Исп.: Исполнитель А. Б. Петрова" in text
     assert "№ ИСХ-015/26 от 28.10.2026" in text
     header = "\n".join(p.text for p in doc.sections[0].first_page_header.paragraphs)
@@ -115,3 +115,40 @@ def test_lists_links_headings_and_page_break() -> None:
     assert "List Bullet" in styles and "List Number" in styles
     bold = next(r for p in doc.paragraphs for r in p.runs if r.text == "жирный")
     assert bold.bold and bold.italic
+
+
+def _signature_docx(**attrs: bool) -> tuple[str, Any]:
+    body = samples.body([samples.para("Текст"), samples.signature(samples.DIRECTOR, **attrs)])
+    result = to_docx(
+        body,
+        letterhead=samples.LETTERHEAD,
+        layout=Layout.LETTER,
+        meta=samples.LETTER_META,
+        values=samples.VALUES,
+        page_numbers=False,
+    )
+    doc = open_docx(result.data)
+    return all_text(doc), doc
+
+
+def test_signature_states_in_docx_default_without_place_then_with_place() -> None:
+    text, doc = _signature_docx()
+    assert "А. А. Демонстрационный" in text and "М. П." not in text and "_" * 10 not in text
+    assert not any("Демонстрационный" in cell.text for table in doc.tables for row in table.rows for cell in row.cells)
+    bold = [r.text for p in doc.paragraphs for r in p.runs if r.bold and "Демонстрационный" in r.text]
+    assert bold, "имя полужирным"
+    placed, _ = _signature_docx(sign_place=True)
+    assert "М. П." in placed and "_" * 10 in placed and "А. А. Демонстрационный" in placed
+
+
+def test_docx_attribute_absent_means_no_sign_place() -> None:
+    node = {"type": "signature", "attrs": {"parties": [samples.DIRECTOR], "stamp": True}}
+    result = to_docx(
+        samples.body([samples.para("Текст"), node]),
+        letterhead=samples.LETTERHEAD,
+        layout=Layout.LETTER,
+        meta=samples.LETTER_META,
+        values=samples.VALUES,
+        page_numbers=False,
+    )
+    assert "М. П." not in all_text(open_docx(result.data))

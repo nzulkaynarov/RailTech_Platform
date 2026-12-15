@@ -188,7 +188,7 @@ def test_cover_letter_of_the_draft_is_printed_in_the_quote(seller, engine):
 
 
 def test_quote_terms_of_the_sample_follow_the_rule_of_the_working_quote(seller, monkeypatch):
-    """«Место отгрузки»: the working КП reads the saved profile (its address wins over the card); the sample must too."""
+    """The sample reads the same terms as the working КП; the seller's address is no longer printed as a shipment place."""
     company, user = seller
     company.legal_address = "Адрес из карточки"
     company.save()
@@ -203,7 +203,7 @@ def test_quote_terms_of_the_sample_follow_the_rule_of_the_working_quote(seller, 
 
     working = quote_document_extras(seen["quote"], company)
     assert seen["extras"]["quote_terms"] == working["quote_terms"]
-    assert {"label": "Место отгрузки", "value": "Адрес из профиля"} in seen["extras"]["quote_terms"]
+    assert not any("Место отгрузки" in str(row) for row in seen["extras"]["quote_terms"])
 
 
 # ── the language ─────────────────────────────────────────────────────────────────────────────────────

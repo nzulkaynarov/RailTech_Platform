@@ -60,7 +60,7 @@ function previewLines(t: TFunction, language: string, preview: RolePreview): str
 
 /**
  * Роль в боковом окне только для чтения: замок у системной, что она даёт. `readOnly` — режим директора (BFF 0.4.0,
- * `admin: read`): любая роль без правки, без ссылки «Назначить роль сотруднику».
+ * `admin: read`): любая роль без правки, без ссылки «К сотрудникам».
  */
 export function SystemRoleCard({ role, readOnly = false }: { role: Role; readOnly?: boolean }) {
   const { t } = useTranslation("modules");

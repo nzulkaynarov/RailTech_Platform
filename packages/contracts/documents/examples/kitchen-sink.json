@@ -942,7 +942,8 @@
               "name": "B. Example"
             }
           ],
-          "stamp": true
+          "stamp": true,
+          "sign_place": true
         }
       },
       {

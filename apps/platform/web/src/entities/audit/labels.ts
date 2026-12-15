@@ -40,6 +40,7 @@ export const AUDIT_ACTIONS = [
   "deal.lost",
   "user.create",
   "user.update",
+  "user.access.update",
   "user.reset_password",
   "user.reset_password_email",
   "user.password_reset_link",

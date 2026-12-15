@@ -68,6 +68,19 @@ def storage_key(render_hash: str) -> str:
     return f"renders/{render_hash}.pdf"
 
 
+def log_render_warnings(result: dict[str, Any], payload: dict[str, Any], render_hash: str) -> None:
+    """Предупреждения генератора (подвал не поместился и т.п.) — в лог с видом и номером письма, без реквизитов."""
+    if result.get("warnings"):
+        meta = payload.get("meta") or {}
+        log.warning(
+            "render_warnings",
+            render=render_hash,
+            kind=meta.get("kind_label"),
+            number=meta.get("number"),
+            count=len(result["warnings"]),
+        )
+
+
 def error_text(failure: RenderError) -> str:
     return _ERRORS.get(failure.code, _ERROR_OTHER)
 
@@ -456,6 +469,7 @@ async def run(
         try:
             result = await renderer(payload, logo_data, logo_mime)
             await storage.put(storage_key(render_hash), result["pdf"], "application/pdf")
+            log_render_warnings(result, payload, render_hash)
         except RenderError as failure:
             error = error_text(failure)
             log.warning("render_failed", render=render_hash, code=failure.code, detail=failure.detail[:300])

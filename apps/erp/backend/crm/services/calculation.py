@@ -2208,8 +2208,9 @@ def new_version(deal_id: int, user) -> dict:
     """«Новая версия КП»: клиент отклонил КП — расчёт снова открыт черновиком версии +1 с теми же строками и тем же
     номером КП (новая строка КП: прежняя версия остаётся в истории отклонённой клиентом).
 
-    Копия — `duplicate_quote` (позиции, статьи, введённые цены); строкам расчёта переносятся тип и вводные бригады,
-    визы — нет (новая версия собирает визы заново). Резервы заявки сняты ещё при отказе клиента
+    Копия — `duplicate_quote(carry_calc=True)`: позиции, статьи, введённые цены, условия КП (оплата, срок, действие),
+    договорный курс, строки расчёта (тип, вводные бригады, базис цены, ручной срок и выбор партнёра); визы не
+    переносятся — новая версия собирает их заново. Курс ЦБ перечитывается (M1-ERP-08: новая версия — свежий курс). Резервы заявки сняты ещё при отказе клиента
     (`perform_quote_rejection` → `inventory.services.stock.release_for_deal`, D26G-1): новая версия резервирует заново.
     """
     _require_staff(user)
@@ -2226,25 +2227,10 @@ def _open_new_version(deal: Deal, task: CalcTask, source: Quote, user, *, withdr
     from .quotes._shared import _log_quote
     from .quotes.duplicate import duplicate_quote
 
-    copy = duplicate_quote(source.pk, user)
+    copy = duplicate_quote(source.pk, user, carry_calc=True)
     # Версии одного КП несут один номер (SPEC-v3 §2.1–2.2): «КП-2026/NNN, версия 2»; уникальна пара номер + версия.
     copy.number = source.number
     copy.save(update_fields=["number", "updated_at"])
-    old_items = list(source.items.order_by("position", "id").select_related("calc"))
-    new_items = list(copy.items.order_by("position", "id"))
-    for old, new in zip(old_items, new_items, strict=False):
-        line = calc_of(old)
-        if line is not None:
-            CalcLine.objects.create(
-                item=new,
-                kind=line.kind,
-                crew_rate=line.crew_rate,
-                crew_days=line.crew_days,
-                price_basis=line.price_basis,
-                margin_percent=line.margin_percent,
-                partner_priced=line.partner_priced,
-                partner_chosen=line.partner_chosen,
-            )
     how = "отозвана нами" if withdrawn else "отклонена клиентом"
     _log_quote(
         source,

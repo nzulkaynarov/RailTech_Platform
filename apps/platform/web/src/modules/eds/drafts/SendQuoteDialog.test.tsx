@@ -113,6 +113,24 @@ describe("Окно «Отправить клиенту?»", () => {
     });
   });
 
+  it("контакт заявки удалён: окно пишет об этом, ссылки «Отметить главный» нет, «Отправить» недоступна", async () => {
+    const quote = findQuote("КП-2026/115");
+    const before = quote?.channels ?? null;
+    if (quote && before) quote.channels = { ...before, contact_name: null, contact_archived: true };
+    try {
+      const dialog = await openApproval();
+
+      expect(within(dialog).getByText("Контакт заявки удалён")).toBeInTheDocument();
+      expect(within(dialog).queryByText("Получатель не выбран")).not.toBeInTheDocument();
+      expect(
+        within(dialog).queryByRole("link", { name: "Отметить главный контакт" }),
+      ).not.toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Отправить" })).toBeDisabled();
+    } finally {
+      if (quote) quote.channels = before;
+    }
+  });
+
   it("«Отмена» ничего не отправляет", async () => {
     const calls = spy();
     const dialog = await openApproval();

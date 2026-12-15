@@ -16,7 +16,7 @@ RAIL = Line(
     Decimal("11760000"),
     Decimal("147000000"),
     unit="т",
-    article="RT-00387",
+    designation="RT-00387",
     details=("Длина 25 м",),
     note="Цена от 10 т",
     lead="45 дн.",
@@ -41,7 +41,7 @@ def test_stacked_item_cell_and_price_per_unit() -> None:
     header, rail, service = table["content"]
     assert [c["content"][0]["content"][0]["text"] for c in header["content"]] == [
         "№",
-        "Артикул · Позиция",
+        "Позиция",
         "Срок",
         "Кол-во",
         "Цена, сум",
