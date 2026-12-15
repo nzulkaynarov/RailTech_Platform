@@ -1,39 +1,35 @@
-"""Корпус подвала: сценарии ревью раундов 6-9 одним набором, по настоящей вёрстке WeasyPrint.
+"""Корпус подвала: сценарии ревью раундов 6-10 одним набором, по настоящей вёрстке WeasyPrint.
 
-Каждый случай — подвал листа целиком (колонки, QR, строка проверки), геометрия — боксы WeasyPrint, а не код пакета;
-разрывы проверяются по строкам исходного текста. Языки: полный набор на русском, ключевые случаи — на узбекском и
-английском (язык меняет только метки и строку проверки); колонка 18 мм — на русском.
+Правило подвала (стандарт §14 п. 7) простое, поэтому и проверка простая и не зависит от кода пакета, только от боксов
+WeasyPrint: каждая строка реквизита («метка значение»), название и часть адреса до запятой — один неразрывный кусок
+(`rt-fu`) и стоит ровно на одной строке; строка не начинается с запятой; ничто не выходит за область подвала; текст не
+теряется. Куски длиннее всей области (`rt-fu-long`) рвутся — это единственное исключение.
 
-Правило для всех: слово не рвётся посреди букв и цифр, метка держится с номером, «ул.» и «г.» — со следующим словом,
-слово с дефисом, которое помещается, не рвётся по дефису, ничто не выходит за ячейку; в колонке 18 мм — то же, кроме
-слов, которые заведомо шире колонки.
+Подвалы всех случаев верстаются одним листом на язык (шрифты пакета, та же выборка ресурсов, что в настоящем
+рендере): ширина области — как у колонок подвала в бегущем элементе (158 мм), поэтому геометрия та же.
 """
 
 from __future__ import annotations
 
-import html
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from typing import Any, get_args
-from unittest import mock
 
 import pytest
 from weasyprint import HTML
 from weasyprint.formatting_structure import boxes
 
-from rt_docs import html as footer_html
+from rt_docs.fetcher import ResourcePolicy
 from rt_docs.labels import footer_label
 from rt_docs.model import FooterColumn, Lang, Layout
-from rt_docs.pdf import IsolatedFontConfiguration, _layout
+from rt_docs.pdf import IsolatedFontConfiguration, SafeURLFetcher
 from rt_docs.prepare import document_html, prepare
 from tests import samples
-from tests.pdf.test_grid_pdf import footer_cells
 
 PX_MM = 25.4 / 96
 META = replace(samples.GRID_META, verification_code="AB12CD34", verification_url="https://cabinet.test.uz/v/AB12CD34")
 BASE = list(samples.GRID_LETTERHEAD.footer_columns)
-FIXED_MM = [18.0, 30.0, 36.0, 40.0, 34.0]  # колонки, сжатые до 18 мм в первой
 ZERO_WIDTH = re.compile("[​⁠]")
 LANGS = ("ru", "uz", "en")
 
@@ -78,7 +74,7 @@ class Case:
     name: str
     columns: tuple[FooterColumn, ...]
     whole: tuple[str, ...] = ()  # куски, которые должны уместиться в одной строке (проверка на естественных ширинах)
-    languages: tuple[str, ...] = ("ru",)
+    languages: tuple[str, ...] = LANGS
     notes: str = field(default="", compare=False)
 
 
@@ -107,9 +103,7 @@ def house_cases() -> Iterator[Case]:
         ("Ташкентская кольцевая автомобильная дорога, 108/2", ["108/2"]),
     ]
     for index, (address, atoms) in enumerate(addresses):
-        if index not in {0, 1, 2, 3, 6, 7, 10, 11}:
-            continue
-        for heavy in (True,):
+        for heavy in (False, True):
             rest = HEAVY if heavy else BASE
             yield Case(
                 f"house{index}_{'heavy' if heavy else 'base'}",
@@ -309,251 +303,268 @@ def with_bank(title: str) -> tuple[FooterColumn, ...]:
     return (*BASE[:3], FooterColumn(title=title, lines=("МФО 00421", "р/с 2020 8000 9001 2345 6001")), BASE[4])
 
 
+def more_cases() -> Iterator[Case]:
+    """Входы ревью раунда 9: числа из единиц и четвёрок, длинные узбекские адреса, адреса без запятых, почта с цифрами,
+    названия с дефисом, шесть колонок."""
+    for digit in "14":
+        q = digit * 4
+        bank = FooterColumn(title="АКБ «Банк-образец»", lines=(f"МФО {digit * 5}", f"р/с {q} {q} {q} {q} {q}"))
+        inn = FooterColumn(
+            lines=(f"ИНН {digit * 3} {digit * 3} {digit * 3}", f"ОКЭД {digit * 2}.{digit * 2}", f"Код НДС {q} {q} {q}")
+        )
+        tel = FooterColumn(
+            lines=(
+                f"Тел.: +998 {digit * 2} {digit * 3} {digit * 2} {digit * 2}",
+                f"info{q}@test{digit * 3}.uz",
+                "test.uz",
+            )
+        )
+        yield Case(f"digits_{digit}", (BASE[0], BASE[1], tel, bank, inn))
+        yield Case(
+            f"digits_{digit}_heavy",
+            (first([f"Buyuk Ipak Yöli köçasi, {digit * 2}14/4141", "Toşkent"], HEAVY)[0], BASE[1], HEAVY[2], bank, inn),
+        )
+        yield Case(
+            f"digits_{digit}_atoms",
+            (
+                FooterColumn(title="ООО «Ок»", lines=(f"ул. Ока, {q}/{q} корп. {digit * 3}", "Ташкент")),
+                *ATOMS[:2],
+                bank,
+                inn,
+            ),
+        )
+    uz = [
+        "Toşkent şahri, Mirzo Ulugbek tumani, Buyuk Ipak Yöli köçasi, 147/12, 100084",
+        "Qoraqalpoğiston Respublikasi, Nukus şahri, Ğarezsizlik köçasi, 12A/3 korpus 2",
+        "Samarqand viloyati, Urgut tumani, Çorvoq MFY, Mustaqillik köçasi, 1024-uy",
+        "Toşkent viloyati, Qibray tumani, Ğalaba şoh köçasi, 108/2B, 111200",
+        "Farğona viloyati, Marğilon şahri, Xöjand köçasi, 7-uy, 7-xonadon",
+    ]
+    for index, address in enumerate(uz):
+        for heavy in (False, True):
+            yield Case(
+                f"uz{index}_{'heavy' if heavy else 'base'}",
+                first([address, "Özbekiston"], HEAVY if heavy else BASE, "MChJ «Xalqaro-Investitsiya Kompaniyasi»"),
+            )
+    one_line = [
+        "ул. Навои 108/2 100000 Ташкент",
+        "Toşkent şahri Yunusobod tumani 19-mavze 12-uy 100084",
+        "ул Навои 12А корп 3 кв 45 г Ташкент",
+        "ул. Двадцатипятилетия Независимости 47/33 100000 г. Ташкент",
+        "Amir Temur Avenue 108/2B Tashkent 100084 Uzbekistan",
+    ]
+    for index, address in enumerate(one_line):
+        for heavy in (False, True):
+            yield Case(f"nocomma{index}_{'heavy' if heavy else 'base'}", first([address], HEAVY if heavy else BASE))
+    mails = [
+        "info2024@railtech123.uz",
+        "sales.dept.2025@demo-supply-company-group-2025.uz",
+        "a1b2c3d4e5f6g7h8i9j0k1l2@x1.uz",
+        "1234567890123456@1234567890.uz",
+        "office-2025.tashkent-branch-01@company-group-international-2025.example.uz",
+    ]
+    for index, mail in enumerate(mails):
+        yield Case(
+            f"mail{index}",
+            (
+                BASE[0],
+                BASE[1],
+                FooterColumn(lines=("Тел.: +998 71 200-00-00", mail, "www.company-2025.uz")),
+                HEAVY[3],
+                BASE[4],
+            ),
+        )
+    for index, title in enumerate(
+        [
+            "ООО «Демо-Поставка-Образцовая»",
+            "MChJ «Xalqaro-Investitsiya»",
+            "ООО «Ташкентский-Металлургический»",
+            "Toşkent-Investitsiya-Kompaniyasi",
+        ]
+    ):
+        yield Case(f"bold{index}", (FooterColumn(title=title, lines=("ул. Ока, 5",)), *BASE[1:]))
+        yield Case(f"bold{index}_crowded", (FooterColumn(title=title, lines=("ул. Ока, 5",)), *ATOMS))
+    long_address = ", ".join(
+        [
+            "ул. Образцовая-Новостроительная, 46",
+            "корпус 3",
+            "офис 112",
+            "Мирзо-Улугбекский район",
+            "массив Буюк Ипак Йули",
+        ]
+        * 2
+    )
+    yield Case("address_wider_than_the_area", first([long_address, "Uzbekistan"], HEAVY))
+    yield Case("address_part_wider_than_the_area", first([" ".join(["Республика-Узбекистан"] * 12) + ", 46"], BASE))
+    storage = FooterColumn(title="Склад", lines=("ул. Складская, 7", "Тел.: +998 71 200-00-09"))
+    yield Case("six_base", (*BASE, storage))
+    yield Case(
+        "six_light", (*BASE[:2], FooterColumn(lines=("info@test.uz",)), *BASE[3:], FooterColumn(lines=("Склад",)))
+    )
+
+
+def all_cases() -> list[Case]:
+    return [*corpus(), *more_cases()]
+
+
 # ---------------------------------------------------------------------------------------------------- вёрстка
 
-
-def rendered(lang: str, case: Case, forced: bool, prepared: Any) -> list[Any]:
-    """Ячейки колонок подвала настоящего листа; в форсированном режиме ширины колонок заданы в `FIXED_MM`."""
-    prepared = replace(prepared, letterhead=replace(samples.GRID_LETTERHEAD, footer_columns=case.columns))
-    if forced:
-
-        def widths(columns: Any) -> list[float]:
-            return [mm / 158 * 100 for mm in FIXED_MM[: len(columns)]]
-
-        with mock.patch.object(footer_html, "_foot_widths", widths):
-            document = _layout(prepared, prepared.tuning, page_numbers=True)[0]
-    else:
-        document = _layout(prepared, prepared.tuning, page_numbers=True)[0]
-    return footer_cells(document)
+AREA_MM = 158.0  # область колонок подвала книжного листа
+NARROW_MM = 100.0  # узкая область: колонки обязаны уйти на второй ряд
+SENTINEL = '<div class="rt-fcols">'
 
 
-def base_prepared(lang: str) -> Any:
-    return prepare(
+def footer_markup(prepared: Any, case: Case) -> str:
+    """Колонки подвала настоящего документа (`rt-fcols`) для случая."""
+    source = document_html(
+        replace(prepared, letterhead=replace(samples.GRID_LETTERHEAD, footer_columns=case.columns)),
+        prepared.tuning,
+        page_numbers=True,
+    )
+    start = source.index(SENTINEL)
+    return source[start : source.index('<div class="rt-foot-verify">', start)]
+
+
+def laid_out(lang: str, cases: list[Case], width_mm: float) -> list[Any]:
+    """Один лист на язык: подвалы случаев друг под другом в области заданной ширины, шрифты и выборка ресурсов — как в
+    настоящем рендере. Возвращает блок `rt-fcols` каждого случая."""
+    prepared = prepare(
         samples.body([samples.para("Текст")], lang=lang),
         letterhead=samples.GRID_LETTERHEAD,
         layout=Layout.COMMERCIAL,
         meta=META,
     )
-
-
-def laid_out_corpus(lang: str, cases: list[Case], forced: bool) -> list[list[Any]]:
-    prepared = base_prepared(lang)
-    return [rendered(lang, case, forced, prepared) for case in cases]
+    bare = replace(prepared, letterhead=replace(samples.GRID_LETTERHEAD, footer_columns=(), footer=()))
+    source = document_html(bare, bare.tuning, page_numbers=False)
+    head, rest = source.split("<body", 1)
+    sheet = "".join(
+        f'<div class="rt-idfoot" style="position: static; width: {width_mm}mm; margin: 0 0 4mm">'
+        f"{footer_markup(prepared, case)}</div>"
+        for case in cases
+    )
+    page = f"{head}<body{rest.split('>', 1)[0]}>{sheet}</body></html>"
+    document = HTML(string=page, base_url=None, url_fetcher=SafeURLFetcher(ResourcePolicy(logo=None))).render(
+        font_config=IsolatedFontConfiguration()
+    )
+    found = [
+        box
+        for page_ in document.pages
+        for child in page_._page_box.children
+        if not isinstance(child, boxes.MarginBox)
+        for box in child.descendants()
+        if getattr(box, "element", None) is not None
+        and box.element.get("class") == "rt-fcols"
+        and isinstance(box, boxes.BlockBox)
+    ]
+    assert len(found) == len(cases), (len(found), len(cases))
+    return found
 
 
 # ------------------------------------------------------------------------------------------------- проверки
 
 
-def norm(text: str) -> str:
-    return ZERO_WIDTH.sub("", text).replace(" ", " ")
+def texts(block: Any) -> list[Any]:
+    return [b for b in block.descendants() if isinstance(b, boxes.TextBox) and b.text.strip()]
 
 
-def blocks_of(cell: Any) -> list[list[str]]:
-    """Строки ячейки по блокам-источникам (заголовок и строки колонки): визуальные строки каждого, с неразрывными
-    пробелами (нужны, чтобы знать, из чего склеено слово)."""
-    out = []
-    for block in cell.descendants():
-        children = getattr(block, "children", None)
-        if children and all(isinstance(child, boxes.LineBox) for child in children):
-            out.append(
-                [
-                    ZERO_WIDTH.sub(
-                        "", "".join(t.text for t in line.descendants() if isinstance(t, boxes.TextBox))
-                    ).strip(" ")
-                    for line in children
-                ]
-            )
-    return out
+def squeeze(text: str) -> str:
+    return re.sub(r"[\s\u00a0\u200b\u2060]", "", text)
 
 
-def sources(column: FooterColumn) -> list[str]:
-    return [norm(s) for s in ([column.title] if column.title else []) + list(column.lines)]
-
-
-def beyond(cell: Any) -> list[tuple[str, float]]:
-    right = (cell.position_x + cell.border_width()) * PX_MM
-    return [
-        (t.text[:20], round((t.position_x + t.width) * PX_MM - right, 2))
-        for t in cell.descendants()
-        if isinstance(t, boxes.TextBox) and (t.position_x + t.width) * PX_MM > right + 0.15
-    ]
-
-
-# Случаи, которые проверяются ещё и в колонке 18 мм (подвал с пятью колонками, русский)
-NARROW = {
-    "longfooter",
-    "abbr_long_part",
-    "abbr_nocomma_long",
-    "abbr_dense",
-    "sq_house_korp",
-    "sq_house_uz",
-    "frac_letter",
-    "house_letter_fraction_uz",
-    "labels_ru",
-    "bank120_latin",
-    "real_ones",
-}
-ABBREVIATIONS = {
-    "ул.",
-    "г.",
-    "д.",
-    "пр.",
-    "кв.",
-    "корп.",
-    "оф.",
-    "стр.",
-    "пер.",
-    "пл.",
-    "мкр.",
-    "обл.",
-    "р-н",
-    "St.",
-    "Rd.",
-    "Bldg.",
-}
-ALNUM = re.compile(r"[^\W_]")
-
-
-@dataclass(frozen=True)
-class Tear:
-    where: str  # «слева|справа» — части слова с обеих сторон разрыва
-    unit: str  # кусок между обычными пробелами с неразрывными пробелами внутри: всё, что обязано было стоять вместе
-    bold: bool
-    content_mm: float  # ширина содержимого ячейки
-    lines: list[str]
-
-
-def tears(source: str, lines: list[str], *, bold: bool, content_mm: float) -> list[Tear]:
-    """Разрывы строки не по пробелу исходного текста. Допустимы только после «@», «.», «/», «-» в почте и сайте и после
-    «-» между буквами слова; остальные возвращаются. Потерянный или переставленный текст — ошибка."""
-    position, found = 0, []
-    plain = [norm(line) for line in lines]
-    for index, line in enumerate(plain):
-        position += len(source[position:]) - len(source[position:].lstrip())
-        assert source.startswith(line, position), ("текст потерян или переставлен", source, plain)
-        position += len(line)
-        if index == len(plain) - 1 or source[position : position + 1].isspace():
-            continue
-        before, after = source[position - 1], source[position]
-        left, right = source[:position].split(" ")[-1], source[position:].split(" ")[0]
-        urlish = ("@" in left + right or "." in (left + right).strip(".")) and before in "@./-"
-        hyphenated = before == "-" and left[-2:-1].isalpha() and after.isalpha()
-        if not (urlish or hyphenated):
-            unit = lines[index].split(" ")[-1] + lines[index + 1].split(" ")[0]
-            found.append(Tear(f"{left}|{right}", unit, bold, content_mm, lines))
-    assert not source[position:].strip(), ("хвост потерян", source, plain)
-    return found
-
-
-def check_cell(case: Case, column: FooterColumn, cell: Any, *, lang: str) -> tuple[list[str], list[tuple[str, Tear]]]:
-    """Проблемы ячейки и её разрывы слов (дефект ли разрыв, решает `torn_words`)."""
-    problems = [f"{case.name} {lang}: выходит за ячейку {item}" for item in beyond(cell)]
-    blocks = blocks_of(cell)
-    texts = sources(column)
-    if len(blocks) != len(texts):
-        return [*problems, f"{case.name} {lang}: блоков {len(blocks)}, исходных строк {len(texts)}"], []
-    found: list[tuple[str, Tear]] = []
-    content_mm = cell.width * PX_MM
-    for index, (source, lines) in enumerate(zip(texts, blocks, strict=True)):
-        for line in lines:
-            if line.startswith(","):
-                problems.append(f"{case.name} {lang}: строка с запятой в начале {line!r}")
-        for upper in lines[:-1]:
-            if norm(upper).split(" ")[-1] in ABBREVIATIONS:
-                problems.append(f"{case.name} {lang}: «{norm(upper).split(' ')[-1]}» одно в конце строки {lines}")
-        try:
-            torn = tears(source, lines, bold=bool(column.title) and index == 0, content_mm=content_mm)
-        except AssertionError as error:  # потерян текст
-            problems.append(f"{case.name} {lang}: {error}")
-            continue
-        found += [(f"{case.name} {lang}", tear) for tear in torn]
-    return problems, found
-
-
-def widths_of(lang: str, units: list[tuple[str, bool]]) -> list[float]:
-    """Ширина (мм) каждого куска шрифтом подвала: одной вёрсткой WeasyPrint, куски в `nowrap`."""
-    prepared = base_prepared(lang)
-    bare = replace(prepared, letterhead=replace(samples.GRID_LETTERHEAD, footer_columns=(), footer=()))
-    source = document_html(bare, bare.tuning, page_numbers=False)
-    head, rest = source.split("<body", 1)
-    rows = "".join(
-        f'<div class="{"rt-strong" if bold else ""}"><span style="white-space: nowrap">{html.escape(unit)}</span></div>'
-        for unit, bold in units
+def sources(case: Case) -> str:
+    return squeeze(
+        "".join(
+            part for column in case.columns for part in ([column.title] if column.title else []) + list(column.lines)
+        )
     )
-    page = (
-        f'{head}<body{rest.split(">", 1)[0]}><div class="rt-idfoot" style="position: static">{rows}</div></body></html>'
+
+
+def defects(case: Case, block: Any, width_mm: float) -> list[str]:
+    """Нарушения правила подвала в одном случае (пустой список — подвал в порядке)."""
+    problems: list[str] = []
+    right = (block.position_x + block.border_width()) * PX_MM
+    assert abs(block.border_width() * PX_MM - width_mm) < 0.5, "область подвала не той ширины"
+    lines: dict[int, list[float]] = {}
+    for box in texts(block):
+        end = (box.position_x + box.width) * PX_MM
+        if end > right + 0.15:
+            problems.append(f"{case.name}: «{box.text.strip()[:25]}» выходит из области на {end - right:.2f} мм")
+        element = box.element
+        if "rt-fu" in (element.get("class") or "").split() and "rt-fu-long" not in (element.get("class") or "").split():
+            lines.setdefault(id(element), []).append(round(box.position_y, 1))
+    for ys in lines.values():
+        if len(set(ys)) > 1:
+            problems.append(f"{case.name}: неразрывный кусок на нескольких строках (y={sorted(set(ys))})")
+    for line in (b for b in block.descendants() if isinstance(b, boxes.LineBox)):
+        words = [b for b in line.descendants() if isinstance(b, boxes.TextBox) and b.text.strip()]
+        if words and words[0].text.lstrip().startswith(","):
+            problems.append(f"{case.name}: строка начинается с запятой «{words[0].text.strip()[:20]}»")
+    if squeeze("".join(b.text for b in texts(block))) != sources(case):
+        problems.append(f"{case.name}: текст подвала потерян или переставлен")
+    return problems
+
+
+def rows(block: Any) -> int:
+    return len(
+        {
+            round(b.position_y)
+            for b in block.descendants()
+            if getattr(b, "element", None) is not None and b.element.get("class") == "rt-fc"
+        }
     )
-    document = HTML(string=page, base_url=None).render(font_config=IsolatedFontConfiguration())
-    spans = [
-        box.width * PX_MM
-        for pg in document.pages
-        for child in pg._page_box.children
-        if not isinstance(child, boxes.MarginBox)
-        for box in child.descendants()
-        if isinstance(box, boxes.TextBox) and box.text.strip()
-    ]
-    assert len(spans) == len(units), (len(spans), len(units))
-    return spans
-
-
-def torn_words(lang: str, found: list[tuple[str, Tear]]) -> list[str]:
-    """Разорванные слова, которые уместились бы в ячейке; слово шире ячейки рвётся где придётся — не дефект."""
-    if not found:
-        return []
-    measured = widths_of(lang, [(tear.unit, tear.bold) for _, tear in found])
-    return [
-        f"{label}: {tear.where} разорвано при ширине {width:.1f} мм в ячейке {tear.content_mm:.1f} мм: {tear.lines}"
-        for (label, tear), width in zip(found, measured, strict=True)
-        if width <= tear.content_mm - 0.1
-    ]
-
-
-def check_whole(case: Case, cells: list[Any], lang: str) -> list[str]:
-    visual = [norm(line) for cell in cells for lines in blocks_of(cell) for line in lines]
-    return [
-        f"{case.name} {lang}: {atom!r} не на одной строке {visual}"
-        for atom in case.whole
-        if not any(atom in line for line in visual)
-    ]
 
 
 @pytest.fixture(scope="module", params=LANGS)
-def corpus_run(request: pytest.FixtureRequest) -> tuple[str, list[Case], list[list[Any]]]:
-    lang = request.param
-    cases = [c for c in corpus() if lang in c.languages]
-    return lang, cases, laid_out_corpus(lang, cases, forced=False)
+def corpus_run(request: pytest.FixtureRequest) -> tuple[str, list[Case], list[Any]]:
+    cases = [case for case in all_cases() if request.param in case.languages]
+    return request.param, cases, laid_out(request.param, cases, AREA_MM)
 
 
-def test_footer_corpus_natural_widths(corpus_run: tuple[str, list[Case], list[list[Any]]]) -> None:
-    """Ширины колонок считает пакет: ни одного разорванного слова, которое уместилось бы в ячейке, метка с номером,
-    «ул.» со словом, дефисное слово целиком, ничего за ячейкой — в каждом языке, на пяти колонках, на одной, шести и
-    пустых."""
-    lang, cases, laid = corpus_run
-    problems: list[str] = []
-    found: list[tuple[str, Tear]] = []
-    for case, cells in zip(cases, laid, strict=True):
-        assert len(cells) == len(case.columns), (
-            f"{case.name}: колонок в подвале {len(cells)}, задано {len(case.columns)}"
-        )
-        for column, cell in zip(case.columns, cells, strict=True):
-            more, torn = check_cell(case, column, cell, lang=lang)
-            problems += more
-            found += torn
-        problems += check_whole(case, cells, lang)
-    problems += torn_words(lang, found)
+def test_every_footer_unit_is_on_one_line_and_inside_the_area(corpus_run: tuple[str, list[Case], list[Any]]) -> None:
+    """Ru/uz/en, пять и шесть колонок, лёгкие и тяжёлые реквизиты, все адреса ревью: кусок цел, запятая не начинает
+    строку, ничто не выходит из области, текст не теряется."""
+    _, cases, blocks = corpus_run
+    problems = [p for case, block in zip(cases, blocks, strict=True) for p in defects(case, block, AREA_MM)]
+    assert not problems, "\n".join(problems[:40])
+
+
+def test_columns_that_do_not_fit_side_by_side_move_to_the_next_row() -> None:
+    """В узкой области колонки не сжимаются: целые колонки уходят на следующий ряд, куски остаются целыми."""
+    cases = [
+        case
+        for case in all_cases()
+        if case.name
+        in {"real_ones", "labels_ru", "six_base", "longfooter", "house0_heavy", "address_wider_than_the_area"}
+    ]
+    blocks = laid_out("ru", cases, NARROW_MM)
+    problems = [p for case, block in zip(cases, blocks, strict=True) for p in defects(case, block, NARROW_MM)]
     assert not problems, "\n".join(problems)
+    assert all(rows(block) >= 2 for block in blocks), [rows(block) for block in blocks]
 
 
-def test_footer_corpus_in_an_18_mm_column() -> None:
-    """Первая колонка принудительно 18 мм: ничто не выходит за ячейку, текст не теряется, «ул.» не остаётся одно,
-    рвутся только слова, которые в колонку не помещаются."""
-    cases = [c for c in corpus() if c.name in NARROW]
-    problems: list[str] = []
-    found: list[tuple[str, Tear]] = []
-    for case, cells in zip(cases, laid_out_corpus("ru", cases, forced=True), strict=True):
-        for column, cell in zip(case.columns, cells, strict=True):
-            more, torn = check_cell(case, column, cell, lang="ru/18mm")
-            problems += more
-            found += torn
-    problems += torn_words("ru", found)
-    assert not problems, "\n".join(problems)
+def test_the_package_sample_fits_without_wrapping_text_inside_a_unit(
+    corpus_run: tuple[str, list[Case], list[Any]],
+) -> None:
+    """Контроль самого теста: образец пакета (пять колонок) верстается, число рядов — один или два."""
+    _, cases, blocks = corpus_run
+    sample = next(block for case, block in zip(cases, blocks, strict=True) if case.name == "real_ones")
+    assert rows(sample) in {1, 2}
+
+
+def test_the_address_is_split_into_units_after_its_commas_with_the_comma_attached() -> None:
+    """Разметка адреса: часть до запятой — один кусок вместе с запятой; строка реквизита — один кусок целиком."""
+    prepared = prepare(
+        samples.body([samples.para("Текст")], lang="ru"),
+        letterhead=samples.GRID_LETTERHEAD,
+        layout=Layout.COMMERCIAL,
+        meta=META,
+    )
+    case = Case("markup", (FooterColumn(lines=("ул. Ока, 5, Ташкент", "Тел.: +998 71 200 00 00")),))
+    markup = footer_markup(prepared, case)
+    nb = " "
+    assert (
+        f'<span class="rt-fu">ул.{nb}Ока,</span> <span class="rt-fu">5,</span> <span class="rt-fu">Ташкент</span>'
+        in markup
+    )
+    assert '<span class="rt-fu">Тел.: +998 71 200 00 00</span>' in markup
+    assert 'class="rt-fu">,' not in markup and " ,<" not in markup

@@ -179,50 +179,6 @@ def test_phone_one_form() -> None:
     assert format_phone("") == ""
 
 
-def test_footer_numbers_are_glued_and_long_emails_break_after_separators() -> None:
-    from rt_docs import FooterColumn
-
-    letterhead = replace(
-        samples.GRID_LETTERHEAD,
-        footer_columns=(
-            FooterColumn(title="ООО «Демо-Поставка»", lines=("г. Ташкент, ул. Образцовая, 46",)),
-            FooterColumn(lines=("info@very-long-demo-supply.example", "+998 71 123 45 67", "demo-supply.example")),
-            FooterColumn(
-                title="АКБ «Банк-Образец»",
-                lines=("МФО 00421", "р/с 2020 8000 9001 2345 6001 в АКБ «Банк-Образец», МФО 00421"),
-            ),
-            FooterColumn(lines=("ИНН 300 000 001", "Код НДС 3260 1000 0001")),
-        ),
-    )
-    body = samples.body([samples.para("Текст")])
-    resolved = resolve(body, values={}, blocks={}, catalog=load_catalog())
-    html = build_html(
-        resolved.content,
-        lang="ru",
-        letterhead=letterhead,
-        meta=META,
-        setup=page_setup(Layout.COMMERCIAL, __import__("rt_docs").Orientation.PORTRAIT, None, Tuning()),
-        options=HtmlOptions(page_numbers=True, highlight_missing=False, draft=False),
-    ).split("</style>", 1)[1]
-    for number in (
-        "+998 71 123 45 67",
-        "МФО 00421",
-        "р/с 2020 8000 9001 2345 6001",
-        "ИНН 300 000 001",
-        "Код НДС 3260 1000 0001",
-    ):
-        assert number.replace(" ", NBSP) in html, f"номер склеен неразрывными пробелами: {number}"
-    chunked = (
-        '<span class="rt-nw">info@</span><wbr><span class="rt-nw">very-long-demo-supply.</span><wbr>'
-        '<span class="rt-nw">example</span>'
-    )
-    whole = '<span class="rt-nw">info@very-long-demo-supply.example</span>'
-    assert whole in html or chunked in html, "почта целиком, если помещается, иначе рвётся после @ и точки"
-    assert "<wbr>-" not in html and "-<wbr>" not in html
-    assert '<span class="rt-nw">«Демо-Поставка»</span>' in html, "название с дефисом не рвётся по дефису"
-    assert f"<div>г.{NBSP}Ташкент" in html, "адрес первой колонки переносится по запятой"
-
-
 @pytest.mark.parametrize(
     ("source", "expected"),
     [
@@ -262,23 +218,3 @@ def test_uzbek_strings_of_the_sheet_use_the_new_latin_alphabet() -> None:
                 checked += 1
                 assert not old.search(text), f"{module.__name__}.{name}: {text!r}"
     assert checked > 40
-
-
-def test_footer_house_number_is_glued_to_the_street() -> None:
-    from rt_docs import FooterColumn
-
-    letterhead = replace(
-        samples.GRID_LETTERHEAD,
-        footer_columns=(FooterColumn(title="ООО «Тест»", lines=("г. Ташкент, ул. Образцовая, 46, офис 12",)),),
-    )
-    body = samples.body([samples.para("Текст")])
-    resolved = resolve(body, values={}, blocks={}, catalog=load_catalog())
-    html = build_html(
-        resolved.content,
-        lang="ru",
-        letterhead=letterhead,
-        meta=META,
-        setup=page_setup(Layout.COMMERCIAL, __import__("rt_docs").Orientation.PORTRAIT, None, Tuning()),
-        options=HtmlOptions(page_numbers=True, highlight_missing=False, draft=False),
-    )
-    assert f"Образцовая,{NBSP}46" in html, "номер дома не отрывается от улицы"

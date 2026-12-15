@@ -211,9 +211,10 @@ h1.rt-title { font-size: 13pt; font-weight: 600; color: #475569; margin: 0 0 3mm
 .rt-runhead { position: running(rtrunhead); }
 .rt-idfoot { position: running(rtidfoot); color: #475569; font-size: 6.5pt; line-height: 1.3; }
 .rt-pn { text-align: right; height: 3mm; font-size: 7pt; }
-table.rt-fcols { width: 100%; border-collapse: collapse; table-layout: fixed; border-top: 0.75pt solid #cbd5e1; }
-table.rt-fcols td { vertical-align: top; padding: 1.2mm 2.5mm 0 0; overflow-wrap: anywhere; }
-.rt-nw { white-space: nowrap; }
+.rt-fcols { border-top: 0.75pt solid #cbd5e1; }
+.rt-fc { display: inline-block; vertical-align: top; max-width: 100%; padding: 1.2mm 2.5mm 0 0; }
+.rt-fu { white-space: nowrap; }
+.rt-fu-long { white-space: normal; overflow-wrap: anywhere; }
 main.rt-body ol, main.rt-body ol li { break-inside: avoid; }
 .rt-id-note { border-top: 0.75pt solid #cbd5e1; padding-top: 1.2mm; font-size: 7pt; }
 .rt-sign-wrap { margin: 1.6em 0 0; break-inside: avoid; break-before: avoid; }
