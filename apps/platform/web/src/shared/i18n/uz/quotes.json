@@ -251,6 +251,16 @@
       "withdrawnAt": "Qaytarib olindi: {{date}}",
       "withdrawnBy": "Qaytarib oldi: {{name}}"
     },
+    "revise": {
+      "button": "Tuzatiş",
+      "title": "TTni tuzatiş",
+      "reason": "Nima tuzatiladi (ixtiyoriy)",
+      "consequence": "Xuddi şu qatorlar bilan yangi versiya qoralamasi oçiladi, vizalar qaytadan yiğiladi. Bu versiya tarixda qoladi.",
+      "cancel": "Bekor qiliş",
+      "submit": "Tuzatiş",
+      "done": "{{version}}-versiya qoralamasi oçildi",
+      "failed": "Tuzatilmadi: {{reason}}"
+    },
     "withdraw": {
       "button": "Qaytarib oliş va tuzatiş",
       "title": "TTni qaytarib oliş",

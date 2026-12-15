@@ -251,6 +251,16 @@
       "withdrawnAt": "Withdrawn {{date}}",
       "withdrawnBy": "Withdrawn by: {{name}}"
     },
+    "revise": {
+      "button": "Revise",
+      "title": "Revise the quote",
+      "reason": "What changes (optional)",
+      "consequence": "A draft of the new version opens with the same lines and approvals are collected again. This version stays in the history.",
+      "cancel": "Cancel",
+      "submit": "Revise",
+      "done": "Version {{version}} draft is open",
+      "failed": "Not revised: {{reason}}"
+    },
     "withdraw": {
       "button": "Withdraw and revise",
       "title": "Withdraw the quote",

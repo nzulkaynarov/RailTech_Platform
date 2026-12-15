@@ -928,6 +928,14 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
             allows(authed.access, "erp.calc", "full"),
         ),
         client_link=_client_link(erp_quote, may_send),
+        can_revise_before_send=bool(
+            erp_quote
+            and allows(authed.access, "erp.calc", "full")
+            and erp_quote.get("can_revise_before_send")
+        ),
+        erp_quote_id=(
+            erp_quote.get("id") if erp_quote and isinstance(erp_quote.get("id"), int) else None
+        ),
         sources=feed.sources,
         **extra,
     )

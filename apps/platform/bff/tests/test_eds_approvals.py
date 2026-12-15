@@ -816,6 +816,24 @@ async def test_sent_quote_offers_to_withdraw_and_revise_only_with_the_calc_right
     assert response.json()["client_decision"]["erp_quote_id"] == 1203
 
 
+async def test_approved_unsent_quote_offers_to_revise_only_with_the_calc_right(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """REVISE-BEFORE-SEND: «Исправить» — ERP `can_revise_before_send` и «Расчёт» полный; id КП уходит с карточкой."""
+    _approved(eds, "READY_TO_SEND", {}, can_revise_before_send=True, client_decision=None)
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    body = (await web.client.get(QUOTE)).json()
+    assert body["can_revise_before_send"] is True and body["erp_quote_id"] == 1203
+    response = await web.client.get(QUOTE)
+    check(response, "/eds/quotes/{ref}", "get")
+
+
+async def test_revise_is_hidden_when_the_erp_says_no(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "READY_TO_SEND", {}, can_revise_before_send=False)
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    assert (await web.client.get(QUOTE)).json()["can_revise_before_send"] is False
+
+
 async def test_withdraw_is_hidden_when_the_erp_says_no(web: Web, eds: ApprovalsFake) -> None:
     _approved(eds, "SENT", {}, can_withdraw=False)
     assert (await web.login(["MANAGER_ALL"])).status_code == 200

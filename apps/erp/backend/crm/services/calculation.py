@@ -1135,6 +1135,7 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
                 "rejected_by": rejected_by,
                 "reject_reason": reject_reason,
                 "can_revise": _can_revise(deal, quote, user),
+                "can_revise_before_send": can_revise_before_send(deal, quote, user),
                 "vat_rate": f"{quote.vat_rate:.2f}",
                 "terms": _terms(quote, items),
             }
@@ -2220,9 +2221,11 @@ def new_version(deal_id: int, user) -> dict:
     return _open_new_version(deal, task, source, user)
 
 
-def _open_new_version(deal: Deal, task: CalcTask, source: Quote, user, *, withdrawn: bool = False) -> dict:
-    """Черновик версии +1 из `source` (отклонена клиентом или, при `withdrawn`, отозвана нами); общее для
-    «Новая версия КП» и «Отозвать и исправить»."""
+def _open_new_version(
+    deal: Deal, task: CalcTask, source: Quote, user, *, withdrawn: bool = False, before_send: bool = False
+) -> dict:
+    """Черновик версии +1 из `source` (отклонена клиентом, при `withdrawn` — отозвана нами, при `before_send` — заменена
+    до отправки); общее для «Новой версии КП», «Отозвать и исправить» и «Исправить» до отправки."""
     from .quotes._shared import _log_quote
     from .quotes.duplicate import duplicate_quote
 
@@ -2245,7 +2248,7 @@ def _open_new_version(deal: Deal, task: CalcTask, source: Quote, user, *, withdr
                 partner_priced=line.partner_priced,
                 partner_chosen=line.partner_chosen,
             )
-    how = "отозвана нами" if withdrawn else "отклонена клиентом"
+    how = "заменена до отправки" if before_send else "отозвана нами" if withdrawn else "отклонена клиентом"
     _log_quote(
         source,
         user,
@@ -2261,7 +2264,11 @@ def _open_new_version(deal: Deal, task: CalcTask, source: Quote, user, *, withdr
     _log(
         deal,
         user,
-        "Новая версия КП после отзыва" if withdrawn else "Новая версия КП после отказа клиента",
+        (
+            "Новая версия КП до отправки"
+            if before_send
+            else "Новая версия КП после отзыва" if withdrawn else "Новая версия КП после отказа клиента"
+        ),
         f"КП v{copy.version} по {task.label}: расчёт снова открыт",
         "calc.new_version",
         {
@@ -2345,6 +2352,71 @@ def withdraw_and_revise(deal_id: int, user, reason: str, quote_id: int) -> dict:
         event_params={"version": quote.version, "number": quote.number, "reason": reason, "by": person_name(user)},
     )
     return _open_new_version(deal, task, quote, user, withdrawn=True)
+
+
+# ── «Исправить» до отправки: КП одобрено директором, клиенту ещё не уходило (REVISE-BEFORE-SEND) ─────────────────
+
+
+def _ready_unsent(deal: Deal, quote: Optional[Quote]) -> bool:
+    """КП одобрено («Готово к отправке»), клиенту не уходило, последняя версия, заявка ещё в расчёте."""
+    if quote is None or not quote.status_id or quote.status.code != QuoteStatusCode.READY_TO_SEND:
+        return False
+    stage = deal.stage.code if deal.stage_id else DealStageCode.DRAFT
+    if stage not in OPEN_STAGES:
+        return False
+    return not Quote.objects.filter(deal_id=deal.pk, version__gt=quote.version).exists()
+
+
+def can_revise_before_send(deal: Deal, quote: Optional[Quote], user) -> bool:
+    """«Исправить» доступно: КП одобрено и не отправлено, есть `quote.build`."""
+    return _ready_unsent(deal, quote) and has_perm(user, Permission.QUOTE_BUILD.value)
+
+
+def _not_revisable_error(deal: Deal, quote: Optional[Quote]) -> CalcError:
+    """Отказ «Исправить»: уже отправленное КП правят через «Отозвать и исправить» (в ответе — `use`)."""
+    if _awaiting_client(deal, quote):
+        return CalcError("QUOTE_ALREADY_SENT", 409, use="withdraw")
+    return CalcError("QUOTE_NOT_READY_TO_SEND", 409)
+
+
+@transaction.atomic
+def revise_before_send(deal_id: int, user, quote_id: int, reason: str = "") -> dict:
+    """«Исправить» одобренное, но не отправленное КП: версия остаётся в истории (статус «Закрыто» — отдельного кода
+    «заменено до отправки» нет), открывается черновик версии +1 с тем же номером и теми же строками; визы собираются
+    заново, резервы снимаются, как при отзыве. Ссылок клиента нет — отзывать нечего, письмо не уходит. Кто, когда и
+    (по желанию) почему — в журнале КП (`quote.revised_before_send`). Отправленное КП — только «Отозвать и исправить».
+    """
+    from inventory.services import stock as stock_service
+
+    from .quotes._shared import _log_quote, _set_quote_status
+
+    _require_staff(user)
+    _require(user, Permission.QUOTE_BUILD.value)
+    reason = (reason or "").strip()
+    pre_deal = Deal.objects.select_related("stage").filter(pk=deal_id).first()
+    pre_latest = calc_quote(pre_deal) if pre_deal is not None else None
+    if pre_latest is not None and (pre_latest.pk != quote_id or not _ready_unsent(pre_deal, pre_latest)):
+        raise _not_revisable_error(pre_deal, pre_latest)
+    deal = _locked_deal_or_404(deal_id)
+    task = _task_or_404(deal)
+    latest = calc_quote(deal)
+    if latest is None:
+        raise CalcError("CALC_NOT_STARTED", 409)
+    quote = Quote.objects.select_for_update(of=("self",)).select_related("status", "deal").get(pk=latest.pk)
+    if quote.pk != quote_id or not _ready_unsent(deal, quote):
+        raise _not_revisable_error(deal, quote)
+
+    _set_quote_status(quote, QuoteStatusCode.CLOSED)
+    stock_service.release_for_deal(deal, reason=f"КП v{quote.version} заменено до отправки")
+    _log_quote(
+        quote,
+        user,
+        "КП заменено до отправки",
+        f"КП v{quote.version} ({quote.number or '—'})" + (f" — {reason}" if reason else ""),
+        event_code="quote.revised_before_send",
+        event_params={"version": quote.version, "number": quote.number, "reason": reason, "by": person_name(user)},
+    )
+    return _open_new_version(deal, task, quote, user, before_send=True)
 
 
 @transaction.atomic

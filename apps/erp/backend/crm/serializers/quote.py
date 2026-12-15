@@ -284,6 +284,7 @@ class QuoteSerializer(serializers.ModelSerializer):
     can_record_client_decision = serializers.SerializerMethodField()
     # QUOTE-WITHDRAW-REVISE: «Отозвать и исправить» доступно; кто, когда и почему отозвал (статус «Отозвано нами»).
     can_withdraw = serializers.SerializerMethodField()
+    can_revise_before_send = serializers.SerializerMethodField()
     withdrawn = serializers.SerializerMethodField()
 
     @extend_schema_field(serializers.BooleanField(allow_null=True))
@@ -295,6 +296,16 @@ class QuoteSerializer(serializers.ModelSerializer):
 
         user = getattr(self.context.get("request"), "user", None)
         return bool(user and getattr(user, "is_authenticated", False) and can_withdraw(obj.deal, obj, user))
+
+    @extend_schema_field(serializers.BooleanField(allow_null=True))
+    def get_can_revise_before_send(self, obj) -> bool | None:
+        """Одобренное, но не отправленное КП можно исправить (`quote.build`); только в карточке КП."""
+        if not self.context.get("include_economics"):
+            return None
+        from crm.services.calculation import can_revise_before_send
+
+        user = getattr(self.context.get("request"), "user", None)
+        return bool(user and getattr(user, "is_authenticated", False) and can_revise_before_send(obj.deal, obj, user))
 
     @extend_schema_field(QuoteWithdrawalSerializer(allow_null=True))
     def get_withdrawn(self, obj) -> dict | None:
@@ -490,6 +501,7 @@ class QuoteSerializer(serializers.ModelSerializer):
             "client_decision",
             "can_record_client_decision",
             "can_withdraw",
+            "can_revise_before_send",
             "withdrawn",
             "client_link",
             "client_reject_reason",
@@ -589,6 +601,7 @@ class QuoteSerializer(serializers.ModelSerializer):
         "client_decision",
         "can_record_client_decision",
         "can_withdraw",
+        "can_revise_before_send",
         "withdrawn",
         "client_link",
         "client_reject_reason",

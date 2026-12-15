@@ -226,6 +226,7 @@ function presentQuote(
           can_withdraw: (card.client_decision.can_withdraw ?? false) && maySend,
         }
       : null,
+    can_revise_before_send: (card.can_revise_before_send ?? false) && maySend,
     // «Отозвать ссылку» — у того, кто отправляет КП (раздел «Клиенты» полный, ERP `quote.send`; ДК-1)
     client_link: card.client_link
       ? { ...card.client_link, can_revoke: card.client_link.can_revoke && maySend }
@@ -481,6 +482,33 @@ export const edsApprovalsHandlers = [
       client_link: current.client_link
         ? { ...current.client_link, state: "revoked", expires_at: null, can_revoke: false }
         : null,
+    }));
+    const sheet = me ? calcSheetByNumber(number, me) : null;
+    return sheet ? HttpResponse.json(sheet) : failure(404, "NOT_FOUND", "Заявки нет.", "erp");
+  }),
+
+  // «Исправить» до отправки (REVISE-BEFORE-SEND): версия в истории, ответ — расчёт заявки с черновиком версии +1
+  http.post("*/erp/calc/:number/revise", ({ params }) => {
+    const ok = guard(["erp.calc"], "full");
+    if (ok.error) return ok.error;
+    const number = decodeURIComponent(String(params["number"]));
+    const session = readSession();
+    const me = session ? buildMe(session) : null;
+    const card = readQuotes().find((q) => q.request?.number === number && q.can_revise_before_send);
+    if (!card) {
+      return failure(
+        409,
+        "CONFLICT",
+        "КП уже нельзя исправить таким образом: оно не одобрено или заменено новой версией. Обновите экран.",
+        "bff",
+        { reason: "quote_not_ready_to_send" },
+      );
+    }
+    updateQuote(card.id, (current) => ({
+      ...current,
+      quote_state: "closed",
+      can_revise_before_send: false,
+      delivery: null,
     }));
     const sheet = me ? calcSheetByNumber(number, me) : null;
     return sheet ? HttpResponse.json(sheet) : failure(404, "NOT_FOUND", "Заявки нет.", "erp");

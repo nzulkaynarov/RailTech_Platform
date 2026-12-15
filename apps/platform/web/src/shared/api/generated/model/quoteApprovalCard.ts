@@ -95,5 +95,12 @@ export interface QuoteApprovalCard {
   client_decision?: QuoteClientDecision | null;
   /** Ссылка клиента на отправленное КП в Кабинете (ДК-1); `null` — КП ещё не отправлено или ERP не ответила */
   client_link?: QuoteClientLink | null;
+  /** КП одобрено и не отправлено, ERP разрешает «Исправить» и раздел `erp.calc` полный: кнопка «Исправить» (`reviseCalcQuote`). Для отправленного КП — `client_decision.can_withdraw` */
+  can_revise_before_send?: boolean;
+  /**
+   * id КП в ERP: «Исправить» шлёт его обратно, ERP откажет (409), если версия уже другая
+   * @nullable
+   */
+  erp_quote_id?: number | null;
   sources: Sources;
 }

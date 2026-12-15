@@ -25,6 +25,7 @@ import { RecordTab } from "../decision/RecordTab";
 import { ApprovalPanel } from "./ApprovalPanel";
 import { quotePath, quoteRef } from "./api";
 import { ClientDecisionCard } from "./ClientDecision";
+import { ReviseBeforeSend } from "./ReviseBeforeSend";
 import { ClientLinkCard } from "./ClientLink";
 import { DeliveryReport } from "./DeliveryReport";
 import { useStateLabels } from "./labels";
@@ -160,6 +161,7 @@ function Content({
             {...(quote.request ? { number: quote.request.number } : {})}
           />
         </section>
+        <ReviseBeforeSend quote={quote} />
         <ClientDecisionCard quote={quote} />
         <DeliveryReport quote={quote} />
         <ClientLinkCard quote={quote} />

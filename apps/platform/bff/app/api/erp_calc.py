@@ -50,6 +50,7 @@ from app.schemas_erp_calc import (
     CalcRequestList,
     CalcSheet,
     CalcTermsPatch,
+    CalcReviseIn,
     CalcWithdrawIn,
     to_mismatches,
     to_request_card,
@@ -117,6 +118,12 @@ _MESSAGES = {
     "QUOTE_NOT_AWAITING_CLIENT": (
         "КП уже не ждёт решения клиента: оно принято, отклонено, закрыто или заменено "
         "новой версией. Обновите экран."
+    ),
+    "QUOTE_ALREADY_SENT": (
+        "КП уже отправлено клиенту: используйте «Отозвать и исправить». Обновите экран."
+    ),
+    "QUOTE_NOT_READY_TO_SEND": (
+        "КП уже нельзя исправить таким образом: оно не одобрено или заменено новой версией. Обновите экран."
     ),
     "REQUEST_NOT_CLOSABLE": (
         "Заявку уже нельзя закрыть: она закрыта или стала проектом. Обновите экран."
@@ -592,6 +599,24 @@ async def withdraw_quote(
     return await _sheet(
         authed, number, "POST", "withdraw/", {"reason": reason, "quote_id": body.quote_id}
     )
+
+
+@router.post(
+    "/calc/{number}/revise",
+    response_model=CalcSheet,
+    response_model_exclude_unset=True,
+    operation_id="reviseCalcQuote",
+)
+async def revise_quote(
+    authed: Builder, number: Number, body: Annotated[CalcReviseIn, Body()]
+) -> CalcSheet:
+    """«Исправить» одобренное, но не отправленное КП: версия остаётся в истории, черновик версии +1,
+    визы заново; причина необязательна (REVISE-BEFORE-SEND)."""
+    payload: dict[str, Any] = {"quote_id": body.quote_id}
+    reason = (body.reason or "").strip()
+    if reason:
+        payload["reason"] = reason
+    return await _sheet(authed, number, "POST", "revise/", payload)
 
 
 @router.post(
