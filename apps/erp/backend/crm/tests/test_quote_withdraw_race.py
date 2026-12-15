@@ -11,7 +11,7 @@ import threading
 import time
 
 import pytest
-from django.db import OperationalError, connection
+from django.db import OperationalError, connection, connections, transaction
 
 from crm.models import Quote
 from crm.services import calculation as calc
@@ -169,3 +169,70 @@ def test_withdraw_and_mail_result_never_deadlock(world, monkeypatch, mail_first)
     assert not isinstance(results["first"], BaseException), results
     assert not isinstance(results["second"], BaseException), results
     assert Quote.objects.get(pk=quote.pk).status.code == "WITHDRAWN"
+
+
+def _in_other_connection(fn):
+    """Выполнить `fn` на отдельном соединении (настоящая вторая транзакция)."""
+    out = {}
+
+    def run():
+        try:
+            out["value"] = fn()
+        except BaseException as exc:  # noqa: BLE001
+            out["value"] = exc
+        finally:
+            connections["default"].close()
+
+    thread = threading.Thread(target=run)
+    thread.start()
+    thread.join(30)
+    return out.get("value")
+
+
+def _deal_is_locked_by_another(deal_id):
+    from crm.models import Deal
+
+    def probe():
+        with transaction.atomic(), connection.cursor() as cur:
+            cur.execute(
+                f'SELECT id FROM "{Deal._meta.db_table}" WHERE id = %s FOR NO KEY UPDATE NOWAIT',  # noqa: S608
+                [deal_id],
+            )
+        return False
+
+    value = _in_other_connection(probe)
+    if isinstance(value, BaseException) and not isinstance(value, OperationalError):
+        raise value
+    return isinstance(value, OperationalError)
+
+
+def test_lock_helper_refuses_when_the_quote_moved_and_releases_both_deals(world):  # noqa: F811
+    """КП перенесли на другую заявку между блокировкой заявки и блокировкой КП: хелпер не ждёт новую заявку, держа
+    прежнюю (встречный порядок = deadlock), а отказывает `QUOTE_DEAL_CHANGED`; после отката свободны обе заявки."""
+    from crm.models import Deal
+    from crm.services.quotes._shared import QuoteDealChanged, lock_deal_then_quote
+
+    quote, _goods, _raw = _sent(world, link=False)
+    deal_a = world["deal"]
+    other = Deal.objects.get(pk=deal_a.pk)
+    other.pk = other.id = None
+    for field in ("number_year", "number_seq", "crm_request_id"):
+        if hasattr(other, field):
+            setattr(other, field, None)
+    other.save()
+    table = Deal._meta.db_table
+    moved = []
+
+    def wrapper(execute, sql, params, many, context):
+        result = execute(sql, params, many, context)
+        if "FOR NO KEY UPDATE" in sql and f'FROM "{table}"' in sql and not moved:
+            moved.append(other.pk)
+            _in_other_connection(lambda: Quote.objects.filter(pk=quote.pk).update(deal_id=other.pk))
+        return result
+
+    with pytest.raises(QuoteDealChanged):
+        with transaction.atomic(), connection.execute_wrapper(wrapper):
+            lock_deal_then_quote(quote.pk)
+    assert moved == [other.pk]
+    assert not _deal_is_locked_by_another(deal_a.pk), "прежняя заявка осталась заблокированной после отказа"
+    assert not _deal_is_locked_by_another(other.pk), "новая заявка заблокирована после отказа"

@@ -10,6 +10,7 @@ package ``__init__`` for the historical public import surface.
 from typing import Optional, Tuple
 
 from django.db import transaction
+from rest_framework.exceptions import APIException
 
 from accounts.models import Company, CompanyMember
 from crm.constants import QuoteStatusCode
@@ -184,6 +185,14 @@ def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:
     return None
 
 
+class QuoteDealChanged(APIException):
+    """КП перенесли на другую заявку между чтением и блокировкой: 409 во вьюхах, исключение в задачах (задача повторится)."""
+
+    status_code = 409
+    default_detail = "QUOTE_DEAL_CHANGED"
+    default_code = "QUOTE_DEAL_CHANGED"
+
+
 @transaction.atomic
 def lock_deal_then_quote(quote_id, *related):
     """Заявка, затем КП — под блокировкой до конца транзакции; `None`, если КП нет.
@@ -197,13 +206,12 @@ def lock_deal_then_quote(quote_id, *related):
     from crm.models import Deal, Quote
 
     deal_id = Quote.objects.filter(pk=quote_id).values_list("deal_id", flat=True).first()
-    quote = None
-    for _ in range(3):
-        if deal_id is None:
-            return None
-        Deal.objects.select_for_update(of=("self",), no_key=True).filter(pk=deal_id).first()
-        quote = Quote.objects.select_for_update(of=("self",)).select_related(*related).filter(pk=quote_id).first()
-        if quote is None or quote.deal_id == deal_id:
-            return quote
-        deal_id = quote.deal_id  # КП перенесли на другую заявку, пока ждали: берём её, порядок тот же
+    if deal_id is None:
+        return None
+    Deal.objects.select_for_update(of=("self",), no_key=True).filter(pk=deal_id).first()
+    quote = Quote.objects.select_for_update(of=("self",)).select_related(*related).filter(pk=quote_id).first()
+    if quote is not None and quote.deal_id != deal_id:
+        # КП перенесли на другую заявку, пока мы ждали. Повтор держал бы прежнюю заявку и ждал новую — встречный порядок
+        # «КП → заявка», то есть deadlock; одна попытка и отказ: откат транзакции снимает обе блокировки.
+        raise QuoteDealChanged()
     return quote

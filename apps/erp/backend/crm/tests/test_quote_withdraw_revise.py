@@ -387,19 +387,22 @@ def test_email_task_that_lost_the_race_during_pdf_render_sends_nothing_and_leave
     assert not DocumentLink.objects.filter(quote=quote, revoked_at__isnull=True).exists(), "после отзыва ссылок нет"
 
 
-def test_force_approve_refuses_a_withdrawn_quote(world):  # noqa: F811
-    from crm.services import QuoteLifecycleService
+@pytest.mark.parametrize("closed_status", ["WITHDRAWN", "CLOSED"])
+def test_force_approve_refuses_a_withdrawn_or_closed_quote(world, closed_status):  # noqa: F811
+    from rest_framework.test import APIClient
 
-    quote, _goods, _raw = _sent(world, link=False)
-    assert _withdraw(world).status_code == 200
+    from crm.services import QuoteLifecycleService
     from crm.tests.test_force_endpoints_admin_only import _user
 
+    quote, _goods, _raw = _sent(world, link=False)
+    if closed_status == "WITHDRAWN":
+        assert _withdraw(world).status_code == 200
+    else:
+        _set_quote_status(quote, "CLOSED")
     admin = _user("force.admin2@example.test", is_staff=True, is_superuser=True)
     approved, error = QuoteLifecycleService.force_approve_quote(quote.pk, admin, "Клиент согласен письмом")
     assert approved is None and error == "QUOTE_FINALIZED"
-    assert Quote.objects.get(pk=quote.pk).status.code == "WITHDRAWN"
-    from rest_framework.test import APIClient
-
+    assert Quote.objects.get(pk=quote.pk).status.code == closed_status
     client = APIClient()
     client.force_authenticate(admin)
     response = client.post(f"/api/v1/crm/quotes/{quote.pk}/force-approve/", {"reason": "Ещё раз"}, format="json")
