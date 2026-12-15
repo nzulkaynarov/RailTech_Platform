@@ -147,8 +147,8 @@
     "reread": "Yangilaş",
     "notReady": "Bu xodimning şaxsiy kirişi hali yaratilmagan, uni bu yerda tahrirlab bölmaydi.",
     "refusal": {
-      "admin": "Administrator huquqlari rollar orqali özgartiriladi",
-      "erp_roles": "Bu xodimda ERP rollari bor — huquqlar rollar orqali özgartiriladi"
+      "admin": "Töliq huquqlar rollar orqali özgartiriladi",
+      "erp_roles": "Rollar alohida tanlangan — huquqlar rollar orqali özgartiriladi"
     },
     "barLabel": "Saqlanmagan özgarişlar",
     "changed": "Özgartirildi: {{count}}",

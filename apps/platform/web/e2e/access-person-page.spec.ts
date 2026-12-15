@@ -147,7 +147,7 @@ for (const width of WIDTHS) {
       await loginAndWait(page, "admin@demo.example");
       await spaGoto(page, "/admin/org/u-demo-manager");
       await expect(page.getByTestId("cap-not-editable")).toHaveText(
-        "Права администратора меняются набором ролей",
+        "Полные права: меняются набором ролей",
       );
       for (const radio of await page.locator(PAGE).getByRole("radio").all())
         await expect(radio).toBeDisabled();

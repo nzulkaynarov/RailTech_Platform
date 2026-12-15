@@ -147,8 +147,8 @@
     "reread": "Refresh",
     "notReady": "This person’s personal access is not set up yet, so it cannot be edited here.",
     "refusal": {
-      "admin": "Administrator rights are changed by a set of roles",
-      "erp_roles": "This person has ERP roles — rights are changed by a set of roles"
+      "admin": "Full rights are changed by a set of roles",
+      "erp_roles": "Roles were chosen separately — rights are changed by a set of roles"
     },
     "barLabel": "Unsaved changes",
     "changed": "Changed: {{count}}",
