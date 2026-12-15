@@ -18,8 +18,8 @@ from core.permissions import SELF_SERVICE, RoleGatedViewMixin
 from ..serializers.calc import (
     CalcCatalogSerializer,
     CalcCloseInSerializer,
-    CalcContactInSerializer,
     CalcCloseReasonListSerializer,
+    CalcContactInSerializer,
     CalcCopyInSerializer,
     CalcCopyResultSerializer,
     CalcDealRefListSerializer,

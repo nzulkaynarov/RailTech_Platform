@@ -681,8 +681,12 @@ export function findQuote(ref: string): QuoteApprovalCard | undefined {
 export function setRequestContact(requestNumber: string, name: string, contactId: number): void {
   for (const card of quotes) {
     if (card.request?.number !== requestNumber || !card.channels) continue;
-    const { contact_archived: _gone, ...rest } = card.channels;
-    card.channels = { ...rest, contact_name: name, contact_id: contactId };
+    card.channels = {
+      ...card.channels,
+      contact_archived: false,
+      contact_name: name,
+      contact_id: contactId,
+    };
   }
 }
 export function findMemo(ref: string): MemoApprovalCard | undefined {

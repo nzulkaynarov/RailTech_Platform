@@ -1,4 +1,5 @@
 import { Select } from "antd";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { CounterpartyPersonPick } from "../../api/generated/model";
@@ -20,6 +21,7 @@ export function PersonPicker({
   describedBy,
   placeholder,
   ariaLabel,
+  emptyHint,
 }: {
   id: string;
   /** Id компании; пусто — поле выключено */
@@ -30,42 +32,48 @@ export function PersonPicker({
   placeholder?: string;
   /** Имя поля, когда рядом нет `<label for>` (строка списка, окно) */
   ariaLabel?: string;
+  /** Показывается под полем, когда у компании нет ни одного человека (например, «Добавить человека») */
+  emptyHint?: ReactNode;
 }) {
   const { t } = useTranslation("ui");
   const people = useListCounterpartyPickerPeople(companyId, {
     query: { enabled: companyId !== "", staleTime: 30_000, retry: false },
   });
   const items = companyId ? (people.data?.items ?? []) : [];
+  const noPeople = companyId !== "" && people.isSuccess && items.length === 0;
   return (
-    <Select<string>
-      id={id}
-      showSearch
-      allowClear
-      optionFilterProp="text"
-      disabled={companyId === ""}
-      loading={people.isFetching}
-      value={value || undefined}
-      placeholder={placeholder ?? t("picker.person.placeholder")}
-      notFoundContent={t("picker.person.empty")}
-      aria-describedby={describedBy}
-      aria-label={ariaLabel}
-      optionLabelProp="text"
-      options={items.map((person) => ({
-        value: person.id,
-        text: person.name,
-        title: person.name,
-        label: (
-          <span className="pf-pick-row">
-            <span className="pf-pick-row__name">{person.name}</span>
-            <span className="pf-pick-row__sub">
-              {[person.position, person.email].filter(Boolean).join(" · ")}
+    <>
+      <Select<string>
+        id={id}
+        showSearch
+        allowClear
+        optionFilterProp="text"
+        disabled={companyId === ""}
+        loading={people.isFetching}
+        value={value || undefined}
+        placeholder={placeholder ?? t("picker.person.placeholder")}
+        notFoundContent={t("picker.person.empty")}
+        aria-describedby={describedBy}
+        aria-label={ariaLabel}
+        optionLabelProp="text"
+        options={items.map((person) => ({
+          value: person.id,
+          text: person.name,
+          title: person.name,
+          label: (
+            <span className="pf-pick-row">
+              <span className="pf-pick-row__name">{person.name}</span>
+              <span className="pf-pick-row__sub">
+                {[person.position, person.email].filter(Boolean).join(" · ")}
+              </span>
             </span>
-          </span>
-        ),
-      }))}
-      onChange={(next: string | undefined) => {
-        onChange(items.find((person) => person.id === next) ?? null);
-      }}
-    />
+          ),
+        }))}
+        onChange={(next: string | undefined) => {
+          onChange(items.find((person) => person.id === next) ?? null);
+        }}
+      />
+      {noPeople && emptyHint ? <div className="pf-pick-empty-hint">{emptyHint}</div> : null}
+    </>
   );
 }
