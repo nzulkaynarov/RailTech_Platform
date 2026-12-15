@@ -411,9 +411,11 @@ import type {
   ProjectInvoiceRef,
   ProjectMoney,
   ProjectPage,
+  ProjectPaperOriginal,
   ProjectPerson,
   ProjectQuote,
   ProjectQuoteRef,
+  ProjectSigners,
   ProviderKeyResult,
   Queue,
   QueueCards,
@@ -467,6 +469,7 @@ import type {
   SigningAuthorityDetail,
   SigningAuthorityList,
   SigningFile,
+  SigningPeople,
   SigningResolution,
   SigningRevoked,
   SigningSetupHint,
@@ -4786,6 +4789,24 @@ export const getGetEdsProjectResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getGetEdsProjectResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getGetEdsProjectResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -4873,6 +4894,14 @@ export const getGetEdsProjectResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getGetEdsProjectResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getGetEdsProjectResponseProjectContractSendBlockerMock() },
@@ -5579,6 +5608,24 @@ export const getCreateEdsProjectContractResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getCreateEdsProjectContractResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getCreateEdsProjectContractResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -5669,6 +5716,14 @@ export const getCreateEdsProjectContractResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getCreateEdsProjectContractResponseProjectContractSendBlockerMock() },
@@ -6411,6 +6466,24 @@ export const getActEdsProjectContractResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getActEdsProjectContractResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getActEdsProjectContractResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -6501,6 +6574,14 @@ export const getActEdsProjectContractResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getActEdsProjectContractResponseProjectContractSendBlockerMock() },
@@ -7240,6 +7321,24 @@ export const getScanEdsProjectContractResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getScanEdsProjectContractResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getScanEdsProjectContractResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -7330,6 +7429,14 @@ export const getScanEdsProjectContractResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getScanEdsProjectContractResponseProjectContractSendBlockerMock() },
@@ -7771,6 +7878,880 @@ export const getScanEdsProjectContractResponseMock = (
   ...overrideResponse,
 });
 
+export const getListEdsProjectContractSignersResponseMock = (
+  overrideResponse: Partial<Extract<ProjectSigners, object>> = {},
+): ProjectSigners => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    crm_user_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    erp_person_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    full_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    signs_off_system: faker.datatype.boolean(),
+  })),
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectMoneyMock = (
+  overrideResponse: Partial<ProjectMoney> = {},
+): ProjectMoney => ({
+  ...{
+    amount: faker.helpers.fromRegExp("^-?\\d+\\.\\d{2}$"),
+    currency: faker.helpers.fromRegExp("^[A-Z]{3}$"),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectPersonMock = (
+  overrideResponse: Partial<ProjectPerson> = {},
+): ProjectPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectAwaitingMock = (
+  overrideResponse: Partial<ProjectAwaiting> = {},
+): ProjectAwaiting => ({
+  ...{
+    waits_for: faker.helpers.arrayElement([
+      "request_signing",
+      "visas",
+      "sign",
+      "sign_ours",
+      "deviation",
+      "send_to_client",
+      "client",
+      "mark_signed",
+    ] as const),
+    who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    })),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectQuoteRefMock = (
+  overrideResponse: Partial<ProjectQuoteRef> = {},
+): ProjectQuoteRef => ({
+  ...{
+    id: faker.number.int(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    status: "accepted",
+    version: faker.number.int(),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectContractRefMock = (
+  overrideResponse: Partial<ProjectContractRef> = {},
+): ProjectContractRef => ({
+  ...{
+    id: faker.number.int(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    status: faker.helpers.arrayElement([
+      "project",
+      "client_agreed",
+      "issued_at_operator",
+      "signed",
+      "rejected",
+      "cancelled",
+    ] as const),
+    sent_to_client: faker.datatype.boolean(),
+    send_blocker_code: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
+      null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
+    signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectInvoiceRefMock = (
+  overrideResponse: Partial<ProjectInvoiceRef> = {},
+): ProjectInvoiceRef => ({
+  ...{
+    id: faker.number.int(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    status: faker.helpers.arrayElement([
+      "to_issue",
+      "issued",
+      "partial",
+      "paid",
+      "overdue",
+      "cancelled",
+    ] as const),
+    count: faker.number.int(),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectActRefMock = (
+  overrideResponse: Partial<ProjectActRef> = {},
+): ProjectActRef => ({
+  ...{
+    id: faker.number.int(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    status: faker.helpers.arrayElement([
+      "project",
+      "returned",
+      "issued",
+      "signed",
+      "cancelled",
+    ] as const),
+    has_scan: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectQuoteMock = (
+  overrideResponse: Partial<ProjectQuote> = {},
+): ProjectQuote => ({
+  ...{
+    id: faker.number.int(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    status: "accepted",
+    version: faker.number.int(),
+    outgoing_number: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectContractTemplateMock = (
+  overrideResponse: Partial<ProjectContractTemplate> = {},
+): ProjectContractTemplate => ({
+  ...{
+    id: faker.helpers.arrayElement([faker.number.int(), null]),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    edition: faker.number.int(),
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    deviation_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    visas_required: faker.datatype.boolean(),
+    steps: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        key: faker.helpers.arrayElement([
+          "assembled",
+          "our_signature",
+          "in_cabinet",
+          "signed_both",
+        ] as const),
+        state: faker.helpers.arrayElement(["done", "current", "next"] as const),
+        at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements([
+      "sign_ours",
+      "request_deviation",
+      "decide_deviation",
+    ] as const),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseClientOnBehalfSourceMock = (
+  overrideResponse: Partial<ClientOnBehalfSource> = {},
+): ClientOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectContractTermMock = (
+  overrideResponse: Partial<ProjectContractTerm> = {},
+): ProjectContractTerm => ({
+  ...{
+    state: faker.helpers.arrayElement(["open", "renews", "ends", "expired"] as const),
+    rule: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    renewal: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    valid_from: faker.date.past().toISOString().slice(0, 10),
+    valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    last_notice_date: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    notice_days: faker.number.int(),
+    renewals_count: faker.number.int(),
+    foreign: faker.datatype.boolean(),
+    declined_by: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["company", "client"] as const),
+      null,
+    ]),
+    declined_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    declined_on_behalf: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseClientOnBehalfSourceMock() },
+      null,
+    ]),
+    record_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_client_decline", "record_client_restore"] as const),
+      undefined,
+    ]),
+    template_edition: faker.helpers.arrayElement([faker.number.int(), null]),
+    newer_edition: faker.helpers.arrayElement([faker.number.int(), null]),
+    confidentiality_years: faker.helpers.arrayElement([faker.number.int(), null]),
+    trade_secret_indefinite: faker.datatype.boolean(),
+    actions: faker.helpers.arrayElements([
+      "decline_renewal",
+      "restore_renewal",
+      "renew",
+      "send_new_edition",
+    ] as const),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectContractRemarkMock = (
+  overrideResponse: Partial<ProjectContractRemark> = {},
+): ProjectContractRemark => ({
+  ...{
+    id: faker.number.int(),
+    edition: faker.number.int(),
+    received_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    author_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    has_file: faker.datatype.boolean(),
+    summary: {
+      changed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      added: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      removed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      total: faker.number.int(),
+      more: faker.helpers.arrayElement([faker.number.int(), undefined]),
+      comparable: faker.datatype.boolean(),
+    },
+    items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        point: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        kind: faker.helpers.arrayElement(["changed", "added", "removed"] as const),
+        ours: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        theirs: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        segments: Array.from(
+          { length: faker.number.int({ min: 1, max: 10 }) },
+          (_, i) => i + 1,
+        ).map(() => ({
+          op: faker.helpers.arrayElement(["equal", "del", "ins"] as const),
+          text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+      }),
+    ),
+    votes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        user: {
+          id: faker.number.int(),
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        },
+        agree: faker.datatype.boolean(),
+        comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      }),
+    ),
+    awaiting: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+    dispute: faker.datatype.boolean(),
+    actions: faker.helpers.arrayElements(["vote", "decide"] as const),
+    on_behalf: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseClientOnBehalfSourceMock() },
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectContractSendBlockerMock = (
+  overrideResponse: Partial<ProjectContractSendBlocker> = {},
+): ProjectContractSendBlocker => ({
+  ...{
+    code: faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
+    message: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    missing_permissions: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    settings_link: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseOnBehalfNoteMock = (
+  overrideResponse: Partial<OnBehalfNote> = {},
+): OnBehalfNote => ({
+  ...{
+    channel: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    counterparty_person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectContractMock = (
+  overrideResponse: Partial<ProjectContract> = {},
+): ProjectContract => ({
+  ...{
+    id: faker.number.int(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    status: faker.helpers.arrayElement([
+      "project",
+      "client_agreed",
+      "issued_at_operator",
+      "signed",
+      "rejected",
+      "cancelled",
+    ] as const),
+    sent_to_client: faker.datatype.boolean(),
+    send_blocker_code: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
+      null,
+    ]),
+    total: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectMoneyMock() },
+      null,
+    ]),
+    created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    client_agreed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    has_pdf: faker.datatype.boolean(),
+    has_scan: faker.datatype.boolean(),
+    actions: faker.helpers.arrayElements([
+      "send_to_client",
+      "client_agreed",
+      "reject",
+      "revise",
+      "mark_issued",
+      "attach_scan",
+      "mark_signed",
+      "withdraw",
+    ] as const),
+    template: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectContractTemplateMock() },
+      null,
+    ]),
+    term: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectContractTermMock() },
+      null,
+    ]),
+    remark: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectContractRemarkMock() },
+      null,
+    ]),
+    record_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_remark"] as const),
+      undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectPaperOriginalMock() },
+      null,
+    ]),
+    send_blocker: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectContractSendBlockerMock() },
+      null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
+    signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_signer: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+    signing_signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+    history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        at: faker.date.past().toISOString().slice(0, 19) + "Z",
+        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        actor_name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        document: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(["contract", "act", "invoice", "quote", "project"] as const),
+          null,
+        ]),
+        number: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        on_behalf: faker.helpers.arrayElement([
+          { ...getRecordEdsProjectContractOriginalResponseOnBehalfNoteMock() },
+          null,
+        ]),
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectActMock = (
+  overrideResponse: Partial<ProjectAct> = {},
+): ProjectAct => ({
+  ...{
+    id: faker.number.int(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    status: faker.helpers.arrayElement([
+      "project",
+      "returned",
+      "issued",
+      "signed",
+      "cancelled",
+    ] as const),
+    total: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectMoneyMock() },
+      null,
+    ]),
+    issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    rejection_reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    has_pdf: faker.datatype.boolean(),
+    has_scan: faker.datatype.boolean(),
+    actions: faker.helpers.arrayElements([
+      "attach_scan",
+      "mark_accepted",
+      "return",
+      "reissue",
+      "cancel",
+    ] as const),
+    history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        at: faker.date.past().toISOString().slice(0, 19) + "Z",
+        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        actor_name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        document: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(["contract", "act", "invoice", "quote", "project"] as const),
+          null,
+        ]),
+        number: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        on_behalf: faker.helpers.arrayElement([
+          { ...getRecordEdsProjectContractOriginalResponseOnBehalfNoteMock() },
+          null,
+        ]),
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectFulfillmentMock = (
+  overrideResponse: Partial<ProjectFulfillment> = {},
+): ProjectFulfillment => ({
+  ...{
+    status: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    status_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    expected_delivery_date: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    shipped_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    delivered_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    accepted_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    tracking_number: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    carrier: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    actions: faker.helpers.arrayElements(Object.values(ProjectDeliveryAction)),
+    goods_not_shipped: faker.datatype.boolean(),
+    proof_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    proof_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseProjectDeliveryLineRecordMock = (
+  overrideResponse: Partial<ProjectDeliveryLineRecord> = {},
+): ProjectDeliveryLineRecord => ({
+  ...{
+    kind: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_by_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    channel: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    counterparty_person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    evidence_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    claim: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    resolution: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    resolution_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    settled_by_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseDoNotWorkMock = (
+  overrideResponse: Partial<DoNotWork> = {},
+): DoNotWork => ({
+  ...{
+    reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    set_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    set_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordEdsProjectContractOriginalResponseMock = (
+  overrideResponse: Partial<Extract<ProjectCard, object>> = {},
+): ProjectCard => ({
+  number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  client_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  client_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  client_logo_url: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  step: faker.helpers.arrayElement(["CONTRACT", "PAYMENT", "DONE"] as const),
+  client_status: faker.helpers.arrayElement([
+    "contract_preparing",
+    "contract_review",
+    "contract_signing",
+    "awaiting_payment",
+    "fulfilling",
+    "awaiting_acceptance",
+    "done",
+  ] as const),
+  total: faker.helpers.arrayElement([
+    { ...getRecordEdsProjectContractOriginalResponseProjectMoneyMock() },
+    null,
+  ]),
+  due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  manager: faker.helpers.arrayElement([
+    { ...getRecordEdsProjectContractOriginalResponseProjectPersonMock() },
+    null,
+  ]),
+  responsible: faker.helpers.arrayElement([
+    { ...getRecordEdsProjectContractOriginalResponseProjectPersonMock() },
+    null,
+  ]),
+  awaiting: faker.helpers.arrayElement([
+    { ...getRecordEdsProjectContractOriginalResponseProjectAwaitingMock() },
+    null,
+  ]),
+  who_can: {
+    request_signing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => ({
+      id: faker.number.int(),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    })),
+    mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+    issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+    mark_delivery: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
+    supply: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
+  },
+  documents: {
+    quote: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectQuoteRefMock() },
+      null,
+    ]),
+    contract: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectContractRefMock() },
+      null,
+    ]),
+    invoice: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectInvoiceRefMock() },
+      null,
+    ]),
+    act: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectActRefMock() },
+      null,
+    ]),
+  },
+  problems: faker.helpers.arrayElements([
+    "no_contract",
+    "contract_rejected",
+    "act_returned",
+    "invoice_overdue",
+  ] as const),
+  created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  quote: faker.helpers.arrayElement([
+    { ...getRecordEdsProjectContractOriginalResponseProjectQuoteMock() },
+    null,
+  ]),
+  contract: faker.helpers.arrayElement([
+    { ...getRecordEdsProjectContractOriginalResponseProjectContractMock() },
+    null,
+  ]),
+  can_create_contract: faker.datatype.boolean(),
+  invoices: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.number.int(),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      status: faker.helpers.arrayElement([
+        "to_issue",
+        "issued",
+        "partial",
+        "paid",
+        "overdue",
+        "cancelled",
+      ] as const),
+      total: faker.helpers.arrayElement([
+        { ...getRecordEdsProjectContractOriginalResponseProjectMoneyMock() },
+        null,
+      ]),
+      paid: faker.helpers.arrayElement([
+        { ...getRecordEdsProjectContractOriginalResponseProjectMoneyMock() },
+        null,
+      ]),
+      balance_due: faker.helpers.arrayElement([
+        { ...getRecordEdsProjectContractOriginalResponseProjectMoneyMock() },
+        null,
+      ]),
+      issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      has_pdf: faker.datatype.boolean(),
+      actions: faker.helpers.arrayElement([
+        faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+    }),
+  ),
+  cancelled_invoices: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => ({
+    id: faker.number.int(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    status: faker.helpers.arrayElement(["cancelled"] as const),
+    total: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectMoneyMock() },
+      null,
+    ]),
+    cancelled_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  })),
+  cancelled_acts: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => ({
+    id: faker.number.int(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    status: faker.helpers.arrayElement(["cancelled"] as const),
+    total: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectMoneyMock() },
+      null,
+    ]),
+    cancelled_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  })),
+  can_create_invoice: faker.datatype.boolean(),
+  act: faker.helpers.arrayElement([
+    { ...getRecordEdsProjectContractOriginalResponseProjectActMock() },
+    null,
+  ]),
+  act_blocker: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["no_invoice", "act_exists", "forbidden", "not_delivered"] as const),
+    null,
+  ]),
+  fulfillment: faker.helpers.arrayElement([
+    { ...getRecordEdsProjectContractOriginalResponseProjectFulfillmentMock() },
+    null,
+  ]),
+  can_mark_delivery: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  missing_items: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      item_id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      quantity: faker.number.float({ fractionDigits: 2 }),
+      unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      actions: faker.helpers.arrayElements(["order"] as const),
+    })),
+    undefined,
+  ]),
+  delivery_lines: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => ({
+    line_no: faker.number.int(),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    status: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    shipped_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    tracking: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    actions: faker.helpers.arrayElements(["accept", "claim", "settle"] as const),
+    client_record: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectDeliveryLineRecordMock() },
+      null,
+    ]),
+  })),
+  journal: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      actor_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      document: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["contract", "act", "invoice", "quote", "project"] as const),
+        null,
+      ]),
+      number: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      on_behalf: faker.helpers.arrayElement([
+        { ...getRecordEdsProjectContractOriginalResponseOnBehalfNoteMock() },
+        null,
+      ]),
+    }),
+  ),
+  do_not_work: faker.helpers.arrayElement([
+    { ...getRecordEdsProjectContractOriginalResponseDoNotWorkMock() },
+    null,
+  ]),
+  ...overrideResponse,
+});
+
 export const getRecordEdsProjectContractRemarksResponseProjectMoneyMock = (
   overrideResponse: Partial<ProjectMoney> = {},
 ): ProjectMoney => ({
@@ -8069,6 +9050,24 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractRemarkMock
   ...overrideResponse,
 });
 
+export const getRecordEdsProjectContractRemarksResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getRecordEdsProjectContractRemarksResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -8159,6 +9158,14 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractRemarksResponseProjectContractSendBlockerMock() },
@@ -8901,6 +9908,24 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractRemark
   ...overrideResponse,
 });
 
+export const getUploadEdsProjectContractRemarksFileResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getUploadEdsProjectContractRemarksFileResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -8991,6 +10016,14 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractMock =
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getUploadEdsProjectContractRemarksFileResponseProjectContractSendBlockerMock() },
@@ -9733,6 +10766,24 @@ export const getRequestEdsProjectSigningResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getRequestEdsProjectSigningResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getRequestEdsProjectSigningResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -9823,6 +10874,14 @@ export const getRequestEdsProjectSigningResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getRequestEdsProjectSigningResponseProjectContractSendBlockerMock() },
@@ -10588,6 +11647,24 @@ export const getCreateEdsProjectInvoiceResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getCreateEdsProjectInvoiceResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getCreateEdsProjectInvoiceResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -10678,6 +11755,14 @@ export const getCreateEdsProjectInvoiceResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getCreateEdsProjectInvoiceResponseProjectContractSendBlockerMock() },
@@ -11420,6 +12505,24 @@ export const getCancelEdsProjectInvoiceResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getCancelEdsProjectInvoiceResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getCancelEdsProjectInvoiceResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -11510,6 +12613,14 @@ export const getCancelEdsProjectInvoiceResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getCancelEdsProjectInvoiceResponseProjectContractSendBlockerMock() },
@@ -12252,6 +13363,24 @@ export const getActEdsProjectActResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getActEdsProjectActResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getActEdsProjectActResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -12339,6 +13468,14 @@ export const getActEdsProjectActResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getActEdsProjectActResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getActEdsProjectActResponseProjectContractSendBlockerMock() },
@@ -13060,6 +14197,24 @@ export const getScanEdsProjectActResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getScanEdsProjectActResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getScanEdsProjectActResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -13150,6 +14305,14 @@ export const getScanEdsProjectActResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getScanEdsProjectActResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getScanEdsProjectActResponseProjectContractSendBlockerMock() },
@@ -13880,6 +15043,24 @@ export const getMarkEdsProjectDeliveryResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getMarkEdsProjectDeliveryResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getMarkEdsProjectDeliveryResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -13970,6 +15151,14 @@ export const getMarkEdsProjectDeliveryResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getMarkEdsProjectDeliveryResponseProjectContractSendBlockerMock() },
@@ -14709,6 +15898,24 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractRemarkMock 
   ...overrideResponse,
 });
 
+export const getRecordEdsProjectDeliveryClientResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getRecordEdsProjectDeliveryClientResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -14799,6 +16006,14 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getRecordEdsProjectDeliveryClientResponseProjectContractSendBlockerMock() },
@@ -15541,6 +16756,24 @@ export const getAcceptEdsProjectActResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getAcceptEdsProjectActResponseProjectPaperOriginalMock = (
+  overrideResponse: Partial<ProjectPaperOriginal> = {},
+): ProjectPaperOriginal => ({
+  ...{
+    signer_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_position: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signer_without_account: faker.datatype.boolean(),
+    signed_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    recorded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    visas_skipped: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getAcceptEdsProjectActResponseProjectContractSendBlockerMock = (
   overrideResponse: Partial<ProjectContractSendBlocker> = {},
 ): ProjectContractSendBlocker => ({
@@ -15631,6 +16864,14 @@ export const getAcceptEdsProjectActResponseProjectContractMock = (
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
+    ]),
+    original_actions: faker.helpers.arrayElement([
+      faker.helpers.arrayElements(["record_original"] as const),
+      undefined,
+    ]),
+    paper_original: faker.helpers.arrayElement([
+      { ...getAcceptEdsProjectActResponseProjectPaperOriginalMock() },
+      null,
     ]),
     send_blocker: faker.helpers.arrayElement([
       { ...getAcceptEdsProjectActResponseProjectContractSendBlockerMock() },
@@ -38653,6 +39894,20 @@ export const getResolveSignersResponseMock = (
       text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     }),
   ),
+  ...overrideResponse,
+});
+
+export const getListSigningPeopleResponseMock = (
+  overrideResponse: Partial<Extract<SigningPeople, object>> = {},
+): SigningPeople => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    erp_person_id: faker.number.int(),
+    full_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  })),
   ...overrideResponse,
 });
 
@@ -64131,6 +65386,54 @@ export const getScanEdsProjectContractMockHandler = (
   );
 };
 
+export const getListEdsProjectContractSignersMockHandler = (
+  overrideResponse?:
+    | ProjectSigners
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<ProjectSigners> | ProjectSigners),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/projects/:ref/contract/signers",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListEdsProjectContractSignersResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getRecordEdsProjectContractOriginalMockHandler = (
+  overrideResponse?:
+    | ProjectCard
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ProjectCard> | ProjectCard),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/eds/projects/:ref/contract/original",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getRecordEdsProjectContractOriginalResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getRecordEdsProjectContractRemarksMockHandler = (
   overrideResponse?:
     | ProjectCard
@@ -71276,6 +72579,30 @@ export const getResolveSignersMockHandler = (
   );
 };
 
+export const getListSigningPeopleMockHandler = (
+  overrideResponse?:
+    | SigningPeople
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<SigningPeople> | SigningPeople),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/signing/people",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListSigningPeopleResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetSigningSetupHintMockHandler = (
   overrideResponse?:
     | SigningSetupHint
@@ -76586,6 +77913,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getCreateEdsProjectContractMockHandler(),
   getActEdsProjectContractMockHandler(),
   getScanEdsProjectContractMockHandler(),
+  getListEdsProjectContractSignersMockHandler(),
+  getRecordEdsProjectContractOriginalMockHandler(),
   getRecordEdsProjectContractRemarksMockHandler(),
   getUploadEdsProjectContractRemarksFileMockHandler(),
   getRequestEdsProjectSigningMockHandler(),
@@ -76898,6 +78227,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getUploadSigningBasisFileMockHandler(),
   getDownloadSigningBasisFileMockHandler(),
   getResolveSignersMockHandler(),
+  getListSigningPeopleMockHandler(),
   getGetSigningSetupHintMockHandler(),
   getListCrmMessagesMockHandler(),
   getGetCrmConversationMockHandler(),

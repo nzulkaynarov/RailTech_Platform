@@ -60,6 +60,8 @@ interface MutableContract {
   client_agreed_at: string | null;
   signed_at: string | null;
   has_scan: boolean;
+  /** OBL-1: что внесено на бумаге (подписант, кто внёс); нет поля — оригинал не вносили */
+  paper?: NonNullable<ProjectContract["paper_original"]>;
   /** ДОК-10: договор собран из утверждённого шаблона; шаги пути и «что мешает» считает `templateOf` из фактов */
   template?: MutableContractTemplate;
   /** Х-1: визы маршрута подписи до отправки клиенту; нет поля — собраны (все прежние проекты уже у клиента). */
@@ -1361,6 +1363,11 @@ export function toCard(
             writer && c.status === "project" && c.sent_to_client && !c.remark
               ? ["record_remark"]
               : [],
+          original_actions:
+            writer && c.status !== "signed" && c.status !== "cancelled" && c.status !== "rejected"
+              ? ["record_original"]
+              : [],
+          paper_original: c.paper ?? null,
           send_blocker: sendBlockerOf(c),
           signing_state: signingStateOf(c),
           signed_by_us: signedByUs(c),

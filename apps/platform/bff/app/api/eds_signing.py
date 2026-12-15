@@ -27,6 +27,7 @@ from app.schemas_eds_signing import (
     SigningAuthorityIn,
     SigningAuthorityList,
     SigningAuthorityPatch,
+    SigningPeople,
     SigningResolution,
     SigningRevokeIn,
     SigningSetupHint,
@@ -35,6 +36,7 @@ from app.schemas_eds_signing import (
     to_authority,
     to_detail,
     to_hint,
+    to_people,
     to_resolution,
 )
 from app.signing_limit import SELF, Terms, exceeding, refusal, terms_of, widened
@@ -122,7 +124,7 @@ async def list_authorities(
 async def create_authority(authed: Keeper, body: SigningAuthorityIn) -> SigningAuthorityDetail:
     await _guard_grant(
         authed,
-        int(body.holder_id),
+        int(body.holder_id) if body.holder_id else None,
         _money_terms(body.kinds, body.limit, body.valid_to, body.valid_from),
     )
     raw = await _proxy(authed).request(
@@ -251,6 +253,13 @@ async def resolve_signers(
     }
     raw = await _proxy(authed).request("GET", f"{BASE}/resolve", params=params)
     return _safe(to_resolution, raw)
+
+
+@router.get("/people", response_model=SigningPeople, operation_id="listSigningPeople")
+async def list_people(authed: Keeper) -> SigningPeople:
+    """Люди своей компании без учётной записи — для выбора держателя полномочия (OBL-1b)."""
+    raw = await _proxy(authed).request("GET", f"{BASE}/people")
+    return _safe(to_people, raw)
 
 
 @router.get("/setup-hint", response_model=SigningSetupHint, operation_id="getSigningSetupHint")
