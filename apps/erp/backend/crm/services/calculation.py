@@ -600,7 +600,7 @@ def _locked_deal_or_404(deal_id: int) -> Deal:
     """Заявка под блокировкой строки — только внутри транзакции («Расчёт готов»)."""
     deal = (
         Deal.objects.select_for_update(of=("self",), no_key=True)
-        .select_related("company", "stage", "manager", "assigned_to")
+        .select_related("company", "stage", "manager", "assigned_to", "contact")
         .filter(pk=deal_id)
         .first()
     )
@@ -2446,7 +2446,59 @@ def _request_card(deal: Deal, task: Optional[CalcTask], user) -> dict:
         },
         "crm_wait": _crm_wait(deal) if task is None else None,
         "close": close_state(deal, user),
+        "contact": contact_state(deal, user),
     }
+
+
+def contact_state(deal: Deal, user) -> Optional[dict]:
+    """Контакт заявки: кто, в архиве ли, компания (для выбора из её людей) и может ли `user` его менять; нет контакта — `None`
+    только когда его нет и у заявки без компании."""
+    contact = deal.contact if deal.contact_id else None
+    if contact is None and not deal.company_id:
+        return None
+    return {
+        "id": contact.pk if contact else None,
+        "name": contact.name if contact else None,
+        "is_archived": bool(contact and contact.is_archived),
+        "company_id": deal.company_id,
+        "can_change": can_close_request(deal, user),
+    }
+
+
+@transaction.atomic
+def set_request_contact(deal_id: int, user, contact_id: int) -> dict:
+    """«Сменить контакт заявки»: только активный человек компании заявки; право — как у «Закрыть заявку» (ответственный
+    или `deal.manage`). Смена пишется в журнал заявки: кто, с кого, на кого. Тот же контакт — без записи."""
+    from parties.models.contacts import Contact
+
+    _require_staff(user)
+    deal = _locked_deal_or_404(deal_id)
+    if not can_close_request(deal, user):
+        raise CalcError("ROLE_NOT_PERMITTED", 403)
+    contact = Contact.objects.filter(pk=contact_id, company_id=deal.company_id).first() if deal.company_id else None
+    if contact is None:
+        raise CalcError("CONTACT_NOT_OF_COMPANY", 409)
+    if contact.is_archived:
+        raise CalcError("CONTACT_ARCHIVED", 409)
+    if deal.contact_id != contact.pk:
+        before = deal.contact if deal.contact_id else None
+        deal.contact = contact
+        deal.save(update_fields=["contact"])
+        _log(
+            deal,
+            user,
+            "Контакт заявки изменён",
+            f"{before.name if before else '—'} → {contact.name}",
+            "calc.contact_changed",
+            {
+                "from_contact_id": before.pk if before else None,
+                "from_contact_name": before.name if before else None,
+                "to_contact_id": contact.pk,
+                "to_contact_name": contact.name,
+            },
+        )
+    deal.refresh_from_db()
+    return _request_card(deal, latest_task(deal.id), user)
 
 
 def request_card(deal_id: int, user) -> dict:

@@ -276,7 +276,7 @@ def window_of(company, contact=None, *, lang: str = "ru", subdivision: str = "")
         if getattr(company, "inn", ""):
             lines.append(f"{footer_label('inn', lang)} {company.inn}")
         return tuple(line for line in lines if line), 0
-    if contact is not None:
+    if contact is not None and getattr(contact, "archived_at", None) is None:  # удалённый человек не печатается
         lines = [getattr(contact, "position", "") or "", contact.name or "—"]
         lines = [line for line in lines if line]
         return tuple(lines), len(lines) - 1
@@ -1279,7 +1279,7 @@ def quote_pdf(
         person = contact_name(company) if isinstance(company, Company) else getattr(company, "contact_person", "")
         if person:
             addressee.append(_para(person))
-    elif contact is not None:
+    elif contact is not None and getattr(contact, "archived_at", None) is None:
         addressee = ([_para(contact.position)] if getattr(contact, "position", "") else []) + [
             _para(_text(contact.name or "—", bold=True))
         ]

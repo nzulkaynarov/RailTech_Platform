@@ -674,6 +674,17 @@ export function resetApprovals(): void {
 export function findQuote(ref: string): QuoteApprovalCard | undefined {
   return quotes.find((q) => q.id === ref || q.number === ref);
 }
+/**
+ * REQ-CONTACT: контакт заявки сменён — КП этой заявки получают получателя заново (как `channels` из ERP после смены):
+ * признак «удалён» снимается, контакт — выбранный человек.
+ */
+export function setRequestContact(requestNumber: string, name: string, contactId: number): void {
+  for (const card of quotes) {
+    if (card.request?.number !== requestNumber || !card.channels) continue;
+    const { contact_archived: _gone, ...rest } = card.channels;
+    card.channels = { ...rest, contact_name: name, contact_id: contactId };
+  }
+}
 export function findMemo(ref: string): MemoApprovalCard | undefined {
   return memos.find((m) => m.id === ref || m.number === ref);
 }

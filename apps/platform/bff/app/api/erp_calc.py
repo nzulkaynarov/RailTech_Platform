@@ -33,6 +33,7 @@ from app.schemas_erp_calc import (
     CalcCatalogItem,
     CalcCatalogPage,
     CalcCloseIn,
+    CalcContactIn,
     CalcCloseReason,
     CalcCloseReasonList,
     CalcCopyIn,
@@ -121,6 +122,8 @@ _MESSAGES = {
     "REQUEST_NOT_CLOSABLE": (
         "Заявку уже нельзя закрыть: она закрыта или стала проектом. Обновите экран."
     ),
+    "CONTACT_NOT_OF_COMPANY": "Контакт должен быть человеком компании заявки.",
+    "CONTACT_ARCHIVED": "Этот человек удалён: выберите другого.",
     "REASON_NOT_ALLOWED_AFTER_QUOTE": "КП уже у клиента: выберите другую причину.",
     "AI_DISABLED": "ИИ-разбор выключен в настройках моделей. Добавьте строки вручную.",
     "REQUEST_TEXT_EMPTY": "В заявке нет текста для разбора. Вставьте текст в поле.",
@@ -657,6 +660,23 @@ async def close_request(
         f"{deal_id}/close/",
         json={"reason": body.reason.strip(), "comment": body.comment.strip()},
     )
+    return to_request_card(raw)
+
+
+@router.post(
+    "/calc/{number}/contact",
+    response_model=CalcRequestCard,
+    response_model_exclude_unset=True,
+    operation_id="setCalcRequestContact",
+)
+async def set_request_contact(
+    authed: Builder, number: Number, body: Annotated[CalcContactIn, Body()]
+) -> CalcRequestCard:
+    """«Сменить контакт заявки» (REQ-CONTACT): активный человек компании заявки; право, проверку
+    и запись в журнал делает ERP."""
+    erp = _erp(authed)
+    deal_id = await erp.deal_id(number, any_request=True)
+    raw = await erp.call_calc("POST", f"{deal_id}/contact/", json={"contact_id": int(body.contact_id)})
     return to_request_card(raw)
 
 

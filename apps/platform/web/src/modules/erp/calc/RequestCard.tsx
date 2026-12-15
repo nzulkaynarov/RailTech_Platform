@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../../shared/api/errors";
@@ -8,6 +9,7 @@ import { EmptyState } from "../../../shared/ui/EmptyState";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { calcRef, useStateLabels } from "./api";
 import { ClosedNote, CloseRequestButton } from "./CloseRequest";
+import { RequestContactPicker } from "./RequestContact";
 import { RequestFiles } from "./RequestFiles";
 
 import "./calc.css";
@@ -34,6 +36,8 @@ function RequestLines({ items }: { items: NonNullable<CalcRequestCard["request"]
 
 function Body({ card, titled }: { card: CalcRequestCard; titled: boolean }) {
   const { t } = useTranslation(["calc", "dictionary"]);
+  const contactId = useId();
+  const contact = card.contact;
   return (
     <div className="pf-calc-task">
       <div className="pf-calc-task-brief">
@@ -48,6 +52,37 @@ function Body({ card, titled }: { card: CalcRequestCard; titled: boolean }) {
       <DefinitionList
         items={[
           { label: t("calc:close.client"), value: card.client ?? "—" },
+          ...(contact
+            ? [
+                {
+                  label: t("calc:contact.label"),
+                  value:
+                    contact.can_change && contact.company_id ? (
+                      <div className="pf-calc-stack">
+                        {contact.is_archived ? (
+                          <span data-testid="request-contact-archived">
+                            {contact.name} · {t("calc:contact.archived")}
+                          </span>
+                        ) : null}
+                        <RequestContactPicker
+                          id={contactId}
+                          number={card.number}
+                          companyId={contact.company_id}
+                          contactId={contact.is_archived ? "" : (contact.id ?? "")}
+                        />
+                      </div>
+                    ) : contact.name ? (
+                      contact.is_archived ? (
+                        `${contact.name} · ${t("calc:contact.archived")}`
+                      ) : (
+                        contact.name
+                      )
+                    ) : (
+                      t("calc:contact.none")
+                    ),
+                },
+              ]
+            : []),
           { label: t("calc:close.stage"), value: t(`dictionary:stage.${card.step}`) },
           { label: t("calc:close.textRequest"), value: card.request.text || "—" },
           ...(card.request.items?.length

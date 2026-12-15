@@ -1,5 +1,5 @@
-import { Checkbox } from "antd";
-import { useState } from "react";
+import { Button, Checkbox } from "antd";
+import { useId, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -8,6 +8,7 @@ import type { QuoteApprovalCard, QuoteSendChannel } from "../../../shared/api/ge
 import { partnerPath } from "../../crm/common/params";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { Dialog } from "../../../shared/ui/Dialog";
+import { RequestContactPicker } from "../../erp/calc/RequestContact";
 import { QuotePdfLink } from "./QuotePdfLink";
 
 /**
@@ -19,7 +20,7 @@ export const MAIL_DOCUMENTS_MAX_BYTES = 15 * 1024 * 1024;
 
 export interface SendQuoteDialogProps {
   /** КП, которое уйдёт: номер, получатель (`channels.contact_name`) и PDF берутся из карточки */
-  quote: Pick<QuoteApprovalCard, "id" | "number" | "channels" | "mail_documents">;
+  quote: Pick<QuoteApprovalCard, "id" | "number" | "channels" | "mail_documents" | "request">;
   /** Каналы, по которым уйдёт КП */
   channels: readonly QuoteSendChannel[];
   open: boolean;
@@ -58,8 +59,11 @@ export function SendQuoteDialog({
             max: Math.round(MAIL_DOCUMENTS_MAX_BYTES / (1024 * 1024)),
           })
         : null;
+  const [changing, setChanging] = useState(false);
+  const pickerId = useId();
   const close = () => {
     setUnchecked([]);
+    setChanging(false);
     onCancel();
   };
   // Никаких подстановок: нет контакта сделки (и «главного», и покупателя) — «Получатель не выбран», отправки нет.
@@ -94,6 +98,32 @@ export function SendQuoteDialog({
                   value: noRecipient ? (
                     <>
                       {archived ? t("card.sendDialog.toArchived") : t("card.sendDialog.toNone")}
+                      {archived && info.company_id != null && quote.request ? (
+                        <div className="pf-send-change-contact">
+                          {changing ? (
+                            <RequestContactPicker
+                              id={pickerId}
+                              number={quote.request.number}
+                              companyId={info.company_id}
+                              contactId=""
+                              onChanged={() => {
+                                setChanging(false);
+                              }}
+                            />
+                          ) : (
+                            <Button
+                              type="link"
+                              className="pf-focusable pf-send-change-contact__btn"
+                              data-testid="send-change-contact"
+                              onClick={() => {
+                                setChanging(true);
+                              }}
+                            >
+                              {t("card.sendDialog.changeContact")}
+                            </Button>
+                          )}
+                        </div>
+                      ) : null}
                       {!archived && info.company_id != null ? (
                         <>
                           {" · "}

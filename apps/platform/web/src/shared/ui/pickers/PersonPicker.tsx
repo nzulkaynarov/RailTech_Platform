@@ -19,6 +19,7 @@ export function PersonPicker({
   onChange,
   describedBy,
   placeholder,
+  ariaLabel,
 }: {
   id: string;
   /** Id компании; пусто — поле выключено */
@@ -27,6 +28,8 @@ export function PersonPicker({
   onChange: (person: PickedPerson | null) => void;
   describedBy?: string;
   placeholder?: string;
+  /** Имя поля, когда рядом нет `<label for>` (строка списка, окно) */
+  ariaLabel?: string;
 }) {
   const { t } = useTranslation("ui");
   const people = useListCounterpartyPickerPeople(companyId, {
@@ -45,6 +48,7 @@ export function PersonPicker({
       placeholder={placeholder ?? t("picker.person.placeholder")}
       notFoundContent={t("picker.person.empty")}
       aria-describedby={describedBy}
+      aria-label={ariaLabel}
       optionLabelProp="text"
       options={items.map((person) => ({
         value: person.id,

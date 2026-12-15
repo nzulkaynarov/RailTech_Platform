@@ -18,6 +18,7 @@ from core.permissions import SELF_SERVICE, RoleGatedViewMixin
 from ..serializers.calc import (
     CalcCatalogSerializer,
     CalcCloseInSerializer,
+    CalcContactInSerializer,
     CalcCloseReasonListSerializer,
     CalcCopyInSerializer,
     CalcCopyResultSerializer,
@@ -456,6 +457,30 @@ class CalcCloseView(RoleGatedViewMixin, APIView):
         try:
             data = serializer.validated_data
             return Response(calc.close_request(deal_id, request.user, data["reason"], data["comment"]))
+        except CalcError as exc:
+            return _fail(exc)
+
+
+class CalcContactView(RoleGatedViewMixin, APIView):
+    """POST /api/v1/calc/<deal_id>/contact/ — «Сменить контакт заявки» (REQ-CONTACT)."""
+
+    permission_classes = [IsAuthenticated]
+    # Как «Закрыть заявку»: ответственный или `deal.manage` — решает сервис (`can_close_request`).
+    required_permissions = {"POST": SELF_SERVICE}
+
+    @extend_schema(
+        operation_id="calc_contact",
+        summary="Сменить контакт заявки на активного человека её компании (REQ-CONTACT)",
+        tags=TAGS,
+        request=CalcContactInSerializer,
+        responses={200: CalcRequestCardSerializer, **ERRORS},
+    )
+    def post(self, request, deal_id: int):
+        serializer = CalcContactInSerializer(data=request.data)
+        if not serializer.is_valid():
+            return _invalid(serializer)
+        try:
+            return Response(calc.set_request_contact(deal_id, request.user, serializer.validated_data["contact_id"]))
         except CalcError as exc:
             return _fail(exc)
 

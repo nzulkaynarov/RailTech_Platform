@@ -354,7 +354,17 @@
     "calcHeading": "Hisob-kitob",
     "assignedDirect": "tayinlangan: {{names}}"
   },
+  "contact": {
+    "label": "Ariza kontakti",
+    "none": "tanlanmagan",
+    "archived": "öçirilgan",
+    "addPerson": "Odam qöşish",
+    "placeholder": "Kompaniya odamini tanlang",
+    "done": "Ariza kontakti almaştirildi"
+  },
   "errors": {
+    "contact_not_of_company": "Kontakt ariza kompaniyasining odami bölişi kerak.",
+    "contact_archived": "Bu odam öçirilgan: boşqasini tanlang.",
     "visas_missing": "Barça qatorlar tasdiqlanmagan.",
     "quote_not_draft": "Hisob-kitob allaqaçon maʼqullaşda — qatorlar özgartirilmaydi.",
     "line_incomplete": "Avval xarid va mijoz narxini töldiring.",

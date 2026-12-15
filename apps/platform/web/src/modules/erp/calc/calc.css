@@ -651,3 +651,9 @@
   margin: 0;
   padding-inline-start: 1.25em;
 }
+
+/* REQ-CONTACT: «Сменить контакт заявки» в окне отправки — под текстом «Контакт заявки удалён», в одну линию с ним */
+.pf-send-change-contact__btn.ant-btn {
+  padding-inline: 0;
+  height: auto;
+}

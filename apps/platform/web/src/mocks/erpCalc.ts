@@ -22,6 +22,7 @@ import type {
 import { CATALOG, type MockCalc, type MockLine, PARSE_PROPOSAL, seedCalcs } from "./fixtures/calc";
 import { stockOfLine } from "./erpStock";
 import { applyLegacyImport, registerLegacyImport } from "./edsImports";
+import { setRequestContact } from "./fixtures/approvals";
 import { UNITS } from "./fixtures/erpCatalog";
 import { mockFlag } from "./fixtures/messages";
 import { buildMe, readSession } from "./mockSession";
@@ -478,6 +479,27 @@ function cardOfCalc(calc: MockCalc, user: Me) {
     crm_wait: null as CalcRequestRow["crm_wait"],
     request: sheet.request,
     close: sheet.close,
+    contact: contactOf(sheet.close.allowed),
+  };
+}
+
+/** Контакт заявки демо-мира (REQ-CONTACT): клиент 1003; удалён, пока стоит `rt.mock.recipient-archived`. */
+const CONTACT_NAMES: Record<string, string> = {
+  "31": "Алия Демо",
+  "32": "Игорь Демо",
+  "33": "Мария Тестова",
+};
+
+function contactOf(canChange: boolean) {
+  const archived =
+    typeof sessionStorage !== "undefined" &&
+    (sessionStorage.getItem("rt.mock.recipient-archived") ?? "") !== "";
+  return {
+    id: "31",
+    name: "Алия Демо",
+    is_archived: archived,
+    company_id: "1003",
+    can_change: canChange,
   };
 }
 
@@ -498,6 +520,7 @@ function cardOfDraft(user: Me): MockCard {
       reason: draftClosed?.reason ?? null,
       comment: draftClosed?.comment ?? null,
     },
+    contact: contactOf(!draftClosed && level(user, "erp.calc") === "full"),
   };
 }
 
@@ -1300,6 +1323,29 @@ export const erpCalcHandlers = [
     if (isDraft(String(params["number"]))) return HttpResponse.json(cardOfDraft(held.user));
     const calc = find(read(), String(params["number"]));
     return calc ? HttpResponse.json(cardOfCalc(calc, held.user)) : notFound();
+  }),
+
+  // REQ-CONTACT: «Сменить контакт заявки» — активный человек компании заявки; удалённый и чужой — отказ
+  http.post("*/api/v1/erp/calc/:number/contact", async ({ params, request }) => {
+    const held = guard("erp.calc", "full");
+    if ("error" in held) return held.error;
+    const body = (await request.json()) as { contact_id?: string };
+    if (body.contact_id === "31" && contactOf(true).is_archived) {
+      return conflict("contact_archived", "Этот человек удалён: выберите другого.");
+    }
+    if (!["31", "32", "33"].includes(String(body.contact_id))) {
+      return conflict("contact_not_of_company", "Контакт должен быть человеком компании заявки.");
+    }
+    sessionStorage.removeItem("rt.mock.recipient-archived");
+    const number = String(params["number"]);
+    const calc = isDraft(number) ? null : find(read(), number);
+    const card = calc ? cardOfCalc(calc, held.user) : cardOfDraft(held.user);
+    const name = CONTACT_NAMES[String(body.contact_id)] ?? "";
+    setRequestContact(decodeURIComponent(number), name, Number(body.contact_id));
+    return HttpResponse.json({
+      ...card,
+      contact: { ...card.contact, id: String(body.contact_id), name },
+    });
   }),
 
   // ЛХ-2: «Закрыть заявку» на любом шаге до проекта, причина из справочника

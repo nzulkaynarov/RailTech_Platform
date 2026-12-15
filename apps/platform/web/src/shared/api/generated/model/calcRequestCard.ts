@@ -4,6 +4,7 @@
  */
 import type { CalcClose } from "./calcClose";
 import type { CalcCrmWait } from "./calcCrmWait";
+import type { CalcRequestContact } from "./calcRequestContact";
 import type { CalcRequestText } from "./calcRequestText";
 import type { StepCode } from "./stepCode";
 
@@ -28,4 +29,6 @@ export interface CalcRequestCard {
   /** IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора или задание есть */
   crm_wait?: CalcCrmWait | null;
   close: CalcClose;
+  /** REQ-CONTACT: контакт заявки; null — у заявки нет компании */
+  contact?: CalcRequestContact | null;
 }

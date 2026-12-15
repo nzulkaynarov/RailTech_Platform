@@ -354,7 +354,17 @@
     "calcHeading": "Calculation",
     "assignedDirect": "assigned: {{names}}"
   },
+  "contact": {
+    "label": "Request contact",
+    "none": "not selected",
+    "archived": "deleted",
+    "addPerson": "Add a person",
+    "placeholder": "Choose a person of the company",
+    "done": "Request contact changed"
+  },
   "errors": {
+    "contact_not_of_company": "The contact must be a person of the request company.",
+    "contact_archived": "This person was deleted: choose another.",
     "visas_missing": "Not every line is signed off.",
     "quote_not_draft": "Costing is already awaiting approval — lines are locked.",
     "line_incomplete": "Fill in the purchase and client prices first.",

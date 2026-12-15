@@ -282,6 +282,7 @@
       "toNone": "No recipient selected",
       "markPrimary": "Mark the primary contact",
       "toArchived": "The request contact was deleted",
+      "changeContact": "Change the request contact",
       "telegram": "{{channel}}: the company chats",
       "file": "File",
       "documents": "Product documents",

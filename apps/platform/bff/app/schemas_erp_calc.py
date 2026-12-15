@@ -295,6 +295,22 @@ class CalcClose(BaseModel):
     comment: str | None
 
 
+class CalcRequestContact(BaseModel):
+    """Контакт заявки (REQ-CONTACT): кто, удалён ли, компания для выбора и можно ли его менять."""
+
+    id: str | None
+    name: str | None
+    is_archived: bool
+    company_id: str | None
+    can_change: bool
+
+
+class CalcContactIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    contact_id: Annotated[str, Field(min_length=1, max_length=20, pattern=r"^\d+$")]
+
+
 class CalcRequestCard(BaseModel):
     """Карточка заявки для «Закрыть заявку» (ЛХ-2): с заданием расчёта и без него."""
 
@@ -310,6 +326,8 @@ class CalcRequestCard(BaseModel):
     #: IMP-2E: заявка без задания расчёта ждёт клиента CRM (шаг); иначе null
     crm_wait: CrmWait | None = None
     close: CalcClose
+    #: REQ-CONTACT: контакт заявки; у заявки без компании — null
+    contact: CalcRequestContact | None = None
 
 
 def to_request_card(raw: dict[str, Any]) -> CalcRequestCard:
@@ -341,6 +359,21 @@ def to_request_card(raw: dict[str, Any]) -> CalcRequestCard:
         ),
         crm_wait=raw.get("crm_wait"),
         close=CalcClose(**raw["close"]),
+        contact=_request_contact(raw.get("contact")),
+    )
+
+
+def _request_contact(raw: Any) -> CalcRequestContact | None:
+    if not isinstance(raw, dict):
+        return None
+    company_id = raw.get("company_id")
+    contact_id = raw.get("id")
+    return CalcRequestContact(
+        id=None if contact_id is None else str(contact_id),
+        name=raw.get("name"),
+        is_archived=raw.get("is_archived") is True,
+        company_id=None if company_id is None else str(company_id),
+        can_change=raw.get("can_change") is True,
     )
 
 
