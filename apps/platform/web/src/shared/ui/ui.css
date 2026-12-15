@@ -469,8 +469,8 @@ tr > td.pf-col-num {
 .pf-dl-hint {
   display: block;
   color: var(--rt-color-text-secondary);
-  font-size: 12px;
-  line-height: 20px;
+  font-size: var(--rt-font-size-sm);
+  line-height: var(--rt-line-height-base);
 }
 @media (max-width: 420px) {
   .pf-dl {
