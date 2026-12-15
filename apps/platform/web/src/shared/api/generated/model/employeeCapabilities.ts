@@ -10,6 +10,7 @@ import type { CapabilityText } from "./capabilityText";
 import type { CapabilityWarning } from "./capabilityWarning";
 import type { CapabilityZone } from "./capabilityZone";
 import type { DeputyPeriod } from "./deputyPeriod";
+import type { EmployeeCapabilitiesAccessAddsItem } from "./employeeCapabilitiesAccessAddsItem";
 import type { EmployeeCapabilitiesAccessRefusal } from "./employeeCapabilitiesAccessRefusal";
 import type { RoleRef } from "./roleRef";
 
@@ -32,6 +33,8 @@ export interface EmployeeCapabilities {
   version?: number;
   /** Личной строки нет, и лениво её завести нельзя (CRM): `admin` — права администратора по базовой роли, `erp_roles` — выбраны роли ERP. Права меняют набором ролей; редактора нет, экран объясняет. `PUT` и `preview` — 409 `access_not_derivable`. Только `/admin/users/{id}/capabilities` */
   access_refusal?: EmployeeCapabilitiesAccessRefusal;
+  /** Версия 0: что первое сохранение добавит сверх прежних прав человека (загрузка файлов, просмотр людей, чтение документов, база знаний); экран пишет одну строку «Сохранение заведёт личные права. Добавится: …». Нет поля или пусто — ничего не добавится. Только `/admin/users/{id}/capabilities` */
+  access_adds?: EmployeeCapabilitiesAccessAddsItem[];
   /** Только `/me/capabilities`: действующие сотрудники, которые выдают возможности («Сотрудники и возможности — работать», раздел `admin` на изменение). Пустой список — выдать некому; нет поля — не известно. */
   grantors?: CapabilityPerson[];
 }

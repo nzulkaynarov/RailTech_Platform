@@ -147,8 +147,8 @@
     "reread": "Yangilaş",
     "notReady": "Bu xodimning şaxsiy kirişi hali yaratilmagan, uni bu yerda tahrirlab bölmaydi.",
     "refusal": {
-      "admin": "Töliq huquqlar rollar orqali özgartiriladi",
-      "erp_roles": "Rollar alohida tanlangan — huquqlar rollar orqali özgartiriladi"
+      "text": "Huquqlarni rollar töplami belgilaydi — uni bu bölimda özgartiring:",
+      "link": "Rollar va huquqlar"
     },
     "barLabel": "Saqlanmagan özgarişlar",
     "changed": "Özgartirildi: {{count}}",
@@ -157,6 +157,13 @@
     "cancel": "Bekor qiliş",
     "save": "Saqlaş",
     "expand": "Nimalar kiradi: {{name}}",
-    "notIssued": "Alohida berilmaydi"
+    "notIssued": "Alohida berilmaydi",
+    "adds": "Saqlaş şaxsiy huquqlarni yaratadi. Qöşiladi: {{list}}",
+    "addsWord": {
+      "files_upload": "fayllarni yüklaş",
+      "people_read": "odamlar va kompaniyalarni köriş",
+      "documents_read": "hujjatlarni öqiş",
+      "kb_read": "bilimlar bazasi"
+    }
   }
 }

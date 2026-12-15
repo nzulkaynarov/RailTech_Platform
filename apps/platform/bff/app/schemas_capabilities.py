@@ -125,6 +125,10 @@ class EmployeeCapabilities(BaseModel):
     # Строки нет и лениво завести нельзя: `admin` — права администратора, `erp_roles` — выбраны роли
     # ERP; права меняют набором ролей (редактора нет, экран объясняет)
     access_refusal: Literal["admin", "erp_roles"] | None = None
+    # Версия 0: что первое сохранение добавит сверх прежних прав (одна строка на экране)
+    access_adds: (
+        list[Literal["files_upload", "people_read", "documents_read", "kb_read"]] | None
+    ) = None
 
 
 class MatrixCell(BaseModel):

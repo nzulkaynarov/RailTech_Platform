@@ -82,6 +82,8 @@ class Person:
     # Строки нет, и лениво её завести нельзя (CRM: `admin` по базовой роли или роли ERP): `admin`
     # | `erp_roles`; права меняют набором ролей, экран показывает объяснение вместо редактора
     access_refusal: str | None = None
+    # Строки нет: что её заведение добавит сверх прежних прав (ключи для экрана)
+    access_adds: list[str] = field(default_factory=list)
     states: dict[str, RowState] = field(default_factory=dict)
 
     @property
@@ -293,6 +295,7 @@ def card(
         grantors=grantors,
         version=person.version,
         access_refusal=person.access_refusal,
+        access_adds=(person.access_adds or None) if person.version == 0 else None,
     )
 
 

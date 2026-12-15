@@ -92,6 +92,12 @@ def _refusal(user: dict[str, Any], own: Any) -> str | None:
     return reason if reason in ("admin", "erp_roles") else None
 
 
+def _adds(user: dict[str, Any], own: Any) -> list[str]:
+    if isinstance(own, dict):
+        return []
+    return [str(k) for k in user.get("derived_adds") or []]
+
+
 def _matrix_version(own: Any, derived: Any) -> int | None:
     if isinstance(own, dict):
         return int(own["version"]) if own.get("version") else None
@@ -128,6 +134,7 @@ def _person(user: dict[str, Any], roles: dict[int, RoleView], names: dict[str, s
         personal=personal,
         version=_matrix_version(own, derived),
         access_refusal=_refusal(user, own),
+        access_adds=_adds(user, own),
     )
 
 

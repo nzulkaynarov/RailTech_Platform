@@ -90,6 +90,7 @@ def crm(be: Backends) -> Crm:
                 "restricted_fields": list(manager["restricted_fields"]),
                 "version": 0,
             },
+            derived_adds=["files_upload", "people_read"],
         ),
         13: crm_user(13, "Вера Без Данных", ("MANAGER",)),
         14: crm_user(14, "Глеб Админ", ("MANAGER",), derived_access_refusal="admin"),
@@ -302,6 +303,10 @@ async def test_a_person_without_a_row_is_edited_from_the_derived_matrix_at_versi
     card = await web.client.get("/api/v1/admin/users/12/capabilities")
     assert card.status_code == 200, card.text
     assert card.json()["version"] == 0
+    assert card.json()["access_adds"] == [
+        "files_upload",
+        "people_read",
+    ]  # что добавит первая запись
     assert rows(card.json())["leads"]["level"] == "work"  # права по базовой роли видны до записи
     response = await web.send(
         "PUT",

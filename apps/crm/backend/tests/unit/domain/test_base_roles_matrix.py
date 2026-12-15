@@ -12,6 +12,7 @@ import pytest
 from app.domain.erp_permissions import erp_access
 from app.domain.platform_roles import (
     BaseRolesNotExpressibleError,
+    base_roles_adds,
     crm_policies,
     eds_permissions_for,
     eds_permissions_of,
@@ -101,3 +102,11 @@ def test_what_the_first_write_adds_beyond_the_prior_rights_is_listed(
     )
     eds = set(eds_permissions_for(access))
     assert (crm, erp, eds) == GAINS[(role, systems)]
+    # Ключи для экрана («Добавится: …») совпадают с расчётом — таблица не расходится с политиками.
+    words = {
+        "documents:read": "documents_read",
+        "kb:read": "kb_read",
+        "people.read": "people_read",
+        "files.upload": "files_upload",
+    }
+    assert base_roles_adds((role,), SYSTEMS[systems]) == sorted(words[c] for c in crm | erp | eds)

@@ -210,6 +210,25 @@ _BASE_ERP_ACCESS: Final[dict[str, dict[str, str]]] = {
     "manager": {"erp.calc": "full"},
     "viewer": {"erp.stock": "read"},
 }
+# Что первая запись добавляет сверх прежних прав базовой роли (ключи — слова для экрана; сверка с
+# расчётом по политикам — `GAINS` в тесте): раздел матрицы тянет права, которых у роли не было.
+_BASE_ADDS: Final[dict[str, tuple[str, ...]]] = {
+    "manager": ("files_upload",),
+    "viewer": ("documents_read", "kb_read"),
+}
+_BASE_ERP_ADDS: Final[tuple[str, ...]] = ("people_read",)
+
+
+def base_roles_adds(
+    roles: Iterable[str], platform_access: Iterable[str] = ("crm", "erp")
+) -> list[str]:
+    """Что добавит заведение личной строки человеку с этими базовыми ролями: разница между прежними
+    действующими правами и выведенной матрицей (`matrix_from_base_roles`). Пусто — ничего."""
+    held = set(roles) & set(_BASE_ACCESS)
+    found = {key for role in held for key in _BASE_ADDS[role]}
+    if held and "erp" in set(platform_access):
+        found.update(_BASE_ERP_ADDS)
+    return sorted(found)
 
 
 class BaseRolesNotExpressibleError(ValueError):

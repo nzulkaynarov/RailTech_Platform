@@ -115,7 +115,7 @@ for (const width of WIDTHS) {
       expect(await savedLevel(page, "requests")).toBe("view");
     });
 
-    test("человек без личной строки: владелец даёт одну возможность и сохраняет", async ({
+    test("человек без личной строки: одна строка «Добавится», даже понижение просит код", async ({
       page,
     }) => {
       await scenario(page, {
@@ -129,16 +129,28 @@ for (const width of WIDTHS) {
       await expect(level(page, "requests", "Смотреть")).toBeEnabled();
       await settledScreenshot(page, "person-page-no-row");
 
+      // Понижение: у готовой строки код не спрашивают, при заведении строки спрашивают
       await level(page, "requests", "Смотреть").check({ force: true });
       const bar = page.getByRole("region", { name: BAR });
+      await expect(page.getByTestId("cap-adds")).toHaveText(
+        "Сохранение заведёт личные права. Добавится: загрузка файлов, просмотр людей и компаний",
+      );
       await expect(bar.getByRole("button", { name: "Сохранить" })).toBeEnabled();
+      await bar.getByRole("button", { name: "Сохранить" }).scrollIntoViewIfNeeded();
+      await expectNoViolations(page, `person no row ${String(width)}`);
+      await settledScreenshot(page, "person-page-no-row-bar");
       await bar.getByRole("button", { name: "Сохранить" }).click();
+      const dialog = page.getByRole("dialog", { name: "Введите код из приложения" });
+      await expect(dialog).toBeVisible();
+      await dialog.getByLabel("Код из приложения или резервный").fill("123456");
+      await settledScreenshot(page, "person-page-no-row-code");
+      await dialog.getByRole("button", { name: "Подтвердить" }).click();
       await expect(page.getByText("Сохранено")).toBeVisible();
       await expect(level(page, "requests", "Смотреть")).toBeChecked();
       expect(await savedLevel(page, "requests")).toBe("view");
     });
 
-    test("права меняются набором ролей: объяснение вместо редактора", async ({ page }) => {
+    test("права меняются набором ролей: только объяснение со ссылкой на роли", async ({ page }) => {
       await scenario(page, {
         cannotManage: [],
         cannotGrant: [],
@@ -146,11 +158,16 @@ for (const width of WIDTHS) {
       });
       await loginAndWait(page, "admin@demo.example");
       await spaGoto(page, "/admin/org/u-demo-manager");
-      await expect(page.getByTestId("cap-not-editable")).toHaveText(
-        "Полные права: меняются набором ролей",
+      const note = page.getByTestId("cap-not-editable");
+      await expect(note).toHaveText(
+        "Права задаёт набор ролей — измените его в разделе Роли и права",
       );
-      for (const radio of await page.locator(PAGE).getByRole("radio").all())
-        await expect(radio).toBeDisabled();
+      await expect(note.getByRole("link", { name: "Роли и права" })).toHaveAttribute(
+        "href",
+        "/admin/roles",
+      );
+      await expect(page.locator(PAGE).getByRole("radio")).toHaveCount(0);
+      await expect(page.getByText("Ведёт")).toHaveCount(0);
       await expect(page.getByRole("region", { name: BAR })).toHaveCount(0);
       await expectNoViolations(page, `person not derivable ${String(width)}`);
       await settledScreenshot(page, "person-page-refusal");

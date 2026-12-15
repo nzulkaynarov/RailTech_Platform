@@ -383,17 +383,26 @@ function adminRead(): Response | null {
   return me?.resources["admin"] ? null : forbidden();
 }
 
+/** Что добавит первое сохранение у человека без личной строки (менеджер с доступом к учёту) */
+const ADDS_ON_FIRST_SAVE: NonNullable<EmployeeCapabilities["access_adds"]> = [
+  "files_upload",
+  "people_read",
+];
+
 function cardOf(
   person: CapabilityPerson,
-  roles: MockRole[],
+  heldRoles: MockRole[],
   everyone: readonly Row[] | null,
   deputy: EmployeeCapabilities["deputy"],
   known: { signing: boolean; zones: boolean },
   personal = false,
 ): EmployeeCapabilities {
+  const refusal = personal ? readLimits().accessRefusal?.[person.id] : undefined;
+  // Как у сервера: права по базовой роли `admin` и выбранным ролям учёта набором ролей не выражаются —
+  // у человека нет личной строки и нет ролей Платформы, все строки «Нет»
+  const roles = refusal ? [] : heldRoles;
   const states = evaluate(roles);
   const edits = personal ? editsOf(person.id) : { version: 1, levels: {} };
-  const refusal = personal ? readLimits().accessRefusal?.[person.id] : undefined;
   const signing = authoritiesOf();
   const zones = zonesOf();
   const groups: CapabilityGroup[] = CATALOG.groups.map((group) => ({
@@ -437,7 +446,9 @@ function cardOf(
             .map((r): RoleRef => roleRefOf(r)),
           others: others.slice(0, 5).map((r) => personOf(r.employee)),
           others_total: others.length,
-          ...(personal ? { editable: isEditable(cap.key), max_level: maxLevelFor(cap.key) } : {}),
+          ...(personal && !refusal
+            ? { editable: isEditable(cap.key), max_level: maxLevelFor(cap.key) }
+            : {}),
         };
       }),
   }));
@@ -455,6 +466,7 @@ function cardOf(
     warnings: everyone ? warningsOf(everyone).filter((w) => w.person?.id === person.id) : [],
     free_for_all: CATALOG.free_for_all,
     ...(personal && !refusal ? { version: edits.version } : {}),
+    ...(personal && !refusal && edits.version === 0 ? { access_adds: ADDS_ON_FIRST_SAVE } : {}),
     ...(personal && refusal ? { access_refusal: refusal } : {}),
   };
 }
@@ -632,7 +644,8 @@ export const capabilitiesHandlers = [
         { status: 403 },
       );
     const change = changeOf(states, edits, wanted);
-    if (change.raises) {
+    // Заведение строки (версия 0) сервер подтверждает кодом всегда, даже когда правка только понижает
+    if (change.raises || edits.version === 0) {
       const refusal = stepUpRefusal(request);
       if (refusal) return refusal;
     }

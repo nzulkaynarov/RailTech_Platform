@@ -147,8 +147,8 @@
     "reread": "Refresh",
     "notReady": "This person’s personal access is not set up yet, so it cannot be edited here.",
     "refusal": {
-      "admin": "Full rights are changed by a set of roles",
-      "erp_roles": "Roles were chosen separately — rights are changed by a set of roles"
+      "text": "Rights are set by a set of roles — change it in the section",
+      "link": "Roles & permissions"
     },
     "barLabel": "Unsaved changes",
     "changed": "Changed: {{count}}",
@@ -157,6 +157,13 @@
     "cancel": "Cancel",
     "save": "Save",
     "expand": "What is included: {{name}}",
-    "notIssued": "Not granted separately"
+    "notIssued": "Not granted separately",
+    "adds": "Saving will create personal rights. Added: {{list}}",
+    "addsWord": {
+      "files_upload": "file upload",
+      "people_read": "viewing people and companies",
+      "documents_read": "reading documents",
+      "kb_read": "knowledge base"
+    }
   }
 }

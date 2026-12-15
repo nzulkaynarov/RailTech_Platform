@@ -190,7 +190,14 @@ describe("правка возможностей на странице челов
     expect(readCapEdits()["u-demo-manager"]?.version).toBe(6);
   });
 
-  it("нет личной строки (версия 0): редактор открыт, запись с версией 0 заводит строку", async () => {
+  it("нет личной строки (версия 0): одна строка «Добавится», даже понижение просит код и заводит строку", async () => {
+    window.localStorage.setItem(STEP_UP, "1");
+    window.localStorage.setItem(
+      "rt-pf-mock-2fa",
+      JSON.stringify({
+        "u-demo-admin": { enabled: true, enabledAt: "2026-01-01", backup: [], remembered: false },
+      }),
+    );
     window.localStorage.setItem(
       "rt-pf-mock-limits",
       JSON.stringify({ cannotManage: [], cannotGrant: [], noPersonalRow: ["u-demo-manager"] }),
@@ -198,34 +205,51 @@ describe("правка возможностей на странице челов
     const page = await openPerson();
     expect(screen.queryByText(/ещё не заведены/)).toBeNull();
     expect(radio(page, "quote", "Смотреть").disabled).toBe(false);
-    fireEvent.click(radio(page, "quote", "Смотреть"));
+    // Понижение: у существующей строки код не спросили бы, при заведении строки — спрашивают
+    fireEvent.click(radio(page, "requests", "Смотреть"));
+    const adds = await screen.findByTestId("cap-adds");
+    expect(adds).toHaveTextContent(
+      "Сохранение заведёт личные права. Добавится: загрузка файлов, просмотр людей и компаний",
+    );
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Сохранить" })).toBeEnabled();
     });
     fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    const code = await screen.findByLabelText("Код из приложения или резервный");
+    fireEvent.change(code, { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Подтвердить" }));
     await waitFor(() => {
       expect(screen.queryByRole("region", { name: "Несохранённые изменения" })).toBeNull();
     });
     expect(readCapEdits()["u-demo-manager"]?.version).toBe(1);
   });
 
-  it.each([
-    ["admin", "Полные права: меняются набором ролей"],
-    ["erp_roles", "Роли выбраны отдельно: права меняются набором ролей"],
-  ] as const)("строку лениво не завести (%s): объяснение вместо редактора", async (kind, text) => {
-    window.localStorage.setItem(
-      "rt-pf-mock-limits",
-      JSON.stringify({
-        cannotManage: [],
-        cannotGrant: [],
-        accessRefusal: { "u-demo-manager": kind },
-      }),
-    );
-    const page = await openPerson();
-    expect(screen.getByTestId("cap-not-editable")).toHaveTextContent(text);
-    expect(radio(page, "quote", "Смотреть").disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: "Сохранить" })).toBeNull();
-  });
+  it.each(["admin", "erp_roles"] as const)(
+    "строку лениво не завести (%s): ни строк, ни сводки — только объяснение со ссылкой на роли",
+    async (kind) => {
+      window.localStorage.setItem(
+        "rt-pf-mock-limits",
+        JSON.stringify({
+          cannotManage: [],
+          cannotGrant: [],
+          accessRefusal: { "u-demo-manager": kind },
+        }),
+      );
+      signInAs("admin@demo.example");
+      renderApp("/admin/org/u-demo-manager");
+      const note = await screen.findByTestId("cap-not-editable");
+      expect(note).toHaveTextContent(
+        "Права задаёт набор ролей — измените его в разделе Роли и права",
+      );
+      expect(within(note).getByRole("link", { name: "Роли и права" })).toHaveAttribute(
+        "href",
+        "/admin/roles",
+      );
+      expect(screen.queryAllByRole("radio")).toHaveLength(0);
+      expect(screen.queryByText("Ведёт")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Сохранить" })).toBeNull();
+    },
+  );
 
   it("отказ «выше своего уровня» — текст правила выдачи; «последний владелец» — понятной строкой", async () => {
     const page = await openPerson();
