@@ -22,11 +22,11 @@ def _lines(quote: Quote) -> None:
     item = QuoteItem.DisplayType
     QuoteItem.objects.create(quote=quote, display_type=item.SECTION, imported_raw_name="Тормозная система")
     QuoteItem.objects.create(
-        quote=quote, imported_raw_name="Колодка тормозная", mpn="KT-100", quantity=2, frozen_base_price=Decimal("50")
+        quote=quote, imported_raw_name="Колодка тормозная", mpn="KT-100", quantity=2, frozen_base_price=Decimal(50)
     )
     QuoteItem.objects.create(quote=quote, display_type=item.NOTE, imported_raw_name="Поставка партиями")
     QuoteItem.objects.create(
-        quote=quote, imported_raw_name="Набор креплений", is_optional=True, quantity=1, frozen_base_price=Decimal("7")
+        quote=quote, imported_raw_name="Набор креплений", is_optional=True, quantity=1, frozen_base_price=Decimal(7)
     )
     quote.recalculate_totals()
 
@@ -115,7 +115,7 @@ def test_quote_prints_issue_date_and_deal_manager_not_calculator(world):  # noqa
     seen = _render(quote)
     info = {row.label: row.value for row in seen["kwargs"]["meta"].info}
     assert info["Дата"] == "06.12.2026"
-    assert info["Менеджер"] == "Продавец Сделкин"
+    assert info["Исполнитель"] == "Продавец Сделкин"
     assert "Снабженцев" not in " ".join(info.values())
     assert seen["kwargs"]["meta"].date.isoformat() == "2026-12-06"
 

@@ -2460,7 +2460,16 @@ def _request_card(deal: Deal, task: Optional[CalcTask], user) -> dict:
         },
         "crm_wait": _crm_wait(deal) if task is None else None,
         "close": close_state(deal, user),
+        "executor": {"id": deal.manager_id, "name": person_name(deal.manager)} if deal.manager_id else None,
+        "can_hand_over": _can_hand_over_request(deal, user),
     }
+
+
+def _can_hand_over_request(deal: Deal, user) -> bool:
+    from .request_executor import can_hand_over
+
+    stage = deal.stage.code if deal.stage_id else DealStageCode.DRAFT
+    return stage in CLOSABLE_STAGES and not deal.is_project and can_hand_over(deal, user)
 
 
 def request_card(deal_id: int, user) -> dict:

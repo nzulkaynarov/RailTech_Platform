@@ -651,3 +651,13 @@
   margin: 0;
   padding-inline-start: 1.25em;
 }
+
+.pf-calc-executor {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pf-calc-executor-picker {
+  min-width: 240px;
+}

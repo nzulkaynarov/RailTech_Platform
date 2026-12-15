@@ -1,0 +1,101 @@
+"""Исполнитель заявки — наш человек, чьи имя, телефон и почта печатаются в документах (`deal.manager`).
+
+Передать заявку коллеге может тот, кто может её закрыть (ответственный или держатель `deal.manage`, `can_close_request`);
+принять — активный сотрудник своей компании с правом `quote.send` (отправка КП клиенту: «Клиенты» Платформы — полный
+доступ). Поле то же, что и у заявки из CRM (`manager_for`), новой таблицы нет; журнал — `ActivityLog` сделки.
+Уже отправленные КП не меняются: у них замороженный PDF, новый исполнитель виден только следующим документам."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.db import transaction
+
+from accounts.models import CustomUser
+from accounts.services.permissions import member_has_permission
+from core.tenant import own_company_id
+from crm.services import calculation as calc
+
+CHANGE_EVENT = "request.executor_changed"
+SEND_PERMISSION = "quote.send"
+
+
+def can_hand_over(deal, user) -> bool:
+    """Тот же круг, что у правки заявки («Закрыть заявку»): ответственный, держатель зоны продаж, администратор."""
+    return calc.can_close_request(deal, user)
+
+
+def _is_open(deal) -> bool:
+    stage = deal.stage.code if deal.stage_id else calc.DealStageCode.DRAFT
+    return stage in calc.CLOSABLE_STAGES and not deal.is_project
+
+
+def _eligible(user) -> bool:
+    """Активный сотрудник своей компании с правом отправлять КП: тот, на кого заявку можно оформить."""
+    company_id = own_company_id()
+    if not company_id or not user.is_active:
+        return False
+    if not user.memberships.filter(company_id=company_id, is_active=True).exists():
+        return False
+    return member_has_permission(user, company_id, SEND_PERMISSION)
+
+
+def executor_options(deal_id: int, user) -> list[dict[str, Any]]:
+    """Кому можно передать заявку: активные сотрудники с правом, по имени. Ответственный — отдельной пометкой."""
+    calc._require_staff(user)
+    deal = calc._deal_or_404(deal_id)
+    company_id = own_company_id()
+    if not company_id:
+        return []
+    candidates = (
+        CustomUser.objects.filter(
+            is_active=True,
+            memberships__company_id=company_id,
+            memberships__is_active=True,
+        )
+        .distinct()
+        .order_by("first_name", "last_name", "email")
+    )
+    return [
+        {
+            "id": person.pk,
+            "name": calc.person_name(person),
+            "position": person.position or None,
+            "current": person.pk == deal.manager_id,
+        }
+        for person in candidates
+        if _eligible(person)
+    ]
+
+
+@transaction.atomic
+def hand_over(deal_id: int, user, executor_id: int) -> dict:
+    """Передать заявку коллеге: `deal.manager` — он; в журнал — кто и кому. Тот же человек — без изменений и записи."""
+    calc._require_staff(user)
+    deal = calc._locked_deal_or_404(deal_id)
+    if not can_hand_over(deal, user):
+        raise calc.CalcError("ROLE_NOT_PERMITTED", 403)
+    if not _is_open(deal):
+        raise calc.CalcError("REQUEST_NOT_EDITABLE", 409)
+    target = CustomUser.objects.filter(pk=executor_id).first()
+    if target is None or not _eligible(target):
+        raise calc.CalcError("EXECUTOR_NOT_ELIGIBLE", 400)
+    previous = deal.manager
+    if previous is None or previous.pk != target.pk:
+        deal.manager = target
+        deal.save(update_fields=["manager"])
+        calc._log(
+            deal,
+            user,
+            "Заявка передана",
+            f"{calc.person_name(previous) or '—'} → {calc.person_name(target)}",
+            CHANGE_EVENT,
+            {
+                "from_user_id": previous.pk if previous else None,
+                "from": calc.person_name(previous) if previous else None,
+                "to_user_id": target.pk,
+                "to": calc.person_name(target),
+            },
+        )
+    deal.refresh_from_db()
+    return calc._request_card(deal, calc.latest_task(deal.id), user)

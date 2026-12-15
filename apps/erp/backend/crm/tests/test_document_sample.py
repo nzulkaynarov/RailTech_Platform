@@ -413,3 +413,34 @@ def test_sample_terms_are_counted_from_the_company_day(seller, monkeypatch, kind
     monkeypatch.setattr(rt_documents, function, lambda first, *a, **k: seen.append(first) or b"%PDF-spy")
     sample.render_sample(company, user, kind=kind)
     assert getattr(seen[0], attr) == datetime.date(2026, 12, 13) + datetime.timedelta(days=days)
+
+
+# ── REQ-EXECUTOR: the contact of the executor, not of the company ────────────────────────────────────
+
+
+def _info_of(engine):
+    return {row.label: row.value for row in engine[-1].meta.info}
+
+
+def _executor(phone: str):
+    return SimpleNamespace(get_full_name=lambda: "Коллега Исполнитель", email="colleague@sample.uz", phone=phone)
+
+
+def test_quote_prints_the_phone_of_the_executor_only_never_the_company_phone(seller, engine, monkeypatch):
+    """У исполнителя нет своего телефона — строки «Телефон» нет; телефон компании вместо него не подставляется."""
+    company, user = seller
+    company.phone = "+998 71 999-99-99"
+    company.save()
+    monkeypatch.setattr(sample, "_SAMPLE_MANAGER", _executor(""))
+    sample.render_sample(company, user, kind="KP")
+    info = _info_of(engine)
+    assert info["Исполнитель"] == "Коллега Исполнитель" and info["Почта"] == "colleague@sample.uz"
+    assert "Телефон" not in info
+    assert "+998 71 999-99-99" not in str(engine[-1].body) + str(info)
+
+
+def test_quote_prints_the_own_phone_of_the_executor(seller, engine, monkeypatch):
+    company, user = seller
+    monkeypatch.setattr(sample, "_SAMPLE_MANAGER", _executor("+998 90 111-22-33"))
+    sample.render_sample(company, user, kind="KP")
+    assert _info_of(engine)["Телефон"] == "+998 90 111-22-33"

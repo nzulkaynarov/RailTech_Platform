@@ -23,6 +23,8 @@ from ..serializers.calc import (
     CalcCopyResultSerializer,
     CalcDealRefListSerializer,
     CalcErrorSerializer,
+    CalcExecutorInSerializer,
+    CalcExecutorOptionListSerializer,
     CalcJobSerializer,
     CalcLinePatchSerializer,
     CalcLinesCreatedSerializer,
@@ -40,6 +42,7 @@ from ..serializers.calc import (
 )
 from ..services import calculation as calc
 from ..services.calculation import CalcError, LineInput
+from ..services.request_executor import executor_options, hand_over
 
 TAGS = ["Calc"]
 ERRORS = {
@@ -456,6 +459,48 @@ class CalcCloseView(RoleGatedViewMixin, APIView):
         try:
             data = serializer.validated_data
             return Response(calc.close_request(deal_id, request.user, data["reason"], data["comment"]))
+        except CalcError as exc:
+            return _fail(exc)
+
+
+class CalcExecutorOptionsView(APIView):
+    """GET /api/v1/calc/<deal_id>/executors/ — кому можно передать заявку: активные сотрудники с правом."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        operation_id="calc_executor_options",
+        summary="Кому передать заявку: активные сотрудники, которые могут вести заявки",
+        tags=TAGS,
+        responses={200: CalcExecutorOptionListSerializer, **READ_ERRORS},
+    )
+    def get(self, request, deal_id: int):
+        try:
+            return Response({"results": executor_options(deal_id, request.user)})
+        except CalcError as exc:
+            return _fail(exc)
+
+
+class CalcExecutorView(RoleGatedViewMixin, APIView):
+    """POST /api/v1/calc/<deal_id>/executor/ — «Передать коллеге»: исполнитель заявки (`deal.manager`)."""
+
+    permission_classes = [IsAuthenticated]
+    # Передаёт ответственный за заявку или держатель `deal.manage` — решает сервис (`can_hand_over`), как и «Закрыть заявку».
+    required_permissions = {"POST": SELF_SERVICE}
+
+    @extend_schema(
+        operation_id="calc_executor_set",
+        summary="Передать заявку коллеге: он — исполнитель, его контакты в документах",
+        tags=TAGS,
+        request=CalcExecutorInSerializer,
+        responses={200: CalcRequestCardSerializer, **ERRORS},
+    )
+    def post(self, request, deal_id: int):
+        serializer = CalcExecutorInSerializer(data=request.data)
+        if not serializer.is_valid():
+            return _invalid(serializer)
+        try:
+            return Response(hand_over(deal_id, request.user, serializer.validated_data["executor"]))
         except CalcError as exc:
             return _fail(exc)
 

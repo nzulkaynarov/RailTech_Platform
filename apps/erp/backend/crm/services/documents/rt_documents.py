@@ -294,6 +294,11 @@ def _quote_manager(quote):
     return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
 
 
+def _executor_phone(executor) -> str:
+    """Телефон исполнителя в документе — только его собственный; своего нет — строки нет (телефон компании не подставляется)."""
+    return (getattr(executor, "phone", "") or "").strip()
+
+
 def _item_lines(items) -> list:
     """Позиции счёта (и акта, который его зеркалит) — строками таблицы: цена и сумма без НДС."""
     from rt_docs.commercial import Line
@@ -1151,8 +1156,8 @@ def quote_pdf(quote, *, items, optional_items, extras: dict[str, Any], brand: di
         info.insert(0, (_("Версия"), str(quote.version)))
     if manager is not None:
         info += [
-            (_("Менеджер"), manager.get_full_name() or manager.email),
-            (_("Телефон"), getattr(manager, "phone", "") or getattr(seller, "phone", "") or ""),
+            (_("Исполнитель"), manager.get_full_name() or manager.email),
+            (_("Телефон"), _executor_phone(manager)),
             (_("Почта"), manager.email or ""),
         ]
     if any(value for _label, value in info):
@@ -1260,8 +1265,8 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
     if request_number:
         info.append(InfoRow(_("Заявка"), request_number, code=True))
     if manager is not None:
-        phone = getattr(manager, "phone", "") or getattr(seller, "phone", "") or ""
-        info.append(InfoRow(_("Менеджер"), manager.get_full_name() or manager.email))
+        phone = _executor_phone(manager)
+        info.append(InfoRow(_("Исполнитель"), manager.get_full_name() or manager.email))
         if phone:
             info.append(InfoRow(_("Телефон"), phone))
         if manager.email:
