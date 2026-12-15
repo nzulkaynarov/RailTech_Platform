@@ -217,7 +217,8 @@
         "awaiting": "Mijoz qarorini kutmoqda.",
         "accepted": "Mijoz TTni qabul qildi.",
         "rejected": "Mijoz TTni rad etdi.",
-        "expired": "TT muddati tugadi."
+        "expired": "TT muddati tugadi.",
+        "withdrawn": "Biz qaytarib oldik."
       },
       "accept": "Mijoz qabul qildi",
       "reject": "Mijoz rad etdi",
@@ -246,7 +247,21 @@
           "reject": "Yozildi: mijoz TTni rad etdi"
         },
         "failed": "Yozilmadi: {{reason}}"
-      }
+      },
+      "withdrawnAt": "Qaytarib olindi: {{date}}",
+      "withdrawnBy": "Qaytarib oldi: {{name}}"
+    },
+    "withdraw": {
+      "button": "Qaytarib oliş va tuzatiş",
+      "title": "TTni qaytarib oliş",
+      "reason": "Sabab",
+      "reasonRequired": "Sababni kiriting",
+      "consequence": "Mijoz havolasi oçilmay qoladi, ariza hisob-kitobga qaytadi, yangi versiya qoralamasi oçiladi. PDF bilan xat mijozda qoladi.",
+      "cancel": "Bekor qiliş",
+      "submit": "Qaytarib oliş",
+      "done": "TT qaytarib olindi: {{version}}-versiya qoralamasi oçildi",
+      "failed": "Qaytarib olinmadi: {{reason}}",
+      "openCalc": "Hisob-kitobni oçiş"
     }
   },
   "panel": {

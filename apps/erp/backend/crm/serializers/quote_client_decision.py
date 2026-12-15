@@ -33,3 +33,29 @@ def client_decision_of(quote) -> dict | None:
         "evidence_attachment_id": meta.get("evidence_attachment_id"),
         "evidence_name": meta.get("evidence_name") or "",
     }
+
+
+class QuoteWithdrawalSerializer(serializers.Serializer):
+    """«Отозвано нами» (QUOTE-WITHDRAW-REVISE): кто, когда и почему отозвал отправленное КП."""
+
+    reason = serializers.CharField()
+    by_name = serializers.CharField()
+    at = serializers.DateTimeField()
+
+
+def withdrawal_of(quote) -> dict | None:
+    """Отзыв КП нами — из журнала КП (`quote.withdrawn`); `None`, если КП не отозвано."""
+    if not quote.status_id or quote.status.code != "WITHDRAWN":
+        return None
+    from crm.models import ActivityLog
+
+    entry = (
+        ActivityLog.objects.filter(entity_type="quote", entity_id=quote.pk, event_code="quote.withdrawn")
+        .select_related("user")
+        .order_by("-id")
+        .first()
+    )
+    if entry is None:
+        return None
+    params = entry.event_params or {}
+    return {"reason": params.get("reason") or "", "by_name": params.get("by") or "", "at": entry.timestamp}

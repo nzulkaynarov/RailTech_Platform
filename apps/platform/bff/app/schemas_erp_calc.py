@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.feeds.models import StepCode
 from app.feeds.numbers import deal_number, deal_step, deal_title
 from app.feeds.text import segment
-from app.schemas_eds_approvals import QuoteLifecycle
+from app.schemas_eds_documents import QuoteLifecycle
 from app.schemas_eds_imports import LegacyImportRef
 from app.schemas_item_ref import ItemRef, item_ref
 from app.schemas_request_files import RequestFile, parse_request_files
@@ -495,6 +495,14 @@ class CalcLostIn(BaseModel):
     model_config = _STRICT
 
     reason: str = Field(min_length=1, max_length=1000)
+
+
+class CalcWithdrawIn(BaseModel):
+    model_config = _STRICT
+
+    reason: str = Field(min_length=1, max_length=2000)
+    #: id КП с карточки (обязательно): ERP откажет (409), если версия уже другая
+    quote_id: int = Field(ge=1)
 
 
 class CalcParseIn(BaseModel):

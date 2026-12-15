@@ -7946,6 +7946,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/calc/{number}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Расчёт · «Отозвать и исправить» отправленное КП
+     * @description ERP `POST /calc/{deal_id}/withdraw/` (QUOTE-WITHDRAW-REVISE). КП ждёт решения клиента (ссылка действует или уже отозвана), иначе 409 `details.reason = quote_not_awaiting_client`. Причина обязательна (пустая — 422). Одной транзакцией: версия остаётся в истории «Отозвано нами» (не отказом клиента), ссылки клиента перестают открываться, резервы снимаются, заявка возвращается в расчёт, открывается черновик версии +1 с тем же номером. Письмо клиенту не уходит, событие `quote.rejected` не публикуется. Раздел `erp.calc` — полный.
+     */
+    post: operations["withdrawCalcQuote"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/calc-close-reasons": {
     parameters: {
       query?: never;
@@ -14921,10 +14941,10 @@ export interface components {
      */
     ApprovalRouteStatus: "open" | "approved" | "returned" | "rejected";
     /**
-     * @description КП-СТАТУС: состояние одобренного КП после отправки (статус КП в ERP) — одно слово везде: отправлено клиенту, принято, отклонено клиентом, срок истёк, закрыто вместе с заявкой. Нет поля или `null` — слово даёт статус маршрута
+     * @description КП-СТАТУС: состояние одобренного КП после отправки (статус КП в ERP) — одно слово везде: отправлено клиенту, принято, отклонено клиентом, срок истёк, закрыто вместе с заявкой, отозвано нами (`withdrawn`, QUOTE-WITHDRAW-REVISE). Нет поля или `null` — слово даёт статус маршрута
      * @enum {string}
      */
-    QuoteLifecycle: "sent" | "accepted" | "declined" | "expired" | "closed";
+    QuoteLifecycle: "sent" | "accepted" | "declined" | "expired" | "closed" | "withdrawn";
     /** @enum {string} */
     ApprovalDecision: "approve" | "return" | "reject";
     /**
@@ -15267,17 +15287,26 @@ export interface components {
     };
     QuoteClientDecision: {
       /**
-       * @description Ждёт решения клиента, принято, отклонено, срок истёк
+       * @description Ждёт решения клиента, принято, отклонено, срок истёк, отозвано нами (`withdrawn`: причина — `reason`, кто — `withdrawn_by`, когда — `decided_at`)
        * @enum {string}
        */
-      state: "awaiting" | "accepted" | "rejected" | "expired";
+      state: "awaiting" | "accepted" | "rejected" | "expired" | "withdrawn";
       /**
        * Format: date-time
        * @description Когда решение записано в ERP
        */
       decided_at: string | null;
-      /** @description Причина отказа клиента */
+      /** @description Причина отказа клиента; при `withdrawn` — причина отзыва */
       reason: string | null;
+      /** @description Кто отозвал КП (только при `withdrawn`) */
+      withdrawn_by?: string | null;
+      /** @description id КП в ERP — его «Отозвать и исправить» отправляет обратно, чтобы не отозвать чужую версию */
+      erp_quote_id?: number | null;
+      /**
+       * @description Показать «Отозвать и исправить»: КП ждёт решения клиента (ссылка действует или уже отозвана) и у сотрудника право `quote.build` и раздел `erp.calc` полный (решает ERP)
+       * @default false
+       */
+      can_withdraw: boolean;
       /** @description `null` — клиент решил сам (кабинет, ссылка); иначе — решение записал сотрудник по подтверждению клиента */
       recorded_by_staff: components["schemas"]["OnBehalfRecord"] | null;
       /** @description Показать «Клиент принял» / «Клиент отклонил»: КП ждёт решения и у сотрудника право ERP `deal.manage` (решает ERP) */
@@ -20038,6 +20067,12 @@ export interface components {
       /** @description Причина отказа по заявке — в журнал и событие `deal.lost` */
       reason: string;
     };
+    CalcWithdrawIn: {
+      /** @description Причина отзыва КП — в журнал КП */
+      reason: string;
+      /** @description id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT` */
+      quote_id: number;
+    };
     CalcParseIn: {
       /** @description Свой текст; без поля — текст заявки */
       text?: string;
@@ -23565,7 +23600,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — расчёт не в том состоянии для действия: `details.reason` — код ERP в нижнем регистре (`visas_missing` и `details.missing`, `deal_not_in_calculation`, `quote_not_draft`, `calc_not_started`, `line_incomplete`, `purchase_required`, `no_lines`, `quote_below_cost`, `fx_rate_missing`, `request_not_closable`, `reason_not_allowed_after_quote`, `quote_client_required`, `request_text_empty`, `ai_disabled`) */
+    /** @description 409 `CONFLICT` — расчёт не в том состоянии для действия: `details.reason` — код ERP в нижнем регистре (`visas_missing` и `details.missing`, `deal_not_in_calculation`, `quote_not_draft`, `calc_not_started`, `line_incomplete`, `purchase_required`, `no_lines`, `quote_not_awaiting_client`, `quote_below_cost`, `fx_rate_missing`, `request_not_closable`, `reason_not_allowed_after_quote`, `quote_client_required`, `request_text_empty`, `ai_disabled`) */
     CalcConflict: {
       headers: {
         [name: string]: unknown;
@@ -37886,6 +37921,42 @@ export interface operations {
     };
     responses: {
       /** @description Заявка закрыта с отказом */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalcSheet"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CalcConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  withdrawCalcQuote: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CalcWithdrawIn"];
+      };
+    };
+    responses: {
+      /** @description Расчёт снова открыт — черновик новой версии */
       200: {
         headers: {
           [name: string]: unknown;

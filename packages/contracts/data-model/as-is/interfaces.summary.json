@@ -222,9 +222,9 @@
         "offer_id": 4,
         "offer_ids": 2,
         "order_id": 5,
-        "quote_id": 2
+        "quote_id": 4
       },
-      "occurrences": 68,
+      "occurrences": 70,
       "pattern": "(document|doc|contract|invoice|act|quote|offer|order|deal|request|file|attachment)(_?(id|ids|uuid|ref))"
     },
     "email": {
@@ -512,14 +512,14 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2669,
-    "operations": 1753,
-    "operations_with_operation_id": 1753,
-    "properties_all_nested": 14800,
+    "openapi_schemas": 2672,
+    "operations": 1755,
+    "operations_with_operation_id": 1755,
+    "properties_all_nested": 14813,
     "properties_all_nested_events": 783,
-    "properties_with_description": 4888,
+    "properties_with_description": 4896,
     "properties_with_extension": 19,
-    "properties_with_max_length": 1449,
+    "properties_with_max_length": 1451,
     "properties_with_pattern": 420
   },
   "enum_case": {
@@ -565,7 +565,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3567,
+      "lower": 3569,
       "other": 59
     }
   },
@@ -573,12 +573,12 @@
     "error": {
       "error_response_schemas": {
         "BadRequest": 276,
-        "CalcError": 71,
+        "CalcError": 75,
         "ContractConflict": 16,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3724,
-        "ErrorDetail": 1529,
+        "Error": 3730,
+        "ErrorDetail": 1531,
         "ErrorOut": 279,
         "Health": 2,
         "ImportError": 60,
@@ -774,29 +774,29 @@
     "erp-internal": {
       "extensions": 8,
       "openapi": "3.0.3",
-      "operations": 602,
-      "operations_with_operation_id": 602,
-      "properties_all_nested": 4329,
-      "properties_top_level": 4329,
-      "schemas": 793
+      "operations": 603,
+      "operations_with_operation_id": 603,
+      "properties_all_nested": 4336,
+      "properties_top_level": 4336,
+      "schemas": 795
     },
     "erp-portal": {
       "extensions": 5,
       "openapi": "3.1.0",
       "operations": 106,
       "operations_with_operation_id": 106,
-      "properties_all_nested": 807,
-      "properties_top_level": 788,
+      "properties_all_nested": 808,
+      "properties_top_level": 789,
       "schemas": 171
     },
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 634,
-      "operations_with_operation_id": 634,
-      "properties_all_nested": 5473,
-      "properties_top_level": 5330,
-      "schemas": 1076
+      "operations": 635,
+      "operations_with_operation_id": 635,
+      "properties_all_nested": 5478,
+      "properties_top_level": 5335,
+      "schemas": 1077
     }
   }
 }
