@@ -163,3 +163,24 @@ def test_manufacturers_with_country_and_unique_name(operator):  # noqa: F811
         f"{BASE}/manufacturers/{made.json()['code']}", {"attrs": {"country": "XX", "website": "siemens"}}, format="json"
     )
     assert wrong.json()["details"]["fields"] == {"attrs.country": "unknown", "attrs.website": "invalid_value"}
+
+
+@pytest.mark.parametrize("twin_name", ["demo brand", "DemoBrand", " DEMO  BRAND ", "d e m o b r a n d"])
+def test_manufacturer_twin_by_case_and_spaces_is_refused_on_create(operator, twin_name):  # noqa: F811
+    api = _api(operator)
+    made = api.post(f"{BASE}/manufacturers", {"name": {"ru": "Demo Brand"}}, format="json")
+    assert made.status_code == 201, made.content
+    twin = api.post(f"{BASE}/manufacturers", {"name": {"ru": twin_name}}, format="json")
+    assert twin.status_code == 409, twin.content
+    assert twin.json()["details"]["reason"] == "name_taken"
+    assert twin.json()["details"]["code"] == made.json()["code"]
+
+
+def test_manufacturer_rename_into_a_twin_is_refused_but_own_name_is_fine(operator):  # noqa: F811
+    api = _api(operator)
+    first = api.post(f"{BASE}/manufacturers", {"name": {"ru": "Demo Brand"}}, format="json").json()
+    second = api.post(f"{BASE}/manufacturers", {"name": {"ru": "Other Brand"}}, format="json").json()
+    clash = api.patch(f"{BASE}/manufacturers/{second['code']}", {"name": {"ru": "demobrand"}}, format="json")
+    assert clash.status_code == 409 and clash.json()["details"]["code"] == first["code"]
+    same = api.patch(f"{BASE}/manufacturers/{first['code']}", {"name": {"ru": "DEMO BRAND"}}, format="json")
+    assert same.status_code == 200, same.content

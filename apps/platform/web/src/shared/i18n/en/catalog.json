@@ -215,8 +215,8 @@
     "hints": {
       "gost": "Standard number or the manufacturer's drawing. Not needed for a quote.",
       "source": "The supplier whose price list the card was created from. Not needed for a quote.",
-      "price": "The price the catalog shows to the client. A quote uses the calculated price, not this one.",
-      "mxik": "Goods classifier code. Filled in after customs clearance; not needed for a quote."
+      "price": "Catalog price. A quote uses the calculated price.",
+      "mxik": "After customs clearance; not needed for a quote."
     },
     "fields": {
       "sku": "Article",

@@ -552,7 +552,11 @@ function ItemForm({
           <Form.Item
             name="code"
             label={t("settings.dict.code")}
-            extra={t("settings.dict.codeHint")}
+            extra={
+              dictionary.kind === "document-kinds"
+                ? t("settings.dict.codeHintLower")
+                : t("settings.dict.codeHint")
+            }
             rules={[{ required: true, whitespace: true, message: t("settings.dict.required") }]}
           >
             <Input maxLength={50} autoComplete="off" />

@@ -155,7 +155,7 @@ def name_key(text: str) -> str:
     retrieve=extend_schema(summary="Get manufacturer (OEM brand)", tags=["Catalog"]),
     create=extend_schema(
         summary="Add a manufacturer",
-        description="Needs `catalog.manage` (D2-3, B-035). The name is unique, case-insensitively.",
+        description="Needs `catalog.manage` (D2-3, B-035). The name is unique regardless of case and spaces; a twin gives 400 MANUFACTURER_EXISTS with `existing`.",
         responses={
             201: ManufacturerSerializer,
             400: OpenApiResponse(description="Field errors or MANUFACTURER_EXISTS"),

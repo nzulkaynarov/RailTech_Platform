@@ -215,8 +215,8 @@
     "hints": {
       "gost": "Standart raqami yoki işlab çiqaruvçi çizmasi. TT uçun kerak emas.",
       "source": "Kartoçka prayslisti böyiça yaratilgan yetkazib beruvçi. TT uçun kerak emas.",
-      "price": "Katalog mijozga körsatadigan narx. TTda hisob narxi ketadi, bu kerak emas.",
-      "mxik": "Tovarlar klassifikatori kodi. Bojxona rasmiylaştiruvidan keyin töldiriladi, TT uçun kerak emas."
+      "price": "Katalog narxi. TTda hisob narxi ketadi.",
+      "mxik": "Bojxonadan keyin, TT uçun kerak emas."
     },
     "fields": {
       "sku": "Artikul",
@@ -1050,7 +1050,7 @@
   "brandPicker": {
     "option": "«{{name}}» qöşiş",
     "searching": "Qidirilmoqda…",
-    "empty": "Hec nima topilmadi",
+    "empty": "Heç nima topilmadi",
     "title": "Yangi brend",
     "submit": "Qöşiş",
     "name": "Nomi",

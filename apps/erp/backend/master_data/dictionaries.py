@@ -66,6 +66,8 @@ class Spec:
     no_delete: bool = False
     #: Русское название не повторяется (после нормализации: регистр, пробелы, ё/е): второго «Инженера» не заводят.
     unique_name_ru: bool = False
+    #: Название уникально без учёта регистра и любых пробелов («SKF», «s k f» — один бренд): тот же ключ, что у `catalog/manufacturers/`.
+    name_squash: bool = False
     #: Длина названия на каждом языке (у видов документов товара — 120, как поле модели).
     name_max: int = 255
     #: Строку, на которую уже ссылаются, не удаляют (мягкая ссылка по коду без внешнего ключа: `PROTECT` её не держит).
@@ -182,6 +184,7 @@ def _catalog_specs() -> tuple["Spec", ...]:
             ),
             codes="generated",
             related=("country",),
+            name_squash=True,
         ),
         # CATALOG-CARD-STD: виды документов товара (сертификат, паспорт…); код латиницей задаётся при создании и не
         # меняется — по нему документы ссылаются на вид, поэтому использованный вид только выключают.
@@ -551,12 +554,29 @@ def _refuse_same_name(spec: Spec, name_ru: str) -> None:
             )
 
 
+def _refuse_squashed_twin(spec: Spec, row: models.Model) -> None:
+    """Бренд-двойник (регистр и пробелы не различаются, в том числе выключенный) — 409 `name_taken` с кодом существующего."""
+    from catalog.views.lookups import name_key
+
+    wanted = name_key(row.name)
+    for pk, name in spec.model.objects.exclude(pk=row.pk).values_list("pk", "name"):
+        if name_key(name) == wanted:
+            raise DictionaryError(
+                409,
+                "CONFLICT",
+                "Такое название уже есть.",
+                {"reason": "name_taken", "fields": ["name"], "code": str(pk)},
+            )
+
+
 def _create_generated(spec: Spec, data: dict[str, Any]) -> dict[str, Any]:
     """Новая строка списка, где код выдаёт ERP (категория, производитель): код — номер строки в базе."""
     row = spec.model()
     if not str((data.get("name") or {}).get("ru") or "").strip():
         raise _invalid({"name.ru": "required"})
     _apply(spec, row, data)
+    if spec.name_squash:
+        _refuse_squashed_twin(spec, row)
     last = spec.model.objects.order_by("-sort_order").values_list("sort_order", flat=True).first() or 0
     row.sort_order = last + 10
     _save_named(row)
@@ -586,6 +606,8 @@ def update(kind: str, code: str, data: dict[str, Any]) -> dict[str, Any]:
     row = _get(spec, code)
     before = {f: getattr(row, f, None) for f in SOURCE_FIELDS}
     _apply(spec, row, data)
+    if spec.name_squash:
+        _refuse_squashed_twin(spec, row)
     if getattr(row, "source", ""):
         touched = {f for f, value in before.items() if getattr(row, f, None) != value}
         row.manual_fields = sorted(set(row.manual_fields or []) | touched)

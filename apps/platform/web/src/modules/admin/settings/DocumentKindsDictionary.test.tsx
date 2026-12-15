@@ -80,6 +80,16 @@ describe("Справочник «Виды документов товара»", 
     expect(readKinds().some((k) => k.name.ru === "Другой вид")).toBe(false);
   });
 
+  it("подсказка кода не предлагает заглавные: «строчная латиница», пример — passport", async () => {
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "Добавить значение" }));
+    const form = await screen.findByRole("region", { name: "Новое значение" });
+    expect(
+      within(form).getByText(/Строчная латиница и цифры, например passport/),
+    ).toBeInTheDocument();
+    expect(within(form).queryByText(/USD/)).toBeNull();
+  });
+
   it("код не меняется: в форме правки поля «Код» нет, название и флаги правятся", async () => {
     await open();
     await pickRowAction("Паспорт изделия", "Изменить", await rowOf("Паспорт изделия"));
