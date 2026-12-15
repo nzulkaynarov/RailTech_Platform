@@ -53,12 +53,14 @@ def record_quote_view(quote, request_ip: str = "") -> bool:
     ``quote.viewed`` timeline event + notifies the seller who built the КП. Re-opens are no-ops
     (no notification spam). Returns True iff this call recorded the first view.
     """
-    from crm.models import Quote
-
-    from .quotes._shared import _log_quote, _notify_quote_outcome, _quote_client_display_name
+    from .quotes._shared import _log_quote, _notify_quote_outcome, _quote_client_display_name, lock_deal_then_quote
 
     with transaction.atomic():
-        locked = Quote.objects.select_for_update(of=("self",)).select_related("deal", "status").get(pk=quote.pk)
+        # заявка → КП (как у принятия и отзыва): запись в журнал ссылается на заявку, и без этого порядка открытие страницы
+        # клиентом в момент «Отозвать и исправить» давало deadlock
+        locked = lock_deal_then_quote(quote.pk, "deal", "status")
+        if locked is None:
+            return False
         if locked.first_viewed_at is not None:
             return False
         locked.first_viewed_at = timezone.now()

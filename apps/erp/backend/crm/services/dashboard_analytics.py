@@ -204,7 +204,7 @@ def _request_completion(scope: DashboardScope) -> float:
         total=Count("id"),
         completed=Count(
             "id",
-            filter=Q(status__code__in=[QuoteStatusCode.APPROVED, QuoteStatusCode.SENT]),
+            filter=Q(status__code__in=[QuoteStatusCode.APPROVED, QuoteStatusCode.SENT, QuoteStatusCode.WITHDRAWN]),
         ),
     )
     completed, total = counts["completed"], counts["total"]

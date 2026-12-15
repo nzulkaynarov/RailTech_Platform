@@ -53,7 +53,11 @@ class QuoteApprovalMixin:
                 "reason": drf_serializers.CharField(required=True),
             },
         ),
-        responses={200: QuoteSerializer, 400: OpenApiResponse(description="Validation error")},
+        responses={
+            200: QuoteSerializer,
+            400: OpenApiResponse(description="Validation error"),
+            409: OpenApiResponse(description="QUOTE_FINALIZED — КП отозвано нами или закрыто вместе с заявкой"),
+        },
         tags=["CRM"],
     )
     @action(
@@ -72,7 +76,10 @@ class QuoteApprovalMixin:
         reason = request.data.get("reason", "")
         quote, error = QuoteLifecycleService.force_approve_quote(int(pk), request.user, reason)
         if error:
-            http_status = status.HTTP_404_NOT_FOUND if error == "QUOTE_NOT_FOUND" else status.HTTP_400_BAD_REQUEST
+            http_status = {
+                "QUOTE_NOT_FOUND": status.HTTP_404_NOT_FOUND,
+                "QUOTE_FINALIZED": status.HTTP_409_CONFLICT,
+            }.get(error, status.HTTP_400_BAD_REQUEST)
             return Response({"detail": error}, status=http_status)
         return Response(self.get_serializer(quote).data)
 

@@ -179,8 +179,8 @@ def quote_status(quote) -> str:
         return "accepted"
     if code == QuoteStatusCode.REJECTED:
         return "rejected"
-    if code == QuoteStatusCode.CLOSED:
-        return "closed"  # закрыто вместе с заявкой (ЛХ-2): клиенту не «отклонено»
+    if code in (QuoteStatusCode.CLOSED, QuoteStatusCode.WITHDRAWN):
+        return "closed"  # закрыто вместе с заявкой (ЛХ-2) или отозвано нами: клиенту не «отклонено»
     if code == _EXPIRED_STATUS_CODE:
         return "expired"
     if quote.valid_until and quote.valid_until < timezone.localdate():

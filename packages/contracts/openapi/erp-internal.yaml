@@ -5465,6 +5465,69 @@ paths:
           description: Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/calc/{deal_id}/withdraw/:
+    post:
+      operationId: calc_withdraw
+      description: КП ждёт решения клиента (ссылка действует или уже отозвана). Версия остаётся в истории «Отозвано нами»
+        с причиной; ссылки клиента перестают открываться, резервы снимаются, заявка возвращается в расчёт, открывается черновик
+        версии +1. Письмо клиенту не уходит. Причина обязательна (400 `REASON_REQUIRED`); КП не ждёт решения клиента (принято,
+        отклонено, закрыто, не последняя версия) — 409 `QUOTE_NOT_AWAITING_CLIENT`.
+      summary: Отозвать отправленное КП и открыть новую версию (QUOTE-WITHDRAW-REVISE)
+      parameters:
+      - in: path
+        name: deal_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Calc
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalcWithdrawInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CalcWithdrawInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CalcWithdrawInRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcSheet'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Тело не прошло проверку или отказ правила строки
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Нет права (зона строки, роль) или не сотрудник
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Заявки, задания расчёта или строки нет
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/catalog/brigades/:
     get:
       operationId: catalog_brigades_list
@@ -17860,6 +17923,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BadRequest'
+        '409':
+          description: QUOTE_FINALIZED — КП отозвано нами или закрыто вместе с заявкой
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
@@ -28121,6 +28190,20 @@ components:
       - engineer
       - stock
       - supply
+    CalcWithdrawInRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          description: Причина отзыва КП (обязательна)
+          maxLength: 2000
+        quote_id:
+          type: integer
+          description: 'КП, которое отзывают (обязательно): сверка с последней версией заявки, устаревшая карточка — 409'
+      required:
+      - quote_id
+      - reason
     CancelActRequest:
       type: object
       properties:
@@ -45059,6 +45142,15 @@ components:
           type: boolean
           nullable: true
           readOnly: true
+        can_withdraw:
+          type: boolean
+          nullable: true
+          readOnly: true
+        withdrawn:
+          allOf:
+          - $ref: '#/components/schemas/QuoteWithdrawal'
+          nullable: true
+          readOnly: true
         client_link:
           allOf:
           - $ref: '#/components/schemas/QuoteClientLink'
@@ -45109,6 +45201,7 @@ components:
       - approved_by
       - can_record_client_decision
       - can_send
+      - can_withdraw
       - channel_availability
       - charges
       - charges_total
@@ -45146,6 +45239,7 @@ components:
       - updated_at
       - vat_amount
       - version
+      - withdrawn
     QuoteCard:
       type: object
       properties:
@@ -46199,6 +46293,21 @@ components:
       required:
       - code
       - name
+    QuoteWithdrawal:
+      type: object
+      description: '«Отозвано нами» (QUOTE-WITHDRAW-REVISE): кто, когда и почему отозвал отправленное КП.'
+      properties:
+        reason:
+          type: string
+        by_name:
+          type: string
+        at:
+          type: string
+          format: date-time
+      required:
+      - at
+      - by_name
+      - reason
     ReassignProductRequest:
       type: object
       properties:

@@ -255,11 +255,11 @@ def apply_director_decision(
     unknown_quote (исход не ошибка — повторять событие незачем). `approved_late` — директор одобрил КП, готовое позже
     срока резолюции (C1-G-1, решение архитектора 2026-10-26): отметка в журнале КП."""
     from .approvals import _link, _notify_user, _set_status
-    from .quotes._shared import _log_quote
+    from .quotes._shared import _log_quote, lock_deal_then_quote
 
-    quote = (
-        Quote.objects.select_for_update(of=("self",)).select_related("deal", "status").filter(pk=erp_quote_id).first()
-    )
+    quote = lock_deal_then_quote(
+        erp_quote_id, "deal", "status"
+    )  # заявка → КП: дальше автоотправка меняет стадию заявки
     if quote is None:
         logger.warning("approval.decided: КП #%s в ERP нет — решение пропущено", erp_quote_id)
         return "unknown_quote"
