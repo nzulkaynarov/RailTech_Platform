@@ -1,16 +1,14 @@
-import { App } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { useSetCalcRequestContact } from "../../../shared/api/generated/platform-bff";
 import { ErrorNote } from "../../../shared/ui/FormParts";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { PersonPicker } from "../../../shared/ui/pickers";
 import { APPROVAL_KEYS, useInvalidatePrefixes } from "../../eds/refreshKeys";
 import { partnerPath } from "../../crm/common/params";
 import { calcRef, useErrorText, useRefreshCalc } from "./api";
-
-import "./calc.css";
 
 /**
  * Выбор контакта заявки из активных людей её компании (REQ-CONTACT): выбор человека и есть смена, без ввода текста.
@@ -33,7 +31,7 @@ export function RequestContactPicker({
   onChanged?: () => void;
 }) {
   const { t } = useTranslation("calc");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const refreshCalc = useRefreshCalc();
   const refreshApprovals = useInvalidatePrefixes(APPROVAL_KEYS);
   const errorText = useErrorText();
@@ -44,7 +42,7 @@ export function RequestContactPicker({
         setError(null);
         refreshCalc();
         void refreshApprovals();
-        void message.success(t("contact.done"));
+        notify.success(t("contact.done"));
         onChanged?.();
       },
       onError: (e) => {

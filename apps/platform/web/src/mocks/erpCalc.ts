@@ -491,12 +491,12 @@ const CONTACT_NAMES: Record<string, string> = {
 };
 
 function contactOf(canChange: boolean) {
-  const archived =
-    typeof sessionStorage !== "undefined" &&
-    (sessionStorage.getItem("rt.mock.recipient-archived") ?? "") !== "";
+  const store = typeof sessionStorage === "undefined" ? null : sessionStorage;
+  const archived = (store?.getItem("rt.mock.recipient-archived") ?? "") !== "";
+  const id = archived ? "31" : (store?.getItem("rt.mock.request-contact") ?? "31");
   return {
-    id: "31",
-    name: "Алия Демо",
+    id,
+    name: CONTACT_NAMES[id] ?? "",
     is_archived: archived,
     company_id: "1003",
     can_change: canChange,
@@ -1337,6 +1337,7 @@ export const erpCalcHandlers = [
       return conflict("contact_not_of_company", "Контакт должен быть человеком компании заявки.");
     }
     sessionStorage.removeItem("rt.mock.recipient-archived");
+    sessionStorage.setItem("rt.mock.request-contact", String(body.contact_id));
     const number = String(params["number"]);
     const calc = isDraft(number) ? null : find(read(), number);
     const card = calc ? cardOfCalc(calc, held.user) : cardOfDraft(held.user);
