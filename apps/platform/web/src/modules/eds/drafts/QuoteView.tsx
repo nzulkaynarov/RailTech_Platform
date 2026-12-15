@@ -25,6 +25,7 @@ import { RecordTab } from "../decision/RecordTab";
 import { ApprovalPanel } from "./ApprovalPanel";
 import { quotePath, quoteRef } from "./api";
 import { ClientDecisionCard } from "./ClientDecision";
+import { ReviseBeforeSend } from "./ReviseBeforeSend";
 import { ClientLinkCard } from "./ClientLink";
 import { DeliveryReport } from "./DeliveryReport";
 import { useStateLabels } from "./labels";
@@ -148,11 +149,24 @@ function Content({
           <Alert
             type="info"
             showIcon
-            message={t("card.superseded", { version: quote.version, next: quote.superseded_by })}
+            message={t(quote.superseded_in_calc ? "card.supersededInCalc" : "card.superseded", {
+              version: quote.version,
+              next: quote.superseded_by,
+            })}
             action={
-              <Link className="pf-focusable" to={quotePath(quote.number)}>
-                {t("card.supersededOpen", { next: quote.superseded_by })}
-              </Link>
+              quote.superseded_in_calc && quote.request ? (
+                // версии N в EDS ещё нет: «КП на одобрение» приведёт обратно сюда — ведём в расчёт заявки
+                <Link
+                  className="pf-focusable"
+                  to={`/erp/calc/${encodeURIComponent(quote.request.number)}`}
+                >
+                  {t("card.supersededCalcOpen", { next: quote.superseded_by })}
+                </Link>
+              ) : (
+                <Link className="pf-focusable" to={quotePath(quote.number)}>
+                  {t("card.supersededOpen", { next: quote.superseded_by })}
+                </Link>
+              )
             }
           />
         ) : null}
@@ -162,6 +176,7 @@ function Content({
             {...(quote.request ? { number: quote.request.number } : {})}
           />
         </section>
+        <ReviseBeforeSend quote={quote} />
         <ClientDecisionCard quote={quote} />
         <DeliveryReport quote={quote} />
         <ClientLinkCard quote={quote} />
