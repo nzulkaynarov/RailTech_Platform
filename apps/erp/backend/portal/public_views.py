@@ -101,14 +101,9 @@ def _unavailable(request, code: str, http_status: int):
 
 def _newer_sent_version(quote):
     """Number of newer sent version of quote on the same deal, if any."""
-    newer = (
-        Quote.objects.filter(deal_id=quote.deal_id, version__gt=quote.version)
-        .filter(status__code__in=(QuoteStatusCode.SENT, QuoteStatusCode.APPROVED, QuoteStatusCode.REJECTED))
-        .order_by("-version")
-        .values_list("version", flat=True)
-        .first()
-    )
-    return newer
+    from portal.services.quote_versions import newer_issued_version
+
+    return newer_issued_version(quote)
 
 
 class _PublicQuoteBase(APIView):

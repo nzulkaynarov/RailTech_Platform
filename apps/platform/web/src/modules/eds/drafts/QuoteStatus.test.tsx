@@ -12,6 +12,7 @@ const WORDS: Record<QuoteLifecycle, string> = {
   declined: "Отклонено клиентом",
   expired: "Срок истёк",
   closed: "Закрыто с заявкой",
+  withdrawn: "Отозвано нами",
 };
 
 function text(ui: React.ReactElement): string {

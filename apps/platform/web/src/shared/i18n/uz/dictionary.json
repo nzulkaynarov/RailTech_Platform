@@ -30,7 +30,8 @@
       "accepted": "Mijoz qabul qilgan",
       "declined": "Mijoz rad etgan",
       "expired": "Muddati tugagan",
-      "closed": "Sörov bilan yopilgan"
+      "closed": "Sörov bilan yopilgan",
+      "withdrawn": "Biz qaytarib oldik"
     },
     "contract": {
       "draft": "Qoralama",

@@ -98,10 +98,10 @@ def hand_over_record(quote) -> Optional[dict[str, Any]]:
 @transaction.atomic
 def _hand_over(quote_id: int, actor, data: HandOverInput) -> Quote:
     from crm.services.quotes import QuoteLifecycleService
-    from crm.services.quotes._shared import _log_quote
+    from crm.services.quotes._shared import _log_quote, lock_deal_then_quote
 
     how, to_name, occurred_on, note = _validated(data)
-    quote = Quote.objects.select_for_update(of=("self",)).select_related("status").filter(pk=quote_id).first()
+    quote = lock_deal_then_quote(quote_id, "status")  # заявка → КП, как у принятия и отзыва
     if quote is None:
         raise _Refused("QUOTE_NOT_FOUND")
     justification = f"Одобрено директором {quote.outgoing_number}".strip()[:500] if quote.outgoing_number else ""
