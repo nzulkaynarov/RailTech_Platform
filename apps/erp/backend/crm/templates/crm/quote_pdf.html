@@ -231,6 +231,7 @@
     </table>
   </div>
   {% endif %}
+  {% if quote_notes %}<ol class="quote-notes">{% for note in quote_notes %}<li>{{ note }}</li>{% endfor %}</ol>{% endif %}
 
   {% if quote.verification_code %}
   <div class="sign-stamp" style="margin-top:14pt; padding:8pt 12pt; border:1pt solid #027a48; border-radius:4pt; background:#f6fef9;">

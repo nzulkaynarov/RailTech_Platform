@@ -6,7 +6,7 @@ import { findQuote, readQuotes, writeQuotes } from "../../../mocks/fixtures/appr
 import { server } from "../../../test/server";
 import { renderAt, setupApprovalTests, signIn } from "../../../test/approvalsKit";
 import { decisionEl } from "../../../test/panel";
-import { confirmDialog } from "../../../test/confirmDialog";
+import { confirmSend } from "../../../test/confirmDialog";
 
 setupApprovalTests();
 
@@ -144,7 +144,7 @@ describe("Одобрение КП: форма", () => {
 
     fireEvent.click(within(form).getByRole("button", { name: APPROVE }));
 
-    await confirmDialog();
+    await confirmSend();
 
     await waitFor(() => {
       expect(body).toEqual({ decision: "approve", channels: ["telegram", "cabinet"] });
@@ -168,7 +168,7 @@ describe("Одобрение КП: форма", () => {
 
     fireEvent.click(within(form).getByRole("button", { name: APPROVE }));
 
-    await confirmDialog();
+    await confirmSend();
 
     expect(
       await within(form).findByText(
@@ -206,7 +206,7 @@ describe("Одобрение КП: форма", () => {
 
     fireEvent.click(within(form).getByRole("button", { name: APPROVE }));
 
-    await confirmDialog();
+    await confirmSend();
 
     expect(
       await within(form).findByText(
@@ -229,7 +229,7 @@ describe("Одобрение КП: форма", () => {
 
     fireEvent.click(within(form).getByRole("button", { name: APPROVE }));
 
-    await confirmDialog();
+    await confirmSend();
 
     expect(
       await screen.findAllByText(

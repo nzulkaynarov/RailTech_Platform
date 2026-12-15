@@ -1126,6 +1126,8 @@ class DeliveryBasisRef(Out):
 class DocumentKindRef(Out):
     code: TechDocKindName
     name: str
+    #: Название на трёх языках (пусто — русское): форма загрузки показывает на языке интерфейса
+    names: LocalizedName
     has_validity: bool
     client_visible_default: bool
 

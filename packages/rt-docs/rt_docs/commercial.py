@@ -20,9 +20,9 @@ Node = dict[str, Any]
 
 #: Шапка таблицы позиций в сетке документа (стандарт документов §6 п. 2): позиция стопкой — артикул над названием.
 STACKED: dict[Lang, dict[str, str]] = {
-    "ru": {"item": "Артикул · Позиция", "lead": "Срок", "per": "/ 1"},
-    "uz": {"item": "Artikul · Pozitsiya", "lead": "Muddat", "per": "/ 1"},
-    "en": {"item": "Item No. · Description", "lead": "Lead time", "per": "/ 1"},
+    "ru": {"item": "Позиция", "lead": "Срок", "per": "/ 1"},
+    "uz": {"item": "Pozitsiya", "lead": "Muddat", "per": "/ 1"},
+    "en": {"item": "Description", "lead": "Lead time", "per": "/ 1"},
 }
 COLUMNS: dict[Lang, dict[str, str]] = {
     "ru": {"no": "№", "name": "Наименование", "unit": "Ед.", "qty": "Кол-во", "price": "Цена", "amount": "Сумма"},
@@ -74,8 +74,10 @@ class Line:
     price: Decimal
     amount: Decimal
     unit: str = ""
-    # Сетка документа (стандарт §6 п. 2): позиция стопкой — артикул (моно), характеристики, примечание курсивом, срок.
-    article: str = ""
+    # Сетка документа (стандарт §6 п. 2, Б2): позиция стопкой — первой строкой обозначение изготовителя (моно: артикул
+    # изготовителя или чертёжный номер), затем наименование, характеристики, примечание, срок. Внутренний артикул
+    # сюда не передаётся, пока вид документа его не включил (решает вызывающий).
+    designation: str = ""
     details: Sequence[str] = ()
     note: str = ""
     lead: str = ""
@@ -160,8 +162,8 @@ def _amount(value: Decimal, lang: Lang) -> str:
 
 def _stacked_cell(line: Line) -> Node:
     content: list[Node] = []
-    if line.article:
-        content.append(_note(_code(line.article)))
+    if line.designation:
+        content.append(_note(_code(line.designation)))
     content.append(_para(line.name))
     content += [_note(detail) for detail in line.details if detail.strip()]
     if line.note:

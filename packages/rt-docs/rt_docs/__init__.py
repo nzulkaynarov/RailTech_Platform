@@ -17,7 +17,15 @@ from .contracts import (
 )
 from .docx_export import DocxResult, to_docx
 from .errors import BodyError, ContractsNotFoundError, LetterheadError, RenderTimeoutError, RtDocsError
-from .formatters import amount_in_words, currency_label, format_date, format_money, format_number, format_value
+from .formatters import (
+    amount_in_words,
+    currency_label,
+    format_date,
+    format_money,
+    format_number,
+    format_phone,
+    format_value,
+)
 from .html_import import ImportResult, Loss, html_to_body
 from .markdown import body_to_markdown, markdown_to_body
 from .model import (
@@ -66,6 +74,7 @@ __all__ = [
     "format_date",
     "format_money",
     "format_number",
+    "format_phone",
     "format_value",
     "html_to_body",
     "load_catalog",

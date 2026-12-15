@@ -2859,6 +2859,7 @@ schemas:
     meta: {"description": "Коннектор «Почта» (M3-CRM-08): пароль не возвращается — только «задан» и `last4`.", "type": "object"}
     properties:
       "configured": {"required": true, "type": "boolean"}
+      "documents_missed": {"default": 0, "minimum": 0.0, "required": false, "type": "integer"}
       "from_email": {"required": true, "type": "string"}
       "from_name": {"required": true, "type": "string"}
       "host": {"required": true, "type": "string"}

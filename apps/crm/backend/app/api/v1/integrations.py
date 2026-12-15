@@ -303,6 +303,7 @@ async def _smtp_out(status: SmtpStatus, container: Container) -> SmtpStatusOut:
     if out.configured:
         mail = await container.mail_service.missed_count()
         out.missed = mail + len(await container.portal_invites.missed())
+        out.documents_missed = await container.mail_service.missed_documents_count()
     return out
 
 

@@ -22671,6 +22671,14 @@ export const getHandOverQuoteToClientResponseMock = (
 export const getDownloadQuoteHandOverFileResponseMock = (): Blob =>
   new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]);
 
+export const getDownloadQuotePdfResponseMock = (
+  overrideResponse: Partial<Extract<Blob | ProjectFileGenerating, object>> = {},
+): Blob | ProjectFileGenerating =>
+  faker.helpers.arrayElement([
+    new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]),
+    { detail: "GENERATING", retry_after: faker.number.int(), ...overrideResponse },
+  ]);
+
 export const getListMemoApprovalsResponseEdsPersonMock = (
   overrideResponse: Partial<EdsPerson> = {},
 ): EdsPerson => ({
@@ -24585,6 +24593,7 @@ export const getGetSmtpConnectorResponseMock = (
   security: faker.helpers.arrayElement(["starttls", "ssl", "none"] as const),
   username: faker.string.alpha({ length: { min: 10, max: 20 } }),
   missed: faker.number.int(),
+  documents_missed: faker.number.int(),
   ...overrideResponse,
 });
 
@@ -24609,6 +24618,7 @@ export const getSaveSmtpConnectorResponseMock = (
   security: faker.helpers.arrayElement(["starttls", "ssl", "none"] as const),
   username: faker.string.alpha({ length: { min: 10, max: 20 } }),
   missed: faker.number.int(),
+  documents_missed: faker.number.int(),
   ...overrideResponse,
 });
 
@@ -53397,6 +53407,11 @@ export const getGetCatalogLookupsResponseMock = (
   ).map(() => ({
     code: faker.helpers.fromRegExp("^[a-z0-9_-]{1,32}$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    names: {
+      ru: faker.string.alpha({ length: { min: 1, max: 120 } }),
+      uz: faker.string.alpha({ length: { min: 10, max: 120 } }),
+      en: faker.string.alpha({ length: { min: 10, max: 120 } }),
+    },
     has_validity: faker.datatype.boolean(),
     client_visible_default: faker.datatype.boolean(),
   })),
@@ -56518,6 +56533,7 @@ export const getEditCounterpartyContactResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  is_primary: faker.datatype.boolean(),
   has_email: faker.datatype.boolean(),
   has_phone: faker.datatype.boolean(),
   ...overrideResponse,
@@ -67013,6 +67029,33 @@ export const getDownloadQuoteHandOverFileMockHandler = (
       return new HttpResponse(binaryBody, {
         status: 200,
         headers: { "Content-Type": "application/octet-stream" },
+      });
+    },
+    options,
+  );
+};
+
+export const getDownloadQuotePdfMockHandler = (
+  overrideResponse?:
+    | Blob
+    | ProjectFileGenerating
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<Blob | ProjectFileGenerating> | Blob | ProjectFileGenerating),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/quotes/:id/pdf",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      const binaryBody =
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getDownloadQuotePdfResponseMock();
+      return new HttpResponse(binaryBody, {
+        status: 200,
+        headers: { "Content-Type": "application/pdf" },
       });
     },
     options,
@@ -78462,6 +78505,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getDownloadQuoteClientDecisionEvidenceMockHandler(),
   getHandOverQuoteToClientMockHandler(),
   getDownloadQuoteHandOverFileMockHandler(),
+  getDownloadQuotePdfMockHandler(),
   getListMemoApprovalsMockHandler(),
   getGetMemoApprovalMockHandler(),
   getDecideMemoApprovalMockHandler(),

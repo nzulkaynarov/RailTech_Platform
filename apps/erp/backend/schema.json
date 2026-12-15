@@ -15159,7 +15159,7 @@
             },
             "post": {
                 "operationId": "catalog_manufacturers_create",
-                "description": "Needs `catalog.manage` (D2-3, B-035). The name is unique, case-insensitively.",
+                "description": "Needs `catalog.manage` (D2-3, B-035). The name is unique regardless of case and spaces; a twin gives 400 MANUFACTURER_EXISTS with `existing`.",
                 "summary": "Add a manufacturer",
                 "tags": [
                     "Catalog"
@@ -38781,7 +38781,7 @@
             },
             "patch": {
                 "operationId": "parties_people_update",
-                "description": "КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля. Право `deal.manage` или `supply.manage`; запись в журнал. Адрес уже у другого контакта компании — 409 `CONTACT_EXISTS`, у контакта другой компании в кабинете — 409 `CONTACT_EMAIL_AMBIGUOUS`, неверный формат — 400 `INVALID_EMAIL`. Контакт пришёл из CRM — 409 `CONTACT_OWNED_BY_CRM` с `crm_client_id` и `crm_contact_id`: правит CRM. Не клиентский контакт — 404.",
+                "description": "КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля; `is_primary: true` делает контакт «главным» (у компании он один: прежний главный снимается). Право `deal.manage` или `supply.manage`; запись в журнал. Адрес уже у другого контакта компании — 409 `CONTACT_EXISTS`, у контакта другой компании в кабинете — 409 `CONTACT_EMAIL_AMBIGUOUS`, неверный формат — 400 `INVALID_EMAIL`. Контакт пришёл из CRM — 409 `CONTACT_OWNED_BY_CRM` с `crm_client_id` и `crm_contact_id`: правит CRM. Не клиентский контакт — 404. Прежний главный контакт пришёл из CRM — 409 `PRIMARY_HELD_BY_CRM` с `crm_client_id` и `crm_contact_ids` (контакты CRM с отметкой), запись не сделана: BFF снимает им отметку в CRM и повторяет запрос с `crm_demoted` — теми же номерами, точно (лишний или недостающий номер — снова 409).",
                 "summary": "Edit e-mail, phone and position of a client contact",
                 "parameters": [
                     {
@@ -39142,6 +39142,67 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/DeskPersonPhoto"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "description": "Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Объекта нет.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/parties/people/{id}/release-primary/": {
+            "post": {
+                "operationId": "parties_people_release_primary",
+                "description": "Узкий вызов BFF перед явной отметкой «главный» у контакта, которым владеет CRM: под блокировкой компании снимает отметку у контактов ERP (не сопоставленных с CRM), чтобы потом отметка ставилась в CRM. Порядок отказобезопасный: упал шаг CRM — главного нет нигде, а не двое. Право `deal.manage` или `supply.manage`; запись в журнал. Контакт вне списка клиентов — 404.",
+                "summary": "Release the primary mark of the ERP-owned contacts before CRM marks a contact",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Parties"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeskPrimaryReleased"
                                 }
                             }
                         },
@@ -53017,6 +53078,14 @@
                     "name": {
                         "type": "string"
                     },
+                    "name_uz": {
+                        "type": "string",
+                        "description": "Название по-узбекски; пусто — показывается русское."
+                    },
+                    "name_en": {
+                        "type": "string",
+                        "description": "Название по-английски; пусто — показывается русское."
+                    },
                     "has_validity": {
                         "type": "boolean",
                         "description": "У документа этого вида есть срок действия."
@@ -53035,6 +53104,8 @@
                     "has_validity",
                     "id",
                     "name",
+                    "name_en",
+                    "name_uz",
                     "sort_order"
                 ]
             },
@@ -56328,6 +56399,9 @@
                         "type": "string",
                         "nullable": true
                     },
+                    "is_primary": {
+                        "type": "boolean"
+                    },
                     "has_email": {
                         "type": "boolean"
                     },
@@ -56339,6 +56413,7 @@
                     "has_email",
                     "has_phone",
                     "id",
+                    "is_primary",
                     "position"
                 ]
             },
@@ -56394,6 +56469,21 @@
                 },
                 "required": [
                     "file"
+                ]
+            },
+            "DeskPrimaryReleased": {
+                "type": "object",
+                "properties": {
+                    "released": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "description": "Контакты ERP, с которых снята отметка"
+                    }
+                },
+                "required": [
+                    "released"
                 ]
             },
             "DeskProposal": {
@@ -65253,6 +65343,16 @@
                     "position": {
                         "type": "string",
                         "maxLength": 255
+                    },
+                    "is_primary": {
+                        "type": "boolean"
+                    },
+                    "crm_demoted": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "description": "Номера контактов CRM, которым BFF уже снял «главного» в CRM. Должны совпадать с главными из CRM у компании точно (см. `PRIMARY_HELD_BY_CRM`); без `is_primary: true` не действуют."
                     }
                 }
             },
@@ -75186,6 +75286,15 @@
                     "message": {
                         "type": "string",
                         "description": "Текст для человека (не у всех ошибок)"
+                    },
+                    "existing_id": {
+                        "type": "integer",
+                        "description": "Номер уже существующей записи (`*_EXISTS`)"
+                    },
+                    "existing": {
+                        "type": "object",
+                        "description": "Уже существующая запись для выбора: `{id, name}` (`MANUFACTURER_EXISTS`, `COMPANY_EXISTS`)",
+                        "additionalProperties": {}
                     }
                 },
                 "required": [

@@ -269,6 +269,25 @@
       "done": "Quote withdrawn: version {{version}} draft is open",
       "failed": "Not withdrawn: {{reason}}",
       "openCalc": "Open the costing"
+    },
+    "pdf": {
+      "open": "Open PDF",
+      "reason": {
+        "below_cost": "Cannot build the PDF: price is below cost.",
+        "fx_missing": "Cannot build the PDF: no exchange rate.",
+        "not_claimed": "Cannot build the PDF: the quote has no seller assigned.",
+        "other": "Cannot build the PDF: check the quote."
+      }
+    },
+    "sendDialog": {
+      "title": "Send {{number}} to the client?",
+      "to": "To",
+      "channels": "Channels",
+      "ok": "Send",
+      "toNone": "No recipient selected",
+      "markPrimary": "Mark the primary contact",
+      "telegram": "{{channel}}: the company chats",
+      "file": "File"
     }
   },
   "panel": {

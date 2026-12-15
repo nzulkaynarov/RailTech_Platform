@@ -2674,6 +2674,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/quotes/{id}/pdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · PDF коммерческого предложения
+     * @description PDF потоком (ERP `download-pdf` КП этого маршрута): у отправленного КП — тот же сохранённый файл, что получил клиент; у ещё не отправленного — текущая отрисовка тем же генератором с пометкой «Проект». Всегда клиентская проекция: себестоимости и маржи в файле нет. Читает тот, кто читает карточку КП (раздел `eds.drafts` — чтение). PDF ещё готовится — 202 с `Retry-After`. Маршрут не КП — 404. ERP не собирает PDF (цена ниже себестоимости, нет курса, КП не закреплено) — 409 с причиной.
+     */
+    get: operations["downloadQuotePdf"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/memo-approvals": {
     parameters: {
       query?: never;
@@ -11049,7 +11069,7 @@ export interface paths {
     put?: never;
     /**
      * Расчёт · Справочники: добавить бренд
-     * @description ERP `POST catalog/manufacturers/` — право `catalog.manage`. Название уникально без учёта регистра — 409 `CONFLICT` (`details.reason = manufacturer_exists`). Раздел `erp.stock` — полный.
+     * @description ERP `POST catalog/manufacturers/` — право `catalog.manage`. Название уникально без учёта регистра и пробелов — 409 `CONFLICT` (`details.reason = manufacturer_exists`; `details.existing` — `{id, name}` бренда-двойника, `details.existing_id` — его номер: выбор бренда в карточке предлагает его, а не заводит второй). Раздел `erp.stock` — полный.
      */
     post: operations["createManufacturer"];
     delete?: never;
@@ -12347,10 +12367,15 @@ export interface components {
       security: "starttls" | "ssl" | "none";
       username: string;
       /**
-       * @description Письма и приглашения в кабинет, не ушедшие, пока почта не была настроена, — их можно отправить сейчас (`POST /admin/integrations/smtp/missed`, СЦ-3). Без почты — 0.
+       * @description Письма и приглашения в кабинет, не ушедшие, пока почта не была настроена, — их можно отправить сейчас (`POST /admin/integrations/smtp/missed`, СЦ-3). Без почты — 0. Письма документов (КП, с вложением) сюда не входят
        * @default 0
        */
       missed: number;
+      /**
+       * @description Письма документов (КП и любые с вложением документа ERP), не ушедшие, пока почта не была настроена. Пачкой «Отправить» они не уходят — документ отправляют из его карточки через окно подтверждения; панель показывает число строкой
+       * @default 0
+       */
+      documents_missed: number;
     };
     /** @description Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято. */
     MailMissedQueued: {
@@ -13610,10 +13635,14 @@ export interface components {
       email?: string;
       phone?: string;
       position?: string;
+      /** @description true — сделать контакт «главным»: получателем КП, если у сделки контакта нет; у компании он один, прежний снимается */
+      is_primary?: boolean;
     };
     ContactEdited: {
       id: string;
       position: string | null;
+      /** @default false */
+      is_primary: boolean;
       has_email: boolean;
       has_phone: boolean;
     };
@@ -15320,6 +15349,8 @@ export interface components {
        * @enum {string}
        */
       channel: "telegram" | "email";
+      /** @description Ключ повтора: окно отправки создаёт его при каждом открытии. Повтор с тем же ключом (повторное нажатие в том же окне) возвращает первый результат, второе письмо не уходит. Окно, открытое заново (в том числе во второй вкладке), — новый ключ */
+      idempotency_key?: string;
     };
     QuoteLetterRef: {
       /** @example ВХ-104/26 */
@@ -23491,6 +23522,7 @@ export interface components {
     CatalogDocumentKind: {
       code: components["schemas"]["TechDocKind"];
       name: string;
+      names: components["schemas"]["LocalizedName"];
       /** @description У документа этого вида есть срок действия */
       has_validity: boolean;
       /** @description Новый документ этого вида по умолчанию виден клиенту */
@@ -28613,6 +28645,52 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  downloadQuotePdf: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description UUID маршрута согласования EDS (`id` карточки КП, `approval_id` карточки документа) */
+        id: components["parameters"]["ApprovalIdPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description PDF коммерческого предложения */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+        };
+      };
+      /** @description PDF ещё готовится — повторите через `retry_after` секунд */
+      202: {
+        headers: {
+          "Retry-After"?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectFileGenerating"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description `CONFLICT` — ERP не собирает PDF: цена ниже себестоимости, нет курса валюты, КП не закреплено; причина — `details.reason` (`below_cost`, `fx_missing`, `not_claimed`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
       503: components["responses"]["BackendUnavailable"];
     };
   };
