@@ -135,12 +135,18 @@ describe("отказ правила уровня говорит правду в�
     expect(await screen.findByText(TARGET_DENIED)).toBeVisible();
   });
 
-  it("роли: выдача выше уровня называет, чего не хватает", async () => {
+  it("возможности: выдача выше уровня называет, чего не хватает", async () => {
     denyEverything("grant");
     renderAt("/admin/org/u-demo-supply");
-    fireEvent.click(await button("Изменить роли"));
-    fireEvent.click(await within(await page()).findByRole("checkbox", { name: /^Директор/ }));
-    fireEvent.click(await button("Сохранить"));
+    const card = within(await page());
+    const row = (await card.findByTestId("cap-rows")).querySelector(
+      '[data-capability="quote"]',
+    ) as HTMLElement;
+    fireEvent.click(within(row).getByRole("radio", { name: "Решать" }));
+    await waitFor(() => {
+      expect(card.getByRole("button", { name: "Сохранить" })).toBeEnabled();
+    });
+    fireEvent.click(card.getByRole("button", { name: "Сохранить" }));
     await expectDenied(GRANT_DENIED);
   });
 

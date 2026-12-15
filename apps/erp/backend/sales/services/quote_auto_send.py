@@ -178,6 +178,8 @@ def channel_availability(quote) -> dict[str, Any]:
         # КОНТ-1: куда вести «добавьте e-mail в карточке клиента» — компания и контакт, у которого его нет
         "company_id": quote.deal.company_id,
         "contact_id": contact.pk if contact is not None else None,
+        # Контакт заявки удалён (в архиве): получателя нет, главный контакт его не заменяет — окно говорит об этом прямо
+        "contact_archived": bool(getattr(getattr(quote.deal, "contact", None), "archived_at", None)),
         "channels": rows,
     }
 

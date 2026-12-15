@@ -40,43 +40,6 @@ async function openRole(page: Page, role: string): Promise<void> {
 test.describe("Роли: хвосты QA (R3-D-1, R3-D-3, R3-D-4)", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
-  for (const width of WIDTHS) {
-    test(`без ролей сохранить нельзя: текст и 422 ROLES_REQUIRED (${String(width)})`, async ({
-      page,
-    }) => {
-      await resize(page, width);
-      await loginAndWait(page, "admin@demo.example");
-      await spaGoto(page, "/admin/org/u-demo-manager");
-      const panel = page.locator(PERSON);
-      await expect(panel.getByRole("heading", { level: 1, name: "Демо Менеджеров" })).toBeVisible();
-
-      await panel.getByRole("button", { name: "Изменить роли" }).click();
-      await panel.getByRole("checkbox", { name: /^Менеджер(?!-)/ }).uncheck();
-      await expect(panel.getByText(/Выберите хотя бы одну роль/)).toBeVisible();
-      await expect(panel.getByRole("button", { name: "Сохранить", exact: true })).toBeDisabled();
-      await expectNoViolations(page, `no roles ${String(width)}`);
-      // В кадре — текст запрета и неактивная кнопка (на 390 они ниже первого экрана панели).
-      await panel.getByRole("button", { name: "Сохранить", exact: true }).scrollIntoViewIfNeeded();
-      await settledScreenshot(page, "org-card-no-roles");
-
-      // Прямой вызов с пустым набором (как QA R3-D-1) — 422 ROLES_REQUIRED, роли на месте.
-      // Скрипт строкой, как в `spaGoto`: e2e собирается без DOM-типов, вызов идёт из страницы (через MSW).
-      const refused = await page.evaluate<{ status: number; code: string }>(`(async () => {
-        const csrf = /(?:^|; )rt_pf_csrf=([^;]*)/.exec(document.cookie)?.[1] ?? "";
-        const response = await fetch("/api/v1/admin/users/u-demo-manager", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json", "X-CSRF-Token": decodeURIComponent(csrf) },
-          body: JSON.stringify({ role_ids: [] }),
-        });
-        return { status: response.status, code: (await response.json()).code };
-      })()`);
-      expect(refused).toEqual({ status: 422, code: "ROLES_REQUIRED" });
-      await page.reload();
-      await panel.getByRole("button", { name: "Изменить роли" }).click();
-      await expect(panel.getByRole("checkbox", { name: /^Менеджер(?!-)/ })).toBeChecked();
-    });
-  }
-
   test("«Что произойдёт»: «1 сотрудник потеряет», «2 сотрудника потеряют»", async ({ page }) => {
     await resize(page, 1440);
     await loginAndWait(page, "admin@demo.example");

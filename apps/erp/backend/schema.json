@@ -15059,7 +15059,7 @@
             },
             "post": {
                 "operationId": "catalog_manufacturers_create",
-                "description": "Needs `catalog.manage` (D2-3, B-035). The name is unique, case-insensitively.",
+                "description": "Needs `catalog.manage` (D2-3, B-035). The name is unique regardless of case and spaces; a twin gives 400 MANUFACTURER_EXISTS with `existing`.",
                 "summary": "Add a manufacturer",
                 "tags": [
                     "Catalog"
@@ -53047,6 +53047,14 @@
                     "name": {
                         "type": "string"
                     },
+                    "name_uz": {
+                        "type": "string",
+                        "description": "Название по-узбекски; пусто — показывается русское."
+                    },
+                    "name_en": {
+                        "type": "string",
+                        "description": "Название по-английски; пусто — показывается русское."
+                    },
                     "has_validity": {
                         "type": "boolean",
                         "description": "У документа этого вида есть срок действия."
@@ -53065,6 +53073,8 @@
                     "has_validity",
                     "id",
                     "name",
+                    "name_en",
+                    "name_uz",
                     "sort_order"
                 ]
             },
@@ -69652,6 +69662,11 @@
                         "nullable": true,
                         "description": "Контакт, которому уйдёт КП, если он есть (КОНТ-1)"
                     },
+                    "contact_archived": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Контакт заявки удалён (в архиве): получателя нет, главный его не заменяет"
+                    },
                     "channels": {
                         "type": "array",
                         "items": {
@@ -75310,6 +75325,15 @@
                     "message": {
                         "type": "string",
                         "description": "Текст для человека (не у всех ошибок)"
+                    },
+                    "existing_id": {
+                        "type": "integer",
+                        "description": "Номер уже существующей записи (`*_EXISTS`)"
+                    },
+                    "existing": {
+                        "type": "object",
+                        "description": "Уже существующая запись для выбора: `{id, name}` (`MANUFACTURER_EXISTS`, `COMPANY_EXISTS`)",
+                        "additionalProperties": {}
                     }
                 },
                 "required": [

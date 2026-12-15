@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { CatalogDocumentKind } from "../../../shared/api/generated/model";
 import { DateField } from "../../../shared/ui/DateField";
 import { FormField } from "../../../shared/ui/FormParts";
+import { localName } from "../../eds/dictionaries";
 import type { DocPassport } from "./passportState";
 
 /** Поля паспорта в форме загрузки и правки; одна разметка на «Документы» карточки и «Техдокументацию». */
@@ -22,7 +23,7 @@ export function DocPassportFields({
   /** Вид правимого документа: если его выключили, он виден названием, но выбрать его заново нельзя. */
   currentKind?: { code: string; name: string };
 }) {
-  const { t } = useTranslation("catalog");
+  const { t, i18n } = useTranslation("catalog");
   const ids = { kind: useId(), number: useId(), by: useId(), from: useId(), until: useId() };
   const visibleId = useId();
   const patch = (part: Partial<DocPassport>) => {
@@ -47,7 +48,7 @@ export function DocPassportFields({
               });
             }}
             options={[
-              ...kinds.map((k) => ({ value: k.code, label: k.name })),
+              ...kinds.map((k) => ({ value: k.code, label: localName(k.names, i18n.language) })),
               ...(currentKind && !kinds.some((k) => k.code === currentKind.code)
                 ? [{ value: currentKind.code, label: currentKind.name, disabled: true }]
                 : []),

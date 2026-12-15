@@ -212,6 +212,12 @@
       "text": "Items appear once they are added to the catalogue. Add the first one.",
       "filtered": "Nothing found for these conditions. Change the search or filter."
     },
+    "hints": {
+      "gost": "Standard number or the manufacturer's drawing. Not needed for a quote.",
+      "source": "Price list supplier. Not needed for a quote.",
+      "price": "Catalog price. A quote uses the calculated price.",
+      "mxik": "After customs clearance; not needed for a quote."
+    },
     "fields": {
       "sku": "Article",
       "kind": "Type",
@@ -260,7 +266,7 @@
       "hs": "HS code",
       "hsHint": "2, 4, 6, 8 or 10 digits",
       "mxik": "MXIK (IKPU)",
-      "mxikHint": "A word or code finds it in the classifier; or type the 17 digits",
+      "mxikHint": "A word or code finds it in the classifier; or type the 17 digits. Filled in after customs clearance; optional",
       "mxikDown": "The classifier does not answer — type the code by hand",
       "country": "Country of origin",
       "countryHintBrand": "Empty — manufacturer's country: {{country}}",
@@ -1040,6 +1046,18 @@
       "valid_until": "Price valid until",
       "other": "Other"
     }
+  },
+  "brandPicker": {
+    "option": "Add “{{name}}”",
+    "searching": "Searching…",
+    "empty": "Nothing found",
+    "title": "New brand",
+    "submit": "Add",
+    "name": "Name",
+    "country": "Country",
+    "exists": "The brand “{{name}}” already exists.",
+    "useExisting": "Use it",
+    "failed": "Could not add the brand. Try again."
   },
   "catalogPrice": {
     "label": "Catalog price",

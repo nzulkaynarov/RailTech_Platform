@@ -20,7 +20,7 @@ export function CapabilityRows({
   /** «Кто ещё может» — только в карточке человека у администратора */
   showOthers?: boolean;
 }) {
-  const { t, i18n } = useTranslation("capabilities");
+  const { i18n } = useTranslation("capabilities");
   return (
     <div data-testid="cap-rows">
       {data.groups.map((group) => (
@@ -35,7 +35,7 @@ export function CapabilityRows({
           </h3>
           <ul className="pf-cap-rows">
             {group.rows.map((row) => (
-              <Row key={row.key} row={row} showOthers={showOthers} language={i18n.language} t={t} />
+              <Row key={row.key} row={row} showOthers={showOthers} language={i18n.language} />
             ))}
           </ul>
         </section>
@@ -48,12 +48,10 @@ function Row({
   row,
   showOthers,
   language,
-  t,
 }: {
   row: CapabilityRow;
   showOthers: boolean;
   language: string;
-  t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
@@ -74,42 +72,57 @@ function Row({
         <span className="pf-cap-row-name">{name}</span>
         <LevelTag level={row.level} partial={row.partial} />
       </button>
-      {open ? (
-        <div id={bodyId} className="pf-cap-row-body">
-          {row.levels.map((level) => (
-            <div key={level.level}>
-              <div className="pf-hint">{t(`level.${level.level}`)}</div>
-              <ul className="pf-cap-actions">
-                {level.actions.map((action) => (
-                  <li key={action.key} className={action.on ? undefined : "pf-cap-action-off"}>
-                    <span className="pf-cap-action-mark">
-                      {action.on ? t("card.actionOn") : t("card.actionOff")}
-                    </span>
-                    <span>{pickText(action.text, language)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-          {row.from_roles.length > 0 ? (
-            <div className="pf-hint">
-              {t("card.from", { roles: row.from_roles.map((role) => role.name).join(", ") })}
-            </div>
-          ) : null}
-          {showOthers && row.level !== "none" ? (
-            <div className="pf-hint">
-              {t("card.others")}:{" "}
-              {row.others.length === 0
-                ? t("card.noOthers")
-                : `${row.others.map((p) => p.name).join(", ")}${
-                    row.others_total > row.others.length
-                      ? ` ${t("card.othersMore", { count: row.others_total - row.others.length })}`
-                      : ""
-                  }`}
-            </div>
-          ) : null}
+      {open ? <RowDetails id={bodyId} row={row} showOthers={showOthers} /> : null}
+    </li>
+  );
+}
+
+/** «Что входит» строки: действия по уровням (включено — обычным текстом, выключено — «нет»), из каких ролей, кто ещё может. */
+export function RowDetails({
+  id,
+  row,
+  showOthers,
+}: {
+  id: string;
+  row: CapabilityRow;
+  showOthers: boolean;
+}) {
+  const { t, i18n } = useTranslation("capabilities");
+  const language = i18n.language;
+  return (
+    <div id={id} className="pf-cap-row-body">
+      {row.levels.map((level) => (
+        <div key={level.level}>
+          <div className="pf-hint">{t(`level.${level.level}`)}</div>
+          <ul className="pf-cap-actions">
+            {level.actions.map((action) => (
+              <li key={action.key} className={action.on ? undefined : "pf-cap-action-off"}>
+                <span className="pf-cap-action-mark">
+                  {action.on ? t("card.actionOn") : t("card.actionOff")}
+                </span>
+                <span>{pickText(action.text, language)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {row.from_roles.length > 0 ? (
+        <div className="pf-hint">
+          {t("card.from", { roles: row.from_roles.map((role) => role.name).join(", ") })}
         </div>
       ) : null}
-    </li>
+      {showOthers && row.level !== "none" ? (
+        <div className="pf-hint">
+          {t("card.others")}:{" "}
+          {row.others.length === 0
+            ? t("card.noOthers")
+            : `${row.others.map((p) => p.name).join(", ")}${
+                row.others_total > row.others.length
+                  ? ` ${t("card.othersMore", { count: row.others_total - row.others.length })}`
+                  : ""
+              }`}
+        </div>
+      ) : null}
+    </div>
   );
 }

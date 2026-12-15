@@ -195,12 +195,25 @@ function withoutRecipient(n: number): boolean {
   return (sessionStorage.getItem("rt.mock.no-recipient") ?? "").split(",").includes(String(n));
 }
 
-function channelsOf(flags: QuoteSeed["channels"], noRecipient = false): QuoteChannels {
+/** Контакт заявки удалён (архив): получателя нет, главный контакт его не заменяет (`rt.mock.recipient-archived`). */
+function recipientArchived(n: number): boolean {
+  if (typeof sessionStorage === "undefined") return false;
+  return (sessionStorage.getItem("rt.mock.recipient-archived") ?? "")
+    .split(",")
+    .includes(String(n));
+}
+
+function channelsOf(
+  flags: QuoteSeed["channels"],
+  noRecipient = false,
+  archived = false,
+): QuoteChannels {
   return {
-    contact_name: noRecipient ? null : "Алия Демо",
+    contact_name: noRecipient || archived ? null : "Алия Демо",
+    ...(archived ? { contact_archived: true } : {}),
     // КОНТ-1: компания и контакт, у которого нет e-mail (клиент «Ровно-Сервис» в демо-мире)
     company_id: 1003,
-    contact_id: noRecipient ? null : 31,
+    contact_id: noRecipient || archived ? null : 31,
     ...flags,
     reasons: {
       telegram: flags.telegram ? null : "no_telegram",
@@ -388,7 +401,7 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
     },
     checklist,
     steps: [step("Директор", "current")],
-    channels: channelsOf(seed.channels, withoutRecipient(seed.n)),
+    channels: channelsOf(seed.channels, withoutRecipient(seed.n), recipientArchived(seed.n)),
     mail_documents: seed.n === 115 ? MAIL_DOCUMENTS : [],
     delivery: null,
     client_comments: [],

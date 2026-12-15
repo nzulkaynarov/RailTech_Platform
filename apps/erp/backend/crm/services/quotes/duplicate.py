@@ -8,8 +8,10 @@ flag, position, per-line margin NULL/0 semantics), all document charges, and the
 
 Deliberately NOT copied (see ``_EXCLUDED`` rationale in the code): the public link token/state,
 view/freeze/approve artefacts, the rendered PDF, the human КП number (all minted later on send),
-and — critically — ``fx_snapshot`` / ``fx_manual``: the copy must re-freeze CURRENT rates on its
-first recalc, so inheriting a stale snapshot would silently price the new КП at an old rate.
+and — critically — ``fx_snapshot``: the copy must re-freeze CURRENT rates on its first recalc, so
+inheriting a stale snapshot would silently price the new КП at an old rate. The contract rate
+(``fx_manual`` + its meta) is NOT inherited by a plain «Duplicate», but IS carried by the revise path
+(``carry_calc=True``): changing it goes through a return to draft and re-approval (M1-ERP-08).
 """
 
 import logging
@@ -39,8 +41,13 @@ _COPIED_QUOTE_FIELDS = (
     "delivery_lead_time_days",
     "delivery_note",
     "valid_until",
+    "payment_terms",
     "notes",
 )
+
+#: Договорный курс переходит в новую версию только по пути «исправить» (`carry_calc`): M1-ERP-08 — смена договорного
+#: курса идёт через возврат в черновик и новое согласование, а не молча при замене версии. Курс ЦБ перечитывается.
+_CARRIED_FX_FIELDS = ("fx_manual", "fx_manual_meta")
 
 # Content fields cloned onto each new QuoteItem. `margin_percent` is copied BY VALUE, so the DT1
 # semantics survive intact: NULL («inherit the КП margin») stays NULL, an explicit 0 («sell at
@@ -93,8 +100,33 @@ _COPIED_CHARGE_FIELDS = (
 )
 
 
+#: Поля строки расчёта, которые переходят в новую версию (визы — нет: новая версия собирает их заново).
+_COPIED_CALC_FIELDS = (
+    "kind",
+    "crew_rate",
+    "crew_days",
+    "price_basis",
+    "margin_percent",
+    "partner_priced",
+    "partner_chosen",
+    "lead_manual",
+)
+
+
+def _copy_calc_lines(source_items: list, new_items: list) -> None:
+    from sales.models.calc_lines import CalcLine
+
+    rows = []
+    for old, new in zip(source_items, new_items):
+        line = CalcLine.objects.filter(item_id=old.pk).first()
+        if line is not None:
+            rows.append(CalcLine(item=new, **{field: getattr(line, field) for field in _COPIED_CALC_FIELDS}))
+    if rows:
+        CalcLine.objects.bulk_create(rows)
+
+
 @transaction.atomic
-def duplicate_quote(quote_id: int, actor) -> Quote:
+def duplicate_quote(quote_id: int, actor, *, carry_calc: bool = False) -> Quote:
     """Deep-copy КП ``quote_id`` into a NEW DRAFT quote on the same deal (version = max+1).
 
     Authorization is the caller's job (view / ``can_duplicate_quote``) — this is the pure
@@ -117,6 +149,7 @@ def duplicate_quote(quote_id: int, actor) -> Quote:
         # recalculate_quote below re-freezes today's rates. Inheriting the source snapshot
         # would silently price the copy at a stale FX rate.
         **{field: getattr(source, field) for field in _COPIED_QUOTE_FIELDS},
+        **({field: getattr(source, field) for field in _CARRIED_FX_FIELDS} if carry_calc else {}),
     )
 
     # Clone line items + charges in bulk (bypasses per-row save/recalc); recalculate_quote
@@ -141,6 +174,10 @@ def duplicate_quote(quote_id: int, actor) -> Quote:
     ]
     if new_charges:
         QuoteCharge.objects.bulk_create(new_charges)
+    if carry_calc:
+        # Строки расчёта создаются ДО пересчёта: без них цена «от маржи» пересчитывалась по умолчанию (наценка 20 %),
+        # а не по марже строки, и версия 2 открывалась с ценой ниже отправленной (QUOTE-REVISE-PRICE).
+        _copy_calc_lines(source_items, new_items)
 
     # Recalculate: freezes a FRESH fx_snapshot and computes subtotal/charges/VAT/total so the
     # copy's totals are correct from the start (not inherited from the source).

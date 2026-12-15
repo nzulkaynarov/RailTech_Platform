@@ -194,13 +194,14 @@ describe("выбор уровня в столбце набора", () => {
   });
 });
 
-describe("форма ролей после отказа 403", () => {
-  it("признаки перечитываются, запрещённый набор снят и затенён, текст отказа прежний", async () => {
+describe("шкала возможностей после отказа 403", () => {
+  it("потолок перечитывается, запрещённый уровень снят с правок, текст отказа прежний", async () => {
     server.use(
-      http.patch("*/admin/users/:id", () => {
-        // пока человек нажимал «Сохранить», набор стал недоступным
-        writeRoles(
-          readRoles().map((r) => (r.id === ROLE_ID.ACCOUNTANT ? { ...r, can_grant: false } : r)),
+      http.put("*/admin/users/:id/capabilities", () => {
+        // пока человек нажимал «Сохранить», уровень стал недоступным
+        window.localStorage.setItem(
+          "rt-pf-mock-limits",
+          JSON.stringify({ cannotManage: [], cannotGrant: [], capMax: { quote: "work" } }),
         );
         return HttpResponse.json(
           {
@@ -215,22 +216,19 @@ describe("форма ролей после отказа 403", () => {
     );
     renderApp("/admin/org/u-demo-supply");
     const card = within(await screen.findByTestId("cap-page"));
-    fireEvent.click(await card.findByRole("button", { name: "Изменить роли" }));
-    const accountant = await card.findByRole("checkbox", { name: /^Бухгалтер/ });
-    fireEvent.click(accountant);
-    const engineer = await card.findByRole("checkbox", { name: /^Гл\. инженер/ });
-    fireEvent.click(engineer);
-    expect(accountant).toBeChecked();
-    expect(engineer).toBeChecked();
-    fireEvent.click(card.getByRole("button", { name: "Сохранить" }));
-    expect(await card.findByRole("alert")).toHaveTextContent(HOLDER_REASON);
+    const quote = (await card.findByTestId("cap-rows")).querySelector(
+      '[data-capability="quote"]',
+    ) as HTMLElement;
+    fireEvent.click(within(quote).getByRole("radio", { name: "Решать" }));
     await waitFor(() => {
-      expect(card.getByRole("checkbox", { name: /^Бухгалтер/ })).not.toBeChecked();
-      expect(card.getByRole("checkbox", { name: /^Бухгалтер/ })).toBeDisabled();
+      expect(card.getByRole("button", { name: "Сохранить" })).toBeEnabled();
     });
-    // второй выбранный набор остался: сбрасывается только запрещённый, а не весь выбор
-    expect(card.getByRole("checkbox", { name: /^Гл\. инженер/ })).toBeChecked();
-    expect(card.getByRole("checkbox", { name: /^Гл\. инженер/ })).toBeEnabled();
+    fireEvent.click(card.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => {
+      expect(within(quote).getByRole("radio", { name: "Решать" })).toBeDisabled();
+    });
+    expect(within(quote).getByRole("radio", { name: "Решать" })).not.toBeChecked();
+    expect(within(quote).getByText(REASON)).toBeVisible();
   });
 });
 

@@ -64,6 +64,8 @@ export function SendQuoteDialog({
   };
   // Никаких подстановок: нет контакта сделки (и «главного», и покупателя) — «Получатель не выбран», отправки нет.
   const noRecipient = info != null && info.contact_name == null;
+  // Контакт заявки удалён: «главный контакт» его не заменяет, ссылка «Отметить главный» здесь не помогла бы
+  const archived = noRecipient && info.contact_archived === true;
   const names = channels.map((channel) =>
     channel === "telegram"
       ? t("card.sendDialog.telegram", { channel: t("form.channels.telegram.name") })
@@ -91,8 +93,8 @@ export function SendQuoteDialog({
                   label: t("card.sendDialog.to"),
                   value: noRecipient ? (
                     <>
-                      {t("card.sendDialog.toNone")}
-                      {info.company_id != null ? (
+                      {archived ? t("card.sendDialog.toArchived") : t("card.sendDialog.toNone")}
+                      {!archived && info.company_id != null ? (
                         <>
                           {" · "}
                           <Link
