@@ -334,6 +334,7 @@ function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean })
               {
                 onSuccess: () => {
                   setRevoking(false);
+                  setSent(false);
                   refresh();
                 },
               },
