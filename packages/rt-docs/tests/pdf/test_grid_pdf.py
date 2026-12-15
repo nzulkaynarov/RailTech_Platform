@@ -393,10 +393,13 @@ def assert_address_is_whole(lines: list[str], address: str, word_house: str | No
 def test_a_long_ordinary_street_keeps_its_house_whole(lang: Any) -> None:
     """«ул. Новостроительная, 46»: колонка растёт под кусок, пока есть место; нет места — дом целиком на строку ниже,
     слово по буквам не режется."""
-    for heavy, whole in ((False, "Новостроительная, 46"), (True, None)):
+    for heavy in (False, True):
         letterhead = with_address("ул. Новостроительная, 46", "Uzbekistan", heavy=heavy)
         lines = cell_lines(footer_cells(laid_out(letterhead, 1, lang=lang))[0])
-        assert_address_is_whole(lines, "ул. Новостроительная, 46", whole)
+        # Все числа образца (табличные цифры) занимают колонки почти целиком: «ул. Новостроительная, 46» в одну строку
+        # не помещается без разрыва номера счёта или ИНН. Слово цело, дом целиком на строке ниже, «ул.» при слове.
+        assert_address_is_whole(lines, "ул. Новостроительная, 46", None)
+        assert lines[1:-1] in (["ул. Новостроительная, 46"], ["ул. Новостроительная,", "46"]), lines
 
 
 @pytest.mark.parametrize("lang", ["ru", "uz", "en"])

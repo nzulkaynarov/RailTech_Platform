@@ -452,10 +452,10 @@ def _identity_running(w: _Writer, letterhead: Letterhead, meta: DocumentMeta, la
             note += f" · {grid_label('verify', w.lang)} {meta.verification_code}"
         w.w(f'<div class="rt-id-note">{w.t(note)}</div>')
     if columns:
-        sized = [_foot_column(w, column, index) for index, column in enumerate(columns[:5])]
-        widths = _foot_widths([(need, longest, number, wish, word) for _, need, longest, number, wish, word in sized])
+        sized = [_foot_column(w, column, index) for index, column in enumerate(columns)]
+        widths = _foot_widths([(need, wish, longest) for _, need, wish, longest in sized])
         # второй проход: склейки ставятся по настоящей ширине колонки
-        rendered = [_foot_column(w, column, index, widths[index]) for index, column in enumerate(columns[:5])]
+        rendered = [_foot_column(w, column, index, widths[index]) for index, column in enumerate(columns)]
         w.w('<table class="rt-fcols"><colgroup>')
         w.w("".join(f'<col style="width: {width:.2f}%">' for width in widths))
         w.w("</colgroup><tr>")
@@ -476,78 +476,91 @@ def _identity_running(w: _Writer, letterhead: Letterhead, meta: DocumentMeta, la
 _FOOT_LABEL_NUMBER = re.compile(
     r"(?<![\w.])("
     + "|".join(
-        re.escape(label).replace(r"\ ", "[ \u00a0]")
+        re.escape(label).replace(r"\ ", "[  ]")
         for label in sorted(
             {value for names in FOOTER_LABELS.values() for value in names.values()}, key=len, reverse=True
         )
     )
-    + r"|факс:?)[ \u00a0](?=[\d+])",
+    + r"|факс:?)[  ](?=[\d+])",
     re.IGNORECASE,
 )
-# Часть адреса «дом»: «47/33», «12А корп. 3», «д. 12А», «19-mavze»; индекс («100000 Ташкент») — не дом.
-_FOOT_HOUSE_PART = re.compile(
-    r"(?:[^\W\d_]{1,6}\.?[ \u00a0])?\d{1,4}(?:/\d{1,4})?[^\W\d_]?(?:-[^\W\d_]+)?"
-    r"(?:[ \u00a0][^\W\d_]{1,6}\.?[ \u00a0]?\d{1,3})?"
+_W = r"[^\W\d_]"  # буква любого алфавита
+_NUM = (
+    rf"\d{{1,4}}{_W}?(?:/\d{{1,4}}{_W}?)?(?:-{_W}+)?"  # 47, 47/33, 12А, 12A/3, 108/2Б, 12-uy (индекс — 6 цифр, не дом)
 )
-_FOOT_SOFT_PART = 28  # часть адреса («ул. Образцовая») не длиннее склеивается, если помещается в колонку
+# Часть адреса «дом»: «47/33», «12А корп. 3», «д. 12А», «12A/3 korpus 2»; индекс («100000 Ташкент») — не дом.
+_FOOT_HOUSE_PART = re.compile(rf"(?:{_W}+\.?[  ])?{_NUM}(?:[  ]{_W}+\.?[  ]?{_NUM})?")
 _UP, _LOW = "А-ЯЁA-ZÖĞŞÇ", "а-яёa-zöğşç"
 _FOOT_INITIALS = re.compile(rf"(?<!:) (?=[{_UP}]\.)|(?<=\b[{_UP}]\.) (?=[{_UP}][{_LOW}])")
 _FOOT_DIGIT_GAP = re.compile(r"(?<=\d) (?=\d)")
-_FOOT_LONG_WORD = 16  # слово без пробелов не короче: можно рвать после «@», «.», «/», «-»
-_FOOT_HYPHEN_WORD = 24  # слово с дефисом не длиннее: не рвать по дефису
-
+_FOOT_URLISH = re.compile(r"[A-Za-z0-9][@./][A-Za-z0-9]")
 
 _FOOT_PT = 6.5  # кегль подвала
 _FOOT_CELL_PAD_MM = 2.6
-_FOOT_MAIL_ONE_LINE = 32.0  # почта и сайт в одну строку, если не шире (мм)
-_FOOT_TITLE_ONE_LINE = 28.0  # название компании в одну строку, если оно не шире (мм)
 _FOOT_AREA_MM = 158.0  # колонки подвала книжного листа: 175 мм поля минус QR; без QR или на альбомном — только шире
+_FOOT_MIN_COL_MM = 11.0  # уже колонка не бывает
+_FOOT_WORD_CAP_MM = _FOOT_AREA_MM / 5  # слову (без склейки) колонка гарантирует не больше доли пяти колонок
 
 
 def _share(mm: float) -> float:
-    return (mm * 1.06 + _FOOT_CELL_PAD_MM) / _FOOT_AREA_MM * 100  # +6 %: запас на кернинг, округление и ширину колонок
+    return (mm * 1.02 + _FOOT_CELL_PAD_MM) / _FOOT_AREA_MM * 100  # +2 %: запас на округление
 
 
-def _foot_widths(columns: Sequence[tuple[float, float, float, float, float]]) -> list[float]:
-    """Ширины колонок подвала, %, по (кусок, строка, номер, желаемая ширина, слово).
+@lru_cache(maxsize=2)
+def _font(bold: bool) -> tuple[dict[int, str], Any, int, dict[str, str]]:
+    """Шрифт подвала: таблица знаков, ширины, единиц на em и замены `tnum` (CSS включает `tabular-nums`)."""
+    from fontTools.ttLib import TTFont
 
-    Каждой колонке — то, что нужно её неразрывному куску, остаток — пропорционально длине строк. Не хватает места:
-    сперва сжимаются склеенные куски до самого длинного слова или номера (слова не режутся); если и этого мало —
-    пропорциональное сжатие."""
-    minimum = [_share(need) for need, *_ in columns]
-    floor = [min(m, _share(max(number, word))) for m, (_, _, number, _, word) in zip(minimum, columns, strict=True)]
-    spare = 100 - sum(minimum)
-    if spare <= 0:
-        room = sum(minimum) - sum(floor)
+    font = TTFont(Path(__file__).parent / "fonts" / ("Inter-Bold.ttf" if bold else "Inter-Regular.ttf"))
+    gsub = font["GSUB"].table
+    tabular: dict[str, str] = {}
+    for record in gsub.FeatureList.FeatureRecord:
+        if record.FeatureTag == "tnum":
+            for index in record.Feature.LookupListIndex:
+                for sub in gsub.LookupList.Lookup[index].SubTable:
+                    tabular.update(getattr(getattr(sub, "ExtSubTable", sub), "mapping", {}) or {})
+    return font.getBestCmap(), font["hmtx"], font["head"].unitsPerEm, tabular
+
+
+def _width(token: str, *, bold: bool = False) -> float:
+    """Ширина куска в мм при 6,5 pt: по ширинам знаков шрифта пакета (Inter) с табличными цифрами, как их верстает
+    CSS; без кернинга (запас — в `_share`)."""
+    cmap, hmtx, em, tabular = _font(bold)
+    units = 0.0
+    for char in token:
+        glyph = cmap.get(ord(char))
+        units += hmtx[tabular.get(glyph, glyph)][0] if glyph else em * 0.55
+    return units / em * _FOOT_PT * 25.4 / 72
+
+
+def _foot_widths(columns: Sequence[tuple[tuple[float, float], float, float]]) -> list[float]:
+    """Ширины колонок подвала, %, по ((слово, склеенный кусок), желание, длина строки), мм.
+
+    Минимум — то, что нужно неразрывным кускам колонки: слову, номеру, «ул. X». Свободное место делится поровну между
+    колонками, у которых есть желание (весь кусок в одну строку), пока каждая не получит своё; остаток — пропорционально
+    длине строк. Минимумов больше, чем места, — сперва сжимаются слова (номер и склеенное держатся), потом всё
+    пропорционально."""
+    minimum = [_share(max(word, hard)) for (word, hard), _, _ in columns]
+    total = sum(minimum)
+    if total >= 100:
+        floor = [min(m, _share(hard)) for m, ((_, hard), _, _) in zip(minimum, columns, strict=True)]
+        room = total - sum(floor)
         if sum(floor) < 100 and room > 0:
             t = (100 - sum(floor)) / room
             return [f + (m - f) * t for m, f in zip(minimum, floor, strict=True)]
         return [100 * value / sum(floor) for value in floor]
-    wished = [max(_share(wish) - m, 0.0) for m, (_, _, _, wish, _) in zip(minimum, columns, strict=True)]
-    granted = min(spare, sum(wished))
-    widths = [m + (granted * w / sum(wished) if sum(wished) else 0.0) for m, w in zip(minimum, wished, strict=True)]
-    spare -= granted
-    lines = [longest or 1.0 for _, longest, _, _, _ in columns]
-    return [value + spare * longest / sum(lines) for value, longest in zip(widths, lines, strict=True)]
-
-
-@lru_cache(maxsize=2)
-def _advances(bold: bool) -> tuple[dict[int, str], Any, int]:
-    from fontTools.ttLib import TTFont
-
-    font = TTFont(Path(__file__).parent / "fonts" / ("Inter-Bold.ttf" if bold else "Inter-Regular.ttf"))
-    return font.getBestCmap(), font["hmtx"], font["head"].unitsPerEm
-
-
-def _width(token: str, *, bold: bool = False) -> float:
-    """Ширина неразрывного куска в мм при 6,5 pt: по настоящим ширинам знаков шрифта пакета (Inter), без кернинга."""
-    cmap, hmtx, em = _advances(bold)
-    units = sum(hmtx[cmap[ord(c)]][0] if ord(c) in cmap else em * 0.55 for c in token)
-    return units / em * _FOOT_PT * 25.4 / 72
-
-
-_FOOT_NUMBER_DIGITS = 6  # столько цифр и больше: номер (счёт, телефон, ИНН), его колонка не сжимается
-_FOOT_NOWRAP_MAX = 40  # кусок длиннее не склеивается: не поместится в колонку, переносится где придётся
+    want = [max(_share(wish) - m, 0.0) for m, (_, wish, _) in zip(minimum, columns, strict=True)]
+    given = [0.0] * len(columns)
+    spare = 100 - total
+    active = [i for i, extra in enumerate(want) if extra > 1e-9]
+    while spare > 1e-9 and active:
+        step = min(spare / len(active), min(want[i] - given[i] for i in active))
+        for i in active:
+            given[i] += step
+        spare -= step * len(active)
+        active = [i for i in active if want[i] - given[i] > 1e-9]
+    lines = [longest or 1.0 for _, _, longest in columns]
+    return [m + g + spare * line / sum(lines) for m, g, line in zip(minimum, given, lines, strict=True)]
 
 
 def _fits(piece: str, share: float) -> bool:
@@ -555,114 +568,125 @@ def _fits(piece: str, share: float) -> bool:
     return share > 0 and _share(_width(piece)) <= share
 
 
-def _nowrap(chunk: str, share: float) -> str:
-    """Кусок неразрывный, только если он помещается в колонку: иначе он вылез бы за ячейку (рвётся после дефиса)."""
-    if len(chunk) <= _FOOT_NOWRAP_MAX and _fits(chunk, share):
-        return f'<span class="rt-nw">{e(chunk)}</span>'
-    return e(chunk)
+def _nowrap(piece: str, share: float) -> str:
+    """Кусок неразрывный, только если он помещается в колонку: иначе он вылез бы за ячейку."""
+    return f'<span class="rt-nw">{e(piece)}</span>' if _fits(piece, share) else e(piece)
 
 
-def _unit(chunk: str) -> float:
-    """Ширина, которую колонка обязана дать куску: целиком, а переносимому (длиннее порога) — 12 знаков."""
-    return _width(chunk) if len(chunk) <= _FOOT_NOWRAP_MAX else _width(chunk[:12])
+def _need(atom: str, bold: bool) -> tuple[float, float]:
+    """Сколько места колонка обязана дать неделимому куску: (слову, склеенному куску). Склеенному неразрывными пробелами
+    — всё; слову — не больше доли колонки (длиннее — рвётся где придётся)."""
+    width = _width(atom, bold=bold)
+    return (0.0, width) if NBSP in atom else (min(width, _FOOT_WORD_CAP_MM), 0.0)
+
+
+def _token(token: str, share: float, bold: bool) -> tuple[str, tuple[float, float], float]:
+    """Слово строки: HTML, необходимая ширина (мм) и желаемая — весь кусок целиком.
+
+    Неделимо слово целиком, пока оно не шире доли колонки, дальше — куски между дефисами; у почты и сайта ещё и между
+    «@», «.», «/» (там строка рвётся через `<wbr>`). Кусок
+    целиком в `nowrap`, если помещается в колонку, иначе рвётся по своим местам разрыва, и только они."""
+    urlish = bool(_FOOT_URLISH.search(token)) and bool(re.search(r"[A-Za-z]", token)) and NBSP not in token
+    chunks = [c for c in re.split(r"(?<=[@./])", token) if c] if urlish else [token]
+    atoms = [
+        a
+        for chunk in chunks
+        for a in (re.split(r"(?<=-)", chunk) if _width(chunk, bold=bold) > _FOOT_WORD_CAP_MM else [chunk])
+        if a
+    ]
+    needs = [_need(a, bold) for a in atoms]
+    need = (max(n[0] for n in needs), max(n[1] for n in needs))
+    flexible = urlish or "-" in token
+    if not flexible:
+        return e(token), need, 0.0
+    wish = _width(token, bold=bold)
+    if _fits(token, share):
+        return _nowrap(token, share), need, wish
+    return "<wbr>".join(_nowrap(chunk, share) for chunk in chunks), need, wish
 
 
 def _soft_address(text: str, share: float) -> tuple[str, float]:
-    """Адрес: куски «ул. Образцовая» и «последнее слово, дом» склеиваются, только если помещаются в колонку шириной
-    `share` %; не помещаются — рвутся между словами, номер дома уходит на новую строку целиком. Запятая остаётся у
-    слова слева. Возвращает текст и ширину самого широкого желаемого куска (мм) — для ширины колонки."""
-    parts = [part for part in text.replace(NBSP, " ").split(", ") if part]  # склейкой управляем сами
+    """Адрес: «последнее слово, дом» и часть адреса целиком склеиваются, только если помещаются в колонку шириной
+    `share` %; нет — рвутся по пробелам, номер дома целиком уходит на строку ниже. Неразрывные пробелы не трогаются,
+    запятая остаётся у слова слева. Возвращает текст и ширину желаемого куска (мм)."""
+    parts = [part for part in text.split(", ") if part]
     out: list[str] = []
     wish = 0.0
     index = 0
     while index < len(parts):
         part = parts[index]
         index += 1
-        house = (
-            parts[index].replace(" ", NBSP) if index < len(parts) and _FOOT_HOUSE_PART.fullmatch(parts[index]) else ""
-        )
-        if _FOOT_HOUSE_PART.fullmatch(part):  # дом без улицы слева (в начале строки): склеен внутри
+        if _FOOT_HOUSE_PART.fullmatch(part):  # дом без улицы слева: склеен внутри
             out.append(part.replace(" ", NBSP))
             continue
-        alone = part.replace(" ", NBSP) if len(part) <= _FOOT_SOFT_PART and _fits(part, share) else part
-        wish = max(wish, _width(part.replace(" ", NBSP)) if len(part) <= _FOOT_SOFT_PART else 0.0)
-        if not house:
+        whole_part = part.replace(" ", NBSP)
+        wish = max(wish, _width(whole_part))
+        alone = whole_part if _fits(whole_part, share) else part
+        if index >= len(parts) or not _FOOT_HOUSE_PART.fullmatch(parts[index]):
             out.append(alone)
             continue
+        house = parts[index].replace(" ", NBSP)
         index += 1
         words = part.split(" ")
         last = words[-1]
-        tail = last.rsplit("-", 1)[1] if "-" in last and len(last) > _FOOT_HYPHEN_WORD else last
-        whole = f"{part.replace(' ', NBSP)},{NBSP}{house}"
-        short = f"{tail},{NBSP}{house}"
-        wish = max(wish, _width(whole) if len(part) <= _FOOT_SOFT_PART else _width(short))
-        if _fits(whole, share):
-            out.append(whole)
-        elif _fits(short, share):
-            out.append(" ".join([*words[:-1], last[: len(last) - len(tail)] + short]))
+        cut = last.rsplit("-", 1)
+        options: list[tuple[str, str | None]] = [(whole_part, None), (last, " ".join(words[:-1]))]
+        if len(cut) == 2:
+            options.append((cut[1], " ".join([*words[:-1], cut[0] + "-"])))
+        wish = max(wish, _width(f"{last},{NBSP}{house}"))
+        for tail, head in options:
+            piece = f"{tail},{NBSP}{house}"
+            if _fits(piece, share):
+                glue = "" if head is None or not head else head + ("" if head.endswith("-") else " ")
+                out.append(piece if head is None else f"{glue}{piece}")
+                break
         else:
             out.append(f"{alone}, {house}")
     return ", ".join(out), wish
 
 
-def _foot_line(w: _Writer, line: str, *, postal: bool, share: float = 0.0) -> tuple[str, float, float, float, float]:
-    """Строка подвала в HTML, самый длинный неразрывный кусок, самое длинное слово, самый длинный номер и желаемая
-    ширина (мм) — для ширины колонки `share` % (0 — первый проход: мягкие склейки не ставятся).
+def _foot_line(
+    w: _Writer, line: str, *, postal: bool, share: float = 0.0, bold: bool = False
+) -> tuple[str, tuple[float, float], float]:
+    """Строка подвала: HTML, необходимая и желаемая ширина (мм) — для ширины колонки `share` % (0 — первый проход:
+    склейки по месту не ставятся).
 
-    Метка и номер, инициалы, номер дома («12А корп. 3») склеены неразрывными пробелами всегда; «ул. X», «слово, дом»,
-    слова с дефисом и куски почты — только если помещаются в колонку: внутри слова из букв и цифр строка не рвётся
-    никогда; длинная почта и сайт рвутся после «@», «.», «/» (`<wbr>`), а кусок, не поместившийся в колонку, — и по
-    дефису."""
+    Всегда склеены неразрывными пробелами: метка с номером, инициалы, «ул.» и «г.» со следующим словом, номер дома
+    («12А корп. 3»). Остальное — «слово, дом», часть адреса, слово с дефисом, кусок почты — склеивается, только если
+    помещается в колонку; внутри слова из букв и цифр строка не рвётся."""
     text = tidy(line, w.lang)
-    wish = 0.0
     text = _FOOT_INITIALS.sub(NBSP, text)
     text = _FOOT_DIGIT_GAP.sub(NBSP, _FOOT_LABEL_NUMBER.sub(lambda m: m.group(1).replace(" ", NBSP) + NBSP, text))
+    wish = 0.0
     if postal:
         text, wish = _soft_address(text, share)
     out = []
-    unit = number = word = 0.0
+    need = (0.0, 0.0)
     for token in text.split(" "):
-        if len(token) >= _FOOT_LONG_WORD and re.search(r"[A-Za-z]", token) and NBSP not in token:
-            chunks = [chunk for chunk in re.split(r"(?<=[@./])", token) if chunk]
-            # Колонке обязателен самый длинный отрезок между дефисами; целый кусок до точки — её желание.
-            unit = max(unit, *(_unit(part) for chunk in chunks for part in re.split(r"(?<=-)", chunk)))
-            wish = max(wish, max(_unit(c) for c in chunks), min(_width(token), _FOOT_MAIL_ONE_LINE))
-            word = max(word, *(_unit(part) for chunk in chunks for part in re.split(r"(?<=-)", chunk)))
-            out.append("<wbr>".join(_nowrap(chunk, share) for chunk in chunks))
-            continue
-        if "-" in token and len(token) > _FOOT_HYPHEN_WORD:  # длинное слово рвётся по дефису
-            chunks = re.split(r"(?<=-)", token)
-            unit = max(unit, *(_unit(chunk) for chunk in chunks))
-            word = max(word, *(_unit(chunk) for chunk in chunks if NBSP not in chunk), 0.0)
-            out.append(e(token))
-            continue
-        unit = max(unit, _unit(token))
-        if NBSP in token and any(c.isdigit() for c in token):
-            if sum(c.isdigit() for c in token) >= _FOOT_NUMBER_DIGITS:
-                number = max(number, _unit(token))
-        elif NBSP not in token:
-            word = max(word, _unit(token))
-        out.append(_nowrap(token, share) if "-" in token else e(token))
-    return " ".join(out), unit, word, number, wish
+        html, token_need, token_wish = _token(token, share, bold)
+        out.append(html)
+        need, wish = (max(need[0], token_need[0]), max(need[1], token_need[1])), max(wish, token_wish)
+    return " ".join(out), need, wish
 
 
 def _foot_column(
     w: _Writer, column: FooterColumn, index: int, share: float = 0.0
-) -> tuple[str, float, float, float, float, float]:
-    """Колонка подвала: HTML и числа для ширины колонок (кусок, строка, номер, желаемая ширина, слово)."""
+) -> tuple[str, tuple[float, float], float, float]:
+    """Колонка подвала: HTML и ((слово, склеенный кусок), желание, длина строки) — всё в мм — для ширины колонок."""
     parts: list[str] = []
-    need = longest = number = wish = word = 0.0
+    need = (0.0, 0.0)
+    wish = longest = 0.0
     if column.title:
-        title, unit, tword, _, _ = _foot_line(w, column.title, postal=False, share=share)
+        title, need, wish = _foot_line(w, column.title, postal=False, share=share, bold=True)
         parts.append(f'<div class="rt-strong">{title}</div>')
-        need, longest, word = unit * 1.1, float(len(column.title)), tword
-        wish = max(unit, min(_width(column.title), _FOOT_TITLE_ONE_LINE)) * 1.1
+        wish, longest = max(wish, _width(column.title, bold=True)), _width(column.title, bold=True)
     for line in column.lines:
-        html, unit, lword, digits, lwish = _foot_line(w, line, postal=not index, share=share)
+        html, line_need, line_wish = _foot_line(w, line, postal=not index, share=share)
         parts.append(f"<div>{html}</div>")
-        need, longest = max(need, unit), max(longest, min(len(line), 40))
-        number, word, wish = max(number, digits), max(word, lword), max(wish, lwish)
-    return "".join(parts), max(need, 11.0), longest, number, max(wish, need), word
+        need = (max(need[0], line_need[0]), max(need[1], line_need[1]))
+        wish, longest = max(wish, line_wish), max(longest, _width(line))
+    need = (max(need[0], _FOOT_MIN_COL_MM), need[1])
+    return "".join(parts), need, max(wish, *need), longest
 
 
 def _verify_url(meta: DocumentMeta) -> str:

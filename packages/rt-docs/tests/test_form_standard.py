@@ -212,10 +212,12 @@ def test_footer_numbers_are_glued_and_long_emails_break_after_separators() -> No
         "Код НДС 3260 1000 0001",
     ):
         assert number.replace(" ", NBSP) in html, f"номер склеен неразрывными пробелами: {number}"
-    assert (
+    chunked = (
         '<span class="rt-nw">info@</span><wbr><span class="rt-nw">very-long-demo-supply.</span><wbr>'
         '<span class="rt-nw">example</span>'
-    ) in html, "почта рвётся только после @ и точки, дефис неразрывный"
+    )
+    whole = '<span class="rt-nw">info@very-long-demo-supply.example</span>'
+    assert whole in html or chunked in html, "почта целиком, если помещается, иначе рвётся после @ и точки"
     assert "<wbr>-" not in html and "-<wbr>" not in html
     assert '<span class="rt-nw">«Демо-Поставка»</span>' in html, "название с дефисом не рвётся по дефису"
     assert f"<div>г.{NBSP}Ташкент" in html, "адрес первой колонки переносится по запятой"
