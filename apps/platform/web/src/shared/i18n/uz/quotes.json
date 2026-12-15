@@ -262,6 +262,25 @@
       "done": "TT qaytarib olindi: {{version}}-versiya qoralamasi oçildi",
       "failed": "Qaytarib olinmadi: {{reason}}",
       "openCalc": "Hisob-kitobni oçiş"
+    },
+    "pdf": {
+      "open": "PDF oçiş",
+      "reason": {
+        "below_cost": "PDF tayyorlanmadi: narx tannarxdan past.",
+        "fx_missing": "PDF tayyorlanmadi: valyuta kursi yöq.",
+        "not_claimed": "PDF tayyorlanmadi: KT sotuvçiga biriktirilmagan.",
+        "other": "PDF tayyorlanmadi: KT ni tekşiring."
+      }
+    },
+    "sendDialog": {
+      "title": "{{number}} mijozga yuborilsinmi?",
+      "to": "Kimga",
+      "channels": "Kanallar",
+      "ok": "Yuboriş",
+      "toNone": "Qabul qiluvçi tanlanmagan",
+      "markPrimary": "Asosiy kontaktni belgilaş",
+      "telegram": "{{channel}}: kompaniya çatlari",
+      "file": "Fayl"
     }
   },
   "panel": {

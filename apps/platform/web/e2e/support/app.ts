@@ -159,3 +159,8 @@ export async function reveal(locator: Locator): Promise<Locator> {
   }
   return locator;
 }
+
+/** Окно «Отправить клиенту?» (отправка КП): нажать «Отправить». */
+export async function confirmSend(page: Page): Promise<void> {
+  await page.getByRole("dialog").getByRole("button", { name: "Отправить", exact: true }).click();
+}

@@ -13,6 +13,12 @@ def active_contact_q(prefix: str = "") -> models.Q:
     return models.Q(**{field: True})
 
 
+def active_primary_or_first(company):
+    """Главный контакт компании, иначе первый — только из не архивных (удалённый в CRM не получает заявку и КП)."""
+    active = company.contacts.filter(active_contact_q())
+    return active.filter(is_primary=True).first() or active.first()
+
+
 class Contact(models.Model):
     """A person at a client company who has NO platform login (the CRM "Contact").
 

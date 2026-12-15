@@ -68,11 +68,10 @@ def _company_contacts(quote):
 def _telegram_reason(quote) -> Optional[str]:
     from integration.models import CrmClientMapping
 
+    from crm.services.quotes._shared import resolve_quote_contact
+
     deal = quote.deal
-    contact = deal.contact
-    if contact is None:
-        contacts = _company_contacts(quote)
-        contact = next((c for c in contacts if c.is_primary), contacts[0] if contacts else None)
+    contact = resolve_quote_contact(quote)
     if contact is None or not contact.telegram_user_id or contact.archived_at is not None:
         return "CONTACT_TELEGRAM_REQUIRED"
     if not CrmClientMapping.objects.filter(company_id=deal.company_id).exists():
@@ -143,18 +142,17 @@ def reason_text(reason: str, detail: str = "") -> str:
     return REASON_TEXT.get(reason, reason)
 
 
-def _contact(quote):
-    """Контакт, которому уйдёт КП: контакт сделки, иначе основной контакт компании (`None` — контакта нет)."""
-    contact = quote.deal.contact
-    if contact is None:
-        contacts = _company_contacts(quote)
-        contact = next((c for c in contacts if c.is_primary), contacts[0] if contacts else None)
-    return contact
-
-
 def _contact_name(quote) -> Optional[str]:
-    """Кому уйдёт КП: контакт сделки, иначе основной контакт компании, иначе зарегистрированный покупатель."""
-    contact = _contact(quote)
+    """Кому уйдёт КП: тот же получатель, что у письма (`resolve_quote_recipient`: зарегистрированный покупатель сделки,
+    иначе контакт сделки); без адреса — контакт сделки, основной контакт компании, покупатель (имя для каналов без
+    e-mail). Никаких подстановок: не контакт сделки, не «главный» и не покупатель — получателя нет (`None`),
+    окно говорит «Получатель не выбран». Окно подтверждения не должно называть не того, кто получит письмо."""
+    from crm.services.quotes._shared import resolve_quote_contact, resolve_quote_recipient
+
+    recipient = resolve_quote_recipient(quote)
+    if recipient is not None:
+        return recipient[1] or None
+    contact = resolve_quote_contact(quote)
     if contact is not None and contact.name:
         return contact.name
     client = quote.deal.client
@@ -172,7 +170,9 @@ def channel_availability(quote) -> dict[str, Any]:
     for channel in CHANNEL_ORDER:
         reason = _CHECKS[channel](quote)
         rows.append({"channel": channel, "available": reason is None, "reason": reason})
-    contact = _contact(quote)
+    from crm.services.quotes._shared import resolve_quote_contact
+
+    contact = resolve_quote_contact(quote)
     return {
         "contact_name": _contact_name(quote),
         # КОНТ-1: куда вести «добавьте e-mail в карточке клиента» — компания и контакт, у которого его нет

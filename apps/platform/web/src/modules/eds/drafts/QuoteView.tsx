@@ -28,6 +28,7 @@ import { ClientDecisionCard } from "./ClientDecision";
 import { ClientLinkCard } from "./ClientLink";
 import { DeliveryReport } from "./DeliveryReport";
 import { useStateLabels } from "./labels";
+import { QuotePdfLink } from "./QuotePdfLink";
 import { QuoteStatusTag } from "./QuoteStatus";
 import { ApprovalReason, InternalBlock, QuoteLines } from "./QuoteParts";
 import { PageFrame } from "../../../shared/ui/PageFrame";
@@ -138,6 +139,7 @@ function Content({
                   </span>
                 </StatusTag>
               )}
+              <QuotePdfLink quoteId={quote.id} number={quote.number} />
             </div>
           }
         />
