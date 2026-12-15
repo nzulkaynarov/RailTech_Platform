@@ -481,7 +481,6 @@ _FOOT_LABEL_NUMBER = re.compile(
     re.IGNORECASE,
 )
 _FOOT_SOFT_GLUE = re.compile(r"(?<=\S{5})\u00a0(?!\d)")
-_FOOT_GLUE_MAX = 18  # элемент адреса длиннее — слова в нём склеены не жёстко
 _FOOT_HOUSE = re.compile(r", (?=\d{1,4}(?:/\d{1,4})?[A-Za-zА-Яа-я]?(?:,|$))")
 _UP, _LOW = "А-ЯЁA-ZÖĞŞÇ", "а-яёa-zöğşç"
 _FOOT_INITIALS = re.compile(rf"(?<!:) (?=[{_UP}]\.)|(?<=\b[{_UP}]\.) (?=[{_UP}][{_LOW}])")
@@ -531,6 +530,7 @@ def _width(token: str) -> float:
 
 
 _FOOT_NUMBER_DIGITS = 6  # столько цифр и больше: номер (счёт, телефон, ИНН), его колонка не сжимается
+_FOOT_HOUSE_MM = 22.0  # защищённый минимум колонки для куска «улица, дом»: номер дома не режется посреди цифр
 _FOOT_NOWRAP_MAX = 40  # кусок длиннее не склеивается: не поместится в колонку, переносится где придётся
 
 
@@ -550,9 +550,7 @@ def _foot_line(w: _Writer, line: str, *, postal: bool) -> tuple[str, float, floa
     и сайт рвутся после «@», «.» (`<wbr>`), чтобы колонка не раздвигалась."""
     text = address(line, w.lang) if postal else tidy(line, w.lang)
     if postal:  # узкая колонка: длинный элемент адреса может переноситься между словами, кроме «ул. X» и «офис 12»
-        text = ", ".join(
-            _FOOT_SOFT_GLUE.sub(" ", part) if len(part) > _FOOT_GLUE_MAX else part for part in text.split(", ")
-        )
+        text = ", ".join(_FOOT_SOFT_GLUE.sub(" ", part) for part in text.split(", "))
     if postal:  # номер дома не остаётся один на строке: «ул. Образцовая, 46»
         text = _FOOT_HOUSE.sub(f",{NBSP}", text)
     text = _FOOT_INITIALS.sub(NBSP, text)
@@ -573,8 +571,10 @@ def _foot_line(w: _Writer, line: str, *, postal: bool) -> tuple[str, float, floa
             out.append(shown)
             continue
         unit = max(unit, _unit(token))
-        if NBSP in token and sum(c.isdigit() for c in token) >= _FOOT_NUMBER_DIGITS:
-            number = max(number, _unit(token))
+        if NBSP in token and any(c.isdigit() for c in token):
+            digits = sum(c.isdigit() for c in token)
+            # Длинный номер держится целиком; «Азимова, 47/33» (дом с улицей) — защищён, но не шире _FOOT_HOUSE_MM.
+            number = max(number, _unit(token) if digits >= _FOOT_NUMBER_DIGITS else min(_unit(token), _FOOT_HOUSE_MM))
         out.append(_nowrap(token) if "-" in token else shown)
     return " ".join(out), unit, number
 

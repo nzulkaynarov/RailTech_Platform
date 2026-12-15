@@ -143,8 +143,8 @@ def geometry(document: Any) -> list[dict[str, float]]:
     return out
 
 
-def laid_out(letterhead: Any, paragraphs: int, numbers: bool = True) -> Any:
-    body = samples.body([samples.para(sentence) for sentence in samples.SENTENCES * paragraphs])
+def laid_out(letterhead: Any, paragraphs: int, numbers: bool = True, lang: Any = "ru") -> Any:
+    body = samples.body([samples.para(sentence) for sentence in samples.SENTENCES * paragraphs], lang=lang)
     prepared = prepare(body, letterhead=letterhead, layout=Layout.COMMERCIAL, meta=FOOT_META)
     return _layout(prepared, prepared.tuning, page_numbers=numbers)[0]
 
@@ -161,14 +161,33 @@ def laid_out(letterhead: Any, paragraphs: int, numbers: bool = True) -> Any:
     ],
 )
 def test_footer_stays_inside_the_sheet_and_below_the_body(letterhead: Any, paragraphs: int, min_pages: int) -> None:
-    document = laid_out(letterhead, paragraphs)
+    assert_inside_the_sheet(laid_out(letterhead, paragraphs), min_pages)
+
+
+def assert_inside_the_sheet(document: Any, min_pages: int) -> None:
     pages_geo = geometry(document)
     assert len(pages_geo) >= min_pages
     for number, g in enumerate(pages_geo, 1):
         where = f"страница {number}: {g}"
         assert g["foot_bottom"] <= PAGE_H_MM - FOOTER_EDGE_MM + 0.1, f"низ подвала и QR выше края на 4 мм; {where}"
         assert g["foot_right"] <= PAGE_W_MM - RIGHT_MARGIN_MM + 0.3, f"правый край QR и «Проверка:» в поле; {where}"
-        assert g["body_bottom"] <= g["foot_top"] + 0.1, f"тело выше подвала; {where}"
+        assert g["body_bottom"] <= g["foot_top"] + 0.1, f"тело выше верха подвала; {where}"
+
+
+def four_nowrap_columns(mail: bool) -> Any:
+    """Четыре колонки (3, 2, 1, 4), в каждой одно латинское слово 37-40 знаков: все куски влезают в `nowrap`."""
+    word = "XalqaroInvestitsiyaTijoratBankiOzsanoatq"
+    columns = list(samples.GRID_LETTERHEAD.footer_columns)
+    for n, index in enumerate((3, 2, 1, 4)):
+        columns[index] = FooterColumn(title="X", lines=(word[: 40 - n],))
+    if mail:
+        columns[2] = FooterColumn(lines=("salesdepartmentoftheregionalofficeabc@demosupplygroupcompanyxyz.uz",))
+    return replace(samples.GRID_LETTERHEAD, footer_columns=tuple(columns))
+
+
+@pytest.mark.parametrize("mail", [False, True])
+def test_four_columns_of_long_latin_words_stay_inside_the_sheet(mail: bool) -> None:
+    assert_inside_the_sheet(laid_out(four_nowrap_columns(mail), 1, lang="uz"), 1)
 
 
 def test_long_footer_is_never_cut_and_words_survive() -> None:
@@ -294,3 +313,11 @@ def test_a_colon_does_not_glue_the_initials_to_the_word_before() -> None:
 
     assert _FOOT_INITIALS.sub("_", "бухгалтер: Э. Ю. Шукурова") == "бухгалтер: Э._Ю._Шукурова"
     assert _FOOT_INITIALS.sub("_", "Директор А. Каримов") == "Директор_А._Каримов"
+
+
+@pytest.mark.parametrize("lang", ["ru", "uz", "en"])
+def test_house_number_of_the_package_sample_is_never_cut_in_the_digits(lang: Any) -> None:
+    """Образец пакета как есть (пять колонок): «Азимова, 47/33» остаётся одним куском на строке."""
+    lines = footer_lines(laid_out(samples.GRID_LETTERHEAD, 1, lang=lang))
+    assert any("47/33" in line and "Азимова" in line for line in lines), lines
+    assert not any(line.endswith(("4", "10")) and "Азимова" in line for line in lines), lines
