@@ -18,6 +18,7 @@ APPLIED_EVENT = "uz.railtech.erp.import.applied.v1"
 CANCELLED_EVENT = "uz.railtech.erp.import.cancelled.v1"
 PRICE_LIST_TYPE = "price_list"
 REQUEST_TYPE = "request"
+DICTIONARY_TYPE = "dictionary"
 #: Не больше стольких записей каждого вида в списке события; остальное — только в `totals`.
 MAX_RECORDS_PER_KIND = 200
 KINDS = ("catalog_item", "supplier_price", "request_line")

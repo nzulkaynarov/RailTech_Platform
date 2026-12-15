@@ -8,7 +8,14 @@ import type {
   RequestContact,
   RequestTarget,
 } from "../shared/api/generated/model";
-import { applyReviewedImport, cancelReviewedImport, reopenImportForReview } from "./edsImports";
+import { writeDictionaryRows } from "./erpDictionaries";
+import {
+  applyReviewedImport,
+  cancelReviewedImport,
+  reopenImportForReview,
+  setDictionaryUploadHook,
+} from "./edsImports";
+import { readCompanyMock } from "./fixtures/company";
 import { readSession } from "./mockSession";
 
 /**
@@ -28,6 +35,9 @@ const PRICE_DONE = "c0000000-0000-4000-8000-000000000131";
 const NO_ACCESS = "c0000000-0000-4000-8000-000000000198";
 /** Прайс на 1000 строк (окно открывается страницей, ход проверки и записи виден): для снимков и тестов */
 export const BIG_PRICE = "c0000000-0000-4000-8000-000000000150";
+
+/** Справочник файлом: вид не выбран, строки — как в файле (IMPORT-DICT-1) */
+export const DICTIONARY_IMPORT = "c0000000-0000-4000-8000-000000000160";
 
 const NAME = "Наименование";
 const BRAND = "Бренд";
@@ -216,6 +226,88 @@ function revisionOf(draft: Draft): string {
   return Math.abs(hash).toString(16).padStart(8, "0");
 }
 
+const DICTIONARY_NAMES: Record<string, { ru: string; uz: string; en: string }> = {
+  countries: { ru: "Страны", uz: "Mamlakatlar", en: "Countries" },
+  currencies: { ru: "Валюты", uz: "Valyutalar", en: "Currencies" },
+  units: { ru: "Единицы измерения", uz: "Öçov birliklari", en: "Units" },
+};
+/** Значения справочника сейчас (те же данные, что показывает экран справочников): код → название */
+function currentNames(kind: string | null | undefined): Map<string, string> {
+  const rows = kind
+    ? ((readCompanyMock().reference as Record<string, { code: string; name: string }[]>)[kind] ??
+      [])
+    : [];
+  return new Map(rows.map((r) => [r.code.toUpperCase(), r.name]));
+}
+const DICTIONARY_COLUMNS = [
+  { key: "code", name: null },
+  { key: "name_ru", name: null },
+  { key: "name_uz", name: null },
+  { key: "name_en", name: null },
+  { key: "active", name: null },
+  { key: "vat_rate", name: { ru: "Ставка НДС, %", uz: "QQS stavkasi, %", en: "VAT rate, %" } },
+];
+
+function dictionaryOf(draft: Draft): ImportReview["dictionary"] {
+  const kind = draft.review.header.dictionary_kind ?? null;
+  return {
+    kind,
+    name: kind ? (DICTIONARY_NAMES[kind] ?? null) : null,
+    columns: DICTIONARY_COLUMNS,
+    kinds: Object.entries(DICTIONARY_NAMES).map(([key, name]) => ({ kind: key, name })),
+  };
+}
+
+/** Проверка и запись справочника — одни числа (как ERP `dictionary_file.report`); ничего не пишет, пока `dry`. */
+function dictionaryReport(draft: Draft): Record<string, unknown> {
+  const rows: Record<string, unknown>[] = [];
+  let added = 0;
+  let updated = 0;
+  let unchanged = 0;
+  let failed = 0;
+  const current = currentNames(draft.review.header.dictionary_kind);
+  draft.raw.forEach((raw, index) => {
+    const code = text(raw.values, "code").toUpperCase();
+    const name = text(raw.values, "name_ru");
+    const line = index + 2;
+    const known = current.get(code);
+    if (!name) {
+      failed += 1;
+      rows.push({
+        line,
+        code,
+        name,
+        action: "error",
+        changes: [],
+        errors: [{ field: "name_ru", reason: "required" }],
+      });
+    } else if (known === undefined) {
+      added += 1;
+      rows.push({
+        line,
+        code,
+        name,
+        action: "add",
+        changes: [{ field: "name_ru", before: null, after: name }],
+        errors: [],
+      });
+    } else if (known !== name) {
+      updated += 1;
+      rows.push({
+        line,
+        code,
+        name,
+        action: "update",
+        changes: [{ field: "name_ru", before: known, after: name }],
+        errors: [],
+      });
+    } else {
+      unchanged += 1;
+    }
+  });
+  return { kind: draft.review.header.dictionary_kind, added, updated, unchanged, failed, rows };
+}
+
 function render(draft: Draft, offset = 0, limit = PAGE): ImportReview {
   const type = draft.review.type.code;
   const all: ImportReviewRow[] = draft.raw.map((row, index) => ({
@@ -260,6 +352,7 @@ function render(draft: Draft, offset = 0, limit = PAGE): ImportReview {
           targetOf(draft)?.company != null &&
           draft.raw.filter(accepted).every((row) => unitOf(row.values) != null))),
     request: type === "request" ? targetOf(draft) : null,
+    dictionary: type === "dictionary" ? dictionaryOf(draft) : null,
   };
 }
 
@@ -377,6 +470,7 @@ function base(
     can_apply: false,
     applied_at: state === "applied" ? new Date().toISOString() : null,
     request: null,
+    dictionary: null,
     result: null,
   };
 }
@@ -539,6 +633,22 @@ function seed(): Map<string, Draft> {
       row("w3", { name: "Фланец стальной DN100", quantity: 16, unit: "пар" }),
     ],
   });
+  drafts.set(DICTIONARY_IMPORT, {
+    review: base(
+      DICTIONARY_IMPORT,
+      num(100),
+      "countries.xlsx",
+      "dictionary",
+      "awaiting_review",
+      {},
+      {},
+    ),
+    raw: [
+      row("d1", { code: "UZ", name_ru: "Узбекистан", name_uz: "", name_en: "", active: "да" }),
+      row("d2", { code: "KZ", name_ru: "Казахстан (РК)", name_uz: "", name_en: "", active: "" }),
+      row("d3", { code: "KG", name_ru: "Киргизия", name_uz: "", name_en: "", active: "да" }),
+    ],
+  });
   drafts.set(PRICE_DONE, {
     review: base(
       PRICE_DONE,
@@ -609,6 +719,28 @@ function seed(): Map<string, Draft> {
 }
 
 let drafts = seed();
+
+/** Загруженный в окне файл справочника (csv, как шаблон): черновик ждёт проверки с его строками. */
+setDictionaryUploadHook((item, content) => {
+  const lines = content
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .map((line) => line.split(";").map((cell) => cell.trim()));
+  const header = (lines[0] ?? []).map((h) => h.toLowerCase());
+  const raw = lines.slice(1).map((cells, index) => ({
+    id: `u${String(index + 1)}`,
+    values: Object.fromEntries(header.map((key, i) => [key, cells[i] ?? ""])),
+    origin: "document" as const,
+    accepted: false,
+    edited: [],
+  }));
+  drafts.set(item.id, {
+    review: base(item.id, item.number, item.fileName, "dictionary", "awaiting_review", {}, {}),
+    raw,
+  });
+});
+
 export function resetImportReviewMock(): void {
   jobs.clear();
   jobSeq = 0;
@@ -754,6 +886,33 @@ function analyze(draft: Draft, dryRun: boolean) {
     warning_count: notes.reduce((sum, note) => sum + note.warnings.length, 0),
   };
   return { taken, notes, report };
+}
+
+function dictionaryJob(draft: Draft, kind: "check" | "apply"): JobDone {
+  if (!draft.review.header.dictionary_kind) return { error: "dictionary_kind_required" };
+  const report = dictionaryReport(draft);
+  if (kind === "check") return { checked: { report, rows: [] } };
+  if (draft.review.state === "applied" && draft.review.result) {
+    return { applied: { state: "applied", result: draft.review.result } };
+  }
+  if (report["failed"] !== 0) return { error: "dictionary_errors" };
+  draft.review = {
+    ...draft.review,
+    state: "applied",
+    applied_at: new Date().toISOString(),
+    result: report,
+  };
+  writeDictionaryRows(
+    String(draft.review.header.dictionary_kind),
+    draft.raw
+      .map((raw) => ({
+        code: text(raw.values, "code").toUpperCase(),
+        name: text(raw.values, "name_ru"),
+      }))
+      .filter((row) => row.code && row.name),
+  );
+  applyReviewedImport(draft.review.import_id, []);
+  return { applied: { state: "applied", result: report } };
 }
 
 /** «Проверить» до записи: те же числа, что у записи, но ничего не создаётся (зеркало ERP `check`). */
@@ -949,6 +1108,16 @@ export const erpImportReviewHandlers = [
       draft.review = { ...draft.review, header: { ...draft.review.header, ...body } };
       return HttpResponse.json(render(draft));
     }
+    if (draft.review.type.code === "dictionary") {
+      const kind = body.dictionary_kind ?? "";
+      if (!(kind in DICTIONARY_NAMES)) {
+        return failure(422, "VALIDATION", "Такого справочника нет.", {
+          reason: "dictionary_kind_invalid",
+        });
+      }
+      draft.review = { ...draft.review, header: { dictionary_kind: kind } };
+      return HttpResponse.json(render(draft));
+    }
     draft.review = { ...draft.review, header: body };
     return HttpResponse.json(render(draft));
   }),
@@ -958,7 +1127,7 @@ export const erpImportReviewHandlers = [
     const draft = editable(String(params["id"]));
     if (draft instanceof Response) return draft;
     const { kind } = (await request.json()) as { kind: "check" | "apply" };
-    if (draft.review.type.code !== "price_list") {
+    if (draft.review.type.code !== "price_list" && draft.review.type.code !== "dictionary") {
       return failure(422, "VALIDATION", "Для этого типа недоступно.", {
         reason: kind === "check" ? "check_not_supported" : "apply_not_supported",
       });
@@ -993,7 +1162,12 @@ export const erpImportReviewHandlers = [
     }
     const draft = editable(job.importId);
     if (draft instanceof Response) return draft;
-    const done = job.kind === "check" ? checkJob(draft) : applyJob(draft);
+    const done =
+      draft.review.type.code === "dictionary"
+        ? dictionaryJob(draft, job.kind)
+        : job.kind === "check"
+          ? checkJob(draft)
+          : applyJob(draft);
     return HttpResponse.json({
       state: "error" in done ? "failed" : "done",
       kind: job.kind,

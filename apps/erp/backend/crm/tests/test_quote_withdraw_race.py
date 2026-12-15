@@ -132,3 +132,40 @@ def test_withdraw_and_manual_delivery_never_deadlock(world, monkeypatch, deliver
     else:
         assert not isinstance(withdrawn, BaseException) and final == "WITHDRAWN", results
         assert isinstance(delivered, ValueError) and str(delivered) == "INVALID_STATUS", results
+
+
+@pytest.mark.parametrize("mail_first", [True, False], ids=["mail_first", "withdraw_first"])
+def test_withdraw_and_mail_result_never_deadlock(world, monkeypatch, mail_first):  # noqa: F811
+    """Итог письма с КП (`mail_bus._apply_quote_result`) пишет журнал КП со ссылкой на заявку: с отзывом, который берёт
+    заявку, а потом КП, это был взаимный deadlock (500 у сотрудника)."""
+    from django.db import transaction
+
+    import crm.services.quotes._shared as shared
+    from notifications import mail_bus
+
+    quote, _goods, _raw = _sent(world, link=False)
+    Quote.objects.filter(pk=quote.pk).update(send_report={"requested": ["email"], "sent_via": ["email"]})
+    first = threading.Event()
+
+    def mail():
+        with transaction.atomic():
+            mail_bus._apply_quote_result(quote.pk, True, {"sent_at": "2026-12-15T10:00:00Z"})
+
+    withdraw = lambda: calc.withdraw_and_revise(world["deal"].pk, world["supply"], REASON, quote.pk)  # noqa: E731
+    if mail_first:
+        original = shared._log_quote
+
+        def paused(*args, **kwargs):
+            if not first.is_set():
+                first.set()
+                time.sleep(1.5)  # итог письма держит заявку и КП и подходит к журналу
+            return original(*args, **kwargs)
+
+        monkeypatch.setattr(shared, "_log_quote", paused)
+        results = _race(mail, withdraw, first)
+    else:
+        monkeypatch.setattr(calc, "calc_quote", _pause_once(first, calc.calc_quote, skip=1))
+        results = _race(withdraw, mail, first)
+    assert not isinstance(results["first"], BaseException), results
+    assert not isinstance(results["second"], BaseException), results
+    assert Quote.objects.get(pk=quote.pk).status.code == "WITHDRAWN"

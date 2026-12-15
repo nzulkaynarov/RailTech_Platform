@@ -17861,6 +17861,31 @@ export interface components {
        * @description Заявка: принятый срок «Нужно к»
        */
       needed_by?: string | null;
+      /** @description Справочник: вид, куда пишет импорт */
+      dictionary_kind?: string | null;
+    };
+    DictionaryName: {
+      ru: string;
+      uz: string;
+      en: string;
+    };
+    DictionaryKindOption: {
+      kind: string;
+      name: components["schemas"]["DictionaryName"];
+    };
+    DictionaryColumn: {
+      key: string;
+      /** @description Название поля вида; null — общий столбец */
+      name: components["schemas"]["DictionaryName"] | null;
+    };
+    ImportReviewDictionary: {
+      /** @description Выбранный вид справочника; null — ещё не выбран */
+      kind: string | null;
+      name: components["schemas"]["DictionaryName"] | null;
+      /** @description Столбцы файла и окна — из описания вида (одно на вид) */
+      columns: components["schemas"]["DictionaryColumn"][];
+      /** @description Виды справочников ERP, которые загружаются файлом */
+      kinds: components["schemas"]["DictionaryKindOption"][];
     };
     RequestCompany: {
       id: number;
@@ -17969,6 +17994,8 @@ export interface components {
       applied_at: string | null;
       /** @description Только у заявки: для кого и что будет создано */
       request?: components["schemas"]["RequestTarget"] | null;
+      /** @description Только у справочника: вид и столбцы */
+      dictionary?: components["schemas"]["ImportReviewDictionary"] | null;
       result: {
         [key: string]: unknown;
       } | null;
@@ -18067,6 +18094,8 @@ export interface components {
        * @description Заявка: принятый срок «Нужно к» (ключ не прислан — прежний остаётся)
        */
       needed_by?: string | null;
+      /** @description Справочник: вид, куда пишет импорт */
+      dictionary_kind?: string | null;
     };
     ProvenanceEntry: {
       value: unknown;

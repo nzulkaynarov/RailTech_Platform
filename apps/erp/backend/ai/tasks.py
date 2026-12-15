@@ -41,7 +41,7 @@ def parse_import(self, import_id: str) -> bool:
     acks_late=True,
     reject_on_worker_lost=True,
 )
-def run_import_job(self, kind: str, import_id: str, user_id: int) -> dict:
+def run_import_job(self, kind: str, import_id: str, user_id: int, expected_type: str | None = None) -> dict:
     """Проверка или применение прайса окна импорта вне запроса (`ai.services.import_jobs`): итог читает опрос окна.
     Ход отмечается сразу и раз в `BEAT_EVERY` секунд — по нему опрос отличает идущую работу от потерянной."""
     import threading
@@ -64,7 +64,7 @@ def run_import_job(self, kind: str, import_id: str, user_id: int) -> dict:
     pulser.start()
     try:
         user = get_user_model().objects.get(pk=user_id)
-        return import_jobs.run(kind, uuid.UUID(import_id), user, task=self, tally=tally)
+        return import_jobs.run(kind, uuid.UUID(import_id), user, task=self, tally=tally, expected_type=expected_type)
     finally:
         # Поток остановлен до возврата итога: последняя отметка не ляжет поверх SUCCESS/FAILURE.
         stop.set()

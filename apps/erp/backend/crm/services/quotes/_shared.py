@@ -189,12 +189,21 @@ def lock_deal_then_quote(quote_id, *related):
     """Заявка, затем КП — под блокировкой до конца транзакции; `None`, если КП нет.
 
     Порядок «заявка → КП» один для ВСЕХ путей, которые меняют статус КП или стадию заявки (принятие и отказ клиента,
-    ручная отправка и передача, решение директора, «Отозвать и исправить», новая версия): иначе две транзакции ждут
-    друг друга и Postgres обрывает одну (`deadlock detected`, 500 вместо 409). Таблица путей — в описании PR #1238."""
+    отправка, передача, итог письма, решение директора, «Отозвать и исправить», новая версия): иначе две транзакции
+    ждут друг друга и Postgres обрывает одну (`deadlock detected`, 500 вместо 409). Таблица путей — в описании PR #1238.
+
+    Заявка берётся `FOR NO KEY UPDATE`: пути, меняющие саму заявку, по-прежнему исключают друг друга, а вставки журнала и
+    уведомлений со ссылкой на заявку (`FOR KEY SHARE`) её не ждут."""
     from crm.models import Deal, Quote
 
     deal_id = Quote.objects.filter(pk=quote_id).values_list("deal_id", flat=True).first()
-    if deal_id is None:
-        return None
-    Deal.objects.select_for_update(of=("self",)).filter(pk=deal_id).first()
-    return Quote.objects.select_for_update(of=("self",)).select_related(*related).filter(pk=quote_id).first()
+    quote = None
+    for _ in range(3):
+        if deal_id is None:
+            return None
+        Deal.objects.select_for_update(of=("self",), no_key=True).filter(pk=deal_id).first()
+        quote = Quote.objects.select_for_update(of=("self",)).select_related(*related).filter(pk=quote_id).first()
+        if quote is None or quote.deal_id == deal_id:
+            return quote
+        deal_id = quote.deal_id  # КП перенесли на другую заявку, пока ждали: берём её, порядок тот же
+    return quote

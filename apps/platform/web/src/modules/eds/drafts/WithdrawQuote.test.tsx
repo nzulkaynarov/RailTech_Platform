@@ -100,6 +100,20 @@ describe("Отозвать и исправить", () => {
     expect(screen.getByText(/Ссылка отозвана: клиент по ней ничего не откроет/)).toBeVisible();
   });
 
+  it("без id КП ERP кнопка недоступна: отзывать нечего", async () => {
+    writeQuotes(
+      readQuotes().map((q) =>
+        q.number === "КП-2026/113" && q.client_decision
+          ? { ...q, client_decision: { ...q.client_decision, erp_quote_id: null } }
+          : q,
+      ),
+    );
+    signIn("manager@demo.example");
+    renderAt(SENT);
+    const card = await decisionCard();
+    expect(within(card).getByRole("button", { name: "Отозвать и исправить" })).toBeDisabled();
+  });
+
   it("отказ сервера — словами в окне, окно остаётся", async () => {
     server.use(
       http.post("*/erp/calc/:number/withdraw", () =>

@@ -482,3 +482,168 @@ async def test_price_list_is_never_applied_synchronously(web: Web, be: Any) -> N
     assert response.status_code == 409
     assert response.json()["details"]["reason"] == "apply_in_background"
     assert not route.called
+
+
+DICT_REVIEW: dict[str, Any] = {
+    **REVIEW,
+    "file_name": "countries.xlsx",
+    "type": {
+        "code": "dictionary",
+        "proposed": "dictionary",
+        "confirmed": None,
+        "options": ["price_list", "request", "dictionary"],
+    },
+    "header": {"dictionary_kind": "countries"},
+    "rows": [],
+    "dictionary": {
+        "kind": "countries",
+        "name": {"ru": "Страны", "uz": "Mamlakatlar", "en": "Countries"},
+        "columns": [{"key": "code", "name": None}, {"key": "name_ru", "name": None}],
+        "kinds": [{"kind": "countries", "name": {"ru": "Страны", "uz": "", "en": ""}}],
+    },
+}
+
+
+async def test_dictionary_import_opens_for_the_dictionary_editor_only_for_its_own_type(
+    web: Web, be: Any, eds: EdsFake, check: ContractChecker
+) -> None:
+    """IMPORT-DICT-1: держатель «Настройки компании» без снабжения и расчёта открывает импорт
+    справочника, но не чужой тип; ERP до ответа реестра не зовётся."""
+    route = (
+        mock(be)
+        .get(f"{API}/{IMPORT_ID}/review/")
+        .mock(return_value=httpx.Response(200, json=DICT_REVIEW))
+    )
+    await web.login(["ADMIN"])
+    eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json={"type_code": "price_list"}))
+    assert (await call(web, "GET", f"{BASE}/review")).status_code == 403
+    assert not route.called
+    eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json={"type_code": "dictionary"}))
+    response = await call(web, "GET", f"{BASE}/review")
+    assert response.status_code == 200, response.text
+    assert response.json()["dictionary"]["columns"][0]["key"] == "code"
+    check(response, "/erp/imports/{id}/review", "get")
+
+
+async def test_dictionary_job_runs_in_background_without_supplier_prices_and_apply_is_refused(
+    web: Web, be: Any, eds: EdsFake
+) -> None:
+    route = (
+        mock(be)
+        .post(f"{API}/{IMPORT_ID}/jobs/")
+        .mock(return_value=httpx.Response(202, json={"task_id": JOB, "joined": False}))
+    )
+    mock(be).get(f"{API}/{IMPORT_ID}/review/").mock(
+        return_value=httpx.Response(200, json=DICT_REVIEW)
+    )
+    eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json={"type_code": "dictionary"}))
+    await web.login(["DIRECTOR"])  # цен поставщиков не видит, справочники правит
+    response = await call(web, "POST", f"{BASE}/jobs", {"kind": "check"})
+    assert response.status_code == 202, response.text
+    assert route.called
+    refused = await call(web, "POST", f"{BASE}/apply")
+    assert refused.status_code == 409
+    assert refused.json()["details"]["reason"] == "apply_in_background"
+
+
+async def test_dictionary_header_takes_the_kind(web: Web, be: Any, eds: EdsFake) -> None:
+    route = (
+        mock(be)
+        .put(f"{API}/{IMPORT_ID}/header/")
+        .mock(return_value=httpx.Response(200, json=DICT_REVIEW))
+    )
+    eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json={"type_code": "dictionary"}))
+    await web.login(["ADMIN"])
+    response = await call(web, "PUT", f"{BASE}/header", {"dictionary_kind": "countries"})
+    assert response.status_code == 200, response.text
+    assert json.loads(route.calls.last.request.content) == {"dictionary_kind": "countries"}
+
+
+@pytest.mark.parametrize("route", ["type", "manual"])
+async def test_dictionary_editor_cannot_move_an_import_to_another_type(
+    web: Web, be: Any, eds: EdsFake, route: str
+) -> None:
+    """Раунд 2 IMPORT-DICT-1: тип, который назвал реестр, чужого права не открывает — смена типа
+    проверяется по целевому типу; до ERP запрос не доходит."""
+    erp = (
+        mock(be)
+        .put(f"{API}/{IMPORT_ID}/type/")
+        .mock(return_value=httpx.Response(200, json=DICT_REVIEW))
+    )
+    manual = (
+        mock(be)
+        .post(f"{API}/{IMPORT_ID}/manual/")
+        .mock(return_value=httpx.Response(200, json=DICT_REVIEW))
+    )
+    eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json={"type_code": "dictionary"}))
+    editor = custom(41, "Справочники", {"company.settings": "full"})
+    assert (await web.login([editor])).status_code == 200
+    method = "PUT" if route == "type" else "POST"
+    for target in ("request", "price_list"):
+        response = await call(web, method, f"{BASE}/{route}", {"type_code": target})
+        assert response.status_code == 403, (target, response.text)
+    assert not erp.called
+    assert not manual.called
+
+
+async def test_section_holder_cannot_move_an_import_to_a_dictionary(
+    web: Web, be: Any, eds: EdsFake
+) -> None:
+    erp = (
+        mock(be)
+        .put(f"{API}/{IMPORT_ID}/type/")
+        .mock(return_value=httpx.Response(200, json=DICT_REVIEW))
+    )
+    eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json={"type_code": "price_list"}))
+    calc = custom(42, "Расчёт", {"erp.calc": "full"})
+    assert (await web.login([calc])).status_code == 200
+    response = await call(web, "PUT", f"{BASE}/type", {"type_code": "dictionary"})
+    assert response.status_code == 403
+    assert not erp.called
+
+
+async def test_import_holder_cannot_cancel_an_applied_price_list_but_can_cancel_an_open_one(
+    web: Web, be: Any, eds: EdsFake
+) -> None:
+    """Раунд 3: отмена применённого прайса убирает цены и карточки — её держит снабжение; свой ещё
+    не применённый импорт отменяет и автор с одной возможностью «Импорт»."""
+    erp = (
+        mock(be)
+        .post(f"{API}/{IMPORT_ID}/cancel/")
+        .mock(return_value=httpx.Response(200, json=DICT_REVIEW))
+    )
+    importer = custom(43, "Импорт", {"eds.inbox.register": "full"})
+    assert (await web.login([importer])).status_code == 200
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        httpx.Response(200, json={"type_code": "price_list", "state": "done"}),
+    )
+    refused = await call(web, "POST", f"{BASE}/cancel-created")
+    assert refused.status_code == 403
+    assert not erp.called
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        httpx.Response(200, json={"type_code": "price_list", "state": "awaiting_review"}),
+    )
+    allowed = await call(web, "POST", f"{BASE}/cancel-created")
+    assert allowed.status_code == 200, allowed.text
+    assert erp.called
+
+
+async def test_supply_holder_cancels_an_applied_price_list(web: Web, be: Any, eds: EdsFake) -> None:
+    erp = (
+        mock(be)
+        .post(f"{API}/{IMPORT_ID}/cancel/")
+        .mock(return_value=httpx.Response(200, json=DICT_REVIEW))
+    )
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        httpx.Response(200, json={"type_code": "price_list", "state": "done"}),
+    )
+    assert (await web.login(["SUPPLY"])).status_code == 200
+    response = await call(web, "POST", f"{BASE}/cancel-created")
+    assert response.status_code == 200, response.text
+    assert erp.called

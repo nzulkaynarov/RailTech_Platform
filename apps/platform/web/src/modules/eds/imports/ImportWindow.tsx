@@ -8,6 +8,7 @@ import { useViewport } from "../../../app/shell/useViewport";
 import type { ImportDetail } from "../../../shared/api/generated/model";
 import {
   getDownloadImportPriceTemplateUrl,
+  getExportDictionaryUrl,
   useGetEdsImport,
   useGetEdsImportCounts,
   useListEdsImportTypes,
@@ -41,12 +42,15 @@ export function ImportWindow({
   onClose,
   type,
   supplier,
+  dictionaryKind,
 }: {
   onClose: () => void;
   /** Тип документа, выбранный заранее экраном-источником (прайс каталога — `price_list`); без него — по таблице */
   type?: string;
   /** Поставщик, известный экрану-источнику: окно проверки подставит его в шапку */
   supplier?: { id: string; name: string };
+  /** Вид справочника, с экрана которого открыто окно (`type="dictionary"`): проверка подставит его сама */
+  dictionaryKind?: string;
 }) {
   const { t } = useTranslation("imports");
   const { mobile } = useViewport();
@@ -124,6 +128,7 @@ export function ImportWindow({
           <ImportDone
             result={step.result}
             supplier={supplier}
+            dictionaryKind={dictionaryKind}
             onAnother={() => {
               setStep({ kind: "pick" });
             }}
@@ -205,6 +210,21 @@ export function ImportWindow({
             >
               {t("window.pasteLink")}
             </Button>
+            {type === "dictionary" && dictionaryKind ? (
+              <Button
+                type="link"
+                onClick={() => {
+                  void downloadFile(
+                    getExportDictionaryUrl(dictionaryKind, { format: "xlsx" }),
+                    `${dictionaryKind}.xlsx`,
+                  ).catch(() => {
+                    setError(t("window.templateError"));
+                  });
+                }}
+              >
+                {t("window.template")}
+              </Button>
+            ) : null}
             {type === "price_list" ? (
               <Button
                 type="link"
@@ -239,11 +259,13 @@ export function ImportWindow({
 function ImportDone({
   result,
   supplier,
+  dictionaryKind,
   onAnother,
   onClose,
 }: {
   result: ImportDetail;
   supplier?: { id: string; name: string } | undefined;
+  dictionaryKind?: string | undefined;
   onAnother: () => void;
   onClose: () => void;
 }) {
@@ -285,7 +307,9 @@ function ImportDone({
             onClick={(event) => {
               event.preventDefault();
               onClose();
-              void navigate(reviewPath(result.id), { state: supplier ? { supplier } : undefined });
+              void navigate(reviewPath(result.id), {
+                state: supplier ? { supplier } : dictionaryKind ? { dictionaryKind } : undefined,
+              });
             }}
           >
             {t("window.openReview")}

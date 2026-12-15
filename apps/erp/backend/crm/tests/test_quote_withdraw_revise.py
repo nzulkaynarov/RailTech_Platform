@@ -371,7 +371,8 @@ def test_email_task_that_lost_the_race_during_pdf_render_sends_nothing_and_leave
     from crm import tasks
 
     quote, _goods, _raw = _sent(world, link=False)
-    monkeypatch.setattr("crm.services.quotes.resolve_quote_recipient", lambda q: ("c@example.test", "Клиент"))
+    for target in ("crm.services.quotes._shared", "crm.services.quotes"):  # задача берёт имя из пакета
+        monkeypatch.setattr(f"{target}.resolve_quote_recipient", lambda q: ("c@example.test", "Клиент"))
     mails = []
     monkeypatch.setattr("notifications.emails.send_templated_email", lambda *a, **k: mails.append((a, k)))
 
@@ -382,7 +383,43 @@ def test_email_task_that_lost_the_race_during_pdf_render_sends_nothing_and_leave
     Quote.objects.filter(pk=quote.pk).update(pdf_file="")
     outcome = tasks.send_quote_email.run(quote.pk)
     assert outcome["status"] == "withdrawn" and not mails
-    assert not DocumentLink.objects.filter(quote=quote, revoked_at__isnull=True).exists()
+    assert DocumentLink.objects.filter(quote=quote).exists(), "задача успела выпустить ссылку, пока шёл отзыв"
+    assert not DocumentLink.objects.filter(quote=quote, revoked_at__isnull=True).exists(), "после отзыва ссылок нет"
+
+
+def test_force_approve_refuses_a_withdrawn_quote(world):  # noqa: F811
+    from crm.services import QuoteLifecycleService
+
+    quote, _goods, _raw = _sent(world, link=False)
+    assert _withdraw(world).status_code == 200
+    from crm.tests.test_force_endpoints_admin_only import _user
+
+    admin = _user("force.admin2@example.test", is_staff=True, is_superuser=True)
+    approved, error = QuoteLifecycleService.force_approve_quote(quote.pk, admin, "Клиент согласен письмом")
+    assert approved is None and error == "QUOTE_FINALIZED"
+    assert Quote.objects.get(pk=quote.pk).status.code == "WITHDRAWN"
+    from rest_framework.test import APIClient
+
+    client = APIClient()
+    client.force_authenticate(admin)
+    response = client.post(f"/api/v1/crm/quotes/{quote.pk}/force-approve/", {"reason": "Ещё раз"}, format="json")
+    assert response.status_code == 409 and response.json()["detail"] == "QUOTE_FINALIZED"
+
+
+def test_send_to_client_takes_the_deal_before_the_quote(world, monkeypatch):  # noqa: F811
+    """«Отправить клиенту» идёт тем же порядком «заявка → КП», что и отзыв."""
+    from crm.services.quotes import lifecycle
+
+    quote, _goods, _raw = _sent(world, link=False)
+    _set_quote_status(quote, "READY_TO_SEND")
+    seen = []
+    original = lifecycle.lock_deal_then_quote
+    monkeypatch.setattr(lifecycle, "lock_deal_then_quote", lambda *a, **k: seen.append(a[0]) or original(*a, **k))
+    try:
+        lifecycle.QuoteLifecycleService.send_to_client(quote.pk, world["supply"])
+    except ValueError:
+        pass  # гейты отправки здесь не важны: блокировка берётся первой
+    assert seen == [quote.pk]
 
 
 def test_expiry_does_not_overwrite_a_quote_withdrawn_meanwhile(world):  # noqa: F811

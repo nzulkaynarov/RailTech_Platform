@@ -599,7 +599,7 @@ def _deal_or_404(deal_id: int) -> Deal:
 def _locked_deal_or_404(deal_id: int) -> Deal:
     """Заявка под блокировкой строки — только внутри транзакции («Расчёт готов»)."""
     deal = (
-        Deal.objects.select_for_update(of=("self",))
+        Deal.objects.select_for_update(of=("self",), no_key=True)
         .select_related("company", "stage", "manager", "assigned_to")
         .filter(pk=deal_id)
         .first()

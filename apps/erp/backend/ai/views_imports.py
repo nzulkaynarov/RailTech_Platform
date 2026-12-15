@@ -50,11 +50,41 @@ def _refuse(code: str, http_status=status.HTTP_403_FORBIDDEN) -> Response:
     return Response({"detail": code}, status=http_status)
 
 
-def _gate(user, draft: ImportDraft, *, applying: bool = False) -> Response | None:
+#: Право на работу с импортом ЭТОГО типа — то же, что у ручной работы с такими данными. Автору импорта его не хватает:
+#: тип можно сменить, а запись идёт от имени сотрудника, поэтому проверка идёт по типу черновика в базе при каждом
+#: действии и по целевому типу при его смене (`_type_denied`).
+TYPE_PERMISSIONS = {
+    review.PRICE_LIST_TYPE: ("supply.manage",),
+    review.REQUEST_TYPE: ("quote.build",),
+    review.DICTIONARY_TYPE: ("settings.edit",),
+}
+
+
+def _holds(user, permissions: tuple[str, ...]) -> bool:
+    return bool(user.is_superuser or staff_has_permission(user, permissions))
+
+
+def _type_denied(user, type_code: str | None) -> Response | None:
+    """Смена типа (в том числе «ввести строки вручную»): нужно право на ЦЕЛЕВОЙ тип, иначе тип чужого права не открыть."""
+    needed = TYPE_PERMISSIONS.get(type_code or "")
+    if needed is not None and not _holds(user, needed):
+        return _refuse("ROLE_NOT_PERMITTED")
+    return None
+
+
+def _gate(user, draft: ImportDraft, *, applying: bool = False, writes: bool = False) -> Response | None:
+    """`writes` — действие меняет данные: запись и применение, отмена применённого."""
     author = review.is_author(user, draft)
     if not (author or user.is_superuser or staff_has_permission(user, READERS)):
         return _refuse("ROLE_NOT_PERMITTED")
-    is_price_list = review.effective_type(draft) == review.PRICE_LIST_TYPE
+    current = review.effective_type(draft)
+    if current in (review.DICTIONARY_TYPE, review.REQUEST_TYPE):
+        # справочник и заявку ведёт тот же круг, что и вручную; автору импорта права на тип недостаточно
+        return _type_denied(user, current)
+    is_price_list = current == review.PRICE_LIST_TYPE
+    if is_price_list and writes and not _holds(user, TYPE_PERMISSIONS[review.PRICE_LIST_TYPE]):
+        # запись и отмена применённого прайса меняют цены и карточки: право снабжения, а не только авторство
+        return _refuse("ROLE_NOT_PERMITTED")
     if is_price_list and (applying or not author) and not can_view_supplier_prices(user):
         return _refuse("SUPPLIER_PRICES_REQUIRED")
     return None
@@ -68,11 +98,13 @@ class _ImportView(RoleGatedViewMixin, APIView):
     #: Право проверяет `_gate` по самому импорту (автор или снабжение/расчёт): автору право снабжения не нужно.
     required_permissions = {method: SELF_SERVICE for method in ("POST", "PUT", "PATCH", "DELETE")}
 
-    def handle(self, request, import_id, action, *, status_code=status.HTTP_200_OK, applying=False):
+    def handle(self, request, import_id, action, *, status_code=status.HTTP_200_OK, applying=False, writes=False):
         """Загрузить черновик, проверить доступ, выполнить `action(draft)` → ответ; `ReviewError` → `{"detail": код}`."""
         try:
             draft = review.load(import_id)
-            denied = _gate(request.user, draft, applying=applying)
+            # отмена применённого — тоже запись: по состоянию черновика в базе, не по тому, что прислал клиент
+            writes = writes or (request.method != "GET" and draft.state == ImportDraft.STATE_APPLIED)
+            denied = _gate(request.user, draft, applying=applying, writes=writes)
             if denied is not None:
                 return denied
             # Идёт запись прайса: правка ждала бы блокировку черновика минутами — отказ сразу (окно в это время не правят).
@@ -227,9 +259,11 @@ class ImportTypeView(_ImportView):
         request=ImportTypeIn,
     )
     def put(self, request, import_id: uuid.UUID):
-        return self.handle(
-            request, import_id, lambda draft: review.confirm_type(import_id, str(request.data.get("type_code") or ""))
-        )
+        target = str(request.data.get("type_code") or "")
+        denied = _type_denied(request.user, target)
+        if denied is not None:
+            return denied
+        return self.handle(request, import_id, lambda draft: review.confirm_type(import_id, target))
 
 
 class ImportManualView(_ImportView):
@@ -241,9 +275,11 @@ class ImportManualView(_ImportView):
         request=ImportTypeIn,
     )
     def post(self, request, import_id: uuid.UUID):
-        return self.handle(
-            request, import_id, lambda draft: review.start_manual(import_id, str(request.data.get("type_code") or ""))
-        )
+        target = str(request.data.get("type_code") or "")
+        denied = _type_denied(request.user, target)
+        if denied is not None:
+            return denied
+        return self.handle(request, import_id, lambda draft: review.start_manual(import_id, target))
 
 
 def _supplier_options(user, supplier_company_id):
@@ -288,11 +324,16 @@ class ImportHeaderView(_ImportView):
                 "company_id": serializers.IntegerField(required=False, allow_null=True),
                 "contact_id": serializers.IntegerField(required=False, allow_null=True),
                 "needed_by": serializers.DateField(required=False, allow_null=True),
+                "dictionary_kind": serializers.CharField(
+                    required=False, help_text="Справочник: вид, куда пишет импорт"
+                ),
             },
         ),
     )
     def put(self, request, import_id: uuid.UUID):
         def run(draft):
+            if review.effective_type(draft) == review.DICTIONARY_TYPE:
+                return review.set_dictionary_header(import_id, str(request.data.get("dictionary_kind") or ""))
             if review.effective_type(draft) == review.REQUEST_TYPE:
                 changes: dict = {}
                 if "company_id" in request.data:
@@ -343,7 +384,7 @@ class ImportApplyView(_ImportView):
             result = review.apply(import_id, request.user, resolve_supplier=resolve_supplier)
             return {"state": ImportDraft.STATE_APPLIED, "result": result}
 
-        return self.handle(request, import_id, run, applying=True)
+        return self.handle(request, import_id, run, applying=True, writes=True)
 
 
 class ImportJobView(_ImportView):
@@ -365,14 +406,17 @@ class ImportJobView(_ImportView):
             return _refuse("job_kind_invalid", status.HTTP_422_UNPROCESSABLE_ENTITY)
 
         def run(draft):
-            if review.effective_type(draft) != review.PRICE_LIST_TYPE:
+            if review.effective_type(draft) not in (review.PRICE_LIST_TYPE, review.DICTIONARY_TYPE):
                 raise ReviewError("check_not_supported" if kind == "check" else "apply_not_supported", 422)
             if kind == "check":
                 review._need_open(draft)
             joined = kind == "apply" and import_jobs.apply_in_progress(import_id)  # запись уже идёт: присоединяемся
-            return {"task_id": import_jobs.enqueue(kind, import_id, request.user), "joined": joined}
+            task_id = import_jobs.enqueue(kind, import_id, request.user, review.effective_type(draft))
+            return {"task_id": task_id, "joined": joined}
 
-        return self.handle(request, import_id, run, status_code=status.HTTP_202_ACCEPTED, applying=True)
+        return self.handle(
+            request, import_id, run, status_code=status.HTTP_202_ACCEPTED, applying=True, writes=kind == "apply"
+        )
 
 
 class ImportJobStatusView(_ImportView):
@@ -401,7 +445,15 @@ class ImportCancelView(_ImportView):
         tags=TAGS,
     )
     def post(self, request, import_id: uuid.UUID):
-        return self.handle(request, import_id, lambda draft: review.cancel(import_id, request.user))
+        return self.handle(
+            request,
+            import_id,
+            lambda draft: review.cancel(
+                import_id,
+                request.user,
+                may_cancel_applied=_holds(request.user, TYPE_PERMISSIONS[review.PRICE_LIST_TYPE]),
+            ),
+        )
 
 
 class ProductProvenanceView(APIView):
