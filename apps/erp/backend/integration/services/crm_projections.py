@@ -178,6 +178,25 @@ def _telegram_fields(snapshot: Mapping[str, Any], contact: Optional[Contact]) ->
     }
 
 
+def _primary_still_pending(state: CrmProjectionState, updated_at: datetime, snapshot: Mapping[str, Any]) -> bool:
+    """Снимок с тем же `updated_at` и `is_primary=true`, а контакт в ERP не главный: прошлое применение подавило
+    отметку (главным был контакт ERP), и теперь его нет или ему сняли отметку перед явной отметкой контакта CRM.
+    Такой повтор применяем снова: иначе CRM считает контакт главным, ERP — нет, и главного нет совсем."""
+    if state.deleted or state.applied_at != updated_at or not snapshot.get("is_primary"):
+        return False
+    mapping = (
+        CrmContactMapping.objects.select_related("contact")
+        .filter(crm_contact_id=int(snapshot["crm_contact_id"]), contact__archived_at__isnull=True)
+        .first()
+    )
+    if mapping is None or mapping.contact.is_primary:
+        return False
+    # Применится, только если отметку больше не держит контакт ERP; пока держит — повтор снова был бы подавлен
+    return not Contact.objects.filter(
+        company_id=mapping.contact.company_id, is_primary=True, crm_contact_mapping__isnull=True
+    ).exists()
+
+
 @transaction.atomic
 def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.updated") -> Outcome:
     """`contact.created` / `contact.updated`: проекция контакта по `crm_contact_id` (нет проекции — создаётся)."""
@@ -188,7 +207,7 @@ def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.u
 
     advisory_lock_contact(crm_contact_id)  # общая с «Создать заявку»: контакт одного человека создаётся один раз
     state = _state(CrmProjectionKind.CONTACT, crm_contact_id)
-    if state is not None and state.applied_at >= updated_at:
+    if state is not None and state.applied_at >= updated_at and not _primary_still_pending(state, updated_at, snapshot):
         # Удалён позже снимка (надгробие) или снимок уже применён/старее — не применяем.
         status = SKIPPED_NO_CHANGE if state.applied_at == updated_at and not state.deleted else SKIPPED_STALE
         return _log(Outcome(status, f"применено до {state.applied_at.isoformat()}"), event_type, crm_contact_id)

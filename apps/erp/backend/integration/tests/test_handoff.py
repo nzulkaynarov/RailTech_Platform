@@ -613,3 +613,19 @@ def test_handoff_for_a_marked_company_found_by_inn_is_refused_with_409_and_creat
     assert refused.status_code == 409 and refused.json()["detail"] == "COMPANY_DO_NOT_WORK"
     assert not Deal.objects.filter(company=marked).exists()
     assert not CrmClientMapping.objects.filter(crm_client_id=4004).exists()
+
+
+@pytest.mark.django_db
+def test_handoff_to_a_company_found_by_inn_does_not_take_the_primary_mark_from_an_erp_contact(api):
+    """Передача клиента: компания найдена по ИНН, у неё главный контакт ERP; контакт CRM с другим e-mail помечен
+    главным — приходит неглавным, главный остаётся один (получатель КП не меняется молча)."""
+    existing = Company.objects.create(name="ООО Заведена в ERP", inn="555666888")
+    erp_primary = Contact.objects.create(company=existing, name="Старый", email="old@client.uz", is_primary=True)
+
+    handoff(api, payload(crm_client_id=3004, inn="555666888", email="new@client.uz"))
+
+    arrived = CrmContactMapping.objects.get(crm_contact_id=30041).contact
+    erp_primary.refresh_from_db()
+    assert arrived.company_id == existing.pk and arrived.is_primary is False
+    assert erp_primary.is_primary is True
+    assert Contact.objects.filter(company=existing, is_primary=True).count() == 1

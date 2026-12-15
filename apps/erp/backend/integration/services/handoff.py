@@ -251,6 +251,12 @@ def _create_contacts(
                     "Handoff: telegram_user_id of CRM contact #%s is bound to another contact", item["crm_contact_id"]
                 )
                 telegram_user_id = None
+            mark_primary = is_primary
+            if mark_primary:
+                # Как у снимка CRM (`crm_projections._apply_primary`): блокировка компании; у компании уже есть
+                # главный (контакт ERP, найденная по ИНН компания) — новый контакт CRM приходит неглавным.
+                Company.objects.select_for_update(no_key=True).get(pk=company.pk)
+                mark_primary = not Contact.objects.filter(company=company, is_primary=True).exists()
             contact = Contact.objects.create(
                 company=company,
                 name=item["name"].strip(),
@@ -258,7 +264,7 @@ def _create_contacts(
                 email=email,
                 telegram_user_id=telegram_user_id,
                 language=item.get("language") or language,
-                is_primary=is_primary,
+                is_primary=mark_primary,
                 preferred_channel=item.get("preferred_channel", "both"),
                 can_act=can_act,
             )

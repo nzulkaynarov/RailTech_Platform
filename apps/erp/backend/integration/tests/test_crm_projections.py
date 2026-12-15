@@ -243,6 +243,44 @@ def test_a_crm_snapshot_marks_the_primary_when_no_erp_contact_holds_it(company):
     assert CrmContactMapping.objects.get(crm_contact_id=58).contact.is_primary is False
 
 
+def test_explicit_mark_of_a_contact_crm_already_calls_primary_reaches_erp(company):
+    """Путь «Сделать главным» у контакта CRM, которого CRM и так считает главным: снимок был подавлен (главный ERP),
+    BFF снимает отметку ERP (`release-primary`), CRM публикует тот же снимок с прежним `updated_at` — ERP применяет
+    его повторно: главный один, это контакт CRM (иначе главного нет совсем)."""
+    from portal.desk import contact_edit
+
+    first = Contact.objects.filter(company=company).get()
+    projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.created")
+    crm_contact = CrmContactMapping.objects.get(crm_contact_id=58).contact
+    assert first.is_primary and not crm_contact.is_primary, "снимок подавлен"
+
+    contact_edit.release_erp_primaries(crm_contact, actor=None)
+    again = projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.updated")
+
+    first.refresh_from_db()
+    crm_contact.refresh_from_db()
+    assert again.applied
+    assert (first.is_primary, crm_contact.is_primary) == (False, True)
+    assert Contact.objects.filter(company=company, is_primary=True).count() == 1
+
+
+def test_a_suppressed_snapshot_is_applied_on_resend_once_the_erp_primary_is_gone(company):
+    """Главного ERP удалили (или сняли), CRM переотправил тот же снимок — контакт CRM становится главным."""
+    first = Contact.objects.filter(company=company).get()
+    projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.created")
+    crm_contact = CrmContactMapping.objects.get(crm_contact_id=58).contact
+    assert not crm_contact.is_primary
+
+    still = projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.updated")
+    assert not still.applied, "пока главный ERP на месте, повтор не меняет ничего"
+
+    first.delete()
+    resent = projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.updated")
+
+    crm_contact.refresh_from_db()
+    assert resent.applied and crm_contact.is_primary is True
+
+
 def test_a_telegram_id_taken_by_another_erp_contact_is_not_stolen(company, caplog):
     Contact.objects.create(company=company, name="Другой", email="x@y.z", telegram_user_id=100000001)
     with caplog.at_level(logging.WARNING):
