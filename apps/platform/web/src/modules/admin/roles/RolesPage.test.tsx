@@ -167,7 +167,7 @@ describe("Admin · Ролевая матрица (R-2, ADR-0012)", () => {
 
     expect(within(panel).queryByRole("button", { name: "Сохранить роль" })).toBeNull();
     expect(within(panel).queryByRole("button", { name: "Удалить роль" })).toBeNull();
-    expect(within(panel).queryByText("Назначить роль сотруднику")).toBeNull();
+    expect(within(panel).queryByText("К сотрудникам")).toBeNull();
     expect(within(panel).queryByLabelText("Название")).toBeNull();
   });
 
@@ -182,15 +182,17 @@ describe("Admin · Ролевая матрица (R-2, ADR-0012)", () => {
     expect(link).toHaveTextContent("Открыть");
     expect(link.getAttribute("href")).toMatch(/^\/admin\/org\/u-demo-engineer/);
     expect(within(panel).queryByText("Изменить")).toBeNull();
-    expect(within(panel).queryByRole("link", { name: /^Изменить роли/ })).toBeNull();
+    expect(within(panel).queryByRole("link", { name: /^Открыть возможности/ })).toBeNull();
   });
 
-  it("админ: во вкладке «Сотрудники» ссылка «Изменить» ведёт в карточку с выдачей ролей", async () => {
+  it("админ: во вкладке «Сотрудники» ссылка «Изменить» ведёт на страницу человека, где меняются возможности", async () => {
     signInAs("admin@demo.example");
     renderApp(`/admin/roles?role=${ROLE_ID.ENGINEER}&panel=open&tab=employees`);
     const panel = await panelEl();
 
-    const link = await within(panel).findByRole("link", { name: "Изменить роли: Демо Инженеров" });
+    const link = await within(panel).findByRole("link", {
+      name: "Открыть возможности: Демо Инженеров",
+    });
     expect(link).toHaveTextContent("Изменить");
   });
 

@@ -95,7 +95,7 @@ def deal_recipient_contact(deal, email: str, name: str) -> Optional[Contact]:
     его PDF, без кода, сессии и действий (`availability` → `no_contact`). Контакт добавляет сотрудник явно.
     """
     chosen = getattr(deal, "contact", None)
-    if chosen is not None and (chosen.email or "").strip().lower() == email.lower():
+    if chosen is not None and not chosen.is_archived and (chosen.email or "").strip().lower() == email.lower():
         return chosen
     if deal.company_id is None:
         return None
@@ -515,7 +515,11 @@ def quote_link_telegram_user_id(quote, channels=None) -> Optional[int]:
         return None
     email = recipient[0].strip()
     chosen = getattr(deal, "contact", None)
-    contact = chosen if chosen is not None and (chosen.email or "").strip().lower() == email.lower() else None
+    contact = (
+        chosen
+        if chosen is not None and not chosen.is_archived and (chosen.email or "").strip().lower() == email.lower()
+        else None
+    )
     if contact is None:
         contact = (
             Contact.objects.filter(active_contact_q(), company_id=deal.company_id, email__iexact=email)

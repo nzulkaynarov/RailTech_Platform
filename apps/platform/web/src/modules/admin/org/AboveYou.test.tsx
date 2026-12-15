@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../../app/shell/panelsStore";
 import { readEmployees, writeEmployees } from "../../../mocks/fixtures/employees";
-import { ROLE_ID, readRoles, writeRoles } from "../../../mocks/fixtures/roles";
+import { ROLE_ID } from "../../../mocks/fixtures/roles";
 import { endSession } from "../../../mocks/mockSession";
 import { patchProfile } from "../../../mocks/profileStore";
 import i18n from "../../../shared/i18n";
@@ -54,7 +54,6 @@ describe("карточка человека выше вашего уровня",
     const card = within(await page());
 
     for (const name of [
-      "Изменить роли",
       "Изменить должность",
       "Сбросить пароль",
       "Сбросить второй фактор",
@@ -64,8 +63,9 @@ describe("карточка человека выше вашего уровня",
       expect(await card.findByRole("button", { name })).toBeDisabled();
     }
     expect(card.getByRole("checkbox", { name: /Служебная учётная запись/ })).toBeDisabled();
-    // причина одна на блок (действия, роли и должность, замещение); описывает затенённую кнопку
-    expect(card.getAllByText(REASON)).toHaveLength(3);
+    // причина одна на блок (действия, должность, замещение, шкала возможностей); описывает затенённую кнопку
+    expect(card.getAllByText(REASON)).toHaveLength(4);
+    for (const radio of card.getAllByRole("radio")) expect(radio).toBeDisabled();
     expect(card.getByRole("button", { name: "Сбросить пароль" })).toHaveAccessibleDescription(
       REASON,
     );
@@ -77,7 +77,7 @@ describe("карточка человека выше вашего уровня",
   it("человек ниже вашего уровня и подсказка без поля: всё доступно, причины нет", async () => {
     renderApp("/admin/org/u-demo-supply");
     const card = within(await page());
-    expect(await card.findByRole("button", { name: "Изменить роли" })).toBeEnabled();
+    expect(await card.findByRole("button", { name: "Изменить должность" })).toBeEnabled();
     expect(card.getByRole("button", { name: "Сбросить пароль" })).toBeEnabled();
     expect(card.queryByText(REASON)).toBeNull();
   });
@@ -96,53 +96,16 @@ describe("карточка человека выше вашего уровня",
         "project_engineer",
       );
     });
-    expect(await card.findByRole("button", { name: "Изменить роли" })).toBeEnabled();
-  });
-});
-
-describe("форма выдачи ролей", () => {
-  it("набор выше уровня затенён с причиной, остальные доступны; выданный можно снять", async () => {
-    writeRoles(
-      readRoles().map((r) =>
-        r.id === ROLE_ID.DIRECTOR || r.id === ROLE_ID.MANAGER ? { ...r, can_grant: false } : r,
-      ),
-    );
-    renderApp("/admin/org/u-demo-supply");
-    const card = within(await page());
-    fireEvent.click(await card.findByRole("button", { name: "Изменить роли" }));
-
-    const director = await card.findByRole("checkbox", { name: /^Директор/ });
-    expect(director).toBeDisabled();
-    expect(within(director.closest("li") as HTMLElement).getByText(REASON)).toBeVisible();
-    expect(card.getByRole("checkbox", { name: /^Бухгалтер/ })).toBeEnabled();
-    // у человека нет роли «Менеджер»: выше уровня — затенена; роль «Снабженец» у него есть — снять можно
-    expect(card.getByRole("checkbox", { name: /^Менеджер(?!-)/ })).toBeDisabled();
-    expect(card.getByRole("checkbox", { name: /^Снабженец/ })).toBeChecked();
-    expect(card.getByRole("checkbox", { name: /^Снабженец/ })).toBeEnabled();
-  });
-
-  it("выданный набор выше уровня не блокируется: его можно снять", async () => {
-    writeRoles(readRoles().map((r) => (r.id === ROLE_ID.SUPPLY ? { ...r, can_grant: false } : r)));
-    renderApp("/admin/org/u-demo-supply");
-    const card = within(await page());
-    fireEvent.click(await card.findByRole("button", { name: "Изменить роли" }));
-    expect(await card.findByRole("checkbox", { name: /^Снабженец/ })).toBeEnabled();
+    expect(await card.findByRole("button", { name: "Изменить должность" })).toBeEnabled();
   });
 });
 
 describe("отключённый сотрудник", () => {
-  it("роли меняются на карточке без включения", async () => {
+  it("возможности правятся на карточке без включения", async () => {
     renderApp("/admin/org/u-demo-disabled");
     const card = within(await page());
-    fireEvent.click(await card.findByRole("button", { name: "Изменить роли" }));
-    fireEvent.click(await card.findByRole("checkbox", { name: /^Бухгалтер/ }));
-    fireEvent.click(card.getByRole("button", { name: "Сохранить" }));
-    await waitFor(() => {
-      expect(readEmployees().find((e) => e.id === "u-demo-disabled")).toMatchObject({
-        status: "disabled",
-        role_ids: expect.arrayContaining([ROLE_ID.ACCOUNTANT]) as string[],
-      });
-    });
+    const radios = await card.findAllByRole("radio");
+    expect(radios.some((radio) => !(radio as HTMLInputElement).disabled)).toBe(true);
   });
 });
 

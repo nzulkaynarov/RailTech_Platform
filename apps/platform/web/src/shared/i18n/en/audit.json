@@ -228,6 +228,7 @@
       "telegram_unlinked": "Unlinked Telegram",
       "deputy_set": "Assigned a deputy while away",
       "deputy_cleared": "Removed the deputy",
+      "access_update": "Changed an employee’s capabilities",
       "onboarding_done": "Closed the welcome in the Platform"
     },
     "setup": {
