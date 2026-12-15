@@ -15082,6 +15082,16 @@ export interface components {
       email: boolean;
       reasons: components["schemas"]["QuoteChannelReasons"];
     };
+    /** @description Документ товара из позиции КП, видимый клиенту (QUOTE-ITEM-DOCS; то же правило, что в Кабинете: «видно клиенту», проверка пройдена, срок не прошёл) — строка блока «Документы товаров» окна отправки. Файла и имени загруженного файла нет */
+    QuoteMailDocument: {
+      id: number;
+      title: string;
+      kind_name: string;
+      number: string;
+      /** @description Имя вложения в письме — название документа и расширение файла */
+      file_name: string;
+      size_bytes: number;
+    };
     /** @description Почему канал недоступен; `null` — доступен */
     QuoteChannelReasons: {
       telegram: components["schemas"]["QuoteDeliveryReason"] | null;
@@ -15177,6 +15187,8 @@ export interface components {
        * @enum {string}
        */
       channel: "telegram" | "email";
+      /** @description Документы товаров из окна отправки — вложениями в письмо (только `email`). ERP проверяет на сервере: документ, не видимый клиенту или не из позиций этого КП, и превышение числа или размера — 409 (`details.backend_code`: DOCUMENT_NOT_AVAILABLE, DOCUMENTS_TOO_MANY, DOCUMENTS_TOO_LARGE, DOCUMENT_FILE_MISSING), письмо не уходит */
+      document_ids?: number[];
       /** @description Ключ повтора: окно отправки создаёт его при каждом открытии. Повтор с тем же ключом (повторное нажатие в том же окне) возвращает первый результат, второе письмо не уходит. Окно, открытое заново (в том числе во второй вкладке), — новый ключ */
       idempotency_key?: string;
     };
@@ -15245,6 +15257,8 @@ export interface components {
       steps: components["schemas"]["EdsRouteStep"][];
       /** @description `null` — ERP не ответила или у неё другая редакция КП */
       channels: components["schemas"]["QuoteChannels"] | null;
+      /** @description Документы позиций КП, видимые клиенту (окно отправки, блок «Документы товаров»); пусто — блока нет */
+      mail_documents?: components["schemas"]["QuoteMailDocument"][];
       /** @description Отчёт об отправке клиенту по каналам (D17G-2); `null` — КП ещё не одобрено или ERP не ответила */
       delivery: components["schemas"]["QuoteDelivery"] | null;
       /** @description Комментарии клиента к КП из кабинета и ответы менеджера, старые первыми (ERP; пусто — нет или ERP не ответил) */
@@ -15349,6 +15363,8 @@ export interface components {
       comment?: string | null;
       /** @description Только `approve` — каналы отправки клиенту; пусто — одобрить без отправки (отправит менеджер заявки) */
       channels?: components["schemas"]["QuoteSendChannel"][];
+      /** @description Только `approve` с каналом `email` — документы товаров из окна одобрения, вложениями в письмо автоотправки. ERP проверяет их до решения: невидимый клиенту документ или превышение предела письма — 409, решение не принимается */
+      document_ids?: number[];
     };
     /**
      * @description Вкладки «Счетов и оплат»: К выставлению, Ждут оплаты, Платёжки на подтверждение, Просрочены, Все счета
