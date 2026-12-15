@@ -28,7 +28,7 @@ from crm.services.deals import transition_deal_stage
 from crm.services.pdf_storage import save_rendered_pdf
 
 from . import lifecycle_audit
-from ._shared import _log_quote, _set_quote_status
+from ._shared import _log_quote, _set_quote_status, lock_deal_then_quote
 from .lifecycle_gates import (
     assert_renderable,
     assert_send_economics,
@@ -188,9 +188,12 @@ class QuoteLifecycleService:
         """
         from django.utils import timezone
 
-        quote = Quote.objects.select_related(
-            "deal__company", "deal__client", "deal__contact", "deal__stage", "status"
-        ).get(pk=quote_id)
+        # заявка → КП, как у отзыва и принятия: иначе «Отправить клиенту» и «Отозвать и исправить» ждут друг друга
+        quote = lock_deal_then_quote(
+            quote_id, "deal__company", "deal__client", "deal__contact", "deal__stage", "status"
+        )
+        if quote is None:
+            raise Quote.DoesNotExist(f"Quote {quote_id} does not exist")
 
         # Send preconditions (status / recipient / claim) — the
         # full guard rationale lives in lifecycle_gates.assert_sendable. Returns the issuing
@@ -516,11 +519,12 @@ class QuoteLifecycleService:
         # of=("self",): Quote.status is a nullable FK, so select_related("status")
         # emits a LEFT OUTER JOIN, and Postgres rejects "FOR UPDATE" on the nullable
         # side of an outer join. Lock only the crm_quote row, not the joined tables.
-        quote = (
-            Quote.objects.select_for_update(of=("self",)).select_related("deal", "status").filter(pk=quote_id).first()
-        )
+        quote = lock_deal_then_quote(quote_id, "deal", "status")
         if quote is None:
             return None, "QUOTE_NOT_FOUND"
+        if quote.status_id and quote.status.code in (QuoteStatusCode.WITHDRAWN, QuoteStatusCode.CLOSED):
+            # отозванное нами и закрытое вместе с заявкой одобрять нельзя ни одним путём: клиенту оно уже не показывается
+            return None, "QUOTE_FINALIZED"
         approved = QuoteStatus.objects.filter(code=QuoteStatusCode.APPROVED).first()
         if not approved:
             return None, "QUOTE_STATUS_NOT_FOUND"

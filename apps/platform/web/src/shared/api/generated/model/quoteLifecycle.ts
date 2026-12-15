@@ -4,7 +4,7 @@
  */
 
 /**
- * КП-СТАТУС: состояние одобренного КП после отправки (статус КП в ERP) — одно слово везде: отправлено клиенту, принято, отклонено клиентом, срок истёк, закрыто вместе с заявкой. Нет поля или `null` — слово даёт статус маршрута
+ * КП-СТАТУС: состояние одобренного КП после отправки (статус КП в ERP) — одно слово везде: отправлено клиенту, принято, отклонено клиентом, срок истёк, закрыто вместе с заявкой, отозвано нами (`withdrawn`, QUOTE-WITHDRAW-REVISE). Нет поля или `null` — слово даёт статус маршрута
  */
 export type QuoteLifecycle = (typeof QuoteLifecycle)[keyof typeof QuoteLifecycle];
 
@@ -14,4 +14,5 @@ export const QuoteLifecycle = {
   declined: "declined",
   expired: "expired",
   closed: "closed",
+  withdrawn: "withdrawn",
 } as const;

@@ -146,7 +146,8 @@ class QuoteSpec(KindSpec):
         return doc.total_incl_vat
 
     def visible(self, doc) -> bool:
-        return doc.frozen_at is not None  # КП вернули в черновик: клиенту оно больше не показывается
+        # КП вернули в черновик или отозвали мы сами: клиенту оно больше не показывается
+        return doc.frozen_at is not None and not (doc.status_id and doc.status.code == "WITHDRAWN")
 
     def superseded(self, doc) -> bool:
         return projections_link.newer_sent_version(doc) is not None
