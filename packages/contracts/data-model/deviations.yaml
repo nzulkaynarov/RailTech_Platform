@@ -5,7 +5,7 @@
 # Эта проверка сверяет «записано = вычислено»; рост расхождений ловят счётчики-храповики `dm-…`
 # в scripts/ratchets (читают counts.deviations отсюда): python scripts/ratchets/check.py.
 generated_from:
-  model_version: 0.3.5
+  model_version: 0.3.6
   as_is: packages/contracts/data-model/as-is
 counts:
   deviations:

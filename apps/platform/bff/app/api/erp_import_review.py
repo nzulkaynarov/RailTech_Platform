@@ -12,17 +12,18 @@ import uuid
 from typing import Annotated, Any
 
 import httpx
-from fastapi import APIRouter, Depends, Path, Query, Response, status
+from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from app.api.eds_documents import FileStream
 from app.api.erp_catalog import show_prices
 from app.clients.erp_company import erp_error
-from app.deps import Authed, require_any
+from app.deps import Authed, Rule, require_any
 from app.eds_documents import API as EDS_API
 from app.eds_documents import EdsProxy
 from app.errors import PlatformError
+from app.rbac import allows
 from app.schemas_erp_import_review import (
     CardProvenance,
     ImportAcceptBody,
@@ -45,30 +46,67 @@ router = APIRouter(tags=["imports"])
 # Раздел — снабжение и расчёт либо возможность «Импорт» (`eds.inbox.register`): её держатель — автор
 # своего импорта и без снабжения. Кто из них видит именно этот импорт, решает реестр EDS (`_shown`);
 # права на изменения и цены — в ERP (автор или снабжение/расчёт).
-Open = Annotated[
-    Authed,
-    Depends(
-        require_any(("erp.stock", "read"), ("erp.calc", "read"), ("eds.inbox.register", "full"))
-    ),
-]
-Change = Annotated[
-    Authed,
-    Depends(
-        require_any(("erp.stock", "full"), ("erp.calc", "full"), ("eds.inbox.register", "full"))
-    ),
-]
+_OPEN_RULES: tuple[Rule, ...] = (
+    ("erp.stock", "read"),
+    ("erp.calc", "read"),
+    ("eds.inbox.register", "full"),
+)
+_CHANGE_RULES: tuple[Rule, ...] = (
+    ("erp.stock", "full"),
+    ("erp.calc", "full"),
+    ("eds.inbox.register", "full"),
+)
+# Файл справочника — тем, кто правит справочники вручную (`api/dictionaries.py`): только импорт типа
+# «справочник» (тип называет реестр EDS); раздела снабжения и расчёта им не нужно.
+_DICT_OPEN_RULES: tuple[Rule, ...] = (("company.settings", "read"), ("admin", "read"))
+_DICT_CHANGE_RULES: tuple[Rule, ...] = (("company.settings", "full"), ("admin", "full"))
+AnyOpen = Annotated[Authed, Depends(require_any(*_OPEN_RULES, *_DICT_OPEN_RULES))]
+AnyChange = Annotated[Authed, Depends(require_any(*_CHANGE_RULES, *_DICT_CHANGE_RULES))]
 ImportId = Annotated[uuid.UUID, Path(alias="id")]
 
 
-async def _shown(import_id: ImportId, authed: Open) -> Authed:
-    """Импорт виден тому, кому его показывает реестр EDS (автор, читающий письма, «Импорт»)."""
-    await EdsProxy(authed.call).request("GET", f"{EDS_API}/imports/{import_id}")
+def _has(authed: Authed, rules: tuple[Rule, ...]) -> bool:
+    return any(allows(authed.access, resource, need) for resource, need in rules)
+
+
+async def _visible(
+    request: Request,
+    import_id: uuid.UUID,
+    authed: Authed,
+    rules: tuple[Rule, ...],
+    dictionary_rules: tuple[Rule, ...],
+) -> Authed:
+    """Импорт виден тому, кому его показывает реестр EDS (автор, читающий письма, «Импорт»).
+    Без снабжения, расчёта и «Импорта» — только импорт справочника (право на справочники)."""
+    found = await EdsProxy(authed.call).request("GET", f"{EDS_API}/imports/{import_id}")
+    request.state.import_type = found.get("type_code") if isinstance(found, dict) else None
+    request.state.import_state = found.get("state") if isinstance(found, dict) else None
+    if not _has(authed, rules) and not (
+        _has(authed, dictionary_rules) and request.state.import_type == "dictionary"
+    ):
+        raise PlatformError(
+            "FORBIDDEN", "Раздел или действие не положены вашей роли.", status_code=403
+        )
     return authed
 
 
-async def _shown_for_change(import_id: ImportId, authed: Change) -> Authed:
-    await EdsProxy(authed.call).request("GET", f"{EDS_API}/imports/{import_id}")
-    return authed
+def _may_move_to(authed: Authed, target: str) -> None:
+    """Смена типа: право на ЦЕЛЕВОЙ тип (справочник — настройки, прайс и заявка — снабжение
+    или расчёт); тип, который назвал реестр, чужого права не открывает. Окончательно
+    решает ERP — по типу черновика в своей базе."""
+    rules = _DICT_CHANGE_RULES if target == "dictionary" else _CHANGE_RULES
+    if not _has(authed, rules):
+        raise PlatformError(
+            "FORBIDDEN", "Раздел или действие не положены вашей роли.", status_code=403
+        )
+
+
+async def _shown(request: Request, import_id: ImportId, authed: AnyOpen) -> Authed:
+    return await _visible(request, import_id, authed, _OPEN_RULES, _DICT_OPEN_RULES)
+
+
+async def _shown_for_change(request: Request, import_id: ImportId, authed: AnyChange) -> Authed:
+    return await _visible(request, import_id, authed, _CHANGE_RULES, _DICT_CHANGE_RULES)
 
 
 Reader = Annotated[Authed, Depends(_shown)]
@@ -91,11 +129,16 @@ _REFUSALS: dict[str, str] = {
     "company_not_found": "Такой компании нет.",
     "contact_not_found": "Такого человека нет в этой компании.",
     "cancel_not_supported": (
-        "Созданную из импорта заявку отменой импорта не убрать: закройте её в самой заявке."
+        "Записанное импортом отменой не убрать: исправьте в самом справочнике "
+        "или закройте заявку в ней самой."
     ),
     "SUPPLIER_REQUIRED": "Выберите поставщика.",
     "import_applying": "Идёт запись: править можно будет, когда она закончится.",
-    "apply_in_background": "Прайс создаётся фоном: используйте запуск работы.",
+    "apply_in_background": "Запись идёт фоном: используйте запуск работы.",
+    "dictionary_kind_required": "Выберите справочник.",
+    "dictionary_kind_invalid": "Такого справочника нет.",
+    "dictionary_errors": "В файле есть ошибки: исправьте их и загрузите файл снова.",
+    "dictionary_rejected": "Справочник не принял строку: ничего не записано.",
 }
 
 
@@ -262,6 +305,7 @@ async def accept_proposals(
 
 @router.put("/erp/imports/{id}/type", response_model=ImportReview, operation_id="confirmImportType")
 async def confirm_type(import_id: ImportId, body: ImportTypeBody, authed: Writer) -> ImportReview:
+    _may_move_to(authed, body.type_code)
     return await _send(
         authed, ImportReview, "PUT", f"ai/imports/{import_id}/type/", json=_body(body)
     )  # type: ignore[return-value]
@@ -271,6 +315,7 @@ async def confirm_type(import_id: ImportId, body: ImportTypeBody, authed: Writer
     "/erp/imports/{id}/manual", response_model=ImportReview, operation_id="startManualImport"
 )
 async def start_manual(import_id: ImportId, body: ImportTypeBody, authed: Writer) -> ImportReview:
+    _may_move_to(authed, body.type_code)
     return await _send(
         authed, ImportReview, "POST", f"ai/imports/{import_id}/manual/", json=_body(body)
     )  # type: ignore[return-value]
@@ -294,10 +339,13 @@ async def set_header(import_id: ImportId, body: ImportHeaderBody, authed: Writer
     status_code=status.HTTP_202_ACCEPTED,
     operation_id="startImportJob",
 )
-async def start_job(import_id: ImportId, body: ImportJobBody, authed: Writer) -> ImportJobStarted:
+async def start_job(
+    request: Request, import_id: ImportId, body: ImportJobBody, authed: Writer
+) -> ImportJobStarted:
     """Проверка (без записи) или применение прайса фоном: ответ сразу, итог — по `GET …/jobs/{job}`.
     Повторное применение, пока идёт первое, отдаёт ту же работу."""
-    _need_prices(authed)
+    if request.state.import_type != "dictionary":
+        _need_prices(authed)  # цены закупки нужны прайсу; справочнику хватает права на настройки
     response = await authed.call(
         "erp", "POST", f"/api/v1/ai/imports/{import_id}/jobs/", json={"kind": body.kind}
     )
@@ -328,10 +376,10 @@ async def apply_import(import_id: ImportId, authed: Writer) -> ImportApplied:
         authed, ImportReview, "GET", f"ai/imports/{import_id}/review/", params={"limit": 1}
     )
     kind = review.type.code if review is not None else None
-    if kind != "request":
+    if kind not in ("request", "dictionary"):
         # Цены закупки нужны только прайсу: заявку создаёт и тот, кому они закрыты. Тип знает ERP.
         _need_prices(authed)
-    if kind == "price_list":
+    if kind in ("price_list", "dictionary"):
         # Только фоном (`POST …/jobs`): длинный прайс не укладывается в таймаут запроса.
         raise PlatformError(
             "CONFLICT",
@@ -347,7 +395,17 @@ async def apply_import(import_id: ImportId, authed: Writer) -> ImportApplied:
     response_model=ImportReview,
     operation_id="cancelImportCreated",
 )
-async def cancel_created(import_id: ImportId, authed: Writer) -> ImportReview:
+async def cancel_created(request: Request, import_id: ImportId, authed: Writer) -> ImportReview:
+    # Отмена применённого прайса убирает цены и карточки: её держит снабжение, не автор с одним
+    # «Импортом». Свой ещё не применённый импорт отменяет и автор. Решает ERP — по состоянию в базе.
+    if (
+        request.state.import_state == "done"
+        and request.state.import_type == "price_list"
+        and not _has(authed, (("erp.stock", "full"),))
+    ):
+        raise PlatformError(
+            "FORBIDDEN", "Раздел или действие не положены вашей роли.", status_code=403
+        )
     return await _send(authed, ImportReview, "POST", f"ai/imports/{import_id}/cancel/")  # type: ignore[return-value]
 
 

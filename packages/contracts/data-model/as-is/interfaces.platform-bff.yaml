@@ -1282,7 +1282,7 @@ schemas:
     used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "adjustStock", "answerPriceRequest", "answerPriceRequestOnBehalf", "cancelEdsImport", "cancelSupplierOrder", "closeLetterWithoutReply", "completeInstruction", "confirmSupplierOrder", "createCalcPriceRequest", "createResolutionTemplate", "createSigningAuthority", "createSupplierOrder", "createSupplierOrderFromRequest", "decideInstructionExtension", "getActivityToday", "getCrmConversation", "getCrmLead", "getEdsImport", "getLetter", "getSigningAuthority", "getSigningSetupHint", "getStockProduct", "getSupplierOrder", "listCalcPriceRequests", "listCrmLeadColleagues", "listCrmLeadManagers", "listCrmLeads", "listCrmMessages", "listEdsImports", "listExternalChats", "listLetters", "listOrderPriceRequests", "listOverdueSupplierOrders", "listPeopleLeads", "listResolutionTemplates", "listSigningAuthorities", "listStockReceipts", "listStockReservations", "listStockShipments", "listSupplierOrders", "markLetterDuplicate", "previewRole", "receiveSupplierOrder", "registerEdsImport", "registerLetter", "rejectLetter", "releaseStockReservation", "reopenLetter", "requestInstructionExtension", "requestSupplierOrderPrice", "rereadEdsImport", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendSupplierOrder", "shipFromStock", "shipSupplierOrder", "updateResolutionTemplate", "updateSigningAuthority", "updateSupplierOrder", "uploadSigningBasisFile"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "id": {"description": "`crm_user_id` сотрудника", "required": true, "type": "string"}
+      "id": {"description": "`crm_user_id` сотрудника; у человека без учётной записи (OBL-1) — служебная ссылка `person-<n>`, ключ человека — `erp_person_id` у полномочия", "required": true, "type": "string"}
       "name": {"required": true, "type": "string"}
       "initials": {"max_length": 3, "required": true, "type": "string"}
   "SecondFactorChallenge":
@@ -5051,6 +5051,8 @@ schemas:
     properties:
       "id": {"format": "uuid", "required": true, "type": "string"}
       "holder": {"ref": "PersonRef", "required": true}
+      "holder_kind": {"default": "employee", "description": "`person` — человек без учётной записи (OBL-1): подписывает вне системы, `holder.id` = `person-<n>`", "enum": ["employee", "person"], "required": false, "type": "string"}
+      "erp_person_id": {"description": "Ключ человека (PTY-16) при `holder_kind=person`", "nullable": true, "required": false, "type": "integer"}
       "holder_position": {"nullable": true, "required": true, "type": "string"}
       "holder_active": {"description": "Держатель отключён — полномочие не действует, пока он не включён", "required": true, "type": "boolean"}
       "kinds": {"items": {"ref": "SigningKindCode"}, "required": true, "type": "array"}
@@ -5092,6 +5094,8 @@ schemas:
     properties:
       "id": {"format": "uuid", "required": true, "type": "string"}
       "holder": {"ref": "PersonRef", "required": true}
+      "holder_kind": {"default": "employee", "description": "`person` — человек без учётной записи (OBL-1)", "enum": ["employee", "person"], "required": false, "type": "string"}
+      "erp_person_id": {"description": "Ключ человека (PTY-16) при `holder_kind=person`", "nullable": true, "required": false, "type": "integer"}
       "holder_position": {"nullable": true, "required": true, "type": "string"}
       "holder_active": {"required": true, "type": "boolean"}
       "kinds": {"items": {"ref": "SigningKindCode"}, "required": true, "type": "array"}
@@ -5253,6 +5257,34 @@ schemas:
       "company_name": {"description": "Заявка: название компании", "nullable": true, "required": false, "type": "string"}
       "contact_id": {"description": "Заявка: выбранный человек", "nullable": true, "required": false, "type": "integer"}
       "needed_by": {"description": "Заявка: принятый срок «Нужно к»", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "dictionary_kind": {"description": "Справочник: вид, куда пишет импорт", "nullable": true, "required": false, "type": "string"}
+  "DictionaryName":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader", "startManualImport"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "ru": {"required": true, "type": "string"}
+      "uz": {"required": true, "type": "string"}
+      "en": {"required": true, "type": "string"}
+  "DictionaryKindOption":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader", "startManualImport"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"required": true, "type": "string"}
+      "name": {"ref": "DictionaryName", "required": true}
+  "DictionaryColumn":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader", "startManualImport"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "key": {"required": true, "type": "string"}
+      "name": {"description": "Название поля вида; null — общий столбец", "nullable": true, "ref": "DictionaryName", "required": true}
+  "ImportReviewDictionary":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader", "startManualImport"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"description": "Выбранный вид справочника; null — ещё не выбран", "nullable": true, "required": true, "type": "string"}
+      "name": {"nullable": true, "ref": "DictionaryName", "required": true}
+      "columns": {"description": "Столбцы файла и окна — из описания вида (одно на вид)", "items": {"ref": "DictionaryColumn"}, "required": true, "type": "array"}
+      "kinds": {"description": "Виды справочников ERP, которые загружаются файлом", "items": {"ref": "DictionaryKindOption"}, "required": true, "type": "array"}
   "RequestCompany":
     used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader", "startManualImport"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -5335,6 +5367,7 @@ schemas:
       "can_apply": {"required": true, "type": "boolean"}
       "applied_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "request": {"description": "Только у заявки: для кого и что будет создано", "nullable": true, "ref": "RequestTarget", "required": false}
+      "dictionary": {"description": "Только у справочника: вид и столбцы", "nullable": true, "ref": "ImportReviewDictionary", "required": false}
       "result": {"additionalProperties": true, "nullable": true, "required": true, "type": "object"}
   "ImportCompareField":
     used_by: {"request": [], "response": ["compareImportRow"]}
@@ -5429,6 +5462,7 @@ schemas:
       "company_id": {"description": "Заявка: компания, выбранная из записей", "nullable": true, "required": false, "type": "integer"}
       "contact_id": {"description": "Заявка: человек этой компании", "nullable": true, "required": false, "type": "integer"}
       "needed_by": {"description": "Заявка: принятый срок «Нужно к» (ключ не прислан — прежний остаётся)", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "dictionary_kind": {"description": "Справочник: вид, куда пишет импорт", "max_length": 64, "nullable": true, "pattern": "^[a-z0-9-]+$", "required": false, "type": "string"}
   "ProvenanceEntry":
     used_by: {"request": [], "response": ["getCatalogItemProvenance"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -5503,7 +5537,7 @@ schemas:
     properties:
       "signer": {"ref": "PersonRef", "required": true}
       "authority_id": {"format": "uuid", "nullable": true, "required": true, "type": "string"}
-      "reason": {"enum": ["revoked", "not_started", "expired", "limit_exceeded", "currency_mismatch", "holder_inactive", "absent", "deputy_without_authority", "deputy_loop"], "required": true, "type": "string"}
+      "reason": {"enum": ["revoked", "not_started", "expired", "limit_exceeded", "currency_mismatch", "holder_inactive", "holder_unlinked", "absent", "deputy_without_authority", "deputy_loop"], "required": true, "type": "string"}
       "message": {"required": true, "type": "string"}
   "SigningResolveStep":
     used_by: {"request": [], "response": ["resolveSigners"]}

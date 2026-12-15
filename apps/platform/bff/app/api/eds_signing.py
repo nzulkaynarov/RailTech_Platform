@@ -68,12 +68,13 @@ async def _own_terms(authed: Authed) -> list[Terms]:
     return [terms_of(item) for item in items]
 
 
-async def _guard_grant(authed: Authed, holder_id: int, want: Terms) -> None:
+async def _guard_grant(authed: Authed, holder_id: int | None, want: Terms) -> None:
     """Выдача и расширение полномочия (ADR-0033 п. 6): себе — только владелец платформы, другому —
-    не больше, чем действует у выдающего. Владелец выдаёт любое."""
+    не больше, чем действует у выдающего. Владелец выдаёт любое. Человек без учётной записи
+    (`holder_id=None`, OBL-1) — всегда «другой»: потолок выдающего проверяется, «себе» нет."""
     if authed.data.is_owner:
         return
-    if holder_id == authed.data.user_id:
+    if holder_id is not None and holder_id == authed.data.user_id:
         raise refusal(SELF)
     if fields := exceeding(await _own_terms(authed), want):
         raise refusal("grant", fields)
@@ -97,7 +98,10 @@ def _money_terms(
 async def list_authorities(
     authed: Keeper,
     status_filter: Annotated[StatusFilter, Query(alias="status")] = "all",
-    holder_id: Annotated[UserId | None, Query()] = None,
+    holder_id: Annotated[
+        UserId | None,
+        Query(description="Id сотрудника; человека без учётной записи фильтр не ищет"),
+    ] = None,
 ) -> SigningAuthorityList:
     params: dict[str, Any] = {"status": status_filter}
     if holder_id:
@@ -154,7 +158,8 @@ async def update_authority(
             (body.valid_from or old.valid_from) if "valid_from" in sent else old.valid_from,
         )
         if widened(old, new):
-            await _guard_grant(authed, int(current["holder"]["crm_user_id"]), new)
+            holder = current.get("holder")
+            await _guard_grant(authed, int(holder["crm_user_id"]) if holder else None, new)
     raw = await _proxy(authed).request(
         "PATCH", f"{BASE}/authorities/{authority_id}", json=body.for_eds()
     )

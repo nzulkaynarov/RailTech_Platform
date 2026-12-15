@@ -35,4 +35,9 @@ export interface ImportReviewHeader {
    * @nullable
    */
   needed_by?: string | null;
+  /**
+   * Справочник: вид, куда пишет импорт
+   * @nullable
+   */
+  dictionary_kind?: string | null;
 }

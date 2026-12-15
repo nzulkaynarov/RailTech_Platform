@@ -4,7 +4,7 @@
  */
 
 export interface PersonRef {
-  /** `crm_user_id` сотрудника */
+  /** `crm_user_id` сотрудника; у человека без учётной записи (OBL-1) — служебная ссылка `person-<n>`, ключ человека — `erp_person_id` у полномочия */
   id: string;
   name: string;
   /** @maxLength 3 */

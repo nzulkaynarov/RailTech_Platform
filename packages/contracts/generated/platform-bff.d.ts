@@ -12595,7 +12595,7 @@ export interface components {
       items: components["schemas"]["StaffCard"][];
     };
     PersonRef: {
-      /** @description `crm_user_id` сотрудника */
+      /** @description `crm_user_id` сотрудника; у человека без учётной записи (OBL-1) — служебная ссылка `person-<n>`, ключ человека — `erp_person_id` у полномочия */
       id: string;
       name: string;
       initials: string;
@@ -14555,7 +14555,7 @@ export interface components {
       /**
        * @description Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
        *     `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,
-       *     `currency_mismatch`, `holder_inactive`, `absent`, `deputy_without_authority`, `deputy_loop`
+       *     `currency_mismatch`, `holder_inactive`, `holder_unlinked`, `absent`, `deputy_without_authority`, `deputy_loop`
        */
       reason?: string | null;
       /** @description Кто подпишет по реестру (выбранный автором или первый, кто не автор); `null` — подписать некому */
@@ -17582,6 +17582,14 @@ export interface components {
       /** Format: uuid */
       id: string;
       holder: components["schemas"]["PersonRef"];
+      /**
+       * @description `person` — человек без учётной записи (OBL-1): подписывает вне системы, `holder.id` = `person-<n>`
+       * @default employee
+       * @enum {string}
+       */
+      holder_kind: "employee" | "person";
+      /** @description Ключ человека (PTY-16) при `holder_kind=person` */
+      erp_person_id?: number | null;
       holder_position: string | null;
       /** @description Держатель отключён — полномочие не действует, пока он не включён */
       holder_active: boolean;
@@ -17632,6 +17640,14 @@ export interface components {
       /** Format: uuid */
       id: string;
       holder: components["schemas"]["PersonRef"];
+      /**
+       * @description `person` — человек без учётной записи (OBL-1)
+       * @default employee
+       * @enum {string}
+       */
+      holder_kind: "employee" | "person";
+      /** @description Ключ человека (PTY-16) при `holder_kind=person` */
+      erp_person_id?: number | null;
       holder_position: string | null;
       holder_active: boolean;
       kinds: components["schemas"]["SigningKindCode"][];
@@ -17816,6 +17832,31 @@ export interface components {
        * @description Заявка: принятый срок «Нужно к»
        */
       needed_by?: string | null;
+      /** @description Справочник: вид, куда пишет импорт */
+      dictionary_kind?: string | null;
+    };
+    DictionaryName: {
+      ru: string;
+      uz: string;
+      en: string;
+    };
+    DictionaryKindOption: {
+      kind: string;
+      name: components["schemas"]["DictionaryName"];
+    };
+    DictionaryColumn: {
+      key: string;
+      /** @description Название поля вида; null — общий столбец */
+      name: components["schemas"]["DictionaryName"] | null;
+    };
+    ImportReviewDictionary: {
+      /** @description Выбранный вид справочника; null — ещё не выбран */
+      kind: string | null;
+      name: components["schemas"]["DictionaryName"] | null;
+      /** @description Столбцы файла и окна — из описания вида (одно на вид) */
+      columns: components["schemas"]["DictionaryColumn"][];
+      /** @description Виды справочников ERP, которые загружаются файлом */
+      kinds: components["schemas"]["DictionaryKindOption"][];
     };
     RequestCompany: {
       id: number;
@@ -17924,6 +17965,8 @@ export interface components {
       applied_at: string | null;
       /** @description Только у заявки: для кого и что будет создано */
       request?: components["schemas"]["RequestTarget"] | null;
+      /** @description Только у справочника: вид и столбцы */
+      dictionary?: components["schemas"]["ImportReviewDictionary"] | null;
       result: {
         [key: string]: unknown;
       } | null;
@@ -18022,6 +18065,8 @@ export interface components {
        * @description Заявка: принятый срок «Нужно к» (ключ не прислан — прежний остаётся)
        */
       needed_by?: string | null;
+      /** @description Справочник: вид, куда пишет импорт */
+      dictionary_kind?: string | null;
     };
     ProvenanceEntry: {
       value: unknown;
@@ -18114,6 +18159,7 @@ export interface components {
         | "limit_exceeded"
         | "currency_mismatch"
         | "holder_inactive"
+        | "holder_unlinked"
         | "absent"
         | "deputy_without_authority"
         | "deputy_loop";
@@ -35944,6 +35990,7 @@ export interface operations {
     parameters: {
       query?: {
         status?: "active" | "expiring" | "inactive" | "all";
+        /** @description Id сотрудника; человека без учётной записи (`holder_kind=person`) фильтр не ищет */
         holder_id?: string;
       };
       header?: never;
