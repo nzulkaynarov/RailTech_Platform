@@ -919,7 +919,7 @@
       },
       "employeesTitle": "«{{name}}» roli bilan xodimlar",
       "employeesEmpty": "Rol hali heç kimga berilmagan. Xodimning imkoniyatlari uning sahifasida özgaradi: «Xodimlar» → xodim.",
-      "openEmployee": "Imkoniyatlarni ochiş: {{name}}",
+      "openEmployee": "Imkoniyatlarni oçiş: {{name}}",
       "viewEmployee": "Kartoçkani oçiş: {{name}}",
       "change": "Özgartiriş",
       "view": "Oçiş",
