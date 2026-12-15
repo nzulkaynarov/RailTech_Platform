@@ -274,7 +274,11 @@ class PortalInviteService:
             if client.erp_company_id is None:
                 raise ConflictError("client is not in erp", reason=Reason.CLIENT_NOT_IN_ERP)
             notice = await self._latest(session, client_id)
-            if notice is None or "email" not in (notice.detail.get("sent_via") or []):
+            if (
+                notice is None
+                or "email" not in (notice.detail.get("sent_via") or [])
+                or notice.detail.get("revoked_at")
+            ):
                 raise ConflictError("nothing to revoke", reason="invite_not_active")
             contact_id = notice.contact_id
         await self._erp.revoke_client_invite(client_id, contact_id, who.full_name)
