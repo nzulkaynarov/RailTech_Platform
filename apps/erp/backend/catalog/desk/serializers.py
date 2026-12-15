@@ -222,6 +222,8 @@ class DeskDocumentKind(serializers.Serializer):
     id = serializers.IntegerField()
     code = serializers.CharField()
     name = serializers.CharField()
+    name_uz = serializers.CharField(allow_blank=True, help_text="Название по-узбекски; пусто — показывается русское.")
+    name_en = serializers.CharField(allow_blank=True, help_text="Название по-английски; пусто — показывается русское.")
     has_validity = serializers.BooleanField(help_text="У документа этого вида есть срок действия.")
     client_visible_default = serializers.BooleanField(help_text="Новый документ этого вида по умолчанию виден клиенту.")
     sort_order = serializers.IntegerField()
