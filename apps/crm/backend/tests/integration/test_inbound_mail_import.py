@@ -332,3 +332,41 @@ async def test_service_refuses_a_holder_of_the_work_right_without_the_import_cap
         await container.inbound_mail_import.submit(who, mail.id)
     assert await _submitted(sessions) == []
     assert (await _mail(sessions, mail.id)).import_id is None
+
+
+async def test_the_import_capability_follows_the_personal_row_not_the_sets(
+    client: tuple[TestClient, Stand], sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Ручное понижение строки снимает «Импорт», хотя набор его всё ещё даёт."""
+    http, stand = client
+    account, _ = await make_user(sessions, "clerk-lower@railtech.uz", ["viewer"])
+    async with sessions() as session:
+        (role,) = await prepo.by_codes(session, ["tpl:REGISTRAR"])
+    await UserService(sessions).update(
+        Actor.system(), account.id, UserPatch(platform_role_ids=[role.id])
+    )
+    who = Principal(account.id, "Делопроизводитель", ("viewer",))
+    await _ingest(stand, (1, _raw(1)), (2, _raw(2)))
+    first, second = [m.id for m in await stand.mails()]
+    container: Any = http.app.state.container  # type: ignore[attr-defined]
+    await container.inbound_mail_import.submit(who, first)  # набор даёт «Импорт»
+
+    from app.services.user_access import UserAccessService
+
+    async with sessions() as session:
+        (personal,) = await prepo.roles_of_user(session, account.id)
+        version = personal.version
+    await UserAccessService(sessions).write(
+        Actor.system(),
+        account.id,
+        access={"dashboard.queue": "read"},
+        restricted_fields=[],
+        version=version,
+        step_up=_nothing,
+    )
+    with pytest.raises(ForbiddenError):
+        await container.inbound_mail_import.submit(who, second)
+
+
+async def _nothing() -> None:
+    return None

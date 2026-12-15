@@ -106,6 +106,13 @@ function write(userId: string, state: FactorState): void {
   }
 }
 
+/** Тесты: вход с кодом включён у человека текущей сессии (id берётся из сессии, не из данных теста). */
+export function enableFactorForSession(): void {
+  const session = readSession();
+  if (session)
+    write(session.userId, { enabled: true, enabledAt: null, backup: [], remembered: false });
+}
+
 export function stateOf(userId: string): FactorState {
   return readAll()[userId] ?? { enabled: false, enabledAt: null, backup: [], remembered: false };
 }

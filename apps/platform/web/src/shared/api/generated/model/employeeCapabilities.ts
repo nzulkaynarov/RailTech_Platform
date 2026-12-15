@@ -24,6 +24,11 @@ export interface EmployeeCapabilities {
   deputy?: DeputyPeriod;
   warnings: CapabilityWarning[];
   free_for_all: CapabilityText;
+  /**
+   * Версия личной строки прав человека: её присылает запись (`PUT`). Только `/admin/users/{id}/capabilities`; у человека без личной строки нет поля
+   * @minimum 1
+   */
+  version?: number;
   /** Только `/me/capabilities`: действующие сотрудники, которые выдают возможности («Сотрудники и возможности — работать», раздел `admin` на изменение). Пустой список — выдать некому; нет поля — не известно. */
   grantors?: CapabilityPerson[];
 }

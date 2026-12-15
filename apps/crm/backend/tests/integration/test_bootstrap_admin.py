@@ -25,7 +25,7 @@ async def _state(
     async with sessions() as session:
         user = await repo.by_email(session, email)
         assert user is not None
-        held = await platform_repo.sets_of_user(session, user.id)
+        held = await platform_repo.set_links_of_user(session, user.id)
         return (
             user.id,
             [r.code or r.name for r in held],

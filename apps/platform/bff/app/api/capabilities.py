@@ -8,6 +8,7 @@
 `signing_known = false`, а не «нет».
 """
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
@@ -16,28 +17,40 @@ from pydantic import ValidationError
 
 from app.capability_views import (
     Extras,
+    GrantReader,
     Person,
     RoleView,
     authorities_by_person,
     card,
     matrix,
+    new_warnings,
     prepare,
     zones_by_person,
 )
+from app.capability_write import NotSettableError, apply_changes, preview, raises_access
 from app.clients.crm_users import CrmRoles, CrmUsers
 from app.clients.crm_zones import CrmZones
-from app.deps import Authed, AuthedDep, require
+from app.deps import Authed, AuthedDep, StepUpDep, require
 from app.eds_documents import API, EdsProxy
 from app.errors import PlatformError, from_backend
 from app.schemas import initials_of
 from app.schemas_admin import deputy_of, role_refs, status_of
-from app.schemas_capabilities import CapabilityMatrix, CapabilityPerson, EmployeeCapabilities
+from app.schemas_capabilities import (
+    CapabilityChangePreview,
+    CapabilityEffect,
+    CapabilityMatrix,
+    CapabilityPerson,
+    EmployeeCapabilities,
+    EmployeeCapabilitiesChange,
+    EmployeeCapabilitiesUpdate,
+)
 from app.schemas_eds_signing import to_authority
 from app.schemas_profile import avatar_url
 
 router = APIRouter(tags=["admin"])
 
 Reader = Annotated[Authed, Depends(require("admin", "read"))]
+Writer = Annotated[Authed, Depends(require("admin", "full"))]
 EmployeeId = Annotated[str, Path(pattern=r"^[1-9][0-9]*$")]
 SIGNING = f"{API}/signing/authorities"
 ZONES = "/api/v1/responsibility-zones"
@@ -61,6 +74,19 @@ def _role_views(raw_roles: list[dict[str, Any]]) -> dict[int, RoleView]:
 def _person(user: dict[str, Any], roles: dict[int, RoleView], names: dict[str, str]) -> Person:
     name = str(user.get("full_name") or "")
     held = [roles[int(ref.id)] for ref in role_refs(user) if int(ref.id) in roles]
+    own = user.get("personal_access")
+    personal = (
+        RoleView(
+            id=0,
+            name="",
+            system=False,
+            code=None,
+            access=dict(own.get("access") or {}),
+            restricted_fields=list(own.get("restricted_fields") or []),
+        )
+        if isinstance(own, dict)
+        else None
+    )
     version = user.get("avatar_version")
     return Person(
         id=str(user["id"]),
@@ -71,6 +97,8 @@ def _person(user: dict[str, Any], roles: dict[int, RoleView], names: dict[str, s
         roles=held,
         deputy=deputy_of(user, names),
         is_owner=bool(user.get("is_platform_owner")),
+        personal=personal,
+        version=int(own["version"]) if isinstance(own, dict) and own.get("version") else None,
     )
 
 
@@ -164,13 +192,8 @@ async def get_capability_matrix(authed: Reader) -> CapabilityMatrix:
     return matrix(people, extras, _today())
 
 
-@router.get(
-    "/admin/users/{id}/capabilities",
-    response_model=EmployeeCapabilities,
-    response_model_exclude_none=True,
-    operation_id="getEmployeeCapabilities",
-)
-async def get_employee_capabilities(id: EmployeeId, authed: Reader) -> EmployeeCapabilities:
+async def _found(authed: Authed, id: str) -> tuple[Person, list[Person], Extras]:
+    """Человек, все действующие сотрудники и подпись с зонами."""
     people, extras = await _company(authed)
     found = next((p for p in people if p.id == id), None)
     if found is None:
@@ -182,7 +205,128 @@ async def get_employee_capabilities(id: EmployeeId, authed: Reader) -> EmployeeC
         if user is None:
             raise PlatformError("NOT_FOUND", "Сотрудник не найден.", status_code=404)
         found = prepare([_person(user, roles, names)])[0]
-    return card(found, people, extras, _today())
+    return found, people, extras
+
+
+def _reader(authed: Authed) -> GrantReader:
+    return GrantReader(access=authed.access, fields=authed.fields, owner=authed.data.is_owner)
+
+
+async def _card(authed: Authed, id: str) -> EmployeeCapabilities:
+    found, people, extras = await _found(authed, id)
+    return card(found, people, extras, _today(), reader=_reader(authed))
+
+
+@router.get(
+    "/admin/users/{id}/capabilities",
+    response_model=EmployeeCapabilities,
+    response_model_exclude_none=True,
+    operation_id="getEmployeeCapabilities",
+)
+async def get_employee_capabilities(id: EmployeeId, authed: Reader) -> EmployeeCapabilities:
+    return await _card(authed, id)
+
+
+def _not_settable(exc: NotSettableError) -> PlatformError:
+    return PlatformError(
+        "VALIDATION_FAILED",
+        "Этой возможности нельзя выставить такой уровень.",
+        status_code=422,
+        details={"fields": ["levels"], "reason": str(exc)},
+    )
+
+
+def _own_matrix(person: Person) -> tuple[dict[str, str], list[str]]:
+    """Личная матрица человека; нет строки — отказ, как в CRM (набор выдают отдельно)."""
+    if person.personal is None or person.version is None:
+        raise PlatformError(
+            "CONFLICT",
+            "У сотрудника нет личных прав: сначала выдайте ему набор.",
+            status_code=409,
+            details={"reason": "access_not_materialized"},
+        )
+    return dict(person.personal.access), list(person.personal.restricted_fields)
+
+
+def _with_matrix(person: Person, access: dict[str, str], fields: list[str]) -> Person:
+    """Тот же человек с новой личной матрицей — для расчёта «после»."""
+    return replace(
+        person,
+        personal=RoleView(
+            id=0, name="", system=False, code=None, access=access, restricted_fields=fields
+        ),
+        states={},
+    )
+
+
+@router.post(
+    "/admin/users/{id}/capabilities/preview",
+    response_model=CapabilityChangePreview,
+    response_model_exclude_none=True,
+    operation_id="previewEmployeeCapabilities",
+)
+async def preview_employee_capabilities(
+    id: EmployeeId, body: EmployeeCapabilitiesChange, authed: Reader
+) -> CapabilityChangePreview:
+    person, people, extras = await _found(authed, id)
+    access, fields = _own_matrix(person)
+    try:
+        result = preview(access, fields, body.levels, body.flags, superuser=person.is_owner)
+    except NotSettableError as exc:
+        raise _not_settable(exc) from exc
+    after = prepare([_with_matrix(person, result.access, result.fields)])[0]
+    return CapabilityChangePreview(
+        reached=result.reached,
+        together=[
+            CapabilityEffect(
+                key=e.row,
+                before=e.before,
+                after=e.after,
+                partial_before=e.partial_before,
+                partial_after=e.partial_after,
+            )
+            for e in result.together
+        ],
+        raises=raises_access((access, fields), (result.access, result.fields)),
+        warnings=new_warnings(people, person.id, after.states, extras, _today()),
+    )
+
+
+STALE_VERSION_SHIFT = 1_000_000  # версия, которой у личной строки не бывает
+
+
+@router.put(
+    "/admin/users/{id}/capabilities",
+    response_model=EmployeeCapabilities,
+    response_model_exclude_none=True,
+    operation_id="setEmployeeCapabilities",
+)
+async def set_employee_capabilities(
+    id: EmployeeId,
+    body: EmployeeCapabilitiesUpdate,
+    authed: Writer,
+    step_up: StepUpDep = None,
+) -> EmployeeCapabilities:
+    """Уровни строк -> дельта к личной матрице (`apply_changes`) -> одна запись в CRM. Матрицу
+    не пересобирают из уровней: разделы вне словаря и ручные правки сохраняются. Право выдать,
+    версию, второй фактор и «последнего» решает CRM."""
+    found, _, _ = await _found(authed, id)
+    access, fields = _own_matrix(found)
+    # Дельта накладывается на матрицу, которую BFF прочитал сейчас, поэтому версия клиента должна
+    # быть её версией. Не совпала — всё равно спрашиваем CRM, но с заведомо чужой версией: он
+    # сначала проверяет право на человека (403), потом версию (409 с текущей), и ничего не пишет.
+    stale = found.version != body.version
+    version = (found.version or 0) + STALE_VERSION_SHIFT if stale else body.version
+    try:
+        new_access, new_fields = apply_changes(access, fields, body.levels, body.flags)
+    except NotSettableError as exc:
+        raise _not_settable(exc) from exc
+    await CrmUsers(authed.call).set_access(
+        id,
+        {"access": new_access, "restricted_fields": new_fields, "version": version},
+        step_up,
+    )
+    return await _card(authed, id)
 
 
 @router.get(
@@ -221,6 +365,18 @@ async def get_my_capabilities(authed: AuthedDep) -> EmployeeCapabilities:
         roles=roles,
         deputy=deputy,
         is_owner=data.is_owner,
+        personal=(
+            None
+            if data.personal is None
+            else RoleView(
+                id=0,
+                name="",
+                system=False,
+                code=None,
+                access=dict(data.personal.access),
+                restricted_fields=list(data.personal.restricted_fields),
+            )
+        ),
     )
     prepare([me])
     extras = await _extras(authed, mine=True)

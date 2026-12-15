@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 
 from app.errors import PlatformError
+from app.rbac import intersect
 
 log = structlog.get_logger()
 
@@ -69,6 +70,14 @@ class SessionRole(BaseModel):
     restricted_fields: list[str] = Field(default_factory=list)
 
 
+class SessionPersonal(BaseModel):
+    """Личная строка прав человека — снимок `personal_access` из `/me` CRM (ADR-0033 п. 2)."""
+
+    access: dict[str, str] = Field(default_factory=dict)
+    restricted_fields: list[str] = Field(default_factory=list)
+    id: int = 0
+
+
 class SessionData(BaseModel):
     """Содержимое `session:<sid>`: только JSON, секретов вне Redis нет."""
 
@@ -94,6 +103,8 @@ class SessionData(BaseModel):
     whats_new_shown: str | None = None
     whats_new_read: str | None = None
     roles: list[SessionRole]
+    # Личная строка: когда есть, права считаются по ней, а `roles` дают только «откуда»
+    personal: SessionPersonal | None = None
     platform_access: list[str]
     must_change_password: bool
     profile_checked_at: float
@@ -111,6 +122,20 @@ class SessionData(BaseModel):
     eds_next_try: float = 0.0
     # До `eds_next_try` EDS отказал в доступе (нет прав, не заведён): 403 без нового обмена.
     eds_denied: bool = False
+
+    def effective_roles(self) -> list[SessionRole]:
+        """Наборы человека в пределах его личной строки (раздел — только если он есть и в наборе,
+        и в строке); без строки — как есть. По ним решают «роль решающего / исполнителя», «из какой
+        роли» и `?role=`; права целиком — `personal` (`rbac.View.of`)."""
+        if self.personal is None:
+            return list(self.roles)
+        out: list[SessionRole] = []
+        for role in self.roles:
+            access, fields = intersect(role.access, role.restricted_fields, self.personal)
+            out.append(
+                role.model_copy(update={"access": dict(access), "restricted_fields": fields})
+            )
+        return out
 
     def sources(self) -> dict[str, str]:
         """Состояние источников для `sources` агрегирующих ответов (контракт: `Sources`)."""

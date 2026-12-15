@@ -31,6 +31,7 @@ import { LevelMark, type MatrixColumn, RoleMatrix } from "./RoleMatrix";
 import { RoleEditor, SystemRoleCard } from "./RoleEditor";
 import { RoleJournal } from "./RoleJournal";
 import { PageFrame } from "../../../shared/ui/PageFrame";
+import { isStepUpError, useStepUp } from "../../../features/step-up/useStepUp";
 
 import "../../../features/assign-role/assign-role.css";
 import "./roles.css";
@@ -251,6 +252,7 @@ function RolesEditorPage({
       },
     },
   });
+  const stepUp = useStepUp();
   const update = useUpdateRole({
     mutation: {
       onSuccess: (role) => {
@@ -293,16 +295,24 @@ function RolesEditorPage({
     }
     if (!selected || !base) return;
     const changes = changesOf(base, current);
-    update.mutate({
-      id: selected.id,
-      data: {
-        version: selected.version,
-        ...(changes.name ? { name: current.name.trim() } : {}),
-        ...(changes.description ? { description: current.description.trim() } : {}),
-        ...(changes.access ? { access: current.access } : {}),
-        ...(changes.fields ? { restricted_fields: current.restricted_fields } : {}),
+    update.mutate(
+      {
+        id: selected.id,
+        data: {
+          version: selected.version,
+          ...(changes.name ? { name: current.name.trim() } : {}),
+          ...(changes.description ? { description: current.description.trim() } : {}),
+          ...(changes.access ? { access: current.access } : {}),
+          ...(changes.fields ? { restricted_fields: current.restricted_fields } : {}),
+        },
       },
-    });
+      // Правка, поднимающая строку держателя, требует свежий код (ДВ-4б): окно просит код и повторяет
+      {
+        onError: (error) => {
+          stepUp.ask(error, save);
+        },
+      },
+    );
   };
 
   const columns: MatrixColumn[] = [
@@ -406,7 +416,7 @@ function RolesEditorPage({
         }}
         onSave={save}
         saving={update.isPending}
-        saveError={update.error}
+        saveError={isStepUpError(update.error) ? null : update.error}
         onReload={() => {
           update.reset();
           refresh();
@@ -436,6 +446,7 @@ function RolesEditorPage({
 
   return (
     <PageFrame layout="registry">
+      {stepUp.dialog}
       <PageHeader
         title={title}
         extra={

@@ -25,7 +25,7 @@ from app.domain.platform_roles_generated import (
     ROLE_RESTRICTED_FIELDS,
     SYSTEM_ROLE_CODES,
 )
-from app.models.auth import User
+from app.models.auth import AuditLog, User
 from app.models.platform_roles import PlatformRole
 from app.repositories import platform_roles as repo
 from app.services.user_platform import grants_of
@@ -89,9 +89,22 @@ async def verify(session: AsyncSession) -> list[str]:
     problems = catalog_drift([r for r in roles if r.is_system])
     rules = await repo.policy_rows(session)
     users = (await session.scalars(select(User).order_by(User.id))).all()
-    sets_by_user = await repo.sets_by_user(session)
+    set_links_by_user = await repo.set_links_by_user(session)
+    # Строки, правленные вручную (`PUT /users/{id}/access`), по замыслу расходятся с наборами:
+    # сверка с наборами к ним не применяется (журнал `user.access.update`)
+    manual = set(
+        (
+            await session.scalars(
+                select(AuditLog.entity_id).where(
+                    AuditLog.action == "user.access.update", AuditLog.entity_type == "user"
+                )
+            )
+        ).all()
+    )
     for user in users:
-        sets = sets_by_user.get(user.id, [])
+        if str(user.id) in manual:
+            continue
+        sets = set_links_by_user.get(user.id, [])
         personal_ids = await repo.personal_ids_of_user(session, user.id)
         if not sets:
             if personal_ids:
