@@ -142,6 +142,7 @@ class ClientBotService:
                     live.consent_given_at, live.consent_version, cfg.texts.consent_version
                 ),
                 reply_by_telegram=asks_only_at_handoff(live.reply_to, live.qualification),
+                asks_left=asks_left(live.qualification, cfg.bot.phone_auto_requests),
             )
             if live is None or not hold:
                 return None

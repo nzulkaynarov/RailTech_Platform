@@ -249,7 +249,9 @@ class StartLinkService:
             return stale
         if target_id == lead.id:
             return StartLinkResult([client_texts.start_lead_bound(lead.language)], bound=True)
-        target = await repo.get_lead(session, target_id)
+        # Lock the request before the one-time check: a second chat waits here and then sees the
+        # first identity (`stale`), instead of both binding at once.
+        target = await repo.get_lead(session, target_id, for_update=True)
         taken = await session.scalar(
             select(TelegramIdentity.id).where(TelegramIdentity.lead_id == target_id).limit(1)
         )

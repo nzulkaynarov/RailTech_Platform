@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.consent import consent_required
 from app.models.leads import Conversation, Lead
-from app.services.conversation_support import consent_prompt, current_lead
+from app.services import message_log
+from app.services.conversation_support import current_lead, lang_of
 from app.services.conversation_types import Incoming, Outgoing
 from app.services.settings import SettingsService
 
@@ -44,4 +45,7 @@ class LinkEntryMixin:
                 )
             ):
                 return []
-            return await consent_prompt(session, conversation, lead, cfg, is_new=False)
+            # The full consent text (AI processing, /delete), without greeting or language choice.
+            text = cfg.texts.consent.get(lang_of(lead))
+            await message_log.add(session, conversation, role="bot", text=text)
+            return [Outgoing(text, keyboard="consent", language=lang_of(lead))]

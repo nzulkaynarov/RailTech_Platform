@@ -59,3 +59,21 @@ def test_a_lead_who_replies_by_telegram_never_waits_for_the_number(
         )
         is expected
     )
+
+
+@pytest.mark.parametrize(("asks_left", "expected"), [(True, True), (False, False)])
+def test_no_waiting_for_the_number_after_the_automatic_limit(
+    asks_left: bool, expected: bool
+) -> None:
+    assert (
+        needs_phone_first(
+            required=True,
+            source="lead",
+            has_phone=False,
+            is_client=False,
+            owner_mode="bot",
+            consent_given=True,
+            asks_left=asks_left,
+        )
+        is expected
+    )

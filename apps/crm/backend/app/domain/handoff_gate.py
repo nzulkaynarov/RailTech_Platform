@@ -22,6 +22,7 @@ def needs_phone_first(
     owner_mode: str | None,
     consent_given: bool,
     reply_by_telegram: bool = False,
+    asks_left: bool = True,
 ) -> bool:
     """True — не передавать, а сначала попросить номер.
 
@@ -32,6 +33,6 @@ def needs_phone_first(
     """
     if not required or source != "lead" or has_phone or is_client or not consent_given:
         return False
-    if reply_by_telegram:
+    if reply_by_telegram or not asks_left:  # лимит просьб исчерпан (CHAN-3): зовём без номера
         return False
     return owner_mode == OwnerMode.BOT

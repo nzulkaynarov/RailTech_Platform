@@ -22,7 +22,7 @@ from app.domain.start_link import LEAD_LINK_TTL, issue_lead_link
 from app.models.auth import AuditLog
 from app.models.clients import Client, ClientContact
 from app.models.email import EmailLog
-from app.models.leads import Lead
+from app.models.leads import Lead, TelegramIdentity
 from app.models.leads import Message as StoredMessage
 from app.models.qualification import Escalation
 from app.repositories import lead_contacts
@@ -121,23 +121,73 @@ async def audit_actions(sessions: async_sessionmaker[AsyncSession]) -> list[str]
 
 
 async def test_valid_link_binds_the_chat_answers_at_once_and_shows_no_gate(stack: Stack) -> None:
-    web_id = await consented_request(stack, reply_to="telegram")
-    stack.model.responses.append(reply(ANSWER))
+    """Realistic path: the web request has only the form's consent, one press answers it."""
+    web_id = await web_request(stack, reply_to="telegram")
 
     fake = await enter(stack, link_of(web_id))
 
     assert await identity_lead(stack.sessions) == web_id
     assert len(fake.sent) == 2, fake.texts
     assert "Заявка получена" in fake.texts[0]
-    assert ANSWER in fake.texts[1]
-    # no phone button, no language picker, no consent question, no greeting
-    assert all(markup is None for _, markup in fake.sent)
+    assert "персональных данных" in fake.texts[1], "the full consent text, not a reminder"
+    assert fake.sent[0][1] is None
+    assert fake.sent[1][1] is not None  # the single consent button; no phone button, no picker
+    assert stack.model.requests == []
+    stack.model.responses.append(reply(ANSWER))
+    out = await stack.service.accept_consent(USER)
+    assert ANSWER in out[-1].text
     status = await bot_service(stack.sessions).status(USER)
     assert not status.ask_phone, "the phone is asked at the handoff, not at the entry"
     assert await count(stack.sessions, Lead) == 1
     async with stack.sessions() as session:
         logged = (await session.scalars(select(StoredMessage.text))).all()
     assert any("Заявка получена" in text for text in logged), "the manager sees the first reply"
+    assert any("персональных данных" in text for text in logged)
+
+
+async def test_consented_chat_gets_the_answer_without_any_button(stack: Stack) -> None:
+    web_id = await consented_request(stack, reply_to="telegram")
+    stack.model.responses.append(reply(ANSWER))
+
+    fake = await enter(stack, link_of(web_id))
+
+    assert len(fake.sent) == 2
+    assert ANSWER in fake.texts[1]
+    assert all(markup is None for _, markup in fake.sent)
+
+
+async def test_two_chats_entering_the_same_link_at_once_only_one_gets_the_request(
+    stack: Stack,
+) -> None:
+    web_id = await consented_request(stack, reply_to="telegram")
+    stack.model.responses.extend([reply(ANSWER), reply(ANSWER)])
+    link = link_of(web_id)
+
+    first, second = await asyncio.gather(enter(stack, link, USER), enter(stack, link, OTHER))
+
+    async with stack.sessions() as session:
+        bound = (
+            await session.scalars(
+                select(TelegramIdentity.tg_user_id).where(TelegramIdentity.lead_id == web_id)
+            )
+        ).all()
+    assert len(bound) == 1, f"the one-time link bound {bound}"
+    loser = second if bound == [USER] else first
+    assert "использована" in " ".join(loser.texts)
+    assert ANSWER not in " ".join(loser.texts)
+
+
+async def test_handoff_is_not_held_beyond_the_automatic_limit(stack: Stack) -> None:
+    """Three requests for a manager from a Telegram lead without a number: two asks, then the
+    manager is called without waiting."""
+    await stack.service.start(msg("/start", language_code="ru"))
+    await stack.service.accept_consent(USER)
+    bot = bot_service(stack.sessions)
+    held = []
+    for _ in range(3):
+        held.append(await bot.hold_handoff_for_phone(USER))
+        await bot.take_pending_handoff(USER)  # «Не сейчас»
+    assert [h is not None for h in held] == [True, True, False]
 
 
 @pytest.mark.parametrize("reply_to", ["telegram", None])
@@ -208,23 +258,6 @@ async def test_forged_link_is_the_ordinary_entry(stack: Stack) -> None:
 
     assert await identity_lead(stack.sessions) != web_id
     assert "использована" in fake.texts[-1]
-
-
-async def test_the_form_consent_alone_keeps_the_single_consent_button(stack: Stack) -> None:
-    """The consent of the bot text (SPEC 6.4) is not replaced by the form's: one button after the
-    first message, and the answer follows the tap (the existing WEB-LEAD-TG-BOT path)."""
-    web_id = await web_request(stack, reply_to="telegram")  # consent version of the form
-
-    fake = await enter(stack, link_of(web_id))
-
-    assert await identity_lead(stack.sessions) == web_id
-    assert len(fake.sent) == 2
-    assert "Заявка получена" in fake.texts[0]
-    assert fake.sent[1][1] is not None  # the consent button, nothing else
-    assert stack.model.requests == [], "no answer before the consent"
-    stack.model.responses.append(reply(ANSWER))
-    out = await stack.service.accept_consent(USER)
-    assert ANSWER in out[-1].text
 
 
 # ── номер при передаче ─────────────────────────────────────────────────────────────────────────
