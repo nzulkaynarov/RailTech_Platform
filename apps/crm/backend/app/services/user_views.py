@@ -11,6 +11,13 @@ from app.services.user_platform import RoleRef, leads_handled, role_refs
 
 
 @dataclass(frozen=True, slots=True)
+class PersonalAccess:
+    access: dict[str, str]
+    restricted_fields: list[str]
+    version: int
+
+
+@dataclass(frozen=True, slots=True)
 class UserView:
     id: int
     email: str
@@ -64,6 +71,8 @@ class UserView:
     # Подсказка экрану: может ли читающий менять этого сотрудника (правило ADR-0033 п. 6); `None` —
     # не считалось. Решает сервер при записи, признак его не заменяет.
     can_manage: bool | None = None
+    # Личная строка прав: действующая матрица и версия (`PUT /users/{id}/access`); нет её — None.
+    personal_access: "PersonalAccess | None" = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,6 +102,7 @@ def view_of(
     platform: Sequence[PlatformRole] = (),
     *,
     erp_pending: bool = False,
+    personal: PlatformRole | None = None,
 ) -> UserView:
     access = list(user.platform_access or ["crm"])
     return UserView(
@@ -120,7 +130,9 @@ def view_of(
         position_code=user.position_code,
         is_service=user.is_service,
         language=user.language,
-        handles_leads=leads_handled(platform or None, roles),
+        handles_leads=leads_handled(
+            [personal] if personal is not None else platform or None, roles
+        ),
         erp_sync=erp_sync_status(
             has_erp="erp" in access,
             is_active=user.is_active,
@@ -146,6 +158,13 @@ def view_of(
         onboarding_done=user.onboarding_done_at is not None,
         whats_new_shown=user.whats_new_shown,
         whats_new_read=user.whats_new_read,
+        personal_access=(
+            None
+            if personal is None
+            else PersonalAccess(
+                dict(personal.access), list(personal.restricted_fields), personal.version
+            )
+        ),
     )
 
 
