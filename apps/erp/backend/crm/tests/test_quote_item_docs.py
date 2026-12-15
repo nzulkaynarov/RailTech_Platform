@@ -460,3 +460,92 @@ def test_telegram_delivery_never_stages_documents(qworld):
     assert response.status_code == 200
     quote.refresh_from_db()
     assert mail_documents.staged_ids(quote) == []
+
+
+# ── Постоянные сценарии ревью: отзыв и удалённый контакт не дают письма с документами ───────────────────────────
+
+
+def _withdraw(quote):
+    quote.status = QuoteStatus.objects.get(code="WITHDRAWN")
+    quote.save(update_fields=["status"])
+
+
+def _archive_deal_contact(world):
+    contact = Deal.objects.get(pk=world["deal"].pk).contact
+    contact.archived_at = timezone.now()
+    contact.save(update_fields=["archived_at"])
+    return contact
+
+
+def _no_mail_no_issue(sent):
+    assert sent == []
+    assert not ActivityLog.objects.filter(event_code="catalog.document_mailed").exists()
+
+
+def test_withdrawn_before_the_send_task_sends_no_mail_and_writes_no_issue(qworld, stand, monkeypatch):
+    from crm import tasks
+
+    sent = _capture(monkeypatch)
+    quote = _ready(qworld, stand["quote"])
+    _attach_pdf(quote)
+    assert _send_email(qworld, quote, [stand["shown"].pk], monkeypatch, None).status_code == 200
+    _withdraw(quote)
+
+    result = tasks.send_quote_email.apply(args=[quote.pk]).get()
+
+    assert result["status"] == "withdrawn"
+    _no_mail_no_issue(sent)
+
+
+def test_withdrawn_between_collecting_documents_and_sending_sends_no_mail_and_writes_no_issue(
+    qworld, stand, monkeypatch
+):
+    from crm import tasks
+
+    sent = _capture(monkeypatch)
+    quote = _ready(qworld, stand["quote"])
+    _attach_pdf(quote)
+    assert _send_email(qworld, quote, [stand["shown"].pk], monkeypatch, None).status_code == 200
+    collect = mail_documents.collect_for_email
+
+    def collect_then_withdraw(q):
+        found = collect(q)
+        _withdraw(q)  # «Отозвать и исправить» успело, пока собиралось письмо
+        return found
+
+    monkeypatch.setattr(mail_documents, "collect_for_email", collect_then_withdraw)
+
+    result = tasks.send_quote_email.apply(args=[quote.pk]).get()
+
+    assert result["status"] == "withdrawn"
+    _no_mail_no_issue(sent)
+
+
+def test_archived_contact_before_the_window_refuses_the_send_and_saves_no_choice(qworld, stand, monkeypatch):
+    sent = _capture(monkeypatch)
+    quote = _ready(qworld, stand["quote"])
+    _archive_deal_contact(qworld)
+
+    response = _send_email(qworld, quote, [stand["shown"].pk], monkeypatch, None)
+
+    assert response.status_code == 400, response.content
+    quote.refresh_from_db()
+    assert mail_documents.staged_ids(quote) == []
+    _no_mail_no_issue(sent)
+
+
+def test_archived_contact_after_the_choice_leaves_no_recipient_and_nobody_takes_his_place(qworld, stand, monkeypatch):
+    from crm import tasks
+
+    sent = _capture(monkeypatch)
+    quote = _ready(qworld, stand["quote"])
+    _attach_pdf(quote)
+    assert _send_email(qworld, quote, [stand["shown"].pk], monkeypatch, None).status_code == 200
+    _contact(qworld, email="other-primary@example.test", company=qworld["client"])
+    contact = _archive_deal_contact(qworld)
+    assert contact.email == CLIENT_EMAIL
+
+    result = tasks.send_quote_email.apply(args=[quote.pk]).get()
+
+    assert result["status"] == "no_recipient"
+    _no_mail_no_issue(sent)
