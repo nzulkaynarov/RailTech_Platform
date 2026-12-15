@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, spaGoto, waitForMotionEnd, confirmDialog } from "./support/app";
+import { loginAndWait, spaGoto, waitForMotionEnd, confirmSend } from "./support/app";
 
 // D17G-2 и D17G-3 (гейт D1-7) на MSW, 1440 и 390 px, axe WCAG 2.1 AA:
 // — панель одобрения КП: каналы по фактическим контактам клиента, недоступный выключен с причиной (нет ложной тревоги);
@@ -65,7 +65,7 @@ test.describe("D17G: каналы отправки КП и адрес кабин
 
       await form.getByRole("button", { name: "Одобрить КП" }).click();
 
-      await confirmDialog(page);
+      await confirmSend(page);
       const report = page.getByRole("list", { name: "Каналы отправки" });
       await expect(report.getByText("Telegram-бот — отправлено")).toBeVisible();
       await expect(report.getByText("Кабинет — опубликовано")).toBeVisible();
@@ -94,6 +94,8 @@ test.describe("D17G: каналы отправки КП и адрес кабин
       await shot(page, "d17g-manager-report");
 
       await report.getByRole("button", { name: "Отправить повторно: Почта" }).click();
+      await shot(page, "d17g-send-confirm");
+      await confirmSend(page);
       await expect(
         report.getByText("Почта — передано почтовому сервису, итог ещё не пришёл"),
       ).toBeVisible();

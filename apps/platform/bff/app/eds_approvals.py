@@ -940,7 +940,13 @@ async def _none() -> None:
 SEND_FAILED_MESSAGE = "КП не отправлено: канал недоступен или отправка остановлена."
 
 
-async def send_quote(authed: Authed, proxy: EdsProxy, approval_id: str, channel: str) -> Any:
+async def send_quote(
+    authed: Authed,
+    proxy: EdsProxy,
+    approval_id: str,
+    channel: str,
+    idempotency_key: str | None = None,
+) -> Any:
     """«Отправить» КП по каналу (D17G-2): ERP `deliver` по КП маршрута; ответ — маршрут EDS.
 
     Право и объектную проверку (своя заявка или `quote.review`) решает ERP; недоступный канал и гейт
@@ -955,6 +961,8 @@ async def send_quote(authed: Authed, proxy: EdsProxy, approval_id: str, channel:
         "POST",
         f"/api/v1/crm/quotes/{raw.object.erp_quote_id}/deliver/",
         json={"channel": channel},
+        # ERP повторяет первый ответ на тот же ключ, не отправляя второй раз (`core.idempotency`)
+        headers={"Idempotency-Key": idempotency_key} if idempotency_key else None,
     )
     if response.status_code == 400:
         raise _send_conflict(response)
@@ -1075,6 +1083,27 @@ async def evidence_path(
     if not isinstance(attachment_id, int):
         raise not_found("Файла нет.")
     return f"/api/v1/sourcing/attachments/{attachment_id}/download/"
+
+
+async def quote_pdf_path(
+    authed: Authed, proxy: EdsProxy, approval_id: str
+) -> tuple[str, str | None]:
+    """Путь PDF КП в ERP и номер КП для имени файла; КП — из маршрута (чужой — 404)."""
+    body, quote_id = await _route_quote_id(authed, proxy, approval_id)
+    raw = parse(RawApproval, strip_restricted(body, authed.fields, MARGIN_RULES), "approval")
+    return f"/api/v1/crm/quotes/{quote_id}/download-pdf/", raw.object.quote_number
+
+
+def pdf_conflict(response: Any) -> PlatformError:
+    """ERP 409 у PDF КП (ниже себестоимости, нет курса, не закреплено) -> 409 контракта."""
+    code = backend_code(response) or ""
+    return PlatformError(
+        "CONFLICT",
+        "PDF сейчас нельзя собрать: проверьте КП.",
+        status_code=409,
+        source="erp",
+        details={"reason": erp_reason(code), "backend_code": code},
+    )
 
 
 def _mail_ready(body: Any) -> bool | None:

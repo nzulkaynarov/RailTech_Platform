@@ -1,0 +1,178 @@
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { findQuote } from "../../../mocks/fixtures/approvals";
+import { renderAt, setupApprovalTests, signIn } from "../../../test/approvalsKit";
+import { confirmSend } from "../../../test/confirmDialog";
+import { decisionEl } from "../../../test/panel";
+import { server } from "../../../test/server";
+
+// QUOTE-PDF-SEND-CONFIRM: «Открыть PDF» в шапке карточки КП и окно «Отправить клиенту?» на каждом входе отправки.
+setupApprovalTests();
+
+const QUOTE = (n: number) => `/eds/drafts/${encodeURIComponent(`КП-2026/${String(n)}`)}`;
+
+/** Записывает запросы к PDF, решению и отправке: ничего не уходит без подтверждения в окне. */
+function spy() {
+  const calls = { pdf: [] as string[], decision: [] as unknown[], send: [] as unknown[] };
+  server.use(
+    http.get("*/eds/quotes/:id/pdf", ({ params }) => {
+      calls.pdf.push(String(params["id"]));
+      return new HttpResponse(new Blob(["%PDF-1.4 demo"]), {
+        headers: { "Content-Type": "application/pdf" },
+      });
+    }),
+    http.post("*/eds/quotes/:id/decision", async ({ request }) => {
+      calls.decision.push(await request.json());
+      return HttpResponse.json({ code: "x", message: "x", source: "bff" }, { status: 500 });
+    }),
+    http.post("*/eds/quotes/:id/send", async ({ request }) => {
+      calls.send.push(await request.json());
+      return HttpResponse.json({ code: "x", message: "x", source: "bff" }, { status: 500 });
+    }),
+  );
+  return calls;
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("Карточка КП: «Открыть PDF» в шапке", () => {
+  it("кнопка есть и у неотправленного, и у отправленного КП; нажатие запрашивает PDF этого КП", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:quote");
+    URL.revokeObjectURL = vi.fn();
+    const calls = spy();
+    signIn("manager@demo.example");
+    renderAt(QUOTE(113));
+    const header = await screen.findByRole("heading", { level: 1, name: "КП-2026/113" });
+    expect(header).toBeVisible();
+
+    const button = await screen.findByRole("button", { name: "Открыть PDF" });
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(calls.pdf).toEqual([findQuote("КП-2026/113")?.id]);
+    });
+    cleanup();
+
+    renderAt(QUOTE(115));
+    expect(await screen.findByRole("button", { name: "Открыть PDF" })).toBeVisible();
+  });
+
+  it("PDF ещё готовится (202): сообщение «повторите», файла нет", async () => {
+    const createUrl = vi.fn(() => "blob:quote");
+    URL.createObjectURL = createUrl;
+    server.use(
+      http.get("*/eds/quotes/:id/pdf", () =>
+        HttpResponse.json(
+          { detail: "GENERATING", retry_after: 2 },
+          { status: 202, headers: { "Retry-After": "2" } },
+        ),
+      ),
+    );
+    signIn("manager@demo.example");
+    renderAt(QUOTE(113));
+    fireEvent.click(await screen.findByRole("button", { name: "Открыть PDF" }));
+    expect(await screen.findByText(/ещё готовится/i)).toBeVisible();
+    expect(createUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe("Окно «Отправить клиенту?»", () => {
+  async function openApproval() {
+    signIn("director@demo.example");
+    renderAt(QUOTE(115));
+    const panel = await decisionEl();
+    const form = await within(panel).findByRole("form", { name: "Одобрение КП" });
+    fireEvent.click(within(form).getByRole("button", { name: "Одобрить КП" }));
+    return await screen.findByRole("dialog");
+  }
+
+  it("одобрение с каналами: окно — кому, каналы, «Открыть PDF»; запрос уходит только после «Отправить»", async () => {
+    const calls = spy();
+    const dialog = await openApproval();
+
+    expect(within(dialog).getByText("Отправить КП-2026/115 клиенту?")).toBeInTheDocument();
+    expect(within(dialog).getByText("Кому")).toBeInTheDocument();
+    expect(within(dialog).getByText("Каналы")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Telegram-бот: чаты компании, Кабинет, Почта"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Открыть PDF" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Отмена" })).toBeInTheDocument();
+    expect(calls.decision).toEqual([]);
+
+    await confirmSend();
+    await waitFor(() => {
+      expect(calls.decision).toEqual([
+        { decision: "approve", channels: ["telegram", "cabinet", "email"] },
+      ]);
+    });
+  });
+
+  it("«Отмена» ничего не отправляет", async () => {
+    const calls = spy();
+    const dialog = await openApproval();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отмена" }));
+    // окно закрывается с анимацией, которой в jsdom нет: проверяем, что запросов не было
+    await settle();
+    expect(calls.decision).toEqual([]);
+    expect(calls.send).toEqual([]);
+  });
+
+  it("отчёт о доставке: «Отправить повторно» — окно с одним каналом; «Отмена» ничего не шлёт", async () => {
+    const calls = spy();
+    signIn("manager@demo.example");
+    renderAt(QUOTE(113));
+    const report = await screen.findByRole("list", { name: "Каналы отправки" });
+
+    fireEvent.click(within(report).getByRole("button", { name: "Отправить повторно: Почта" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Почта")).toBeInTheDocument();
+    expect(calls.send).toEqual([]);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отмена" }));
+    await settle();
+    expect(calls.send).toEqual([]);
+  });
+
+  it("отчёт о доставке: после «Отправить» в окне уходит один запрос по этому каналу", async () => {
+    const calls = spy();
+    signIn("manager@demo.example");
+    renderAt(QUOTE(113));
+    const report = await screen.findByRole("list", { name: "Каналы отправки" });
+
+    fireEvent.click(within(report).getByRole("button", { name: "Отправить повторно: Почта" }));
+    await confirmSend();
+    await waitFor(() => {
+      expect(calls.send).toEqual([
+        { channel: "email", idempotency_key: expect.stringMatching(/^[0-9a-f-]{36}$/) as string },
+      ]);
+    });
+  });
+});
+
+describe("«Открыть PDF»: ERP не собирает файл", () => {
+  it("409 с причиной — понятный текст, не общая ошибка", async () => {
+    server.use(
+      http.get("*/eds/quotes/:id/pdf", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "x",
+            source: "erp",
+            details: { reason: "below_cost", backend_status: 409 },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    signIn("manager@demo.example");
+    renderAt(QUOTE(113));
+    fireEvent.click(await screen.findByRole("button", { name: "Открыть PDF" }));
+    expect(await screen.findByText("PDF не собрать: цена ниже себестоимости.")).toBeInTheDocument();
+  });
+});

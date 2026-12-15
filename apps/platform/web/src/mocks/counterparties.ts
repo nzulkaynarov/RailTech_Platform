@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 
+import { readQuotes, writeQuotes } from "./fixtures/approvals";
 import type {
   CounterpartyCard,
   CounterpartyRequisitesIn,
@@ -29,7 +30,7 @@ const requisites = new Map<string, Partial<CounterpartyCard>>();
 /** КОНТ-1: поправленные в карточке контакты клиента (e-mail, телефон, должность); читает и «Показать» из «Людей» */
 export const contactEdits = new Map<
   string,
-  { email?: string; phone?: string; position?: string }
+  { email?: string; phone?: string; position?: string; primary?: boolean }
 >();
 
 function level(resource: "crm.clients" | "erp.stock" | "eds.payments"): string | undefined {
@@ -210,6 +211,10 @@ function cardOf(id: string): CounterpartyCard | null {
         position: (edit?.position ?? person.position) || null,
         has_phone: Boolean(edit?.phone ?? person.has_phone),
         has_email: Boolean(edit?.email ?? person.has_email),
+        // «Главный» один: отметка в карточке снимает прежнего
+        is_primary: card.people.some((p) => contactEdits.get(p.id)?.primary)
+          ? Boolean(edit?.primary)
+          : person.is_primary,
         photo_url: photoUrlOf(person.id),
       };
     }),
@@ -236,7 +241,12 @@ export const counterpartyHandlers = [
       return failure(403, "FORBIDDEN", "Раздел или действие не положены вашей роли.", "bff");
     }
     const id = String(params["id"]);
-    const body = (await request.json()) as { email?: string; phone?: string; position?: string };
+    const body = (await request.json()) as {
+      email?: string;
+      phone?: string;
+      position?: string;
+      is_primary?: boolean;
+    };
     const email = body.email?.trim().toLowerCase();
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "erp", {
@@ -255,11 +265,31 @@ export const counterpartyHandlers = [
         fields: ["email"],
       });
     }
-    const next = { ...contactEdits.get(id), ...body, ...(email === undefined ? {} : { email }) };
+    const { is_primary: primary, ...fields } = body;
+    const next = {
+      ...contactEdits.get(id),
+      ...fields,
+      ...(email === undefined ? {} : { email }),
+      ...(primary ? { primary: true } : {}),
+    };
     contactEdits.set(id, next);
+    // КП без получателя (rt.mock.no-recipient): после отметки «главного» получатель у таких КП появляется
+    if (primary) {
+      writeQuotes(
+        readQuotes().map((q) =>
+          q.channels?.contact_name == null && q.channels
+            ? {
+                ...q,
+                channels: { ...q.channels, contact_name: "Алия Демо", contact_id: Number(id) },
+              }
+            : q,
+        ),
+      );
+    }
     return HttpResponse.json({
       id,
       position: next.position || null,
+      is_primary: Boolean(next.primary),
       has_email: Boolean(next.email),
       has_phone: Boolean(next.phone),
     });

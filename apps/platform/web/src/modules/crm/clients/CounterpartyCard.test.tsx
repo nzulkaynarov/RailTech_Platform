@@ -908,6 +908,25 @@ describe("Карточка контрагента: правка контакта
     expect(contactEdits.get("31")?.email).toBe("bobur@rel.example");
   });
 
+  it("«Сделать главным»: отметка у выбранного, у прежнего снята; у главного кнопки нет", async () => {
+    const panel = await overview("manager@demo.example");
+    expect(
+      within(panel).queryByRole("button", { name: "Сделать главным: Бобур Снабженцев" }),
+    ).toBeNull();
+    fireEvent.click(
+      await within(panel).findByRole("button", { name: "Сделать главным: Лола Бухгалтерова" }),
+    );
+    await waitFor(() => {
+      expect(
+        within(panel).queryByRole("button", { name: "Сделать главным: Лола Бухгалтерова" }),
+      ).toBeNull();
+    });
+    expect(
+      within(panel).getByRole("button", { name: "Сделать главным: Бобур Снабженцев" }),
+    ).toBeVisible();
+    expect(contactEdits.get("32")?.primary).toBe(true);
+  });
+
   it("занятый адрес назван, неверный формат — тоже; карточка не меняется", async () => {
     const panel = await overview("manager@demo.example");
     fireEvent.click(

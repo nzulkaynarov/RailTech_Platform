@@ -50,6 +50,8 @@ def set_contact_name(company: Company, name: str, *, actor=None) -> Optional[Con
     if not name or company.pk is None:
         return None
     with transaction.atomic(), persons.edited_by(actor):
+        # Та же блокировка компании, что у «Сделать главным» и снимка CRM: главный остаётся один
+        Company.objects.select_for_update(no_key=True).get(pk=company.pk)
         people = Contact.objects.select_for_update().filter(active_contact_q(), company=company)
         person = next((p for p in people if p.name.strip().casefold() == name.casefold()), None)
         if person is None:
