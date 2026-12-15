@@ -675,4 +675,4 @@ msgid "Мы отказались от продления договора %(numb
 msgstr "Biz %(number)s şartnomasini uzaytirişdan boş tortdik: u %(until)sda tugaydi."
 
 msgid "Исполнитель"
-msgstr "İcraçi"
+msgstr "Ijroçi"

@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from accounts.models import CompanyMember
@@ -127,3 +129,17 @@ def test_a_quote_already_sent_is_not_touched_by_the_handover(world, colleague): 
     assert _handover(world, world["supply"], colleague.pk).status_code == 200
     assert Quote.objects.filter(pk=quote.pk).values().get() == before
     assert Deal.objects.get(pk=world["deal"].pk).manager_id == colleague.pk
+
+
+def test_without_a_manager_the_card_shows_who_the_quote_prints(world, colleague):  # noqa: F811
+    """`deal.manager` пуст, заявку взял `assigned_to`: карточка показывает его же, что печатает КП; передача ставит `manager`."""
+    from crm.services.documents.rt_documents import _quote_manager
+
+    Deal.objects.filter(pk=world["deal"].pk).update(manager=None, assigned_to=world["supply"])
+    card = _api(world["supply"]).get(_url(world, "request/")).json()
+    assert card["executor"]["id"] == world["supply"].pk
+    deal = Deal.objects.get(pk=world["deal"].pk)
+    assert _quote_manager(SimpleNamespace(deal=deal)) == world["supply"]
+    assert _handover(world, world["supply"], colleague.pk).json()["executor"]["id"] == colleague.pk
+    deal.refresh_from_db()
+    assert _quote_manager(SimpleNamespace(deal=deal)) == colleague

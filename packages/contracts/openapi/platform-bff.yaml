@@ -8,8 +8,6 @@ info:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
 
-    **0.145.0 (REQ-EXECUTOR, аддитивно, номер версии не меняется) — аддитивно: исполнитель заявки. `GET /erp/calc-request/{number}` и `POST /erp/calc/{number}/close` отдают `executor` и `can_hand_over`; `GET /erp/calc-request/{number}/executors` — кому можно передать; `POST /erp/calc-request/{number}/executor` — «Передать коллеге». Потребитель — web Платформы, в этом же PR.**
-
     **0.138.0 (ИМП-2Г) — `GET /erp/calc/requests`: `due` строки реестра может быть `null` — заявка без задания расчёта (ждёт резолюции директора) теперь в списке «Заявок»; `GET /erp/calc-request/{number}`: `request.items` — строки заявки как написаны (текст, количество, единица). Единственный потребитель `due` — web Платформы, переведён в этом же PR.**
 
     **0.137.0 (ИМП-2А) — аддитивно: окно проверки импорта — `GET /erp/imports/{id}/review`, правка строк (`POST /erp/imports/{id}/rows`, `PATCH`/`DELETE …/rows/{row}`), `GET …/rows/{row}/compare`, `POST …/accept`, `PUT …/type`, `PUT …/header`, `POST …/apply`, `POST …/cancel-created`, и `GET /erp/catalog/items/{id}/provenance` («Происхождение и история» карточки).
@@ -14914,7 +14912,7 @@ paths:
       summary: 'Заявка · «Передать коллеге»: сменить исполнителя'
       description: >-
         ERP `POST /calc/{deal_id}/executor/`. Исполнитель заявки (`deal.manager`) — тот, чьи имя, телефон и почта печатаются
-        в следующих КП и других документах; уже отправленные КП не меняются. Право то же, что на «Закрыть заявку»:
+        в следующих КП; уже отправленные КП не меняются. Право то же, что на «Закрыть заявку»:
         ответственный или держатель зоны продаж, иначе 403. Принять заявку может активный сотрудник с правом отправлять
         КП: иначе 422, `details.fields = [executor]`, `details.reason = executor_not_eligible`. Закрытая заявка или проект —
         409 `request_not_editable`. Тот же человек — 200 без изменений. В журнал сделки — кто и кому. Раздел `erp.calc` —

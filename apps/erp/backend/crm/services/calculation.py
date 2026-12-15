@@ -2460,9 +2460,16 @@ def _request_card(deal: Deal, task: Optional[CalcTask], user) -> dict:
         },
         "crm_wait": _crm_wait(deal) if task is None else None,
         "close": close_state(deal, user),
-        "executor": {"id": deal.manager_id, "name": person_name(deal.manager)} if deal.manager_id else None,
+        "executor": _executor_brief(deal),
         "can_hand_over": _can_hand_over_request(deal, user),
     }
+
+
+def _executor_brief(deal: Deal) -> Optional[dict]:
+    from .request_executor import executor_of
+
+    person = executor_of(deal)
+    return {"id": person.pk, "name": person_name(person)} if person is not None else None
 
 
 def _can_hand_over_request(deal: Deal, user) -> bool:

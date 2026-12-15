@@ -715,7 +715,7 @@ schemas:
       "request": {"ref": "CalcRequest", "required": true}
       "crm_wait": {"description": "Заявка без задания расчёта ждёт не резолюции, а клиента CRM (IMP-2E): `requested` — клиента заводят, `pending_confirmation` — менеджер CRM подтверждает похожего, `conflict` — найденный клиент занят другой компанией, `held` / `unverified` — связь ждёт сверки сотрудником, `no_contact` — запрашивать не у кого (нет e-mail). null — ждёт резолюции или у заявки есть задание", "nullable": true, "oneOf": [{"ref": "CrmWaitEnum"}, {"ref": "NullEnum"}], "required": false}
       "close": {"ref": "CalcCloseState", "required": true}
-      "executor": {"allOf": [{"ref": "CalcExecutor"}], "description": "Исполнитель заявки (`deal.manager`): его имя, телефон и почта печатаются в КП и других документах", "nullable": true, "required": true}
+      "executor": {"allOf": [{"ref": "CalcExecutor"}], "description": "Исполнитель заявки (`deal.manager`): его имя, телефон и почта печатаются в КП", "nullable": true, "required": true}
       "can_hand_over": {"description": "Заявку можно передать коллеге: открыта, и у сотрудника право ответственного или `deal.manage`", "required": true, "type": "boolean"}
   "CalcRequestItem":
     used_by: {"request": [], "response": ["calc_close", "calc_copy", "calc_executor_set", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_request_card", "calc_sheet", "calc_start", "calc_terms_update", "calc_withdraw"]}

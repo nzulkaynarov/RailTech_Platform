@@ -427,7 +427,7 @@ class CalcRequestCardSerializer(serializers.Serializer):
     close = CalcCloseStateSerializer()
     executor = CalcExecutorSerializer(
         allow_null=True,
-        help_text="Исполнитель заявки (`deal.manager`): его имя, телефон и почта печатаются в КП и других документах",
+        help_text="Исполнитель заявки (`deal.manager`): его имя, телефон и почта печатаются в КП",
     )
     can_hand_over = serializers.BooleanField(
         help_text="Заявку можно передать коллеге: открыта, и у сотрудника право ответственного или `deal.manage`"

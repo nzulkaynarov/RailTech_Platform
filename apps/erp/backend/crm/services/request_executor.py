@@ -20,6 +20,11 @@ CHANGE_EVENT = "request.executor_changed"
 SEND_PERMISSION = "quote.send"
 
 
+def executor_of(deal):
+    """Кто печатается в КП и показан в карточке: `deal.manager`, иначе ответственный, взявший заявку; нет обоих — никто."""
+    return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
+
+
 def can_hand_over(deal, user) -> bool:
     """Тот же круг, что у правки заявки («Закрыть заявку»): ответственный, держатель зоны продаж, администратор."""
     return calc.can_close_request(deal, user)
@@ -45,6 +50,7 @@ def executor_options(deal_id: int, user) -> list[dict[str, Any]]:
     calc._require_staff(user)
     deal = calc._deal_or_404(deal_id)
     company_id = own_company_id()
+    current = executor_of(deal)
     if not company_id:
         return []
     candidates = (
@@ -61,7 +67,7 @@ def executor_options(deal_id: int, user) -> list[dict[str, Any]]:
             "id": person.pk,
             "name": calc.person_name(person),
             "position": person.position or None,
-            "current": person.pk == deal.manager_id,
+            "current": current is not None and person.pk == current.pk,
         }
         for person in candidates
         if _eligible(person)
