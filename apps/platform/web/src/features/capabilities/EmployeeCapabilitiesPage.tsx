@@ -17,12 +17,13 @@ import {
   EmployeeAccount,
   EmployeeContacts,
   EmployeeDeputyEdit,
-  EmployeeRoles,
+  EmployeePositionBlock,
 } from "../../modules/admin/org/EmployeeCard";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { StatusTag } from "../../shared/ui/StatusTag";
 import { PersonAvatar } from "../../shared/ui/EntityCell";
 import { PageFrame } from "../../shared/ui/PageFrame";
+import { CapabilityEditor } from "./CapabilityEditor";
 import { CapabilityRows } from "./CapabilityRows";
 import { DeputyBlock, SigningBlock, ZonesBlock } from "./PersonBlocks";
 import { SummaryBox } from "./SummaryBox";
@@ -100,7 +101,11 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
         </section>
         <div className="pf-cap-cols">
           <section className="pf-cap-box" id={TABLE_ID} aria-label={t("card.rows")}>
-            <CapabilityRows data={data} showOthers />
+            {employee && canEdit ? (
+              <CapabilityEditor id={id} data={data} above={employee.can_manage === false} />
+            ) : (
+              <CapabilityRows data={data} showOthers />
+            )}
             <p className="pf-hint" style={{ margin: "12px 0 0" }}>
               {t("card.free", { text: pickText(data.free_for_all, i18n.language) })}
             </p>
@@ -141,14 +146,10 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
                 />
               )}
             </div>
-            {/* Роли отключённого меняются без включения: сначала выдать роли, потом решать, включать ли */}
+            {/* Должность — подпись; возможности отключённого правятся без включения */}
             {employee && canEdit ? (
               <div className="pf-cap-box">
-                <EmployeeRoles
-                  employee={employee}
-                  selfId={me.id}
-                  otherActiveAdmins={otherActiveAdmins}
-                />
+                <EmployeePositionBlock employee={employee} selfId={me.id} />
               </div>
             ) : null}
             {employee && canEdit ? (
@@ -184,6 +185,9 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
             ) : null}
           </div>
           {employee ? <EmployeeStatusTag status={employee.status} /> : null}
+          {employee?.is_owner === true ? (
+            <StatusTag tone="default">{t("card.owner")}</StatusTag>
+          ) : null}
           {employee?.is_service ? (
             <StatusTag tone="default">{t("modules:admin.org.service.tag")}</StatusTag>
           ) : null}

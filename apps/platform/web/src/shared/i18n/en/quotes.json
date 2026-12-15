@@ -279,6 +279,7 @@
       "ok": "Send",
       "toNone": "No recipient selected",
       "markPrimary": "Mark the primary contact",
+      "toArchived": "The request contact was deleted",
       "telegram": "{{channel}}: the company chats",
       "file": "File"
     }

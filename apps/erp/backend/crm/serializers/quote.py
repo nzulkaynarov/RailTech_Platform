@@ -104,6 +104,9 @@ class QuoteChannelAvailabilitySerializer(serializers.Serializer):
     contact_id = serializers.IntegerField(
         allow_null=True, help_text="Контакт, которому уйдёт КП, если он есть (КОНТ-1)"
     )
+    contact_archived = serializers.BooleanField(
+        default=False, help_text="Контакт заявки удалён (в архиве): получателя нет, главный его не заменяет"
+    )
     channels = QuoteChannelStateSerializer(many=True)
 
 
