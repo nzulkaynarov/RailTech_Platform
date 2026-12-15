@@ -7396,6 +7396,14 @@ components:
           anyOf:
           - $ref: '#/components/schemas/PersonalAccessOut'
           - type: 'null'
+        derived_access_refusal:
+          anyOf:
+          - enum:
+            - admin
+            - erp_roles
+            type: string
+          - type: 'null'
+          title: Derived Access Refusal
         email:
           title: Email
           type: string
@@ -12091,6 +12099,14 @@ components:
           anyOf:
           - $ref: '#/components/schemas/PersonalAccessOut'
           - type: 'null'
+        derived_access_refusal:
+          anyOf:
+          - enum:
+            - admin
+            - erp_roles
+            type: string
+          - type: 'null'
+          title: Derived Access Refusal
         email:
           title: Email
           type: string
@@ -21679,7 +21695,11 @@ paths:
 
         повышение требует свежий код второго фактора в `X-Step-Up-Token` (иначе 403
 
-        `step_up_required`), понижение — нет. Устаревшая версия — 409 `access_version_conflict`;
+        `step_up_required`), понижение — нет; заведение строки — само изменение прав (у строки базовые
+
+        роли CRM права не дают), второй фактор нужен всегда. Устаревшая версия — 409
+
+        `access_version_conflict`;
 
         оставить компанию без владельца платформы или директора — 409 `last_admin` /
 
@@ -21687,9 +21707,13 @@ paths:
 
         сотрудника (набор, без набора — базовые роли CRM) и применяет матрицу со всеми проверками;
 
-        клиент в этом случае присылает `version` 0 (или не присылает). Набор, которым строка была
+        клиент в этом случае присылает `version` 0 (или не присылает). Права, которые матрица не
 
-        заполнена, не сбрасывается.'
+        вмещает (базовая роль `admin` CRM, выбранные роли ERP), строкой не отнимаются: 409
+
+        `access_not_derivable`, `details.reason` — `admin` или `erp_roles`, права меняют набором
+
+        ролей. Набор, которым строка была заполнена, не сбрасывается.'
       operationId: set_user_access
       parameters:
       - in: path

@@ -252,12 +252,18 @@ async def materialize_personal(session: AsyncSession, user_id: int, granted_by: 
 
 
 async def ensure_personal(
-    session: AsyncSession, user_id: int, granted_by: int | None, base_roles: Sequence[str]
+    session: AsyncSession,
+    user_id: int,
+    granted_by: int | None,
+    base_roles: Sequence[str],
+    erp_role_codes: Sequence[str] = (),
 ) -> tuple[PlatformRole, bool]:
     """Личная строка сотрудника; нет — заводит (ACCESS-PERSON-ROW): по его наборам, а без наборов —
-    по базовым ролям CRM (`matrix_from_base_roles`), чтобы строка не отнимала прав, которые у него
-    были. Пометку владельца и `applied_set_id` без наборов не трогает. Вторая часть ответа — строка
-    создана сейчас. Вызывающий держит блокировку пользователя: две записи создадут одну строку."""
+    по базовым ролям CRM (`matrix_from_base_roles`): у строки базовые роли прав уже не дают, поэтому
+    матрица покрывает всё, что у него было. Что матрицей не выразить (`admin` CRM, роли ERP) —
+    `BaseRolesNotExpressibleError`, строка не создаётся. Пометку владельца и `applied_set_id` без
+    наборов не трогает. Вторая часть ответа — строка создана сейчас. Вызывающий держит блокировку
+    пользователя: две записи создадут одну строку."""
     ids = await personal_ids_of_user(session, user_id)
     if ids:
         existing = await get(session, ids[0], for_update=True)
@@ -270,7 +276,7 @@ async def ensure_personal(
             raise RuntimeError("the personal row was not materialized")
         return created, True
     else:
-        access, fields = matrix_from_base_roles(base_roles)
+        access, fields = matrix_from_base_roles(base_roles, erp_role_codes)
         personal = PlatformRole(
             code=None,
             name=f"personal:{user_id}",
