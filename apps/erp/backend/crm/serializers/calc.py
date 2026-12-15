@@ -192,6 +192,12 @@ class CalcQuoteSerializer(serializers.Serializer):
             "(`POST /calc/<deal_id>/new-version/`) и «Отказ по заявке» (`POST /calc/<deal_id>/lost/`)"
         )
     )
+    can_revise_before_send = serializers.BooleanField(
+        help_text=(
+            "КП одобрено, клиенту не уходило, заявка в расчёте, у сотрудника право `quote.build`: доступно «Исправить» "
+            "(`POST /calc/<deal_id>/revise/`)"
+        )
+    )
     vat_rate = serializers.DecimalField(max_digits=5, decimal_places=2)
     terms = CalcTermsSerializer()
 
@@ -562,6 +568,15 @@ class CalcWithdrawInSerializer(serializers.Serializer):
         if not value:
             raise serializers.ValidationError("REASON_REQUIRED")
         return value
+
+
+class CalcReviseInSerializer(serializers.Serializer):
+    quote_id = serializers.IntegerField(
+        help_text="КП, которое правят (обязательно): сверка с последней версией заявки, устаревшая карточка — 409"
+    )
+    reason = serializers.CharField(
+        max_length=2000, required=False, allow_blank=True, help_text="Что меняем (необязательно, внутренняя правка)"
+    )
 
 
 class CalcLostInSerializer(serializers.Serializer):

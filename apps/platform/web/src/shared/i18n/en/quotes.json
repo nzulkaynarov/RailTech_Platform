@@ -213,6 +213,8 @@
     },
     "superseded": "This is version {{version}}, superseded by version {{next}}. Decide on the current version in “Quotes for approval”; this is history.",
     "supersededOpen": "Open version {{next}}",
+    "supersededInCalc": "This is version {{version}}, superseded by version {{next}}: it is still in the request calculation and not sent for approval. This is history.",
+    "supersededCalcOpen": "Open the calculation of version {{next}}",
     "clientDecision": {
       "title": "Client decision",
       "state": {
@@ -252,6 +254,11 @@
       },
       "withdrawnAt": "Withdrawn {{date}}",
       "withdrawnBy": "Withdrawn by: {{name}}"
+    },
+    "revise": {
+      "button": "Revise",
+      "done": "Version {{version}} draft is open",
+      "failed": "Not revised: {{reason}}"
     },
     "withdraw": {
       "button": "Withdraw and revise",
