@@ -6,7 +6,10 @@ casbin `pr:<id>`, роль CRM и доступ к системам по ново
 `identity.user.updated` (если изменились опубликованные права). После коммита — один провижининг
 ERP. Набор, которым строка была заполнена, не сбрасывается: живой связи нет. Строки нет — она
 заводится в той же транзакции (`repo.ensure_personal`, ACCESS-PERSON-ROW); запись с версией 0 её
-не сверяет.
+не сверяет. Заведение строки — само изменение прав: у строки базовые роли CRM, роли ERP и доступ
+к системам перестают действовать, поэтому код второго фактора спрашивается всегда, журнал и
+событие пишутся даже при той же матрице, а «до» в журнале — прежние роли, а не выведенная матрица.
+Что матрицей не выразить (`admin` CRM, роли ERP) — 409 `access_not_derivable`, строки нет.
 
 Порядок отказов: правило выдачи (403 `grant_exceeds_own`) → устаревшая версия (409) → запреты
 «последнего» (409 `last_admin` / `last_director`) → свежий второй фактор, если запись что-то
@@ -21,12 +24,19 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.bus import events as bus_events
 from app.bus import snapshots
 from app.domain.errors import (
+    AccessNotDerivableError,
     AccessVersionConflictError,
     LastAdminError,
     NotFoundError,
     ValidationFailedError,
 )
-from app.domain.platform_roles import RoleGrant, check_spec, crm_policies, derive_access
+from app.domain.platform_roles import (
+    BaseRolesNotExpressibleError,
+    RoleGrant,
+    check_spec,
+    crm_policies,
+    derive_access,
+)
 from app.models.auth import User
 from app.models.platform_roles import PlatformRole
 from app.repositories import platform_roles as repo
@@ -98,9 +108,17 @@ class UserAccessService:
             await enforce_target_limit(session, actor, user_id)
             await enforce_spec_limit(session, actor, new_access, new_fields)
             roles_before = await users_repo.roles_of(session, user_id)
-            personal, created = await repo.ensure_personal(
-                session, user_id, actor.user_id, roles_before
-            )
+            # Снимок «до» — раньше, чем появится строка: она сама меняет действующие права.
+            published_before = await _published(session, user)
+            prior = _prior_rights(user, roles_before)
+            try:
+                personal, created = await repo.ensure_personal(
+                    session, user_id, actor.user_id, roles_before, list(user.erp_role_codes or [])
+                )
+            except BaseRolesNotExpressibleError as exc:
+                raise AccessNotDerivableError(
+                    _NOT_DERIVABLE[exc.reason], reason=exc.reason
+                ) from exc
             # Строки не было при чтении — клиент шлёт версию 0 (или не шлёт): сверять нечего. Иначе
             # версия обязана совпасть; строка, появившаяся после чтения (или пропавшая), — конфликт.
             expected = 0 if created else personal.version
@@ -119,11 +137,13 @@ class UserAccessService:
                     )
                 ],
             )
-            if above(old, new):
+            # Заведение строки — само изменение прав: у строки базовые роли CRM, роли ERP и доступ к
+            # системам перестают действовать, а `_apply_derived` их переписывает. Поэтому второй
+            # фактор спрашивается всегда, и короткого пути «ничего не меняется» нет.
+            if created or above(old, new):
                 await step_up()
-            if old == new:
+            if old == new and not created:
                 return _written(user, personal)  # ничего не меняется: ни версии, ни журнала
-            published_before = await _published(session, user)
             personal.access, personal.restricted_fields = new_access, new_fields
             personal.version += 1
             personal.updated_by = actor.user_id
@@ -136,15 +156,39 @@ class UserAccessService:
                 "user.access.update",
                 "user",
                 user_id,
-                before={"access": old[0], "restricted_fields": old[1], "version": version},
-                after={"access": new[0], "restricted_fields": new[1], "version": personal.version},
+                before=prior
+                if created
+                else {"access": old[0], "restricted_fields": old[1], "version": version},
+                after={
+                    "access": new[0],
+                    "restricted_fields": new[1],
+                    "version": personal.version,
+                    **({"personal_row": "created"} if created else {}),
+                },
             )
-            await _publish(session, actor, user, published_before)
+            await _publish(session, actor, user, published_before, force=created)
             written = _written(user, personal)
             sync = user.is_active and "erp" in (user.platform_access or [])
         if sync:
             await enqueue_sync(self._sessions, self._erp_sync, "provision", user_id)
         return written
+
+
+_NOT_DERIVABLE = {
+    "admin": "administrator rights are changed by a set of roles",
+    "erp_roles": "the chosen ERP roles are changed by a set of roles",
+}
+
+
+def _prior_rights(user: User, roles: list[str]) -> dict[str, object]:
+    """Что у человека было до личной строки: базовые роли CRM, роли ERP и доступ к системам — а не
+    матрица, выведенная из них (журнал `user.access.update` при заведении строки)."""
+    return {
+        "personal_row": None,
+        "base_roles": sorted(roles),
+        "erp_role_codes": sorted(user.erp_role_codes or []),
+        "platform_access": sorted(user.platform_access or []),
+    }
 
 
 def _written(user: User, personal: PlatformRole) -> AccessWritten:
@@ -195,11 +239,19 @@ async def _published(session: AsyncSession, user: User) -> dict[str, object]:
 
 
 async def _publish(
-    session: AsyncSession, actor: Actor, user: User, before: dict[str, object]
+    session: AsyncSession,
+    actor: Actor,
+    user: User,
+    before: dict[str, object],
+    *,
+    force: bool = False,
 ) -> None:
     """`identity.user.updated` с изменившимися полями снимка (права EDS, разделы, системы); не
-    изменились — события нет. Та же транзакция (outbox)."""
+    изменились — события нет, кроме заведения строки (`force`): права теперь считаются по ней.
+    Та же транзакция (outbox)."""
     after = await _published(session, user)
     changed = snapshots.changed_user_fields(before, after)
+    if force and not changed:
+        changed = ["permissions"]
     if changed:
         await bus_events.user_updated(session, user, actor, changed)

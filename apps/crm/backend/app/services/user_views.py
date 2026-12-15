@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from app.domain.erp_sync import AccessState, erp_sync_status
-from app.domain.platform_roles import matrix_from_base_roles
+from app.domain.platform_roles import BaseRolesNotExpressibleError, matrix_from_base_roles
 from app.models.auth import User
 from app.models.platform_roles import PlatformRole
 from app.services.user_platform import RoleRef, leads_handled, role_refs
@@ -76,6 +76,7 @@ class UserView:
     personal_access: "PersonalAccess | None" = None
     # Личной строки нет: матрица по базовым ролям CRM с версией 0 (запись заведёт строку)
     derived_access: "PersonalAccess | None" = None
+    derived_access_refusal: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +100,16 @@ class UserPatch:
     is_service: bool | None = None  # служебная учётная запись; None — не менять
 
 
+def _derived_of(user: User, roles: list[str]) -> tuple[PersonalAccess | None, str | None]:
+    """Матрица, которую заведёт первая запись (версия 0), либо причина, почему лениво строку
+    завести нельзя (`admin` CRM, роли ERP): тогда права меняют набором ролей."""
+    try:
+        access, fields = matrix_from_base_roles(roles, list(user.erp_role_codes or []))
+    except BaseRolesNotExpressibleError as exc:
+        return None, exc.reason
+    return PersonalAccess(access, fields, 0), None
+
+
 def view_of(
     user: User,
     roles: list[str],
@@ -108,6 +119,7 @@ def view_of(
     personal: PlatformRole | None = None,
 ) -> UserView:
     access = list(user.platform_access or ["crm"])
+    derived = _derived_of(user, roles) if personal is None else (None, None)
     return UserView(
         id=user.id,
         email=user.email,
@@ -168,9 +180,8 @@ def view_of(
                 dict(personal.access), list(personal.restricted_fields), personal.version
             )
         ),
-        derived_access=(
-            PersonalAccess(*matrix_from_base_roles(roles), 0) if personal is None else None
-        ),
+        derived_access=derived[0],
+        derived_access_refusal=derived[1],
     )
 
 

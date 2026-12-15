@@ -52,6 +52,7 @@ __all__ = [
     "SUBJECT_PREFIX",
     "TEMPLATE_PREFIX",
     "AccessDiff",
+    "BaseRolesNotExpressibleError",
     "DerivedAccess",
     "RoleGrant",
     "check_spec",
@@ -192,22 +193,49 @@ def merge_access(grants: Iterable[RoleGrant]) -> dict[str, str]:
     return {key: merged[key] for key in RESOURCE_KEYS if key in merged}
 
 
-# Базовая роль CRM -> код набора каталога с той же матрицей (`viewer` и пусто — без набора).
-_BASE_ROLE_SET: Final[dict[str, str]] = {"admin": "ADMIN", "manager": "MANAGER"}
+# Минимальные матрицы базовых ролей CRM: по каждому разделу наименьший уровень, при котором права
+# роли до заведения строки (casbin CRM и права ERP `erp_access`) остаются подмножеством прав после
+# (`test_base_roles_matrix`). Набор MANAGER не берём: он шире (контракты, подписание, финансы,
+# реестры EDS). Неустранимое лишнее: `people.read` ERP (обе роли: даёт и `erp.calc`, и `erp.stock`)
+# и `files.upload` EDS (менеджер: единственный раздел с правами расчёта — `erp.calc`).
+# `manager`: лиды и их ведение, клиенты и сделки, расчёт ERP. `viewer`: чтение лидов, клиентов и
+# каталога ERP.
+_BASE_ACCESS: Final[dict[str, dict[str, str]]] = {
+    "manager": {"crm.leads": "full", "crm.clients": "full", "erp.calc": "full"},
+    "viewer": {"crm.leads": "read", "crm.clients": "read", "erp.stock": "read"},
+}
 
 
-def matrix_from_base_roles(roles: Iterable[str]) -> tuple[dict[str, str], list[str]]:
-    """Матрица и поля сотрудника без личной строки — по его базовым ролям CRM (`admin`, `manager`
-    дают матрицу одноимённого набора каталога; `viewer` и пусто — всё «нет»). Из неё заводят
-    личную строку (ACCESS-PERSON-ROW) и показывают человека, у которого строки ещё нет."""
+class BaseRolesNotExpressibleError(ValueError):
+    """Права человека без личной строки нельзя записать матрицей без потери: строку лениво не
+    заводят (ACCESS-PERSON-ROW). `reason`: `admin` — у базовой роли `admin` CRM `*:*`, матрица
+    каталога его не вмещает; `erp_roles` — выбраны системные роли ERP, права которых ведёт ERP."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def matrix_from_base_roles(
+    roles: Iterable[str], erp_role_codes: Iterable[str] = ()
+) -> tuple[dict[str, str], list[str]]:
+    """Матрица и поля сотрудника без личной строки — по его базовым ролям CRM. Заводя строку, права
+    нельзя отнять: у личной строки базовые роли CRM права уже не дают (`Principal.rbac_roles`),
+    поэтому матрица обязана покрыть всё, что человек имел (`test_base_roles_matrix`), и добавляет
+    минимум (`_BASE_ACCESS`); заведение строки владелец подтверждает вторым фактором. Пусто — всё
+    «нет». `admin` и выбранные
+    роли ERP матрицей не выражаются — `BaseRolesNotExpressibleError`."""
+    held = set(roles)
+    if "admin" in held:
+        raise BaseRolesNotExpressibleError("admin")
+    if list(erp_role_codes):
+        raise BaseRolesNotExpressibleError("erp_roles")
     grants = [
-        RoleGrant(dict(ROLE_ACCESS[code]), tuple(ROLE_RESTRICTED_FIELDS[code]), code)
-        for role in roles
-        if (code := _BASE_ROLE_SET.get(role)) is not None
+        RoleGrant(dict(_BASE_ACCESS[role]), (), None) for role in sorted(held & set(_BASE_ACCESS))
     ]
     if not grants:
         return {}, []
-    return merge_access(grants), list(_merge_fields(grants))
+    return merge_access(grants), []
 
 
 def exceeding(

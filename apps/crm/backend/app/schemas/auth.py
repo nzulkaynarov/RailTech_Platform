@@ -194,6 +194,10 @@ class UserOut(BaseModel):
     # Личной строки нет: матрица по базовым ролям CRM с версией 0; запись с этой версией заведёт
     # строку (`PUT /users/{id}/access`, ACCESS-PERSON-ROW). Есть строка — `None`.
     derived_access: PersonalAccessOut | None = None
+    # Строки нет, и лениво её завести нельзя (матрица права не вмещает): `admin` — базовая роль
+    # `admin` CRM, `erp_roles` — выбраны роли ERP. Права тогда меняют набором ролей; запись — 409
+    # `access_not_derivable`. Иначе `None`.
+    derived_access_refusal: Literal["admin", "erp_roles"] | None = None
     # Итог синхронизации с ERP: `pending` — задача в очереди, `error` — см. `erp_sync_error`,
     # `not_applicable` — доступа к ERP нет.
     erp_sync: ErpSyncStatus = "not_applicable"

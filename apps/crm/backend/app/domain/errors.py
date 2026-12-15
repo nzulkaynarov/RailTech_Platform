@@ -295,6 +295,14 @@ class AccessVersionConflictError(ConflictError):
     code = "access_version_conflict"
 
 
+class AccessNotDerivableError(ConflictError):
+    """Личную строку нельзя завести лениво: права человека (базовая роль `admin` CRM или выбранные
+    роли ERP) матрицей разделов не выражаются, строка их отняла бы (ACCESS-PERSON-ROW).
+    `details.reason`: `admin` или `erp_roles`; права меняют набором ролей."""
+
+    code = "access_not_derivable"
+
+
 class ActiveLeadsError(ConflictError):
     """Деактивация менеджера, который ведёт лидов, без передачи их коллеге (ADR-0015)."""
 

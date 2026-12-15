@@ -1972,6 +1972,7 @@ schemas:
       "deputy_to": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "deputy_user_id": {"nullable": true, "required": false, "type": "integer"}
       "derived_access": {"nullable": true, "ref": "PersonalAccessOut", "required": false}
+      "derived_access_refusal": {"enum": ["admin", "erp_roles"], "nullable": true, "required": false, "type": "string"}
       "email": {"required": true, "type": "string"}
       "email_signature": {"nullable": true, "required": false, "type": "string"}
       "erp_role_codes": {"items": {"enum": ["CALCULATION", "CATALOG_SUPPLY", "FULFILLMENT", "FINANCE", "HEAD", "VIEWER"], "type": "string"}, "required": false, "type": "array"}
@@ -3211,6 +3212,7 @@ schemas:
       "deputy_to": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "deputy_user_id": {"nullable": true, "required": false, "type": "integer"}
       "derived_access": {"nullable": true, "ref": "PersonalAccessOut", "required": false}
+      "derived_access_refusal": {"enum": ["admin", "erp_roles"], "nullable": true, "required": false, "type": "string"}
       "email": {"required": true, "type": "string"}
       "email_signature": {"nullable": true, "required": false, "type": "string"}
       "erp_role_codes": {"items": {"enum": ["CALCULATION", "CATALOG_SUPPLY", "FULFILLMENT", "FINANCE", "HEAD", "VIEWER"], "type": "string"}, "required": false, "type": "array"}

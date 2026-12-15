@@ -1,6 +1,6 @@
 """Пользователи (admin): создание с временным паролем, роли, деактивация, сброс пароля."""
 
-from typing import Annotated, cast
+from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, Depends, Header, Response, status
 
@@ -118,6 +118,9 @@ def to_out(view: UserView, lang: str | None = None) -> UserOut:
                 restricted_fields=view.derived_access.restricted_fields,
                 version=view.derived_access.version,
             )
+        ),
+        derived_access_refusal=cast(
+            Literal["admin", "erp_roles"] | None, view.derived_access_refusal
         ),
     )
 
@@ -276,12 +279,16 @@ async def set_user_access(
     «вести сотрудников» — только разделы и поля, которые у него самого на уровне не ниже,
     невладелец не правит владельца и человека выше себя — 403 `grant_exceeds_own`. Любое
     повышение требует свежий код второго фактора в `X-Step-Up-Token` (иначе 403
-    `step_up_required`), понижение — нет. Устаревшая версия — 409 `access_version_conflict`;
+    `step_up_required`), понижение — нет; заведение строки — само изменение прав (у строки базовые
+    роли CRM права не дают), второй фактор нужен всегда. Устаревшая версия — 409
+    `access_version_conflict`;
     оставить компанию без владельца платформы или директора — 409 `last_admin` /
     `last_director`. Нет личной строки — запись заводит её в той же транзакции из ролей
     сотрудника (набор, без набора — базовые роли CRM) и применяет матрицу со всеми проверками;
-    клиент в этом случае присылает `version` 0 (или не присылает). Набор, которым строка была
-    заполнена, не сбрасывается."""
+    клиент в этом случае присылает `version` 0 (или не присылает). Права, которые матрица не
+    вмещает (базовая роль `admin` CRM, выбранные роли ERP), строкой не отнимаются: 409
+    `access_not_derivable`, `details.reason` — `admin` или `erp_roles`, права меняют набором
+    ролей. Набор, которым строка была заполнена, не сбрасывается."""
 
     async def step_up() -> None:
         await container.second_factor_service.require_step_up(who.user_id, x_step_up_token)
