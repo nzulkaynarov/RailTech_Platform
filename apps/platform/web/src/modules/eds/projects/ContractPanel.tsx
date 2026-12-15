@@ -44,7 +44,7 @@ const FINAL: ReadonlySet<string> = new Set(["signed", "cancelled"]);
 function primaryOf(
   card: ProjectCard,
   allowed: readonly ProjectContractActionsItem[],
-): Action | null {
+): Action | "attach_scan" | null {
   const contract = card.contract;
   if (!contract) return null;
   // ДП-1: пока замечания контрагента на согласовании, договор двигают ответы ответственных, а не отметка сотрудника
@@ -243,7 +243,7 @@ function ContractBody({
             send(primary, { channel, counterparty_person: person.trim() });
             return;
           }
-          send(primary, {});
+          if (primary !== "attach_scan") send(primary, {});
         }}
       >
         {primary === "client_agreed" ? (
