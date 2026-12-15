@@ -397,7 +397,7 @@ D6_contract_forms:
   error_response_schemas: 13
   enums_not_lower_case: 38
   distinct_property_names:
-    person_ref: 32
+    person_ref: 34
     company_ref: 14
     product_ref: 12
     email: 18
