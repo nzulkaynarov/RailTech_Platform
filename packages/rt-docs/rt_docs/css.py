@@ -65,7 +65,7 @@ class PageSetup:
     density: Density
     font_pt: float
     line_height: float
-    margins_mm: tuple[int, int, int, int]
+    margins_mm: tuple[float, float, float, float]
     lead_mm: int
 
 
@@ -202,7 +202,6 @@ table.rt-info-box tr:first-child > * { padding-top: 1.6mm; }
 table.rt-info-box tr:last-child > * { padding-bottom: 1.8mm; }
 table.rt-info th { text-align: left; font-weight: 600; width: 30mm; padding: 0 2mm 0 0; vertical-align: top; }
 table.rt-info td { padding: 0; vertical-align: top; }
-table.rt-id-contact { margin-top: 5mm; font-size: 8.6pt; }
 header.rt-id { margin-bottom: 7mm; }
 h1.rt-title { font-size: 13pt; font-weight: 600; color: #475569; margin: 0 0 3mm; }
 .rt-fold { position: fixed; left: -20mm; width: 4mm; height: 0; border-top: 0.75pt solid #94a3b8; }
@@ -212,19 +211,30 @@ h1.rt-title { font-size: 13pt; font-weight: 600; color: #475569; margin: 0 0 3mm
 .rt-runhead { position: running(rtrunhead); }
 .rt-idfoot { position: running(rtidfoot); color: #475569; font-size: 6.5pt; line-height: 1.3; }
 .rt-pn { text-align: right; height: 3mm; font-size: 7pt; }
-table.rt-fcols { width: 100%; border-collapse: collapse; table-layout: fixed; border-top: 0.75pt solid #cbd5e1; }
-table.rt-fcols td { vertical-align: top; padding: 1.2mm 2.5mm 0 0; overflow-wrap: break-word; }
-table.rt-fcols td:nth-child(4) { width: 23%; }
+.rt-fcols { border-top: 0.75pt solid #cbd5e1; }
+.rt-fc { display: inline-block; vertical-align: top; max-width: 100%; padding: 1.2mm 2.5mm 0 0; }
+.rt-fu { white-space: nowrap; }
+.rt-fu-long { white-space: normal; overflow-wrap: anywhere; }
+main.rt-body ol, main.rt-body ol li { break-inside: avoid; }
 .rt-id-note { border-top: 0.75pt solid #cbd5e1; padding-top: 1.2mm; font-size: 7pt; }
-table.rt-sign-row { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 1.6em 0 0; break-inside: avoid;
-                    break-before: avoid; }
-table.rt-sign-row td { vertical-align: bottom; padding: 0 4mm 0 0; line-height: 1.35; }
-td.rt-sign-who { width: 38%; }
-td.rt-sign-mark { width: 34%; font-size: 7.5pt; color: #475569; }
-td.rt-sign-qr { width: 28%; padding-right: 0; }
-.rt-sign-qrbox { border: 0.75pt solid #cbd5e1; padding: 1.5mm; width: 27mm; font-size: 7pt; color: #475569;
-                 text-align: center; }
-.rt-sign-qrimg svg { width: 22mm; height: 22mm; display: block; }
+.rt-sign-wrap { margin: 1.6em 0 0; break-inside: avoid; break-before: avoid; }
+.rt-regards { margin-bottom: 1.2em; break-after: avoid; }
+.rt-sign-compact { line-height: 1.35; break-inside: avoid; }
+table.rt-sign-row { width: 100%; border-collapse: collapse; table-layout: fixed; break-inside: avoid; }
+table.rt-sign-row td { vertical-align: bottom; padding: 0; line-height: 1.35; height: 13mm; }
+table.rt-sign-row td.rt-sign-who { width: 36%; padding-right: 3mm; }
+table.rt-sign-row td.rt-sign-mark { width: 45mm; font-size: 7.5pt; color: #475569; }
+table.rt-sign-row td.rt-sign-name { padding-left: 3mm; }
+.rt-stamp-mark { padding-left: 3mm; }
+.rt-sign-stamp { border: 0.75pt solid #cbd5e1; padding: 1mm 2mm; font-size: 7pt; line-height: 1.3; text-align: center; }
+.rt-id-to { font-size: 7.5pt; color: #475569; margin-bottom: 0.6mm; }
+table.rt-foot { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.rt-foot > tbody > tr > td, table.rt-foot > tr > td { padding: 0; vertical-align: top; }
+td.rt-foot-qr { width: 17mm; padding-left: 3mm; }
+td.rt-foot-qr svg { width: 14mm; height: 14mm; display: block; }
+.rt-foot-verify { text-align: right; padding-top: 0.8mm; font-size: 6.5pt; overflow-wrap: anywhere; }
+/* Без автопереноса слов с дефисом в заголовках, адресах, подвале и инфоблоке (стандарт §4а). */
+header.rt-id, .rt-idfoot, .rt-runhead, h1, h2, h3, table.rt-table th, table.rt-table td { hyphens: manual; }
 .rt-id-executor { margin-top: 8mm; font-size: 7.5pt; color: #475569; }
 
 /* Таблицы и итоги сетки (стандарт документов §6): без вертикальных линий, шапка — прописные на подложке. */

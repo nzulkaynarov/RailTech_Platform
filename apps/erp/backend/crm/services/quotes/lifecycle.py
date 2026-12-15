@@ -25,10 +25,10 @@ from core.audit import log_admin_action
 from crm.constants import DealStageCode, QuoteStatusCode
 from crm.models import Quote, QuoteStatus
 from crm.services.deals import transition_deal_stage
-from crm.services.pdf_storage import save_rendered_pdf
+from crm.services.pdf_storage import save_rendered_quote_pdf
 
 from . import lifecycle_audit
-from ._shared import _log_quote, _set_quote_status
+from ._shared import _log_quote, _set_quote_status, lock_deal_then_quote
 from .lifecycle_gates import (
     assert_renderable,
     assert_send_economics,
@@ -89,6 +89,10 @@ class QuoteLifecycleService:
         from crm.services.quotes.verification import quote_verify_context
 
         projected_items = client_projection_items(quote)
+        # Состояние «проект / выпущено», с которым идёт рендер: перед записью файла оно сверяется с текущим
+        # (отправка могла заморозить КП, пока рендер шёл в очереди), см. save_rendered_quote_pdf.
+        rendered_as_draft = quote_is_draft(quote)
+        rendered_updated_at = quote.updated_at  # версия содержимого проекта на начало рендера
 
         # «Фирменный бланк» extras (spec-kp-blank + D1): cover letter, structured «Условия поставки»
         # and the 3-line VAT totals — ONE shared builder (quote_document_extras) also used by the
@@ -104,9 +108,15 @@ class QuoteLifecycleService:
                 optional_items=client_optional_items(quote),
                 extras=extras,
                 brand=document_brand_context(seller_company),
-                draft=quote_is_draft(quote),
+                draft=rendered_as_draft,
             )
-            save_rendered_pdf(quote, quote_pdf_filename(quote), ContentFile(pdf))
+            save_rendered_quote_pdf(
+                quote,
+                quote_pdf_filename(quote),
+                ContentFile(pdf),
+                rendered_as_draft=rendered_as_draft,
+                rendered_updated_at=rendered_updated_at,
+            )
             return quote
         html_string = render_to_string(
             "crm/quote_pdf.html",
@@ -115,11 +125,12 @@ class QuoteLifecycleService:
                 "totals": extras["totals"],
                 "cover_text": extras["cover_text"],
                 "quote_terms": extras["quote_terms"],
+                "quote_notes": extras["quote_notes"],
                 # Governance: a КП is an OFFER only once frozen on send. Until then (draft or
                 # internally-approved-but-unsent) the PDF carries the «ПРОЕКТ» mark (SIGN-1: the one
                 # mechanism for every blank document, `draft_context`) with «не является офертой»,
                 # so a copy leaked out-of-band cannot pass as a binding offer (matches send_to_client).
-                **draft_context(quote_is_draft(quote), offer=True),
+                **draft_context(rendered_as_draft, offer=True),
                 # Only surface the per-line «Срок» column when at least one line actually carries a
                 # lead time — otherwise it prints a column of «—» that duplicates the single КП-level
                 # «Срок поставки» in the terms block (client confusion).
@@ -156,7 +167,13 @@ class QuoteLifecycleService:
         # deal-id/ИНН. Черновик без номера деградирует в старую deal-схему (уникальность цела).
         from crm.services.documents import quote_pdf_filename
 
-        save_rendered_pdf(quote, quote_pdf_filename(quote), ContentFile(pdf_file.getvalue()))
+        save_rendered_quote_pdf(
+            quote,
+            quote_pdf_filename(quote),
+            ContentFile(pdf_file.getvalue()),
+            rendered_as_draft=rendered_as_draft,
+            rendered_updated_at=rendered_updated_at,
+        )
 
         return quote
 
@@ -187,9 +204,12 @@ class QuoteLifecycleService:
         """
         from django.utils import timezone
 
-        quote = Quote.objects.select_related(
-            "deal__company", "deal__client", "deal__contact", "deal__stage", "status"
-        ).get(pk=quote_id)
+        # заявка → КП, как у отзыва и принятия: иначе «Отправить клиенту» и «Отозвать и исправить» ждут друг друга
+        quote = lock_deal_then_quote(
+            quote_id, "deal__company", "deal__client", "deal__contact", "deal__stage", "status"
+        )
+        if quote is None:
+            raise Quote.DoesNotExist(f"Quote {quote_id} does not exist")
 
         # Send preconditions (status / recipient / claim) — the
         # full guard rationale lives in lifecycle_gates.assert_sendable. Returns the issuing
@@ -515,11 +535,12 @@ class QuoteLifecycleService:
         # of=("self",): Quote.status is a nullable FK, so select_related("status")
         # emits a LEFT OUTER JOIN, and Postgres rejects "FOR UPDATE" on the nullable
         # side of an outer join. Lock only the crm_quote row, not the joined tables.
-        quote = (
-            Quote.objects.select_for_update(of=("self",)).select_related("deal", "status").filter(pk=quote_id).first()
-        )
+        quote = lock_deal_then_quote(quote_id, "deal", "status")
         if quote is None:
             return None, "QUOTE_NOT_FOUND"
+        if quote.status_id and quote.status.code in (QuoteStatusCode.WITHDRAWN, QuoteStatusCode.CLOSED):
+            # отозванное нами и закрытое вместе с заявкой одобрять нельзя ни одним путём: клиенту оно уже не показывается
+            return None, "QUOTE_FINALIZED"
         approved = QuoteStatus.objects.filter(code=QuoteStatusCode.APPROVED).first()
         if not approved:
             return None, "QUOTE_STATUS_NOT_FOUND"

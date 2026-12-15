@@ -439,7 +439,9 @@
     },
     "missed": "Not sent while mail was not set up: {{count}}",
     "missedSend": "Send",
-    "missedQueued": "Queued: {{count}}"
+    "missedQueued": "Queued: {{count}}",
+    "documents": "Send documents from their cards: {{count}}",
+    "documentsLink": "Sent mail"
   },
   "services": {
     "summary": "Working: {{ok}} · attention: {{warn}} · failure: {{fail}} · no data: {{unknown}} · not connected: {{off}}",

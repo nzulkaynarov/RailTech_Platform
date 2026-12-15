@@ -167,6 +167,8 @@ def _sample_quote_items() -> list:
 
 
 def _render_sample_quote_html(brand: dict, cover_profile=None) -> str:
+    from datetime import date
+
     from django.template.loader import render_to_string
 
     sample_quote = _sample_quote(brand)
@@ -187,17 +189,18 @@ def _render_sample_quote_html(brand: dict, cover_profile=None) -> str:
             cover_profile, buyer_name=_SAMPLE_BUYER["name"], deal_ref="08.07.2026", seller_name=seller_name
         ),
         "quote_terms": build_quote_terms(
-            shipment_place=(
-                getattr(brand.get("seller_profile"), "legal_address", "") or "Республика Узбекистан, г. Ташкент"
-            ),
-            lead_days=21,
-            payment="100% предоплата",
-            incoterm="DAP (Ташкент)",
-            warranty_months=12,
-            valid_until="08.08.2026",
-            other="При отсутствии модели у производителя может быть предложен аналог "
-            "с соответствующими характеристиками.",
+            {
+                "payment": "100% предоплата",
+                "incoterm": "DAP",
+                "place": "г. Ташкент",
+                "lead_days": 21,
+                "warranty_months": 12,
+                "valid_until": date(2026, 8, 8),
+            }
         ),
+        "quote_notes": [
+            "При отсутствии модели у производителя может быть предложен аналог с соответствующими характеристиками."
+        ],
         # Shared 3-line VAT block (D1) — the preview mirrors the real render.
         "totals": document_totals(
             ccy=BASE_CURRENCY,

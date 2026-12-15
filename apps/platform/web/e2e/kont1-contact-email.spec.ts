@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { confirmDialog, loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { confirmSend, loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 
 // КОНТ-1 на MSW: в карточке клиента у контакта без e-mail — пометка и «Добавить e-mail»; адрес вводится тут же, после
 // сохранения пометка исчезает. Подсказка КП «Добавить e-mail» ведёт сюда (`?contact=`). Длинное название — без прокрутки вбок.
@@ -106,7 +106,7 @@ for (const width of [1512, 390]) {
     await expect(form.getByRole("link", { name: "Добавить e-mail" })).toBeVisible();
     await settledScreenshot(page, "kont1-quote-hint");
     await form.getByRole("button", { name: "Одобрить КП" }).click();
-    await confirmDialog(page);
+    await confirmSend(page);
     const report = page.getByRole("list", { name: "Каналы отправки" });
     await expect(report.getByRole("link", { name: "Добавить e-mail" })).toHaveAttribute(
       "href",

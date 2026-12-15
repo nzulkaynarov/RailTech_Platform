@@ -604,6 +604,7 @@
     "rate_limit_per_minute": "Mijozdan daqiqasiga xabarlar soni",
     "unresponsive_days": "«Javob bermaydi» holatigaça jimlik kunlari",
     "ask_phone": "Telefon raqamini bir marta söraş (kvalifikatsiyalangan yoki menejerni söragan)",
+    "phone_auto_requests": "Bot bir lid uçun raqamni neça marta özi söraydi (menejerga uzatişda va lidni olişda)",
     "assist_enabled": "Javob berişda menejerga AI yordami («Qoralama», «Yaxşilaş»)",
     "assist_max_input_chars": "«Yaxşilaş» uçun matnning maksimal belgilar soni",
     "terms": "Sözlar",

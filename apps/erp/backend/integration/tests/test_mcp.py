@@ -1018,3 +1018,25 @@ def test_prospects_are_limited_per_crm_client(mcp_rate):
 def test_invalid_context_requests_are_limited_by_ip(mcp_rate):
     codes = [raw_rpc("garbage", "ping").status_code for _ in range(4)]
     assert codes == [401, 401, 401, 429]
+
+
+def test_create_request_does_not_take_an_archived_contact_as_the_request_contact(test_data):
+    """Бот-инструмент `create_request`: старая строка «архив + главный» (имя раньше по алфавиту) не становится
+    контактом заявки, а значит и получателем КП."""
+    comp = test_data["comp_a"]
+    Contact.objects.create(
+        company=comp, name="Аброр Удалённый", email="gone@alfa.uz", is_primary=True, archived_at=timezone.now()
+    )
+    test_data["contact_a"].is_primary = False
+    test_data["contact_a"].save(update_fields=["is_primary"])
+    CrmClientMapping.objects.filter(company=comp).update(crm_client_id=10)
+
+    data = payload(
+        sdk_call(
+            customer(test_data, crm_client_id=10),
+            "create_request",
+            {"summary": "Партия рельсов", "lines": [{"text": "Рельс Р-65"}]},
+        )
+    )
+
+    assert Deal.objects.get(pk=data["erp_request_id"]).contact == test_data["contact_a"]

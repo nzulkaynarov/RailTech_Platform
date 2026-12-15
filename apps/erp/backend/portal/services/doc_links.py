@@ -248,8 +248,11 @@ def link_gone_reason(link: DocumentLink) -> Optional[str]:
     doc = link.document
     # Отзыв — на самой ссылке: флаг старой страницы КП (`public_token_revoked`) новые ссылки не гасит — после отзыва
     # отправитель может послать КП заново и получатель получит свежую ссылку.
-    if link.revoked_at is not None or doc is None:
+    if doc is None:
         return "revoked"
+    if link.revoked_at is not None:
+        # «Отозвать и исправить»: выпущена исправленная версия — клиенту «заменено новой версией» сильнее «отозвано»
+        return "superseded" if link.kind == "quote" and spec_for(link).superseded(doc) else "revoked"
     if link.expires_at < timezone.now():
         return "expired"
     spec = spec_for(link)

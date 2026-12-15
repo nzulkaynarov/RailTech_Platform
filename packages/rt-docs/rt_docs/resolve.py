@@ -105,7 +105,14 @@ class _Resolver:
                 parties = []
                 for party in node["attrs"]["parties"]:
                     parties.append({key: self.text_or_var(party.get(key)) for key in ("role", "position", "name")})
-                out.append({"type": "signature", "parties": parties, "stamp": bool(node["attrs"].get("stamp", False))})
+                out.append(
+                    {
+                        "type": "signature",
+                        "parties": parties,
+                        "stamp": bool(node["attrs"].get("stamp", False)),
+                        "sign_place": bool(node["attrs"].get("sign_place", False)),
+                    }
+                )
             elif kind == "block":
                 out.append(self.block(node))
             elif kind == "pageBreak":

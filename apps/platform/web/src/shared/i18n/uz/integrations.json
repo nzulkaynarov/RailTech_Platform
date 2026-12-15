@@ -439,7 +439,9 @@
     },
     "missed": "Poçta sozlanmaganida ketmagan: {{count}}",
     "missedSend": "Yuboriş",
-    "missedQueued": "Navbatga yuborildi: {{count}}"
+    "missedQueued": "Navbatga yuborildi: {{count}}",
+    "documents": "Hujjatlarni ularning kartoçkalaridan yuboring: {{count}}",
+    "documentsLink": "Yuborilganlar"
   },
   "services": {
     "summary": "Işlayapti: {{ok}} · diqqat: {{warn}} · nosozlik: {{fail}} · maʼlumot yöq: {{unknown}} · ulanmagan: {{off}}",

@@ -44,6 +44,7 @@ from portal.desk.serializers import (
     DeskPersonRight,
     DeskPersonRightIn,
     DeskPictureIn,
+    DeskPrimaryReleased,
 )
 from portal.services.access import companies_in_cabinet, companies_last_login
 from rest_framework import status
@@ -172,6 +173,7 @@ class PeopleDeskViewSet(DeskViewSet):
         "photo": PICTURE_EDITORS,
         "cabinet_right": PICTURE_EDITORS,
         "partial_update": PICTURE_EDITORS,
+        "release_primary": PICTURE_EDITORS,
     }
 
     @extend_schema(
@@ -224,11 +226,15 @@ class PeopleDeskViewSet(DeskViewSet):
         operation_id="parties_people_update",
         summary="Edit e-mail, phone and position of a client contact",
         description=(
-            "КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля. Право `deal.manage` или "
+            "КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля; `is_primary: true` делает контакт "
+            "«главным» (у компании он один: прежний главный снимается). Право `deal.manage` или "
             "`supply.manage`; запись в журнал. Адрес уже у другого контакта компании — 409 `CONTACT_EXISTS`, у контакта "
             "другой компании в кабинете — 409 `CONTACT_EMAIL_AMBIGUOUS`, неверный формат — 400 `INVALID_EMAIL`. Контакт "
             "пришёл из CRM — 409 `CONTACT_OWNED_BY_CRM` с `crm_client_id` и `crm_contact_id`: правит CRM. Не клиентский "
-            "контакт — 404."
+            "контакт — 404. "
+            "Прежний главный контакт пришёл из CRM — 409 `PRIMARY_HELD_BY_CRM` с `crm_client_id` и `crm_contact_ids` "
+            "(контакты CRM с отметкой), запись не сделана: BFF снимает им отметку в CRM и повторяет запрос с "
+            "`crm_demoted` — теми же номерами, точно (лишний или недостающий номер — снова 409)."
         ),
         request=DeskPersonPatchIn,
         responses={200: DeskPersonEdited, 400: REFUSED, 403: FORBIDDEN, 404: NOT_FOUND, 409: REFUSED},
@@ -250,10 +256,33 @@ class PeopleDeskViewSet(DeskViewSet):
             {
                 "id": contact.pk,
                 "position": contact.position or None,
+                "is_primary": contact.is_primary,
                 "has_email": bool(contact.email),
                 "has_phone": bool(contact.phone),
             }
         )
+
+    @extend_schema(
+        operation_id="parties_people_release_primary",
+        summary="Release the primary mark of the ERP-owned contacts before CRM marks a contact",
+        description=(
+            "Узкий вызов BFF перед явной отметкой «главный» у контакта, которым владеет CRM: под блокировкой компании "
+            "снимает отметку у контактов ERP (не сопоставленных с CRM), чтобы потом отметка ставилась в CRM. Порядок "
+            "отказобезопасный: упал шаг CRM — главного нет нигде, а не двое. Право `deal.manage` или `supply.manage`; "
+            "запись в журнал. Контакт вне списка клиентов — 404."
+        ),
+        request=None,
+        responses={200: DeskPrimaryReleased, 403: FORBIDDEN, 404: NOT_FOUND},
+        tags=["Parties"],
+    )
+    @action(detail=True, methods=["post"], url_path="release-primary", url_name="release-primary")
+    def release_primary(self, request, pk=None):
+        queryset, _ = people_queryset(request.user, "client", "")
+        contact = queryset.filter(pk=pk).select_related("company").first()
+        if contact is None:
+            raise NotFound()
+        released = contact_edit.release_erp_primaries(contact, actor=request.user)
+        return Response({"released": released})
 
     @extend_schema(
         operation_id="parties_people_cabinet_right",

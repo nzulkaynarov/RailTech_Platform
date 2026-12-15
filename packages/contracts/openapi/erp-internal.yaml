@@ -5465,6 +5465,69 @@ paths:
           description: Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/calc/{deal_id}/withdraw/:
+    post:
+      operationId: calc_withdraw
+      description: КП ждёт решения клиента (ссылка действует или уже отозвана). Версия остаётся в истории «Отозвано нами»
+        с причиной; ссылки клиента перестают открываться, резервы снимаются, заявка возвращается в расчёт, открывается черновик
+        версии +1. Письмо клиенту не уходит. Причина обязательна (400 `REASON_REQUIRED`); КП не ждёт решения клиента (принято,
+        отклонено, закрыто, не последняя версия) — 409 `QUOTE_NOT_AWAITING_CLIENT`.
+      summary: Отозвать отправленное КП и открыть новую версию (QUOTE-WITHDRAW-REVISE)
+      parameters:
+      - in: path
+        name: deal_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Calc
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalcWithdrawInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CalcWithdrawInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CalcWithdrawInRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcSheet'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Тело не прошло проверку или отказ правила строки
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Нет права (зона строки, роль) или не сотрудник
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Заявки, задания расчёта или строки нет
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/catalog/brigades/:
     get:
       operationId: catalog_brigades_list
@@ -6879,7 +6942,8 @@ paths:
           description: ''
     post:
       operationId: catalog_manufacturers_create
-      description: Needs `catalog.manage` (D2-3, B-035). The name is unique, case-insensitively.
+      description: Needs `catalog.manage` (D2-3, B-035). The name is unique regardless of case and spaces; a twin gives 400
+        MANUFACTURER_EXISTS with `existing`.
       summary: Add a manufacturer
       tags:
       - Catalog
@@ -10752,12 +10816,10 @@ paths:
   /api/v1/crm/acts/{id}/request-signing/:
     post:
       operationId: crm_acts_request_signing_create
-      description: |-
-        Акты — только чтение плюс сервисные экшены ниже (Rule 8).
-
-        Выпуск — через `invoices/{id}/generate-act/` (там же проверяется роутинг
-        продавца, аудит H4), подпись — через `acts/{id}/sign/`. Сырые create/update/
-        destroy обходили обе проверки и позволяли проставить номер, статус и даты руками.
+      description: '`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один
+        — берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком `signers`; подписать
+        вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`.'
+      summary: Отправить на подпись уполномоченному в EDS; подписанта называет отправитель (OBL-1b)
       parameters:
       - in: path
         name: id
@@ -10766,19 +10828,18 @@ paths:
         description: A unique integer value identifying this Акт.
         required: true
       tags:
-      - crm
+      - CRM
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ActRequest'
+              $ref: '#/components/schemas/ContractSignerInRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ActRequest'
+              $ref: '#/components/schemas/ContractSignerInRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ActRequest'
-        required: true
+              $ref: '#/components/schemas/ContractSignerInRequest'
       security:
       - jwtAuth: []
       responses:
@@ -12075,6 +12136,59 @@ paths:
             до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/crm/contracts/{id}/paper-signers/:
+    get:
+      operationId: crm_contracts_paper_signers_retrieve
+      description: 'Уполномоченные на вид «договор» и сумму договора сегодня: с учётной записью и без неё.'
+      summary: 'Кто вправе подписать этот договор от нас: из реестра полномочий EDS (OBL-1)'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Контракт.
+        required: true
+      tags:
+      - CRM
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractPaperSigners'
+          description: ''
+        '400':
+          description: REASON_REQUIRED / SCAN_REQUIRED / SCAN_INVALID / NO_FILE_PROVIDED / CHANNEL_INVALID / COUNTERPARTY_PERSON_REQUIRED
+            / NOTE_REQUIRED / COMMENT_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: MEMBER_REQUIRED_FOR_ACTION / ROLE_NOT_PERMITTED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractConflict'
+          description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/contracts/{id}/record-client-decline/:
     post:
       operationId: crm_contracts_record_client_decline_create
@@ -12169,6 +12283,69 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/ClientOnBehalfInRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractFlow'
+          description: ''
+        '400':
+          description: REASON_REQUIRED / SCAN_REQUIRED / SCAN_INVALID / NO_FILE_PROVIDED / CHANNEL_INVALID / COUNTERPARTY_PERSON_REQUIRED
+            / NOTE_REQUIRED / COMMENT_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: MEMBER_REQUIRED_FOR_ACTION / ROLE_NOT_PERMITTED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractConflict'
+          description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/crm/contracts/{id}/record-original/:
+    post:
+      operationId: crm_contracts_record_original_create
+      description: 'Скан с обеими подписями, подписант от нашей стороны — `signer_crm_user_id` (с учётной записью) или `signer_person_id`
+        (без неё), строго из реестра полномочий EDS на вид «договор» и сумму договора, и дата подписания. Договор становится
+        «Подписан», сделка — выиграна. Визы не блокируют: если не собраны, это видно в карточке и журнале. Нажавший пишется
+        как «кто внёс». Отказы: `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED` (в теле `reason`), `SIGNING_REGISTRY_UNAVAILABLE`
+        (424), `SIGNED_ON_INVALID`, `SIGNED_ON_IN_FUTURE`, `SCAN_REQUIRED`, `SCAN_INVALID`, `CONTRACT_TRANSITION_NOT_ALLOWED`.'
+      summary: 'Внести подписанный на бумаге оригинал: скан, подписант из реестра полномочий EDS, дата (OBL-1)'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Контракт.
+        required: true
+      tags:
+      - CRM
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContractOriginalInRequest'
         required: true
       security:
       - jwtAuth: []
@@ -12554,7 +12731,10 @@ paths:
   /api/v1/crm/contracts/{id}/request-signing/:
     post:
       operationId: crm_contracts_request_signing_create
-      description: Contracts -- generated from approved quotes, double-signed.
+      description: '`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один
+        — берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком `signers`; подписать
+        вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`.'
+      summary: Отправить на подпись уполномоченному в EDS; подписанта называет отправитель (OBL-1b)
       parameters:
       - in: path
         name: id
@@ -12563,19 +12743,18 @@ paths:
         description: A unique integer value identifying this Контракт.
         required: true
       tags:
-      - crm
+      - CRM
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ContractRequest'
+              $ref: '#/components/schemas/ContractSignerInRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ContractRequest'
+              $ref: '#/components/schemas/ContractSignerInRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ContractRequest'
-        required: true
+              $ref: '#/components/schemas/ContractSignerInRequest'
       security:
       - jwtAuth: []
       responses:
@@ -12899,7 +13078,8 @@ paths:
   /api/v1/crm/contracts/{id}/sign-ours/:
     post:
       operationId: crm_contracts_sign_ours_create
-      description: Contracts -- generated from approved quotes, double-signed.
+      description: 'Подписант — из реестра полномочий EDS (OBL-1): `signer_crm_user_id` или `signer_person_id` (ровно один).
+        Нажавший подписантом не записывается — он «кто отметил».'
       summary: Sign a template contract by the company before sending (ДОК-10)
       parameters:
       - in: path
@@ -12910,6 +13090,17 @@ paths:
         required: true
       tags:
       - CRM
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractSignerInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ContractSignerInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContractSignerInRequest'
       security:
       - jwtAuth: []
       responses:
@@ -12919,6 +13110,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractFlow'
           description: ''
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
@@ -15684,15 +15877,10 @@ paths:
   /api/v1/crm/invoices/{id}/request-signing/:
     post:
       operationId: crm_invoices_request_signing_create
-      description: |-
-        Счета. Сырые `create`/`destroy` НЕ подключены намеренно (Rule 8).
-
-        Выставление счёта — только через сервисные экшены `create-manual` и
-        `generate-from-contract`; отмена — через `cancel` (сервис `cancel_invoice`).
-        Сырое удаление обходило бы отмену, а при наличии платежей падало бы в
-        `ProtectedError` → 500 (`Payment.invoice` объявлен с `on_delete=PROTECT`).
-        `update` оставлен: им правят черновик (due_date / notes), и он уже загейчен
-        на DRAFT ниже — фронтенд использует именно его.
+      description: '`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один
+        — берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком `signers`; подписать
+        вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`.'
+      summary: Отправить на подпись уполномоченному в EDS; подписанта называет отправитель (OBL-1b)
       parameters:
       - in: path
         name: id
@@ -15701,19 +15889,18 @@ paths:
         description: A unique integer value identifying this Инвойс.
         required: true
       tags:
-      - crm
+      - CRM
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/InvoiceRequest'
+              $ref: '#/components/schemas/ContractSignerInRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/InvoiceRequest'
+              $ref: '#/components/schemas/ContractSignerInRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/InvoiceRequest'
-        required: true
+              $ref: '#/components/schemas/ContractSignerInRequest'
       security:
       - jwtAuth: []
       responses:
@@ -17737,6 +17924,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BadRequest'
+        '409':
+          description: QUOTE_FINALIZED — КП отозвано нами или закрыто вместе с заявкой
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
@@ -21958,10 +22151,14 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
     patch:
       operationId: parties_people_update
-      description: 'КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля. Право `deal.manage` или
-        `supply.manage`; запись в журнал. Адрес уже у другого контакта компании — 409 `CONTACT_EXISTS`, у контакта другой
-        компании в кабинете — 409 `CONTACT_EMAIL_AMBIGUOUS`, неверный формат — 400 `INVALID_EMAIL`. Контакт пришёл из CRM
-        — 409 `CONTACT_OWNED_BY_CRM` с `crm_client_id` и `crm_contact_id`: правит CRM. Не клиентский контакт — 404.'
+      description: 'КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля; `is_primary: true` делает
+        контакт «главным» (у компании он один: прежний главный снимается). Право `deal.manage` или `supply.manage`; запись
+        в журнал. Адрес уже у другого контакта компании — 409 `CONTACT_EXISTS`, у контакта другой компании в кабинете — 409
+        `CONTACT_EMAIL_AMBIGUOUS`, неверный формат — 400 `INVALID_EMAIL`. Контакт пришёл из CRM — 409 `CONTACT_OWNED_BY_CRM`
+        с `crm_client_id` и `crm_contact_id`: правит CRM. Не клиентский контакт — 404. Прежний главный контакт пришёл из CRM
+        — 409 `PRIMARY_HELD_BY_CRM` с `crm_client_id` и `crm_contact_ids` (контакты CRM с отметкой), запись не сделана: BFF
+        снимает им отметку в CRM и повторяет запрос с `crm_demoted` — теми же номерами, точно (лишний или недостающий номер
+        — снова 409).'
       summary: Edit e-mail, phone and position of a client contact
       parameters:
       - in: path
@@ -22187,6 +22384,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DeskPersonPhoto'
+          description: ''
+        '403':
+          description: Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '404':
+          description: Объекта нет.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/parties/people/{id}/release-primary/:
+    post:
+      operationId: parties_people_release_primary
+      description: 'Узкий вызов BFF перед явной отметкой «главный» у контакта, которым владеет CRM: под блокировкой компании
+        снимает отметку у контактов ERP (не сопоставленных с CRM), чтобы потом отметка ставилась в CRM. Порядок отказобезопасный:
+        упал шаг CRM — главного нет нигде, а не двое. Право `deal.manage` или `supply.manage`; запись в журнал. Контакт вне
+        списка клиентов — 404.'
+      summary: Release the primary mark of the ERP-owned contacts before CRM marks a contact
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - Parties
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskPrimaryReleased'
           description: ''
         '403':
           description: Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).
@@ -25944,46 +26181,6 @@ components:
       - id
       - number
       - status
-    ActRequest:
-      type: object
-      description: |-
-        Сторона зрителя по сделке документа — считается СЕРВЕРОМ, один раз на запрос.
-
-        Зачем. SPA выводила роль из `activeStatus` (= первый тип компании), поэтому компания,
-        которая одновременно покупает и продаёт, не видела продавцовских кнопок: «Сформировать
-        акт» пряталась за `!isBuyer`, и у dual-компании с порядком типов [CLIENT, SUPPLIER]
-        кнопки не было вовсе. Образец решения уже был рядом — `viewer_can_sign_client/manager`
-        у договора.
-
-        Поля-подсказки НЕ являются полным правом: подписку и стадию проверит сервис,
-        выполняющий действие, и честно откажет бизнес-кодом. Их задача — не показывать человеку
-        кнопок чужой стороны.
-      properties:
-        deal:
-          type: integer
-          title: Сделка
-        contract:
-          type: integer
-          nullable: true
-        invoice:
-          type: integer
-          nullable: true
-        issued_at:
-          type: string
-          format: date
-          nullable: true
-        total_amount:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
-        signed_file:
-          type: string
-          format: binary
-          nullable: true
-        notes:
-          type: string
-      required:
-      - deal
     ActReturnInRequest:
       type: object
       properties:
@@ -28038,6 +28235,20 @@ components:
       - engineer
       - stock
       - supply
+    CalcWithdrawInRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          description: Причина отзыва КП (обязательна)
+          maxLength: 2000
+        quote_id:
+          type: integer
+          description: 'КП, которое отзывают (обязательно): сверка с последней версией заявки, устаревшая карточка — 409'
+      required:
+      - quote_id
+      - reason
     CancelActRequest:
       type: object
       properties:
@@ -30107,6 +30318,17 @@ components:
             $ref: '#/components/schemas/ContractCardRecordActionsEnum'
           description: 'КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента и есть право
             `contract.manage`'
+        original_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/OriginalActionsEnum'
+          description: 'OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`'
+        paper_original:
+          allOf:
+          - $ref: '#/components/schemas/PaperOriginalCard'
+          nullable: true
+          description: 'OBL-1: что внесено на бумаге (подписант, дата, кто внёс, «визы не собирались»); `null` — оригинал
+            не вносили'
         client_reachable:
           type: boolean
           nullable: true
@@ -30326,6 +30548,67 @@ components:
       - viewer_can_sign_client
       - viewer_can_sign_manager
       - wording_selections
+    ContractOriginalInRequest:
+      type: object
+      description: 'Подписант от нашей стороны — из реестра полномочий EDS: сотрудник с учётной записью или человек без неё
+        (ровно один).'
+      properties:
+        signer_crm_user_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        signer_person_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        file:
+          type: string
+          format: binary
+          description: 'Скан подписанного на бумаге договора (обе подписи): PDF, jpg, png или webp до 20 МБ'
+        signed_on:
+          type: string
+          format: date
+          description: Когда подписан оригинал; не позже сегодня
+      required:
+      - file
+      - signed_on
+    ContractPaperSigner:
+      type: object
+      description: 'Кто вправе подписать договор от нас (ответ EDS): имя и должность — как в реестре и справочнике людей.'
+      properties:
+        crm_user_id:
+          type: integer
+          nullable: true
+        erp_person_id:
+          type: integer
+          nullable: true
+        full_name:
+          type: string
+        position:
+          type: string
+          nullable: true
+        signs_off_system:
+          type: boolean
+          description: 'Нет учётной записи: подписывает вне системы'
+        basis_text:
+          type: string
+          nullable: true
+      required:
+      - basis_text
+      - crm_user_id
+      - erp_person_id
+      - full_name
+      - position
+      - signs_off_system
+    ContractPaperSigners:
+      type: object
+      properties:
+        signers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContractPaperSigner'
+      required:
+      - signers
     ContractRecordRemarkInRequest:
       type: object
       description: 'КЛИЕНТ-ЗАМЕЧАНИЯ: откуда запись «со слов клиента»: как сообщил, кто у клиента, когда (не позже сегодня).'
@@ -30509,6 +30792,19 @@ components:
       - missing
       - remark
       - settings_link
+    ContractSignerInRequest:
+      type: object
+      description: 'Подписант от нашей стороны — из реестра полномочий EDS: сотрудник с учётной записью или человек без неё
+        (ровно один).'
+      properties:
+        signer_crm_user_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        signer_person_id:
+          type: integer
+          minimum: 1
+          nullable: true
     ContractSourceEnum:
       enum:
       - template
@@ -32253,6 +32549,12 @@ components:
           type: string
         name:
           type: string
+        name_uz:
+          type: string
+          description: Название по-узбекски; пусто — показывается русское.
+        name_en:
+          type: string
+          description: Название по-английски; пусто — показывается русское.
         has_validity:
           type: boolean
           description: У документа этого вида есть срок действия.
@@ -32267,6 +32569,8 @@ components:
       - has_validity
       - id
       - name
+      - name_en
+      - name_uz
       - sort_order
     DeskDuplicate:
       type: object
@@ -34734,6 +35038,8 @@ components:
         position:
           type: string
           nullable: true
+        is_primary:
+          type: boolean
         has_email:
           type: boolean
         has_phone:
@@ -34742,6 +35048,7 @@ components:
       - has_email
       - has_phone
       - id
+      - is_primary
       - position
     DeskPersonKindEnum:
       enum:
@@ -34783,6 +35090,16 @@ components:
           description: JPEG, PNG или WebP до 2 МБ; сервер перекодирует в квадрат 256×256 WebP
       required:
       - file
+    DeskPrimaryReleased:
+      type: object
+      properties:
+        released:
+          type: array
+          items:
+            type: integer
+          description: Контакты ERP, с которых снята отметка
+      required:
+      - released
     DeskProposal:
       type: object
       properties:
@@ -36694,6 +37011,13 @@ components:
         message:
           type: string
           description: Текст для человека (не у всех ошибок)
+        existing_id:
+          type: integer
+          description: Номер уже существующей записи (`*_EXISTS`)
+        existing:
+          type: object
+          description: 'Уже существующая запись для выбора: `{id, name}` (`MANUFACTURER_EXISTS`, `COMPANY_EXISTS`)'
+          additionalProperties: {}
       required:
       - detail
     FieldEntry:
@@ -39515,6 +39839,11 @@ components:
         * `document` - document
         * `proposed` - proposed
         * `manual` - manual
+    OriginalActionsEnum:
+      enum:
+      - record_original
+      type: string
+      description: '* `record_original` - record_original'
     OutcomeEnum:
       enum:
       - accepted
@@ -40416,6 +40745,38 @@ components:
       - code
       - expires_at
       - ttl_seconds
+    PaperOriginalCard:
+      type: object
+      description: 'OBL-1: внесённый подписанный оригинал — кто подписал от нас и кто внёс.'
+      properties:
+        signer_name:
+          type: string
+        signer_position:
+          type: string
+        signer_without_account:
+          type: boolean
+          description: 'Подписал вне системы: учётной записи нет'
+        signed_on:
+          type: string
+          format: date
+          nullable: true
+        recorded_by:
+          type: string
+        recorded_at:
+          type: string
+          format: date-time
+          nullable: true
+        visas_skipped:
+          type: boolean
+          description: Визы не собирались — оригинал внесён
+      required:
+      - recorded_at
+      - recorded_by
+      - signed_on
+      - signer_name
+      - signer_position
+      - signer_without_account
+      - visas_skipped
     ParseRequestTextRequestRequest:
       type: object
       properties:
@@ -41664,6 +42025,14 @@ components:
         position:
           type: string
           maxLength: 255
+        is_primary:
+          type: boolean
+        crm_demoted:
+          type: array
+          items:
+            type: integer
+          description: 'Номера контактов CRM, которым BFF уже снял «главного» в CRM. Должны совпадать с главными из CRM у
+            компании точно (см. `PRIMARY_HELD_BY_CRM`); без `is_primary: true` не действуют.'
     PatchedDeskPersonRightInRequest:
       type: object
       properties:
@@ -44854,6 +45223,15 @@ components:
           type: boolean
           nullable: true
           readOnly: true
+        can_withdraw:
+          type: boolean
+          nullable: true
+          readOnly: true
+        withdrawn:
+          allOf:
+          - $ref: '#/components/schemas/QuoteWithdrawal'
+          nullable: true
+          readOnly: true
         client_link:
           allOf:
           - $ref: '#/components/schemas/QuoteClientLink'
@@ -44904,6 +45282,7 @@ components:
       - approved_by
       - can_record_client_decision
       - can_send
+      - can_withdraw
       - channel_availability
       - charges
       - charges_total
@@ -44941,6 +45320,7 @@ components:
       - updated_at
       - vat_amount
       - version
+      - withdrawn
     QuoteCard:
       type: object
       properties:
@@ -45994,6 +46374,21 @@ components:
       required:
       - code
       - name
+    QuoteWithdrawal:
+      type: object
+      description: '«Отозвано нами» (QUOTE-WITHDRAW-REVISE): кто, когда и почему отозвал отправленное КП.'
+      properties:
+        reason:
+          type: string
+        by_name:
+          type: string
+        at:
+          type: string
+          format: date-time
+      required:
+      - at
+      - by_name
+      - reason
     ReassignProductRequest:
       type: object
       properties:

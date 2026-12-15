@@ -238,6 +238,8 @@
       "editNamed": "Özgartiriş: {{name}}",
       "addEmail": "E-mail qöşiş",
       "addEmailNamed": "E-mail qöşiş: {{name}}",
+      "makePrimary": "Asosiy qiliş",
+      "makePrimaryNamed": "Asosiy qiliş: {{name}}",
       "editor": {
         "email": "E-mail",
         "phone": "Telefon",

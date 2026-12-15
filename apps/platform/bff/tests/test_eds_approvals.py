@@ -798,7 +798,56 @@ async def test_sent_quote_card_offers_to_record_the_client_decision(
         "reason": None,
         "recorded_by_staff": None,
         "can_record": True,
+        "withdrawn_by": None,
+        "can_withdraw": False,
+        "erp_quote_id": 1203,
     }
+
+
+async def test_sent_quote_offers_to_withdraw_and_revise_only_with_the_calc_right(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """QUOTE-WITHDRAW-REVISE: «Отозвать и исправить» — ERP `can_withdraw` и «Расчёт» полный."""
+    _approved(eds, "SENT", {}, can_withdraw=True, client_decision=None)
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    response = await web.client.get(QUOTE)
+    check(response, "/eds/quotes/{ref}", "get")
+    assert response.json()["client_decision"]["can_withdraw"] is True
+    assert response.json()["client_decision"]["erp_quote_id"] == 1203
+
+
+async def test_withdraw_is_hidden_when_the_erp_says_no(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "SENT", {}, can_withdraw=False)
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    assert (await web.client.get(QUOTE)).json()["client_decision"]["can_withdraw"] is False
+
+
+async def test_withdrawn_quote_is_ours_with_reason_author_and_time_not_a_client_rejection(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    _approved(
+        eds,
+        "WITHDRAWN",
+        {},
+        can_withdraw=False,
+        withdrawn={
+            "reason": "Ошибка в цене",
+            "by_name": "Менеджер",
+            "at": "2026-12-14T09:30:00+05:00",
+        },
+    )
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    card = await web.client.get(QUOTE)
+    check(card, "/eds/quotes/{ref}", "get")
+    body = card.json()
+    assert body["quote_state"] == "withdrawn"
+    decision = body["client_decision"]
+    assert decision["state"] == "withdrawn"
+    assert decision["reason"] == "Ошибка в цене"
+    assert decision["withdrawn_by"] == "Менеджер"
+    assert decision["decided_at"].startswith("2026-12-14")
+    assert decision["can_record"] is False
+    assert decision["can_withdraw"] is False
 
 
 @pytest.mark.parametrize(
@@ -810,6 +859,7 @@ async def test_sent_quote_card_offers_to_record_the_client_decision(
         ("REJECTED", "declined"),
         ("EXPIRED", "expired"),
         ("CLOSED", "closed"),
+        ("WITHDRAWN", "withdrawn"),
     ],
 )
 async def test_approved_quote_has_one_state_word_on_card_and_in_the_list(
@@ -980,6 +1030,49 @@ async def test_online_acceptance_has_no_staff_attribution(web: Web, eds: Approva
     assert decision["decided_at"] is not None
 
 
+async def test_send_forwards_the_idempotency_key_to_erp(web: Web, eds: ApprovalsFake) -> None:
+    """Ключ повтора из окна отправки уходит в ERP заголовком: повтор с ним не шлёт второе письмо."""
+    _approved(eds, "SENT", {"requested": ["telegram"], "sent_via": ["telegram"], "skipped": []})
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    token = "send-attempt-0001"
+    assert (
+        await web.send("POST", f"{QUOTE}/send", json={"channel": "email", "idempotency_key": token})
+    ).status_code == 200
+    assert (await web.send("POST", f"{QUOTE}/send", json={"channel": "email"})).status_code == 200
+    assert eds.deliver_keys == [token, None]
+
+
+async def test_quote_pdf_file_is_named_by_the_quote_number(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "SENT", {})
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await web.client.get(f"{QUOTE}/pdf")
+    assert response.headers["content-disposition"] == (
+        "attachment; filename*=UTF-8''%D0%9A%D0%9F-2026-115.pdf"
+    )
+
+
+@pytest.mark.parametrize(
+    ("erp_code", "reason"),
+    [
+        ("QUOTE_BELOW_COST", "below_cost"),
+        ("FX_RATE_MISSING", "fx_missing"),
+        ("QUOTE_NOT_CLAIMED", "not_claimed"),
+    ],
+)
+async def test_quote_pdf_erp_guard_409_says_why(
+    web: Web, eds: ApprovalsFake, erp_code: str, reason: str
+) -> None:
+    _approved(eds, "READY_TO_SEND", {})
+    eds.pdf_status = 409
+    eds.pdf_detail = erp_code
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await web.client.get(f"{QUOTE}/pdf")
+    assert response.status_code == 409
+    assert response.json()["code"] == "CONFLICT"
+    assert response.json()["details"]["reason"] == reason
+
+
 @pytest.mark.parametrize(
     ("status", "code", "http", "reason", "field"),
     [
@@ -1047,6 +1140,57 @@ async def test_evidence_of_an_online_decision_is_not_found(web: Web, eds: Approv
     assert (await web.login(["MANAGER"])).status_code == 200
     response = await web.client.get(f"{QUOTE}/client-decision/evidence")
     assert response.status_code == 404
+
+
+async def test_quote_pdf_is_streamed_to_a_card_reader(web: Web, eds: ApprovalsFake) -> None:
+    """Читающий карточку КП получает файл ERP потоком (`download-pdf` — клиентская проекция)."""
+    _approved(eds, "SENT", {})
+    reader = custom(96, "Только КП", {"eds.drafts": "read"})
+    assert (await web.login([reader])).status_code == 200
+    response = await web.client.get(f"{QUOTE}/pdf")
+    assert response.status_code == 200
+    assert response.content == b"%PDF-1.4 quote"
+    assert response.headers["content-type"].startswith("application/pdf")
+    assert response.headers["content-disposition"].startswith("attachment;")
+    assert eds.erp_paths[-1] == "/api/v1/crm/quotes/1203/download-pdf/", "КП — из маршрута"
+
+
+async def test_quote_pdf_is_denied_to_one_who_cannot_read_the_card(
+    web: Web, eds: ApprovalsFake
+) -> None:
+    _approved(eds, "SENT", {})
+    outsider = custom(97, "Без КП", {"crm.clients": "read"})
+    assert (await web.login([outsider])).status_code == 200
+    assert (await web.client.get(QUOTE)).status_code == 403
+    response = await web.client.get(f"{QUOTE}/pdf")
+    assert response.status_code == 403
+    assert not any(path.endswith("download-pdf/") for path in eds.erp_paths)
+
+
+async def test_quote_pdf_still_generating_answers_202(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "READY_TO_SEND", {})
+    eds.pdf_status = 202
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await web.client.get(f"{QUOTE}/pdf")
+    assert response.status_code == 202
+    assert response.json() == {"detail": "GENERATING", "retry_after": 2}
+    assert response.headers["retry-after"] == "2"
+
+
+async def test_quote_pdf_of_a_foreign_number_is_not_found(web: Web, eds: ApprovalsFake) -> None:
+    """Маршрут служебной записки — не КП: ERP не спрашиваем."""
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await web.client.get(f"{BASE}/quotes/{MEMO_ROUTE}/pdf")
+    assert response.status_code == 404
+    assert not any(path.endswith("download-pdf/") for path in eds.erp_paths)
+
+
+async def test_quote_pdf_erp_refusal_is_passed_on(web: Web, eds: ApprovalsFake) -> None:
+    """КП вне видимости сотрудника для ERP (404) — файла нет."""
+    _approved(eds, "SENT", {})
+    eds.pdf_status = 404
+    assert (await web.login(["MANAGER"])).status_code == 200
+    assert (await web.client.get(f"{QUOTE}/pdf")).status_code == 404
 
 
 async def test_quote_stage_follows_the_deal(web: Web, eds: ApprovalsFake) -> None:

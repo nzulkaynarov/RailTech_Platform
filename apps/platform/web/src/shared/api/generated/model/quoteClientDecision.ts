@@ -6,7 +6,7 @@ import type { OnBehalfRecord } from "./onBehalfRecord";
 import type { QuoteClientDecisionState } from "./quoteClientDecisionState";
 
 export interface QuoteClientDecision {
-  /** Ждёт решения клиента, принято, отклонено, срок истёк */
+  /** Ждёт решения клиента, принято, отклонено, срок истёк, отозвано нами (`withdrawn`: причина — `reason`, кто — `withdrawn_by`, когда — `decided_at`) */
   state: QuoteClientDecisionState;
   /**
    * Когда решение записано в ERP
@@ -14,10 +14,22 @@ export interface QuoteClientDecision {
    */
   decided_at: string | null;
   /**
-   * Причина отказа клиента
+   * Причина отказа клиента; при `withdrawn` — причина отзыва
    * @nullable
    */
   reason: string | null;
+  /**
+   * Кто отозвал КП (только при `withdrawn`)
+   * @nullable
+   */
+  withdrawn_by?: string | null;
+  /**
+   * id КП в ERP — его «Отозвать и исправить» отправляет обратно, чтобы не отозвать чужую версию
+   * @nullable
+   */
+  erp_quote_id?: number | null;
+  /** Показать «Отозвать и исправить»: КП ждёт решения клиента (ссылка действует или уже отозвана) и у сотрудника право `quote.build` и раздел `erp.calc` полный (решает ERP) */
+  can_withdraw?: boolean;
   /** `null` — клиент решил сам (кабинет, ссылка); иначе — решение записал сотрудник по подтверждению клиента */
   recorded_by_staff: OnBehalfRecord | null;
   /** Показать «Клиент принял» / «Клиент отклонил»: КП ждёт решения и у сотрудника право ERP `deal.manage` (решает ERP) */

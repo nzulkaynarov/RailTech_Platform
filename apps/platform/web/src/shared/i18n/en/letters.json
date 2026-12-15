@@ -1106,6 +1106,13 @@
       "resendError": {
         "mail_not_resendable": "This email cannot be sent again: its text is not kept.",
         "smtp_not_configured": "Mail is not set up — Settings · Connections · Mail."
+      },
+      "resendDialog": {
+        "title": "Send the email again?",
+        "to": "To",
+        "subject": "Subject",
+        "attachments": "Attachments",
+        "ok": "Send"
       }
     },
     "import": {
@@ -1199,6 +1206,7 @@
       },
       "code": "Code",
       "codeHint": "Latin letters and digits, e.g. USD or UZ. The code cannot be changed after saving.",
+      "codeHintLower": "Lowercase Latin letters and digits, e.g. passport. The code cannot be changed after saving.",
       "search": "Search by code or name",
       "noMatch": "Nothing found",
       "source": {

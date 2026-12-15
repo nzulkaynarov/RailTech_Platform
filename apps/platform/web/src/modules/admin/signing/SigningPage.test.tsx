@@ -83,6 +83,35 @@ describe("Настройки · Права подписи (SIGN-2, ADR-0024)", (
     expect(screen.queryByRole("heading", { level: 1, name: "Права подписи" })).toBeNull();
   });
 
+  it("OBL-1b: в списке держателей есть человек без учётной записи, он помечен «вне системы» и уходит по ключу", async () => {
+    signInAs("admin@demo.example");
+    const bodies: unknown[] = [];
+    server.use(
+      http.post("*/eds/signing/authorities", async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    renderApp("/admin/signing");
+    await heading();
+    fireEvent.click(await screen.findByRole("button", { name: "Выдать полномочие" }));
+    const drawer = await screen.findByRole("dialog", { name: "Выдать полномочие подписи" });
+    const holder = within(drawer).getByRole("combobox", { name: "Сотрудник" });
+    // список длинный и отрисован частично: человека находим поиском по имени
+    await waitFor(async () => {
+      fireEvent.change(holder, { target: { value: "Учредителева" } });
+      await chooseOption(holder, "Демо Учредителева · Учредитель · вне системы");
+    });
+    await chooseOption(within(drawer).getByRole("combobox", { name: "Что подписывает" }), "Счёт");
+    fireEvent.click(within(drawer).getByRole("radio", { name: "Устав" }));
+    fireEvent.click(within(drawer).getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => {
+      expect(bodies).toHaveLength(1);
+    });
+    expect(bodies[0]).toMatchObject({ person_id: 4107 });
+    expect(bodies[0]).not.toHaveProperty("holder_id");
+  });
+
   it("выдаёт приказ: номер и дата обязательны, запись появляется в списке и в журнале", async () => {
     signInAs("admin@demo.example");
     renderApp("/admin/signing");

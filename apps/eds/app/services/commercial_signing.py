@@ -258,10 +258,23 @@ async def handle_signing_request(
                 session, bus, snap, fallback, check.message or "Нет полномочий подписать документ.", None
             )
         signer_id = check.candidate.signer.crm_user_id
+    elif len(resolution.candidates) + len(resolution.off_system) > 1:
+        # OBL-1b: подписанта не выбирает порядок в списке — его называет отправитель (ERP передаёт `requested_signer`).
+        # Считаются и держатели вне системы: настоящий подписант может быть именно тем человеком.
+        names = ", ".join(
+            [c.signer.full_name for c in resolution.candidates] + [o.full_name for o in resolution.off_system]
+        )
+        return await _publish_rejected(
+            session,
+            bus,
+            snap,
+            fallback,
+            f"Подписать вправе несколько человек: {names}. Выберите подписанта и отправьте документ на подпись снова.",
+            None,
+        )
     elif resolution.candidates:
-        # Прежний выбор (первый по порядку) остаётся до OBL-1b: ERP пока не передаёт `requested_signer`, и без него
-        # при двух держателях каждое «На подпись» упёрлось бы в отказ. Выбор подписанта — в OBL-1b.
-        signer_id = resolution.candidates[0].signer.crm_user_id
+        (only,) = resolution.candidates  # единственный держатель — подписант без выбора
+        signer_id = only.signer.crm_user_id
     elif resolution.off_system:
         names = ", ".join(o.full_name for o in resolution.off_system)
         return await _publish_rejected(

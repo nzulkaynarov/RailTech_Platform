@@ -238,6 +238,8 @@
       "editNamed": "Edit: {{name}}",
       "addEmail": "Add email",
       "addEmailNamed": "Add email: {{name}}",
+      "makePrimary": "Make primary",
+      "makePrimaryNamed": "Make primary: {{name}}",
       "editor": {
         "email": "Email",
         "phone": "Phone",

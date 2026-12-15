@@ -5,7 +5,6 @@ from django.views.decorators.vary import vary_on_headers
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import filters, mixins, permissions, viewsets
-from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 
 from catalog.desk.audit import record, snapshot
@@ -120,10 +119,26 @@ class CategoryViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
         return [permissions.IsAuthenticated(), HasRolePermission()]
 
 
-class ManufacturerExists(APIException):
-    """400 `{"detail": "MANUFACTURER_EXISTS"}`: бренд с таким названием уже есть."""
+class ManufacturerExists(Exception):
+    """Бренд с таким названием (без учёта регистра и пробелов) уже есть: ответ 400
+    `{"detail": "MANUFACTURER_EXISTS", "existing_id": 7, "existing": {"id": 7, "name": "…"}}` — `existing` это он сам,
+    чтобы форма предложила его, а не завела второй. Числа в теле остаются числами (`APIException` превратил бы их в строки).
+    """
 
-    status_code = 400
+    def __init__(self, twin=None):
+        super().__init__("MANUFACTURER_EXISTS")
+        self.twin = twin
+
+    def response(self) -> Response:
+        body: dict = {"detail": "MANUFACTURER_EXISTS"}
+        if self.twin is not None:
+            body.update(existing_id=self.twin.pk, existing={"id": self.twin.pk, "name": self.twin.name})
+        return Response(body, status=400)
+
+
+def name_key(text: str) -> str:
+    """Ключ сравнения названий брендов: регистр и любые пробелы не различаются («SKF», «s k f» и «skf» — один бренд)."""
+    return "".join((text or "").casefold().split())
 
 
 @extend_schema_view(
@@ -140,7 +155,7 @@ class ManufacturerExists(APIException):
     retrieve=extend_schema(summary="Get manufacturer (OEM brand)", tags=["Catalog"]),
     create=extend_schema(
         summary="Add a manufacturer",
-        description="Needs `catalog.manage` (D2-3, B-035). The name is unique, case-insensitively.",
+        description="Needs `catalog.manage` (D2-3, B-035). The name is unique regardless of case and spaces; a twin gives 400 MANUFACTURER_EXISTS with `existing`.",
         responses={
             201: ManufacturerSerializer,
             400: OpenApiResponse(description="Field errors or MANUFACTURER_EXISTS"),
@@ -202,6 +217,18 @@ class ManufacturerViewSet(
 
         return is_seller(user) and staff_has_permission(user, "catalog.manage")
 
+    def create(self, request, *args, **kwargs):
+        try:
+            return super().create(request, *args, **kwargs)
+        except ManufacturerExists as exists:
+            return exists.response()
+
+    def update(self, request, *args, **kwargs):
+        try:
+            return super().update(request, *args, **kwargs)
+        except ManufacturerExists as exists:
+            return exists.response()
+
     def get_serializer_context(self):
         context = super().get_serializer_context()
         context["staff"] = self._is_staff()
@@ -225,20 +252,24 @@ class ManufacturerViewSet(
         manufacturer, _ = CompanyType.objects.get_or_create(code="MANUFACTURER", defaults={"name": "Изготовитель"})
         brand.company.types.add(manufacturer)
 
-    def _duplicate(self, serializer) -> bool:
+    def _duplicate(self, serializer):
+        """Бренд с тем же названием (регистр и пробелы не в счёт, выключенные тоже) или `None`."""
         from ..models import Manufacturer
 
-        name = (serializer.validated_data.get("name") or "").strip()
-        existing = Manufacturer.objects.filter(name__iexact=name)
+        wanted = name_key(serializer.validated_data.get("name") or "")
+        if not wanted:
+            return None
+        rows = Manufacturer.objects.order_by("pk")
         if serializer.instance is not None:
-            existing = existing.exclude(pk=serializer.instance.pk)
-        return bool(name) and existing.exists()
+            rows = rows.exclude(pk=serializer.instance.pk)
+        return next((row for row in rows if name_key(row.name) == wanted), None)
 
     _AUDIT_FIELDS = ("name", "country", "website", "company", "is_active")
 
     def perform_create(self, serializer):
-        if self._duplicate(serializer):
-            raise ManufacturerExists("MANUFACTURER_EXISTS")
+        twin = self._duplicate(serializer)
+        if twin is not None:
+            raise ManufacturerExists(twin)
         brand = serializer.save()
         self._mark_manufacturer(brand)
         record(
@@ -252,8 +283,9 @@ class ManufacturerViewSet(
         )
 
     def perform_update(self, serializer):
-        if self._duplicate(serializer):
-            raise ManufacturerExists("MANUFACTURER_EXISTS")
+        twin = self._duplicate(serializer)
+        if twin is not None:
+            raise ManufacturerExists(twin)
         before = snapshot(serializer.instance, self._AUDIT_FIELDS)
         brand = serializer.save()
         self._mark_manufacturer(brand)

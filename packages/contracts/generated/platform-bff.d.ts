@@ -1779,6 +1779,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/projects/{ref}/contract/signers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · Проект: кто вправе подписать договор от нашей стороны (реестр полномочий)
+     * @description ERP `GET /crm/contracts/{id}/paper-signers/` → реестр EDS на вид «договор», сумму договора и сегодняшний день. Человек без учётной записи — с `signs_off_system=true` («вне системы»): кликом он подписать не может, но может быть назван подписантом внесённого оригинала. Право `contract.sign`. Реестр не ответил — 503 (`details.reason` `signing_registry`).
+     */
+    get: operations["listEdsProjectContractSigners"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/projects/{ref}/contract/original": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * EDS · Проект: внести подписанный на бумаге оригинал договора → «Подписан»
+     * @description ERP `POST /crm/contracts/{id}/record-original/` (multipart: `file`, `signed_on`, и ровно одно из `signer_crm_user_id` / `signer_person_id`). Подписант — строго из реестра полномочий EDS (человек с учётной записью или без неё); нажавший пишется «кто внёс», подписантом не становится. Визы не блокируют: если не собирались, в карточке `paper_original.visas_skipped`. Отказы: 422 `signer_required`, `signed_on_invalid`, `signed_on_in_future`, `scan_*`; 409 `signer_not_authorized` (`details.signers`), `contract_transition_not_allowed`; 503 — реестр не ответил. Право `contract.sign`.
+     */
+    post: operations["recordEdsProjectContractOriginal"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/projects/{ref}/contract/remarks": {
     parameters: {
       query?: never;
@@ -2626,6 +2666,26 @@ export interface paths {
      * @description Файл потоком всегда как вложение: id файла BFF берёт из записи «передано» КП этого маршрута. Файла нет — 404.
      */
     get: operations["downloadQuoteHandOverFile"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/quotes/{id}/pdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · PDF коммерческого предложения
+     * @description PDF потоком (ERP `download-pdf` КП этого маршрута): у отправленного КП — тот же сохранённый файл, что получил клиент; у ещё не отправленного — текущая отрисовка тем же генератором с пометкой «Проект». Всегда клиентская проекция: себестоимости и маржи в файле нет. Читает тот, кто читает карточку КП (раздел `eds.drafts` — чтение). PDF ещё готовится — 202 с `Retry-After`. Маршрут не КП — 404. ERP не собирает PDF (цена ниже себестоимости, нет курса, КП не закреплено) — 409 с причиной.
+     */
+    get: operations["downloadQuotePdf"];
     put?: never;
     post?: never;
     delete?: never;
@@ -7162,6 +7222,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/signing/people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · Люди своей компании для полномочия без учётной записи
+     * @description EDS `GET /signing/people`: люди с действующей связью с организацией бланка (справочник PTY-16, без e-mail и телефона). Ключ `erp_person_id` уходит в `POST /eds/signing/authorities` как `person_id`. Право `eds.signing.manage` — полный.
+     */
+    get: operations["listSigningPeople"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/signing/setup-hint": {
     parameters: {
       query?: never;
@@ -7940,6 +8020,26 @@ export interface paths {
      * @description ERP `POST /calc/{deal_id}/lost/` (D26G-3). Только когда клиент отклонил КП (`quote.can_revise`), иначе 409 `quote_not_rejected_by_client`. Причина обязательна (пустая — 422 `reason_required`). Заявка — стадия «Отказ» (CLOSED_LOST), событие `deal.lost` с причиной; резервы заявки ERP снимает при переходе стадии. Раздел `erp.calc` — полный.
      */
     post: operations["loseCalcRequest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/calc/{number}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Расчёт · «Отозвать и исправить» отправленное КП
+     * @description ERP `POST /calc/{deal_id}/withdraw/` (QUOTE-WITHDRAW-REVISE). КП ждёт решения клиента (ссылка действует или уже отозвана), иначе 409 `details.reason = quote_not_awaiting_client`. Причина обязательна (пустая — 422). Одной транзакцией: версия остаётся в истории «Отозвано нами» (не отказом клиента), ссылки клиента перестают открываться, резервы снимаются, заявка возвращается в расчёт, открывается черновик версии +1 с тем же номером. Письмо клиенту не уходит, событие `quote.rejected` не публикуется. Раздел `erp.calc` — полный.
+     */
+    post: operations["withdrawCalcQuote"];
     delete?: never;
     options?: never;
     head?: never;
@@ -10949,7 +11049,7 @@ export interface paths {
     put?: never;
     /**
      * Расчёт · Справочники: добавить бренд
-     * @description ERP `POST catalog/manufacturers/` — право `catalog.manage`. Название уникально без учёта регистра — 409 `CONFLICT` (`details.reason = manufacturer_exists`). Раздел `erp.stock` — полный.
+     * @description ERP `POST catalog/manufacturers/` — право `catalog.manage`. Название уникально без учёта регистра и пробелов — 409 `CONFLICT` (`details.reason = manufacturer_exists`; `details.existing` — `{id, name}` бренда-двойника, `details.existing_id` — его номер: выбор бренда в карточке предлагает его, а не заводит второй). Раздел `erp.stock` — полный.
      */
     post: operations["createManufacturer"];
     delete?: never;
@@ -12247,10 +12347,15 @@ export interface components {
       security: "starttls" | "ssl" | "none";
       username: string;
       /**
-       * @description Письма и приглашения в кабинет, не ушедшие, пока почта не была настроена, — их можно отправить сейчас (`POST /admin/integrations/smtp/missed`, СЦ-3). Без почты — 0.
+       * @description Письма и приглашения в кабинет, не ушедшие, пока почта не была настроена, — их можно отправить сейчас (`POST /admin/integrations/smtp/missed`, СЦ-3). Без почты — 0. Письма документов (КП, с вложением) сюда не входят
        * @default 0
        */
       missed: number;
+      /**
+       * @description Письма документов (КП и любые с вложением документа ERP), не ушедшие, пока почта не была настроена. Пачкой «Отправить» они не уходят — документ отправляют из его карточки через окно подтверждения; панель показывает число строкой
+       * @default 0
+       */
+      documents_missed: number;
     };
     /** @description Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято. */
     MailMissedQueued: {
@@ -13510,10 +13615,14 @@ export interface components {
       email?: string;
       phone?: string;
       position?: string;
+      /** @description true — сделать контакт «главным»: получателем КП, если у сделки контакта нет; у компании он один, прежний снимается */
+      is_primary?: boolean;
     };
     ContactEdited: {
       id: string;
       position: string | null;
+      /** @default false */
+      is_primary: boolean;
       has_email: boolean;
       has_phone: boolean;
     };
@@ -13725,6 +13834,48 @@ export interface components {
        * @description Скан подписанного документа — PDF, jpg, png или webp до 20 МБ
        */
       file: string;
+    };
+    ProjectOriginalUpload: {
+      /**
+       * Format: binary
+       * @description Скан подписанного на бумаге договора с обеими подписями — PDF, jpg, png или webp до 20 МБ
+       */
+      file: string;
+      /**
+       * Format: date
+       * @description Когда подписан оригинал; не позже сегодня
+       */
+      signed_on: string;
+      /** @description Подписант с учётной записью (из списка уполномоченных) */
+      signer_crm_user_id?: number;
+      /** @description Подписант без учётной записи (ключ человека PTY-16, из списка уполномоченных) */
+      signer_person_id?: number;
+    };
+    ProjectSigner: {
+      /** @description Сотрудник с учётной записью */
+      crm_user_id: number | null;
+      /** @description Человек без учётной записи (PTY-16) */
+      erp_person_id: number | null;
+      full_name: string;
+      position: string | null;
+      /** @description Без учётной записи: подписывает вне системы */
+      signs_off_system: boolean;
+    };
+    ProjectSigners: {
+      items: components["schemas"]["ProjectSigner"][];
+    };
+    ProjectPaperOriginal: {
+      signer_name: string;
+      signer_position: string;
+      signer_without_account: boolean;
+      /** Format: date */
+      signed_on: string | null;
+      /** @description Кто внёс оригинал */
+      recorded_by: string;
+      /** Format: date-time */
+      recorded_at: string | null;
+      /** @description Визы не собирались — оригинал внесён */
+      visas_skipped: boolean;
     };
     ProjectMoney: {
       amount: string;
@@ -13973,6 +14124,10 @@ export interface components {
       remark?: components["schemas"]["ProjectContractRemark"] | null;
       /** @description КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента, прежних замечаний на согласовании нет и есть право `contract.manage`. Считает ERP */
       record_actions?: "record_remark"[];
+      /** @description OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`. Считает ERP */
+      original_actions?: "record_original"[];
+      /** @description OBL-1: что внесено на бумаге; null — оригинал не вносили */
+      paper_original?: components["schemas"]["ProjectPaperOriginal"] | null;
       /** @description Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP */
       send_blocker?: components["schemas"]["ProjectContractSendBlocker"] | null;
       /** @description ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */
@@ -14408,6 +14563,10 @@ export interface components {
        * @description Только `record_client_decline`, `record_client_restore`, обязательно: когда клиент сообщил; не позже сегодняшнего дня
        */
       occurred_on?: string | null;
+      /** @description Только `sign_ours`, ровно одно из `signer_crm_user_id` / `signer_person_id`: подписант с учётной записью из `GET /eds/projects/{ref}/contract/signers`; нажавший подписантом не записывается */
+      signer_crm_user_id?: number | null;
+      /** @description Только `sign_ours`: подписант без учётной записи (ключ человека PTY-16) из того же списка */
+      signer_person_id?: number | null;
     };
     OnBehalfNote: {
       channel: components["schemas"]["OnBehalfChannel"];
@@ -14921,10 +15080,10 @@ export interface components {
      */
     ApprovalRouteStatus: "open" | "approved" | "returned" | "rejected";
     /**
-     * @description КП-СТАТУС: состояние одобренного КП после отправки (статус КП в ERP) — одно слово везде: отправлено клиенту, принято, отклонено клиентом, срок истёк, закрыто вместе с заявкой. Нет поля или `null` — слово даёт статус маршрута
+     * @description КП-СТАТУС: состояние одобренного КП после отправки (статус КП в ERP) — одно слово везде: отправлено клиенту, принято, отклонено клиентом, срок истёк, закрыто вместе с заявкой, отозвано нами (`withdrawn`, QUOTE-WITHDRAW-REVISE). Нет поля или `null` — слово даёт статус маршрута
      * @enum {string}
      */
-    QuoteLifecycle: "sent" | "accepted" | "declined" | "expired" | "closed";
+    QuoteLifecycle: "sent" | "accepted" | "declined" | "expired" | "closed" | "withdrawn";
     /** @enum {string} */
     ApprovalDecision: "approve" | "return" | "reject";
     /**
@@ -15168,6 +15327,8 @@ export interface components {
        * @enum {string}
        */
       channel: "telegram" | "email";
+      /** @description Ключ повтора: окно отправки создаёт его при каждом открытии. Повтор с тем же ключом (повторное нажатие в том же окне) возвращает первый результат, второе письмо не уходит. Окно, открытое заново (в том числе во второй вкладке), — новый ключ */
+      idempotency_key?: string;
     };
     QuoteLetterRef: {
       /** @example ВХ-104/26 */
@@ -15267,17 +15428,26 @@ export interface components {
     };
     QuoteClientDecision: {
       /**
-       * @description Ждёт решения клиента, принято, отклонено, срок истёк
+       * @description Ждёт решения клиента, принято, отклонено, срок истёк, отозвано нами (`withdrawn`: причина — `reason`, кто — `withdrawn_by`, когда — `decided_at`)
        * @enum {string}
        */
-      state: "awaiting" | "accepted" | "rejected" | "expired";
+      state: "awaiting" | "accepted" | "rejected" | "expired" | "withdrawn";
       /**
        * Format: date-time
        * @description Когда решение записано в ERP
        */
       decided_at: string | null;
-      /** @description Причина отказа клиента */
+      /** @description Причина отказа клиента; при `withdrawn` — причина отзыва */
       reason: string | null;
+      /** @description Кто отозвал КП (только при `withdrawn`) */
+      withdrawn_by?: string | null;
+      /** @description id КП в ERP — его «Отозвать и исправить» отправляет обратно, чтобы не отозвать чужую версию */
+      erp_quote_id?: number | null;
+      /**
+       * @description Показать «Отозвать и исправить»: КП ждёт решения клиента (ссылка действует или уже отозвана) и у сотрудника право `quote.build` и раздел `erp.calc` полный (решает ERP)
+       * @default false
+       */
+      can_withdraw: boolean;
       /** @description `null` — клиент решил сам (кабинет, ссылка); иначе — решение записал сотрудник по подтверждению клиента */
       recorded_by_staff: components["schemas"]["OnBehalfRecord"] | null;
       /** @description Показать «Клиент принял» / «Клиент отклонил»: КП ждёт решения и у сотрудника право ERP `deal.manage` (решает ERP) */
@@ -15882,6 +16052,8 @@ export interface components {
       /** @enum {string} */
       kind: "contract" | "invoice" | "act";
       document_id: number;
+      /** @description OBL-1b: кто подписывает (`crm_user_id`) — из списка уполномоченных; держатель один — не нужен. Несколько держателей и подписант не назван — 409 `signer_choice_required` с `details.signers` */
+      signer_crm_user_id?: number;
     };
     DocumentClientLink: {
       /** @description Адрес получателя, замаскированный (`a***@domain`) */
@@ -17618,9 +17790,20 @@ export interface components {
     SigningAuthorityStatus: "active" | "expiring" | "scheduled" | "expired" | "revoked";
     /** @description Код значения справочника `signing-kinds` («Настройки · Справочники») */
     SigningKindCode: string;
+    SigningPerson: {
+      erp_person_id: number;
+      full_name: string;
+      position: string | null;
+    };
+    SigningPeople: {
+      items: components["schemas"]["SigningPerson"][];
+    };
+    /** @description Ровно один держатель: `holder_id` (сотрудник) или `person_id` (человек без учётной записи, OBL-1b); иначе 422 */
     SigningAuthorityIn: {
-      /** @description `crm_user_id` держателя */
-      holder_id: string;
+      /** @description `crm_user_id` держателя с учётной записью */
+      holder_id?: string;
+      /** @description Ключ человека (PTY-16) из `GET /eds/signing/people`: держатель без учётной записи, подписывает вне системы */
+      person_id?: number;
       kinds: components["schemas"]["SigningKindCode"][];
       /** @description Лимит суммы; `null` — без лимита */
       limit?: components["schemas"]["EdsMoney"] | null;
@@ -20037,6 +20220,12 @@ export interface components {
     CalcLostIn: {
       /** @description Причина отказа по заявке — в журнал и событие `deal.lost` */
       reason: string;
+    };
+    CalcWithdrawIn: {
+      /** @description Причина отзыва КП — в журнал КП */
+      reason: string;
+      /** @description id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT` */
+      quote_id: number;
     };
     CalcParseIn: {
       /** @description Свой текст; без поля — текст заявки */
@@ -23297,6 +23486,7 @@ export interface components {
     CatalogDocumentKind: {
       code: components["schemas"]["TechDocKind"];
       name: string;
+      names: components["schemas"]["LocalizedName"];
       /** @description У документа этого вида есть срок действия */
       has_validity: boolean;
       /** @description Новый документ этого вида по умолчанию виден клиенту */
@@ -23565,7 +23755,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — расчёт не в том состоянии для действия: `details.reason` — код ERP в нижнем регистре (`visas_missing` и `details.missing`, `deal_not_in_calculation`, `quote_not_draft`, `calc_not_started`, `line_incomplete`, `purchase_required`, `no_lines`, `quote_below_cost`, `fx_rate_missing`, `request_not_closable`, `reason_not_allowed_after_quote`, `quote_client_required`, `request_text_empty`, `ai_disabled`) */
+    /** @description 409 `CONFLICT` — расчёт не в том состоянии для действия: `details.reason` — код ERP в нижнем регистре (`visas_missing` и `details.missing`, `deal_not_in_calculation`, `quote_not_draft`, `calc_not_started`, `line_incomplete`, `purchase_required`, `no_lines`, `quote_not_awaiting_client`, `quote_below_cost`, `fx_rate_missing`, `request_not_closable`, `reason_not_allowed_after_quote`, `quote_client_required`, `request_text_empty`, `ai_disabled`) */
     CalcConflict: {
       headers: {
         [name: string]: unknown;
@@ -23610,7 +23800,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — `details.reason`: `contract_transition_not_allowed` (договор сейчас в другом статусе), `act_sign_not_allowed`, `act_already_exists`, `no_invoice`, `contract_exists`, `delivery_transition_not_allowed` (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку */
+    /** @description 409 `CONFLICT` — `details.reason`: `contract_transition_not_allowed` (договор сейчас в другом статусе), `act_sign_not_allowed`, `act_already_exists`, `no_invoice`, `contract_exists`, `delivery_transition_not_allowed` (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку. OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх `details.signers` — уполномоченные (`ProjectSigner`) */
     ProjectConflict: {
       headers: {
         [name: string]: unknown;
@@ -26835,6 +27025,70 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
+  listEdsProjectContractSigners: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Уполномоченные */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectSigners"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  recordEdsProjectContractOriginal: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["ProjectOriginalUpload"];
+      };
+    };
+    responses: {
+      /** @description Оригинал внесён, договор подписан */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ProjectConflict"];
+      413: components["responses"]["ProjectPayloadTooLarge"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
   recordEdsProjectContractRemarks: {
     parameters: {
       query?: never;
@@ -28355,6 +28609,52 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  downloadQuotePdf: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description UUID маршрута согласования EDS (`id` карточки КП, `approval_id` карточки документа) */
+        id: components["parameters"]["ApprovalIdPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description PDF коммерческого предложения */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+        };
+      };
+      /** @description PDF ещё готовится — повторите через `retry_after` секунд */
+      202: {
+        headers: {
+          "Retry-After"?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectFileGenerating"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description `CONFLICT` — ERP не собирает PDF: цена ниже себестоимости, нет курса валюты, КП не закреплено; причина — `details.reason` (`below_cost`, `fx_missing`, `not_claimed`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
       503: components["responses"]["BackendUnavailable"];
     };
   };
@@ -36651,6 +36951,29 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
+  listSigningPeople: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Люди */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningPeople"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
   getSigningSetupHint: {
     parameters: {
       query?: never;
@@ -37886,6 +38209,42 @@ export interface operations {
     };
     responses: {
       /** @description Заявка закрыта с отказом */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalcSheet"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CalcConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  withdrawCalcQuote: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CalcWithdrawIn"];
+      };
+    };
+    responses: {
+      /** @description Расчёт снова открыт — черновик новой версии */
       200: {
         headers: {
           [name: string]: unknown;
