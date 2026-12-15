@@ -14,12 +14,13 @@ import pytest
 from django.core import mail
 from integration.tests import bus_support
 from integration.tests.test_handoff import handoff, payload
-from crm.models import ActivityLog
 from parties.models import CompanyType, Contact
 from portal.models import MagicLinkToken, PortalSession
 from portal.services.invitation import invite_contact
 from portal.tests.conftest import PortalAPIClient
 from rest_framework.test import APIClient
+
+from crm.models import ActivityLog
 
 SERVICE_TOKEN = "test-crm-to-erp-token"
 CODE_URL = "/api/portal/v1/auth/code"
