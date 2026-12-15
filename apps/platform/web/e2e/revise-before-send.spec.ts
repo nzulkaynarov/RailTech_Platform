@@ -4,7 +4,7 @@ import { type Page, expect, test } from "@playwright/test";
 import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 
 // REVISE-BEFORE-SEND на MSW, 1440 и 390 px, axe WCAG 2.1 AA: КП одобрено директором и не отправлено —
-// «Исправить» (причина необязательна); после — расчёт заявки, а карточка больше не предлагает правку.
+// «Исправить» одним нажатием; после — расчёт заявки, а карточка больше не предлагает правку.
 // Снимки — в E2E_SCREENSHOT_DIR (docs/screens/revise-before-send), если он задан.
 const WIDTHS = [1440, 390] as const;
 
@@ -46,20 +46,18 @@ test.describe("Исправить до отправки", () => {
       await expectNoViolations(page, `КП одобрено ${String(width)}`);
       await shot(page, "revise-before-send-card");
 
+      // одно нажатие, без окна подтверждения: КП ещё наше
       await button.click();
-      const dialog = page.getByRole("dialog", { name: "Исправить КП" });
-      await expect(dialog).toBeVisible();
-      await dialog.getByLabel("Что меняем (необязательно)").fill("Лист вместо упаковки");
-      await expectNoViolations(page, `окно правки ${String(width)}`);
-      await shot(page, "revise-before-send-dialog", false);
-
-      await dialog.getByRole("button", { name: "Исправить", exact: true }).click();
       await expect(page).toHaveURL(/\/erp\/calc\//);
       await shot(page, "revise-before-send-calc");
 
       await page.goBack();
       await expect(page).toHaveURL(/\/eds\/drafts\//);
       await expect(page.getByRole("button", { name: "Исправить", exact: true })).toHaveCount(0);
+      // старая версия: «Заменена версией 2», а не «Закрыто с заявкой»; из баннера — в расчёт заявки
+      await expect(page.getByText("Заменена версией 2").first()).toBeVisible();
+      await expect(page.getByText("Закрыто с заявкой")).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Открыть расчёт версии 2" })).toBeVisible();
       await expectNoViolations(page, `после правки ${String(width)}`);
       await shot(page, "revise-before-send-done");
     });

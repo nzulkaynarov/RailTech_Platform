@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -16,7 +16,7 @@ async function reviseButton() {
 }
 
 describe("Исправить до отправки", () => {
-  it("причина необязательна: запрос несёт id КП, карточка — «Закрыто»", async () => {
+  it("одно нажатие, без окна: запрос несёт id КП и сразу открывает расчёт", async () => {
     let sent: unknown = null;
     server.use(
       http.post("*/erp/calc/:number/revise", async ({ request }) => {
@@ -27,36 +27,13 @@ describe("Исправить до отправки", () => {
     signIn("manager@demo.example");
     renderAt(READY);
     fireEvent.click(await reviseButton());
-    const dialog = await screen.findByRole("dialog", { name: "Исправить КП" });
-    expect(within(dialog).getByText(/Эта версия останется в истории/)).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Исправить" }));
     await waitFor(() => {
       expect(sent).toEqual({ quote_id: 502 });
     });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("с причиной она уходит вместе с id КП", async () => {
-    let sent: unknown = null;
-    server.use(
-      http.post("*/erp/calc/:number/revise", async ({ request }) => {
-        sent = await request.json();
-        return HttpResponse.json({ quote: { version: 2 } });
-      }),
-    );
-    signIn("manager@demo.example");
-    renderAt(READY);
-    fireEvent.click(await reviseButton());
-    const dialog = await screen.findByRole("dialog", { name: "Исправить КП" });
-    fireEvent.change(within(dialog).getByRole("textbox", { name: /Что меняем/ }), {
-      target: { value: "Лист вместо упаковки" },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Исправить" }));
-    await waitFor(() => {
-      expect(sent).toEqual({ quote_id: 502, reason: "Лист вместо упаковки" });
-    });
-  });
-
-  it("уже отправленное КП: отказ словами, окно остаётся", async () => {
+  it("уже отправленное КП: отказ словами уведомлением", async () => {
     server.use(
       http.post("*/erp/calc/:number/revise", () =>
         HttpResponse.json(
@@ -74,11 +51,7 @@ describe("Исправить до отправки", () => {
     signIn("manager@demo.example");
     renderAt(READY);
     fireEvent.click(await reviseButton());
-    const dialog = await screen.findByRole("dialog", { name: "Исправить КП" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Исправить" }));
-    expect(
-      await within(dialog).findByText(/Не исправлено: КП уже отправлено клиенту/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Не исправлено: КП уже отправлено клиенту/)).toBeInTheDocument();
   });
 
   it("без id КП ERP кнопка недоступна", async () => {

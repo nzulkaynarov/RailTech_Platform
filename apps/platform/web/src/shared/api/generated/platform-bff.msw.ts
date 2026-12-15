@@ -3348,6 +3348,7 @@ export const getListEdsDocumentsResponseMock = (
       faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
       null,
     ]),
+    superseded_by: faker.helpers.arrayElement([faker.number.int(), null]),
     undelivered: faker.datatype.boolean(),
     kind: faker.helpers.arrayElement(Object.values(EdsRegistryKind)),
     id: faker.string.uuid(),
@@ -20391,6 +20392,7 @@ export const getGetQuoteApprovalResponseMock = (
   ]),
   can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   erp_quote_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  superseded_in_calc: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   sources: {
     crm: faker.helpers.arrayElement(Object.values(SourceState)),
     erp: faker.helpers.arrayElement(Object.values(SourceState)),
@@ -20841,6 +20843,7 @@ export const getDecideQuoteApprovalResponseMock = (
   ]),
   can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   erp_quote_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  superseded_in_calc: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   sources: {
     crm: faker.helpers.arrayElement(Object.values(SourceState)),
     erp: faker.helpers.arrayElement(Object.values(SourceState)),
@@ -21288,6 +21291,7 @@ export const getSendQuoteByChannelResponseMock = (
   ]),
   can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   erp_quote_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  superseded_in_calc: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   sources: {
     crm: faker.helpers.arrayElement(Object.values(SourceState)),
     erp: faker.helpers.arrayElement(Object.values(SourceState)),
@@ -21741,6 +21745,7 @@ export const getRevokeQuoteClientLinkResponseMock = (
   ]),
   can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   erp_quote_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  superseded_in_calc: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   sources: {
     crm: faker.helpers.arrayElement(Object.values(SourceState)),
     erp: faker.helpers.arrayElement(Object.values(SourceState)),
@@ -22194,6 +22199,7 @@ export const getRecordQuoteClientDecisionResponseMock = (
   ]),
   can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   erp_quote_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  superseded_in_calc: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   sources: {
     crm: faker.helpers.arrayElement(Object.values(SourceState)),
     erp: faker.helpers.arrayElement(Object.values(SourceState)),
@@ -22650,6 +22656,7 @@ export const getHandOverQuoteToClientResponseMock = (
   ]),
   can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   erp_quote_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  superseded_in_calc: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   sources: {
     crm: faker.helpers.arrayElement(Object.values(SourceState)),
     erp: faker.helpers.arrayElement(Object.values(SourceState)),

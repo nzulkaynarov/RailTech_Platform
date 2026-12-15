@@ -516,7 +516,6 @@ class QuoteSerializer(serializers.ModelSerializer):
             "can_withdraw",
             "can_revise_before_send",
             "superseded_by_version",
-            "superseded_by_version",
             "withdrawn",
             "client_link",
             "client_reject_reason",

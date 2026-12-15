@@ -151,7 +151,7 @@ async def list_documents(
         if quotes:
             states = await lifecycle_by_route(authed, proxy, quotes)
             for row in page.items:
-                row.quote_state = states.get(row.id)
+                row.quote_state, row.superseded_by = states.get(row.id, (None, None))
         return page
     kinds = [k for k in (kind or []) if k in DOCUMENT_KINDS]
     if kind and not kinds:

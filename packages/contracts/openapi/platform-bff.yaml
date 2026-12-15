@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.146.0
+  version: 0.145.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -26306,6 +26306,7 @@ components:
         quote_state:
           oneOf: [{$ref: '#/components/schemas/QuoteLifecycle'}, {type: 'null'}]
           description: 'КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status`'
+        superseded_by: {type: [integer, 'null'], description: 'Версия КП, заменившая эту (ERP): вместо слова состояния — «Заменена версией N»; `null` или нет поля — не заменена'}
         undelivered: {type: boolean, description: 'Исходящее письмо не ушло адресату (СЦ-1): строка остаётся в «Исходящих» с меткой «Не отправлено»'}
         kind: {$ref: '#/components/schemas/EdsRegistryKind'}
         id: {type: string, format: uuid}
@@ -27135,6 +27136,9 @@ components:
         erp_quote_id:
           type: [integer, 'null']
           description: 'id КП в ERP: «Исправить» шлёт его обратно, ERP откажет (409), если версия уже другая'
+        superseded_in_calc:
+          type: boolean
+          description: 'Заменяющая версия есть только в расчёте заявки (ERP), в EDS её маршрута ещё нет: из карточки истории ведём в расчёт `/erp/calc/{номер}`, а не в «КП на одобрение»'
         sources: {$ref: '#/components/schemas/Sources'}
     QuoteClientLink:
       type: object

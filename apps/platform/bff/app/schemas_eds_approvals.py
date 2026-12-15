@@ -300,6 +300,8 @@ class QuoteApprovalCard(BaseModel):
     #: id КП уходит обратно в ERP для сверки версии
     can_revise_before_send: bool = False
     erp_quote_id: int | None = None
+    #: Заменяющая версия только в расчёте ERP: маршрута EDS у неё ещё нет
+    superseded_in_calc: bool = False
     sources: Sources
 
 

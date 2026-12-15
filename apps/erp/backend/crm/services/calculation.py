@@ -598,12 +598,10 @@ def _deal_or_404(deal_id: int) -> Deal:
 
 def _locked_deal_or_404(deal_id: int) -> Deal:
     """Заявка под блокировкой строки — только внутри транзакции («Расчёт готов»)."""
-    deal = (
-        Deal.objects.select_for_update(of=("self",), no_key=True)
-        .select_related("company", "stage", "manager", "assigned_to")
-        .filter(pk=deal_id)
-        .first()
-    )
+    # Без select_related: пока запрос ждал блокировку, другая транзакция могла сменить стадию (или менеджера) заявки;
+    # Postgres перечитывает строку заявки, а присоединённые строки оставляет по старому ключу — `deal.stage` приходил
+    # `None` при `stage_id` в новой стадии (500 в «Исправить» сразу после «Отправить»). Связи читаются по свежему ключу.
+    deal = Deal.objects.select_for_update(of=("self",), no_key=True).filter(pk=deal_id).first()
     if deal is None:
         raise CalcError("DEAL_NOT_FOUND", 404)
     return deal

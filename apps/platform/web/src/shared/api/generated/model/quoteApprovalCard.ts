@@ -102,5 +102,7 @@ export interface QuoteApprovalCard {
    * @nullable
    */
   erp_quote_id?: number | null;
+  /** Заменяющая версия есть только в расчёте заявки (ERP), в EDS её маршрута ещё нет: из карточки истории ведём в расчёт `/erp/calc/{номер}`, а не в «КП на одобрение» */
+  superseded_in_calc?: boolean;
   sources: Sources;
 }

@@ -205,6 +205,7 @@ function presentQuote(
   margin: boolean,
   mayDecide: boolean,
   maySend = mayDecide,
+  mayRevise = maySend,
 ): QuoteApprovalCard {
   const view: QuoteApprovalCard = {
     ...card,
@@ -226,7 +227,7 @@ function presentQuote(
           can_withdraw: (card.client_decision.can_withdraw ?? false) && maySend,
         }
       : null,
-    can_revise_before_send: (card.can_revise_before_send ?? false) && maySend,
+    can_revise_before_send: (card.can_revise_before_send ?? false) && mayRevise,
     // «Отозвать ссылку» — у того, кто отправляет КП (раздел «Клиенты» полный, ERP `quote.send`; ДК-1)
     client_link: card.client_link
       ? { ...card.client_link, can_revoke: card.client_link.can_revoke && maySend }
@@ -350,6 +351,8 @@ export const edsApprovalsHandlers = [
         ok.who.margin,
         ok.who.levels["eds.drafts"] === "full" || Boolean(card.acting_for),
         ok.who.levels["crm.clients"] === "full",
+        // «Исправить» — расчёт заявки: BFF `POST /calc/{number}/revise` требует `erp.calc` полный
+        ok.who.levels["erp.calc"] === "full",
       ),
     );
   }),
@@ -506,7 +509,10 @@ export const edsApprovalsHandlers = [
     }
     updateQuote(card.id, (current) => ({
       ...current,
-      quote_state: "closed",
+      // как у BFF: версию заменила следующая — «Заменена версией N», а не «Закрыто с заявкой»
+      quote_state: null,
+      superseded_by: current.version + 1,
+      superseded_in_calc: true,
       can_revise_before_send: false,
       delivery: null,
     }));

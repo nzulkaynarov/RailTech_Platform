@@ -147,11 +147,24 @@ function Content({
           <Alert
             type="info"
             showIcon
-            message={t("card.superseded", { version: quote.version, next: quote.superseded_by })}
+            message={t(quote.superseded_in_calc ? "card.supersededInCalc" : "card.superseded", {
+              version: quote.version,
+              next: quote.superseded_by,
+            })}
             action={
-              <Link className="pf-focusable" to={quotePath(quote.number)}>
-                {t("card.supersededOpen", { next: quote.superseded_by })}
-              </Link>
+              quote.superseded_in_calc && quote.request ? (
+                // версии N в EDS ещё нет: «КП на одобрение» приведёт обратно сюда — ведём в расчёт заявки
+                <Link
+                  className="pf-focusable"
+                  to={`/erp/calc/${encodeURIComponent(quote.request.number)}`}
+                >
+                  {t("card.supersededCalcOpen", { next: quote.superseded_by })}
+                </Link>
+              ) : (
+                <Link className="pf-focusable" to={quotePath(quote.number)}>
+                  {t("card.supersededOpen", { next: quote.superseded_by })}
+                </Link>
+              )
             }
           />
         ) : null}

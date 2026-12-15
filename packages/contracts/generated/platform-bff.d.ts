@@ -14629,6 +14629,8 @@ export interface components {
       signer?: components["schemas"]["EdsPerson"] | null;
       /** @description КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status` */
       quote_state?: components["schemas"]["QuoteLifecycle"] | null;
+      /** @description Версия КП, заменившая эту (ERP): вместо слова состояния — «Заменена версией N»; `null` или нет поля — не заменена */
+      superseded_by?: number | null;
       /** @description Исходящее письмо не ушло адресату (СЦ-1): строка остаётся в «Исходящих» с меткой «Не отправлено» */
       undelivered: boolean;
       kind: components["schemas"]["EdsRegistryKind"];
@@ -15396,6 +15398,8 @@ export interface components {
       can_revise_before_send?: boolean;
       /** @description id КП в ERP: «Исправить» шлёт его обратно, ERP откажет (409), если версия уже другая */
       erp_quote_id?: number | null;
+      /** @description Заменяющая версия есть только в расчёте заявки (ERP), в EDS её маршрута ещё нет: из карточки истории ведём в расчёт `/erp/calc/{номер}`, а не в «КП на одобрение» */
+      superseded_in_calc?: boolean;
       sources: components["schemas"]["Sources"];
     };
     /** @description Ссылка клиента на КП в Кабинете (ДК-1): состояние, кому ушла (адрес замаскирован) и открывал ли */

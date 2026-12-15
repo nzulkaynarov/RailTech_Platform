@@ -838,6 +838,8 @@ async def test_version_replaced_before_sending_reads_superseded_not_closed_with_
     response = await web.client.get(QUOTE)
     check(response, "/eds/quotes/{ref}", "get")
     assert response.json()["superseded_by"] == 2
+    # версии 2 нет в EDS: из истории ведём в расчёт заявки, а не в «КП на одобрение»
+    assert response.json()["superseded_in_calc"] is True
 
 
 async def test_closed_with_the_request_stays_closed_without_a_later_version(
@@ -945,6 +947,7 @@ async def test_replaced_version_does_not_borrow_the_state_of_the_new_one(
     card = await web.client.get(QUOTE)
     assert card.json()["quote_state"] is None
     assert card.json()["superseded_by"] == 2
+    assert card.json()["superseded_in_calc"] is False  # версия 2 уже есть в EDS: ведём на её карточку
     listing = await web.client.get(
         f"{BASE}/quotes", params=[("scope", "all"), ("status", "approved")]
     )
@@ -998,6 +1001,50 @@ async def test_registry_row_of_a_sent_quote_carries_the_same_word(
     quote, memo = response.json()["items"]
     assert quote["quote_state"] == "sent"
     assert memo["quote_state"] is None
+
+
+async def test_replaced_before_sending_reads_superseded_in_the_list_and_the_registry(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """REVISE-BEFORE-SEND, раунд 2: ERP отдаёт `superseded_by_version` — список КП и реестр говорят
+    «Заменена версией N», а не «Закрыто с заявкой»."""
+    _approved(eds, "CLOSED", {}, superseded_by_version=2)
+    eds.answer(
+        "GET",
+        "registry",
+        httpx.Response(
+            200,
+            json={
+                "items": [
+                    {
+                        "kind": "quote",
+                        "id": QUOTE_ROUTE,
+                        "number": QUOTE_NUMBER,
+                        "title": "КП",
+                        "status": "approved",
+                        "registered_at": "2026-10-28T08:56:00Z",
+                        "responsible": None,
+                        "links": {},
+                        "amount": None,
+                    }
+                ],
+                "next_cursor": None,
+            },
+        ),
+    )
+    assert (await web.login(["MANAGER"])).status_code == 200
+    listing = await web.client.get(
+        f"{BASE}/quotes", params=[("scope", "all"), ("status", "approved")]
+    )
+    check(listing, "/eds/quotes", "get")
+    [row] = listing.json()["items"]
+    assert row["superseded_by"] == 2
+    assert row["quote_state"] is None
+    registry = await web.client.get(f"{BASE}/documents", params=[("scope", "all")])
+    check(registry, "/eds/documents", "get")
+    [reg_row] = registry.json()["items"]
+    assert reg_row["superseded_by"] == 2
+    assert reg_row["quote_state"] is None
 
 
 async def test_open_quote_has_no_state_word_beyond_the_route(web: Web, eds: ApprovalsFake) -> None:
