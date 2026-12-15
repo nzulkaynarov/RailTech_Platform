@@ -79,6 +79,9 @@ class Person:
     # считаются по ней, а `roles` — только «откуда» (наборы, которыми строка была заполнена).
     personal: RoleView | None = None
     version: int | None = None
+    # Строки нет, и лениво её завести нельзя (CRM: `admin` по базовой роли или роли ERP): `admin`
+    # | `erp_roles`; права меняют набором ролей, экран показывает объяснение вместо редактора
+    access_refusal: str | None = None
     states: dict[str, RowState] = field(default_factory=dict)
 
     @property
@@ -289,6 +292,7 @@ def card(
         free_for_all=_text(FREE_FOR_ALL),
         grantors=grantors,
         version=person.version,
+        access_refusal=person.access_refusal,
     )
 
 

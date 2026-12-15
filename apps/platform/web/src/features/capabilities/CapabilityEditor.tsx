@@ -152,7 +152,11 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
     <div data-testid="cap-rows" className={count > 0 ? "pf-cap-has-bar" : undefined}>
       {above ? <p className="pf-hint pf-above-note">{t("modules:admin.org.card.above")}</p> : null}
       {!above && data.version === undefined ? (
-        <p className="pf-hint">{t("capabilities:edit.notReady")}</p>
+        <p className="pf-hint" role="note" data-testid="cap-not-editable">
+          {data.access_refusal
+            ? t(`capabilities:edit.refusal.${data.access_refusal}`)
+            : t("capabilities:edit.notReady")}
+        </p>
       ) : null}
       {data.groups.map((group) => (
         <section key={group.key} className="pf-cap-group" aria-label={pickText(group.name, lang)}>

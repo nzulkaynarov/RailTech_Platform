@@ -522,6 +522,7 @@ export * from "./emailTemplateUpdate";
 export * from "./employee";
 export * from "./employeeAccess";
 export * from "./employeeCapabilities";
+export * from "./employeeCapabilitiesAccessRefusal";
 export * from "./employeeCapabilitiesChange";
 export * from "./employeeCapabilitiesChangeFlags";
 export * from "./employeeCapabilitiesChangeLevels";

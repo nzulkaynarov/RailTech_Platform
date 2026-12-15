@@ -10,6 +10,7 @@ import type { CapabilityText } from "./capabilityText";
 import type { CapabilityWarning } from "./capabilityWarning";
 import type { CapabilityZone } from "./capabilityZone";
 import type { DeputyPeriod } from "./deputyPeriod";
+import type { EmployeeCapabilitiesAccessRefusal } from "./employeeCapabilitiesAccessRefusal";
 import type { RoleRef } from "./roleRef";
 
 export interface EmployeeCapabilities {
@@ -29,6 +30,8 @@ export interface EmployeeCapabilities {
    * @minimum 0
    */
   version?: number;
+  /** Личной строки нет, и лениво её завести нельзя (CRM): `admin` — права администратора по базовой роли, `erp_roles` — выбраны роли ERP. Права меняют набором ролей; редактора нет, экран объясняет. `PUT` и `preview` — 409 `access_not_derivable`. Только `/admin/users/{id}/capabilities` */
+  access_refusal?: EmployeeCapabilitiesAccessRefusal;
   /** Только `/me/capabilities`: действующие сотрудники, которые выдают возможности («Сотрудники и возможности — работать», раздел `admin` на изменение). Пустой список — выдать некому; нет поля — не известно. */
   grantors?: CapabilityPerson[];
 }

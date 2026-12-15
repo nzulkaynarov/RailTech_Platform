@@ -393,6 +393,7 @@ function cardOf(
 ): EmployeeCapabilities {
   const states = evaluate(roles);
   const edits = personal ? editsOf(person.id) : { version: 1, levels: {} };
+  const refusal = personal ? readLimits().accessRefusal?.[person.id] : undefined;
   const signing = authoritiesOf();
   const zones = zonesOf();
   const groups: CapabilityGroup[] = CATALOG.groups.map((group) => ({
@@ -453,8 +454,24 @@ function cardOf(
     ...(deputy ? { deputy } : {}),
     warnings: everyone ? warningsOf(everyone).filter((w) => w.person?.id === person.id) : [],
     free_for_all: CATALOG.free_for_all,
-    ...(personal ? { version: edits.version } : {}),
+    ...(personal && !refusal ? { version: edits.version } : {}),
+    ...(personal && refusal ? { access_refusal: refusal } : {}),
   };
+}
+
+/** Человек, которому строку лениво не завести (`access_not_derivable`): запись и расчёт — 409 */
+function notDerivable(id: string): Response | null {
+  const kind = readLimits().accessRefusal?.[id];
+  if (!kind) return null;
+  return HttpResponse.json(
+    {
+      code: "CONFLICT",
+      message: "Права этого сотрудника меняются набором ролей.",
+      source: "crm",
+      details: { reason: "access_not_derivable", kind },
+    },
+    { status: 409 },
+  );
 }
 
 export const capabilitiesHandlers = [
@@ -527,6 +544,8 @@ export const capabilitiesHandlers = [
     if (denied) return denied;
     const employee = readEmployees().find((e) => e.id === params["id"]);
     if (!employee) return notFound();
+    const refused = notDerivable(employee.id);
+    if (refused) return refused;
     const body = (await request.json()) as { levels?: Record<string, CapabilityLevel> };
     const states = evaluate(rolesOfEmployee(employee));
     const edits = editsOf(employee.id);
@@ -565,6 +584,8 @@ export const capabilitiesHandlers = [
     if (denied) return denied;
     const employee = readEmployees().find((e) => e.id === params["id"]);
     if (!employee) return notFound();
+    const refused = notDerivable(employee.id);
+    if (refused) return refused;
     const body = (await request.json()) as {
       version: number;
       levels?: Record<string, CapabilityLevel>;

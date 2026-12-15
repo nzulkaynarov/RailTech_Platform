@@ -138,6 +138,24 @@ for (const width of WIDTHS) {
       expect(await savedLevel(page, "requests")).toBe("view");
     });
 
+    test("права меняются набором ролей: объяснение вместо редактора", async ({ page }) => {
+      await scenario(page, {
+        cannotManage: [],
+        cannotGrant: [],
+        accessRefusal: { "u-demo-manager": "admin" },
+      });
+      await loginAndWait(page, "admin@demo.example");
+      await spaGoto(page, "/admin/org/u-demo-manager");
+      await expect(page.getByTestId("cap-not-editable")).toHaveText(
+        "Права администратора меняются набором ролей",
+      );
+      for (const radio of await page.locator(PAGE).getByRole("radio").all())
+        await expect(radio).toBeDisabled();
+      await expect(page.getByRole("region", { name: BAR })).toHaveCount(0);
+      await expectNoViolations(page, `person not derivable ${String(width)}`);
+      await settledScreenshot(page, "person-page-refusal");
+    });
+
     test("затенённая строка: причина одной строкой, выбрать нельзя", async ({ page }) => {
       await scenario(page, { cannotManage: [], cannotGrant: [], capMax: { quote: "work" } });
       await loginAndWait(page, "admin@demo.example");

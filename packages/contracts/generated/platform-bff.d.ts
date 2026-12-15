@@ -11650,6 +11650,11 @@ export interface components {
       free_for_all: components["schemas"]["CapabilityText"];
       /** @description Версия личной строки прав человека: её присылает запись (`PUT`). Только `/admin/users/{id}/capabilities`; 0 — строки ещё нет, права выведены из ролей человека и первая запись заведёт строку; нет поля — вывести нечего */
       version?: number;
+      /**
+       * @description Личной строки нет, и лениво её завести нельзя (CRM): `admin` — права администратора по базовой роли, `erp_roles` — выбраны роли ERP. Права меняют набором ролей; редактора нет, экран объясняет. `PUT` и `preview` — 409 `access_not_derivable`. Только `/admin/users/{id}/capabilities`
+       * @enum {string}
+       */
+      access_refusal?: "admin" | "erp_roles";
       /** @description Только `/me/capabilities`: действующие сотрудники, которые выдают возможности («Сотрудники и возможности — работать», раздел `admin` на изменение). Пустой список — выдать некому; нет поля — не известно. */
       grantors?: components["schemas"]["CapabilityPerson"][];
     };

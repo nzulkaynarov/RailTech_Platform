@@ -209,6 +209,24 @@ describe("правка возможностей на странице челов
     expect(readCapEdits()["u-demo-manager"]?.version).toBe(1);
   });
 
+  it.each([
+    ["admin", "Права администратора меняются набором ролей"],
+    ["erp_roles", "У человека роли ERP — права меняются набором ролей"],
+  ] as const)("строку лениво не завести (%s): объяснение вместо редактора", async (kind, text) => {
+    window.localStorage.setItem(
+      "rt-pf-mock-limits",
+      JSON.stringify({
+        cannotManage: [],
+        cannotGrant: [],
+        accessRefusal: { "u-demo-manager": kind },
+      }),
+    );
+    const page = await openPerson();
+    expect(screen.getByTestId("cap-not-editable")).toHaveTextContent(text);
+    expect(radio(page, "quote", "Смотреть").disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Сохранить" })).toBeNull();
+  });
+
   it("отказ «выше своего уровня» — текст правила выдачи; «последний владелец» — понятной строкой", async () => {
     const page = await openPerson();
     server.use(

@@ -92,6 +92,8 @@ def crm(be: Backends) -> Crm:
             },
         ),
         13: crm_user(13, "Вера Без Данных", ("MANAGER",)),
+        14: crm_user(14, "Глеб Админ", ("MANAGER",), derived_access_refusal="admin"),
+        15: crm_user(15, "Дина Роли Эрп", ("MANAGER",), derived_access_refusal="erp_roles"),
     }
     return Crm(be, users)
 
@@ -384,3 +386,45 @@ async def test_the_right_is_refused_before_the_stale_version(web: Web, crm: Crm)
         json={"version": 9, "levels": {"leads": "view"}},
     )
     assert response.status_code == 403
+
+
+@pytest.mark.parametrize(("user_id", "kind"), [(14, "admin"), (15, "erp_roles")])
+async def test_a_person_whose_rights_a_row_would_take_away_is_explained_not_edited(
+    web: Web, crm: Crm, check: ContractChecker, user_id: int, kind: str
+) -> None:
+    await web.login(["ADMIN"])
+    card = await web.client.get(f"/api/v1/admin/users/{user_id}/capabilities")
+    assert card.status_code == 200, card.text
+    check(card, "/admin/users/{id}/capabilities", "get")
+    assert card.json()["access_refusal"] == kind
+    assert "version" not in card.json()
+    path = f"/api/v1/admin/users/{user_id}/capabilities"
+    for suffix, body in (
+        ("", {"version": 0, "levels": {"leads": "view"}}),
+        ("/preview", {"levels": {"leads": "view"}}),
+    ):
+        sent = await web.send("PUT" if not suffix else "POST", path + suffix, json=body)
+        assert sent.status_code == 409, sent.text
+        assert sent.json()["details"]["reason"] == "access_not_derivable"
+        assert sent.json()["details"]["kind"] == kind
+    assert crm.puts == []
+
+
+async def test_the_crm_refusal_access_not_derivable_is_passed_on(web: Web, crm: Crm) -> None:
+    await web.login(["ADMIN"])
+    crm.put_response = httpx.Response(
+        409,
+        json={
+            "code": "access_not_derivable",
+            "message": "x",
+            "details": {"reason": "erp_roles"},
+        },
+    )
+    sent = await web.send(
+        "PUT",
+        "/api/v1/admin/users/12/capabilities",
+        json={"version": 0, "levels": {"leads": "view"}},
+    )
+    assert sent.status_code == 409, sent.text
+    assert sent.json()["details"]["reason"] == "access_not_derivable"
+    assert sent.json()["details"]["kind"] == "erp_roles"

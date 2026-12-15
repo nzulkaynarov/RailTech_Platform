@@ -85,6 +85,13 @@ def _derived_view(derived: Any) -> RoleView | None:
     )
 
 
+def _refusal(user: dict[str, Any], own: Any) -> str | None:
+    if isinstance(own, dict):
+        return None
+    reason = user.get("derived_access_refusal")
+    return reason if reason in ("admin", "erp_roles") else None
+
+
 def _matrix_version(own: Any, derived: Any) -> int | None:
     if isinstance(own, dict):
         return int(own["version"]) if own.get("version") else None
@@ -120,6 +127,7 @@ def _person(user: dict[str, Any], roles: dict[int, RoleView], names: dict[str, s
         is_owner=bool(user.get("is_platform_owner")),
         personal=personal,
         version=_matrix_version(own, derived),
+        access_refusal=_refusal(user, own),
     )
 
 
@@ -259,6 +267,13 @@ def _not_settable(exc: NotSettableError) -> PlatformError:
 
 def _own_matrix(person: Person) -> tuple[dict[str, str], list[str]]:
     """Личная матрица человека; строки ещё нет — выведенная CRM из его ролей (версия 0)."""
+    if person.access_refusal is not None:
+        raise PlatformError(
+            "CONFLICT",
+            "Права этого сотрудника меняются набором ролей.",
+            status_code=409,
+            details={"reason": "access_not_derivable", "kind": person.access_refusal},
+        )
     if person.personal is None or person.version is None:
         raise PlatformError(
             "CONFLICT",

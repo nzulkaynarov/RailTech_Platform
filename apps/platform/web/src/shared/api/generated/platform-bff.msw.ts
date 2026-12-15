@@ -27925,6 +27925,10 @@ export const getGetEmployeeCapabilitiesResponseMock = (
     en: faker.string.alpha({ length: { min: 10, max: 20 } }),
   },
   version: faker.helpers.arrayElement([faker.number.int({ min: 0 }), undefined]),
+  access_refusal: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["admin", "erp_roles"] as const),
+    undefined,
+  ]),
   grantors: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -28159,6 +28163,10 @@ export const getSetEmployeeCapabilitiesResponseMock = (
     en: faker.string.alpha({ length: { min: 10, max: 20 } }),
   },
   version: faker.helpers.arrayElement([faker.number.int({ min: 0 }), undefined]),
+  access_refusal: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["admin", "erp_roles"] as const),
+    undefined,
+  ]),
   grantors: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
@@ -28438,6 +28446,10 @@ export const getGetMyCapabilitiesResponseMock = (
     en: faker.string.alpha({ length: { min: 10, max: 20 } }),
   },
   version: faker.helpers.arrayElement([faker.number.int({ min: 0 }), undefined]),
+  access_refusal: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["admin", "erp_roles"] as const),
+    undefined,
+  ]),
   grantors: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
