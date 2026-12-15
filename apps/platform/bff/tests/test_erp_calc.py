@@ -634,6 +634,7 @@ async def test_ready_sends_the_quote_to_the_director(
         "rejected_by": None,
         "reject_reason": None,
         "can_revise": False,
+        "can_revise_before_send": False,
         "vat_rate": "12.00",
     }
 
@@ -755,6 +756,42 @@ async def test_withdraw_needs_a_reason_and_is_proxied_with_erp_refusal_in_words(
     )
     assert again.json()["details"]["reason"] == "quote_not_awaiting_client"
     assert "не ждёт решения клиента" in again.json()["message"]
+
+
+async def test_revise_before_send_is_proxied_reason_optional_and_refusals_in_words(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["MANAGER_ALL"])
+    reopened = sheet(quote={**sheet()["quote"], "version": 2})
+    route = erp.post(f"{CALC}/104/revise/").mock(
+        side_effect=[
+            httpx.Response(200, json=reopened),
+            httpx.Response(409, json={"detail": "QUOTE_ALREADY_SENT", "use": "withdraw"}),
+        ]
+    )
+    ok = await call(web, "POST", f"/erp/calc/{ENCODED}/revise", {"quote_id": 77})
+    assert ok.status_code == 200
+    check(ok, "/erp/calc/{number}/revise", "post")
+    assert json.loads(route.calls[0].request.content) == {"quote_id": 77}, "причина необязательна"
+    assert ok.json()["quote"]["version"] == 2
+
+    sent = await call(
+        web,
+        "POST",
+        f"/erp/calc/{ENCODED}/revise",
+        {"quote_id": 77, "reason": " Лист вместо упаковки "},
+    )
+    assert sent.status_code == 409
+    check(sent, "/erp/calc/{number}/revise", "post")
+    assert json.loads(route.calls[1].request.content) == {
+        "quote_id": 77,
+        "reason": "Лист вместо упаковки",
+    }
+    assert sent.json()["details"]["reason"] == "quote_already_sent"
+    assert "Отозвать и исправить" in sent.json()["message"]
+
+    missing = await call(web, "POST", f"/erp/calc/{ENCODED}/revise", {"reason": "x"})
+    assert missing.status_code == 422
 
 
 async def test_withdraw_without_the_quote_id_is_refused_before_the_erp(

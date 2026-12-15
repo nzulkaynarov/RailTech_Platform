@@ -128,6 +128,8 @@ class EdsDocumentRow(TestTagged):
     signer: EdsPerson | None = None
     #: КП-СТАТУС: состояние одобренного КП после отправки (из ERP); `None` — слово даёт `status`
     quote_state: QuoteLifecycle | None = None
+    #: Версия КП, заменившая эту (ERP): вместо слова состояния — «Заменена версией N»
+    superseded_by: int | None = None
 
 
 class EdsDocumentPage(BaseModel):

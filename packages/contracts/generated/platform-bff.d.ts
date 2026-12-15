@@ -8046,6 +8046,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/calc/{number}/revise": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Расчёт · «Исправить» одобренное, но не отправленное КП
+     * @description ERP `POST /calc/{deal_id}/revise/` (REVISE-BEFORE-SEND). КП одобрено директором и клиенту не уходило. Одной транзакцией: версия остаётся в истории (статус «Закрыто»), открывается черновик версии +1 с тем же номером и строками, визы собираются заново, резервы снимаются; кто и когда — в журнале КП. Причина необязательна. Уже отправленное КП — 409 `details.reason = quote_already_sent` (правка через «Отозвать и исправить»); не одобрено или не последняя версия — 409 `quote_not_ready_to_send`. Раздел `erp.calc` — полный.
+     */
+    post: operations["reviseCalcQuote"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/calc-close-reasons": {
     parameters: {
       query?: never;
@@ -14658,6 +14678,8 @@ export interface components {
       signer?: components["schemas"]["EdsPerson"] | null;
       /** @description КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status` */
       quote_state?: components["schemas"]["QuoteLifecycle"] | null;
+      /** @description Версия КП, заменившая эту (ERP): вместо слова состояния — «Заменена версией N»; `null` или нет поля — не заменена */
+      superseded_by?: number | null;
       /** @description Исходящее письмо не ушло адресату (СЦ-1): строка остаётся в «Исходящих» с меткой «Не отправлено» */
       undelivered: boolean;
       kind: components["schemas"]["EdsRegistryKind"];
@@ -15439,6 +15461,12 @@ export interface components {
       client_decision?: components["schemas"]["QuoteClientDecision"] | null;
       /** @description Ссылка клиента на отправленное КП в Кабинете (ДК-1); `null` — КП ещё не отправлено или ERP не ответила */
       client_link?: components["schemas"]["QuoteClientLink"] | null;
+      /** @description КП одобрено и не отправлено, ERP разрешает «Исправить» и раздел `erp.calc` полный: кнопка «Исправить» (`reviseCalcQuote`). Для отправленного КП — `client_decision.can_withdraw` */
+      can_revise_before_send?: boolean;
+      /** @description id КП в ERP: «Исправить» шлёт его обратно, ERP откажет (409), если версия уже другая */
+      erp_quote_id?: number | null;
+      /** @description Заменяющая версия есть только в расчёте заявки (ERP), в EDS её маршрута ещё нет: из карточки истории ведём в расчёт `/erp/calc/{номер}`, а не в «КП на одобрение» */
+      superseded_in_calc?: boolean;
       sources: components["schemas"]["Sources"];
     };
     /** @description Ссылка клиента на КП в Кабинете (ДК-1): состояние, кому ушла (адрес замаскирован) и открывал ли */
@@ -19885,6 +19913,8 @@ export interface components {
       reject_reason: string | null;
       /** @description Клиент отклонил КП, заявка в расчёте и у сотрудника право `quote.build`: доступны «Новая версия КП» (`newCalcQuoteVersion`) и «Отказ по заявке» (`loseCalcRequest`) */
       can_revise: boolean;
+      /** @description КП одобрено директором и клиенту не уходило, заявка в расчёте, у сотрудника право `quote.build`: доступно «Исправить» (`reviseCalcQuote`) */
+      can_revise_before_send?: boolean;
       vat_rate: components["schemas"]["DecimalString"];
       terms?: components["schemas"]["CalcTerms"];
     };
@@ -20282,6 +20312,12 @@ export interface components {
       reason: string;
       /** @description id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT` */
       quote_id: number;
+    };
+    CalcReviseIn: {
+      /** @description id КП из карточки (`QuoteApprovalCard.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_READY_TO_SEND` */
+      quote_id: number;
+      /** @description Что меняем — в журнал КП (необязательно, внутренняя правка) */
+      reason?: string | null;
     };
     CalcParseIn: {
       /** @description Свой текст; без поля — текст заявки */
@@ -38301,6 +38337,42 @@ export interface operations {
     };
     responses: {
       /** @description Расчёт снова открыт — черновик новой версии */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalcSheet"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CalcConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  reviseCalcQuote: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CalcReviseIn"];
+      };
+    };
+    responses: {
+      /** @description Расчёт открыт — черновик новой версии */
       200: {
         headers: {
           [name: string]: unknown;

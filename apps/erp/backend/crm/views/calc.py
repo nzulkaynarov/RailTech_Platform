@@ -33,6 +33,7 @@ from ..serializers.calc import (
     CalcParseRequestFileStateSerializer,
     CalcPreviousListSerializer,
     CalcRequestCardSerializer,
+    CalcReviseInSerializer,
     CalcSheetSerializer,
     CalcTaskListSerializer,
     CalcTermsPatchSerializer,
@@ -409,6 +410,34 @@ class CalcWithdrawView(RoleGatedViewMixin, APIView):
         data = serializer.validated_data
         try:
             return Response(calc.withdraw_and_revise(deal_id, request.user, data["reason"], data["quote_id"]))
+        except CalcError as exc:
+            return _fail(exc)
+
+
+class CalcReviseView(RoleGatedViewMixin, APIView):
+    """POST /api/v1/calc/<deal_id>/revise/ — «Исправить» одобренное, но не отправленное КП (REVISE-BEFORE-SEND)."""
+
+    permission_classes = [IsAuthenticated]
+    required_permissions = {"POST": "quote.build"}
+
+    @extend_schema(
+        operation_id="calc_revise",
+        summary="Исправить одобренное, но не отправленное КП: версия +1 (REVISE-BEFORE-SEND)",
+        description="КП одобрено директором и клиенту не уходило. Версия остаётся в истории, открывается черновик версии "
+        "+1 с тем же номером, визы собираются заново, резервы снимаются. Причина необязательна. Уже отправленное КП — "
+        "409 `QUOTE_ALREADY_SENT` (`use: withdraw` — «Отозвать и исправить»); не одобрено, не последняя версия — 409 "
+        "`QUOTE_NOT_READY_TO_SEND`.",
+        tags=TAGS,
+        request=CalcReviseInSerializer,
+        responses={200: CalcSheetSerializer, **ERRORS},
+    )
+    def post(self, request, deal_id: int):
+        serializer = CalcReviseInSerializer(data=request.data)
+        if not serializer.is_valid():
+            return _invalid(serializer)
+        data = serializer.validated_data
+        try:
+            return Response(calc.revise_before_send(deal_id, request.user, data["quote_id"], data.get("reason", "")))
         except CalcError as exc:
             return _fail(exc)
 
