@@ -81,6 +81,11 @@ class FakeHandoff:
     ) -> InviteResult:
         raise AssertionError("«Создать заявку» не приглашает повторно")
 
+    async def revoke_client_invite(
+        self, crm_client_id: int, crm_contact_id: int | None, requested_by: str
+    ) -> None:
+        raise AssertionError("«Создать заявку» не отзывает приглашения")
+
 
 class FakeRequests:
     def __init__(self, *, error: Exception | None = None) -> None:

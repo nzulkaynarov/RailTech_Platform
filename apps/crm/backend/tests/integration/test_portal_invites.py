@@ -20,9 +20,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus.snapshots import contact_snapshot
 from app.config import Settings
-from app.domain.errors import Reason, UpstreamUnavailableError
+from app.domain.errors import ConflictError, Reason, UpstreamUnavailableError
 from app.integrations.erp import HandoffPayload, HandoffResult, InviteResult
 from app.main import create_app
+from app.models.auth import AuditLog
 from app.models.clients import Client, ClientContact
 from app.models.email import EmailLog
 from app.models.leads import Lead, TelegramIdentity
@@ -58,6 +59,8 @@ class FakeErp:
         self.invite = invite
         self.handoffs: list[HandoffPayload] = []
         self.invites: list[tuple[int, str, int | None]] = []
+        self.revokes: list[tuple[int, int | None, str]] = []
+        self.revoke_error: Exception | None = None
 
     async def handoff_client(
         self, payload: HandoffPayload, *, idempotency_key: str | None = None
@@ -79,6 +82,13 @@ class FakeErp:
         if isinstance(self.invite, Exception):
             raise self.invite
         return self.invite or InviteResult(["email"], None)
+
+    async def revoke_client_invite(
+        self, crm_client_id: int, crm_contact_id: int | None, requested_by: str
+    ) -> None:
+        self.revokes.append((crm_client_id, crm_contact_id, requested_by))
+        if self.revoke_error is not None:
+            raise self.revoke_error
 
 
 class FakeBot:
@@ -832,3 +842,90 @@ async def test_resend_and_bot_result_are_serialized_by_the_client_lock(
     assert len(rows) == 2, "первая попытка и повтор, без сироты"
     assert all(r.status == "sent" for r in rows)
     assert all("orphan" not in r.detail for r in rows)
+
+
+# ── отзыв приглашения (INVITE-REVOKE) ───────────────────────────────────────────────────────────
+
+
+async def test_revoke_asks_erp_marks_the_attempt_and_writes_the_journal(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient
+) -> None:
+    ids = await seed(sessions, in_erp=True)
+    erp = FakeErp(sent_via=["email"])
+    await hand_off(sessions, erp, ids)
+    use_erp(client, erp)
+    auth = await manager(sessions, client)
+    before = client.get(f"/api/v1/clients/{ids[0]}", headers=auth).json()["invitation"]
+    assert (before["can_revoke"], before["revoked_at"]) == (True, None)
+
+    response = client.post(f"/api/v1/clients/{ids[0]}/invitation/revoke", headers=auth)
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["can_revoke"] is False
+    assert body["revoked_at"] is not None
+    assert erp.revokes == [(ids[0], ids[2], erp.revokes[0][2])]
+    assert erp.revokes[0][2], "в ERP уходит, кто отозвал — для её журнала"
+    async with sessions() as session:
+        actions = (await session.scalars(select(AuditLog.action))).all()
+    assert "client.invite_revoke" in actions
+    again = client.post(f"/api/v1/clients/{ids[0]}/invitation/revoke", headers=auth)
+    assert again.status_code == 409
+    assert again.json()["details"]["reason"] == "invite_not_active"
+    assert len(erp.revokes) == 1, "отозванное повторно в ERP не уходит"
+
+
+async def test_resend_after_revoke_is_a_fresh_attempt_that_can_be_revoked_again(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient
+) -> None:
+    ids = await seed(sessions, in_erp=True)
+    erp = FakeErp(sent_via=["email"])
+    await hand_off(sessions, erp, ids)
+    use_erp(client, erp)
+    auth = await manager(sessions, client)
+    client.post(f"/api/v1/clients/{ids[0]}/invitation/revoke", headers=auth)
+
+    resent = client.post(
+        f"/api/v1/clients/{ids[0]}/invitation", json={"channel": "email"}, headers=auth
+    )
+
+    assert resent.status_code == 200
+    assert (resent.json()["can_revoke"], resent.json()["revoked_at"]) == (True, None)
+
+
+async def test_revoke_of_an_already_used_invitation_is_refused_with_the_reason(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient
+) -> None:
+    ids = await seed(sessions, in_erp=True)
+    erp = FakeErp(sent_via=["email"])
+    await hand_off(sessions, erp, ids)
+    erp.revoke_error = ConflictError("used", reason="invite_used")
+    use_erp(client, erp)
+    auth = await manager(sessions, client)
+
+    response = client.post(f"/api/v1/clients/{ids[0]}/invitation/revoke", headers=auth)
+
+    assert response.status_code == 409
+    assert response.json()["details"]["reason"] == "invite_used"
+    card = client.get(f"/api/v1/clients/{ids[0]}", headers=auth).json()["invitation"]
+    assert card["revoked_at"] is None, "отказ ERP не помечает приглашение отозванным"
+
+
+async def test_revoke_is_not_offered_for_telegram_or_before_erp_and_needs_the_right(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient
+) -> None:
+    ids = await seed(sessions, email=None, in_erp=True)
+    erp = FakeErp(sent_via=["telegram"])
+    await hand_off(sessions, erp, ids)
+    use_erp(client, erp)
+    auth = await manager(sessions, client)
+    viewer = await manager(sessions, client, "viewer")
+    card = client.get(f"/api/v1/clients/{ids[0]}", headers=auth).json()["invitation"]
+    url = f"/api/v1/clients/{ids[0]}/invitation/revoke"
+
+    assert card["can_revoke"] is False, "у Telegram-приглашения ссылки нет"
+    assert client.post(url, headers=auth).status_code == 409
+    assert client.post(url, headers=viewer).status_code == 403
+    assert client.post(url).status_code == 401
+    assert client.post("/api/v1/clients/999999/invitation/revoke", headers=auth).status_code == 404
+    assert erp.revokes == []

@@ -146,6 +146,8 @@ class ClientInvitation(BaseModel):
     available_channels: list[InviteChannel]
     suggested_channel: InviteChannel | None
     can_resend: bool
+    can_revoke: bool = False
+    revoked_at: datetime | None = None
 
 
 class ClientShort(BaseModel):

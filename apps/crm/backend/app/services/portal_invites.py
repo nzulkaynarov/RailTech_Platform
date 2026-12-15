@@ -261,6 +261,52 @@ class PortalInviteService:
             )
             return _out(notice, client, contact, reach, await _mail_state(session, notice))
 
+    async def revoke(self, who: Principal, client_id: int) -> InvitationOut:
+        """«Отозвать приглашение»: ERP гасит неиспользованную ссылку и код последнего письма.
+
+        Попытка помечается отозванной (`detail.revoked_at`), в журнале CRM — запись.
+        Использованное приглашение (человек уже вошёл) — 409 `invite_used`, отзывать нечего —
+        409 `invite_not_active`."""
+        async with self._sessions() as session:
+            client = await session.get(Client, client_id)
+            if client is None:
+                raise NotFoundError("client not found")
+            if client.erp_company_id is None:
+                raise ConflictError("client is not in erp", reason=Reason.CLIENT_NOT_IN_ERP)
+            notice = await self._latest(session, client_id)
+            if notice is None or "email" not in (notice.detail.get("sent_via") or []):
+                raise ConflictError("nothing to revoke", reason="invite_not_active")
+            contact_id = notice.contact_id
+        await self._erp.revoke_client_invite(client_id, contact_id, who.full_name)
+        async with self._sessions() as session, session.begin():
+            await _lock_client(session, client_id)
+            notice = await self._latest(session, client_id)
+            if notice is None:
+                raise NotFoundError("notice not found")
+            notice.detail = {**notice.detail, "revoked_at": datetime.now(UTC).isoformat()}
+            await audit.record(
+                session,
+                who.actor,
+                "client.invite_revoke",
+                "client",
+                client_id,
+                after={"notice": notice.id, "contact_id": notice.contact_id},
+            )
+        async with self._sessions() as session:
+            out = await self.current(session, client_id)
+        if out is None:
+            raise NotFoundError("client not found")
+        return out
+
+    @staticmethod
+    async def _latest(session: AsyncSession, client_id: int) -> ClientNotice | None:
+        return await session.scalar(
+            select(ClientNotice)
+            .where(ClientNotice.client_id == client_id, ClientNotice.kind == KIND)
+            .order_by(ClientNotice.id.desc())
+            .limit(1)
+        )
+
     async def missed(self) -> list[tuple[int, int | None]]:
         """Приглашения, письмо которых не ушло, пока почта не была настроена (СЦ-3): последняя
         попытка клиента с письмом ERP `skipped_no_smtp`. Пары (клиент, контакт)."""
@@ -475,6 +521,23 @@ def _out(
         available_channels=reach.channels(),
         suggested_channel=suggest(tried, reach),
         can_resend=client.erp_company_id is not None,
+        can_revoke=_can_revoke(notice, client, status),
+        revoked_at=_revoked_at(notice),
+    )
+
+
+def _revoked_at(notice: ClientNotice) -> datetime | None:
+    raw = notice.detail.get("revoked_at")
+    return datetime.fromisoformat(raw) if isinstance(raw, str) else None
+
+
+def _can_revoke(notice: ClientNotice, client: Client, status: str) -> bool:
+    """Письмо-приглашение ушло или в очереди, не отозвано; использовано ли — знает ERP (409)."""
+    return (
+        client.erp_company_id is not None
+        and status in ("sent", "queued")
+        and "email" in (notice.detail.get("sent_via") or [])
+        and _revoked_at(notice) is None
     )
 
 

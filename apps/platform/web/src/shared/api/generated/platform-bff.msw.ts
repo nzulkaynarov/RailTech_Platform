@@ -50279,6 +50279,11 @@ export const getGetCrmLeadResponseClientInvitationMock = (
       null,
     ]),
     can_resend: faker.datatype.boolean(),
+    can_revoke: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    revoked_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -50696,6 +50701,11 @@ export const getGetCrmClientResponseClientInvitationMock = (
       null,
     ]),
     can_resend: faker.datatype.boolean(),
+    can_revoke: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    revoked_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -50870,6 +50880,37 @@ export const getDeclineCrmPartnerRequestResponseMock = (
   overrideResponse: Partial<Extract<PartnerRequestDecision, object>> = {},
 ): PartnerRequestDecision => ({ client_id: faker.number.int(), ...overrideResponse });
 
+export const getRevokeCrmClientInvitationResponseMock = (
+  overrideResponse: Partial<Extract<ClientInvitation, object>> = {},
+): ClientInvitation => ({
+  status: faker.helpers.arrayElement(["queued", "sent", "failed", "skipped"] as const),
+  channel: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  sent_via: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  sent_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+  contact_name: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  error_text: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  available_channels: faker.helpers.arrayElements(["email", "telegram", "both"] as const),
+  suggested_channel: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["email", "telegram", "both"] as const),
+    null,
+  ]),
+  can_resend: faker.datatype.boolean(),
+  can_revoke: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  revoked_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  ...overrideResponse,
+});
+
 export const getResendCrmClientInvitationResponseMock = (
   overrideResponse: Partial<Extract<ClientInvitation, object>> = {},
 ): ClientInvitation => ({
@@ -50893,6 +50934,11 @@ export const getResendCrmClientInvitationResponseMock = (
     null,
   ]),
   can_resend: faker.datatype.boolean(),
+  can_revoke: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  revoked_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   ...overrideResponse,
 });
 
@@ -72924,6 +72970,30 @@ export const getDeclineCrmPartnerRequestMockHandler = (
   );
 };
 
+export const getRevokeCrmClientInvitationMockHandler = (
+  overrideResponse?:
+    | ClientInvitation
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ClientInvitation> | ClientInvitation),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/crm/clients/:id/invitation/revoke",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getRevokeCrmClientInvitationResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getResendCrmClientInvitationMockHandler = (
   overrideResponse?:
     | ClientInvitation
@@ -76443,6 +76513,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetCrmClientMockHandler(),
   getConfirmCrmPartnerRequestMockHandler(),
   getDeclineCrmPartnerRequestMockHandler(),
+  getRevokeCrmClientInvitationMockHandler(),
   getResendCrmClientInvitationMockHandler(),
   getListCrmTelegramGroupsMockHandler(),
   getBindCrmTelegramGroupMockHandler(),

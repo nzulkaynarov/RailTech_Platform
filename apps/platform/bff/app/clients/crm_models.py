@@ -1412,6 +1412,7 @@ class InvitationOut(BaseModel):
         list[AvailableChannel] | None, Field(title="Available Channels")
     ] = None
     can_resend: Annotated[bool | None, Field(title="Can Resend")] = False
+    can_revoke: Annotated[bool | None, Field(title="Can Revoke")] = False
     channel: Annotated[Channel, Field(title="Channel")]
     contact_id: Annotated[int | None, Field(title="Contact Id")] = None
     contact_name: Annotated[str | None, Field(title="Contact Name")] = None
@@ -1419,6 +1420,7 @@ class InvitationOut(BaseModel):
     error: Annotated[str | None, Field(title="Error")] = None
     error_text: Annotated[str | None, Field(title="Error Text")] = None
     id: Annotated[int, Field(title="Id")]
+    revoked_at: Annotated[AwareDatetime | None, Field(title="Revoked At")] = None
     sent_at: Annotated[AwareDatetime | None, Field(title="Sent At")] = None
     sent_via: Annotated[list[SentViaEnum] | None, Field(title="Sent Via")] = None
     status: Annotated[Status10, Field(title="Status")]

@@ -41,6 +41,10 @@ class InvitationOut(NoticeOut):
     suggested_channel: InviteChannel | None = None
     # Клиент уже в ERP — иначе приглашать некуда (повторная отправка недоступна).
     can_resend: bool = False
+    # Приглашение письмом ушло и ещё не использовано — его ссылку можно погасить («Отозвать»).
+    can_revoke: bool = False
+    # Когда менеджер отозвал последнее приглашение; статус попытки не меняется.
+    revoked_at: datetime | None = None
 
 
 class InviteRequest(BaseModel):

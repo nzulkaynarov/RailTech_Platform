@@ -50,6 +50,8 @@ from .serializers import (
     HandoffResponseSerializer,
     HealthSerializer,
     InviteRequestSerializer,
+    InviteRevokeRequestSerializer,
+    InviteRevokeResponseSerializer,
     InviteResponseSerializer,
     PairingAcceptedSerializer,
     PairingRequestSerializer,
@@ -170,6 +172,37 @@ class InviteClientContactView(BaseIntegrationView):
             }
         )
         return Response(data=out.data, status=status.HTTP_200_OK)
+
+
+class InviteRevokeView(BaseIntegrationView):
+    """POST /api/integration/v1/clients/{crm_client_id}/invite/revoke: менеджер CRM отзывает неиспользованное приглашение.
+
+    Гасятся ссылка и код приглашения контакта. 409 `INVITE_USED` — человек уже вошёл (есть приостановка доступа),
+    409 `INVITE_NOT_ACTIVE` — отзывать нечего.
+    """
+
+    def post(self, request, crm_client_id: int, *args, **kwargs):
+        from portal.services.invitation import InviteRevokeError, revoke_invitation
+
+        serializer = InviteRevokeRequestSerializer(data=request.data)
+        if not serializer.is_valid():
+            raise IntegrationValidationError("VALIDATION_ERROR")
+        data = serializer.validated_data
+        mapping = CrmClientMapping.objects.filter(crm_client_id=crm_client_id).select_related("company").first()
+        if mapping is None:
+            raise IntegrationNotFound("NOT_FOUND")
+        contacts = Contact.objects.filter(company=mapping.company, archived_at__isnull=True)
+        if data["crm_contact_id"] is not None:
+            contact = contacts.filter(crm_contact_mapping__crm_contact_id=data["crm_contact_id"]).first()
+        else:
+            contact = contacts.filter(is_primary=True).first() or contacts.order_by("id").first()
+        if contact is None:
+            raise IntegrationNotFound("NOT_FOUND")
+        try:
+            revoked = revoke_invitation(contact, actor_name=data["requested_by"])
+        except InviteRevokeError as error:
+            raise IntegrationConflict(error.code) from error
+        return Response(data=InviteRevokeResponseSerializer({"revoked": revoked}).data, status=status.HTTP_200_OK)
 
 
 class ContactDetailView(BaseIntegrationView):

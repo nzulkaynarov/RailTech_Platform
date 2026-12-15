@@ -82,6 +82,43 @@ async def test_reader_cannot_resend_the_invitation(web: Web, crm: CrmLeadsFake) 
     assert crm.calls == []
 
 
+async def test_reader_cannot_revoke_the_invitation(web: Web, crm: CrmLeadsFake) -> None:
+    await web.login(["ACCOUNTANT"])  # клиенты — только чтение
+    assert (await web.client.get(BASE)).status_code == 200
+    crm.calls.clear()
+    response = await web.send("POST", f"{BASE}/12/invitation/revoke")
+    assert response.status_code == 403
+    assert crm.calls == []
+
+
+async def test_revoke_invitation_returns_the_revoked_state(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    await web.login(["MANAGER"])
+    response = check(
+        await web.send("POST", f"{BASE}/12/invitation/revoke"),
+        "/crm/clients/{id}/invitation/revoke",
+        "post",
+    )
+    assert response.status_code == 200
+    assert response.json()["revoked_at"] == "2026-10-27T09:00:00Z"
+    assert response.json()["can_revoke"] is False
+
+
+async def test_revoke_of_a_used_invitation_keeps_the_reason(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    crm.error("POST", "clients/12/invitation/revoke", 409, "conflict", reason="invite_used")
+    await web.login(["MANAGER"])
+    response = check(
+        await web.send("POST", f"{BASE}/12/invitation/revoke"),
+        "/crm/clients/{id}/invitation/revoke",
+        "post",
+    )
+    assert response.status_code == 409
+    assert response.json()["details"]["reason"] == "invite_used"
+
+
 async def test_list_puts_recently_active_first(
     web: Web, crm: CrmLeadsFake, check: ContractChecker
 ) -> None:
@@ -358,6 +395,8 @@ async def test_resend_invitation_returns_the_result_of_crm(
         "available_channels": ["telegram"],
         "suggested_channel": "telegram",
         "can_resend": True,
+        "can_revoke": False,
+        "revoked_at": None,
     }
     assert crm.body("POST", "clients/12/invitation") == body
 

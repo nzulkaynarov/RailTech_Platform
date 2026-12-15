@@ -119,7 +119,10 @@
       "contacts": "kontaktlar",
       "requests": "arizalar",
       "documents": "hujjatlar"
-    }
+    },
+    "revoke": "Taklifnomani bekor qiliş",
+    "revokedAt": "Taklifnoma bekor qilindi: {{date}}",
+    "revokeDone": "Taklifnoma bekor qilindi"
   },
   "clientSees": {
     "in_work": "Işga qabul qilindi, hisoblayapmiz",

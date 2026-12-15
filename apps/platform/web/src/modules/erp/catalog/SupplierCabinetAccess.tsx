@@ -27,6 +27,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
 import { ContactRightSwitch } from "../../../shared/ui/ContactRightSwitch";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
+import { InviteConfirm } from "../../../shared/ui/InviteConfirm";
 import { ErrorNote, FormField, QueryState } from "../../../shared/ui/FormParts";
 import { MailFact } from "../../../shared/ui/MailFact";
 import { StatusTag } from "../../../shared/ui/StatusTag";
@@ -83,6 +84,11 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
   const [invitedId, setInvitedId] = useState<string | null>(null);
   // Контакту без права подтверждать приглашающий выбирает право в момент приглашения (ДК-5)
   const [askRight, setAskRight] = useState<SupplierCabinetContact | null>(null);
+  // Письмо уходит наружу и не возвращается: перед отправкой — окно «Кому · Как · Что уйдёт»
+  const [confirmInvite, setConfirmInvite] = useState<{
+    contact: SupplierCabinetContact;
+    canAct: boolean;
+  } | null>(null);
   const refresh = (next: AccessData) => {
     queryClient.setQueryData(getGetSupplierCabinetAccessQueryKey(supplierId), next);
   };
@@ -321,7 +327,8 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
                         name: contact.name,
                       })}
                       onClick={() => {
-                        if (!editable || contact.can_act) sendInvite(contact, true);
+                        if (!editable || contact.can_act)
+                          setConfirmInvite({ contact, canAct: true });
                         else setAskRight(contact);
                       }}
                     >
@@ -389,11 +396,26 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
           contact={askRight}
           loading={invite.isPending}
           onOk={(canAct) => {
-            sendInvite(askRight, canAct);
+            setConfirmInvite({ contact: askRight, canAct });
             setAskRight(null);
           }}
           onClose={() => {
             setAskRight(null);
+          }}
+        />
+      ) : null}
+      {confirmInvite ? (
+        <InviteConfirm
+          name={confirmInvite.contact.name}
+          email={confirmInvite.contact.email}
+          via="email"
+          loading={invite.isPending}
+          onCancel={() => {
+            setConfirmInvite(null);
+          }}
+          onOk={() => {
+            sendInvite(confirmInvite.contact, confirmInvite.canAct);
+            setConfirmInvite(null);
           }}
         />
       ) : null}

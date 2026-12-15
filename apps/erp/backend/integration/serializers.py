@@ -163,6 +163,18 @@ class InviteRequestSerializer(serializers.Serializer):
     crm_contact_id = serializers.IntegerField(required=False, allow_null=True, default=None)
 
 
+class InviteRevokeRequestSerializer(serializers.Serializer):
+    """`POST /clients/{crm_client_id}/invite/revoke`: отозвать неиспользованное приглашение контакта."""
+
+    crm_contact_id = serializers.IntegerField(required=False, allow_null=True, default=None)
+    # Кто отозвал в CRM — в журнал действий ERP (текст, не учётная запись)
+    requested_by = serializers.CharField(required=False, allow_blank=True, max_length=200, default="")
+
+
+class InviteRevokeResponseSerializer(serializers.Serializer):
+    revoked = serializers.IntegerField(min_value=1)
+
+
 class InviteResponseSerializer(serializers.Serializer):
     sent_via = serializers.ListField(child=serializers.ChoiceField(choices=["telegram", "email"]))
     cabinet_url = serializers.URLField()

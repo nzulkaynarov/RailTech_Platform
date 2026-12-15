@@ -119,7 +119,10 @@
       "contacts": "contacts",
       "requests": "requests",
       "documents": "documents"
-    }
+    },
+    "revoke": "Revoke invitation",
+    "revokedAt": "Invitation revoked {{date}}",
+    "revokeDone": "Invitation revoked"
   },
   "clientSees": {
     "in_work": "Accepted, we are calculating",

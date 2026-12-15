@@ -320,5 +320,26 @@
       "smtp_not_configured": "mail is not configured",
       "other": "the letter did not go"
     }
+  },
+  "inviteConfirm": {
+    "title": "Send the Cabinet invitation?",
+    "to": "To",
+    "send": "Send",
+    "telegram": "Telegram",
+    "gets": {
+      "email": "An email with a link and a code to sign in to the Cabinet.",
+      "telegram": "A bot message with the “Open cabinet” button.",
+      "both": "An email with a link and a code, plus a bot message with the “Open cabinet” button."
+    },
+    "revokeTitle": "Revoke the invitation?",
+    "revokeOk": "Revoke",
+    "revokeText": "The link and code from the email stop working. Someone who has already signed in stays in the Cabinet — use “Suspend access” for that.",
+    "failed": {
+      "invite_used": "The person has already signed in: the invitation cannot be revoked.",
+      "invite_not_active": "Nothing to revoke: the link is no longer valid.",
+      "other": "Could not revoke. Try again."
+    },
+    "how": "How",
+    "what": "What is sent"
   }
 }

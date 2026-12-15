@@ -184,6 +184,52 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /clients/{crm_client_id}/invite/revoke:
+    post:
+      tags: [clients]
+      operationId: revokeClientInvite
+      summary: Отзыв неиспользованного приглашения контакта клиента
+      description: |
+        Менеджер CRM нажимает «Отозвать приглашение» в карточке клиента. Ссылка и код приглашения контакта (`purpose=invite`)
+        гасятся так же, как при новом приглашении: вход по ним отказан; ссылка входа, запрошенная клиентом, остаётся. Контакт — по
+        `crm_contact_id`, без него — основной. В журнал действий ERP пишется запись («Приглашение в Кабинет отозвано») с `requested_by`.
+        409 `INVITE_USED` — человек уже вошёл (есть приостановка доступа), 409 `INVITE_NOT_ACTIVE` — неиспользованной ссылки нет
+        (не отправлялась, истекла или уже отозвана). 404 — неизвестен клиент или контакт.
+      parameters:
+        - $ref: '#/components/parameters/CrmClientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                crm_contact_id: {type: [integer, 'null']}
+                requested_by: {type: string, maxLength: 200, description: 'Кто отозвал в CRM — текст для журнала ERP'}
+      responses:
+        '200':
+          description: Приглашение отозвано
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revoked]
+                properties:
+                  revoked: {type: integer, minimum: 1, description: 'Сколько ссылок погашено'}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`INVITE_USED` или `INVITE_NOT_ACTIVE` (в `detail`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /contacts/{crm_contact_id}:
     put:
       tags: [contacts]

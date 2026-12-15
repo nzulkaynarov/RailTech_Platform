@@ -5988,6 +5988,10 @@ components:
           default: false
           title: Can Resend
           type: boolean
+        can_revoke:
+          default: false
+          title: Can Revoke
+          type: boolean
         channel:
           enum:
           - telegram
@@ -6023,6 +6027,12 @@ components:
         id:
           title: Id
           type: integer
+        revoked_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Revoked At
         sent_at:
           anyOf:
           - format: date-time
@@ -14108,6 +14118,39 @@ paths:
       security:
       - HTTPBearer: []
       summary: Resend Invitation
+      tags:
+      - clients
+  /api/v1/clients/{client_id}/invitation/revoke:
+    post:
+      description: '«Отозвать приглашение»: неиспользованная ссылка и код письма-приглашения гасятся в ERP,
+
+        попытка получает `revoked_at`. 409 `invite_used` — человек уже вошёл (для этого приостановка
+
+        доступа), `invite_not_active` — отзывать нечего, `client_not_in_erp`; 404 — клиента нет.'
+      operationId: revoke_invitation
+      parameters:
+      - in: path
+        name: client_id
+        required: true
+        schema:
+          title: Client Id
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Revoke Invitation
       tags:
       - clients
   /api/v1/clients/{client_id}/partner-requests/{request_id}/confirm:
