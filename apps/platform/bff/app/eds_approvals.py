@@ -920,7 +920,7 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
         superseded_in_calc=raw.object.superseded_by_version is None and erp_superseded is not None,
         round=raw.round,
         status=raw.status,
-        # у заменённой версии состояния нет: действия «отправить / одобрить / исправить» относятся к новой версии
+        # у заменённой версии состояния нет: действия по ней относятся к новой версии
         quote_state=None if superseded_by else quote_lifecycle(raw.status, erp_quote),
         stage=_stage(deal),
         can_decide=raw.can_decide,

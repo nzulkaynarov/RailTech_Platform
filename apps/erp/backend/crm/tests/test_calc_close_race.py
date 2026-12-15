@@ -11,13 +11,22 @@ import threading
 
 import pytest
 
-from crm.models import Deal, Quote
+from crm.models import Deal, DealCloseReason, Quote
 from crm.services import calculation as calc
 from crm.tests.test_calc import _api, _priced, _url, world  # noqa: F401 — фикстура world
 from crm.tests.test_quote_revise_before_send import _approved_unsent
 from crm.tests.test_quote_withdraw_race import _pause_once, _race, lookups  # noqa: F401 — lookups: autouse-фикстура
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+
+@pytest.fixture(autouse=True)
+def close_reason(lookups):  # noqa: F811
+    """Причина закрытия — данные миграции: транзакционные тесты рядом очищают таблицы, поэтому заводим её сами."""
+    DealCloseReason.objects.update_or_create(
+        code="ERROR",
+        defaults={"name": "Ошибка", "is_active": True, "applies_to_request": True, "allowed_after_quote_sent": False},
+    )
 
 
 def _close(world, reason="ERROR"):  # noqa: F811
