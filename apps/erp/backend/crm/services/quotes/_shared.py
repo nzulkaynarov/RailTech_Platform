@@ -171,7 +171,9 @@ def resolve_quote_contact(quote):
     company = getattr(deal, "company", None)
     if company is None:
         return None
-    return company.contacts.filter(archived_at__isnull=True, is_primary=True).order_by("pk").first()
+    primaries = list(company.contacts.filter(archived_at__isnull=True, is_primary=True).order_by("pk")[:2])
+    # Два «главных» — нарушение «он один»: не выбираем «первого», получателя нет (окно скажет «Получатель не выбран»)
+    return primaries[0] if len(primaries) == 1 else None
 
 
 def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:

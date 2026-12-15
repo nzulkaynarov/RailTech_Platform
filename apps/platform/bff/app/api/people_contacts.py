@@ -1063,12 +1063,14 @@ async def _demote_crm_primaries_then_retry(
     for crm_contact_id in ids:
         owner = {"crm_client_id": found["crm_client_id"], "crm_contact_id": crm_contact_id}
         await _edit_in_crm(authed, owner, {"is_primary": False})
-    return await authed.call(
-        "erp",
-        "PATCH",
-        f"/api/v1/parties/people/{id}/",
-        json={**changes, "crm_demoted": ids},
-    )
+    path = f"/api/v1/parties/people/{id}/"
+    retried = await authed.call("erp", "PATCH", path, json={**changes, "crm_demoted": ids})
+    again = retried.json() if retried.status_code == 409 and retried.content else {}
+    held_again = isinstance(again, dict) and again.get("detail") == "PRIMARY_HELD_BY_CRM"
+    if held_again and again.get("crm_contact_ids") == []:
+        # Снимок CRM уже дошёл до ERP и снял отметку: главных из CRM нет, список теперь пустой
+        return await authed.call("erp", "PATCH", path, json=changes)
+    return retried
 
 
 @router.patch(
@@ -1094,6 +1096,13 @@ async def edit_contact(
         if isinstance(found, dict) and found.get("detail") == "CONTACT_OWNED_BY_CRM":
             if not isinstance(found.get("crm_client_id"), int):
                 raise erp_error(response)
+            if changes.get("is_primary") is True:
+                # Порядок безопасного отказа: СНАЧАЛА ERP снимает своих главных, ПОТОМ CRM
+                released = await authed.call(
+                    "erp", "POST", f"/api/v1/parties/people/{id}/release-primary/"
+                )
+                if released.status_code >= 400:
+                    raise erp_error(released)
             row = await _edit_in_crm(authed, found, changes)
             return ContactEdited(
                 id=id,

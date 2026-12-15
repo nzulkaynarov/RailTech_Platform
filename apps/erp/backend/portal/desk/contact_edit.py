@@ -55,8 +55,9 @@ def _set_primary(contact: Contact, value: bool, *, actor, crm_demoted: frozenset
             mapped = dict(
                 CrmContactMapping.objects.filter(contact__in=held).values_list("contact_id", "crm_contact_id")
             )
-            pending = sorted(set(mapped.values()) - set(crm_demoted))
-            if pending:
+            pending = sorted(set(mapped.values()))
+            # Список снятых в CRM должен совпадать с главными из CRM точно: лишний номер — не наш запрос
+            if set(crm_demoted) != set(pending):
                 client = CrmClientMapping.objects.filter(company_id=contact.company_id).first()
                 raise ContactEditError(
                     "PRIMARY_HELD_BY_CRM",
@@ -78,6 +79,30 @@ def _set_primary(contact: Contact, value: bool, *, actor, crm_demoted: frozenset
         after={"is_primary": value},
         detail=f"{contact.name} · {contact.company.name}",
     )
+
+
+def release_erp_primaries(contact: Contact, *, actor) -> list[int]:
+    """Перед явной отметкой контакта CRM: снять «главного» у контактов ERP (не сопоставленных с CRM) этой компании.
+
+    Под той же блокировкой компании, что и остальные записи отметки. Отметку в CRM ставит BFF следом; упала она —
+    главного нет нигде, окно КП говорит «Получатель не выбран», тихой подмены нет."""
+    with transaction.atomic():
+        Company.objects.select_for_update(no_key=True).get(pk=contact.company_id)
+        held = Contact.objects.filter(company_id=contact.company_id, is_primary=True, crm_contact_mapping__isnull=True)
+        ids = list(held.exclude(pk=contact.pk).values_list("pk", flat=True))
+        if ids:
+            Contact.objects.filter(pk__in=ids).update(is_primary=False, updated_at=timezone.now())
+            record(
+                actor,
+                entity="company",
+                instance=contact.company,
+                event="contact_primary_changed",
+                action="Главный контакт клиента изменён",
+                before={"is_primary": True},
+                after={"is_primary": False},
+                detail=f"{contact.company.name}: отметка снята перед отметкой контакта CRM",
+            )
+    return ids
 
 
 def update_details(contact: Contact, data: dict, *, actor) -> Contact:

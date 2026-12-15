@@ -1028,6 +1028,23 @@ def test_buyer_wins_over_deal_contact_for_mail(world):
     assert email == world["deal"].client.email != "contact@client.test"
 
 
+def test_two_primary_contacts_leave_no_recipient_instead_of_the_first_one(world):
+    """Страховка: «главный» один. Если по какой-то причине их двое, КП не уходит «первому по номеру» — получателя нет."""
+    from crm.services.quotes import resolve_quote_recipient
+    from crm.services.quotes._shared import resolve_quote_contact
+
+    _two_contacts(world, primary_email="primary@example.test")
+    from parties.models import Contact
+
+    Contact.objects.filter(company=world["client"], name="Аброр Алиев").update(is_primary=True)
+    quote = _submitted(world)
+
+    assert resolve_quote_contact(quote) is None
+    assert resolve_quote_recipient(quote) is None
+    body = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+    assert body["channel_availability"]["contact_name"] is None
+
+
 def test_primary_contact_without_email_leaves_no_recipient(world):
     """Главный без e-mail — получателя нет: не берём другого контакта вместо него."""
     from crm.services.quotes import resolve_quote_recipient

@@ -258,12 +258,24 @@ def _move_to_new_client(contact: Contact, crm_client_id: int, fields: dict[str, 
 
 
 def _apply_primary(company_id: int, contact_pk: Optional[int], fields: dict[str, Any]) -> None:
-    """Основной контакт у компании один: снимок с `is_primary` снимает признак с остальных."""
-    if fields.get("is_primary"):
-        others = Contact.objects.filter(company_id=company_id, is_primary=True)
-        if contact_pk is not None:
-            others = others.exclude(pk=contact_pk)
-        others.update(is_primary=False)
+    """Основной контакт у компании один. Снимок CRM отметку контакта ERP не снимает.
+
+    Строка компании блокируется, как при отметке «Сделать главным» (`contact_edit`). Если главным уже назначен контакт,
+    которым владеет ERP, `is_primary` из снимка не применяется (новый контакт CRM, правка телефона контакта, которого
+    CRM считает главным): получатель КП не меняется молча. Явную отметку контакта CRM сотрудником ведёт BFF: сначала
+    снимает главного ERP (`contact_edit.release_erp_primaries`), потом ставит отметку в CRM — тогда снимок её применит.
+    Между контактами CRM отметку ведёт CRM: снимок снимает её с остальных контактов CRM.
+    """
+    if not fields.get("is_primary"):
+        return
+    Company.objects.select_for_update(no_key=True).get(pk=company_id)
+    held = Contact.objects.filter(company_id=company_id, is_primary=True)
+    if contact_pk is not None:
+        held = held.exclude(pk=contact_pk)
+    if held.filter(crm_contact_mapping__isnull=True).exists():
+        fields["is_primary"] = False
+        return
+    held.update(is_primary=False)
 
 
 def archive_contact(contact: Contact, at: datetime) -> None:

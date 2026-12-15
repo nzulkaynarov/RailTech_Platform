@@ -119,7 +119,7 @@ def test_contact_created_makes_an_erp_contact_without_the_right_to_act(company):
     assert (
         contact.telegram_user_id == 100000001 and contact.language == "ru" and contact.preferred_channel == "telegram"
     )
-    assert contact.is_primary is True
+    assert contact.is_primary is False, "у компании уже есть главный контакт ERP: снимок его не отбирает"
     assert contact.can_act is False, "право действовать в Cabinet не выдаётся молча (FIX-54)"
 
 
@@ -204,13 +204,43 @@ def test_contact_republished_after_the_handoff_brings_position_and_username_once
     assert CrmContactMapping.objects.filter(crm_contact_id=58).count() == 1
 
 
-def test_the_primary_contact_is_one_per_company(company):
+def test_a_crm_snapshot_never_takes_the_primary_mark_from_an_erp_contact(company):
+    """Новый контакт CRM и правка контакта, которого CRM считает главным, главного ERP не снимают: получатель КП
+    не меняется молча. Двух главных снимок не создаёт."""
     first = Contact.objects.filter(company=company).get()
-    assert first.is_primary
+    assert first.is_primary and not CrmContactMapping.objects.filter(contact=first).exists()
+
     projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.created")
+
     first.refresh_from_db()
-    assert first.is_primary is False
+    newcomer = CrmContactMapping.objects.get(crm_contact_id=58).contact
+    assert first.is_primary is True and newcomer.is_primary is False
+
+    later = T0 + timedelta(minutes=5)
+    projections.apply_contact_snapshot(
+        contact_data(at=later, is_primary=True, phone="+998901112299"), "contact.updated"
+    )
+
+    first.refresh_from_db()
+    newcomer.refresh_from_db()
+    assert first.is_primary is True and newcomer.is_primary is False
     assert Contact.objects.filter(company=company, is_primary=True).count() == 1
+
+
+def test_a_crm_snapshot_marks_the_primary_when_no_erp_contact_holds_it(company):
+    """Главного ERP нет — между контактами CRM отметку ведёт CRM: снимок применяется и снимает прежнего контакта CRM."""
+    Contact.objects.filter(company=company).update(is_primary=False)
+    projections.apply_contact_snapshot(contact_data(is_primary=True), "contact.created")
+    assert CrmContactMapping.objects.get(crm_contact_id=58).contact.is_primary is True
+
+    projections.apply_contact_snapshot(
+        contact_data(crm_contact_id=59, at=T0 + timedelta(minutes=1), is_primary=True, email="z@example.test"),
+        "contact.created",
+    )
+
+    assert Contact.objects.filter(company=company, is_primary=True).count() == 1
+    assert CrmContactMapping.objects.get(crm_contact_id=59).contact.is_primary is True
+    assert CrmContactMapping.objects.get(crm_contact_id=58).contact.is_primary is False
 
 
 def test_a_telegram_id_taken_by_another_erp_contact_is_not_stolen(company, caplog):

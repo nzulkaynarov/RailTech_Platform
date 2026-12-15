@@ -853,8 +853,14 @@ class DeskPersonPatchIn(serializers.Serializer):
     phone = serializers.CharField(required=False, allow_blank=True, max_length=50)
     position = serializers.CharField(required=False, allow_blank=True, max_length=255)
     is_primary = serializers.BooleanField(required=False)
-    # Номера контактов CRM, которым BFF уже снял «главного» в CRM (см. `contact_edit._set_primary`)
-    crm_demoted = serializers.ListField(child=serializers.IntegerField(), required=False)
+    crm_demoted = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        help_text=(
+            "Номера контактов CRM, которым BFF уже снял «главного» в CRM. Должны совпадать с главными из CRM у "
+            "компании точно (см. `PRIMARY_HELD_BY_CRM`); без `is_primary: true` не действуют."
+        ),
+    )
 
 
 class DeskPersonEdited(serializers.Serializer):
@@ -863,6 +869,12 @@ class DeskPersonEdited(serializers.Serializer):
     is_primary = serializers.BooleanField()
     has_email = serializers.BooleanField()
     has_phone = serializers.BooleanField()
+
+
+class DeskPrimaryReleased(serializers.Serializer):
+    released = serializers.ListField(
+        child=serializers.IntegerField(), help_text="Контакты ERP, с которых снята отметка"
+    )
 
 
 class DeskPersonRight(serializers.Serializer):

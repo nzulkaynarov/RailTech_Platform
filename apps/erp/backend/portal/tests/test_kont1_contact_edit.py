@@ -26,6 +26,24 @@ def world():
     return world
 
 
+@pytest.fixture
+def light_world():
+    """Мир для тестов на настоящих соединениях: без справочников каталога, которые сброс базы после такого теста
+    уничтожает для следующих тестов (`build_world` берёт их из миграций)."""
+    from catalog.tests.desk_world import client_for, make_own_company, make_staff
+
+    own = make_own_company(Company.objects.create(name="Своя компания", inn="300000001"))
+    supply = make_staff(own, "supply")
+    client = Company.objects.create(name="ООО Клиент Юг", inn="300000555")
+    client.types.add(CompanyType.objects.get_or_create(code="CLIENT", defaults={"name": "Клиент"})[0])
+    return {
+        "company": client,
+        "anvar": Contact.objects.create(company=client, name="Анвар Клиентов", position="Инженер"),
+        "malika": Contact.objects.create(company=client, name="Малика Рахимова", email="malika@south.example.uz"),
+        "clients": {"supply": client_for(supply)},
+    }
+
+
 def patch(world, contact, body, who="supply"):
     return world["clients"][who].patch(f"{PEOPLE}{contact.pk}/", body, format="json")
 
@@ -148,7 +166,8 @@ def test_primary_mark_is_single_and_audited(world):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_two_parallel_primary_marks_leave_one_primary(world):
+def test_two_parallel_primary_marks_leave_one_primary(light_world):
+    world = light_world
     """Гонка на настоящих соединениях: две отметки «главного» у разных контактов одной компании идут одновременно.
     Строка компании заблокирована, вторая ждёт первую и снимает её отметку; без блокировки обе проходят и главных
     двое (мутация: краснеет)."""
@@ -206,9 +225,92 @@ def test_primary_held_by_a_crm_contact_is_refused_until_crm_demotes_it(world):
 
     wrong = patch(world, world["anvar"], {"is_primary": True, "crm_demoted": [999]})
     assert wrong.status_code == 409
+    extra = patch(world, world["anvar"], {"is_primary": True, "crm_demoted": [502, 999]})
+    assert extra.status_code == 409, "лишний номер — не наш запрос: список должен совпадать точно"
 
     done = patch(world, world["anvar"], {"is_primary": True, "crm_demoted": [502]})
     assert done.status_code == 200, done.content
     world["anvar"].refresh_from_db()
     world["malika"].refresh_from_db()
     assert world["anvar"].is_primary is True and world["malika"].is_primary is False
+
+
+def test_release_primary_frees_only_erp_owned_contacts(world):
+    """Перед явной отметкой контакта CRM: главные ERP сняты, контакты CRM не тронуты (их ведёт CRM)."""
+    CrmContactMapping.objects.create(crm_contact_id=503, contact=world["malika"])
+    world["anvar"].is_primary = True
+    world["anvar"].save(update_fields=["is_primary"])
+
+    done = world["clients"]["supply"].post(f"{PEOPLE}{world['malika'].pk}/release-primary/")
+
+    assert done.status_code == 200, done.content
+    assert done.json() == {"released": [world["anvar"].pk]}
+    world["anvar"].refresh_from_db()
+    assert world["anvar"].is_primary is False
+    assert world["clients"]["manager"].post(f"{PEOPLE}{world['malika'].pk}/release-primary/").status_code == 403
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("other", ["crm_snapshot", "set_contact_name"])
+def test_primary_mark_is_ordered_with_the_other_writers_of_the_flag(light_world, other):
+    world = light_world
+    """Другие пути записи отметки берут ту же блокировку компании: отметка «Сделать главным» и снимок CRM или
+    «Контактное лицо» идут одновременно — главный остаётся один. Без блокировки в любом из путей главных двое
+    (мутация: краснеет)."""
+    import threading
+    from contextlib import contextmanager
+
+    from django.db import connections
+    from integration.services import crm_projections
+    from parties import people, persons
+
+    company = world["company"]
+    CrmClientMapping.objects.get_or_create(crm_client_id=77, defaults={"company": company})
+    CrmContactMapping.objects.create(crm_contact_id=601, contact=world["malika"])
+    real = persons.edited_by
+    state = {"armed": True}
+
+    def second() -> None:
+        try:
+            if other == "crm_snapshot":
+                from datetime import datetime, timezone
+
+                crm_projections.apply_contact_snapshot(
+                    {
+                        "contact": {
+                            "crm_contact_id": 601,
+                            "crm_client_id": 77,
+                            "full_name": "Малика Рахимова",
+                            "email": "malika@south.example.uz",
+                            "is_primary": True,
+                            "updated_at": datetime(2026, 12, 15, tzinfo=timezone.utc)
+                            .isoformat()
+                            .replace("+00:00", "Z"),
+                        }
+                    },
+                    "contact.updated",
+                )
+            else:
+                people.set_contact_name(company, "Малика Рахимова")
+        finally:
+            connections.close_all()
+
+    @contextmanager
+    def slow(actor):
+        with real(actor):
+            if state.pop("armed", False):
+                thread = threading.Thread(target=second)
+                state["thread"] = thread
+                thread.start()
+                thread.join(timeout=2)
+            yield
+
+    persons.edited_by = slow
+    try:
+        first = patch(world, world["anvar"], {"is_primary": True})
+        state["thread"].join(timeout=20)
+    finally:
+        persons.edited_by = real
+    assert first.status_code == 200, first.content
+    primaries = Contact.objects.filter(company=company, is_primary=True)
+    assert primaries.count() == 1, [c.name for c in primaries]
