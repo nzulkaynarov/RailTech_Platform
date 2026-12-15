@@ -319,12 +319,16 @@ async def test_without_calc_section_everything_is_403_and_erp_is_untouched(
         ("PATCH", f"/erp/calc/{NUMBER}/lines/7"),
         ("GET", f"/erp/calc-request/{NUMBER}"),
         ("POST", f"/erp/calc/{NUMBER}/close"),
+        ("GET", f"/erp/calc-request/{NUMBER}/executors"),
+        ("POST", f"/erp/calc-request/{NUMBER}/executor"),
     ):
         body = (
             {"quantity": 2}
             if method == "PATCH"
             else {"reason": "TEST"}
             if path.endswith("/close")
+            else {"executor": 5}
+            if path.endswith("/executor")
             else None
         )
         response = await call(web, method, path, body)
@@ -631,6 +635,7 @@ async def test_ready_sends_the_quote_to_the_director(
         "rejected_by": None,
         "reject_reason": None,
         "can_revise": False,
+        "can_revise_before_send": False,
         "vat_rate": "12.00",
     }
 
@@ -752,6 +757,42 @@ async def test_withdraw_needs_a_reason_and_is_proxied_with_erp_refusal_in_words(
     )
     assert again.json()["details"]["reason"] == "quote_not_awaiting_client"
     assert "не ждёт решения клиента" in again.json()["message"]
+
+
+async def test_revise_before_send_is_proxied_reason_optional_and_refusals_in_words(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["MANAGER_ALL"])
+    reopened = sheet(quote={**sheet()["quote"], "version": 2})
+    route = erp.post(f"{CALC}/104/revise/").mock(
+        side_effect=[
+            httpx.Response(200, json=reopened),
+            httpx.Response(409, json={"detail": "QUOTE_ALREADY_SENT", "use": "withdraw"}),
+        ]
+    )
+    ok = await call(web, "POST", f"/erp/calc/{ENCODED}/revise", {"quote_id": 77})
+    assert ok.status_code == 200
+    check(ok, "/erp/calc/{number}/revise", "post")
+    assert json.loads(route.calls[0].request.content) == {"quote_id": 77}, "причина необязательна"
+    assert ok.json()["quote"]["version"] == 2
+
+    sent = await call(
+        web,
+        "POST",
+        f"/erp/calc/{ENCODED}/revise",
+        {"quote_id": 77, "reason": " Лист вместо упаковки "},
+    )
+    assert sent.status_code == 409
+    check(sent, "/erp/calc/{number}/revise", "post")
+    assert json.loads(route.calls[1].request.content) == {
+        "quote_id": 77,
+        "reason": "Лист вместо упаковки",
+    }
+    assert sent.json()["details"]["reason"] == "quote_already_sent"
+    assert "Отозвать и исправить" in sent.json()["message"]
+
+    missing = await call(web, "POST", f"/erp/calc/{ENCODED}/revise", {"reason": "x"})
+    assert missing.status_code == 422
 
 
 async def test_withdraw_without_the_quote_id_is_refused_before_the_erp(
@@ -1716,3 +1757,71 @@ async def test_patch_offer_id_goes_to_erp_as_a_number(
     gone = await call(web, "PATCH", f"/erp/calc/{ENCODED}/lines/7", {"offer_id": "32"})
     assert gone.status_code == 409
     check(gone, "/erp/calc/{number}/lines/{line_id}", "patch")
+
+
+async def test_request_executor_is_listed_and_handed_over_through_erp(
+    web: Web, be: Backends, check: ContractChecker
+) -> None:
+    """REQ-EXECUTOR: «кому передать» и «Передать коллеге» — право и допустимость решает ERP."""
+    await web.login(["MANAGER_ALL"])
+    draft = deal(id=778, number="ЗВ-2026-130", request_number="RQ-2026-130", stage_code="DRAFT")
+    be.router.get(f"{CALC}/deals/").mock(return_value=httpx.Response(200, json=refs(draft)))
+    be.router.get(f"{CALC}/778/executors/").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "results": [
+                    {"id": 5, "name": "Коллега Первый", "position": "Менеджер", "current": False},
+                    {"id": 6, "name": "Коллега Второй", "position": None, "current": True},
+                ]
+            },
+        )
+    )
+    card = {
+        "deal": draft,
+        "has_task": False,
+        "request": {"text": "Передача из CRM", "lines": 0},
+        "close": {"allowed": True, "quote_sent": False, "reason": None, "comment": None},
+        "executor": {"id": 5, "name": "Коллега Первый"},
+        "can_hand_over": True,
+    }
+    handed = be.router.post(f"{CALC}/778/executor/").mock(
+        side_effect=[
+            httpx.Response(200, json=card),
+            httpx.Response(400, json={"detail": "EXECUTOR_NOT_ELIGIBLE"}),
+            httpx.Response(409, json={"detail": "REQUEST_NOT_EDITABLE"}),
+            httpx.Response(403, json={"detail": "ROLE_NOT_PERMITTED"}),
+        ]
+    )
+    number = quote("ЗВ-2026-130", safe="")
+    listed = await web.client.get(f"/api/v1/erp/calc-request/{number}/executors")
+    assert listed.status_code == 200
+    check(listed, "/erp/calc-request/{number}/executors", "get")
+    assert [row["id"] for row in listed.json()["items"]] == [5, 6]
+
+    ok = await call(web, "POST", f"/erp/calc-request/{number}/executor", {"executor": 5})
+    assert ok.status_code == 200
+    check(ok, "/erp/calc-request/{number}/executor", "post")
+    assert ok.json()["executor"] == {"id": 5, "name": "Коллега Первый"}
+    assert ok.json()["can_hand_over"] is True
+    assert json.loads(handed.calls[0].request.content) == {"executor": 5}
+
+    not_eligible = await call(web, "POST", f"/erp/calc-request/{number}/executor", {"executor": 9})
+    assert not_eligible.status_code == 422
+    assert not_eligible.json()["details"]["fields"] == ["executor"]
+    assert not_eligible.json()["details"]["reason"] == "executor_not_eligible"
+    check(not_eligible, "/erp/calc-request/{number}/executor", "post")
+    closed = await call(web, "POST", f"/erp/calc-request/{number}/executor", {"executor": 5})
+    assert closed.status_code == 409
+    check(closed, "/erp/calc-request/{number}/executor", "post")
+    forbidden = await call(web, "POST", f"/erp/calc-request/{number}/executor", {"executor": 5})
+    assert forbidden.status_code == 403
+
+
+async def test_handover_is_for_the_full_calc_section_only(web: Web, erp: respx.MockRouter) -> None:
+    """Бухгалтер читает расчёт, но передать заявку не может: 403, ERP не вызывается."""
+    await web.login(["ACCOUNTANT"])
+    before = len(erp_data_calls(erp))
+    refused = await call(web, "POST", f"/erp/calc-request/{NUMBER}/executor", {"executor": 5})
+    assert refused.status_code == 403
+    assert len(erp_data_calls(erp)) == before

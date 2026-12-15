@@ -192,6 +192,12 @@ class CalcQuoteSerializer(serializers.Serializer):
             "(`POST /calc/<deal_id>/new-version/`) и «Отказ по заявке» (`POST /calc/<deal_id>/lost/`)"
         )
     )
+    can_revise_before_send = serializers.BooleanField(
+        help_text=(
+            "КП одобрено, клиенту не уходило, заявка в расчёте, у сотрудника право `quote.build`: доступно «Исправить» "
+            "(`POST /calc/<deal_id>/revise/`)"
+        )
+    )
     vat_rate = serializers.DecimalField(max_digits=5, decimal_places=2)
     terms = CalcTermsSerializer()
 
@@ -399,6 +405,24 @@ class CalcCloseStateSerializer(serializers.Serializer):
     comment = serializers.CharField(allow_null=True)
 
 
+class CalcExecutorSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
+class CalcExecutorOptionSerializer(CalcExecutorSerializer):
+    position = serializers.CharField(allow_null=True)
+    current = serializers.BooleanField(help_text="Сейчас исполнитель заявки")
+
+
+class CalcExecutorOptionListSerializer(serializers.Serializer):
+    results = CalcExecutorOptionSerializer(many=True)
+
+
+class CalcExecutorInSerializer(serializers.Serializer):
+    executor = serializers.IntegerField(min_value=1, help_text="Сотрудник, на которого оформляется заявка")
+
+
 class CalcRequestCardSerializer(serializers.Serializer):
     deal = CalcDealSerializer()
     has_task = serializers.BooleanField(help_text="У заявки есть задание расчёта (иначе — черновик из передачи лида)")
@@ -407,6 +431,13 @@ class CalcRequestCardSerializer(serializers.Serializer):
         choices=CRM_WAIT_STATES, required=False, allow_null=True, help_text=CRM_WAIT_HELP
     )
     close = CalcCloseStateSerializer()
+    executor = CalcExecutorSerializer(
+        allow_null=True,
+        help_text="Исполнитель заявки (`deal.manager`): его имя, телефон и почта печатаются в КП",
+    )
+    can_hand_over = serializers.BooleanField(
+        help_text="Заявку можно передать коллеге: открыта, и у сотрудника право ответственного или `deal.manage`"
+    )
 
 
 class CalcCloseInSerializer(serializers.Serializer):
@@ -537,6 +568,15 @@ class CalcWithdrawInSerializer(serializers.Serializer):
         if not value:
             raise serializers.ValidationError("REASON_REQUIRED")
         return value
+
+
+class CalcReviseInSerializer(serializers.Serializer):
+    quote_id = serializers.IntegerField(
+        help_text="КП, которое правят (обязательно): сверка с последней версией заявки, устаревшая карточка — 409"
+    )
+    reason = serializers.CharField(
+        max_length=2000, required=False, allow_blank=True, help_text="Что меняем (необязательно, внутренняя правка)"
+    )
 
 
 class CalcLostInSerializer(serializers.Serializer):

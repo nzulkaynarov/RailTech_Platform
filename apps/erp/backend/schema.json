@@ -11164,6 +11164,166 @@
                 }
             }
         },
+        "/api/v1/calc/{deal_id}/executor/": {
+            "post": {
+                "operationId": "calc_executor_set",
+                "description": "POST /api/v1/calc/<deal_id>/executor/ — «Передать коллеге»: исполнитель заявки (`deal.manager`).",
+                "summary": "Передать заявку коллеге: он — исполнитель, его контакты в документах",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "deal_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Calc"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CalcExecutorInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CalcExecutorInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CalcExecutorInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcRequestCard"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Тело не прошло проверку или отказ правила строки"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Нет права (зона строки, роль) или не сотрудник"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Заявки, задания расчёта или строки нет"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/calc/{deal_id}/executors/": {
+            "get": {
+                "operationId": "calc_executor_options",
+                "description": "GET /api/v1/calc/<deal_id>/executors/ — кому можно передать заявку: активные сотрудники с правом.",
+                "summary": "Кому передать заявку: активные сотрудники, которые могут вести заявки",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "deal_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Calc"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcExecutorOptionList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Нет права (зона строки, роль) или не сотрудник"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Заявки, задания расчёта или строки нет"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/calc/{deal_id}/lines/": {
             "post": {
                 "operationId": "calc_lines_add",
@@ -12246,6 +12406,106 @@
                             }
                         },
                         "description": "Заявки, задания расчёта или строки нет"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/calc/{deal_id}/revise/": {
+            "post": {
+                "operationId": "calc_revise",
+                "description": "КП одобрено директором и клиенту не уходило. Версия остаётся в истории, открывается черновик версии +1 с тем же номером, визы собираются заново, резервы снимаются. Причина необязательна. Уже отправленное КП — 409 `QUOTE_ALREADY_SENT` (`use: withdraw` — «Отозвать и исправить»); не одобрено, не последняя версия — 409 `QUOTE_NOT_READY_TO_SEND`.",
+                "summary": "Исправить одобренное, но не отправленное КП: версия +1 (REVISE-BEFORE-SEND)",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "deal_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Calc"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CalcReviseInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CalcReviseInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CalcReviseInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcSheet"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Тело не прошло проверку или отказ правила строки"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Нет права (зона строки, роль) или не сотрудник"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Заявки, задания расчёта или строки нет"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)"
                     },
                     "401": {
                         "$ref": "#/components/responses/UnauthorizedResponse"
@@ -46139,6 +46399,73 @@
                     "detail"
                 ]
             },
+            "CalcExecutor": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ]
+            },
+            "CalcExecutorInRequest": {
+                "type": "object",
+                "properties": {
+                    "executor": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Сотрудник, на которого оформляется заявка"
+                    }
+                },
+                "required": [
+                    "executor"
+                ]
+            },
+            "CalcExecutorOption": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "current": {
+                        "type": "boolean",
+                        "description": "Сейчас исполнитель заявки"
+                    }
+                },
+                "required": [
+                    "current",
+                    "id",
+                    "name",
+                    "position"
+                ]
+            },
+            "CalcExecutorOptionList": {
+                "type": "object",
+                "properties": {
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcExecutorOption"
+                        }
+                    }
+                },
+                "required": [
+                    "results"
+                ]
+            },
             "CalcItemKindEnum": {
                 "enum": [
                     "goods",
@@ -46868,6 +47195,10 @@
                         "type": "boolean",
                         "description": "Клиент отклонил КП, заявка в расчёте и у сотрудника право `quote.build`: доступны «Новая версия КП» (`POST /calc/<deal_id>/new-version/`) и «Отказ по заявке» (`POST /calc/<deal_id>/lost/`)"
                     },
+                    "can_revise_before_send": {
+                        "type": "boolean",
+                        "description": "КП одобрено, клиенту не уходило, заявка в расчёте, у сотрудника право `quote.build`: доступно «Исправить» (`POST /calc/<deal_id>/revise/`)"
+                    },
                     "vat_rate": {
                         "type": "string",
                         "format": "decimal",
@@ -46879,6 +47210,7 @@
                 },
                 "required": [
                     "can_revise",
+                    "can_revise_before_send",
                     "director_comment",
                     "id",
                     "number",
@@ -46986,11 +47318,26 @@
                     },
                     "close": {
                         "$ref": "#/components/schemas/CalcCloseState"
+                    },
+                    "executor": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CalcExecutor"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Исполнитель заявки (`deal.manager`): его имя, телефон и почта печатаются в КП"
+                    },
+                    "can_hand_over": {
+                        "type": "boolean",
+                        "description": "Заявку можно передать коллеге: открыта, и у сотрудника право ответственного или `deal.manage`"
                     }
                 },
                 "required": [
+                    "can_hand_over",
                     "close",
                     "deal",
+                    "executor",
                     "has_task",
                     "request"
                 ]
@@ -47016,6 +47363,23 @@
                     "quantity",
                     "text",
                     "unit"
+                ]
+            },
+            "CalcReviseInRequest": {
+                "type": "object",
+                "properties": {
+                    "quote_id": {
+                        "type": "integer",
+                        "description": "КП, которое правят (обязательно): сверка с последней версией заявки, устаревшая карточка — 409"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Что меняем (необязательно, внутренняя правка)",
+                        "maxLength": 2000
+                    }
+                },
+                "required": [
+                    "quote_id"
                 ]
             },
             "CalcRights": {
@@ -69489,6 +69853,16 @@
                         "nullable": true,
                         "readOnly": true
                     },
+                    "can_revise_before_send": {
+                        "type": "boolean",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "superseded_by_version": {
+                        "type": "integer",
+                        "nullable": true,
+                        "readOnly": true
+                    },
                     "withdrawn": {
                         "allOf": [
                             {
@@ -69566,6 +69940,7 @@
                     "approved_at",
                     "approved_by",
                     "can_record_client_decision",
+                    "can_revise_before_send",
                     "can_send",
                     "can_withdraw",
                     "channel_availability",
@@ -69602,6 +69977,7 @@
                     "send_report",
                     "status",
                     "subtotal_excl_vat",
+                    "superseded_by_version",
                     "total_incl_vat",
                     "updated_at",
                     "vat_amount",

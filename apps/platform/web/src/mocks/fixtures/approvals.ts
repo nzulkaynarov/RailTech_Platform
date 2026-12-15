@@ -648,8 +648,48 @@ function noChannelQuote(): QuoteApprovalCard {
   };
 }
 
+/** REVISE-BEFORE-SEND: одобрено директором, клиенту не уходило — менеджер может «Исправить» (версия +1 без отзыва). */
+function readyUnsentQuote(): QuoteApprovalCard {
+  const base = quote({
+    n: 122,
+    client: "ГУП «Вымышленная дорога»",
+    request: 103,
+    title: "Обследование насосного хозяйства",
+    total: "28000000.00",
+    subtotal: "25000000.00",
+    vat: "3000000.00",
+    cost: "21000000.00",
+    marginPct: "16.0",
+    marginAmount: "4000000.00",
+    channels: { telegram: true, cabinet: true, email: true },
+    lines: [["Обследование насосов", 10, "шт", "2500000.00", 30]],
+  });
+  return {
+    ...base,
+    status: "approved",
+    can_decide: false,
+    allowed_decisions: [],
+    outgoing_number: "ИСХ-029/26",
+    delivery: deliveryAfterApproval(base.channels, []),
+    can_revise_before_send: true,
+    erp_quote_id: 502,
+    steps: [
+      step("Директор", "approved", {
+        decided_by: DIRECTOR_PERSON,
+        decided_at: "2026-10-27T10:00:00Z",
+      }),
+    ],
+  };
+}
+
 function seedQuotes(): QuoteApprovalCard[] {
-  return [...QUOTE_SEEDS.map(quote), approvedQuote(), noChannelQuote(), supersededQuote()];
+  return [
+    ...QUOTE_SEEDS.map(quote),
+    approvedQuote(),
+    noChannelQuote(),
+    supersededQuote(),
+    readyUnsentQuote(),
+  ];
 }
 function seedMemos(): MemoApprovalCard[] {
   return MEMO_SEEDS.map(memo);
