@@ -4,9 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vit
 import { usePanelsStore } from "../../../app/shell/panelsStore";
 import { writeEmployees, readEmployees } from "../../../mocks/fixtures/employees";
 import { ROLE_ID, readRoles, writeRoles } from "../../../mocks/fixtures/roles";
-import { findUser } from "../../../mocks/fixtures/users";
 import { endSession } from "../../../mocks/mockSession";
-import { MOCK_TOTP_CODE } from "../../../mocks/secondFactor";
+import { MOCK_TOTP_CODE, enableFactorForSession } from "../../../mocks/secondFactor";
 import i18n from "../../../shared/i18n";
 import { chooseOption } from "../../../test/fields";
 import { renderApp, signInAs } from "../../../test/renderApp";
@@ -271,14 +270,8 @@ describe("Admin · Ролевая матрица (R-2, ADR-0012)", () => {
       window.localStorage.removeItem("rt-pf-mock-step-up");
       window.localStorage.removeItem("rt-pf-mock-2fa");
     });
-    const admin = findUser("admin@demo.example");
-    window.localStorage.setItem(
-      "rt-pf-mock-2fa",
-      JSON.stringify({
-        [admin?.id ?? ""]: { enabled: true, enabledAt: null, backup: [], remembered: false },
-      }),
-    );
     signInAs("admin@demo.example");
+    enableFactorForSession();
     renderApp(`/admin/roles?role=${ROLE_ID.MANAGER}&panel=open&tab=role`);
     const panel = await panelEl();
     fireEvent.change(await within(panel).findByLabelText("Название"), {

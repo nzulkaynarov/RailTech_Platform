@@ -82,7 +82,11 @@ class _Finder(ast.NodeVisitor):
         self._scoped(node, node.name)
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
-        return  # импорт имени — не чтение связи
+        # Импорт под другим именем сам считается обращением: переэкспорт через промежуточный модуль
+        # (`from ... import set_links_of_user as links`) не должен проходить мимо списка.
+        for alias in node.names:
+            if alias.asname and alias.asname != alias.name:
+                self._hit(alias.name)
 
     def _hit(self, text: str) -> None:
         if LINKS.search(text) or text in self.aliases:
@@ -140,7 +144,11 @@ def test_the_ratchet_sees_a_link_read_through_an_import_alias() -> None:
         "from app.repositories.platform_roles import member_counts as how_many\n"
         "async def h(session):\n    return await how_many(session)\n"
     )
-    assert _scopes_of(function) == {"f"}
-    assert _scopes_of(model) == {"g"}
-    assert _scopes_of(counts) == {"h"}
+    assert _scopes_of(function) == {"<module>", "f"}
+    assert _scopes_of(model) == {"<module>", "g"}
+    assert _scopes_of(counts) == {"<module>", "h"}
+    reexport = "from app.repositories.platform_roles import set_links_of_user as links\n"
+    assert _scopes_of(reexport) == {"<module>"}  # переэкспорт без единого вызова
+    same_name = "from app.repositories.platform_roles import set_links_of_user\n"
+    assert _scopes_of(same_name) == set()  # без псевдонима чтение видно по вызову, не по импорту
     assert _scopes_of("def ok():\n    return 1\n") == set()
