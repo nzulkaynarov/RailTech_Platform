@@ -25,4 +25,11 @@ export interface ImportHeaderBody {
    * @nullable
    */
   needed_by?: string | null;
+  /**
+   * Справочник: вид, куда пишет импорт
+   * @maxLength 64
+   * @nullable
+   * @pattern ^[a-z0-9-]+$
+   */
+  dictionary_kind?: string | null;
 }

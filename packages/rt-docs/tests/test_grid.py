@@ -11,6 +11,7 @@ from rt_docs.html import HtmlOptions, build_html
 from rt_docs.model import DocumentMeta, Layout, Letterhead, Orientation, Tuning
 from rt_docs.prepare import prepare
 from rt_docs.resolve import resolve
+from rt_docs.typography import address
 from tests import samples
 
 
@@ -52,16 +53,19 @@ def test_memo_is_the_same_sheet_without_window_and_company_footer() -> None:
     html = grid_html(meta, layout=Layout.INTERNAL)
     assert 'class="rt-id"' in html and "Служебная записка" in html
     assert 'class="rt-id-window"' not in html and 'class="rt-id-return"' not in html
-    assert '<table class="rt-fcols">' not in html and "Руководство" not in html
+    assert 'class="rt-fcols"' not in html and "Руководство" not in html
     assert "Внутренний документ · Код проверки AB12CD34" in html
 
 
-def test_info_block_window_and_contact() -> None:
+def test_info_block_window_and_addressee_with_the_person() -> None:
     html = grid_html()
     assert '<th scope="row">КП №</th><td><span class="rt-code">QT-2026-104</span></td>' in html
-    assert '<div class="rt-id-return">ООО «Тест» · ул. Садыка Азимова, 47/33 · 100000 Ташкент</div>' in html
+    expected_return = address("ООО «Тест» · ул. Садыка Азимова, 47/33 · 100000 Ташкент", "ru")
+    assert f'<div class="rt-id-return">{expected_return}</div>' in html
     assert '<div class="rt-id-addr rt-strong">АО «Пример Логистик»</div>' in html
-    assert "rt-id-contact" in html and "Р. Ахмедов" in html
+    assert '<div class="rt-id-to">Кому</div>' in html, "Б1: человек в адресате под меткой «Кому»"
+    assert html.index("rt-id-to") < html.index("Р. Ахмедов") < html.index("Амира")
+    assert "rt-id-contact" not in html and "Контактное лицо" not in html, "пары «Контактное лицо / Почта» на листе нет"
 
 
 def test_contract_has_no_envelope_window() -> None:
@@ -74,7 +78,7 @@ def test_running_head_footer_and_fold_marks() -> None:
     assert 'class="rt-runhead"' in html and 'class="rt-idfoot"' in html
     assert "element(rtrunhead)" in html and "@page :first { @top-center { content: none; } }" in html
     assert '<div class="rt-pn"></div>' in html and "counter(page)" in html
-    assert html.count("<td>") >= 5 and "Руководство" in html and "Код НДС 3260 1000 0001" in html
+    assert html.count('class="rt-fc"') >= 5 and "Руководство" in html and "Код НДС 3260 1000 0001" in html
     assert '<div class="rt-fold rt-fold-1"></div><div class="rt-fold rt-hole"></div>' in html
     assert '<div class="rt-fold rt-fold-2"></div>' in html
 

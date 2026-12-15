@@ -24,7 +24,7 @@
   },
   "empty": {
     "title": "Клиентов пока нет",
-    "text": "Клиент появляется, когда из лида создают заявку.",
+    "text": "Клиент появится с первой заявкой.",
     "filteredTitle": "Ничего не нашли",
     "filteredText": "Проверьте название или ИНН."
   },
@@ -167,6 +167,7 @@
     "test": "Тестовые",
     "waiting": "Ждут решения"
   },
+  "newRequestAction": "Новая заявка",
   "addPartner": "Добавить партнёра",
   "counterparty": {
     "label": "Карточка контрагента",
@@ -234,6 +235,8 @@
       "editNamed": "Изменить: {{name}}",
       "addEmail": "Добавить e-mail",
       "addEmailNamed": "Добавить e-mail: {{name}}",
+      "makePrimary": "Сделать главным",
+      "makePrimaryNamed": "Сделать главным: {{name}}",
       "editor": {
         "email": "E-mail",
         "phone": "Телефон",

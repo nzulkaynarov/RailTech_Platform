@@ -27,6 +27,7 @@ from app.schemas_eds_signing import (
     SigningAuthorityIn,
     SigningAuthorityList,
     SigningAuthorityPatch,
+    SigningPeople,
     SigningResolution,
     SigningRevokeIn,
     SigningSetupHint,
@@ -35,6 +36,7 @@ from app.schemas_eds_signing import (
     to_authority,
     to_detail,
     to_hint,
+    to_people,
     to_resolution,
 )
 from app.signing_limit import SELF, Terms, exceeding, refusal, terms_of, widened
@@ -68,12 +70,13 @@ async def _own_terms(authed: Authed) -> list[Terms]:
     return [terms_of(item) for item in items]
 
 
-async def _guard_grant(authed: Authed, holder_id: int, want: Terms) -> None:
+async def _guard_grant(authed: Authed, holder_id: int | None, want: Terms) -> None:
     """Выдача и расширение полномочия (ADR-0033 п. 6): себе — только владелец платформы, другому —
-    не больше, чем действует у выдающего. Владелец выдаёт любое."""
+    не больше, чем действует у выдающего. Владелец выдаёт любое. Человек без учётной записи
+    (`holder_id=None`, OBL-1) — всегда «другой»: потолок выдающего проверяется, «себе» нет."""
     if authed.data.is_owner:
         return
-    if holder_id == authed.data.user_id:
+    if holder_id is not None and holder_id == authed.data.user_id:
         raise refusal(SELF)
     if fields := exceeding(await _own_terms(authed), want):
         raise refusal("grant", fields)
@@ -97,7 +100,10 @@ def _money_terms(
 async def list_authorities(
     authed: Keeper,
     status_filter: Annotated[StatusFilter, Query(alias="status")] = "all",
-    holder_id: Annotated[UserId | None, Query()] = None,
+    holder_id: Annotated[
+        UserId | None,
+        Query(description="Id сотрудника; человека без учётной записи фильтр не ищет"),
+    ] = None,
 ) -> SigningAuthorityList:
     params: dict[str, Any] = {"status": status_filter}
     if holder_id:
@@ -118,7 +124,7 @@ async def list_authorities(
 async def create_authority(authed: Keeper, body: SigningAuthorityIn) -> SigningAuthorityDetail:
     await _guard_grant(
         authed,
-        int(body.holder_id),
+        int(body.holder_id) if body.holder_id else None,
         _money_terms(body.kinds, body.limit, body.valid_to, body.valid_from),
     )
     raw = await _proxy(authed).request(
@@ -154,7 +160,8 @@ async def update_authority(
             (body.valid_from or old.valid_from) if "valid_from" in sent else old.valid_from,
         )
         if widened(old, new):
-            await _guard_grant(authed, int(current["holder"]["crm_user_id"]), new)
+            holder = current.get("holder")
+            await _guard_grant(authed, int(holder["crm_user_id"]) if holder else None, new)
     raw = await _proxy(authed).request(
         "PATCH", f"{BASE}/authorities/{authority_id}", json=body.for_eds()
     )
@@ -246,6 +253,13 @@ async def resolve_signers(
     }
     raw = await _proxy(authed).request("GET", f"{BASE}/resolve", params=params)
     return _safe(to_resolution, raw)
+
+
+@router.get("/people", response_model=SigningPeople, operation_id="listSigningPeople")
+async def list_people(authed: Keeper) -> SigningPeople:
+    """Люди своей компании без учётной записи — для выбора держателя полномочия (OBL-1b)."""
+    raw = await _proxy(authed).request("GET", f"{BASE}/people")
+    return _safe(to_people, raw)
 
 
 @router.get("/setup-hint", response_model=SigningSetupHint, operation_id="getSigningSetupHint")

@@ -63,7 +63,12 @@
     "ai_unavailable": "matn va skanerlarni tahlil qiliş hozir mavjud emas",
     "ai_budget_exhausted": "bügungi tahlil limiti tugagan",
     "ai_policy_strict_scan": "skaner va suratlar himoya siyosatiga köra tahlilga yuborilmaydi",
-    "unknown": "sabab körsatilmagan"
+    "unknown": "sabab körsatilmagan",
+    "empty_file": "fayl böş",
+    "not_utf8": "csv UTF-8 kodlaşda böliş kerak",
+    "unreadable_file": "fayl oqilmaydi: xlsx yoki csv kerak",
+    "too_many_rows": "faylda 2000 dan köp satr bor",
+    "missing_columns": "birinçi qatorda kod va nom ustunlari yöq — şablondan foydalaning"
   },
   "noType": "—",
   "partner": "hamkor",
@@ -116,6 +121,7 @@
     "createdMore": "va yana {{count}}",
     "continue": "Davom ettiriş",
     "reviewBy": "Tekşiradi: {{name}}.",
+    "openCalc": "Hisob-kitobni oçiş",
     "openReview": "Tekşiruvni oçiş",
     "reread": {
       "question": "Bu qanday fayl?",
@@ -194,7 +200,7 @@
     "product_not_found": "Kartoçka topilmadi.",
     "company_not_found": "Bunday kompaniya yöq.",
     "contact_not_found": "Bu kompaniyada bunday şaxs yöq.",
-    "cancel_not_supported": "Yaratilgan arizani import bekor qiliş bilan olib taşlab bölmaydi: uni arizaning özida yoping.",
+    "cancel_not_supported": "Importda yozilganni bekor qiliş bilan olib taşlab bölmaydi: uni maʼlumotnomada tuzating yoki arizani özida yoping.",
     "counterparty_required": "Ariza kompaniyasını tanlang.",
     "unit_required": "Har bir satrda luğatdan ölçov birligi bölişi kerak.",
     "proposals_unaccepted": "Taklif qilingan satrlarni qabul qiling.",
@@ -206,8 +212,9 @@
   "types": {
     "supplier_quote": "Yetkazib beruvçi TT",
     "price_list": "Narxnoma",
-    "client_request": "Mijoz sörovi",
-    "request": "Mijoz sörovi"
+    "client_request": "Mijoz arizasi",
+    "request": "Mijoz arizasi",
+    "dictionary": "Maʼlumotnoma"
   },
   "legacy": {
     "link": "Import {{number}}",
@@ -216,7 +223,7 @@
     "request": "Buyurtmani tahlil qiliş",
     "section": {
       "price_list": "Narxnoma",
-      "request": "Mijoz sörovi"
+      "request": "Mijoz arizasi"
     }
   },
   "review": {
@@ -496,5 +503,49 @@
     "runAgain": "Yana işga tuşiriş",
     "matching": "Oxşaş kartoçkalar tanlanmoqda: {{done}} / {{total}}",
     "priceValue": "Narx: {{value}}"
+  },
+  "dictionary": {
+    "kind": "Maʼlumotnoma",
+    "kindPlaceholder": "Maʼlumotnomani tanlang",
+    "check": "Tekşiruv — heç nima yozilmadi.",
+    "done": "Natija.",
+    "summary": "Qöşiladi {{added}}, özgaradi {{updated}}, özgarişsiz {{unchanged}}.",
+    "failed": "xato bilan: {{count}}",
+    "table": "Fayl satrlari",
+    "line": "№",
+    "name": "Nomi",
+    "action": "Natija",
+    "details": "Edi → böldi",
+    "apply": "Yoziş",
+    "empty": "böş",
+    "actions": {
+      "add": "Qöşiladi",
+      "update": "Özgaradi",
+      "error": "Xato"
+    },
+    "reasons": {
+      "required": "{{field}}: töldirilmagan",
+      "invalid": "{{field}}: notöğri qiymat",
+      "unknown": "bunday kod yöq",
+      "duplicate": "kod takrorlangan",
+      "too_long": "nom 120 belgidan uzun"
+    },
+    "columns": {
+      "code": "Kod",
+      "name_ru": "Nomi (rus.)",
+      "name_uz": "Nomi (özb.)",
+      "name_en": "Nomi (ingl.)",
+      "active": "Faol"
+    },
+    "errors": {
+      "IMPORT_FAILED": "Bölmadi. Heç nima yozilmadi.",
+      "dictionary_errors": "Faylda xatolar bor: ularni töğrilab, faylni qayta yuklang.",
+      "dictionary_rejected": "Maʼlumotnoma satrni qabul qilmadi: heç nima yozilmadi.",
+      "dictionary_kind_required": "Maʼlumotnomani tanlang.",
+      "no_rows": "Faylda satrlar yöq.",
+      "JOB_LOST": "Vazifa yöqoldi. Qayta işga tuşiring.",
+      "SUPERSEDED": "Yangiroq tekşiruv işga tuşirildi.",
+      "ROLE_NOT_PERMITTED": "Maʼlumotnomalarni ruxsat berilganlar özgartiradi."
+    }
   }
 }

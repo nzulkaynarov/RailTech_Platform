@@ -202,7 +202,7 @@ test.describe("Расчёт по заявке: снабженец и гл. ин�
     ).toBeVisible();
     await page.getByRole("button", { name: "Разобрать заявку" }).click();
     const dialog = page.getByRole("dialog", { name: "Разбор заявки" });
-    await dialog.getByRole("button", { name: "Разобрать" }).click();
+    await dialog.getByRole("button", { name: "Разобрать", exact: true }).click();
     await expect(dialog.getByText("Обследование насосного агрегата · 6 шт.")).toBeVisible();
     await expect(page.getByRole("row")).toHaveCount(0);
     await settledScreenshot(page, "calc-parse");

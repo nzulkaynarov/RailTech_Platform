@@ -166,12 +166,21 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
 ];
 
 /** Каналы по контакту клиента, как их отдаёт BFF (ERP `channel_availability`, D17G-2): у недоступного — причина. */
-function channelsOf(flags: QuoteSeed["channels"]): QuoteChannels {
+/**
+ * У сделки нет контакта: получателя нет (`contact_name: null`), окно отправки говорит об этом. Включается сценарием
+ * (e2e кладёт номера КП через запятую в `sessionStorage["rt.mock.no-recipient"]` до загрузки страницы).
+ */
+function withoutRecipient(n: number): boolean {
+  if (typeof sessionStorage === "undefined") return false;
+  return (sessionStorage.getItem("rt.mock.no-recipient") ?? "").split(",").includes(String(n));
+}
+
+function channelsOf(flags: QuoteSeed["channels"], noRecipient = false): QuoteChannels {
   return {
-    contact_name: "Алия Демо",
+    contact_name: noRecipient ? null : "Алия Демо",
     // КОНТ-1: компания и контакт, у которого нет e-mail (клиент «Ровно-Сервис» в демо-мире)
     company_id: 1003,
-    contact_id: 31,
+    contact_id: noRecipient ? null : 31,
     ...flags,
     reasons: {
       telegram: flags.telegram ? null : "no_telegram",
@@ -194,6 +203,8 @@ export const AWAITING_CLIENT = {
   reason: null,
   recorded_by_staff: null,
   can_record: true,
+  can_withdraw: true,
+  erp_quote_id: 501,
 } as const satisfies NonNullable<QuoteApprovalCard["client_decision"]>;
 
 export function deliveryAfterApproval(
@@ -357,7 +368,7 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
     },
     checklist,
     steps: [step("Директор", "current")],
-    channels: channelsOf(seed.channels),
+    channels: channelsOf(seed.channels, withoutRecipient(seed.n)),
     delivery: null,
     client_comments: [],
     client_decision: null,

@@ -31,6 +31,7 @@ from app.security.audit import Actor
 from app.services import escalation, known_contact, message_log, stages
 from app.services.contact_telegram import sync_telegram_names
 from app.services.conversation_erasure import DeliveryFailureMixin, ErasureMixin
+from app.services.conversation_link_entry import LinkEntryMixin
 from app.services.conversation_records import RecordsMixin
 from app.services.conversation_support import (
     agent_credentials,
@@ -73,7 +74,7 @@ __all__ = [
 logger = structlog.get_logger(__name__)
 
 
-class ConversationService(ErasureMixin, DeliveryFailureMixin, RecordsMixin):
+class ConversationService(ErasureMixin, DeliveryFailureMixin, RecordsMixin, LinkEntryMixin):
     def __init__(
         self,
         sessions: async_sessionmaker[AsyncSession],

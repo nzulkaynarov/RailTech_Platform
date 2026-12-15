@@ -10,10 +10,11 @@ BFF не решает: маршрут, шаги, чек-лист КП (визы 
 """
 
 from typing import Annotated, Any, Literal
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.api.eds_documents import FileStream
 from app.api.eds_projects import _scan_body
@@ -26,8 +27,10 @@ from app.eds_approvals import (
     memo_document_id,
     memo_page,
     not_found,
+    pdf_conflict,
     quote_card,
     quote_page,
+    quote_pdf_path,
     quote_route_id,
     record_client_decision,
     revoke_client_link,
@@ -49,6 +52,7 @@ from app.schemas_eds_approvals import (
     SigningApprovalPage,
     SigningDecisionIn,
 )
+from app.schemas_eds_projects import FileGenerating
 
 router = APIRouter(prefix="/eds", tags=["eds-approvals"])
 
@@ -164,6 +168,46 @@ async def download_quote_hand_over_file(id: ApprovalId, authed: QuoteReader) -> 
 
 
 @router.get(
+    "/quotes/{id}/pdf",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"application/pdf": {}}}, 202: {"model": FileGenerating}},
+    operation_id="downloadQuotePdf",
+)
+async def download_quote_pdf(id: ApprovalId, authed: QuoteReader) -> Response:
+    """PDF КП потоком: отправленное — файл клиента, неотправленное — отрисовка «Проект»."""
+    proxy = _proxy(authed)
+    path, number = await quote_pdf_path(authed, proxy, str(id))
+    upstream = await authed.call("erp", "GET", path, stream=True)
+    if upstream.status_code == 202:
+        try:
+            await upstream.aread()
+            retry = int(upstream.headers.get("retry-after", "2") or 2)
+        finally:
+            await upstream.aclose()
+        return JSONResponse(
+            {"detail": "GENERATING", "retry_after": retry},
+            status_code=202,
+            headers={"Retry-After": str(retry), "Cache-Control": "no-store"},
+        )
+    if upstream.status_code != 200:
+        try:
+            await upstream.aread()
+            if upstream.status_code == 409:
+                raise pdf_conflict(upstream)
+            raise project_error(upstream)
+        finally:
+            await upstream.aclose()
+    name = f"{(number or f'quote-{id}').replace('/', '-').replace(chr(92), '-')}.pdf"
+    headers = {
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name, safe='')}",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+    }
+    return FileStream(upstream, headers, "application/pdf")
+
+
+@router.get(
     "/quotes/{ref:path}",
     response_model=QuoteApprovalCard,
     response_model_exclude_unset=True,
@@ -200,7 +244,7 @@ async def send_quote_by_channel(
     id: ApprovalId, body: QuoteSendIn, authed: QuoteSender
 ) -> QuoteApprovalCard:
     proxy = _proxy(authed)
-    route = await send_quote(authed, proxy, str(id), body.channel)
+    route = await send_quote(authed, proxy, str(id), body.channel, body.idempotency_key)
     return await quote_card(authed, proxy, route)
 
 

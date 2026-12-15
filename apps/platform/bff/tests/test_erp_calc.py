@@ -715,6 +715,56 @@ async def test_new_version_is_proxied_and_conflict_keeps_the_reason(
     assert "клиент отклонил КП" in again.json()["message"]
 
 
+async def test_withdraw_needs_a_reason_and_is_proxied_with_erp_refusal_in_words(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["MANAGER_ALL"])
+    reopened = sheet(quote={**sheet()["quote"], "version": 2})
+    route = erp.post(f"{CALC}/104/withdraw/").mock(
+        side_effect=[
+            httpx.Response(200, json=reopened),
+            httpx.Response(409, json={"detail": "QUOTE_NOT_AWAITING_CLIENT"}),
+        ]
+    )
+
+    blank = await call(
+        web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": "   ", "quote_id": 77}
+    )
+    assert blank.status_code == 422
+    check(blank, "/erp/calc/{number}/withdraw", "post")
+    assert not route.called
+
+    ok = await call(
+        web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": " Ошибка в цене ", "quote_id": 77}
+    )
+    assert ok.status_code == 200
+    check(ok, "/erp/calc/{number}/withdraw", "post")
+    assert json.loads(route.calls[0].request.content) == {"reason": "Ошибка в цене", "quote_id": 77}
+    assert ok.json()["quote"]["version"] == 2
+
+    again = await call(
+        web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": "Ещё раз", "quote_id": 77}
+    )
+    assert again.status_code == 409
+    check(again, "/erp/calc/{number}/withdraw", "post")
+    assert json.loads(route.calls[1].request.content) == {"reason": "Ещё раз", "quote_id": 77}, (
+        "id КП из карточки уходит в ERP: другую версию отозвать нельзя"
+    )
+    assert again.json()["details"]["reason"] == "quote_not_awaiting_client"
+    assert "не ждёт решения клиента" in again.json()["message"]
+
+
+async def test_withdraw_without_the_quote_id_is_refused_before_the_erp(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """Без id КП ERP не сверит версию устаревшей карточки: запрос не уходит."""
+    await web.login(["MANAGER_ALL"])
+    route = erp.post(f"{CALC}/104/withdraw/").mock(return_value=httpx.Response(200, json=sheet()))
+    response = await call(web, "POST", f"/erp/calc/{ENCODED}/withdraw", {"reason": "Ошибка в цене"})
+    assert response.status_code == 422
+    assert not route.called
+
+
 async def test_lost_needs_a_reason_and_is_proxied(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:
@@ -1156,6 +1206,73 @@ async def test_parse_file_needs_multipart_and_the_calc_section(
         f"/api/v1/erp/calc/{ENCODED}/parse-file",
         files={"file": ("заявка.txt", b"x", "text/plain")},
         headers={"X-CSRF-Token": web.csrf},
+    )
+    assert refused.status_code == 403
+
+
+def idle(erp: respx.MockRouter, file_id: int = 7) -> None:
+    """ERP: разбор этого файла сейчас не идёт."""
+    erp.get(f"{CALC}/104/parse-request-file/{file_id}/").mock(
+        return_value=httpx.Response(
+            200, json={"running": False, "task_id": None, "import_id": None}
+        )
+    )
+
+
+def stored_file(erp: respx.MockRouter, file_id: int = 7, status: int = 200) -> respx.Route:
+    """ERP отдаёт сохранённый файл заявки (скачивание, права на файл решает она)."""
+    return erp.get(f"{API}/crm/deals/104/request-files/{file_id}/").mock(
+        return_value=httpx.Response(
+            status,
+            content=b"PK\x03\x04 stored",
+            headers={"content-disposition": "attachment; filename*=UTF-8''%D0%B7.xlsx"},
+        )
+    )
+
+
+async def test_parse_request_file_takes_the_stored_file_and_runs_the_same_job(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    idle(erp)
+    stored = stored_file(erp)
+    route = erp.post(f"{CALC}/104/parse-request-file/7/").mock(
+        return_value=httpx.Response(202, json={"task_id": "job-9"})
+    )
+
+    response = await web.client.post(
+        f"/api/v1/erp/calc/{ENCODED}/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
+    )
+
+    assert response.status_code == 202, response.json()
+    check(response, "/erp/calc/{number}/parse-request-file/{file_id}", "post")
+    assert response.json() == {
+        "job_id": "job-9"
+    }  # EDS в этом тесте не отвечает: импорта нет, разбор идёт
+    assert stored.call_count == 1
+    assert route.call_count == 1
+    assert (
+        route.calls.last.request.content == b""
+    )  # байты в ERP не передаются: она читает свой файл
+
+
+async def test_parse_request_file_of_another_request_is_404(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    idle(erp, 99)
+    stored_file(erp, 99, status=404)
+    response = await web.client.post(
+        f"/api/v1/erp/calc/{ENCODED}/parse-request-file/99", headers={"X-CSRF-Token": web.csrf}
+    )
+    assert response.status_code == 404
+    check(response, "/erp/calc/{number}/parse-request-file/{file_id}", "post")
+
+
+async def test_parse_request_file_needs_the_calc_section(web: Web, erp: respx.MockRouter) -> None:
+    await web.login(["ACCOUNTANT"])
+    refused = await web.client.post(
+        f"/api/v1/erp/calc/{ENCODED}/parse-request-file/7", headers={"X-CSRF-Token": web.csrf}
     )
     assert refused.status_code == 403
 

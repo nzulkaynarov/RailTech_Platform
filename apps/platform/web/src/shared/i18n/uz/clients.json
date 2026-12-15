@@ -24,7 +24,7 @@
   },
   "empty": {
     "title": "Hozirça mijozlar yöq",
-    "text": "Liddan ariza yaratilganda mijoz paydo böladi.",
+    "text": "Mijoz birinçi ariza bilan paydo böladi.",
     "filteredTitle": "Heç narsa topilmadi",
     "filteredText": "Nomi yoki STIRni tekşiring."
   },
@@ -167,6 +167,7 @@
     "test": "Sinov",
     "waiting": "Qaror kutmoqda"
   },
+  "newRequestAction": "Yangi ariza",
   "addPartner": "Hamkor qöşiş",
   "counterparty": {
     "label": "Kontragent kartasi",
@@ -234,6 +235,8 @@
       "editNamed": "Özgartiriş: {{name}}",
       "addEmail": "E-mail qöşiş",
       "addEmailNamed": "E-mail qöşiş: {{name}}",
+      "makePrimary": "Asosiy qiliş",
+      "makePrimaryNamed": "Asosiy qiliş: {{name}}",
       "editor": {
         "email": "E-mail",
         "phone": "Telefon",

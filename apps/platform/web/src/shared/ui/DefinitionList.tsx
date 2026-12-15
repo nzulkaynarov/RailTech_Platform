@@ -7,6 +7,8 @@ export interface DefinitionItem {
   label: ReactNode;
   /** Пустое значение (`null`, `undefined`, пустая строка) показывается как «—» */
   value?: ReactNode;
+  /** Пояснение одной строкой под значением: что это за поле (не вместо подписи) */
+  hint?: ReactNode;
 }
 
 export interface DefinitionListProps {
@@ -43,6 +45,7 @@ export function DefinitionList({ items, columns = 1, className = "" }: Definitio
                 ) : (
                   item.value
                 )}
+                {item.hint ? <span className="pf-dl-hint">{item.hint}</span> : null}
               </dd>
             </div>
           );

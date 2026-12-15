@@ -599,7 +599,7 @@ def _deal_or_404(deal_id: int) -> Deal:
 def _locked_deal_or_404(deal_id: int) -> Deal:
     """Заявка под блокировкой строки — только внутри транзакции («Расчёт готов»)."""
     deal = (
-        Deal.objects.select_for_update(of=("self",))
+        Deal.objects.select_for_update(of=("self",), no_key=True)
         .select_related("company", "stage", "manager", "assigned_to")
         .filter(pk=deal_id)
         .first()
@@ -671,6 +671,7 @@ _QUOTE_LIFECYCLE = {
     QuoteStatusCode.APPROVED: "accepted",
     "EXPIRED": "expired",  # ставит beat `crm.expire_stale_quotes`; в `QuoteStatusCode` кода нет
     QuoteStatusCode.CLOSED: "closed",
+    QuoteStatusCode.WITHDRAWN: "withdrawn",
 }
 
 
@@ -2211,14 +2212,20 @@ def new_version(deal_id: int, user) -> dict:
     визы — нет (новая версия собирает визы заново). Резервы заявки сняты ещё при отказе клиента
     (`perform_quote_rejection` → `inventory.services.stock.release_for_deal`, D26G-1): новая версия резервирует заново.
     """
-    from .quotes._shared import _log_quote
-    from .quotes.duplicate import duplicate_quote
-
     _require_staff(user)
     _require(user, Permission.QUOTE_BUILD.value)
     deal = _locked_deal_or_404(deal_id)
     task = _task_or_404(deal)
     source = _rejected_or_409(deal, user)
+    return _open_new_version(deal, task, source, user)
+
+
+def _open_new_version(deal: Deal, task: CalcTask, source: Quote, user, *, withdrawn: bool = False) -> dict:
+    """Черновик версии +1 из `source` (отклонена клиентом или, при `withdrawn`, отозвана нами); общее для
+    «Новая версия КП» и «Отозвать и исправить»."""
+    from .quotes._shared import _log_quote
+    from .quotes.duplicate import duplicate_quote
+
     copy = duplicate_quote(source.pk, user)
     # Версии одного КП несут один номер (SPEC-v3 §2.1–2.2): «КП-2026/NNN, версия 2»; уникальна пара номер + версия.
     copy.number = source.number
@@ -2238,11 +2245,12 @@ def new_version(deal_id: int, user) -> dict:
                 partner_priced=line.partner_priced,
                 partner_chosen=line.partner_chosen,
             )
+    how = "отозвана нами" if withdrawn else "отклонена клиентом"
     _log_quote(
         source,
         user,
         "КП заменено новой версией",
-        f"КП {source.number or '—'}: версия {source.version} отклонена клиентом → черновик версии {copy.version}",
+        f"КП {source.number or '—'}: версия {source.version} {how} → черновик версии {copy.version}",
         event_code="quote.superseded",
         event_params={
             "version": source.version,
@@ -2253,7 +2261,7 @@ def new_version(deal_id: int, user) -> dict:
     _log(
         deal,
         user,
-        "Новая версия КП после отказа клиента",
+        "Новая версия КП после отзыва" if withdrawn else "Новая версия КП после отказа клиента",
         f"КП v{copy.version} по {task.label}: расчёт снова открыт",
         "calc.new_version",
         {
@@ -2263,6 +2271,80 @@ def new_version(deal_id: int, user) -> dict:
         },
     )
     return _sheet(deal, task, user)
+
+
+# ── «Отозвать и исправить»: мы сами отзываем отправленное КП (QUOTE-WITHDRAW-REVISE) ───────────────────────────────
+
+
+def _awaiting_client(deal: Deal, quote: Optional[Quote]) -> bool:
+    """КП ждёт решения клиента: отправлено, последняя версия заявки, заявка ещё не закрыта и не ушла в проект."""
+    if quote is None or not quote.status_id or quote.status.code != QuoteStatusCode.SENT:
+        return False
+    stage = deal.stage.code if deal.stage_id else DealStageCode.DRAFT
+    if stage not in (DealStageCode.QUOTE_SENT, *OPEN_STAGES):
+        return False
+    return not Quote.objects.filter(deal_id=deal.pk, version__gt=quote.version).exists()
+
+
+def can_withdraw(deal: Deal, quote: Optional[Quote], user) -> bool:
+    """«Отозвать и исправить» доступно: КП ждёт решения клиента (ссылка действует или уже отозвана) и есть `quote.build`."""
+    return _awaiting_client(deal, quote) and has_perm(user, Permission.QUOTE_BUILD.value)
+
+
+@transaction.atomic
+def withdraw_and_revise(deal_id: int, user, reason: str, quote_id: int) -> dict:
+    """«Отозвать и исправить»: отправленное КП отзываем мы сами — версия остаётся в истории «Отозвано нами» (с причиной,
+    автором и временем в журнале КП; клиент его не отклонял, событие `quote.rejected` не публикуется), все ссылки клиента
+    перестают открываться, резервы снимаются как при отказе клиента, заявка возвращается в расчёт и открывается черновик
+    версии +1 (`_open_new_version` — тот же механизм, что у «Новой версии КП»). Письмо клиенту не уходит: новое — с новой
+    версией. Всё в одной транзакции: сбой в середине откатывает отзыв целиком."""
+    from inventory.services import stock as stock_service
+    from portal.services.doc_links import revoke_quote_links
+
+    from .deals import transition_deal_stage
+    from .quotes._shared import _log_quote, _set_quote_status
+
+    _require_staff(user)
+    _require(user, Permission.QUOTE_BUILD.value)
+    reason = (reason or "").strip()
+    if not reason:
+        raise CalcError("REASON_REQUIRED", 400)
+    # Незаблокированное чтение: чужая версия, «Готово к отправке» (идёт отправка) и решённое КП получают 409 сразу, не
+    # дожидаясь чужих блокировок. Порядок блокировок дальше — заявка, потом КП (как у принятия и отправки).
+    pre_deal = Deal.objects.select_related("stage").filter(pk=deal_id).first()
+    pre_latest = calc_quote(pre_deal) if pre_deal is not None else None
+    if pre_latest is not None and (pre_latest.pk != quote_id or not _awaiting_client(pre_deal, pre_latest)):
+        raise CalcError("QUOTE_NOT_AWAITING_CLIENT", 409)
+    deal = _locked_deal_or_404(deal_id)
+    task = _task_or_404(deal)
+    latest = calc_quote(deal)
+    if latest is None:
+        raise CalcError("CALC_NOT_STARTED", 409)
+    quote = Quote.objects.select_for_update(of=("self",)).select_related("status", "deal").get(pk=latest.pk)
+    if quote.pk != quote_id or not _awaiting_client(deal, quote):
+        raise CalcError("QUOTE_NOT_AWAITING_CLIENT", 409)
+
+    _set_quote_status(quote, QuoteStatusCode.WITHDRAWN)
+    revoke_quote_links(quote, user)
+    quote.public_token_revoked = True
+    quote.save(update_fields=["public_token_revoked", "updated_at"])
+    if deal.stage.code == DealStageCode.QUOTE_SENT:
+        moved, err = transition_deal_stage(
+            deal, DealStageCode.CALCULATING, actor=user, reason=f"КП v{quote.version} отозвано нами. {reason}"
+        )
+        if err:
+            raise CalcError(err, 409)
+        deal = moved
+    stock_service.release_for_deal(deal, reason=f"КП v{quote.version} отозвано нами")
+    _log_quote(
+        quote,
+        user,
+        "КП отозвано нами",
+        f"КП v{quote.version} ({quote.number or '—'}) — {reason}",
+        event_code="quote.withdrawn",
+        event_params={"version": quote.version, "number": quote.number, "reason": reason, "by": person_name(user)},
+    )
+    return _open_new_version(deal, task, quote, user, withdrawn=True)
 
 
 @transaction.atomic
@@ -2331,8 +2413,8 @@ def quote_sent_to_client(deal: Deal) -> bool:
         return True
     for quote in Quote.objects.filter(deal=deal).select_related("status"):
         code = quote.status.code if quote.status_id else QuoteStatusCode.DRAFT
-        if code in (QuoteStatusCode.SENT, QuoteStatusCode.APPROVED):
-            return True
+        if code in (QuoteStatusCode.SENT, QuoteStatusCode.APPROVED, QuoteStatusCode.WITHDRAWN):
+            return True  # отозванное нами КП клиенту уже уходило: письмо с PDF у него осталось
         if code == QuoteStatusCode.REJECTED and quote.director_decision != "reject":
             return True
     return False
@@ -2608,6 +2690,165 @@ def parse_file_check(filename: str, content: bytes) -> str:
     if len(content) > getattr(settings, "AI_IMPORT_MAX_BYTES", 10 * 1024 * 1024):
         raise CalcError("FILE_TOO_LARGE", 400)
     return extension
+
+
+def parse_request_file_check_access(deal_id: int, user, file_id: int) -> None:
+    """Права и принадлежность файла — как у разбора, без чтения байтов (чужой файл или заявка — 404)."""
+    from .draft_quote import deal_request_file
+
+    parse_payload(deal_id, user, None, has_file=True)
+    deal_request_file(_deal_or_404(deal_id), file_id)
+
+
+def parse_request_file_payload(deal_id: int, user, file_id: int) -> dict:
+    """Задание разбора для файла, уже приложенного к заявке: права и заявка — как у `parse_payload`, файл — исходник
+    ЭТОЙ заявки (чужой или не исходник — 404, как при скачивании); байты читаются из хранилища ERP (в ERP копия не создаётся).
+    Размер — по сохранённому файлу до чтения; файла нет в хранилище — 404 `FILE_MISSING`."""
+    import base64
+
+    from .draft_quote import deal_request_file
+
+    payload = parse_payload(deal_id, user, None, has_file=True)
+    attachment = deal_request_file(_deal_or_404(deal_id), file_id)
+    name = attachment.original_filename or ""
+    try:
+        size = attachment.file.size
+    except (FileNotFoundError, OSError, ValueError):
+        raise CalcError("FILE_MISSING", 404)
+    from django.conf import settings
+
+    if size > getattr(settings, "AI_IMPORT_MAX_BYTES", 10 * 1024 * 1024):
+        raise CalcError("FILE_TOO_LARGE", 400)
+    try:
+        with attachment.file.open("rb") as handle:
+            content = handle.read()
+    except (FileNotFoundError, OSError):
+        raise CalcError("FILE_MISSING", 404)
+    parse_file_check(name, content)
+    payload.update(file_b64=base64.b64encode(content).decode(), filename=(name or "request")[:200])
+    return payload
+
+
+@dataclass
+class ParseClaim:
+    """Итог попытки занять «разбор этого файла этим сотрудником»: `running_task` — идёт задание (вернуть его номер и
+    импорт реестра, под которым оно идёт), `busy` — соседний запрос ставит задание прямо сейчас; иначе метка занята
+    нами."""
+
+    running_task: Optional[str] = None
+    running_import: Optional[str] = None
+    busy: bool = False
+
+
+_PARSE_PENDING = {"pending": True}
+_PARSE_PENDING_SECONDS = 120
+_PARSE_RUNNING_SECONDS = 24 * 3600  # как у результата задания: вернувшееся окно находит готовое
+#: Сколько задание может ждать старта в очереди `ai` (её делят разборы архива до 900 с и интерактивные задания,
+#: `concurrency` 2): дольше — воркер отбрасывает его (`expires`, состояние REVOKED).
+PARSE_QUEUE_WAIT_SECONDS = 1800
+#: `run_ai_job` убивается по `time_limit=600`: стартовавшее давнее этого (с запасом) задание уже не идёт.
+_PARSE_RUN_LIMIT_SECONDS = 600 + 120
+#: Не стартовавшее и ждущее дольше срока очереди (с запасом) — потеряно: брокер его не отдал.
+_PARSE_QUEUE_LOST_SECONDS = PARSE_QUEUE_WAIT_SECONDS + 120
+
+
+def _parse_request_file_key(deal_id: int, file_id: int, user) -> str:
+    # `user.pk` в ключе: разбор и импорт одного сотрудника другому не видны
+    return f"calc-parse-request-file:{deal_id}:{file_id}:{user.pk}"
+
+
+def _label_state(label) -> Optional[str]:
+    """Итог задания из метки: `running` / `done` / `failed` / `lost`; метки задания нет — `None`.
+
+    Идёт: стартовало не позже предела выполнения назад либо ждёт в очереди не дольше её срока. Потеряно: стартовало
+    и не закончилось за предел, либо не стартовало за срок очереди. Отброшенное воркером (REVOKED) — `failed`."""
+    import time
+
+    from celery.result import AsyncResult
+
+    from sourcing.ai_parse_marks import started_at
+
+    if not isinstance(label, dict) or not label.get("task"):
+        return None
+    result = AsyncResult(label["task"])
+    if result.ready():
+        if result.state == "REVOKED" or result.failed():
+            return "failed"
+        raw = result.result
+        if isinstance(raw, dict) and (raw.get("error") or raw.get("status") in ("failed", "error")):
+            return "failed"
+        return "done"
+    now = time.time()
+    started = started_at(label["task"])
+    if started is not None:
+        return "lost" if now - started > _PARSE_RUN_LIMIT_SECONDS else "running"
+    return "lost" if now - float(label.get("at") or 0) > _PARSE_QUEUE_LOST_SECONDS else "running"
+
+
+def parse_request_file_last(deal_id: int, file_id: int, user) -> Optional[dict]:
+    """Последний разбор этого файла этим сотрудником: `{"task", "import", "state"}`, и после завершения задания, пока
+    не истёк срок метки. Нет разбора — `None`. Кэш недоступен — `CacheUnavailable` (503): «нет метки» означало бы
+    второй платный разбор."""
+    from django.core.cache import cache
+
+    from core.cache import fail_closed
+
+    with fail_closed():
+        label = cache.get(_parse_request_file_key(deal_id, file_id, user))
+    state = _label_state(label)
+    if state is None:
+        return None
+    return {"task": label["task"], "import": label.get("import"), "state": state}
+
+
+def parse_request_file_claim(deal_id: int, file_id: int, user) -> ParseClaim:
+    """Атомарно (`cache.add`) занять метку разбора файла: повторное нажатие, пока задание идёт, не плодит второе.
+    Метку закончившегося, упавшего или потерянного задания заменяет только один из конкурентов: замена идёт под
+    короткой блокировкой (`cache.add`) и только если метка не изменилась с момента чтения.
+
+    Всё под `fail_closed()`: при недоступном Redis `add` отвечал бы «занято нами» без метки, и каждое нажатие ставило
+    бы новый платный разбор — вместо этого `CacheUnavailable` (503)."""
+    from django.core.cache import cache
+
+    from core.cache import fail_closed
+
+    key = _parse_request_file_key(deal_id, file_id, user)
+    with fail_closed():
+        if cache.add(key, _PARSE_PENDING, timeout=_PARSE_PENDING_SECONDS):
+            return ParseClaim()
+        seen = cache.get(key)
+        if seen == _PARSE_PENDING:
+            return ParseClaim(busy=True)
+        if _label_state(seen) == "running":
+            return ParseClaim(running_task=seen["task"], running_import=seen.get("import"))
+        lock = f"{key}:replace"
+        if not cache.add(lock, 1, timeout=10):
+            return ParseClaim(busy=True)
+        try:
+            if cache.get(key) != seen:  # метку успели сменить: не затираем чужую
+                return ParseClaim(busy=True)
+            cache.set(key, _PARSE_PENDING, timeout=_PARSE_PENDING_SECONDS)
+            return ParseClaim()
+        finally:
+            cache.delete(lock)
+
+
+def parse_request_file_remember(deal_id: int, file_id: int, user, task_id: str, import_id: Optional[str]) -> None:
+    import time
+
+    from django.core.cache import cache
+
+    cache.set(
+        _parse_request_file_key(deal_id, file_id, user),
+        {"task": task_id, "import": import_id, "at": time.time()},
+        timeout=_PARSE_RUNNING_SECONDS,
+    )
+
+
+def parse_request_file_forget(deal_id: int, file_id: int, user) -> None:
+    from django.core.cache import cache
+
+    cache.delete(_parse_request_file_key(deal_id, file_id, user))
 
 
 def parse_proposal(text: str, *, content: Optional[bytes] = None, filename: str = "request.txt") -> dict:

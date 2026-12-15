@@ -18,6 +18,7 @@ import { failure, guard } from "./adminUsers";
 import { recordAudit } from "./fixtures/audit";
 import { readEmployees } from "./fixtures/employees";
 import { currentActor } from "./mockSession";
+import { stepUpRefusal } from "./secondFactor";
 import { type MockRole, readRoles, rolesOf, toRole, writeRoles } from "./fixtures/roles";
 
 /**
@@ -194,6 +195,9 @@ export const adminRolesHandlers = [
   http.patch("*/admin/roles/:id", async ({ request, params }) => {
     const denied = guard("full");
     if (denied) return denied;
+    // ДВ-4б: правка набора поднимает строку держателей — нужен свежий код второго фактора
+    const refusal = stepUpRefusal(request);
+    if (refusal) return refusal;
     const body = (await request.json()) as RoleUpdate;
     const roles = readRoles();
     const role = roles.find((r) => r.id === params["id"]);

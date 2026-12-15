@@ -288,6 +288,42 @@ async def test_erp_values_have_codes_given_by_people(
     assert patched.call_count == 1
 
 
+async def test_document_kinds_of_a_product_are_an_erp_calc_list(
+    web: Web, be: Backends, eds: EdsFake
+) -> None:
+    """CATALOG-CARD-STD: виды документов товара правятся в «Справочниках», не в админке ERP."""
+    row = {**ERP_ITEM, "code": "quality-cert", "attrs": {"has_validity": True}}
+    created = be.router.post(f"{ERP_URL}/api/v1/dictionaries/document-kinds").mock(
+        return_value=httpx.Response(201, json=row)
+    )
+    refused = be.router.delete(f"{ERP_URL}/api/v1/dictionaries/document-kinds/quality-cert").mock(
+        return_value=httpx.Response(
+            409, json={"code": "CONFLICT", "message": "x", "details": {"reason": "value_in_use"}}
+        )
+    )
+    assert (await web.login(["DIRECTOR"])).status_code == 200
+    made = await web.send(
+        "POST",
+        f"{BASE}/document-kinds",
+        json={
+            "code": "quality-cert",
+            "name": {"ru": "Сертификат"},
+            "attrs": {"has_validity": True},
+        },
+    )
+    assert made.status_code == 201, made.text
+    assert json.loads(created.calls.last.request.content)["code"] == "quality-cert"
+    used = await web.send("DELETE", f"{BASE}/document-kinds/quality-cert")
+    assert used.status_code == 409
+    assert used.json()["details"]["reason"] == "value_in_use"
+    assert refused.call_count == 1
+    await web.send("POST", "/auth/logout")
+    assert (await web.login(["MANAGER"])).status_code == 200
+    assert (
+        await web.send("POST", f"{BASE}/document-kinds", json={"code": "x", "name": {"ru": "Х"}})
+    ).status_code == 403
+
+
 async def test_company_settings_holder_edits_calc_lists_but_not_letter_lists(
     web: Web, be: Backends, eds: EdsFake
 ) -> None:
@@ -473,44 +509,30 @@ async def test_bad_file_names_the_problem_and_only_admin_uploads(web: Web, eds: 
     assert (await _upload(web, CSV)).status_code == 403
 
 
-async def test_given_codes_add_by_code_and_need_a_code(
-    web: Web, be: Backends, eds: EdsFake
+@pytest.mark.parametrize("kind", ["currencies", "countries", "units", "banks", "delivery-basis"])
+async def test_erp_dictionary_file_goes_only_through_the_import_window(
+    web: Web, be: Backends, kind: str
 ) -> None:
-    """Списки ERP (`codes = given`): новый код — новая строка с этим кодом, без кода — ошибка;
-    код ищется без учёта регистра."""
-    be.router.get(f"{ERP_URL}/api/v1/dictionaries/currencies").mock(
+    """IMPORT-DICT-1 (ADR-0034): прежний вход файлом закрыт для видов ERP (их загружает окно
+    «Импорт», тесты — `ai/tests/test_import_dictionary.py` в ERP); до ERP запрос не доходит."""
+    listed = be.router.get(f"{ERP_URL}/api/v1/dictionaries/{kind}").mock(
         return_value=httpx.Response(200, json={"items": [ERP_ITEM]})
     )
-    created = be.router.post(f"{ERP_URL}/api/v1/dictionaries/currencies").mock(
-        return_value=httpx.Response(201, json={**ERP_ITEM, "code": "KZT"})
-    )
-    patched = be.router.patch(f"{ERP_URL}/api/v1/dictionaries/currencies/USD").mock(
-        return_value=httpx.Response(200, json=ERP_ITEM)
+    written = be.router.post(f"{ERP_URL}/api/v1/dictionaries/{kind}").mock(
+        return_value=httpx.Response(201, json=ERP_ITEM)
     )
     assert (await web.login(["ADMIN"])).status_code == 200
-
-    async def upload(body: str, *, dry_run: bool = True) -> httpx.Response:
-        return await web.client.post(
-            f"{BASE}/currencies/import",
-            params={"dry_run": str(dry_run).lower()},
-            content=body.encode(),
+    for dry_run in ("true", "false"):
+        response = await web.client.post(
+            f"{BASE}/{kind}/import",
+            params={"dry_run": dry_run},
+            content="code;name_ru\nusd;Доллар\n".encode(),
             headers={CSRF_HEADER: web.csrf, "Content-Type": "application/octet-stream"},
         )
-
-    head = "code;name_ru;symbol\n"
-    checked = (await upload(head + "usd;;US$\nKZT;Тенге;₸\n;Без кода;\n")).json()
-    update, add, bad = checked["rows"]
-    assert (update["code"], update["action"], update["fields"]) == ("USD", "update", ["symbol"])
-    assert (add["code"], add["action"]) == ("KZT", "add")
-    assert bad["errors"] == [{"field": "code", "reason": "required"}]
-    applied = await upload(head + "usd;;US$\nKZT;Тенге;₸\n", dry_run=False)
-    assert applied.json()["applied"] is True, applied.text
-    assert json.loads(created.calls.last.request.content) == {
-        "code": "KZT",
-        "name": {"ru": "Тенге", "uz": "", "en": ""},
-        "attrs": {"symbol": "₸"},
-    }
-    assert json.loads(patched.calls.last.request.content) == {"attrs": {"symbol": "US$"}}
+        assert response.status_code == 409, response.text
+        assert response.json()["details"]["reason"] == "use_import_window"
+    assert not written.called
+    assert not listed.called
 
 
 def test_decimal_cells_compare_as_numbers() -> None:

@@ -3654,7 +3654,7 @@ export interface components {
        * @description Дата и время отзыва документа
        */
       revoked_at?: string | null;
-      /** @description Причина отзыва документа. Для коммерческого предложения (kind=quote) — код `quote_closed`, текст по коду показывает клиентское приложение на языке клиента. */
+      /** @description Причина отзыва документа. Для коммерческого предложения (kind=quote) — код `quote_closed` (закрыто вместе с заявкой) или `quote_withdrawn` (отозвано нами), текст по коду показывает клиентское приложение на языке клиента. */
       revocation_reason?: string | null;
       /**
        * @description Только для коммерческого предложения (kind=quote), считается на момент запроса: по приоритету: вышла новая версия (superseded, даже если эту отклонил клиент) / клиент отклонил (declined) / закрыто нами (withdrawn, только оно отзыв) / срок истёк (expired) / действует (valid). У остальных видов — null.
@@ -3671,6 +3671,8 @@ export interface components {
        * @description День, когда клиент получил новую версию предложения (только kind=quote, validity=superseded)
        */
       superseded_at?: string | null;
+      /** @description Номер версии, которая заменила эту (только kind=quote, validity=superseded); «заменено» показывается сильнее «отозвано» */
+      superseded_by_version?: number | null;
       /** @description Номер версии предложения (только kind=quote) */
       version?: number | null;
       /** @description Кому адресовано предложение (только kind=quote) */

@@ -1,0 +1,250 @@
+"""OBL-1: «Внести подписанный оригинал» — бумажный оригинал, подписант из реестра полномочий EDS (в том числе человек без
+учётной записи), без подмены подписанта и без тупика при несобранных визах.
+
+Покрыто: сквозной сценарий (подписан, сделка выиграна, журнал и событие); подписант с учётной записью и без неё; визы не
+блокируют, но предупреждение стоит в журнале и карточке; договор по шаблону и не по шаблону; отказы без изменения договора
+(нет подписанта, не из реестра, реестр недоступен, дата, скан, уже подписан); права (403); `sign_by_company` записывает
+названного подписанта, а не нажавшего.
+"""
+
+import datetime as dt
+
+import pytest
+from django.utils import timezone
+from integration.tests import bus_support
+
+from crm.constants import ContractStatusCode as S
+from crm.constants import DealStageCode
+from crm.models import ActivityLog, Deal
+from crm.services import contract_flow, contract_original, projects
+from crm.tests.projects_world import PDF, api, collect_visas, contract_in, eds_registry, pw, scan  # noqa: F401
+from crm.tests.test_contract_templates import generate, make_template, rules
+
+pytestmark = pytest.mark.django_db
+
+URL = "/api/v1/crm/contracts/{id}/{action}/"
+PERSON = 4107
+
+
+def _record(user, contract, *, signer=None, signed_on=None, **extra):
+    body = {"file": scan(), "signed_on": (signed_on or timezone.localdate()).isoformat(), **extra}
+    if signer:
+        body.update(signer)
+    return api(user).post(URL.format(id=contract.id, action="record-original"), body, format="multipart")
+
+
+@pytest.fixture
+def registry(eds_registry, pw):  # noqa: F811
+    eds_registry.add_person(PERSON, "Анна Пример", "Директор")
+    eds_registry.add_user(pw.director.id, "Борис Пример", "Заместитель")
+    return eds_registry
+
+
+def _untouched(contract, status):
+    contract.refresh_from_db()
+    assert contract.status.code == status and contract.manager_signed_at is None and not contract.signed_file
+    assert not ActivityLog.objects.filter(event_code=contract_original.EVENT_CODE).exists()
+
+
+def test_paper_original_signed_by_a_person_without_account_closes_the_deal(pw, registry):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    day = timezone.localdate() - dt.timedelta(days=2)
+    response = _record(pw.accountant, contract, signer={"signer_person_id": PERSON}, signed_on=day)
+    assert response.status_code == 200, response.content
+    contract.refresh_from_db()
+    assert contract.status.code == S.SIGNED and contract.signed_file and contract_flow.signed_by_us(contract)
+    assert contract.manager_signer is None  # учётной записи нет — записывать некого, не подставляем нажавшего
+    assert (contract.signatory_name, contract.signatory_position) == ("Анна Пример", "Директор")
+    assert contract.manager_signed_at.date() == day
+    assert Deal.objects.get(pk=pw.deal.pk).stage.code == DealStageCode.CLOSED_WON
+    check = registry.checks[-1]  # EDS спрошен про вид «договор», сумму договора и день подписания
+    assert (check["kind"], check["key"], check["on_date"]) == ("contract", ("p", PERSON), day)
+    assert str(check["amount"]) == "5000000.00" and check["currency"] == "UZS"
+
+    entry = ActivityLog.objects.get(event_code=contract_original.EVENT_CODE)
+    assert entry.user_id == pw.accountant.pk and entry.entity_id == contract.id
+    params = entry.event_params
+    assert params["signer_name"] == "Анна Пример" and params["signer_without_account"] is True
+    assert params["recorded_by"] and params["signed_on"] == day.isoformat()
+    bus_support.assert_matches_contract(bus_support.only("contract.signed"))
+
+
+def test_signer_with_account_becomes_the_manager_signer(pw, registry):  # noqa: F811
+    from integration.models import CrmUserMapping
+
+    CrmUserMapping.objects.create(crm_user_id=pw.director.id, user=pw.director)
+    contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now())
+    response = _record(pw.accountant, contract, signer={"signer_crm_user_id": pw.director.id})
+    assert response.status_code == 200, response.content
+    contract.refresh_from_db()
+    assert contract.manager_signer_id == pw.director.id and contract.signatory_name == "Борис Пример"
+    assert (
+        ActivityLog.objects.get(event_code=contract_original.EVENT_CODE).event_params["signer_without_account"] is False
+    )
+
+
+def test_visas_not_collected_do_not_block_but_warn(pw, registry):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    assert _record(pw.accountant, contract, signer={"signer_person_id": PERSON}).status_code == 200
+    entry = ActivityLog.objects.get(event_code=contract_original.EVENT_CODE)
+    assert entry.event_params["visas_skipped"] is True and entry.level == "WARNING"
+    contract.refresh_from_db()
+    assert contract_original.card(contract)["visas_skipped"] is True
+
+
+def test_collected_visas_leave_no_warning(pw, registry):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    collect_visas(contract)
+    assert _record(pw.accountant, contract, signer={"signer_person_id": PERSON}).status_code == 200
+    assert ActivityLog.objects.get(event_code=contract_original.EVENT_CODE).event_params["visas_skipped"] is False
+
+
+def test_template_contract_is_recorded_too(pw, registry):  # noqa: F811
+    rules(pw, contract_auto_send=False, contract_sign_before_send=False)
+    make_template(pw)
+    contract, _ = generate(pw)
+    assert contract.template_id is not None and contract.status.code == S.DRAFT
+    assert _record(pw.accountant, contract, signer={"signer_person_id": PERSON}).status_code == 200
+    contract.refresh_from_db()
+    assert contract.status.code == S.SIGNED and contract_flow.signed_by_us(contract)
+    assert ActivityLog.objects.get(event_code=contract_original.EVENT_CODE).event_params["visas_skipped"] is False
+
+
+def test_open_signing_request_is_closed_by_the_original(pw, registry):  # noqa: F811
+    from integration.models import CommercialSigningRequest
+
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    request = collect_visas(contract)
+    assert _record(pw.accountant, contract, signer={"signer_person_id": PERSON}).status_code == 200
+    request.refresh_from_db()
+    assert request.status == CommercialSigningRequest.Status.STALE
+
+
+@pytest.mark.parametrize(
+    ("signer", "code", "http"),
+    [
+        (None, "SIGNER_REQUIRED", 400),
+        ({"signer_person_id": 999}, "SIGNER_NOT_AUTHORIZED", 409),
+        ({"signer_person_id": PERSON, "signer_crm_user_id": 1}, "SIGNER_REQUIRED", 400),
+    ],
+)
+def test_signer_refusals_leave_the_contract_untouched(pw, registry, signer, code, http):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    response = _record(pw.accountant, contract, signer=signer)
+    assert response.status_code == http and response.json()["detail"] == code
+    assert response.json().get("reason")
+    _untouched(contract, S.ISSUED_EXTERNAL)
+
+
+def test_unavailable_registry_is_not_reported_as_no_authority(pw, registry):  # noqa: F811
+    registry.down()
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    response = _record(pw.accountant, contract, signer={"signer_person_id": PERSON})
+    assert response.status_code == 424 and response.json()["detail"] == "SIGNING_REGISTRY_UNAVAILABLE"
+    _untouched(contract, S.ISSUED_EXTERNAL)
+    assert api(pw.accountant).get(URL.format(id=contract.id, action="paper-signers")).status_code == 424
+
+
+def test_date_scan_and_status_refusals(pw, registry):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    tomorrow = timezone.localdate() + dt.timedelta(days=1)
+    response = _record(pw.accountant, contract, signer={"signer_person_id": PERSON}, signed_on=tomorrow)
+    assert response.status_code == 400 and response.json()["detail"] == "SIGNED_ON_IN_FUTURE"
+    bad = api(pw.accountant).post(
+        URL.format(id=contract.id, action="record-original"),
+        {
+            "file": scan("x.pdf", b"not a pdf"),
+            "signed_on": timezone.localdate().isoformat(),
+            "signer_person_id": PERSON,
+        },
+        format="multipart",
+    )
+    assert bad.status_code == 400 and bad.json()["detail"] == "SCAN_INVALID"
+    _untouched(contract, S.ISSUED_EXTERNAL)
+
+    for status in (S.SIGNED, S.REJECTED, S.CANCELLED):
+        other = contract_in(pw, status)
+        again = _record(pw.accountant, other, signer={"signer_person_id": PERSON})
+        assert again.status_code == 409 and again.json()["detail"] == "CONTRACT_TRANSITION_NOT_ALLOWED"
+
+
+def test_only_a_holder_of_contract_sign_may_record(pw, registry):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    for user in (pw.manager, pw.supply):
+        assert _record(user, contract, signer={"signer_person_id": PERSON}).status_code == 403
+    assert _record(pw.outsider, contract, signer={"signer_person_id": PERSON}).status_code in (403, 404)
+    _untouched(contract, S.ISSUED_EXTERNAL)
+    assert contract_original.actions_for(contract, pw.manager) == []
+    assert contract_original.actions_for(contract, pw.accountant) == ["record_original"]
+
+
+def test_card_offers_the_action_and_then_shows_what_was_entered(pw, registry):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    before = projects._contract_card(contract, pw.accountant, [])
+    assert before["original_actions"] == ["record_original"] and before["paper_original"] is None
+    _record(pw.accountant, contract, signer={"signer_person_id": PERSON})
+    contract.refresh_from_db()
+    after = projects._contract_card(contract, pw.accountant, [])
+    assert after["original_actions"] == []
+    assert after["paper_original"]["signer_name"] == "Анна Пример" and after["paper_original"]["visas_skipped"] is True
+
+
+def test_paper_signers_list_comes_from_the_registry(pw, registry):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL)
+    response = api(pw.accountant).get(URL.format(id=contract.id, action="paper-signers"))
+    assert response.status_code == 200
+    assert {s["full_name"] for s in response.json()["signers"]} == {"Анна Пример", "Борис Пример"}
+    assert api(pw.supply).get(URL.format(id=contract.id, action="paper-signers")).status_code == 403
+    # покупатель этой сделки и чужая компания реестр подписантов не читают (ФИО и ключи людей — не для клиента)
+    for outsider in (pw.outsider, pw.stranger, pw.manager):
+        got = api(outsider).get(URL.format(id=contract.id, action="paper-signers"))
+        assert got.status_code in (403, 404), (outsider, got.status_code)
+        assert "Анна Пример" not in got.content.decode()
+
+
+# ── подпись от компании до отправки: подписант назван, нажавший — только «кто отметил» ────────────────────────────────────
+
+
+def test_sign_ours_records_the_named_signer_not_the_presser(pw, registry):  # noqa: F811
+    rules(pw, contract_auto_send=False, contract_sign_before_send=True)
+    make_template(pw)
+    contract, _ = generate(pw)
+    response = api(pw.accountant).post(
+        URL.format(id=contract.id, action="sign-ours"), {"signer_person_id": PERSON}, format="json"
+    )
+    assert response.status_code == 200, response.content
+    contract.refresh_from_db()
+    assert contract.manager_signer is None and contract.signatory_name == "Анна Пример"
+    entry = ActivityLog.objects.get(event_code="contract.signed_by_us")
+    assert entry.user_id == pw.accountant.pk and entry.event_params["signer_name"] == "Анна Пример"
+    assert entry.event_params["signer_without_account"] is True
+
+
+def test_sign_ours_without_a_named_signer_is_refused(pw, registry):  # noqa: F811
+    rules(pw, contract_auto_send=False, contract_sign_before_send=True)
+    make_template(pw)
+    contract, _ = generate(pw)
+    response = api(pw.accountant).post(URL.format(id=contract.id, action="sign-ours"), {}, format="json")
+    assert response.status_code == 400 and response.json()["detail"] == "SIGNER_REQUIRED"
+    unknown = api(pw.accountant).post(
+        URL.format(id=contract.id, action="sign-ours"), {"signer_person_id": 999}, format="json"
+    )
+    assert unknown.status_code == 409 and unknown.json()["detail"] == "SIGNER_NOT_AUTHORIZED"
+    contract.refresh_from_db()
+    assert contract.manager_signed_at is None and contract.manager_signer is None
+
+
+def test_serializer_errors_name_their_own_field(pw, registry):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    url = URL.format(id=contract.id, action="record-original")
+    client = api(pw.accountant)
+
+    def base():  # файл читается один раз — на каждый запрос свой
+        return {"file": scan(), "signed_on": "2026-12-01", "signer_person_id": PERSON}
+
+    bad_date = client.post(url, {**base(), "signed_on": "не дата"}, format="multipart")
+    assert bad_date.status_code == 400 and bad_date.json()["detail"] == "SIGNED_ON_INVALID"
+    bad_signer = client.post(url, {**base(), "signer_person_id": "abc"}, format="multipart")
+    assert bad_signer.status_code == 400 and bad_signer.json()["detail"] == "SIGNER_REQUIRED"
+    no_file = client.post(url, {k: v for k, v in base().items() if k != "file"}, format="multipart")
+    assert no_file.status_code == 400 and no_file.json()["detail"] == "NO_FILE_PROVIDED"

@@ -190,6 +190,7 @@
       "rate_limit_per_minute": { "minimum": 1, "type": "integer" },
       "unresponsive_days": { "maximum": 90, "minimum": 1, "type": "integer" },
       "ask_phone": { "type": "boolean" },
+      "phone_auto_requests": { "maximum": 5, "minimum": 0, "type": "integer" },
       "assist_enabled": { "type": "boolean" },
       "assist_max_input_chars": { "maximum": 4000, "minimum": 200, "type": "integer" }
     },

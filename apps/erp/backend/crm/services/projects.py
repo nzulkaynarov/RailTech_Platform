@@ -28,7 +28,7 @@ from core.currency import BASE_CURRENCY
 
 from ..constants import ActStatusCode, ContractStatusCode, DealStageCode, InvoiceStatusCode, QuoteStatusCode
 from ..models import ActivityLog, Deal
-from . import act_flow, billing, contract_flow, contract_term, contract_visas, invoice_lifecycle
+from . import act_flow, billing, contract_flow, contract_original, contract_term, contract_visas, invoice_lifecycle
 from .numbering import number_search_q
 
 #: Сделки-проекты: КП принято клиентом (FSM `CONTRACT_SIGNED`) и дальше. Проигранные в срез не входят.
@@ -561,6 +561,9 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
         "term": contract_term.term_card(contract, user),
         "remark": _remark_card(contract, user),
         "record_actions": _record_actions(contract, user),
+        # OBL-1: «Внести подписанный оригинал» и что уже внесено на бумаге.
+        "original_actions": contract_original.actions_for(contract, user),
+        "paper_original": contract_original.card(contract),
         # Х-1: пока проект не ушёл клиенту — что мешает его отправить (визы словами); `null` — ничего.
         "send_blocker": contract_flow.send_blocker(contract) if _awaits_send(contract) else None,
         "signing_signer": contract_visas.signing_signer(contract),

@@ -37,8 +37,20 @@ interface Stored {
   authorId: string | null;
   /** Демо-запись архива: «своя» только у тех, кто работает с архивом; у снабженца и инженера свои — лишь заведённые в сессии */
   seeded?: true;
+  /** Только по прямой ссылке (окно проверки справочника): в списки, счётчики и нумерацию не входит */
+  hidden?: true;
   createdAt: string;
   links: ImportLink[];
+}
+
+/** Загрузка справочника: окно проверки (мок ERP) получает черновик из файла; хук ставит `erpImportReview`. */
+type DictionaryUploadHook = (
+  item: { id: string; number: string; fileName: string },
+  text: string,
+) => void;
+let dictionaryUploadHook: DictionaryUploadHook | null = null;
+export function setDictionaryUploadHook(hook: DictionaryUploadHook): void {
+  dictionaryUploadHook = hook;
 }
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * MINUTE).toISOString();
@@ -67,6 +79,15 @@ function seed(): Stored[] {
       typeCode: "supplier_quote",
       state: "awaiting_review",
       createdAt: ago(2),
+    }),
+    row({
+      id: "c0000000-0000-4000-8000-000000000160",
+      number: n(100),
+      hidden: true,
+      fileName: "countries.xlsx",
+      typeCode: "dictionary",
+      state: "awaiting_review",
+      createdAt: ago(3),
     }),
     row({
       id: "c0000000-0000-4000-8000-000000000143",
@@ -188,12 +209,15 @@ function write(rows: Stored[]): void {
  */
 export async function registerLegacyImport(
   request: Request | null,
-  ref: "legacy:price" | "legacy:request",
+  ref: "legacy:price" | "legacy:request" | `legacy:request:${string}`,
   text?: string,
+  stored?: { name: string; size: number },
 ): Promise<{ import_id: string; number: string } | undefined> {
   const me = who();
   if (!me?.importer && !me?.author) return undefined;
-  const { file } = request ? await parseForm(request) : { file: null };
+  const uploaded = request ? (await parseForm(request)).file : null;
+  // файл заявки, который BFF сам взял у ERP, приходит как есть (имя и размер)
+  const file = uploaded ?? stored ?? null;
   if (!file && !text?.trim()) return undefined;
   // EDS не принимает текстовые файлы (415): строки разобраны, номера импорта нет.
   if (file && /\.(txt|csv|tsv)$/i.test(file.name)) return undefined;
@@ -316,19 +340,29 @@ function who() {
   const me = buildMe(session);
   const user = sessionRoles(session)?.user;
   if (!me || !user) return null;
+  // справочник файлом — тот, кто правит справочники вручную (зеркало BFF `import_types`)
+  const settings =
+    allows(me.resources, "company.settings", "full") || allows(me.resources, "admin", "full");
   return {
     id: user.id,
     sees: allows(me.resources, "eds.inbox", "read"),
     importer: allows(me.resources, "eds.inbox.register", "full"),
     // IMP-OWN: загружающий прайс или разбирающий заявку видит свои импорты и без прав на архив (как в BFF).
-    author: allows(me.resources, "erp.stock", "full") || allows(me.resources, "erp.calc", "full"),
+    author:
+      allows(me.resources, "erp.stock", "full") ||
+      allows(me.resources, "erp.calc", "full") ||
+      settings,
     // Типы «по разделу» (зеркало BFF `import_types`): прайс — снабжение, заявка — расчёт
     types: [
       ...(allows(me.resources, "erp.stock", "full") ? ["price_list"] : []),
       ...(allows(me.resources, "erp.calc", "full") ? ["request"] : []),
+      ...(settings ? ["dictionary"] : []),
     ],
     // Зеркало ERP `_gate` для окна проверки: чужой импорт — читающему снабжение или расчёт, прайс — ещё и цены поставщиков
-    reviewer: allows(me.resources, "erp.stock", "read") || allows(me.resources, "erp.calc", "read"),
+    reviewer:
+      allows(me.resources, "erp.stock", "read") ||
+      allows(me.resources, "erp.calc", "read") ||
+      settings,
     prices: allows(me.resources, "erp.stock", "read"),
   };
 }
@@ -371,7 +405,14 @@ function present(item: Stored, meId: string): ImportRow {
           uploaded_at: item.createdAt,
         }
       : null,
-    type_code: item.typeCode,
+    // как в BFF: у прежнего входа тип известен по ключу источника
+    type_code:
+      item.typeCode ??
+      (item.sourceRef?.startsWith("legacy:request")
+        ? "request"
+        : item.sourceRef === "legacy:price"
+          ? "price_list"
+          : null),
     type_confirmed: item.state === "done",
     state: item.state,
     unread_reason: item.unreadReason,
@@ -410,12 +451,20 @@ function detail(item: Stored, meId: string, importer: boolean, duplicate?: Store
       item.state !== "cancelled" &&
       item.links.length === 0,
     ...(duplicate ? { duplicate_of: { id: duplicate.id, number: duplicate.number } } : {}),
+    ...((item.sourceRef ?? "").startsWith("legacy:request:")
+      ? { request_number: (item.sourceRef ?? "").slice("legacy:request:".length) }
+      : {}),
   };
 }
 
 /** Видимость EDS: читающие входящие видят всё, остальные — только свои. */
-function visible(rows: Stored[], me: NonNullable<ReturnType<typeof who>>): Stored[] {
-  return me.sees ? rows : rows.filter((item) => isMine(item, me));
+function visible(
+  rows: Stored[],
+  me: NonNullable<ReturnType<typeof who>>,
+  withHidden = false,
+): Stored[] {
+  const shown = withHidden ? rows : rows.filter((item) => !item.hidden);
+  return me.sees ? shown : shown.filter((item) => isMine(item, me));
 }
 
 function isMine(item: Stored, me: NonNullable<ReturnType<typeof who>>): boolean {
@@ -436,12 +485,13 @@ function ofView(item: Stored, view: string, me: NonNullable<ReturnType<typeof wh
  * Поля и файл формы multipart без `request.formData()`: в jsdom (vitest) разбор форм в Node не знает чужой `File`
  * (как у моков документов и КП); мок работает и там, и в браузере.
  */
-async function parseForm(
-  request: Request,
-): Promise<{ fields: Record<string, string>; file: { name: string; size: number } | null }> {
+async function parseForm(request: Request): Promise<{
+  fields: Record<string, string>;
+  file: { name: string; size: number; content: string } | null;
+}> {
   const boundary = /boundary=([^;]+)/.exec(request.headers.get("content-type") ?? "")?.[1];
   const fields: Record<string, string> = {};
-  let file: { name: string; size: number } | null = null;
+  let file: { name: string; size: number; content: string } | null = null;
   if (!boundary) return { fields, file };
   const text = new TextDecoder().decode(await request.arrayBuffer());
   for (const part of text.split(`--${boundary}`)) {
@@ -453,7 +503,7 @@ async function parseForm(
     const body = part.slice(split + 4).replace(/\r\n$/, "");
     const filename = /filename="([^"]*)"/.exec(head)?.[1];
     if (filename !== undefined)
-      file = { name: filename, size: new TextEncoder().encode(body).length };
+      file = { name: filename, size: new TextEncoder().encode(body).length, content: body };
     else fields[name] = body;
   }
   return { fields, file };
@@ -548,7 +598,7 @@ export const edsImportsHandlers = [
       fileName: name,
       size,
       typeCode: asked,
-      state: "parsing",
+      state: asked === "dictionary" && file ? "awaiting_review" : "parsing",
       unreadReason: null,
       source: "platform",
       sourceRef: !me.importer && asked ? `section:${asked}` : null,
@@ -557,13 +607,16 @@ export const edsImportsHandlers = [
       links: [],
     };
     write([item, ...rows]);
+    if (asked === "dictionary" && file && dictionaryUploadHook) {
+      dictionaryUploadHook({ id: item.id, number: item.number, fileName: file.name }, file.content);
+    }
     return HttpResponse.json(detail(item, me.id, me.importer, same), { status: 201 });
   }),
 
   http.get("*/eds/imports/:id/source", async ({ params }) => {
     const me = who();
     if (!me) return expired();
-    const item = visible(read(), me).find((r) => r.id === params["id"]);
+    const item = visible(read(), me, true).find((r) => r.id === params["id"]);
     if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
     if (item.fileName?.toLowerCase().endsWith(".pdf")) {
       // PDF отдаёт образец: окно проверки показывает оригинал рядом

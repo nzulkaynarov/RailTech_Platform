@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { ProjectContractActionsItem } from "./projectContractActionsItem";
+import type { ProjectContractOriginalActionsItem } from "./projectContractOriginalActionsItem";
 import type { ProjectContractRecordActionsItem } from "./projectContractRecordActionsItem";
 import type { ProjectContractRemark } from "./projectContractRemark";
 import type { ProjectContractSendBlocker } from "./projectContractSendBlocker";
@@ -13,6 +14,7 @@ import type { ProjectContractTemplate } from "./projectContractTemplate";
 import type { ProjectContractTerm } from "./projectContractTerm";
 import type { ProjectJournalEntry } from "./projectJournalEntry";
 import type { ProjectMoney } from "./projectMoney";
+import type { ProjectPaperOriginal } from "./projectPaperOriginal";
 
 export interface ProjectContract {
   id: number;
@@ -45,6 +47,10 @@ export interface ProjectContract {
   remark?: ProjectContractRemark | null;
   /** КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента, прежних замечаний на согласовании нет и есть право `contract.manage`. Считает ERP */
   record_actions?: ProjectContractRecordActionsItem[];
+  /** OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`. Считает ERP */
+  original_actions?: ProjectContractOriginalActionsItem[];
+  /** OBL-1: что внесено на бумаге; null — оригинал не вносили */
+  paper_original?: ProjectPaperOriginal | null;
   /** Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP */
   send_blocker?: ProjectContractSendBlocker | null;
   /** ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */

@@ -64,7 +64,7 @@ def test_quote_is_a_letter_with_sections_notes_and_optional_lines(world):  # noq
     for expected in (
         "Тормозная система",
         "Колодка тормозная",
-        "Арт. изготовителя KT-100",
+        "KT-100",
         "Поставка партиями",
         "Итого, сум",
         "Опционально (не входит в итог)",
@@ -132,11 +132,11 @@ def test_signed_quote_prints_the_stamp_and_verification(world):  # noqa: F811
     )
     _lines(quote)
     seen = _render(quote)
-    assert "Директор Иванов И. И." in seen["text"] and "Подписано электронной подписью" in seen["text"]
+    text = seen["text"].replace("\u00a0", " ")
+    assert "Директор" in text and "Иванов И. И." in text
+    assert seen["kwargs"]["meta"].signed_text, "подписано в системе — отметка с датой и временем в ряду подписи"
     meta = seen["kwargs"]["meta"]
     assert (meta.verification_code, meta.verification_url) == ("QT12CD34", "https://cabinet.example.test/v/QT12CD34")
-    assert meta.qr_caption == "Проверить подлинность: cabinet.example.test/v/QT12CD34"
-    assert meta.qr_caption == "Проверить подлинность: cabinet.example.test/v/QT12CD34"
 
 
 @pytest.mark.django_db
@@ -154,8 +154,7 @@ def test_sent_unsigned_quote_gets_a_verification_code_and_qr(world):  # noqa: F8
     assert len(code) == 10
     meta = seen["kwargs"]["meta"]
     assert meta.verification_url == f"https://cabinet.example.test/v/{code}"
-    assert meta.qr_caption == f"Проверить подлинность: cabinet.example.test/v/{code}"
-    assert "Подписано электронной подписью" not in seen["text"]
+    assert "Подписано электронно" not in seen["text"]
     record = PortalDocumentVerification.objects.get(code=code)
     assert (record.kind, record.object_id, record.number, record.status) == ("quote", quote.pk, "KP-2026/001", "valid")
 

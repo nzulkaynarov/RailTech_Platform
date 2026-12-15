@@ -10824,6 +10824,11 @@ components:
         configured:
           title: Configured
           type: boolean
+        documents_missed:
+          default: 0
+          minimum: 0.0
+          title: Documents Missed
+          type: integer
         from_email:
           title: From Email
           type: string
@@ -19973,6 +19978,14 @@ paths:
         schema:
           title: Role Id
           type: integer
+      - in: header
+        name: x-step-up-token
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Step-Up-Token
       requestBody:
         content:
           application/json:

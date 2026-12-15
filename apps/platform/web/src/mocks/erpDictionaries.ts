@@ -12,6 +12,7 @@ import type {
   ReferenceKind,
 } from "../shared/api/generated/model";
 import { readCompanyMock, updateCompanyMock } from "./fixtures/company";
+import { DOCUMENT_KINDS_DICTIONARY } from "./documentKinds";
 import { STAFF_POSITIONS_DICTIONARY } from "./staffPositions";
 import { buildMe, readSession } from "./mockSession";
 
@@ -128,6 +129,27 @@ export const ERP_CATALOG: Dictionary[] = [
 
 type Row = ReferenceItem & { name_uz?: string; name_en?: string } & Record<string, unknown>;
 
+/** Окно «Импорт» (IMPORT-DICT-1): запись строк файла в те же данные мока — добавить новый код или заменить название. */
+export function writeDictionaryRows(kind: string, rows: { code: string; name: string }[]): void {
+  if (!isErpKind(kind)) return;
+  updateCompanyMock((s) => {
+    const list = s.reference[kind] as Row[];
+    for (const item of rows) {
+      const found = list.find((r) => r.code.toUpperCase() === item.code.toUpperCase());
+      if (found) found.name = item.name;
+      else {
+        list.push({
+          id: `import-${item.code}`,
+          code: item.code,
+          name: item.name,
+          sort_order: Math.max(0, ...list.map((r) => r.sort_order)) + 10,
+          is_active: true,
+        });
+      }
+    }
+  });
+}
+
 const isErpKind = (value: unknown): value is ReferenceKind =>
   typeof value === "string" && (KINDS as readonly string[]).includes(value);
 
@@ -222,6 +244,7 @@ export function erpCatalog(): Dictionary[] {
     ),
     { ...BANKS_DICTIONARY, source: { name: CBU, synced_at: monthStart() } },
     ...CATALOG_FILE_DICTIONARIES,
+    DOCUMENT_KINDS_DICTIONARY,
     STAFF_POSITIONS_DICTIONARY,
   ];
 }

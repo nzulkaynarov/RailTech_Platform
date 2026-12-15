@@ -16,7 +16,14 @@ export interface FileItem {
  * Файлы документа проекта (наш PDF и скан подписанного) кнопками-ссылками. Файл берётся запросом с cookie сессии
  * (`downloadFile`): PDF ещё готовится (202) — сообщение «повторите через несколько секунд», а не файл-пустышка с JSON.
  */
-export function FileLinks({ items }: { items: readonly (FileItem | null)[] }) {
+export function FileLinks({
+  items,
+  errorText,
+}: {
+  items: readonly (FileItem | null)[];
+  /** Свой текст отказа (например, 409 с причиной); `undefined` — общий разбор */
+  errorText?: (error: unknown) => string | undefined;
+}) {
   const { t } = useTranslation("projects");
   const { message } = App.useApp();
   const describe = useReasonText();
@@ -30,7 +37,9 @@ export function FileLinks({ items }: { items: readonly (FileItem | null)[] }) {
       await downloadFile(item.url, item.name);
     } catch (error) {
       void message.error(
-        error instanceof FileNotReadyError ? t("files.generating") : await describe(error, false),
+        error instanceof FileNotReadyError
+          ? t("files.generating")
+          : (errorText?.(error) ?? (await describe(error, false))),
       );
     } finally {
       setBusy(null);

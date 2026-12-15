@@ -22,7 +22,6 @@ import {
   useGetCatalogItem,
   useGetCatalogLookups,
   useListCatalogItems,
-  useListManufacturers,
   usePublishCatalogItem,
   useRejectCatalogProposal,
   useUnpublishCatalogItem,
@@ -45,6 +44,7 @@ import {
   ValidityTag,
 } from "./common";
 import { catalogErrorText, errorFields } from "./errors";
+import { BrandPicker } from "./BrandPicker";
 import { MXIK_CODE, MxikField, type MxikValue } from "./MxikField";
 import { useDebounced } from "./useDebounced";
 import { KINDS } from "./kinds";
@@ -527,7 +527,11 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                       ) : null,
                     },
                     { label: t("items.fields.mpn"), value: card.manufacturer_part_number },
-                    { label: t("items.fields.gost"), value: card.gost_drawing },
+                    {
+                      label: t("items.fields.gost"),
+                      value: card.gost_drawing,
+                      hint: t("items.hints.gost"),
+                    },
                     { label: t("items.fields.hs"), value: card.hs_code },
                     {
                       label: t("items.fields.mxik"),
@@ -536,9 +540,18 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                             .filter(Boolean)
                             .join(" · ")
                         : null,
+                      hint: t("items.hints.mxik"),
                     },
-                    { label: t("items.fields.source"), value: card.source_supplier?.name },
-                    { label: t("catalogPrice.label"), value: <CatalogPriceValue card={card} /> },
+                    {
+                      label: t("items.fields.source"),
+                      value: card.source_supplier?.name,
+                      hint: t("items.hints.source"),
+                    },
+                    {
+                      label: t("catalogPrice.label"),
+                      value: <CatalogPriceValue card={card} />,
+                      hint: t("items.hints.price"),
+                    },
                     {
                       label: t("items.fields.origin"),
                       value: card.origin.effective
@@ -857,6 +870,7 @@ function ItemForm({
 }) {
   const { t, i18n } = useTranslation("catalog");
   const queryClient = useQueryClient();
+  const { me } = useAuth();
   const lookups = useGetCatalogLookups();
   const [name, setName] = useState(item?.name ?? "");
   const [kind, setKind] = useState<CatalogItemKind>(item?.kind ?? "stock");
@@ -875,7 +889,6 @@ function ItemForm({
     item?.warranty.months === null || item === undefined ? "" : String(item.warranty.months),
   );
   const [warrantyTerms, setWarrantyTerms] = useState(item?.warranty.terms ?? "");
-  const brands = useListManufacturers({ page: 1, page_size: 200 });
   const ids = {
     name: useId(),
     kind: useId(),
@@ -1039,17 +1052,12 @@ function ItemForm({
         <>
           <div className="pf-cat-form-row">
             <FormField id={ids.brand} label={t("items.form.brand")}>
-              <Select
+              <BrandPicker
                 id={ids.brand}
-                allowClear
-                showSearch
-                optionFilterProp="label"
                 value={brand}
-                status={fields.includes("brand_id") ? "error" : undefined}
-                onChange={(value: string | null | undefined) => {
-                  setBrand(value ?? null);
-                }}
-                options={(brands.data?.items ?? []).map((m) => ({ value: m.id, label: m.name }))}
+                onChange={setBrand}
+                allowCreate={canEdit(me, "erp.stock")}
+                invalid={fields.includes("brand_id")}
               />
             </FormField>
             <FormField id={ids.mpn} label={t("items.form.mpn")}>

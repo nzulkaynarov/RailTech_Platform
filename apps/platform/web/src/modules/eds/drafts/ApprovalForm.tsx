@@ -14,6 +14,7 @@ import { InviteToCabinetLink } from "./InviteToCabinetLink";
 import { type ApprovalDraft, clearDraft, readDraft, writeDraft } from "./draft";
 import { channelStates, checklistItems, defaultChannels, lateWarning, redBlockers } from "./model";
 import { useConfirmAction } from "../../../shared/ui/useConfirmAction";
+import { SendQuoteDialog } from "./SendQuoteDialog";
 
 type Action = "approve" | "return";
 
@@ -46,6 +47,7 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
   const [state, setState] = useState<ApprovalDraft>(() => saved ?? { comment: "", channels: null });
   const [failure, setFailure] = useState<{ action: Action; error: unknown } | null>(null);
   const [pendingAction, setPendingAction] = useState<Action | null>(null);
+  const [sendOpen, setSendOpen] = useState(false);
 
   useEffect(() => {
     writeDraft(me.id, quote.id, state);
@@ -107,6 +109,13 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
     patch({ channels: next });
   };
 
+  const approve = () => {
+    if (decide.isPending) return;
+    setFailure(null);
+    setPendingAction("approve");
+    decide.mutate({ id: quote.id, data: { decision: "approve", channels: chosen } });
+  };
+
   const blockedText =
     blockers.length > 0
       ? t("form.blocked.checklist", {
@@ -126,18 +135,16 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
       onSubmit={(event) => {
         event.preventDefault();
         if (!canApprove || decide.isPending) return;
+        // Уходит клиенту — окно «Отправить клиенту?» (кому, каналы, PDF); без каналов — обычное подтверждение одобрения.
+        if (chosen.length > 0) {
+          setSendOpen(true);
+          return;
+        }
         confirmAction({
           action: t("form.confirmVerb"),
-          irreversible: "отправка наружу",
+          irreversible: "одобрение",
           object: quote.number,
-          onConfirm: () => {
-            setFailure(null);
-            setPendingAction("approve");
-            decide.mutate({
-              id: quote.id,
-              data: { decision: "approve", channels: chosen },
-            });
-          },
+          onConfirm: approve,
         });
       }}
     >
@@ -257,6 +264,19 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
           </p>
         ) : null}
       </div>
+      <SendQuoteDialog
+        quote={quote}
+        channels={chosen}
+        open={sendOpen}
+        loading={decide.isPending}
+        onCancel={() => {
+          setSendOpen(false);
+        }}
+        onConfirm={() => {
+          setSendOpen(false);
+          approve();
+        }}
+      />
     </form>
   );
 }

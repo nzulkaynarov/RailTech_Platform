@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — EDS API (электронный документооборот)
-  version: 0.30.0
+  version: 0.31.0
   summary: Пространство `/api/v1/` сервиса EDS — вызывает BFF Платформы от имени сотрудника.
   description: |
     Контракт сервиса EDS (`apps/eds`, ADR-0015; `docs/history/runbooks/wave12-eds-c1.md` §2). EDS — владелец реестра документов и
@@ -1933,6 +1933,27 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationFailed'
 
+  /api/v1/signing/people:
+    get:
+      tags: [signing]
+      operationId: listSigningPeople
+      summary: Люди своей компании для выбора держателя полномочия без учётной записи (OBL-1)
+      description: |
+        Из справочника людей (PTY-16, проекция `people`): действующая связь с организацией бланка компании. Бланка нет —
+        список пуст.
+      x-rt-permissions: [signing.manage]
+      responses:
+        '200':
+          description: Люди своей компании
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningPeople'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/signing/setup-hint:
     get:
       tags: [signing]
@@ -2690,6 +2711,63 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/service/signing/paper-signers:
+    get:
+      tags: [signing]
+      operationId: listPaperSignersForErp
+      summary: Из кого выбирать подписанта бумажного оригинала договора (OBL-1)
+      description: |
+        Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`. Уполномоченные
+        на вид и сумму в день D: с учётной записью (по своему полномочию) и без неё (`signs_off_system = true`); выбор
+        делает человек, порядок ничего не решает.
+      security:
+        - erpService: []
+      parameters:
+        - { name: kind, in: query, required: true, schema: { $ref: '#/components/schemas/SigningKindCode' } }
+        - { name: amount, in: query, required: false, schema: { $ref: '#/components/schemas/Amount' } }
+        - { name: currency, in: query, required: false, schema: { $ref: '#/components/schemas/Currency' } }
+        - { name: on_date, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Кого можно выбрать
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningPaperSignerOptions'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /api/v1/service/signing/paper-signers/check:
+    post:
+      tags: [signing]
+      operationId: checkPaperSignerForErp
+      summary: Вправе ли выбранный подписать оригинал (OBL-1)
+      description: |
+        Сервисный путь ERP. `allowed = false` — с причиной (`reason`, `message` словами): вне реестра (`no_authority`),
+        отозвано, истекло, сумма выше лимита, другая валюта. Ответ `200` в обоих случаях; недоступность EDS ERP показывает
+        отдельной ошибкой, не «подписант не найден».
+      security:
+        - erpService: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SigningPaperSignerCheckIn'
+      responses:
+        '200':
+          description: Итог проверки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningPaperSignerCheck'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
   /api/v1/service/imports/{import_id}/file:
     get:
       tags: [imports]
@@ -3446,7 +3524,8 @@ paths:
         (EDS — по умолчанию); повтор с тем же `import_id` возвращает прежнюю запись (200) без нового номера и события.
         `duplicate_of` — прежний импорт с тем же файлом (`sha256`) от того же источника: подсказка, новый импорт не блокируется.
         Любой сотрудник регистрирует только импорт прежнего входа Платформы (`source_kind = platform`, `source_ref` —
-        `legacy:price` или `legacy:request`, без `type_hint`): так автор без возможности «Импорт» получает номер своего
+        `legacy:price`, `legacy:request` или `legacy:request:<номер расчёта>` (латиница, цифры, `-`, `/`, `_`, `.`, 1–40 знаков, без `..` и точки в начале;
+        номер по смыслу не разбирается), без `type_hint`): так автор без возможности «Импорт» получает номер своего
         импорта (0.30.0); остальное — только с `imports.manage`, иначе 403 `imports_manage_required`.
       x-rt-permissions: []
       requestBody:
@@ -3844,7 +3923,7 @@ components:
     erpService:
       type: http
       scheme: bearer
-      description: Сервисный токен ERP → EDS (`SERVICE_TOKEN_ERP_TO_EDS`, до двух через запятую для ротации) — чтение PDF отправленных писем (ADR-0026), файла письма по заявке и исходного файла зарегистрированного импорта (ADR-0034)
+      description: Сервисный токен ERP → EDS (`SERVICE_TOKEN_ERP_TO_EDS`, до двух через запятую для ротации) — чтение PDF отправленных писем (ADR-0026), файла письма по заявке, исходного файла зарегистрированного импорта (ADR-0034) и подбора и проверки подписанта бумажного оригинала (OBL-1)
     edsAccess:
       type: http
       scheme: bearer
@@ -4780,7 +4859,7 @@ components:
           type: string
           maxLength: 128
           description: |
-            Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла. `legacy:price` и `legacy:request`
+            Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла. `legacy:price`, `legacy:request` и `legacy:request:<номер расчёта>`
             (вид `platform`) — прежние входы Платформы «Загрузить прайс» и «Разобрать заявку» (ИМП-1г-2): файл и номер в реестре есть,
             а читает его прежний путь — ERP по этому ключу черновик не заводит
     ImportAuthor:
@@ -5799,10 +5878,17 @@ components:
     SigningAuthorityIn:
       type: object
       additionalProperties: false
-      required: [crm_user_id, kinds, basis, valid_from]
+      required: [kinds, basis, valid_from]
+      description: |
+        Держатель — РОВНО один из двух (иначе 422): сотрудник с учётной записью (`crm_user_id`) или человек без неё
+        (`erp_person_id`, сущность «человек» PTY-16, проекция `people`; такого человека нет в проекции — 422
+        `unknown_person`). Человек без учётной записи подписывает вне системы (бумагой), кликом подписать не может (OBL-1).
       properties:
         crm_user_id:
-          type: integer
+          type: [integer, 'null']
+        erp_person_id:
+          type: [integer, 'null']
+          minimum: 1
         kinds:
           type: array
           minItems: 1
@@ -5861,13 +5947,34 @@ components:
         at: { type: string, format: date-time }
         by: { $ref: '#/components/schemas/PersonRef' }
         reason: { type: string }
+    SigningOffSystemHolder:
+      type: object
+      additionalProperties: false
+      required: [erp_person_id, full_name, position]
+      description: 'Человек без учётной записи (PTY-16): имя и должность из проекции `people`, не набранные'
+      properties:
+        erp_person_id: { type: integer, minimum: 1 }
+        full_name: { type: string }
+        position: { type: [string, 'null'] }
+    SigningPeople:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SigningOffSystemHolder' }
     SigningAuthority:
       type: object
       additionalProperties: false
       required: [id, holder, holder_position, holder_active, kinds, limit_amount, limit_currency, basis, basis_number, basis_date, valid_from, valid_to, vakolat_url, note, file, status, expires_in_days, revoked, created_by, created_at, updated_at]
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
-        holder: { $ref: '#/components/schemas/PersonRef' }
+        holder:
+          description: 'Сотрудник с учётной записью; у держателя без неё `null` и заполнен `off_system_holder` (OBL-1)'
+          oneOf: [{ $ref: '#/components/schemas/PersonRef' }, { type: 'null' }]
+        off_system_holder:
+          oneOf: [{ $ref: '#/components/schemas/SigningOffSystemHolder' }, { type: 'null' }]
         holder_position: { type: [string, 'null'] }
         holder_active: { type: boolean }
         kinds:
@@ -5917,7 +6024,11 @@ components:
       required: [id, holder, holder_position, holder_active, kinds, limit_amount, limit_currency, basis, basis_number, basis_date, valid_from, valid_to, vakolat_url, note, file, status, expires_in_days, revoked, created_by, created_at, updated_at, journal]
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
-        holder: { $ref: '#/components/schemas/PersonRef' }
+        holder:
+          description: Сотрудник с учётной записью; у держателя без неё `null` и заполнен `off_system_holder` (OBL-1)
+          oneOf: [{ $ref: '#/components/schemas/PersonRef' }, { type: 'null' }]
+        off_system_holder:
+          oneOf: [{ $ref: '#/components/schemas/SigningOffSystemHolder' }, { type: 'null' }]
         holder_position: { type: [string, 'null'] }
         holder_active: { type: boolean }
         kinds:
@@ -6003,7 +6114,7 @@ components:
           description: 'Основание для отметки на документе («Действует по доверенности № … от … (до …)»); у устава — `null`. Формулу уточняет юрист (Q-SIGN-1)'
     SigningRejectReason:
       type: string
-      enum: [revoked, not_started, expired, limit_exceeded, currency_mismatch, holder_inactive, absent, deputy_without_authority, deputy_loop]
+      enum: [revoked, not_started, expired, limit_exceeded, currency_mismatch, holder_inactive, holder_unlinked, absent, deputy_without_authority, deputy_loop]
     SigningRejected:
       type: object
       additionalProperties: false
@@ -6021,9 +6132,90 @@ components:
       properties:
         code:
           type: string
-          description: Причина из `SigningRejectReason`, `candidate`, `candidate_deputy`, `no_authority` (никому не выдано) или `no_signer`
+          description: Причина из `SigningRejectReason`, `candidate`, `candidate_deputy`, `candidate_off_system`, `off_system_rejected`, `no_authority` (никому не выдано) или `no_signer`
         crm_user_id: { type: [integer, 'null'] }
+        erp_person_id: { type: [integer, 'null'] }
         text: { type: string }
+    SigningOffSystemSigner:
+      type: object
+      additionalProperties: false
+      required: [erp_person_id, full_name, position, signs_off_system, authority, authorities, basis_text]
+      properties:
+        erp_person_id: { type: integer, minimum: 1 }
+        full_name: { type: string }
+        position: { type: [string, 'null'] }
+        signs_off_system: { type: boolean, const: true, description: 'Нет учётной записи — подписывает вне системы' }
+        authority: { $ref: '#/components/schemas/SigningResolvedAuthority' }
+        authorities:
+          type: array
+          items: { $ref: '#/components/schemas/SigningResolvedAuthority' }
+        basis_text: { type: [string, 'null'] }
+    SigningOffSystemRejected:
+      type: object
+      additionalProperties: false
+      required: [erp_person_id, full_name, authority_id, reason, message]
+      properties:
+        erp_person_id: { type: integer, minimum: 1 }
+        full_name: { type: string }
+        authority_id: { $ref: '#/components/schemas/Uuid' }
+        reason: { $ref: '#/components/schemas/SigningRejectReason' }
+        message: { type: string }
+    SigningPaperSignerRef:
+      type: object
+      additionalProperties: false
+      description: Ровно один из двух (иначе 422)
+      properties:
+        crm_user_id: { type: [integer, 'null'] }
+        erp_person_id: { type: [integer, 'null'], minimum: 1 }
+    SigningPaperSigner:
+      type: object
+      additionalProperties: false
+      required: [crm_user_id, erp_person_id, full_name, position, signs_off_system, authority, basis_text]
+      description: Кто подписал оригинал от нас — имя, должность и основание как в реестре и справочнике людей
+      properties:
+        crm_user_id: { type: [integer, 'null'] }
+        erp_person_id: { type: [integer, 'null'] }
+        full_name: { type: string }
+        position: { type: [string, 'null'] }
+        signs_off_system: { type: boolean }
+        authority: { $ref: '#/components/schemas/SigningResolvedAuthority' }
+        basis_text: { type: [string, 'null'] }
+    SigningPaperSignerOptions:
+      type: object
+      additionalProperties: false
+      required: [kind, on_date, signers]
+      properties:
+        kind: { type: string }
+        on_date: { type: string, format: date }
+        signers:
+          type: array
+          items: { $ref: '#/components/schemas/SigningPaperSigner' }
+    SigningPaperSignerCheckIn:
+      type: object
+      additionalProperties: false
+      required: [kind, signer]
+      properties:
+        kind: { $ref: '#/components/schemas/SigningKindCode' }
+        amount:
+          oneOf: [{ $ref: '#/components/schemas/Amount' }, { type: 'null' }]
+        currency:
+          oneOf: [{ $ref: '#/components/schemas/Currency' }, { type: 'null' }]
+        on_date: { type: [string, 'null'], format: date }
+        signer: { $ref: '#/components/schemas/SigningPaperSignerRef' }
+    SigningPaperSignerCheck:
+      type: object
+      additionalProperties: false
+      required: [allowed, signer, reason, message]
+      properties:
+        allowed: { type: boolean }
+        signer:
+          oneOf: [{ $ref: '#/components/schemas/SigningPaperSigner' }, { type: 'null' }]
+        reason:
+          oneOf:
+            - $ref: '#/components/schemas/SigningRejectReason'
+            - { type: string, const: no_authority }
+            - { type: 'null' }
+        message: { type: string }
     SigningResolution:
       type: object
       additionalProperties: false
@@ -6042,6 +6234,13 @@ components:
         rejected:
           type: array
           items: { $ref: '#/components/schemas/SigningRejected' }
+        off_system:
+          type: array
+          description: 'Уполномоченные без учётной записи (OBL-1): подписывают вне системы, кликом — не могут; не входят в `candidates` и не влияют на `resolved`'
+          items: { $ref: '#/components/schemas/SigningOffSystemSigner' }
+        off_system_rejected:
+          type: array
+          items: { $ref: '#/components/schemas/SigningOffSystemRejected' }
         explanation:
           type: array
           description: Пошаговое объяснение по-русски — для экрана и будущего помощника
@@ -7522,7 +7721,7 @@ components:
           description: |
             Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
             `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,
-            `currency_mismatch`, `holder_inactive`, `absent`, `deputy_without_authority`, `deputy_loop`.
+            `currency_mismatch`, `holder_inactive`, `holder_unlinked` (человек без учётной записи не связан с организацией бланка), `absent`, `deputy_without_authority`, `deputy_loop`.
         signer:
           oneOf:
             - $ref: '#/components/schemas/PersonRef'

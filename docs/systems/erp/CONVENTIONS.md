@@ -215,10 +215,10 @@ Makefile · .env.example · docs/ (ADR и runbooks ERP в docs/runbooks/erp/ —
   цены) есть остаток или статус «в наличии» (то же правило, что `catalog.published.availability`). Квота предложения — `SupplierOffer.stock_quantity`.
   НДС позиции — `Product.vat_rate` (пусто — `CompanySettings.default_vat_rate`); в опубликованный слой поле не попадает (белый список).
 - **Техдокументация** (`catalog.TechDocument`, приватный бакет `erp-private`, путь `tech-docs/<год>/<uuid>`): вид — код записи справочника
-  `catalog.DocumentKind` (данные, правит администратор в Django admin; сид — миграция `catalog/0011`), привязка к позиции и/или сделке
+  `catalog.DocumentKind` (данные; правит держатель «Настройки компании» на экране «Справочники» — `dictionaries/document-kinds` в `master_data/dictionaries.py`, код не меняется, использованный вид только выключают; названия `name`/`name_uz`/`name_en`; сид — миграция `catalog/0011`), привязка к позиции и/или сделке
   (хотя бы одна), ≤ 20 МБ, PDF/PNG/JPEG/DOC(X)/XLS(X) с проверкой подписи файла. Паспорт документа (CAT-CARD-1): номер, кем выдан, выдан,
   действует до (пусто — бессрочно), «видно клиенту» (без значения — по умолчанию вида); `PATCH catalog/tech-docs/{id}/` правит паспорт,
-  `GET catalog/document-kinds/` — виды для формы. Выдача — потоком через представление. `ProductDocument` остаётся только для старого
+  `GET catalog/document-kinds/` — действующие виды для формы (с названиями на трёх языках). Выдача — потоком через представление. `ProductDocument` остаётся только для старого
   фронта до P6: его данные перенесены в `TechDocument`, Платформа работает с одним реестром.
   **Документы партнёра (FX-2, `portal/services/partner_products.py`).** Партнёр присылает документ только к своей карточке
   (`source_supplier`): `review_state=pending`, `client_visible=False`, `source_supplier`/`uploaded_by_contact` — кто прислал; `client_visible` из

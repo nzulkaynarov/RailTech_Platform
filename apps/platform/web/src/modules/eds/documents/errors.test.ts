@@ -49,6 +49,7 @@ describe("ошибки документов", () => {
       "limit_exceeded",
       "currency_mismatch",
       "holder_inactive",
+      "holder_unlinked",
       "absent",
       "deputy_without_authority",
       "deputy_loop",

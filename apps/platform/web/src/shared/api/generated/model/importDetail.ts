@@ -19,4 +19,9 @@ export type ImportDetail = ImportRow & {
   can_review?: boolean | null;
   /** Только в ответе регистрации */
   duplicate_of?: ImportDuplicate | null;
+  /**
+   * Номер заявки, под которой читался «Разбор заявки» (ключ источника `legacy:request:<номер>`); только если расчёт с этим номером читающему доступен, иначе `null` — карточка ведёт к расчёту по этому номеру
+   * @nullable
+   */
+  request_number?: string | null;
 };

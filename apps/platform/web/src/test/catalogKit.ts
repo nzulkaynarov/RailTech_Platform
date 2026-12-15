@@ -1,6 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { beforeEach } from "vitest";
 
+import { resetDocumentKinds } from "../mocks/documentKinds";
 import { resetCompanyMock } from "../mocks/fixtures/company";
 import { resetErpCatalog } from "../mocks/fixtures/erpCatalog";
 import { resetPartnerApplications } from "../mocks/erpPartnerApplications";
@@ -15,6 +16,7 @@ export function setupCatalogTests(width = 1440): void {
   setupBotTests(width);
   beforeEach(() => {
     resetErpCatalog();
+    resetDocumentKinds();
     resetPartnerApplications();
     resetSupplierAccess();
     resetCompanyMock();

@@ -39,11 +39,11 @@ from core.units import unit_resolver
 
 from ..models import ImportDraft, ImportDraftRow
 from . import request_apply
-from .import_applied import PRICE_LIST_TYPE, REQUEST_TYPE, crm_user_id_of, publish_cancelled
+from .import_applied import DICTIONARY_TYPE, PRICE_LIST_TYPE, REQUEST_TYPE, crm_user_id_of, publish_cancelled
 from .recognition import ORIGIN_DOCUMENT, ORIGIN_PROPOSED
 
 ORIGIN_MANUAL = "manual"  # строку добавил человек в окне проверки
-TYPES = (PRICE_LIST_TYPE, REQUEST_TYPE)
+TYPES = (PRICE_LIST_TYPE, REQUEST_TYPE, DICTIONARY_TYPE)
 MAX_ROWS = 5000
 MAX_VALUE_CHARS = 500
 SIMILAR_LIMIT = 3
@@ -372,8 +372,10 @@ def _row_view(kind: str | None, row: ImportDraftRow, *, with_match: bool, resolv
 
 def _can_apply(draft: ImportDraft, kind: str | None, rows: list[dict]) -> bool:
     """`rows` — отметки всех строк (`origin`, `accepted`, у заявки ещё `unit`): окно читается страницей, а решение — по всем."""
-    if kind not in (PRICE_LIST_TYPE, REQUEST_TYPE):
+    if kind not in (PRICE_LIST_TYPE, REQUEST_TYPE, DICTIONARY_TYPE):
         return False
+    if kind == DICTIONARY_TYPE and not (draft.header or {}).get("dictionary_kind"):
+        return False  # вид справочника выбирает человек (или экран-источник), без него записывать некуда
     if not any(accepted_row({"origin": row["origin"], "accepted": row["accepted"]}) for row in rows):
         return False
     if kind == PRICE_LIST_TYPE:
@@ -466,9 +468,42 @@ def read(draft: ImportDraft, *, offset: int = 0, limit: int = PAGE_DEFAULT) -> d
         "editable": is_open,
         "can_apply": is_open and _can_apply(draft, kind, marks),
         "request": request_apply.target(draft) if kind == REQUEST_TYPE else None,
+        "dictionary": dictionary_view(draft) if kind == DICTIONARY_TYPE else None,
         "applied_at": draft.applied_at,
         "result": draft.result or None,
     }
+
+
+def dictionary_view(draft: ImportDraft) -> dict:
+    """Справочник импорта: вид, его название и столбцы окна — из описания вида (одно на вид), варианты — виды ERP, которые
+    можно загрузить файлом. Пока вид не выбран, столбцы — как в файле."""
+    from master_data import dictionary_file
+    from master_data.dictionaries import _names, specs
+
+    kind = (draft.header or {}).get("dictionary_kind")
+    spec = specs().get(kind) if kind else None
+    return {
+        "kind": spec.kind if spec else None,
+        "name": _names(spec.name) if spec else None,
+        "columns": dictionary_file.column_names(spec) if spec else [],
+        "kinds": [{"kind": s.kind, "name": _names(s.name)} for s in specs().values()],
+    }
+
+
+def set_dictionary_header(import_id: uuid.UUID, kind: str) -> dict:
+    """Вид справочника импорта: из известных видов ERP; смена вида сбрасывает прежнюю проверку только на экране."""
+    from master_data.dictionaries import specs
+
+    if kind not in specs():
+        raise ReviewError("dictionary_kind_invalid", 422)
+    with transaction.atomic():
+        draft = _load_locked(import_id)
+        _need_open(draft)
+        if effective_type(draft) != DICTIONARY_TYPE:
+            raise ReviewError("apply_not_supported", 422)
+        draft.header = {**(draft.header or {}), "dictionary_kind": kind}
+        draft.save(update_fields=["header", "updated_at"])
+    return read(load(import_id))
 
 
 # ───────────────────────────── правка ─────────────────────────────
@@ -691,6 +726,8 @@ def apply(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
         _need_open(draft)
         if effective_type(draft) == REQUEST_TYPE:
             return _apply_request(draft, user)
+        if effective_type(draft) == DICTIONARY_TYPE:
+            return _apply_dictionary(draft, user)
         if effective_type(draft) != PRICE_LIST_TYPE or resolve_supplier is None:
             raise ReviewError("apply_not_supported", type=effective_type(draft))
         supplier = resolve_supplier(draft.header or {})
@@ -724,6 +761,8 @@ def check(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
 
     draft = load(import_id)
     _need_open(draft)
+    if effective_type(draft) == DICTIONARY_TYPE:
+        return _check_dictionary(draft, progress)
     if effective_type(draft) != PRICE_LIST_TYPE:
         raise ReviewError("check_not_supported", type=effective_type(draft))
     supplier = resolve_supplier(draft.header or {})
@@ -761,6 +800,76 @@ def check(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
         for index, found in sorted(notes.items())
     ]
     return {"report": report, "rows": rows}
+
+
+def _dictionary_plans(draft: ImportDraft):
+    """План записи справочника по принятым строкам черновика; вид — из шапки (нет — `dictionary_kind_required`)."""
+    from master_data import dictionary_file
+    from master_data.dictionaries import specs
+
+    kind = (draft.header or {}).get("dictionary_kind")
+    spec = specs().get(kind) if kind else None
+    if spec is None:
+        raise ReviewError("dictionary_kind_required", 422)
+    rows = [
+        {"line": row.data.get("line") or row.position + 1, "values": row.data.get("values", {})}
+        for row in draft.rows.all()
+        if accepted_row(row.data)
+    ]
+    if not rows:
+        raise ReviewError("no_rows", 422)
+    try:
+        return spec, dictionary_file.plan_for(spec, rows)
+    except dictionary_file.FileProblemError as exc:
+        raise ReviewError(exc.reason, 422, detail=exc.detail) from exc
+
+
+def _check_dictionary(draft: ImportDraft, progress=None) -> dict:
+    """«Проверить» справочник до записи: добавится, изменится, без изменений, ошибки и «было → стало»; ничего не пишет."""
+    from master_data import dictionary_file
+
+    spec, plans = _dictionary_plans(draft)
+    if progress is not None:
+        progress(len(plans), len(plans))
+    return {"report": dictionary_file.report(spec.kind, plans), "rows": []}
+
+
+@transaction.atomic
+def _apply_dictionary(draft: ImportDraft, user) -> dict:
+    """Справочник одной транзакцией: ошибка в любой строке — не записано ничего. У записанных полей в журнале происхождения
+    номер импорта. Итог события `erp.import.applied` — без списка записей (виды записей события — карточки, цены, строки
+    заявки): реестр EDS получает «Завершён»."""
+    from master_data import dictionary_file
+
+    spec, plans = _dictionary_plans(draft)
+    failed = [p for p in plans if p.action == "error"]
+    if failed:
+        raise ReviewError("dictionary_errors", 422, failed=len(failed))
+    try:
+        dictionary_file.write(spec, plans, import_id=draft.import_id, user=user)
+    except dictionary_file.ApplyError as exc:
+        raise ReviewError("dictionary_rejected", 422, line=exc.line, reason=exc.reason, field=exc.field) from exc
+    result = dictionary_file.report(spec.kind, plans)
+    draft.state, draft.type_code, draft.result = ImportDraft.STATE_APPLIED, DICTIONARY_TYPE, result
+    draft.applied_at = timezone.now()
+    draft.save()
+    from integration.bus import get_bus
+
+    from .import_applied import APPLIED_EVENT
+
+    get_bus().publish(
+        APPLIED_EVENT,
+        {
+            "import_id": str(draft.import_id),
+            "part_id": None,
+            "author_ref": draft.author_ref if draft.author_kind == "employee" else None,
+            "type_code": DICTIONARY_TYPE,
+            "records": [],
+            "totals": [],
+        },
+        subject=str(draft.import_id),
+    )
+    return result
 
 
 def _window_row_note(message: str, accepted: list[ImportDraftRow]) -> str:
@@ -843,19 +952,29 @@ def usages(import_id) -> list[dict]:
     return found
 
 
-def cancel(import_id: uuid.UUID, user=None) -> dict:
+def cancel(import_id: uuid.UUID, user=None, *, may_cancel_applied: bool) -> dict:
     """Отмена: пока созданное не использовано, цены и черновики карточек импорта удаляются, запись об импорте остаётся
     (журнал происхождения не стирается — он только дополняется). Использовано — отказ со списком мест. `user` — кто
-    отменил: событие сообщает его реестру EDS, там это запись журнала «кто и когда»."""
+    отменил: событие сообщает его реестру EDS, там это запись журнала «кто и когда». `may_cancel_applied` — право на
+    отмену применённого прайса; состояние и тип перечитываются под блокировкой, а не берутся из проверки до неё."""
     with transaction.atomic():
         draft = _load_locked(import_id)
         if draft.state == ImportDraft.STATE_CANCELLED:
             return read(draft)
+        if (
+            draft.state == ImportDraft.STATE_APPLIED
+            and effective_type(draft) == PRICE_LIST_TYPE
+            and not may_cancel_applied
+        ):
+            raise ReviewError("ROLE_NOT_PERMITTED", 403)
         if draft.state == ImportDraft.STATE_PARSING:
             raise ReviewError("import_parsing", state=draft.state)
         if draft.state == ImportDraft.STATE_APPLIED and draft.type_code == REQUEST_TYPE:
             # созданная заявка уже живёт своей жизнью (расчёт, письма): её не удаляют отменой импорта
             raise ReviewError("cancel_not_supported", type=REQUEST_TYPE)
+        if draft.state == ImportDraft.STATE_APPLIED and draft.type_code == DICTIONARY_TYPE:
+            # записанные значения справочника отменой импорта не убрать: меняют их в самом справочнике
+            raise ReviewError("cancel_not_supported", type=DICTIONARY_TYPE)
         used = usages(import_id)
         if used:
             raise ReviewError("import_in_use", used=used)

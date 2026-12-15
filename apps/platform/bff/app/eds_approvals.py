@@ -54,7 +54,6 @@ from app.schemas_eds_approvals import (
     QuoteHandedOver,
     QuoteInternal,
     QuoteLetterRef,
-    QuoteLifecycle,
     QuoteLine,
     QuoteLineMismatch,
     QuoteRequestRef,
@@ -69,7 +68,14 @@ from app.schemas_eds_approvals import (
     person,
     route_step,
 )
-from app.schemas_eds_documents import EdsDealRef, EdsDecision, EdsFile, EdsMoney, EdsPerson
+from app.schemas_eds_documents import (
+    EdsDealRef,
+    EdsDecision,
+    EdsFile,
+    EdsMoney,
+    EdsPerson,
+    QuoteLifecycle,
+)
 from app.schemas_item_ref import item_ref
 
 UUID_RE = re.compile(
@@ -476,6 +482,7 @@ _RESENDABLE: frozenset[DeliveryStatus] = frozenset({"failed", "skipped", "not_se
 
 
 _LIFECYCLE: dict[str, QuoteLifecycle] = {
+    "WITHDRAWN": "withdrawn",
     "SENT": "sent",
     "APPROVED": "accepted",
     "REJECTED": "declined",
@@ -665,7 +672,8 @@ def _handed_over(raw: Any, approval_id: str) -> QuoteHandedOver | None:
         return None
 
 
-_DECISION_STATES: dict[str, Literal["awaiting", "accepted", "rejected", "expired"]] = {
+_DECISION_STATES: dict[str, Literal["awaiting", "accepted", "rejected", "expired", "withdrawn"]] = {
+    "WITHDRAWN": "withdrawn",
     "SENT": "awaiting",
     "APPROVED": "accepted",
     "REJECTED": "rejected",
@@ -699,7 +707,7 @@ def _recorded_by_staff(raw: Any, approval_id: str) -> OnBehalfRecord | None:
 
 
 def _client_decision(
-    erp_quote: dict[str, Any] | None, approval_id: str, may_record: bool
+    erp_quote: dict[str, Any] | None, approval_id: str, may_record: bool, may_withdraw: bool = False
 ) -> QuoteClientDecision | None:
     """Решение клиента по отправленному КП (A1): статус ERP, атрибуция записи сотрудником, можно ли
     записать (решает ERP: `can_record_client_decision` — SENT и право `deal.manage`)."""
@@ -715,6 +723,14 @@ def _client_decision(
             erp_quote.get("approved_at") if state == "accepted" else None
         )
     reason = _text(erp_quote.get("client_reject_reason")) if state == "rejected" else None
+    withdrawn_by = None
+    if state == "withdrawn":
+        # «Отозвано нами»: причина, кто и когда — из журнала КП (ERP `withdrawn`), не отказ клиента
+        withdrawn = erp_quote.get("withdrawn")
+        withdrawn = withdrawn if isinstance(withdrawn, dict) else {}
+        reason = _text(withdrawn.get("reason"))
+        withdrawn_by = _text(withdrawn.get("by_name"))
+        decided_at = withdrawn.get("at")
     return QuoteClientDecision(
         state=state,
         decided_at=decided_at,
@@ -723,6 +739,9 @@ def _client_decision(
         can_record=bool(
             may_record and state == "awaiting" and erp_quote.get("can_record_client_decision")
         ),
+        withdrawn_by=withdrawn_by,
+        can_withdraw=bool(may_withdraw and state == "awaiting" and erp_quote.get("can_withdraw")),
+        erp_quote_id=erp_quote.get("id") if isinstance(erp_quote.get("id"), int) else None,
     )
 
 
@@ -903,7 +922,10 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
         delivery=_delivery(raw.status, erp_quote, channels, may_send, raw.id),
         client_comments=comments,
         client_decision=_client_decision(
-            erp_quote, raw.id, allows(authed.access, "crm.clients", "full")
+            erp_quote,
+            raw.id,
+            allows(authed.access, "crm.clients", "full"),
+            allows(authed.access, "erp.calc", "full"),
         ),
         client_link=_client_link(erp_quote, may_send),
         sources=feed.sources,
@@ -918,7 +940,13 @@ async def _none() -> None:
 SEND_FAILED_MESSAGE = "КП не отправлено: канал недоступен или отправка остановлена."
 
 
-async def send_quote(authed: Authed, proxy: EdsProxy, approval_id: str, channel: str) -> Any:
+async def send_quote(
+    authed: Authed,
+    proxy: EdsProxy,
+    approval_id: str,
+    channel: str,
+    idempotency_key: str | None = None,
+) -> Any:
     """«Отправить» КП по каналу (D17G-2): ERP `deliver` по КП маршрута; ответ — маршрут EDS.
 
     Право и объектную проверку (своя заявка или `quote.review`) решает ERP; недоступный канал и гейт
@@ -933,6 +961,8 @@ async def send_quote(authed: Authed, proxy: EdsProxy, approval_id: str, channel:
         "POST",
         f"/api/v1/crm/quotes/{raw.object.erp_quote_id}/deliver/",
         json={"channel": channel},
+        # ERP повторяет первый ответ на тот же ключ, не отправляя второй раз (`core.idempotency`)
+        headers={"Idempotency-Key": idempotency_key} if idempotency_key else None,
     )
     if response.status_code == 400:
         raise _send_conflict(response)
@@ -1053,6 +1083,27 @@ async def evidence_path(
     if not isinstance(attachment_id, int):
         raise not_found("Файла нет.")
     return f"/api/v1/sourcing/attachments/{attachment_id}/download/"
+
+
+async def quote_pdf_path(
+    authed: Authed, proxy: EdsProxy, approval_id: str
+) -> tuple[str, str | None]:
+    """Путь PDF КП в ERP и номер КП для имени файла; КП — из маршрута (чужой — 404)."""
+    body, quote_id = await _route_quote_id(authed, proxy, approval_id)
+    raw = parse(RawApproval, strip_restricted(body, authed.fields, MARGIN_RULES), "approval")
+    return f"/api/v1/crm/quotes/{quote_id}/download-pdf/", raw.object.quote_number
+
+
+def pdf_conflict(response: Any) -> PlatformError:
+    """ERP 409 у PDF КП (ниже себестоимости, нет курса, не закреплено) -> 409 контракта."""
+    code = backend_code(response) or ""
+    return PlatformError(
+        "CONFLICT",
+        "PDF сейчас нельзя собрать: проверьте КП.",
+        status_code=409,
+        source="erp",
+        details={"reason": erp_reason(code), "backend_code": code},
+    )
 
 
 def _mail_ready(body: Any) -> bool | None:

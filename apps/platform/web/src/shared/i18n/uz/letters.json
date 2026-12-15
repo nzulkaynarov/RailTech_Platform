@@ -1106,6 +1106,13 @@
       "resendError": {
         "mail_not_resendable": "Bu xatni qayta yuborib bölmaydi: uning matni saqlanmaydi.",
         "smtp_not_configured": "Poçta sozlanmagan — Sozlamalar · Ulanişlar · Poçta."
+      },
+      "resendDialog": {
+        "title": "Xat yana yuborilsinmi?",
+        "to": "Kimga",
+        "subject": "Mavzu",
+        "attachments": "Ilovalar",
+        "ok": "Yuboriş"
       }
     },
     "import": {
@@ -1199,6 +1206,7 @@
       },
       "code": "Kod",
       "codeHint": "Lotin harflari va raqamlar, masalan USD yoki UZ. Saqlangandan keyin kod özgarmaydi.",
+      "codeHintLower": "Kiçik lotin harflari va raqamlar, masalan passport. Saqlangandan keyin kod özgarmaydi.",
       "search": "Kod yoki nom böyiça qidiriş",
       "noMatch": "Heç narsa topilmadi",
       "source": {

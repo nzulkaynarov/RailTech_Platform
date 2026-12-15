@@ -13,7 +13,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Path, Response, status
 
 from app.clients.crm_users import CrmRoles
-from app.deps import Authed, require
+from app.deps import Authed, StepUpDep, require
 from app.schemas_admin import (
     Role,
     RoleCreate,
@@ -107,11 +107,13 @@ async def get_role(id: RoleId, authed: Reader) -> Role:
     response_model_exclude_none=True,
     operation_id="updateRole",
 )
-async def update_role(id: RoleId, body: RoleUpdate, authed: Admin) -> Role:
+async def update_role(
+    id: RoleId, body: RoleUpdate, authed: Admin, step_up: StepUpDep = None
+) -> Role:
     payload = body.model_dump(include=body.model_fields_set)
     if isinstance(payload.get("name"), str):
         payload["name"] = payload["name"].strip()
-    role = to_role(await _roles(authed).update(id, payload))
+    role = to_role(await _roles(authed).update(id, payload, step_up))
     await _refresh_own_profile(authed, id)
     return role
 

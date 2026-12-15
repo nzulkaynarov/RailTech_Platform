@@ -93,7 +93,7 @@ entities:
     name: Право подписи
     kind: master
     status: exists
-    definition: "Полномочие сотрудника подписывать документы вида до суммы, на основании и на срок; не удаляется, а отзывается."
+    definition: "Полномочие сотрудника или человека без учётной записи (PTY-16) подписывать документы вида до суммы, на основании и на срок; не удаляется, а отзывается. Человек без учётной записи подписывает вне системы (OBL-1)."
     system_of_record: eds
     business_owner: "держатель права вести реестр подписи"
     key: {rule: "сотрудник + вид документа + основание (номер, дата)", status: proposed}
@@ -110,6 +110,7 @@ entities:
         columns:
           id: staff/none
           crm_user_id: staff/none
+          erp_person_id: staff/none
           kinds: staff/none
           limit_amount: capability/none
           limit_currency: capability/none

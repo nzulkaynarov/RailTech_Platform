@@ -280,7 +280,17 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
         </div>
       ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
-      {(item.state === "awaiting_review" || item.state === "done") && canReview ? (
+      {item.request_number ? (
+        // «Разбор заявки»: строки проверяются и добавляются в самом расчёте — окна проверки у такого импорта нет
+        <div className="pf-import-actions">
+          <LinkButton
+            to={`/erp/calc/${encodeURIComponent(item.request_number)}`}
+            {...(item.state === "awaiting_review" ? { type: "primary" as const } : {})}
+          >
+            {t("panel.openCalc")}
+          </LinkButton>
+        </div>
+      ) : (item.state === "awaiting_review" || item.state === "done") && canReview ? (
         <div className="pf-import-actions">
           <LinkButton
             to={reviewPath(id)}
