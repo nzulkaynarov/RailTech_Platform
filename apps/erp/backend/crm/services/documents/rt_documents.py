@@ -246,9 +246,10 @@ def _parties(seller, profile, buyer, buyer_title: str | None = None, seller_titl
 
 def _addressee_person(company, contact):
     """Человек-адресат: получатель сделки, иначе контакт компании с отметкой «главный» (`is_primary`). Первого попавшегося
-    контакта по алфавиту не берём — без отметки адресат только организация."""
-    if contact is not None:
-        return contact
+    контакта по алфавиту не берём — без отметки адресат только организация. Контакт сделки в архиве — как его отсутствие.
+    """
+    if contact is not None and contact.archived_at is None:
+        return contact  # удалённый (архивный) контакт сделки не печатается: как «контакта нет»
     from parties.models import Company, Contact
     from parties.models.contacts import active_contact_q
 
