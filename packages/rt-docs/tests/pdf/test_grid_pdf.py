@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import replace
 from typing import Any
 
@@ -321,3 +322,127 @@ def test_house_number_of_the_package_sample_is_never_cut_in_the_digits(lang: Any
     lines = footer_lines(laid_out(samples.GRID_LETTERHEAD, 1, lang=lang))
     assert any("47/33" in line and "Азимова" in line for line in lines), lines
     assert not any(line.endswith(("4", "10")) and "Азимова" in line for line in lines), lines
+
+
+HEAVY_CONTACTS = FooterColumn(
+    lines=(
+        "Тел.: +998 71 200-00-00",
+        "sales.department@demo-supply-company-group.uz",
+        "www.demo-supply-company-group.uz",
+    )
+)
+HEAVY_BANK = FooterColumn(
+    title="АКБ «Национальный Образцовый банк Республики Узбекистан»",
+    lines=("МФО 00421", "р/с 2020 8000 9001 2345 6001"),
+)
+
+
+def with_address(*address: str, heavy: bool = False) -> Any:
+    """Образец пакета, пять колонок; в первой — заданный адрес; `heavy` — длинные почта, сайт и банк в соседних."""
+    columns = list(samples.GRID_LETTERHEAD.footer_columns)
+    columns[0] = FooterColumn(title="ООО «Тест»", lines=address)
+    if heavy:
+        columns[2], columns[3] = HEAVY_CONTACTS, HEAVY_BANK
+    return replace(samples.GRID_LETTERHEAD, footer_columns=tuple(columns))
+
+
+def footer_cells(document: Any) -> list[Any]:
+    """Ячейки колонок подвала первой страницы (боксы WeasyPrint)."""
+    out = []
+    for child in document.pages[0]._page_box.children:
+        if isinstance(child, boxes.MarginBox) and child.at_keyword == "@bottom-center":
+            for table in child.descendants():
+                if isinstance(table, boxes.TableBox) and "rt-fcols" in (table.element.get("class") or ""):
+                    out += [d for d in table.descendants() if isinstance(d, boxes.TableCellBox)]
+    return out
+
+
+def cell_lines(cell: Any) -> list[str]:
+    return [
+        "".join(t.text for t in line.descendants() if isinstance(t, boxes.TextBox)).replace("\u00a0", " ")
+        for line in cell.descendants()
+        if isinstance(line, boxes.LineBox)
+    ]
+
+
+def beyond_the_cell(cell: Any) -> list[tuple[str, float]]:
+    """Текстовые боксы, чей правый край правее правого края ячейки (мм)."""
+    right = (cell.position_x + cell.border_width()) * PX_MM
+    return [
+        (t.text[:20], round((t.position_x + t.width) * PX_MM - right, 2))
+        for t in cell.descendants()
+        if isinstance(t, boxes.TextBox) and (t.position_x + t.width) * PX_MM > right + 0.15
+    ]
+
+
+def assert_address_is_whole(lines: list[str], address: str, word_house: str | None) -> None:
+    """Строки адреса (без названия и последней строки «Uzbekistan»): каждое слово цело (дефис — место разрыва), номер
+    дома цел и не стоит одной цифрой после запятой, строка не начинается с запятой; «слово, дом» на одной строке."""
+    body = lines[1:-1]
+    shown = {token for line in body for token in line.replace(",", " ").replace("-", " ").split()}
+    for word in address.replace(",", " ").replace("-", " ").split():
+        assert word in shown, (word, body)
+    assert not any(line.startswith(",") for line in body), body
+    for upper, lower in itertools.pairwise(body):
+        assert not (upper[-1:].isdigit() and lower[:1].isdigit() and "," not in upper[-2:]), ("номер разорван", body)
+    if word_house:
+        assert any(word_house in line for line in body), (word_house, body)
+
+
+@pytest.mark.parametrize("lang", ["ru", "uz", "en"])
+def test_a_long_ordinary_street_keeps_its_house_whole(lang: Any) -> None:
+    """«ул. Новостроительная, 46»: колонка растёт под кусок, пока есть место; нет места — дом целиком на строку ниже,
+    слово по буквам не режется."""
+    for heavy, whole in ((False, "Новостроительная, 46"), (True, None)):
+        letterhead = with_address("ул. Новостроительная, 46", "Uzbekistan", heavy=heavy)
+        lines = cell_lines(footer_cells(laid_out(letterhead, 1, lang=lang))[0])
+        assert_address_is_whole(lines, "ул. Новостроительная, 46", whole)
+
+
+@pytest.mark.parametrize("lang", ["ru", "uz", "en"])
+def test_a_hyphenated_street_gets_the_same_house_protection(lang: Any) -> None:
+    for heavy in (False, True):
+        letterhead = with_address("ул. Образцовая-Новостроительная, 46, корпус 3", "Uzbekistan", heavy=heavy)
+        lines = cell_lines(footer_cells(laid_out(letterhead, 1, lang=lang))[0])
+        assert_address_is_whole(lines, "ул. Образцовая-Новостроительная, 46, корпус 3", None)
+        if not heavy:  # места хватает: «слово, дом» после дефиса на одной строке
+            assert any("Новостроительная, 46" in line for line in lines[1:-1]), lines
+        assert any(line.startswith("46") or "Новостроительная, 46" in line for line in lines[1:-1]), lines
+
+
+def crowded_letterhead() -> Any:
+    """Пять колонок с длинными почтой, сайтом, банком, фамилией и улицей с дефисом: места не хватает всем."""
+    return replace(
+        samples.GRID_LETTERHEAD,
+        footer_columns=(
+            FooterColumn(
+                title="ООО «Демо-Поставка»", lines=("ул. Образцовая-Новостроительная, 46, корпус 3, офис 112",)
+            ),
+            FooterColumn(
+                title="Руководство",
+                lines=("Генеральный директор: Абдурахмонов-Каримов А. Б.", "Главный бухгалтер Ö. Şukurova"),
+            ),
+            FooterColumn(
+                lines=(
+                    "Тел.: +998 71 200 00 00",
+                    "sales.department.of.the.company@demo-supply-company-group.uz",
+                    "www.demo-supply-company-group.example.uz",
+                )
+            ),
+            HEAVY_BANK,
+            FooterColumn(lines=("ИНН 300 000 001", "Код НДС 3260 1000 0001")),
+        ),
+    )
+
+
+@pytest.mark.parametrize("lang", ["ru", "uz", "en"])
+@pytest.mark.parametrize("crowded", [False, True])
+def test_no_text_leaves_its_footer_cell_with_long_mail_site_and_bank(lang: Any, crowded: bool) -> None:
+    columns = list(samples.GRID_LETTERHEAD.footer_columns)
+    columns[0] = FooterColumn(title="ООО «Тест»", lines=("Buyuk Ipak Yo'li ko'chasi, 1024/1024", "Uzbekistan"))
+    columns[2], columns[3] = HEAVY_CONTACTS, HEAVY_BANK
+    letterhead = crowded_letterhead() if crowded else replace(samples.GRID_LETTERHEAD, footer_columns=tuple(columns))
+    cells = footer_cells(laid_out(letterhead, 1, lang=lang))
+    assert len(cells) == 5
+    for index, cell in enumerate(cells):
+        assert not beyond_the_cell(cell), (index, beyond_the_cell(cell), cell_lines(cell))

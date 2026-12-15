@@ -636,7 +636,7 @@ _BACKGROUND: set[asyncio.Task[None]] = set()
 
 async def _ask_phone(container: Container, who: Principal, lead_id: int) -> None:
     try:
-        await container.phone_request_service.request_phone(who, lead_id)
+        await container.phone_request_service.request_phone(who, lead_id, automatic=True)
     except Exception as exc:  # noqa: BLE001 - просьба о номере никого не блокирует: нет канала — молча дальше
         logger.info("take_phone_request_skipped", lead_id=lead_id, error=type(exc).__name__)
 
@@ -671,7 +671,8 @@ async def request_phone(lead_id: int, who: Worker, container: ContainerDep) -> P
     """«Запросить номер» (КАН-4): просьба тем каналом, что выбрал клиент (бот или письмо). Номер уже
     есть или просили недавно — `sent=false` с причиной; просить некуда — 409 `no_reply_channel`."""
     result = await container.phone_request_service.request_phone(who, lead_id)
-    return PhoneRequestOut(sent=result.sent, channel=result.channel, reason=result.reason)
+    reason = None if result.reason == "limit" else result.reason  # лимит — только у «Взять»
+    return PhoneRequestOut(sent=result.sent, channel=result.channel, reason=reason)
 
 
 @router.post("/leads/{lead_id}/bot_link", response_model=BotLinkOut)

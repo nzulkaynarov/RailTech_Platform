@@ -71,11 +71,22 @@ def test_contact_and_location_become_text() -> None:
 class _Conversation:
     def __init__(self) -> None:
         self.answered: list[int] = []
+        self.opened: list[int] = []
+        self.recorded: list[str] = []
 
     async def start(self, inc: Any) -> list[Any]:
         from app.services.conversation import Outgoing
 
         return [Outgoing("Здравствуйте!")]
+
+    async def open_chat(self, inc: Any) -> None:
+        self.opened.append(inc.tg_user_id)
+
+    async def record_bot_replies(self, tg_user_id: int, outgoing: list[Any]) -> None:
+        self.recorded.extend(item.text for item in outgoing)
+
+    async def consent_if_required(self, tg_user_id: int) -> list[Any]:
+        return []
 
     async def answer_saved_request(self, tg_user_id: int) -> list[Any]:
         from app.services.conversation import Outgoing
@@ -85,9 +96,12 @@ class _Conversation:
 
 
 class _StartLinks:
-    def __init__(self, texts: list[str] | Exception, answer: bool = False) -> None:
+    def __init__(
+        self, texts: list[str] | Exception, answer: bool = False, bound: bool = False
+    ) -> None:
         self.texts = texts
         self.answer = answer
+        self.bound = bound
         self.calls: list[tuple[int, str]] = []
         self.languages: list[str | None] = []
 
@@ -98,7 +112,11 @@ class _StartLinks:
         self.languages.append(language_code)
         if isinstance(self.texts, Exception):
             raise self.texts
-        return type("R", (), {"texts": self.texts, "answer_saved_request": self.answer})()
+        return type(
+            "R",
+            (),
+            {"texts": self.texts, "answer_saved_request": self.answer, "bound": self.bound},
+        )()
 
 
 class _Settings:
@@ -139,10 +157,26 @@ async def test_start_with_payload_adds_the_link_reply_after_the_greeting() -> No
     assert links.calls == [(42, "deal_5")]
 
 
-async def test_start_link_of_a_web_request_asks_the_dialog_to_answer_it() -> None:
-    links = _StartLinks(["Готово."], answer=True)
-    assert await _start("lead_1", links) == ["Здравствуйте!", "Готово.", "Ответ по запросу"]
-    assert await _start("lead_1", _StartLinks(["Готово."])) == ["Здравствуйте!", "Готово."]
+SIGNED = "lead_1_2_0123456789abcdef"  # the shape of a signed request link
+
+
+async def test_valid_request_link_answers_at_once_without_the_greeting() -> None:
+    links = _StartLinks(["Заявка получена."], answer=True, bound=True)
+    assert await _start(SIGNED, links) == ["Заявка получена.", "Ответ по запросу"]
+    assert await _start(SIGNED, _StartLinks(["Заявка получена."], bound=True)) == [
+        "Заявка получена."
+    ]
+
+
+async def test_refused_request_link_is_the_ordinary_entry_with_the_notice() -> None:
+    assert await _start(SIGNED, _StartLinks(["Ссылка устарела."])) == [
+        "Здравствуйте!",
+        "Ссылка устарела.",
+    ]
+
+
+async def test_a_broken_request_link_service_still_greets() -> None:
+    assert await _start(SIGNED, _StartLinks(RuntimeError("boom"))) == ["Здравствуйте!"]
 
 
 async def test_start_passes_the_telegram_language_to_the_link_service() -> None:
