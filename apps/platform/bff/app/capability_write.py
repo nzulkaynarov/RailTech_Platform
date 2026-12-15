@@ -166,3 +166,46 @@ def preview(
         and (state.level, state.partial) != (before[key].level, before[key].partial)
     ]
     return Preview(new_access, new_fields, {row: after[row].level for row in levels}, together)
+
+
+def max_grantable(
+    row: str,
+    access: Mapping[str, str],
+    fields: Iterable[str],
+    *,
+    owner: bool = False,
+) -> str:
+    """Самый высокий уровень, который можно выставить строке при матрице выдающего `access`
+    и полях `fields` (владелец платформы — любой из выставляемых; нет выставляемых — «нет»).
+
+    Подсказка экрану: правило выдачи проверяет CRM по итоговой матрице, ошибка здесь привилегий
+    не даёт."""
+    levels = settable_levels(row)
+    if not levels:
+        return "none"
+    if owner:
+        return levels[-1]
+    held = set(fields)
+    best = "none"
+    for level in levels[1:]:
+        sections, need_fields = requirement(row, level)
+        covered = all(
+            _SECTION_RANK[access.get(res)] >= _SECTION_RANK[need] for res, need in sections.items()
+        )
+        if not (covered and need_fields <= held):
+            break
+        best = level
+    return best
+
+
+def raises_access(
+    old: tuple[Mapping[str, str], Iterable[str]], new: tuple[Mapping[str, str], Iterable[str]]
+) -> bool:
+    """Новая матрица что-то повышает (раздел старше или поле добавлено): запись потребует
+    свежий второй фактор."""
+    old_access, old_fields = old[0], set(old[1])
+    new_access, new_fields = new[0], set(new[1])
+    return bool(new_fields - old_fields) or any(
+        _SECTION_RANK[new_access.get(key)] > _SECTION_RANK[old_access.get(key)]
+        for key in new_access
+    )

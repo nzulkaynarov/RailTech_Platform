@@ -122,7 +122,8 @@ class InboundMailImport:
 
     @staticmethod
     async def _require_capability(session: AsyncSession, who: Principal) -> None:
-        roles = await roles_repo.sets_of_user(session, who.user_id)
+        # действующие права — личная строка, а не наборы
+        roles = await roles_repo.roles_of_user(session, who.user_id)
         if IMPORT_CAPABILITY not in snapshots.eds_permissions(roles, is_active=True):
             raise ForbiddenError("the import capability is required", resource=IMPORT_CAPABILITY)
 
