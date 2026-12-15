@@ -2278,11 +2278,11 @@ class SmtpStatusOut(BaseModel):
     """
 
     configured: Annotated[bool, Field(title="Configured")]
+    documents_missed: Annotated[int | None, Field(ge=0, title="Documents Missed")] = 0
     from_email: Annotated[str, Field(title="From Email")]
     from_name: Annotated[str, Field(title="From Name")]
     host: Annotated[str, Field(title="Host")]
     missed: Annotated[int | None, Field(ge=0, title="Missed")] = 0
-    documents_missed: Annotated[int | None, Field(ge=0, title="Documents Missed")] = 0
     password_configured: Annotated[bool, Field(title="Password Configured")]
     password_last4: Annotated[str | None, Field(title="Password Last4")]
     password_source: Annotated[PasswordSource, Field(title="Password Source")]

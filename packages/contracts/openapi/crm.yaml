@@ -10795,6 +10795,11 @@ components:
         configured:
           title: Configured
           type: boolean
+        documents_missed:
+          default: 0
+          minimum: 0.0
+          title: Documents Missed
+          type: integer
         from_email:
           title: From Email
           type: string
@@ -10808,11 +10813,6 @@ components:
           default: 0
           minimum: 0.0
           title: Missed
-          type: integer
-        documents_missed:
-          default: 0
-          minimum: 0.0
-          title: Documents Missed
           type: integer
         password_configured:
           title: Password Configured

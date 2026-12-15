@@ -263,7 +263,6 @@
       "channels": "Channels",
       "ok": "Send",
       "toNone": "No recipient selected",
-      "pick": "Choose the deal contact",
       "telegram": "{{channel}}: the company chats",
       "file": "File"
     }

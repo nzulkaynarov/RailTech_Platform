@@ -81,10 +81,27 @@ def can_resend(row: EmailLog, now: datetime | None = None) -> bool:
     return row.links_expire_at is not None and row.links_expire_at > border
 
 
+#: Письма ERP, которые отправляют из карточки документа (запасной признак к `ref_kind`).
+DOCUMENT_TEMPLATES = frozenset(
+    {
+        "quote_sent",
+        "document_link_sent",
+        "generated_document",
+        "partner_document_sent",
+        "supplier_order",
+        "price_request",
+    }
+)
+
+
 def is_document_mail(row: EmailLog) -> bool:
-    """Письмо документа: КП (`quote_sent`) или любое с вложением документа ERP (ссылки на файлы).
-    В пачку «Отправить» не входят: документ уходит из своей карточки через окно подтверждения."""
-    return row.template == "quote_sent" or row.links_ciphertext is not None
+    """Письмо документа: ERP передаёт `ref=(вид, id)` у КП, документов и заказа поставщику, по нему
+    и отбираем (приглашение в кабинет, `invitation`, не документ). Запасные признаки: шаблон из
+    `DOCUMENT_TEMPLATES` и ссылки на вложения. В пачку «Отправить» не входят: документ уходит из
+    своей карточки через окно подтверждения."""
+    if row.source == "erp" and row.ref_kind not in (None, "invitation"):
+        return True
+    return row.template in DOCUMENT_TEMPLATES or row.links_ciphertext is not None
 
 
 async def _never_paused() -> bool:

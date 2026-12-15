@@ -1,10 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 
 import type { QuoteApprovalCard, QuoteSendChannel } from "../../../shared/api/generated/model";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { Dialog } from "../../../shared/ui/Dialog";
-import { partnerPath } from "../../crm/common/params";
 import { QuotePdfLink } from "./QuotePdfLink";
 
 export interface SendQuoteDialogProps {
@@ -35,9 +33,7 @@ export function SendQuoteDialog({
   const { t } = useTranslation("quotes");
   const info = quote.channels;
   // Никаких подстановок: нет контакта сделки (и «главного», и покупателя) — «Получатель не выбран», отправки нет.
-  // Кабинет без Telegram и почты контакта не требует.
-  const needsPerson = channels.some((channel) => channel !== "cabinet");
-  const noRecipient = info != null && info.contact_name == null && needsPerson;
+  const noRecipient = info != null && info.contact_name == null;
   const names = channels.map((channel) =>
     channel === "telegram"
       ? t("card.sendDialog.telegram", { channel: t("form.channels.telegram.name") })
@@ -59,24 +55,7 @@ export function SendQuoteDialog({
             ? [
                 {
                   label: t("card.sendDialog.to"),
-                  value: noRecipient ? (
-                    <>
-                      {t("card.sendDialog.toNone")}
-                      {info.company_id != null ? (
-                        <>
-                          {" · "}
-                          <Link
-                            className="pf-dec-add-email pf-focusable"
-                            to={partnerPath(info.company_id, null)}
-                          >
-                            {t("card.sendDialog.pick")}
-                          </Link>
-                        </>
-                      ) : null}
-                    </>
-                  ) : (
-                    (info.contact_name ?? "")
-                  ),
+                  value: noRecipient ? t("card.sendDialog.toNone") : (info.contact_name ?? ""),
                 },
               ]
             : []),

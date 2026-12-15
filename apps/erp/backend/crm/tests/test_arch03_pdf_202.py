@@ -141,3 +141,21 @@ def test_pdf_generating_response_contract():
     assert response["Retry-After"] == "2"
     assert response.data == {"detail": "GENERATING", "retry_after": 2}
     delay.assert_called_once_with("invoice", 42)
+
+
+@pytest.mark.django_db
+def test_export_pdf_without_a_saved_file_is_not_a_crash(api, quote):
+    """Запись проекта отброшена (КП успели отправить или поправить, пока шёл рендер) — файла нет: понятный
+    `PDF_NOT_READY` (409), а не падение на открытии пустого поля."""
+    from crm.services.exporters import export_quote
+
+    rendered = Quote.objects.get(pk=quote.pk)
+    rendered.pdf_file = ""
+    with patch("crm.services.quotes.QuoteLifecycleService.generate_pdf", return_value=rendered):
+        with pytest.raises(ValueError, match="PDF_NOT_READY"):
+            export_quote(quote, "pdf")
+
+    with patch("crm.views.exports._pdf_export_or_generating", side_effect=ValueError("PDF_NOT_READY")):
+        response = api.get(f"/api/v1/crm/quotes/{quote.pk}/export/?export_format=pdf")
+    assert response.status_code == 409
+    assert response.data["detail"] == "PDF_NOT_READY"
