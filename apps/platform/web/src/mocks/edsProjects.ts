@@ -892,7 +892,8 @@ export const edsProjectsHandlers = [
     if (ok.error) return ok.error;
     if (registryMode !== "ok") {
       return failure(503, "BACKEND_UNAVAILABLE", "Сервис временно недоступен.", "erp", {
-        reason: registryMode === "unavailable" ? "signing_registry" : "signing_registry_not_configured",
+        reason:
+          registryMode === "unavailable" ? "signing_registry" : "signing_registry_not_configured",
       });
     }
     return HttpResponse.json({ items: MOCK_HOLDERS });

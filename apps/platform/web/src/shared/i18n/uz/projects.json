@@ -776,7 +776,7 @@
     "signed_on_invalid": "Imzolangan sanani kiriting.",
     "signed_on_in_future": "Imzolangan sana kelajakda böla olmaydi.",
     "signing_registry": "Vakolatlar reyestri javob bermadi. Keyinroq urinib köring.",
-    "signing_registry_not_configured": "Vakolatlar reyestri ulanmagan. Administratorga murojaat qiling."
+    "signing_registry_not_configured": "Vakolatlar reyestri ulanmagan. Qayta uriniş yordam bermaydi — tizimni sozlaş kerak."
   },
   "state": {
     "retry": "Qayta uriniş",

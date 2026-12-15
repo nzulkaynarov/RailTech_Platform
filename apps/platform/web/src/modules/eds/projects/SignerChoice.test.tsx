@@ -168,7 +168,7 @@ describe("OBL-1b: список уполномоченных и путь «вне
 });
 
 describe("OBL-PAPER-FIX: одно окно и честная причина", () => {
-  it("реестр не подключён: окно говорит «обратитесь к администратору», а не «Повторите позже»", async () => {
+  it("реестр не подключён: окно говорит «Повтор не поможет», а не «Повторите позже»", async () => {
     signIn("accountant@demo.example");
     server.use(
       refuse("signer_choice_required"),
@@ -190,7 +190,7 @@ describe("OBL-PAPER-FIX: одно окно и честная причина", ()
     fireEvent.click(within(dialog).getByRole("button", { name: "Внести подписанный оригинал" }));
     const original = await screen.findByRole("dialog", { name: "Подписанный оригинал" });
     expect(
-      await within(original).findByText(/Реестр полномочий не подключён — обратитесь к администратору/),
+      await within(original).findByText(/Реестр полномочий не подключён\. Повтор не поможет/),
     ).toBeInTheDocument();
     expect(within(original).queryByText(/Повторите позже/)).not.toBeInTheDocument();
   });

@@ -75,14 +75,14 @@ test.describe("OBL-PAPER-FIX: одна форма и честная причин
     await expect(panel.getByText("Демо Директоров", { exact: false })).toBeVisible();
   });
 
-  test("реестр не подключён: окно говорит «обратитесь к администратору»", async ({ page }) => {
+  test("реестр не подключён: окно говорит «Повтор не поможет»", async ({ page }) => {
     await loginAndWait(page, "accountant@demo.example");
     await spaGoto(page, PR);
     await registry(page, "not_configured");
     const panel = page.getByRole(DOCS.role, { name: DOCS.name });
     await panel.getByRole("button", { name: "Внести подписанный оригинал" }).click();
     const form = page.getByRole("dialog", { name: "Подписанный оригинал" });
-    await expect(form.getByText(/обратитесь к администратору/).first()).toBeVisible();
+    await expect(form.getByText(/Повтор не поможет/).first()).toBeVisible();
     await expect(form.getByText(/Повторите позже/)).toHaveCount(0);
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });

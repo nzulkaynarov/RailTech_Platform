@@ -37,7 +37,7 @@ def test_empty_token_is_its_own_reason(pw, settings, caplog):  # noqa: F811
     response, _ = _list(pw)
     assert response.status_code == 424
     assert response.json()["detail"] == "SIGNING_REGISTRY_NOT_CONFIGURED"
-    assert "администратору" in response.json()["reason"]
+    assert "Повтор не поможет" in response.json()["reason"]
     assert any("reason=token_not_set" in line for line in _reasons(caplog))
 
 

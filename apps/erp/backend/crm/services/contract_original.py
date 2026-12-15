@@ -31,7 +31,7 @@ TITLE = "Внесён подписанный оригинал договора"
 SOURCES = frozenset({S.DRAFT, S.PENDING_CLIENT, S.PENDING_MANAGER, S.ISSUED_EXTERNAL})
 PERMISSION = "contract.sign"
 UNAVAILABLE_WORDS = "Реестр полномочий подписи сейчас недоступен. Повторите через минуту."
-NOT_CONFIGURED_WORDS = "Реестр полномочий не подключён — обратитесь к администратору."
+NOT_CONFIGURED_WORDS = "Реестр полномочий не подключён. Повтор не поможет — нужна настройка системы."
 
 
 class Refusal(str):
