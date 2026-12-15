@@ -6942,7 +6942,8 @@ paths:
           description: ''
     post:
       operationId: catalog_manufacturers_create
-      description: Needs `catalog.manage` (D2-3, B-035). The name is unique, case-insensitively.
+      description: Needs `catalog.manage` (D2-3, B-035). The name is unique regardless of case and spaces; a twin gives 400
+        MANUFACTURER_EXISTS with `existing`.
       summary: Add a manufacturer
       tags:
       - Catalog

@@ -57,16 +57,13 @@ for (const width of WIDTHS) {
     await expect(card.getByText(/В КП идёт цена расчёта/)).toBeVisible();
     await expect(card.getByText(/После таможенного оформления, для КП не нужен/)).toBeVisible();
     if (width === 1440) {
-      // подсказка — одна строка: высота не больше одной строки с запасом
-      const lines = await card
-        .locator(".pf-dl-hint")
-        .evaluateAll((els) =>
-          els.map(
-            (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
-          ),
-        );
-      expect(lines.length).toBeGreaterThanOrEqual(4);
-      for (const n of lines) expect(n).toBeLessThan(1.5);
+      // подсказка — одна строка: две строки по 13 px дали бы около 40 px
+      const hints = await card.locator(".pf-dl-hint").all();
+      expect(hints.length).toBeGreaterThanOrEqual(4);
+      for (const hint of hints) {
+        const box = await hint.boundingBox();
+        expect(box?.height ?? 99).toBeLessThan(30);
+      }
     }
     await shot("card-hints");
     await expectNoViolations(page, "карточка: подсказки полей");
