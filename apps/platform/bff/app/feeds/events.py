@@ -94,6 +94,7 @@ EVENT_TEXTS: dict[str, str] = {
     "document.received": "Получен документ",
     "document.downloaded_by_client": "Клиент скачал документ",
     "catalog.partner_document_deleted": "Партнёр удалил документ товара",
+    "catalog.document_mailed": "Документ товара отправлен клиенту письмом КП",
     "document.link_issued": "Выдана ссылка на документ",
     "document.link_downloaded": "Документ скачан по ссылке",
     "delivery.line_accepted": "Строка поставки принята клиентом",

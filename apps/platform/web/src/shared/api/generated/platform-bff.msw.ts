@@ -20366,6 +20366,17 @@ export const getGetQuoteApprovalResponseMock = (
     { ...getGetQuoteApprovalResponseQuoteChannelsMock() },
     null,
   ]),
+  mail_documents: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+    })),
+    undefined,
+  ]),
   delivery: faker.helpers.arrayElement([
     { ...getGetQuoteApprovalResponseQuoteDeliveryMock() },
     null,
@@ -20815,6 +20826,17 @@ export const getDecideQuoteApprovalResponseMock = (
     { ...getDecideQuoteApprovalResponseQuoteChannelsMock() },
     null,
   ]),
+  mail_documents: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+    })),
+    undefined,
+  ]),
   delivery: faker.helpers.arrayElement([
     { ...getDecideQuoteApprovalResponseQuoteDeliveryMock() },
     null,
@@ -21260,6 +21282,17 @@ export const getSendQuoteByChannelResponseMock = (
   channels: faker.helpers.arrayElement([
     { ...getSendQuoteByChannelResponseQuoteChannelsMock() },
     null,
+  ]),
+  mail_documents: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+    })),
+    undefined,
   ]),
   delivery: faker.helpers.arrayElement([
     { ...getSendQuoteByChannelResponseQuoteDeliveryMock() },
@@ -21713,6 +21746,17 @@ export const getRevokeQuoteClientLinkResponseMock = (
     { ...getRevokeQuoteClientLinkResponseQuoteChannelsMock() },
     null,
   ]),
+  mail_documents: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+    })),
+    undefined,
+  ]),
   delivery: faker.helpers.arrayElement([
     { ...getRevokeQuoteClientLinkResponseQuoteDeliveryMock() },
     null,
@@ -22164,6 +22208,17 @@ export const getRecordQuoteClientDecisionResponseMock = (
   channels: faker.helpers.arrayElement([
     { ...getRecordQuoteClientDecisionResponseQuoteChannelsMock() },
     null,
+  ]),
+  mail_documents: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+    })),
+    undefined,
   ]),
   delivery: faker.helpers.arrayElement([
     { ...getRecordQuoteClientDecisionResponseQuoteDeliveryMock() },
@@ -22619,6 +22674,17 @@ export const getHandOverQuoteToClientResponseMock = (
   channels: faker.helpers.arrayElement([
     { ...getHandOverQuoteToClientResponseQuoteChannelsMock() },
     null,
+  ]),
+  mail_documents: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+    })),
+    undefined,
   ]),
   delivery: faker.helpers.arrayElement([
     { ...getHandOverQuoteToClientResponseQuoteDeliveryMock() },

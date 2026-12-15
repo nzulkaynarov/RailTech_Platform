@@ -110,6 +110,17 @@ class QuoteChannelAvailabilitySerializer(serializers.Serializer):
     channels = QuoteChannelStateSerializer(many=True)
 
 
+class QuoteMailDocumentSerializer(serializers.Serializer):
+    """Документ товара, который можно приложить к письму КП (QUOTE-ITEM-DOCS): видимый клиенту, без файла и имени загрузки."""
+
+    id = serializers.IntegerField()
+    title = serializers.CharField()
+    kind_name = serializers.CharField()
+    number = serializers.CharField(allow_blank=True)
+    file_name = serializers.CharField(help_text="Имя вложения в письме: название документа и расширение файла")
+    size_bytes = serializers.IntegerField()
+
+
 class QuoteFxOverrideInfoSerializer(serializers.Serializer):
     """Договорной курс финансиста (M1-ERP-08): курс, причина, кто и когда задал."""
 
@@ -280,6 +291,7 @@ class QuoteSerializer(serializers.ModelSerializer):
     # D17G-2: доступность каналов отправки по контактам клиента и право текущего сотрудника отправить КП — только в
     # карточке одного КП (как экономика: в списках — null, без запросов на строку) и только сотрудникам продавца.
     channel_availability = serializers.SerializerMethodField()
+    mail_documents = serializers.SerializerMethodField()
     can_send = serializers.SerializerMethodField()
     partner_price_until = serializers.SerializerMethodField()
     # A1 волны 18a: решение клиента, записанное сотрудником по подтверждению клиента, и право его записать.
@@ -335,6 +347,16 @@ class QuoteSerializer(serializers.ModelSerializer):
         from sales.services.quote_auto_send import channel_availability
 
         return channel_availability(obj)
+
+    @extend_schema_field(QuoteMailDocumentSerializer(many=True, allow_null=True))
+    def get_mail_documents(self, obj) -> list | None:
+        """Документы позиций КП, видимые клиенту (одно правило с Кабинетом): блок «Документы товаров» окна отправки.
+        Только в карточке одного КП; у КП без таких документов — пустой список."""
+        if not self.context.get("include_economics"):
+            return None
+        from crm.services.quotes import mail_documents
+
+        return mail_documents.offered_for_window(obj)
 
     @extend_schema_field(serializers.BooleanField(allow_null=True))
     def get_can_send(self, obj) -> bool | None:
@@ -488,6 +510,7 @@ class QuoteSerializer(serializers.ModelSerializer):
             "send_channels",
             "send_report",
             "channel_availability",
+            "mail_documents",
             "can_send",
             "partner_price_until",
             "client_decision",
@@ -587,6 +610,7 @@ class QuoteSerializer(serializers.ModelSerializer):
         "send_channels",
         "send_report",
         "channel_availability",
+        "mail_documents",
         "can_send",
         "partner_price_until",
         "client_decision",

@@ -109,11 +109,18 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
     patch({ channels: next });
   };
 
-  const approve = () => {
+  const approve = (documentIds: number[] = []) => {
     if (decide.isPending) return;
     setFailure(null);
     setPendingAction("approve");
-    decide.mutate({ id: quote.id, data: { decision: "approve", channels: chosen } });
+    decide.mutate({
+      id: quote.id,
+      data: {
+        decision: "approve",
+        channels: chosen,
+        ...(chosen.includes("email") ? { document_ids: documentIds } : {}),
+      },
+    });
   };
 
   const blockedText =
@@ -272,9 +279,9 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
         onCancel={() => {
           setSendOpen(false);
         }}
-        onConfirm={() => {
+        onConfirm={(documentIds) => {
           setSendOpen(false);
-          approve();
+          approve(documentIds);
         }}
       />
     </form>

@@ -19,6 +19,7 @@ import type { QuoteInternal } from "./quoteInternal";
 import type { QuoteLetterRef } from "./quoteLetterRef";
 import type { QuoteLifecycle } from "./quoteLifecycle";
 import type { QuoteLine } from "./quoteLine";
+import type { QuoteMailDocument } from "./quoteMailDocument";
 import type { QuoteTotals } from "./quoteTotals";
 import type { Sources } from "./sources";
 import type { StepCode } from "./stepCode";
@@ -87,6 +88,8 @@ export interface QuoteApprovalCard {
   steps: EdsRouteStep[];
   /** `null` — ERP не ответила или у неё другая редакция КП */
   channels: QuoteChannels | null;
+  /** Документы позиций КП, видимые клиенту (окно отправки, блок «Документы товаров»); пусто — блока нет */
+  mail_documents?: QuoteMailDocument[];
   /** Отчёт об отправке клиенту по каналам (D17G-2); `null` — КП ещё не одобрено или ERP не ответила */
   delivery: QuoteDelivery | null;
   /** Комментарии клиента к КП из кабинета и ответы менеджера, старые первыми (ERP; пусто — нет или ERP не ответил) */
