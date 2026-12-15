@@ -528,9 +528,9 @@ describe("Карточка товара: подсказки полей (LIST 192
     await within(drawer).findByText("ГОСТ / чертёж");
 
     expect(within(drawer).getByText(/Номер стандарта или чертёж изготовителя/)).toBeVisible();
-    expect(within(drawer).getByText(/по прайсу которого создана карточка/)).toBeVisible();
+    expect(within(drawer).getByText(/Поставщик прайса. Для КП не нужен/)).toBeVisible();
     expect(within(drawer).getByText(/В КП идёт цена расчёта/)).toBeVisible();
-    expect(within(drawer).getByText(/Заполняется после таможенного оформления/)).toBeVisible();
+    expect(within(drawer).getByText(/После таможенного оформления, для КП не нужен/)).toBeVisible();
     expect(
       within(drawer)
         .getAllByText(/КП/)

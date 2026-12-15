@@ -55,7 +55,19 @@ for (const width of WIDTHS) {
     const card = page.getByRole("dialog", { name: "Кабель силовой ВВГнг 3×2,5" });
     await expect(card.getByText(/Номер стандарта или чертёж изготовителя/)).toBeVisible();
     await expect(card.getByText(/В КП идёт цена расчёта/)).toBeVisible();
-    await expect(card.getByText(/Заполняется после таможенного оформления/)).toBeVisible();
+    await expect(card.getByText(/После таможенного оформления, для КП не нужен/)).toBeVisible();
+    if (width === 1440) {
+      // подсказка — одна строка: высота не больше одной строки с запасом
+      const lines = await card
+        .locator(".pf-dl-hint")
+        .evaluateAll((els) =>
+          els.map(
+            (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+          ),
+        );
+      expect(lines.length).toBeGreaterThanOrEqual(4);
+      for (const n of lines) expect(n).toBeLessThan(1.5);
+    }
     await shot("card-hints");
     await expectNoViolations(page, "карточка: подсказки полей");
 
