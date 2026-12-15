@@ -122,7 +122,9 @@ _MESSAGES = {
         "КП уже не ждёт решения клиента: оно принято, отклонено, закрыто или заменено "
         "новой версией. Обновите экран."
     ),
-    "REQUEST_NOT_EDITABLE": "Заявка закрыта или стала проектом: исполнителя не сменить. Обновите экран.",
+    "REQUEST_NOT_EDITABLE": (
+        "Заявка закрыта или стала проектом: исполнителя не сменить. Обновите экран."
+    ),
     "REQUEST_NOT_CLOSABLE": (
         "Заявку уже нельзя закрыть: она закрыта или стала проектом. Обновите экран."
     ),
@@ -689,8 +691,8 @@ async def list_executors(authed: Reader, number: Number) -> CalcExecutorOptionLi
 async def set_executor(
     authed: Builder, number: Number, body: Annotated[CalcExecutorIn, Body()]
 ) -> CalcRequestCard:
-    """«Передать коллеге»: исполнитель заявки меняется, в журнал — кто и кому. Право (ответственный или
-    держатель зоны продаж) и допустимость сотрудника решает ERP; уже отправленные КП не меняются."""
+    """«Передать коллеге»: исполнитель меняется, в журнал — кто и кому. Право (ответственный или
+    держатель зоны продаж) и допустимость сотрудника решает ERP; отправленные КП не меняются."""
     erp = _erp(authed)
     deal_id = await erp.deal_id(number, any_request=True)
     raw = await erp.call_calc("POST", f"{deal_id}/executor/", json={"executor": body.executor})

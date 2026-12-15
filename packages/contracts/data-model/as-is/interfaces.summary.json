@@ -368,14 +368,14 @@
         "line": 5,
         "line_id": 8,
         "line_ids": 4,
-        "position": 79,
+        "position": 81,
         "position_code": 9,
         "product": 20,
         "product_id": 28,
         "product_name": 5,
         "sku": 14
       },
-      "occurrences": 205,
+      "occurrences": 207,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -512,12 +512,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2672,
-    "operations": 1755,
-    "operations_with_operation_id": 1755,
-    "properties_all_nested": 14813,
+    "openapi_schemas": 2680,
+    "operations": 1759,
+    "operations_with_operation_id": 1759,
+    "properties_all_nested": 14833,
     "properties_all_nested_events": 783,
-    "properties_with_description": 4896,
+    "properties_with_description": 4905,
     "properties_with_extension": 19,
     "properties_with_max_length": 1451,
     "properties_with_pattern": 420
@@ -573,12 +573,12 @@
     "error": {
       "error_response_schemas": {
         "BadRequest": 276,
-        "CalcError": 75,
+        "CalcError": 81,
         "ContractConflict": 16,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3730,
-        "ErrorDetail": 1531,
+        "Error": 3740,
+        "ErrorDetail": 1533,
         "ErrorOut": 279,
         "Health": 2,
         "ImportError": 60,
@@ -731,7 +731,7 @@
         "ref:ItemRef": 14,
         "ref:ProductRef": 1,
         "ref:StockTraceProduct": 1,
-        "string": 104
+        "string": 106
       }
     }
   },
@@ -774,11 +774,11 @@
     "erp-internal": {
       "extensions": 8,
       "openapi": "3.0.3",
-      "operations": 603,
-      "operations_with_operation_id": 603,
-      "properties_all_nested": 4336,
-      "properties_top_level": 4336,
-      "schemas": 795
+      "operations": 605,
+      "operations_with_operation_id": 605,
+      "properties_all_nested": 4346,
+      "properties_top_level": 4346,
+      "schemas": 799
     },
     "erp-portal": {
       "extensions": 5,
@@ -792,11 +792,11 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 635,
-      "operations_with_operation_id": 635,
-      "properties_all_nested": 5478,
-      "properties_top_level": 5335,
-      "schemas": 1077
+      "operations": 637,
+      "operations_with_operation_id": 637,
+      "properties_all_nested": 5488,
+      "properties_top_level": 5345,
+      "schemas": 1081
     }
   }
 }

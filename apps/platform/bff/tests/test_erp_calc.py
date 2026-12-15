@@ -1725,7 +1725,7 @@ async def test_patch_offer_id_goes_to_erp_as_a_number(
 async def test_request_executor_is_listed_and_handed_over_through_erp(
     web: Web, be: Backends, check: ContractChecker
 ) -> None:
-    """REQ-EXECUTOR: список «кому передать» и «Передать коллеге» — ERP решает право и допустимость."""
+    """REQ-EXECUTOR: «кому передать» и «Передать коллеге» — право и допустимость решает ERP."""
     await web.login(["MANAGER_ALL"])
     draft = deal(id=778, number="ЗВ-2026-130", request_number="RQ-2026-130", stage_code="DRAFT")
     be.router.get(f"{CALC}/deals/").mock(return_value=httpx.Response(200, json=refs(draft)))
