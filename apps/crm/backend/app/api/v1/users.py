@@ -110,6 +110,15 @@ def to_out(view: UserView, lang: str | None = None) -> UserOut:
                 version=view.personal_access.version,
             )
         ),
+        derived_access=(
+            None
+            if view.derived_access is None
+            else PersonalAccessOut(
+                access=cast(dict[str, AccessLevel], view.derived_access.access),
+                restricted_fields=view.derived_access.restricted_fields,
+                version=view.derived_access.version,
+            )
+        ),
     )
 
 
@@ -269,8 +278,10 @@ async def set_user_access(
     повышение требует свежий код второго фактора в `X-Step-Up-Token` (иначе 403
     `step_up_required`), понижение — нет. Устаревшая версия — 409 `access_version_conflict`;
     оставить компанию без владельца платформы или директора — 409 `last_admin` /
-    `last_director`; нет личной строки (человек без ролей Платформы) — 409
-    `access_not_materialized`. Набор, которым строка была заполнена, не сбрасывается."""
+    `last_director`. Нет личной строки — запись заводит её в той же транзакции из ролей
+    сотрудника (набор, без набора — базовые роли CRM) и применяет матрицу со всеми проверками;
+    клиент в этом случае присылает `version` 0 (или не присылает). Набор, которым строка была
+    заполнена, не сбрасывается."""
 
     async def step_up() -> None:
         await container.second_factor_service.require_step_up(who.user_id, x_step_up_token)

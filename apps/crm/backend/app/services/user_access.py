@@ -4,7 +4,9 @@
 пишет её в личную строку (`platform_roles.kind='personal'`) одной транзакцией: строка, правила
 casbin `pr:<id>`, роль CRM и доступ к системам по новой матрице, журнал `user.access.update`,
 `identity.user.updated` (если изменились опубликованные права). После коммита — один провижининг
-ERP. Набор, которым строка была заполнена, не сбрасывается: живой связи нет.
+ERP. Набор, которым строка была заполнена, не сбрасывается: живой связи нет. Строки нет — она
+заводится в той же транзакции (`repo.ensure_personal`, ACCESS-PERSON-ROW); запись с версией 0 её
+не сверяет.
 
 Порядок отказов: правило выдачи (403 `grant_exceeds_own`) → устаревшая версия (409) → запреты
 «последнего» (409 `last_admin` / `last_director`) → свежий второй фактор, если запись что-то
@@ -19,7 +21,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.bus import events as bus_events
 from app.bus import snapshots
 from app.domain.errors import (
-    AccessNotMaterializedError,
     AccessVersionConflictError,
     LastAdminError,
     NotFoundError,
@@ -83,7 +84,7 @@ class UserAccessService:
         *,
         access: Mapping[str, str],
         restricted_fields: Sequence[str],
-        version: int,
+        version: int | None,
         step_up: StepUp,
     ) -> AccessWritten:
         """Записать матрицу сотрудника; `step_up` вызывается, только если запись что-то повышает."""
@@ -96,10 +97,17 @@ class UserAccessService:
                 raise NotFoundError("user not found")
             await enforce_target_limit(session, actor, user_id)
             await enforce_spec_limit(session, actor, new_access, new_fields)
-            personal = await _personal_of(session, user_id)
-            if personal.version != version:
+            roles_before = await users_repo.roles_of(session, user_id)
+            personal, created = await repo.ensure_personal(
+                session, user_id, actor.user_id, roles_before
+            )
+            # Строки не было при чтении — клиент шлёт версию 0 (или не шлёт): сверять нечего. Иначе
+            # версия обязана совпасть; строка, появившаяся после чтения (или пропавшая), — конфликт.
+            expected = 0 if created else personal.version
+            if (version or 0) != expected:
                 raise AccessVersionConflictError(
-                    "the access was changed by someone else: reload it", current=personal.version
+                    "the access was changed by someone else: reload it",
+                    current=0 if created else personal.version,
                 )
             old = (dict(personal.access), list(personal.restricted_fields))
             new = (new_access, new_fields)
@@ -116,7 +124,6 @@ class UserAccessService:
             if old == new:
                 return _written(user, personal)  # ничего не меняется: ни версии, ни журнала
             published_before = await _published(session, user)
-            roles_before = await users_repo.roles_of(session, user_id)
             personal.access, personal.restricted_fields = new_access, new_fields
             personal.version += 1
             personal.updated_by = actor.user_id
@@ -149,14 +156,6 @@ def _written(user: User, personal: PlatformRole) -> AccessWritten:
         applied_set_id=user.applied_set_id,
         is_platform_owner=bool(user.is_platform_owner),
     )
-
-
-async def _personal_of(session: AsyncSession, user_id: int) -> PlatformRole:
-    ids = await repo.personal_ids_of_user(session, user_id)
-    personal = await repo.get(session, ids[0], for_update=True) if ids else None
-    if personal is None:
-        raise AccessNotMaterializedError("the employee has no personal access row")
-    return personal
 
 
 async def _apply_derived(

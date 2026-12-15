@@ -6,6 +6,7 @@
 ERP и событие identity — по одному разу.
 """
 
+import asyncio
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
@@ -15,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.domain.errors import (
-    AccessNotMaterializedError,
     AccessVersionConflictError,
     GrantExceedsError,
     LastAdminError,
@@ -84,10 +84,11 @@ class Stand:
         user_id: int,
         access: dict[str, str],
         fields: list[str] | None = None,
-        version: int | None = None,
+        version: int | str | None = "read",
     ) -> AccessWritten:
-        if version is None:
+        if version == "read":
             version = (await self.row(user_id))[2]
+        assert version is None or isinstance(version, int)
         return await self.access.write(
             actor,
             user_id,
@@ -186,7 +187,7 @@ async def test_a_refused_code_stops_the_write(stand: Stand) -> None:
     assert (await stand.row(target))[0] == {"dashboard.queue": "read"}
 
 
-async def test_a_stale_version_is_a_conflict_and_a_missing_row_is_refused(stand: Stand) -> None:
+async def test_a_stale_version_is_a_conflict(stand: Stand) -> None:
     _, owner = await stand.owner()
     target, _ = await stand.with_set("target@railtech.uz", {"dashboard.queue": "read"})
     _, _, version = await stand.row(target)
@@ -194,9 +195,124 @@ async def test_a_stale_version_is_a_conflict_and_a_missing_row_is_refused(stand:
     with pytest.raises(AccessVersionConflictError) as stale:
         await stand.write(owner, target, {"crm.leads": "read"}, version=version)
     assert stale.value.details["current"] == version + 1
-    bare, _ = await make_user(stand.sessions, "bare@railtech.uz", ["manager"])
-    with pytest.raises(AccessNotMaterializedError):
-        await stand.write(owner, bare.id, {"crm.leads": "read"}, version=1)
+    with pytest.raises(AccessVersionConflictError):  # 0 — «строки не было», а она есть
+        await stand.write(owner, target, {"crm.leads": "read"}, version=0)
+    with pytest.raises(AccessVersionConflictError):
+        await stand.write(owner, target, {"crm.leads": "read"}, version=None)
+
+
+# --- ACCESS-PERSON-ROW: строки нет — запись заводит её, все проверки прежние ---------------------
+
+
+async def _rows(stand: Stand, user_id: int) -> list[object]:
+    async with stand.sessions() as session:
+        return list(await prepo.roles_of_user(session, user_id))
+
+
+async def _bare(stand: Stand, email: str, *roles: str) -> int:
+    """Сотрудник с базовыми ролями и без личной строки (создан без набора)."""
+    account, _ = await make_user(stand.sessions, email, list(roles))
+    assert await _rows(stand, account.id) == []
+    return account.id
+
+
+async def test_a_missing_row_is_created_by_the_write_from_the_current_roles(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    bare = await _bare(stand, "bare@railtech.uz", "manager")
+    written = await stand.write(owner, bare, {"crm.leads": "read"}, version=0)
+    access, _, version = await stand.row(bare)
+    assert access == {"crm.leads": "read"}
+    assert written.version == version == 2
+    assert len(await _rows(stand, bare)) == 1
+    rows = await audit_rows(stand.sessions, "user.access.update")
+    assert [r.entity_id for r in rows] == [str(bare)]
+
+
+async def test_a_missing_row_accepts_no_version_at_all(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    bare = await _bare(stand, "bare@railtech.uz", "viewer")
+    await stand.write(owner, bare, {"dashboard.queue": "read"}, version=None)
+    assert (await stand.row(bare))[0] == {"dashboard.queue": "read"}
+
+
+async def test_a_missing_row_with_a_real_version_is_a_conflict_and_creates_nothing(
+    stand: Stand,
+) -> None:
+    _, owner = await stand.owner()
+    bare = await _bare(stand, "bare@railtech.uz", "viewer")
+    with pytest.raises(AccessVersionConflictError) as stale:
+        await stand.write(owner, bare, {"dashboard.queue": "read"}, version=3)
+    assert stale.value.details["current"] == 0
+    assert await _rows(stand, bare) == []
+
+
+async def test_only_the_owner_can_write_a_person_without_a_row(stand: Stand) -> None:
+    """Человека без личной строки правит только владелец: запись строки это правило не снимает."""
+    await stand.owner()
+    _, hr = await stand.hr()
+    bare = await _bare(stand, "bare@railtech.uz", "viewer")
+    with pytest.raises(GrantExceedsError) as denied:
+        await stand.write(hr, bare, {"crm.leads": "read"}, version=0)
+    assert denied.value.details["kind"] == "target"
+    assert await _rows(stand, bare) == []  # отказ не оставил строку
+
+
+async def test_creating_the_row_still_asks_the_second_factor_for_a_raise(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    bare = await _bare(stand, "bare@railtech.uz", "viewer")
+
+    async def refuse() -> None:
+        raise StepUpRequiredError("a fresh second factor code is required")
+
+    with pytest.raises(StepUpRequiredError):
+        await stand.access.write(
+            owner,
+            bare,
+            access={"crm.leads": "full"},
+            restricted_fields=[],
+            version=0,
+            step_up=refuse,
+        )
+    assert await _rows(stand, bare) == []
+    assert stand.asked == 0
+    await stand.write(owner, bare, {"crm.leads": "full"}, version=0)
+    assert stand.asked == 1  # поднять с «ничего» — повышение: код спросили
+
+
+async def test_two_parallel_writes_on_a_missing_row_create_one_row(stand: Stand) -> None:
+    _, owner = await stand.owner()
+    bare = await _bare(stand, "bare@railtech.uz", "viewer")
+    results = await asyncio.gather(
+        stand.write(owner, bare, {"crm.leads": "read"}, version=0),
+        stand.write(owner, bare, {"crm.clients": "read"}, version=0),
+        return_exceptions=True,
+    )
+    assert len(await _rows(stand, bare)) == 1
+    assert sum(isinstance(r, AccessWritten) for r in results) == 1
+    assert sum(isinstance(r, AccessVersionConflictError) for r in results) == 1
+
+
+async def test_a_user_created_without_a_set_has_no_row_until_the_first_write(
+    stand: Stand,
+) -> None:
+    _, owner = await stand.owner()
+    view, _ = await stand.users.create(SYSTEM, "new@railtech.uz", "Новый Сотрудник", ["manager"])
+    assert await _rows(stand, view.id) == []
+    await stand.write(owner, view.id, {"crm.leads": "read"}, version=0)
+    assert len(await _rows(stand, view.id)) == 1
+
+
+async def test_the_card_of_a_person_without_a_row_carries_the_derived_matrix(
+    stand: Stand,
+) -> None:
+    bare = await _bare(stand, "bare@railtech.uz", "manager")
+    view = await stand.users.get(bare)
+    assert view.personal_access is None
+    assert view.derived_access is not None
+    assert view.derived_access.version == 0
+    assert view.derived_access.access["crm.leads"] == "full"
+    other, _ = await stand.with_set("other@railtech.uz", {"dashboard.queue": "read"})
+    assert (await stand.users.get(other)).derived_access is None
 
 
 async def test_the_last_owner_and_the_last_director_are_protected(stand: Stand) -> None:

@@ -7392,6 +7392,10 @@ components:
           - type: integer
           - type: 'null'
           title: Deputy User Id
+        derived_access:
+          anyOf:
+          - $ref: '#/components/schemas/PersonalAccessOut'
+          - type: 'null'
         email:
           title: Email
           type: string
@@ -11937,13 +11941,16 @@ components:
           title: Restricted Fields
           type: array
         version:
-          description: Версия личной строки, которую прочитал клиент
-          minimum: 1.0
+          anyOf:
+          - minimum: 0.0
+            type: integer
+          - type: 'null'
+          description: 'Версия личной строки, которую прочитал клиент. Строки не было (карточка отдала `derived_access` с
+            версией 0) — 0 или без поля: запись заведёт строку из текущих ролей сотрудника. Строка уже есть, а пришло 0, —
+            409 `access_version_conflict`.'
           title: Version
-          type: integer
       required:
       - access
-      - version
       title: UserAccessIn
       type: object
     UserAccessOut:
@@ -12080,6 +12087,10 @@ components:
           - type: integer
           - type: 'null'
           title: Deputy User Id
+        derived_access:
+          anyOf:
+          - $ref: '#/components/schemas/PersonalAccessOut'
+          - type: 'null'
         email:
           title: Email
           type: string
@@ -21672,9 +21683,13 @@ paths:
 
         оставить компанию без владельца платформы или директора — 409 `last_admin` /
 
-        `last_director`; нет личной строки (человек без ролей Платформы) — 409
+        `last_director`. Нет личной строки — запись заводит её в той же транзакции из ролей
 
-        `access_not_materialized`. Набор, которым строка была заполнена, не сбрасывается.'
+        сотрудника (набор, без набора — базовые роли CRM) и применяет матрицу со всеми проверками;
+
+        клиент в этом случае присылает `version` 0 (или не присылает). Набор, которым строка была
+
+        заполнена, не сбрасывается.'
       operationId: set_user_access
       parameters:
       - in: path

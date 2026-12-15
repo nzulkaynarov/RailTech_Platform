@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from app.domain.erp_sync import AccessState, erp_sync_status
+from app.domain.platform_roles import matrix_from_base_roles
 from app.models.auth import User
 from app.models.platform_roles import PlatformRole
 from app.services.user_platform import RoleRef, leads_handled, role_refs
@@ -73,6 +74,8 @@ class UserView:
     can_manage: bool | None = None
     # Личная строка прав: действующая матрица и версия (`PUT /users/{id}/access`); нет её — None.
     personal_access: "PersonalAccess | None" = None
+    # Личной строки нет: матрица по базовым ролям CRM с версией 0 (запись заведёт строку)
+    derived_access: "PersonalAccess | None" = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,6 +167,9 @@ def view_of(
             else PersonalAccess(
                 dict(personal.access), list(personal.restricted_fields), personal.version
             )
+        ),
+        derived_access=(
+            PersonalAccess(*matrix_from_base_roles(roles), 0) if personal is None else None
         ),
     )
 

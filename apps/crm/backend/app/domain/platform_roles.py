@@ -67,6 +67,7 @@ __all__ = [
     "erp_permissions_for",
     "exceeding",
     "legacy_code",
+    "matrix_from_base_roles",
     "merge_access",
     "normalize_position",
     "role_code_for",
@@ -189,6 +190,24 @@ def merge_access(grants: Iterable[RoleGrant]) -> dict[str, str]:
             if _LEVEL_RANK.get(level, 0) > _LEVEL_RANK.get(merged.get(resource, ""), 0):
                 merged[resource] = level
     return {key: merged[key] for key in RESOURCE_KEYS if key in merged}
+
+
+# Базовая роль CRM -> код набора каталога с той же матрицей (`viewer` и пусто — без набора).
+_BASE_ROLE_SET: Final[dict[str, str]] = {"admin": "ADMIN", "manager": "MANAGER"}
+
+
+def matrix_from_base_roles(roles: Iterable[str]) -> tuple[dict[str, str], list[str]]:
+    """Матрица и поля сотрудника без личной строки — по его базовым ролям CRM (`admin`, `manager`
+    дают матрицу одноимённого набора каталога; `viewer` и пусто — всё «нет»). Из неё заводят
+    личную строку (ACCESS-PERSON-ROW) и показывают человека, у которого строки ещё нет."""
+    grants = [
+        RoleGrant(dict(ROLE_ACCESS[code]), tuple(ROLE_RESTRICTED_FIELDS[code]), code)
+        for role in roles
+        if (code := _BASE_ROLE_SET.get(role)) is not None
+    ]
+    if not grants:
+        return {}, []
+    return merge_access(grants), list(_merge_fields(grants))
 
 
 def exceeding(

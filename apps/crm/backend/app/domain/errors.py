@@ -295,13 +295,6 @@ class AccessVersionConflictError(ConflictError):
     code = "access_version_conflict"
 
 
-class AccessNotMaterializedError(ConflictError):
-    """У сотрудника нет личной строки прав (ролей Платформы нет): матрицу ему сначала выдают
-    набором, ручная запись строку не создаёт."""
-
-    code = "access_not_materialized"
-
-
 class ActiveLeadsError(ConflictError):
     """Деактивация менеджера, который ведёт лидов, без передачи их коллеге (ADR-0015)."""
 
