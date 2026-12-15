@@ -33,6 +33,7 @@ from app.bot.attachments import (
 from app.bot.phone_gate import ask_phone_first, human_words_wait_for_phone
 from app.domain.bot_menu import MenuVariant, contact_request
 from app.domain.language import requested_language
+from app.domain.start_link import parse_start_payload
 from app.integrations.s3 import ObjectStorage
 from app.schemas.settings import AppSettings, Language
 from app.services.client_bot import ClientBotService
@@ -119,7 +120,12 @@ async def on_start(
     command: CommandObject,
     start_links: StartLinkService | None = None,
 ) -> None:
-    out = await conversation.start(_incoming(message, "/start"))
+    inc = _incoming(message, "/start")
+    if start_links is not None and parse_start_payload(command.args).kind == "lead":
+        out = await _enter_by_request_link(inc, command, conversation, start_links)
+        await send(bot, message.chat.id, out, settings)
+        return
+    out = await conversation.start(inc)
     if start_links is not None and command.args:
         # Deep-link (D1-9): `web`, `deal_<id>`, подписанная ссылка из письма. Ошибка разбора не
         # ломает приветствие.
@@ -131,11 +137,34 @@ async def on_start(
             logger.exception("start_link_failed")
         else:
             out = [*out, *(Outgoing(text) for text in extra.texts)]
-            if extra.answer_saved_request:
-                # Consent already given: answer the saved web request now; otherwise the answer
-                # comes right after the consent button (`accept_consent`).
-                out = [*out, *await conversation.answer_saved_request(_user(message).id)]
     await send(bot, message.chat.id, out, settings)
+
+
+async def _enter_by_request_link(
+    inc: Incoming,
+    command: CommandObject,
+    conversation: ConversationService,
+    start_links: StartLinkService,
+) -> list[Outgoing]:
+    """Ссылка заявки (CHAN-3): действительная — бот сразу отвечает по заявке, без приветствия,
+    языка и номера; недействительная, просроченная или уже занятая другим чатом — обычный вход
+    с короткой нейтральной репликой (данные заявки не раскрываются)."""
+    await conversation.open_chat(inc)
+    try:
+        result = await start_links.apply(
+            inc.tg_user_id, command.args, language_code=inc.language_code
+        )
+    except Exception:
+        logger.exception("start_link_failed")
+        return await conversation.start(inc)
+    if not result.bound:
+        return [*await conversation.start(inc), *(Outgoing(text) for text in result.texts)]
+    out = [Outgoing(text) for text in result.texts]
+    await conversation.record_bot_replies(inc.tg_user_id, out)
+    out += await conversation.consent_if_required(inc.tg_user_id)
+    if result.answer_saved_request:
+        out += await conversation.answer_saved_request(inc.tg_user_id)
+    return out
 
 
 def help_text(cfg: AppSettings, variant: MenuVariant, language: Language) -> str:
