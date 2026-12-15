@@ -1978,12 +1978,14 @@ schemas:
       "email": {"max_length": 254, "required": false, "type": "string"}
       "phone": {"max_length": 50, "required": false, "type": "string"}
       "position": {"max_length": 255, "required": false, "type": "string"}
+      "is_primary": {"description": "true — сделать контакт «главным»: получателем КП, если у сделки контакта нет; у компании он один, прежний снимается", "required": false, "type": "boolean"}
   "ContactEdited":
     used_by: {"request": [], "response": ["editCounterpartyContact"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "id": {"pattern": "^[0-9]+$", "required": true, "type": "string"}
       "position": {"nullable": true, "required": true, "type": "string"}
+      "is_primary": {"default": false, "required": false, "type": "boolean"}
       "has_email": {"required": true, "type": "boolean"}
       "has_phone": {"required": true, "type": "boolean"}
   "ContactRight":

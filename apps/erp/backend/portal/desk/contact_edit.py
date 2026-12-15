@@ -1,4 +1,4 @@
-"""Правка контакта клиента в карточке (КОНТ-1): e-mail, телефон, должность — одно место для Платформы.
+"""Правка контакта клиента в карточке (КОНТ-1): e-mail, телефон, должность, отметка «главный» — одно место для Платформы.
 
 Контакт, пришедший из CRM, ведёт CRM (`CrmContactMapping`): ERP его не переписывает, иначе следующий снимок CRM молча вернул
 бы старое. Для такого контакта функция отвечает `CONTACT_OWNED_BY_CRM` с номерами клиента и контакта CRM, а запись делает
@@ -32,7 +32,32 @@ def crm_owner(contact: Contact) -> dict | None:
     if mapping is None:
         return None
     client = CrmClientMapping.objects.filter(company_id=contact.company_id).first()
-    return {"crm_contact_id": mapping.crm_contact_id, "crm_client_id": client.crm_client_id if client else None}
+    return {
+        "crm_contact_id": mapping.crm_contact_id,
+        "crm_client_id": client.crm_client_id if client else None,
+    }
+
+
+def _set_primary(contact: Contact, value: bool, *, actor) -> None:
+    """«Главный» контакт компании — один: новый снимает отметку у прежнего (получатель КП по умолчанию)."""
+    if value:
+        for other in Contact.objects.filter(company_id=contact.company_id, is_primary=True).exclude(pk=contact.pk):
+            other.is_primary = False
+            with persons.edited_by(actor):
+                other.save(update_fields=["is_primary", "updated_at"])
+    contact.is_primary = value
+    with persons.edited_by(actor):
+        contact.save(update_fields=["is_primary", "updated_at"])
+    record(
+        actor,
+        entity="company",
+        instance=contact.company,
+        event="contact_primary_changed",
+        action="Главный контакт клиента изменён",
+        before={"is_primary": not value},
+        after={"is_primary": value},
+        detail=f"{contact.name} · {contact.company.name}",
+    )
 
 
 def update_details(contact: Contact, data: dict, *, actor) -> Contact:
@@ -56,6 +81,8 @@ def update_details(contact: Contact, data: dict, *, actor) -> Contact:
     owner = crm_owner(contact)
     if owner is not None:
         raise ContactEditError("CONTACT_OWNED_BY_CRM", 409, **owner)
+    if "is_primary" in data and bool(data["is_primary"]) != contact.is_primary:
+        _set_primary(contact, bool(data["is_primary"]), actor=actor)
     changed = [name for name, value in clean.items() if getattr(contact, name) != value]
     if changed:
         before = {name: getattr(contact, name) for name in changed}

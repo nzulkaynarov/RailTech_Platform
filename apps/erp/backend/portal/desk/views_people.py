@@ -224,7 +224,8 @@ class PeopleDeskViewSet(DeskViewSet):
         operation_id="parties_people_update",
         summary="Edit e-mail, phone and position of a client contact",
         description=(
-            "КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля. Право `deal.manage` или "
+            "КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля; `is_primary: true` делает контакт "
+            "«главным» (у компании он один: прежний главный снимается). Право `deal.manage` или "
             "`supply.manage`; запись в журнал. Адрес уже у другого контакта компании — 409 `CONTACT_EXISTS`, у контакта "
             "другой компании в кабинете — 409 `CONTACT_EMAIL_AMBIGUOUS`, неверный формат — 400 `INVALID_EMAIL`. Контакт "
             "пришёл из CRM — 409 `CONTACT_OWNED_BY_CRM` с `crm_client_id` и `crm_contact_id`: правит CRM. Не клиентский "
@@ -250,6 +251,7 @@ class PeopleDeskViewSet(DeskViewSet):
             {
                 "id": contact.pk,
                 "position": contact.position or None,
+                "is_primary": contact.is_primary,
                 "has_email": bool(contact.email),
                 "has_phone": bool(contact.phone),
             }

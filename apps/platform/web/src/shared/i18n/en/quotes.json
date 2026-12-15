@@ -263,6 +263,7 @@
       "channels": "Channels",
       "ok": "Send",
       "toNone": "No recipient selected",
+      "markPrimary": "Mark the primary contact",
       "telegram": "{{channel}}: the company chats",
       "file": "File"
     }

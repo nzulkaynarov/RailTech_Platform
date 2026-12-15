@@ -41,7 +41,19 @@ describe("Окно отправки КП: получатель не выбран
     expect(screen.getByText(/Получатель не выбран/)).toBeInTheDocument();
     expect(screen.queryByText("контакт клиента")).toBeNull();
     expect(screen.getByRole("button", { name: "Отправить" })).toBeDisabled();
-    expect(screen.queryByRole("link", { name: /контакт/i })).toBeNull();
+  });
+
+  it("ссылка «Отметить главный контакт» ведёт в карточку компании клиента, без компании ссылки нет", () => {
+    open(CHANNELS, ["email"]);
+    expect(screen.getByRole("link", { name: "Отметить главный контакт" })).toHaveAttribute(
+      "href",
+      "/crm/clients?partner=7&panel=open&tab=card",
+    );
+  });
+
+  it("компания неизвестна — ссылки нет", () => {
+    open({ ...CHANNELS, company_id: null }, ["email"]);
+    expect(screen.queryByRole("link", { name: "Отметить главный контакт" })).toBeNull();
   });
 
   it("есть получатель — имя, «Отправить» доступна; Telegram — чаты компании в боте", () => {

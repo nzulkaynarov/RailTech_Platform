@@ -993,6 +993,37 @@ def test_no_substitute_recipient_two_contacts_without_primary(world):
         assert refused.status_code == 400 and refused.json()["detail"] == code
 
 
+def _two_contacts(world, *, primary_email):
+    from parties.models import Contact
+
+    Contact.objects.create(company=world["client"], name="Аброр Алиев", email="other@example.test", is_primary=False)
+    Contact.objects.create(company=world["client"], name="Бахтиёр Каримов", email=primary_email, is_primary=True)
+    world["deal"].contact = world["deal"].client = None
+    world["deal"].save(update_fields=["contact", "client"])
+
+
+def test_recipient_is_the_primary_contact_with_email_when_deal_has_none(world):
+    """Одно правило для всех каналов: контакта и покупателя сделки нет — почта уходит главному контакту компании."""
+    from crm.services.quotes import resolve_quote_recipient
+
+    _two_contacts(world, primary_email="primary@example.test")
+    quote = _submitted(world)
+
+    assert resolve_quote_recipient(quote) == ("primary@example.test", "Бахтиёр Каримов")
+    body = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
+    assert body["channel_availability"]["contact_name"] == "Бахтиёр Каримов"
+
+
+def test_primary_contact_without_email_leaves_no_recipient(world):
+    """Главный без e-mail — получателя нет: не берём другого контакта вместо него."""
+    from crm.services.quotes import resolve_quote_recipient
+
+    _two_contacts(world, primary_email="")
+    quote = _submitted(world)
+
+    assert resolve_quote_recipient(quote) is None
+
+
 def test_unavailable_channel_cannot_be_sent_and_says_why(world):
     _contact(world, telegram=700205, email="")
     quote, _ = _approve_with(world, ["telegram"])

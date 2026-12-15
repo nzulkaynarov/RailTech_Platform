@@ -980,12 +980,17 @@ class ContactEditIn(BaseModel):
     email: str | None = Field(default=None, max_length=254)
     phone: str | None = Field(default=None, max_length=50)
     position: str | None = Field(default=None, max_length=255)
+    is_primary: bool | None = Field(
+        default=None,
+        description="Сделать контакт «главным» (получатель КП без контакта сделки); он один.",
+    )
 
 
 class ContactEdited(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str
     position: str | None
+    is_primary: bool = False
     has_email: bool
     has_phone: bool
 
@@ -1000,7 +1005,7 @@ def _taken() -> PlatformError:
 
 
 async def _edit_in_crm(
-    authed: Authed, owner: dict[str, Any], changes: dict[str, str]
+    authed: Authed, owner: dict[str, Any], changes: dict[str, Any]
 ) -> dict[str, Any]:
     """Контакт пришёл из CRM и принадлежит ей: правка идёт в CRM, в ERP она придёт по шине."""
     base = f"/api/v1/clients/{owner['crm_client_id']}/contacts"
@@ -1020,7 +1025,7 @@ async def _edit_in_crm(
         "position": changes.get("position", row.get("position")),
         "phone": changes.get("phone", row.get("phone_e164")),
         "email": changes.get("email", row.get("email")),
-        "is_primary": row["is_primary"],
+        "is_primary": changes.get("is_primary", row["is_primary"]),
         "note": row.get("note"),
         "telegram_identity_id": row.get("telegram_identity_id"),
         "preferred_channel": row.get("preferred_channel"),
@@ -1053,7 +1058,10 @@ async def edit_contact(
     """КОНТ-1. e-mail, телефон, должность контакта клиента. Право, формат, занятый адрес, журнал —
     стороне владельца контакта: ERP (`deal.manage`, `supply.manage`) или CRM, если он из CRM.
     Значений в ответе нет."""
-    changes = {k: v.strip() for k, v in body.model_dump(exclude_none=True).items()}
+    changes = {
+        k: (v.strip() if isinstance(v, str) else v)
+        for k, v in body.model_dump(exclude_none=True).items()
+    }
     response = await authed.call("erp", "PATCH", f"/api/v1/parties/people/{id}/", json=changes)
     if response.status_code == status.HTTP_409_CONFLICT:
         found = response.json() if response.content else {}
@@ -1064,6 +1072,7 @@ async def edit_contact(
             return ContactEdited(
                 id=id,
                 position=_text(row.get("position")),
+                is_primary=bool(row.get("is_primary")),
                 has_email=bool(row.get("email")),
                 has_phone=bool(row.get("phone")),
             )
@@ -1078,6 +1087,7 @@ async def edit_contact(
     return ContactEdited(
         id=id,
         position=_text(done.get("position")),
+        is_primary=bool(done.get("is_primary")),
         has_email=bool(done.get("has_email")),
         has_phone=bool(done.get("has_phone")),
     )

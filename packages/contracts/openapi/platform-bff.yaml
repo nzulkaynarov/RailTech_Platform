@@ -24390,6 +24390,7 @@ components:
         email: {type: string, maxLength: 254}
         phone: {type: string, maxLength: 50}
         position: {type: string, maxLength: 255}
+        is_primary: {type: boolean, description: 'true — сделать контакт «главным»: получателем КП, если у сделки контакта нет; у компании он один, прежний снимается'}
     ContactEdited:
       type: object
       additionalProperties: false
@@ -24397,6 +24398,7 @@ components:
       properties:
         id: {type: string, pattern: '^[0-9]+$'}
         position: {type: [string, 'null']}
+        is_primary: {type: boolean, default: false}
         has_email: {type: boolean}
         has_phone: {type: boolean}
     ContactRight:

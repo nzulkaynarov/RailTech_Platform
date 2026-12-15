@@ -180,7 +180,7 @@ function channelsOf(flags: QuoteSeed["channels"], noRecipient = false): QuoteCha
     contact_name: noRecipient ? null : "Алия Демо",
     // КОНТ-1: компания и контакт, у которого нет e-mail (клиент «Ровно-Сервис» в демо-мире)
     company_id: 1003,
-    contact_id: 31,
+    contact_id: noRecipient ? null : 31,
     ...flags,
     reasons: {
       telegram: flags.telegram ? null : "no_telegram",

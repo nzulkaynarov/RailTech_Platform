@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import type { QuoteApprovalCard, QuoteSendChannel } from "../../../shared/api/generated/model";
+import { partnerPath } from "../../crm/common/params";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { QuotePdfLink } from "./QuotePdfLink";
@@ -55,7 +57,25 @@ export function SendQuoteDialog({
             ? [
                 {
                   label: t("card.sendDialog.to"),
-                  value: noRecipient ? t("card.sendDialog.toNone") : (info.contact_name ?? ""),
+                  value: noRecipient ? (
+                    <>
+                      {t("card.sendDialog.toNone")}
+                      {info.company_id != null ? (
+                        <>
+                          {" · "}
+                          <Link
+                            className="pf-focusable"
+                            to={partnerPath(info.company_id)}
+                            onClick={onCancel}
+                          >
+                            {t("card.sendDialog.markPrimary")}
+                          </Link>
+                        </>
+                      ) : null}
+                    </>
+                  ) : (
+                    (info.contact_name ?? "")
+                  ),
                 },
               ]
             : []),

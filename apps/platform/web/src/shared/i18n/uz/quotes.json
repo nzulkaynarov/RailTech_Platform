@@ -263,6 +263,7 @@
       "channels": "Kanallar",
       "ok": "Yuboriş",
       "toNone": "Qabul qiluvçi tanlanmagan",
+      "markPrimary": "Asosiy kontaktni belgilaş",
       "telegram": "{{channel}}: kompaniya çatlari",
       "file": "Fayl"
     }

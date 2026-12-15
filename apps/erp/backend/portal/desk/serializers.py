@@ -852,11 +852,13 @@ class DeskPersonPatchIn(serializers.Serializer):
     email = serializers.CharField(required=False, allow_blank=True, max_length=254)
     phone = serializers.CharField(required=False, allow_blank=True, max_length=50)
     position = serializers.CharField(required=False, allow_blank=True, max_length=255)
+    is_primary = serializers.BooleanField(required=False)
 
 
 class DeskPersonEdited(serializers.Serializer):
     id = serializers.IntegerField()
     position = serializers.CharField(allow_null=True)
+    is_primary = serializers.BooleanField()
     has_email = serializers.BooleanField()
     has_phone = serializers.BooleanField()
 

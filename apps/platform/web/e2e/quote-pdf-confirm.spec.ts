@@ -63,6 +63,30 @@ test.describe("КП: PDF для сотрудника и окно отправк�
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await page.addInitScript(() => {
         sessionStorage.setItem("rt.mock.no-recipient", "115");
+        const person = { is_primary: false, has_cabinet: false, can_act: false, photo_url: null };
+        const shape = {
+          id: "1003",
+          name: "ООО «Демо-Трейд»",
+          people: [
+            {
+              ...person,
+              id: "31",
+              name: "Алия Демо",
+              position: null,
+              has_email: true,
+              has_phone: true,
+            },
+            {
+              ...person,
+              id: "32",
+              name: "Лола Бухгалтерова",
+              position: "Бухгалтер",
+              has_email: false,
+              has_phone: true,
+            },
+          ],
+        };
+        localStorage.setItem("rt-pf-mock-card-shape", JSON.stringify(shape));
       });
       await loginAndWait(page, "director@demo.example");
       await spaGoto(page, quotePath("КП-2026/115"));
@@ -74,6 +98,24 @@ test.describe("КП: PDF для сотрудника и окно отправк�
       await expect(dialog.getByRole("button", { name: "Отправить", exact: true })).toBeDisabled();
       await expectNoViolations(page, `окно без получателя ${String(width)}`);
       await shot(page, "quote-send-no-recipient");
+
+      // Ссылка ведёт в карточку клиента: там контакт отмечается «главным», после возврата получатель есть
+      await dialog.getByRole("link", { name: "Отметить главный контакт" }).click();
+      const panel =
+        width === 390 ? page.getByRole("dialog").last() : page.locator("#pf-context-panel");
+      await panel.getByRole("tab", { name: "Обзор" }).click();
+      await shot(page, "quote-primary-contact");
+      await panel.getByRole("button", { name: "Сделать главным: Алия Демо" }).click();
+      await expect(panel.getByText(/главный контакт/)).toBeVisible();
+      await page.goBack();
+      await page
+        .getByRole("form", { name: "Одобрение КП" })
+        .getByRole("button", { name: "Одобрить КП" })
+        .click();
+      const again = page.getByRole("dialog");
+      await expect(again.getByText("Алия Демо")).toBeVisible();
+      await expect(again.getByRole("button", { name: "Отправить", exact: true })).toBeEnabled();
+      await shot(page, "quote-send-after-primary");
     });
 
     test(`менеджер: «Отправить повторно» в отчёте идёт через окно, ${String(width)} px`, async ({

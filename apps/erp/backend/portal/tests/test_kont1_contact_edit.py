@@ -35,7 +35,13 @@ def test_edit_sets_email_phone_position_and_audits_without_values(world):
         world, world["anvar"], {"email": " Anvar@South.Example.uz ", "phone": "+998901112233", "position": "Директор"}
     )
     assert ok.status_code == 200, ok.content
-    assert ok.json() == {"id": world["anvar"].pk, "position": "Директор", "has_email": True, "has_phone": True}
+    assert ok.json() == {
+        "id": world["anvar"].pk,
+        "position": "Директор",
+        "is_primary": False,
+        "has_email": True,
+        "has_phone": True,
+    }
     world["anvar"].refresh_from_db()
     assert (world["anvar"].email, world["anvar"].phone, world["anvar"].position) == (
         "anvar@south.example.uz",
@@ -119,3 +125,23 @@ def test_people_label_of_client_only_organization_is_client(world):
     rows = {r["name"]: r for r in world["clients"]["supply"].get(PEOPLE).json()["results"]}
     assert rows["Анвар Клиентов"]["roles"] == ["client"] and rows["Анвар Клиентов"]["kind"] == "client"
     assert rows["Бахром Партнёров"]["roles"] == ["partner"]
+
+
+def test_primary_mark_is_single_and_audited(world):
+    """«Главный» контакт компании один: отметка новому снимает её у прежнего; запись в журнал."""
+    world["malika"].is_primary = True
+    world["malika"].save(update_fields=["is_primary"])
+
+    ok = patch(world, world["anvar"], {"is_primary": True})
+
+    assert ok.status_code == 200, ok.content
+    assert ok.json()["is_primary"] is True
+    world["anvar"].refresh_from_db()
+    world["malika"].refresh_from_db()
+    assert world["anvar"].is_primary is True and world["malika"].is_primary is False
+    assert ActivityLog.objects.filter(event_code="admin.company.contact_primary_changed").count() == 1
+    again = patch(world, world["anvar"], {"is_primary": True})
+    assert again.status_code == 200
+    assert (
+        ActivityLog.objects.filter(event_code="admin.company.contact_primary_changed").count() == 1
+    ), "повтор без записи"

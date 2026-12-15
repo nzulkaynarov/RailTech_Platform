@@ -21845,10 +21845,11 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
     patch:
       operationId: parties_people_update
-      description: 'КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля. Право `deal.manage` или
-        `supply.manage`; запись в журнал. Адрес уже у другого контакта компании — 409 `CONTACT_EXISTS`, у контакта другой
-        компании в кабинете — 409 `CONTACT_EMAIL_AMBIGUOUS`, неверный формат — 400 `INVALID_EMAIL`. Контакт пришёл из CRM
-        — 409 `CONTACT_OWNED_BY_CRM` с `crm_client_id` и `crm_contact_id`: правит CRM. Не клиентский контакт — 404.'
+      description: 'КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля; `is_primary: true` делает
+        контакт «главным» (у компании он один: прежний главный снимается). Право `deal.manage` или `supply.manage`; запись
+        в журнал. Адрес уже у другого контакта компании — 409 `CONTACT_EXISTS`, у контакта другой компании в кабинете — 409
+        `CONTACT_EMAIL_AMBIGUOUS`, неверный формат — 400 `INVALID_EMAIL`. Контакт пришёл из CRM — 409 `CONTACT_OWNED_BY_CRM`
+        с `crm_client_id` и `crm_contact_id`: правит CRM. Не клиентский контакт — 404.'
       summary: Edit e-mail, phone and position of a client contact
       parameters:
       - in: path
@@ -34577,6 +34578,8 @@ components:
         position:
           type: string
           nullable: true
+        is_primary:
+          type: boolean
         has_email:
           type: boolean
         has_phone:
@@ -34585,6 +34588,7 @@ components:
       - has_email
       - has_phone
       - id
+      - is_primary
       - position
     DeskPersonKindEnum:
       enum:
@@ -41507,6 +41511,8 @@ components:
         position:
           type: string
           maxLength: 255
+        is_primary:
+          type: boolean
     PatchedDeskPersonRightInRequest:
       type: object
       properties:

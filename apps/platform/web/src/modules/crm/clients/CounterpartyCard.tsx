@@ -32,6 +32,7 @@ import {
   useClearCounterpartyTest,
   useSetCounterpartyTest,
   useDeleteContactPhoto,
+  useEditCounterpartyContact,
   useDeleteCounterpartyLogo,
   useSetCounterpartyDoNotWork,
   useSetCounterpartyRole,
@@ -613,6 +614,27 @@ function Overview({
     });
     setEditingId(null);
   };
+  // «Главный» контакт — получатель КП, если у сделки контакта нет; у компании он один (прежний снимается)
+  const primary = useEditCounterpartyContact();
+  const quotes = useQueryClient();
+  const makePrimary = (personId: string) => {
+    primary.mutate(
+      { id: personId, data: { is_primary: true } },
+      {
+        onSuccess: () => {
+          onChanged({
+            ...card,
+            people: card.people.map((p) => ({ ...p, is_primary: p.id === personId })),
+          });
+          // Получатель КП берётся из контактов: карточки КП перечитываются, окно отправки видит нового главного
+          void quotes.invalidateQueries({
+            predicate: (q) =>
+              typeof q.queryKey[0] === "string" && q.queryKey[0].startsWith("/api/v1/eds/quotes/"),
+          });
+        },
+      },
+    );
+  };
   const setRight = (personId: string, canAct: boolean) => {
     right.mutate(
       { id: personId, data: { can_act: canAct } },
@@ -695,6 +717,21 @@ function Overview({
                         ? t("counterparty.people.edit")
                         : t("counterparty.people.addEmail")}
                     </Button>
+                    {!person.is_primary ? (
+                      <Button
+                        type="link"
+                        size="small"
+                        loading={primary.isPending && primary.variables.id === person.id}
+                        aria-label={t("counterparty.people.makePrimaryNamed", {
+                          name: person.name,
+                        })}
+                        onClick={() => {
+                          makePrimary(person.id);
+                        }}
+                      >
+                        {t("counterparty.people.makePrimary")}
+                      </Button>
+                    ) : null}
                   </div>
                 ) : null}
                 {contactsEditable && editingId === person.id ? (

@@ -2829,6 +2829,7 @@ schemas:
     properties:
       "id": {"required": true, "type": "integer"}
       "position": {"nullable": true, "required": true, "type": "string"}
+      "is_primary": {"required": true, "type": "boolean"}
       "has_email": {"required": true, "type": "boolean"}
       "has_phone": {"required": true, "type": "boolean"}
   "DeskPersonKindEnum":
@@ -5063,6 +5064,7 @@ schemas:
       "email": {"max_length": 254, "required": false, "type": "string"}
       "phone": {"max_length": 50, "required": false, "type": "string"}
       "position": {"max_length": 255, "required": false, "type": "string"}
+      "is_primary": {"required": false, "type": "boolean"}
   "PatchedDeskPersonRightInRequest":
     used_by: {"request": ["parties_people_cabinet_right"], "response": []}
     meta: {"type": "object"}

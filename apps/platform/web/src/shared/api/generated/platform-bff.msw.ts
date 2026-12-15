@@ -53943,6 +53943,7 @@ export const getEditCounterpartyContactResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  is_primary: faker.datatype.boolean(),
   has_email: faker.datatype.boolean(),
   has_phone: faker.datatype.boolean(),
   ...overrideResponse,
