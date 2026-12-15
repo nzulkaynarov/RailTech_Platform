@@ -2295,7 +2295,7 @@ export const handlers = [
             ? 'superseded'
             : code === 'quote-declined'
               ? 'declined'
-              : code === 'quote-withdrawn'
+              : code === 'quote-withdrawn' || code === 'quote-withdrawn-ours'
               ? 'withdrawn'
               : 'valid';
       return HttpResponse.json({
@@ -2311,12 +2311,13 @@ export const handlers = [
         signatory_basis: '',
         sha256_hash: null,
         ...(validity === 'withdrawn'
-          ? { status: 'revoked', revoked_at: '2026-11-25T09:00:00Z', revocation_reason: 'quote_closed' }
+          ? { status: 'revoked', revoked_at: '2026-11-25T09:00:00Z', revocation_reason: code === 'quote-withdrawn-ours' ? 'quote_withdrawn' : 'quote_closed' }
           : {}),
         validity,
         valid_until: validity === 'expired' ? '2026-11-20' : '2026-12-20',
         superseded_at: code === 'quote-superseded' || code === 'quote-declined-superseded' ? '2026-11-24' : null,
-        version: validity === 'superseded' ? 1 : 2,
+        superseded_by_version: code === 'quote-superseded' || code === 'quote-declined-superseded' ? 2 : null,
+        version: validity === 'superseded' || code === 'quote-withdrawn-ours' ? 1 : 2,
       });
     }
     return HttpResponse.json({

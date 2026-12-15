@@ -186,6 +186,7 @@ class TestQuoteValidity:
         body = self._get(api_client, "qsuper1234")
         assert body["validity"] == "superseded"
         assert body["superseded_at"] == timezone.localtime(newer.frozen_at).date().isoformat()
+        assert body["superseded_by_version"] == newer.version
 
     @pytest.mark.parametrize("status", ["SENT", "REJECTED"])
     def test_newer_version_of_another_deal_does_not_supersede(self, api_client, deal, status):
@@ -274,7 +275,7 @@ class TestQuoteValidity:
         assert set(res.json()) == {
             "code", "kind", "number", "date", "company_name", "signatory_name", "signatory_position",
             "signatory_basis", "status", "sha256_hash", "signed_at", "revoked_at", "revocation_reason",
-            "validity", "valid_until", "superseded_at", "version", "recipient", "total", "currency",
+            "validity", "valid_until", "superseded_at", "superseded_by_version", "version", "recipient", "total", "currency",
         }  # fmt: skip
         raw = res.content.decode().lower()
         for secret in ("37.77", "secret-token-xyz", "margin", "cost", "supplier", "partner"):

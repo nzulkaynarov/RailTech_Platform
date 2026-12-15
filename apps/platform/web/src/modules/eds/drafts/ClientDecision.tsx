@@ -2,6 +2,7 @@ import { App, Button, Card, Input } from "antd";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import type {
   OnBehalfChannel,
@@ -18,6 +19,7 @@ import { FileField } from "../../../shared/ui/FileField";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { OnBehalfFields, OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { useRefreshApprovals } from "../decision/errors";
+import { WithdrawQuote } from "./WithdrawQuote";
 
 /** Подтверждение клиента: изображение, PDF или документ до 20 МБ — как у вложений ERP (`validate_document_upload`). */
 const EVIDENCE_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.csv,.txt";
@@ -42,6 +44,11 @@ export function ClientDecisionCard({ quote }: { quote: QuoteApprovalCard }) {
   return (
     <Card size="small" title={<h2 className="pf-dec-title">{t("card.clientDecision.title")}</h2>}>
       <DecisionBody decision={decision} />
+      {decision.state === "withdrawn" && quote.request ? (
+        <Link className="pf-focusable" to={`/erp/calc/${encodeURIComponent(quote.request.number)}`}>
+          {t("card.withdraw.openCalc")}
+        </Link>
+      ) : null}
       {decision.can_record ? (
         <div className="pf-dec-row">
           <Button
@@ -59,6 +66,11 @@ export function ClientDecisionCard({ quote }: { quote: QuoteApprovalCard }) {
           >
             {t("card.clientDecision.reject")}
           </Button>
+        </div>
+      ) : null}
+      {decision.can_withdraw ? (
+        <div className="pf-dec-row">
+          <WithdrawQuote quote={quote} />
         </div>
       ) : null}
       {open ? (
@@ -79,7 +91,10 @@ function DecisionBody({ decision }: { decision: QuoteClientDecision }) {
   const { date } = useFormat();
   const staff = decision.recorded_by_staff;
   const when =
-    decision.decided_at && (decision.state === "accepted" || decision.state === "rejected")
+    decision.decided_at &&
+    (decision.state === "accepted" ||
+      decision.state === "rejected" ||
+      decision.state === "withdrawn")
       ? t(`card.clientDecision.${decision.state}At`, {
           date: date(decision.decided_at, "datetime"),
         })
@@ -92,6 +107,11 @@ function DecisionBody({ decision }: { decision: QuoteClientDecision }) {
       </p>
       {decision.reason ? (
         <p className="pf-hint">{t("card.clientDecision.reason", { reason: decision.reason })}</p>
+      ) : null}
+      {decision.withdrawn_by ? (
+        <p className="pf-hint">
+          {t("card.clientDecision.withdrawnBy", { name: decision.withdrawn_by })}
+        </p>
       ) : null}
       {staff ? (
         <>
