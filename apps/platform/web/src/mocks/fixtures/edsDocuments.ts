@@ -104,6 +104,8 @@ export interface MockRegistryRow {
   project_ref?: string;
   /** КП-СТАТУС: состояние КП после отправки (одобренное КП, ушедшее клиенту) */
   quote_state?: QuoteLifecycle;
+  /** Версия КП, заменившая эту (ERP): вместо слова состояния — «Заменена версией N» */
+  superseded_by?: number;
   /** Сумма строки реестра (BFF 0.59.0): КП — с НДС, договор, счёт, акт — из ERP */
   amount?: EdsMoney | null;
 }

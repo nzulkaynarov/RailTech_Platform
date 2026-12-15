@@ -223,9 +223,9 @@
         "offer_id": 4,
         "offer_ids": 2,
         "order_id": 5,
-        "quote_id": 4
+        "quote_id": 6
       },
-      "occurrences": 75,
+      "occurrences": 77,
       "pattern": "(document|doc|contract|invoice|act|quote|offer|order|deal|request|file|attachment)(_?(id|ids|uuid|ref))"
     },
     "email": {
@@ -514,14 +514,14 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2688,
-    "operations": 1763,
-    "operations_with_operation_id": 1763,
-    "properties_all_nested": 14894,
+    "openapi_schemas": 2690,
+    "operations": 1765,
+    "operations_with_operation_id": 1765,
+    "properties_all_nested": 14906,
     "properties_all_nested_events": 783,
-    "properties_with_description": 4935,
+    "properties_with_description": 4945,
     "properties_with_extension": 19,
-    "properties_with_max_length": 1452,
+    "properties_with_max_length": 1454,
     "properties_with_pattern": 419
   },
   "enum_case": {
@@ -575,12 +575,12 @@
     "error": {
       "error_response_schemas": {
         "BadRequest": 280,
-        "CalcError": 75,
+        "CalcError": 79,
         "ContractConflict": 18,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3749,
-        "ErrorDetail": 1543,
+        "Error": 3755,
+        "ErrorDetail": 1544,
         "ErrorOut": 279,
         "Health": 2,
         "ImportError": 60,
@@ -776,11 +776,11 @@
     "erp-internal": {
       "extensions": 8,
       "openapi": "3.0.3",
-      "operations": 607,
-      "operations_with_operation_id": 607,
-      "properties_all_nested": 4370,
-      "properties_top_level": 4370,
-      "schemas": 804
+      "operations": 608,
+      "operations_with_operation_id": 608,
+      "properties_all_nested": 4375,
+      "properties_top_level": 4375,
+      "schemas": 805
     },
     "erp-portal": {
       "extensions": 5,
@@ -794,11 +794,11 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 639,
-      "operations_with_operation_id": 639,
-      "properties_all_nested": 5520,
-      "properties_top_level": 5377,
-      "schemas": 1084
+      "operations": 640,
+      "operations_with_operation_id": 640,
+      "properties_all_nested": 5527,
+      "properties_top_level": 5384,
+      "schemas": 1085
     }
   }
 }

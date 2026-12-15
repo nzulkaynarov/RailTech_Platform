@@ -135,6 +135,8 @@ class CalcQuote(BaseModel):
     rejected_by: RejectedBy | None = None
     reject_reason: str | None = None
     can_revise: bool = False
+    #: REVISE-BEFORE-SEND: КП одобрено и не отправлено — «Исправить» (`POST /calc/{number}/revise`)
+    can_revise_before_send: bool = False
     vat_rate: str
     terms: CalcTerms | None = None
 
@@ -505,6 +507,14 @@ class CalcWithdrawIn(BaseModel):
     quote_id: int = Field(ge=1)
 
 
+class CalcReviseIn(BaseModel):
+    model_config = _STRICT
+
+    #: id КП с карточки (обязательно): ERP откажет (409), если версия уже другая
+    quote_id: int = Field(ge=1)
+    reason: str | None = Field(default=None, max_length=2000)
+
+
 class CalcParseIn(BaseModel):
     model_config = _STRICT
 
@@ -722,6 +732,7 @@ def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, 
             rejected_by=quote.get("rejected_by"),
             reject_reason=quote.get("reject_reason"),
             can_revise=quote.get("can_revise") is True,
+            can_revise_before_send=quote.get("can_revise_before_send") is True,
             vat_rate=quote["vat_rate"],
             **_terms(quote.get("terms")),
         ),
