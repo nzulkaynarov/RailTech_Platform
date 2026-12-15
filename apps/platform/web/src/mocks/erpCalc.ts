@@ -497,7 +497,7 @@ function cardOfCalc(calc: MockCalc, user: Me) {
     request: sheet.request,
     close: sheet.close,
     executor: executorOf(sheet.number, calc.manager),
-    can_hand_over: sheet.close.allowed,
+    can_hand_over: sheet.close?.allowed === true,
   };
 }
 
