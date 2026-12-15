@@ -1014,6 +1014,20 @@ def test_recipient_is_the_primary_contact_with_email_when_deal_has_none(world):
     assert body["channel_availability"]["contact_name"] == "Бахтиёр Каримов"
 
 
+def test_buyer_wins_over_deal_contact_for_mail(world):
+    """Прежний порядок не меняется: есть и покупатель, и контакт сделки с e-mail — письмо покупателю."""
+    from crm.services.quotes import resolve_quote_recipient
+
+    contact = _contact(world, telegram=700401, email="contact@client.test", company=world["client"])
+    world["deal"].contact = contact
+    world["deal"].save(update_fields=["contact"])
+    assert world["deal"].client is not None
+    quote = _submitted(world)
+
+    email, _name = resolve_quote_recipient(quote)
+    assert email == world["deal"].client.email != "contact@client.test"
+
+
 def test_primary_contact_without_email_leaves_no_recipient(world):
     """Главный без e-mail — получателя нет: не берём другого контакта вместо него."""
     from crm.services.quotes import resolve_quote_recipient

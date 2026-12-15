@@ -13445,10 +13445,14 @@ export interface components {
       email?: string;
       phone?: string;
       position?: string;
+      /** @description true — сделать контакт «главным»: получателем КП, если у сделки контакта нет; у компании он один, прежний снимается */
+      is_primary?: boolean;
     };
     ContactEdited: {
       id: string;
       position: string | null;
+      /** @default false */
+      is_primary: boolean;
       has_email: boolean;
       has_phone: boolean;
     };
