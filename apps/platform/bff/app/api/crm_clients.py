@@ -178,7 +178,7 @@ async def resend_invitation(
     operation_id="revokeCrmClientInvitation",
 )
 async def revoke_invitation(id: ClientId, authed: Writer) -> ClientInvitation:
-    """«Отозвать приглашение» (INVITE-REVOKE): ссылка и код письма гасятся в ERP; использованное — 409."""
+    """«Отозвать приглашение»: гасит ссылку и код письма в ERP; использованное — 409."""
     out = await CrmProxy(authed.call).get_model(
         crm.InvitationOut, "POST", f"{API}/clients/{id}/invitation/revoke"
     )
