@@ -212,6 +212,12 @@
       "text": "Pozitsiyalar nomenklaturaga qöşilgaç paydo böladi. Birinçisini qöşing.",
       "filtered": "Bu şartlar böyiça heç narsa topilmadi. Qidiruv yoki filtrni özgartiring."
     },
+    "hints": {
+      "gost": "Standart raqami yoki işlab çiqaruvçi çizmasi. TT uçun kerak emas.",
+      "source": "Prays yetkazib beruvçisi. TT uçun kerak emas.",
+      "price": "Katalog narxi. TTda hisob narxi ketadi.",
+      "mxik": "Bojxonadan keyin, TT uçun kerak emas."
+    },
     "fields": {
       "sku": "Artikul",
       "kind": "Turi",
@@ -260,7 +266,7 @@
       "hs": "TIF TN kodi",
       "hsHint": "2, 4, 6, 8 yoki 10 raqam",
       "mxik": "MXIK (IKPU)",
-      "mxikHint": "Söz yoki kod — klassifikatordan topiladi; 17 raqamni kiritiş mumkin",
+      "mxikHint": "Söz yoki kod — klassifikatordan topiladi; 17 raqamni kiritiş mumkin. Bojxona rasmiylaştiruvidan keyin töldiriladi, majburiy emas",
       "mxikDown": "Klassifikator javob bermayapti — kodni qölda kiriting",
       "country": "Işlab çiqarilgan mamlakat",
       "countryHintBrand": "Böş — işlab çiqaruvçi mamlakati: {{country}}",
@@ -1040,6 +1046,18 @@
       "valid_until": "Narx amal qiliş muddati",
       "other": "Boşqa"
     }
+  },
+  "brandPicker": {
+    "option": "«{{name}}» qöşiş",
+    "searching": "Qidirilmoqda…",
+    "empty": "Heç nima topilmadi",
+    "title": "Yangi brend",
+    "submit": "Qöşiş",
+    "name": "Nomi",
+    "country": "Mamlakat",
+    "exists": "«{{name}}» brendi allaqaçon bor.",
+    "useExisting": "Uni tanlaş",
+    "failed": "Brend qöşilmadi. Qayta urinib köring."
   },
   "catalogPrice": {
     "label": "Katalogdagi narx",

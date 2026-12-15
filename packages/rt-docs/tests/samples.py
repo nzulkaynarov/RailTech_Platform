@@ -91,8 +91,8 @@ def row(*cells: Node, emphasis: bool = False) -> Node:
     return node
 
 
-def signature(*parties: dict[str, Any], stamp: bool = True) -> Node:
-    return {"type": "signature", "attrs": {"parties": list(parties), "stamp": stamp}}
+def signature(*parties: dict[str, Any], stamp: bool = True, sign_place: bool = False) -> Node:
+    return {"type": "signature", "attrs": {"parties": list(parties), "stamp": stamp, "sign_place": sign_place}}
 
 
 def body(content: list[Node], *, lang: str = "ru", **page: Any) -> dict[str, Any]:
@@ -337,7 +337,7 @@ GRID_META = DocumentMeta(
     kind_label="Коммерческое предложение",
     number="QT-2026-104",
     date=date(2026, 11, 17),
-    addressee=("АО «Пример Логистик»", "ул. Амира Темура, 108", "100084 Ташкент"),
+    addressee=("АО «Пример Логистик»", "Директор", "Р. Ахмедов", "ул. Амира Темура, 108", "100084 Ташкент"),
     addressee_strong=0,
     info=(
         InfoRow("КП №", "QT-2026-104", code=True, role="number"),
@@ -345,7 +345,6 @@ GRID_META = DocumentMeta(
         InfoRow("Действует до", "17.12.2026"),
         InfoRow("Менеджер", "Д. Сафаров"),
     ),
-    contact=(InfoRow("Контактное лицо", "Р. Ахмедов"),),
 )
 
 
