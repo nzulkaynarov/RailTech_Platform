@@ -848,15 +848,17 @@ def _avatar_version(profile: dict[str, Any]) -> int | None:
 
 
 def personal_of(profile: dict[str, Any]) -> SessionPersonal | None:
-    """Личная строка из `/me` CRM (`personal_access`); нет строки (старые записи) — `None`."""
+    """Личная строка из `/me` CRM (`personal_access`); поля нет или `null` (старые записи без
+    строки) — `None`, права по наборам. Строка есть, но не читается — пустая строка (закрыто, а не
+    права по наборам: нечитаемая строка не должна открывать то, что человеку могли снять)."""
     raw = profile.get("personal_access")
-    if not isinstance(raw, dict):
+    if raw is None:
         return None
     try:
         return SessionPersonal.model_validate(raw)
     except ValueError:
         log.warning("personal_access_unreadable")
-        return None
+        return SessionPersonal()
 
 
 def roles_of(profile: dict[str, Any]) -> list[SessionRole]:

@@ -9,6 +9,8 @@ import pytest
 import respx
 
 from app.api.capabilities import _reader
+from app.capability_views import Person, RoleView, prepare
+from app.capability_views import _from_roles as from_roles
 from app.deps import Authed
 from app.feeds.work_roles import EXECUTION_KINDS, executor_access, wants_work
 from app.rbac import View
@@ -16,6 +18,7 @@ from app.session import SessionData, SessionPersonal, SessionRole
 from tests.conftest import Web
 from tests.consts import CRM_URL
 from tests.roles import ref
+from tests.test_admin_roles import CrmRoles
 from tests.test_capabilities_api import eds  # noqa: F401
 from tests.test_erp_stock import ORDER_ENCODED, STOCK, erp, order_detail  # noqa: F401
 
@@ -151,3 +154,102 @@ async def test_attribution_from_roles_is_the_same_for_an_unedited_row(
         }
         await web.client.post("/api/v1/auth/logout")
     assert rows["old"] == rows["new"]
+
+
+async def test_a_raised_row_opens_a_section_no_set_gives(web: Web) -> None:
+    """Ручное повышение через PUT действует: у «Снабженца» раздела `admin` нет, строка его даёт."""
+    CrmRoles(web.be)  # список ролей CRM для `GET /admin/roles`
+    supply = ref("SUPPLY")
+    assert "admin" not in supply["access"]
+    await web.login([supply])
+    assert (await web.client.get("/api/v1/admin/roles")).status_code == 403
+    web.be.profile["personal_access"] = {
+        "access": {**supply["access"], "admin": "full"},
+        "restricted_fields": list(supply["restricted_fields"]),
+        "version": 5,
+    }
+    await web.client.post("/api/v1/auth/logout")
+    await web.login([supply])
+    assert (await web.client.get("/api/v1/admin/roles")).status_code == 200
+    data = data_of(
+        roles=[SessionRole.model_validate(supply)],
+        personal=SessionPersonal.model_validate(web.be.profile["personal_access"]),
+    )
+    authed = Authed(sid="s", data=data, service=None)  # type: ignore[arg-type]
+    assert authed.access["admin"] == "full"
+
+
+async def test_me_follows_the_row_in_both_directions(web: Web) -> None:
+    supply = ref("SUPPLY")
+    assert "erp.stock" in supply["access"]
+    assert "totals_only" not in supply["restricted_fields"]
+    lowered = {
+        "access": {k: v for k, v in supply["access"].items() if k != "erp.stock"},
+        "restricted_fields": [],
+        "version": 2,
+    }
+    web.be.profile["personal_access"] = lowered
+    await web.login([supply])
+    me = (await web.client.get("/api/v1/me")).json()
+    assert "erp.stock" not in me["resources"]
+    assert me["restricted_fields"] == []
+    raised = {
+        "access": {**supply["access"], "admin": "full"},
+        "restricted_fields": [*supply["restricted_fields"], "totals_only"],
+        "version": 3,
+    }
+    web.be.profile["personal_access"] = raised
+    await web.client.post("/api/v1/auth/logout")
+    await web.login([supply])
+    me = (await web.client.get("/api/v1/me")).json()
+    assert me["resources"]["admin"] == "full"
+    assert "totals_only" in me["restricted_fields"]
+
+
+def test_attribution_from_roles_stays_inside_the_row() -> None:
+    """SUPPLY + ACCOUNTANT, в строке нет `eds.projects`: «Договор» — только от «Бухгалтера»."""
+    a, b = ref("SUPPLY"), ref("ACCOUNTANT")
+
+    def view(raw: dict[str, Any], role_id: int) -> RoleView:
+        return RoleView(
+            id=role_id,
+            name=str(raw["code"]),
+            system=True,
+            code=raw["code"],
+            access=dict(raw["access"]),
+            restricted_fields=list(raw["restricted_fields"]),
+        )
+
+    sets = [view(a, 1), view(b, 2)]
+    merged = union(a, b)
+    row = RoleView(
+        id=0,
+        name="",
+        system=False,
+        code=None,
+        access={k: v for k, v in merged["access"].items() if k != "eds.projects"},
+        restricted_fields=merged["restricted_fields"],
+    )
+    whole = prepare(
+        [Person("1", "x", "x", None, None, roles=sets, personal=None)]  # без строки: оба набора
+    )[0]
+    edited = prepare([Person("1", "x", "x", None, None, roles=sets, personal=row)])[0]
+    assert [r.name for r in from_roles(whole, "contract")] == [a["code"], b["code"]]
+    assert [r.name for r in from_roles(edited, "contract")] == [b["code"]]
+
+
+async def test_an_unreadable_row_closes_instead_of_falling_back_to_the_sets(web: Web) -> None:
+    supply = ref("SUPPLY")
+    web.be.profile["personal_access"] = {"access": "oops", "restricted_fields": None, "version": 1}
+    await web.login([supply])
+    assert (await web.client.get("/api/v1/erp/stock/orders")).status_code == 403
+    me = (await web.client.get("/api/v1/me")).json()
+    assert me["resources"] == {}
+    assert me["restricted_fields"] == []
+
+
+def test_no_row_in_the_profile_keeps_the_rights_of_the_sets() -> None:
+    from app.auth import personal_of
+
+    assert personal_of({}) is None
+    assert personal_of({"personal_access": None}) is None
