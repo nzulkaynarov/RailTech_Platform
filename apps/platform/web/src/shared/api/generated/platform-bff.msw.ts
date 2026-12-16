@@ -55266,6 +55266,7 @@ export const getCreateCatalogItemResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
   used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       kind: faker.helpers.arrayElement([
@@ -55511,6 +55512,7 @@ export const getGetCatalogItemResponseMock = (
     source: faker.helpers.arrayElement(["item", "partner", "company"] as const),
     price: faker.helpers.arrayElement([{ ...getGetCatalogItemResponseCatalogMoneyMock() }, null]),
   },
+  can_manage: faker.datatype.boolean(),
   used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       kind: faker.helpers.arrayElement([
@@ -55765,6 +55767,7 @@ export const getUpdateCatalogItemResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
   used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       kind: faker.helpers.arrayElement([
@@ -56019,6 +56022,7 @@ export const getArchiveCatalogItemResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
   used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       kind: faker.helpers.arrayElement([
@@ -56273,6 +56277,7 @@ export const getRestoreCatalogItemResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
   used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       kind: faker.helpers.arrayElement([
@@ -56300,6 +56305,12 @@ export const getBulkArchiveCatalogItemsResponseMock = (
   done: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.helpers.fromRegExp("^[0-9]+$"),
   ),
+  drafted: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.helpers.fromRegExp("^[0-9]+$"),
+    ),
+    undefined,
+  ]),
   skipped: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       product_id: faker.helpers.fromRegExp("^[0-9]+$"),
@@ -56320,6 +56331,12 @@ export const getBulkRestoreCatalogItemsResponseMock = (
   done: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.helpers.fromRegExp("^[0-9]+$"),
   ),
+  drafted: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.helpers.fromRegExp("^[0-9]+$"),
+    ),
+    undefined,
+  ]),
   skipped: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       product_id: faker.helpers.fromRegExp("^[0-9]+$"),
@@ -56593,6 +56610,7 @@ export const getPublishCatalogItemResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
   used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       kind: faker.helpers.arrayElement([
@@ -56844,6 +56862,7 @@ export const getMergeCatalogItemResponseMock = (
     source: faker.helpers.arrayElement(["item", "partner", "company"] as const),
     price: faker.helpers.arrayElement([{ ...getMergeCatalogItemResponseCatalogMoneyMock() }, null]),
   },
+  can_manage: faker.datatype.boolean(),
   used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       kind: faker.helpers.arrayElement([
@@ -57098,6 +57117,7 @@ export const getUnpublishCatalogItemResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
   used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       kind: faker.helpers.arrayElement([
@@ -57352,6 +57372,7 @@ export const getReturnCatalogItemResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
   used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       kind: faker.helpers.arrayElement([
@@ -57612,6 +57633,7 @@ export const getAcceptCatalogProposalResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
   used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       kind: faker.helpers.arrayElement([
@@ -57872,6 +57894,7 @@ export const getRejectCatalogProposalResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
   used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       kind: faker.helpers.arrayElement([

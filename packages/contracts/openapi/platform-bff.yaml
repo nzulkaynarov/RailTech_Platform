@@ -37347,6 +37347,7 @@ components:
       required: [done, skipped]
       properties:
         done: {type: array, items: {$ref: '#/components/schemas/CompanyItemRef'}, description: 'С чем сделано'}
+        drafted: {type: array, items: {$ref: '#/components/schemas/CompanyItemRef'}, description: 'Только при возврате из архива: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации)'}
         skipped: {type: array, items: {$ref: '#/components/schemas/CatalogItemBulkSkipped'}, description: 'Остальные, с причиной'}
     CatalogItemMerge:
       type: object
@@ -37470,7 +37471,7 @@ components:
     CatalogItemDetail:
       type: object
       additionalProperties: false
-      required: [id, sku, name, thumbnail, kind, unit, vat_rate, vat_effective, category, status, offers_count, nearest_valid_until, docs_count, proposals_count, description, gost_drawing, hs_code, manufacturer_part_number, brand, brand_id, source_supplier, offers, prices_visible, tech_docs, images, origin, warranty, proposals, publish, catalog_price, brand_company, used_in]
+      required: [id, sku, name, thumbnail, kind, unit, vat_rate, vat_effective, category, status, offers_count, nearest_valid_until, docs_count, proposals_count, description, gost_drawing, hs_code, manufacturer_part_number, brand, brand_id, source_supplier, offers, prices_visible, tech_docs, images, origin, warranty, proposals, publish, catalog_price, brand_company, can_manage, used_in]
       properties:
         id: {$ref: '#/components/schemas/CompanyItemRef'}
         sku: {type: string}
@@ -37520,6 +37521,7 @@ components:
           description: 'Ожидание решения: в списке `review=waiting` и в карточке; `null` — карточка не ждёт проверки'
         completeness: {type: [integer, 'null'], minimum: 0, maximum: 100, description: 'Полнота карточки, % — в списке `review=waiting` и в карточке'}
         catalog_price: {$ref: '#/components/schemas/CatalogPrice'}
+        can_manage: {type: boolean, description: 'Можно ли распоряжаться карточкой («В архив», «Удалить»): право `catalog.manage` у её владельца'}
         used_in: {type: array, items: {$ref: '#/components/schemas/CatalogItemUsage'}, description: 'Где карточка используется; пусто — её можно удалить'}
     CatalogReviewInfo:
       type: object

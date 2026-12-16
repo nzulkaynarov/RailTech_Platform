@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.db.models import Q
+
 REFS_SHOWN = 5
 
 QUOTE = "quote"
@@ -35,10 +37,22 @@ def product_usage(product) -> list[dict[str, Any]]:
     from sales.models import QuoteItem
     from supply.models import PriceRequestLine, SupplierOrderLine
 
+    # Цена поставщика (`offer`) может остаться от прежней карточки строки: она уходит вместе с карточкой (CASCADE), поэтому
+    # строка КП или заказа, чья цена взята у этой карточки, — тоже использование.
     found = [
-        _documents(QUOTE, QuoteItem.objects.filter(product=product), "quote_id", "quote__number"),
+        _documents(
+            QUOTE,
+            QuoteItem.objects.filter(Q(product=product) | Q(offer__product=product)),
+            "quote_id",
+            "quote__number",
+        ),
         _documents(INVOICE, InvoiceItem.objects.filter(product=product), "invoice_id", "invoice__number"),
-        _documents(SUPPLIER_ORDER, SupplierOrderLine.objects.filter(product=product), "order_id", "order__number"),
+        _documents(
+            SUPPLIER_ORDER,
+            SupplierOrderLine.objects.filter(Q(product=product) | Q(supplier_offer__product=product)),
+            "order_id",
+            "order__number",
+        ),
     ]
     requests = PriceRequestLine.objects.filter(product=product).values("request_id").distinct().count()
     if requests:

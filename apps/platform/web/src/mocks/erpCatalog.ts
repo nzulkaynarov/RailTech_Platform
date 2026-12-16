@@ -292,6 +292,18 @@ function catalogPriceOf(item: MockItem): CatalogPrice {
   };
 }
 
+/** Возврат из архива: опубликованная возвращается опубликованной, если проходит проверку публикации, иначе черновиком. */
+function backFromArchive(item: MockItem): "same" | "drafted" | "draft" {
+  const wasPublished = item.wasPublished === true;
+  item.wasPublished = false;
+  if (wasPublished && missingOf(item).length === 0) {
+    item.status = "PUBLISHED";
+    return "same";
+  }
+  item.status = "DRAFT";
+  return wasPublished ? "drafted" : "draft";
+}
+
 function detailOf(item: MockItem, who: Caller): CatalogItemDetail {
   const state = readErpCatalog();
   return {
@@ -328,6 +340,7 @@ function detailOf(item: MockItem, who: Caller): CatalogItemDetail {
       sale_missing: saleMissingOf(item),
     },
     catalog_price: catalogPriceOf(item),
+    can_manage: !item.foreign,
     used_in: (item.usedIn ?? []) as CatalogItemDetail["used_in"],
   };
 }
@@ -610,6 +623,7 @@ export const erpCatalogHandlers = [
       const data = await body<{ ids?: string[] }>(request);
       if (!data.ids?.length || data.ids.length > 500) return invalid("ids", "ids_invalid");
       const done: string[] = [];
+      const drafted: string[] = [];
       const skipped: { product_id: string; error: string }[] = [];
       for (const id of data.ids) {
         const item = readErpCatalog().items.find((i) => i.id === id);
@@ -618,6 +632,7 @@ export const erpCatalogHandlers = [
           if (item.status === "ARCHIVED")
             skipped.push({ product_id: id, error: "product_already_archived" });
           else {
+            item.wasPublished = item.status === "PUBLISHED";
             item.status = "ARCHIVED";
             item.review = null;
             done.push(id);
@@ -625,11 +640,12 @@ export const erpCatalogHandlers = [
         } else if (item.status !== "ARCHIVED") {
           skipped.push({ product_id: id, error: "product_not_archived" });
         } else {
-          item.status = "DRAFT";
+          const back = backFromArchive(item);
           done.push(id);
+          if (back === "drafted") drafted.push(id);
         }
       }
-      return HttpResponse.json({ done, skipped });
+      return HttpResponse.json({ done, drafted, skipped });
     }),
   ),
   http.delete("*/erp/catalog/items/:id", ({ params }) => {
@@ -852,11 +868,12 @@ export const erpCatalogHandlers = [
       item.status = "DRAFT";
     } else if (params["action"] === "archive") {
       if (item.status === "ARCHIVED") return invalid("item", "product_already_archived");
+      item.wasPublished = item.status === "PUBLISHED";
       item.status = "ARCHIVED";
       item.review = null;
     } else if (params["action"] === "restore") {
       if (item.status !== "ARCHIVED") return invalid("item", "product_not_archived");
-      item.status = "DRAFT";
+      backFromArchive(item);
     } else return notFound();
     return HttpResponse.json(detailOf(item, who));
   }),

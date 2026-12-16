@@ -22569,6 +22569,8 @@ export interface components {
     CatalogItemBulkResult: {
       /** @description С чем сделано */
       done: components["schemas"]["CompanyItemRef"][];
+      /** @description Только при возврате из архива: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации) */
+      drafted?: components["schemas"]["CompanyItemRef"][];
       /** @description Остальные, с причиной */
       skipped: components["schemas"]["CatalogItemBulkSkipped"][];
     };
@@ -22757,6 +22759,8 @@ export interface components {
       /** @description Полнота карточки, % — в списке `review=waiting` и в карточке */
       completeness?: number | null;
       catalog_price: components["schemas"]["CatalogPrice"];
+      /** @description Можно ли распоряжаться карточкой («В архив», «Удалить»): право `catalog.manage` у её владельца */
+      can_manage: boolean;
       /** @description Где карточка используется; пусто — её можно удалить */
       used_in: components["schemas"]["CatalogItemUsage"][];
     };

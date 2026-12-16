@@ -405,8 +405,8 @@ class ItemDeskViewSet(DeskViewSet):
         operation_id="catalog_items_restore",
         summary="Return a catalog item from the archive",
         description=(
-            "Needs `catalog.manage`. Из архива в черновики (витрину карточка заслуживает заново через публикацию). Карточка не "
-            "в архиве — 400 `PRODUCT_NOT_ARCHIVED`."
+            "Needs `catalog.manage`. Возвращает в прежний статус: опубликованная — опубликованной, если проходит проверку "
+            "публикации и есть `catalog.publish`; иначе черновиком. Карточка не в архиве — 400 `PRODUCT_NOT_ARCHIVED`."
         ),
         request=None,
         responses={200: DeskItemDetail, 400: REFUSED, 403: FORBIDDEN, 404: NOT_FOUND},
@@ -479,7 +479,7 @@ class ItemDeskViewSet(DeskViewSet):
         body = DeskBulkIdsIn(data=request.data)
         body.is_valid(raise_exception=True)
         report = restore_many(body.validated_data["ids"], request.user)
-        return Response({"done": report["restored"], "skipped": report["skipped"]})
+        return Response({"done": report["restored"], "drafted": report["drafted"], "skipped": report["skipped"]})
 
 
 class ProposalDeskViewSet(DeskViewSet):

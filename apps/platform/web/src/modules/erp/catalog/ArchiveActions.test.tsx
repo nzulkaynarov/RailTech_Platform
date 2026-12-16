@@ -46,12 +46,61 @@ describe("Карточка: в архив, вернуть, удалить", () =
     });
   });
 
+  it("«Вернуть» в тосте возвращает опубликованную карточку опубликованной", async () => {
+    const item = readErpCatalog().items.find((i) => i.id === "5");
+    if (!item) throw new Error("нет карточки 5");
+    item.status = "PUBLISHED";
+    item.categoryId = item.categoryId ?? "1";
+    item.unitId = item.unitId ?? "1";
+    const card = await openCard("supply@demo.example", "5", "Пусконаладочные работы");
+    fireEvent.click(await within(card).findByRole("button", { name: "В архив" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Вернуть" }));
+    await waitFor(() => {
+      expect(statusOf("5")).toBe("PUBLISHED");
+    });
+  });
+
+  it("опубликованная, которая перестала проходить проверку публикации, возвращается черновиком, и об этом сказано", async () => {
+    const item = readErpCatalog().items.find((i) => i.id === "5");
+    if (!item) throw new Error("нет карточки 5");
+    item.status = "PUBLISHED";
+    item.categoryId = item.categoryId ?? "1";
+    item.unitId = item.unitId ?? "1";
+    const card = await openCard("supply@demo.example", "5", "Пусконаладочные работы");
+    fireEvent.click(await within(card).findByRole("button", { name: "В архив" }));
+    item.categoryId = null; // пока лежала в архиве, категорию убрали
+    fireEvent.click(await screen.findByRole("button", { name: "Вернуть" }));
+    await waitFor(() => {
+      expect(statusOf("5")).toBe("DRAFT");
+    });
+    expect(await screen.findByText(/Черновиками: 1/)).toBeInTheDocument();
+  });
+
+  it("карточка партнёра (`can_manage = false`): ни «В архив», ни «Удалить»", async () => {
+    const item = readErpCatalog().items.find((i) => i.id === "5");
+    if (!item) throw new Error("нет карточки 5");
+    item.foreign = true;
+    const card = await openCard("supply@demo.example", "5", "Пусконаладочные работы");
+    await within(card).findByText(/Пусконаладочные работы/);
+    expect(within(card).queryByRole("button", { name: "В архив" })).toBeNull();
+    expect(within(card).queryByRole("button", { name: "Удалить" })).toBeNull();
+    expect(within(card).queryByRole("button", { name: "Вернуть из архива" })).toBeNull();
+  });
+
   it("«Удалить» — с подтверждением, которое говорит, что произойдёт; карточка исчезает", async () => {
     const card = await openCard("supply@demo.example", "5", "Пусконаладочные работы");
     fireEvent.click(await within(card).findByRole("button", { name: "Удалить" }));
 
     const confirm = await findModal(/Удалить карточку «Пусконаладочные работы»\?/);
-    expect(within(confirm).getByText(/вернуть их будет нельзя/)).toBeInTheDocument();
+    for (const part of [
+      "фото",
+      "цены поставщиков",
+      "предложенные изменения",
+      "документы товара",
+      "вложения",
+      "предложения партнёров",
+    ])
+      expect(within(confirm).getByText(new RegExp(part))).toBeInTheDocument();
     expect(readErpCatalog().items.some((i) => i.id === "5")).toBe(true);
     fireEvent.click(within(confirm).getByRole("button", { name: "Удалить" }));
 

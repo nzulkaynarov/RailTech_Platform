@@ -113,7 +113,20 @@ export function ArchiveControls({
     mutation: { onSuccess: saved, onError: fail, onSettled: settle },
   });
   const undo = useBulkRestoreCatalogItems({
-    mutation: { onSuccess: () => void refresh(), onError: fail },
+    mutation: {
+      onSuccess: (result) => {
+        // опубликованная возвращается опубликованной; не прошедшая проверку публикации — черновиком, и об этом сказано
+        if (result.drafted.length > 0)
+          notify.warning(
+            t("archive.restoredDrafts", {
+              count: result.done.length,
+              drafted: result.drafted.length,
+            }),
+          );
+        void refresh();
+      },
+      onError: fail,
+    },
   });
   const toast = useArchivedToast((ids) => {
     undo.mutate({ data: { ids } });
@@ -149,6 +162,8 @@ export function ArchiveControls({
     },
   });
   const busy = archive.isPending || restore.isPending || remove.isPending;
+  // Чужая карточка (партнёра): «В архив» и «Удалить» не показываем — ответом было бы 403
+  if (!card.can_manage) return null;
   return (
     <>
       <div className="pf-cat-actions">
@@ -253,7 +268,15 @@ export function CatalogBulkBar({
   const restore = useBulkRestoreCatalogItems({
     mutation: {
       onSuccess: (result) => {
-        finish(result, t("archive.restored", { count: result.done.length }));
+        finish(
+          result,
+          result.drafted.length > 0
+            ? t("archive.restoredDrafts", {
+                count: result.done.length,
+                drafted: result.drafted.length,
+              })
+            : t("archive.restored", { count: result.done.length }),
+        );
       },
       onError: fail,
     },

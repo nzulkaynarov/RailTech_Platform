@@ -8512,6 +8512,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "done": {"description": "С чем сделано", "items": {"ref": "CompanyItemRef"}, "required": true, "type": "array"}
+      "drafted": {"description": "Только при возврате из архива: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации)", "items": {"ref": "CompanyItemRef"}, "required": false, "type": "array"}
       "skipped": {"description": "Остальные, с причиной", "items": {"ref": "CatalogItemBulkSkipped"}, "required": true, "type": "array"}
   "CatalogItemMerge":
     used_by: {"request": ["mergeCatalogItem"], "response": []}
@@ -8651,6 +8652,7 @@ schemas:
       "review": {"description": "Ожидание решения: в списке `review=waiting` и в карточке; `null` — карточка не ждёт проверки", "nullable": true, "ref": "CatalogReviewInfo", "required": false}
       "completeness": {"description": "Полнота карточки, % — в списке `review=waiting` и в карточке", "maximum": 100, "minimum": 0, "nullable": true, "required": false, "type": "integer"}
       "catalog_price": {"ref": "CatalogPrice", "required": true}
+      "can_manage": {"description": "Можно ли распоряжаться карточкой («В архив», «Удалить»): право `catalog.manage` у её владельца", "required": true, "type": "boolean"}
       "used_in": {"description": "Где карточка используется; пусто — её можно удалить", "items": {"ref": "CatalogItemUsage"}, "required": true, "type": "array"}
   "CatalogReviewInfo":
     used_by: {"request": [], "response": ["acceptCatalogProposal", "archiveCatalogItem", "createCatalogItem", "getCatalogItem", "listCatalogItems", "mergeCatalogItem", "publishCatalogItem", "rejectCatalogProposal", "restoreCatalogItem", "returnCatalogItem", "unpublishCatalogItem", "updateCatalogItem"]}

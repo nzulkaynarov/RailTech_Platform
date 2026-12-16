@@ -1392,11 +1392,12 @@
     "done": "Archived: {{count}}",
     "undo": "Restore",
     "restored": "Restored from archive: {{count}}",
+    "restoredDrafts": "Restored from archive: {{count}}. As drafts: {{drafted}} — data for publishing is missing.",
     "skipped": "Skipped: {{count}} — {{reasons}}.",
     "deleted": "Card deleted",
     "confirm": {
       "title": "Delete the card \"{{name}}\"?",
-      "text": "Its photos, supplier offers and proposed changes are deleted with it and cannot be brought back. Technical documents stay, unlinked.",
+      "text": "Deleted with it: photos, supplier prices, proposed changes, product documents, attachments and partner offers. They cannot be brought back. Technical documents stay, unlinked.",
       "ok": "Delete"
     },
     "usage": {

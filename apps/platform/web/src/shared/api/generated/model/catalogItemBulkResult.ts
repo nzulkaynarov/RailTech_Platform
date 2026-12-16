@@ -8,6 +8,8 @@ import type { CompanyItemRef } from "./companyItemRef";
 export interface CatalogItemBulkResult {
   /** С чем сделано */
   done: CompanyItemRef[];
+  /** Только при возврате из архива: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации) */
+  drafted?: CompanyItemRef[];
   /** Остальные, с причиной */
   skipped: CatalogItemBulkSkipped[];
 }

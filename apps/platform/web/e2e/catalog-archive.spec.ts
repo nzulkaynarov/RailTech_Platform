@@ -68,7 +68,9 @@ test.describe("Каталог: архив и удаление", () => {
       const free = page.getByRole("dialog", { name: "Пусконаладочные работы" });
       await free.getByRole("button", { name: "Удалить", exact: true }).click();
       const confirm = page.getByRole("dialog", { name: /Удалить карточку/ });
-      await expect(confirm.getByText(/вернуть их будет нельзя/)).toBeVisible();
+      await expect(
+        confirm.getByText(/документы товара, вложения и предложения партнёров/),
+      ).toBeVisible();
       await expectNoViolations(page, `confirm ${String(width)}`);
       await settledScreenshot(page, "catalog-archive-delete");
       await confirm.getByRole("button", { name: "Удалить", exact: true }).click();

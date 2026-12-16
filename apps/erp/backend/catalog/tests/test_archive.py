@@ -180,3 +180,306 @@ class TestAccess:
             assert refused.status_code == 403, refused.content
             assert refused.json()["detail"] == "PRODUCT_NOT_YOURS"
         assert Product.objects.filter(pk=card.pk).exists() and _status(card) == "DRAFT"
+
+
+# --- ревью 1287: правило «используется» по КАЖДОМУ виду ссылки, гонка, прежний статус, архивные карточки ---------------
+
+
+def _deal(world):
+    return Deal.objects.create(title="Сделка использования", company=world["own"])
+
+
+def _use_quote(world, card):
+    return _quote_line(world, card)
+
+
+def _use_invoice(world, card):
+    from finance.models import Invoice, InvoiceItem
+
+    invoice = Invoice.objects.create(deal=_deal(world))
+    return InvoiceItem.objects.create(invoice=invoice, product=card, description="Строка", quantity=1)
+
+
+def _order(world):
+    from supply.models import SupplierOrder
+
+    return SupplierOrder.objects.create(number="SO-ARC-1", number_year=2026, number_seq=1, supplier=world["supplier"])
+
+
+def _use_supplier_order(world, card):
+    from supply.models import SupplierOrderLine
+
+    return SupplierOrderLine.objects.create(order=_order(world), product=card, quantity=1)
+
+
+def _use_price_request(world, card):
+    from supply.models import PriceRequest, PriceRequestLine, PriceRequestStatus
+
+    request = PriceRequest.objects.create(
+        supplier=world["supplier"], to_email="a@b.test", subject="Запрос", status=PriceRequestStatus.FAILED
+    )
+    return PriceRequestLine.objects.create(request=request, product=card, name="Строка", quantity=1, unit="шт")
+
+
+def _warehouse():
+    from inventory.models import Warehouse
+
+    return Warehouse.objects.get_or_create(code="ARC", defaults={"name": "Склад архива"})[0]
+
+
+def _use_stock_balance(world, card):
+    from inventory.models import StockBalance
+
+    return StockBalance.objects.create(product=card, warehouse=_warehouse())
+
+
+def _use_stock_movement(world, card):
+    from inventory.models import MovementKind, StockMovement
+
+    return StockMovement.objects.create(product=card, warehouse=_warehouse(), quantity=1, kind=MovementKind.values[0])
+
+
+def _reservation(world, card):
+    from inventory.models import Reservation
+
+    return Reservation.objects.create(product=card, deal=_deal(world), quantity=1)
+
+
+def _use_reservation(world, card):
+    return _reservation(world, card)
+
+
+def _use_shipment_line(world, card):
+    from inventory.models import Shipment, ShipmentLine
+
+    shipment = Shipment.objects.create(number="SHP-2026-901", number_year=2026, number_seq=901, deal=_deal(world))
+    return ShipmentLine.objects.create(
+        shipment=shipment, reservation=_reservation(world, card), product=card, quantity=1, warehouse=_warehouse()
+    )
+
+
+def _use_trace_unit(world, card):
+    from inventory.models import TraceKind, TraceUnit
+    from supply.models import GoodsReceipt, GoodsReceiptLine, SupplierOrderLine
+
+    line = SupplierOrderLine.objects.create(order=_order(world), quantity=1, name="Партия")
+    receipt = GoodsReceipt.objects.create(order=line.order)
+    receipt_line = GoodsReceiptLine.objects.create(receipt=receipt, order_line=line, quantity=1)
+    return TraceUnit.objects.create(
+        product=card, kind=TraceKind.SERIAL, number="SN-ARC-1", quantity=1, receipt_line=receipt_line
+    )
+
+
+def _use_quote_offer(world, card):
+    """Строка КП другой карточки, цена которой взята у этой (прежняя карточка строки после переназначения)."""
+    from catalog.models import SupplierOffer
+
+    offer = SupplierOffer.objects.create(product=card, supplier=world["supplier"], base_price=10)
+    other = world["scope_cards"]["colleague"]
+    quote = _quote_line(world, other)
+    QuoteItem.objects.filter(quote=quote).update(offer=offer)
+    return offer
+
+
+def _use_order_offer(world, card):
+    from supply.models import SupplierOrderLine
+
+    from catalog.models import SupplierOffer
+
+    offer = SupplierOffer.objects.create(product=card, supplier=world["supplier"], base_price=10)
+    return SupplierOrderLine.objects.create(
+        order=_order(world), product=world["scope_cards"]["colleague"], supplier_offer=offer, quantity=1
+    )
+
+
+USES = [
+    _use_quote,
+    _use_invoice,
+    _use_supplier_order,
+    _use_price_request,
+    _use_stock_balance,
+    _use_stock_movement,
+    _use_reservation,
+    _use_shipment_line,
+    _use_trace_unit,
+    _use_quote_offer,
+    _use_order_offer,
+]
+
+
+@pytest.mark.parametrize("use", USES, ids=lambda f: f.__name__)
+def test_every_kind_of_use_refuses_the_delete_and_keeps_the_document(world, use):
+    card = world["scope_cards"]["own"]
+    row = use(world, card)
+    refused = world["whole_client"].delete(f"{ITEMS}{card.pk}/")
+    assert refused.status_code == 409, refused.content
+    assert refused.json()["detail"] == "PRODUCT_IN_DOCUMENTS" and refused.json()["used_in"]
+    assert Product.objects.filter(pk=card.pk).exists()
+    row.refresh_from_db()  # строка документа на месте, цена поставщика не обнулена
+
+
+def test_usage_is_checked_inside_the_delete_transaction_under_a_row_lock(world, monkeypatch):
+    """Документ, ссылающийся на карточку между проверкой и удалением, не должен потеряться: проверка — в транзакции, под блокировкой."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from catalog import publishing, usage
+
+    card = world["scope_cards"]["colleague"]
+    baseline = len(connection.savepoint_ids)
+    seen = {}
+    original = usage.product_usage
+
+    def watching(product):
+        seen["nested"] = len(connection.savepoint_ids) > baseline
+        seen["locked"] = any(
+            "FOR UPDATE" in q["sql"] and "catalog_product" in q["sql"] for q in capture.captured_queries
+        )
+        return original(product)
+
+    monkeypatch.setattr(usage, "product_usage", watching)
+    with CaptureQueriesContext(connection) as capture:
+        done, error, _extra = publishing.delete_product(card, world["whole"])
+    assert (done, error) == (True, None)
+    assert seen == {"nested": True, "locked": True}
+
+
+def _published(card):
+    from catalog.models import ProductStatus
+
+    card.status = ProductStatus.objects.get(code="PUBLISHED")
+    card.save(update_fields=["status"])
+    return card
+
+
+@pytest.fixture
+def publishable(monkeypatch):
+    from catalog import publishing
+
+    state = {"ok": True}
+    monkeypatch.setattr(publishing, "completeness", lambda product: {"is_publishable": state["ok"], "missing": []})
+    return state
+
+
+def test_restore_returns_a_published_card_published(world, publishable):
+    card = _published(world["scope_cards"]["own"])
+    client = world["whole_client"]
+    client.post(f"{ITEMS}{card.pk}/archive/")
+    back = client.post(f"{ITEMS}{card.pk}/restore/")
+    assert (back.status_code, back.json()["status"]) == (200, "PUBLISHED")
+
+
+def test_restore_returns_a_published_card_as_draft_when_it_fails_the_publish_check(world, publishable):
+    card = _published(world["scope_cards"]["own"])
+    client = world["whole_client"]
+    client.post(f"{ITEMS}{card.pk}/archive/")
+    publishable["ok"] = False
+    back = client.post(f"{ITEMS}{card.pk}/restore/")
+    assert (back.status_code, back.json()["status"]) == (200, "DRAFT")
+
+
+def test_bulk_restore_undoes_the_bulk_archive_and_names_the_ones_that_came_back_as_drafts(world, publishable):
+    cards = world["scope_cards"]
+    ok, weak, draft = _published(cards["own"]), _published(cards["colleague"]), cards["assigned"]
+    client = world["whole_client"]
+    ids = [ok.pk, weak.pk, draft.pk]
+    client.post(f"{ITEMS}bulk-archive/", {"ids": ids}, format="json")
+    # одна из опубликованных перестала проходить проверку, пока лежала в архиве
+    from catalog import publishing
+
+    real = publishing.completeness
+    publishing.completeness = lambda product: {"is_publishable": product.pk != weak.pk, "missing": []}
+    try:
+        report = client.post(f"{ITEMS}bulk-restore/", {"ids": ids}, format="json").json()
+    finally:
+        publishing.completeness = real
+    assert sorted(report["done"]) == sorted(ids)
+    assert report["drafted"] == [weak.pk]
+    assert (_status(ok), _status(weak), _status(draft)) == ("PUBLISHED", "DRAFT", "DRAFT")
+
+
+def test_restore_does_not_publish_without_the_publish_right(world, publishable):
+    from catalog.tests.desk_world import client_for, make_staff
+
+    card = _published(world["scope_cards"]["own"])
+    manager = make_staff(world["own"], "manager", ["deal.read", "catalog.read", "catalog.manage"], label="nopublish")
+    client = client_for(manager)
+    client.post(f"{ITEMS}{card.pk}/archive/")
+    assert client.post(f"{ITEMS}{card.pk}/restore/").json()["status"] == "DRAFT"
+
+
+@pytest.mark.parametrize("key", ["own", "partner"])
+def test_card_payload_says_whether_the_user_may_manage_it(world, key):
+    expected = key == "own"
+    assert world["limited_client"].get(f"{ITEMS}{world['scope_cards'][key].pk}/").json()["can_manage"] is expected
+
+
+# --- архивная карточка не прикрепляется к новой строке (ревью 1287, п. 6) -----------------------------------------
+
+
+def _archived(world, key="own"):
+    card = world["scope_cards"][key]
+    assert world["whole_client"].post(f"{ITEMS}{card.pk}/archive/").status_code == 200
+    card.refresh_from_db()
+    return card
+
+
+def test_an_archived_card_cannot_join_a_new_calc_line_but_stays_in_the_old_one(world):
+    from crm.services import calculation as calc
+
+    card = _archived(world)
+    with pytest.raises(calc.CalcError) as refused:
+        calc._product(card.pk, world["whole"])
+    assert refused.value.code == "PRODUCT_ARCHIVED"
+    assert calc._product(card.pk, world["whole"], current_id=card.pk).pk == card.pk  # уже стоящая в строке проходит
+
+
+def test_an_archived_card_cannot_join_a_new_supplier_order_line_but_stays_in_an_old_one(world):
+    from supply.services import orders
+
+    card = _archived(world)
+    line = orders.LineInput(product_id=card.pk, quantity=1)
+    with pytest.raises(orders.StockError) as refused:
+        orders._resolve_lines([line], world["whole"])
+    assert refused.value.code == "PRODUCT_ARCHIVED"
+    assert orders._resolve_lines([line], world["whole"], frozenset({card.pk}))
+
+
+def test_an_archived_card_is_refused_when_reassigning_a_quote_line_and_the_line_is_untouched(world):
+    from crm.services.quotes import reassign_quote_item_product
+
+    card = _archived(world)
+    line_card = world["scope_cards"]["colleague"]
+    item = QuoteItem.objects.get(quote=_quote_line(world, line_card))
+    result, error = reassign_quote_item_product(item.pk, world["whole"], card.pk)
+    assert (result, error) == (None, "PRODUCT_ARCHIVED")
+    item.refresh_from_db()
+    assert item.product_id == line_card.pk
+
+
+def test_the_quote_line_serializer_refuses_an_archived_card(world):
+    from rest_framework import serializers as drf
+
+    from crm.serializers.item import QuoteItemSerializer
+
+    card = _archived(world)
+    serializer = QuoteItemSerializer(context={"request": type("R", (), {"user": world["whole"]})()})
+    with pytest.raises(drf.ValidationError) as refused:
+        serializer.validate_product(card)
+    assert "PRODUCT_ARCHIVED" in str(refused.value)
+
+
+def test_reassigning_a_quote_line_drops_the_price_of_the_previous_card(world):
+    """Цена прежней карточки не едет за новой: иначе прежняя «не используется», а её цена всё ещё в КП."""
+    from catalog.models import SupplierOffer
+    from crm.services.quotes import reassign_quote_item_product
+
+    old, new = world["scope_cards"]["own"], world["scope_cards"]["colleague"]
+    item = QuoteItem.objects.get(quote=_quote_line(world, old))
+    offer = SupplierOffer.objects.create(product=old, supplier=world["supplier"], base_price=10)
+    QuoteItem.objects.filter(pk=item.pk).update(offer=offer)
+    result, error = reassign_quote_item_product(item.pk, world["whole"], new.pk)
+    assert error is None
+    item.refresh_from_db()
+    assert (item.product_id, item.offer_id) == (new.pk, None)
+    assert world["whole_client"].delete(f"{ITEMS}{old.pk}/").status_code == 204

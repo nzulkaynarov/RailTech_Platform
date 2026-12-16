@@ -419,8 +419,10 @@ def item_detail(product, user) -> dict:
         row["review"] = queue_info([product])[product.pk]
     else:
         row["review"] = None
+    from catalog.publishing import can_manage
     from catalog.usage import product_usage
 
+    row["can_manage"] = can_manage(user, product, permission="catalog.manage")
     row["used_in"] = product_usage(product)  # CATALOG-ARCHIVE-1: где карточка используется — от этого зависит «Удалить»
     return row
 

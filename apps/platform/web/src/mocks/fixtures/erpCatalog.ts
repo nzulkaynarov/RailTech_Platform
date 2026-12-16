@@ -108,6 +108,10 @@ export interface MockItem {
   demand?: number;
   askedIn?: string[];
   /** CATALOG-ARCHIVE-1: где карточка используется (КП, счёт…): с этим её не удалить, только в архив */
+  /** Карточка партнёра, которой сотрудник не распоряжается: без «В архив» и «Удалить» (`can_manage = false`) */
+  foreign?: boolean;
+  /** До архива карточка была опубликована: возврат вернёт её опубликованной, если она проходит проверку публикации */
+  wasPublished?: boolean;
   usedIn?: { kind: string; count: number; refs: { id: string; number: string }[] }[];
 }
 

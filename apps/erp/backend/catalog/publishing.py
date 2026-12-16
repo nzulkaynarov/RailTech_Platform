@@ -14,6 +14,7 @@ from __future__ import annotations
 from django.db import transaction
 
 from core import provenance
+from core.models import FieldOrigin
 
 from .completeness import completeness
 from .models import ProductReview
@@ -128,14 +129,30 @@ def archive_product(product, actor) -> tuple[object | None, str | None]:
     return product, None
 
 
+def _status_before_archive(product, archived):
+    """Статус, в котором карточка была до архива, — из журнала происхождения (`previous_value` последнего перехода в архив)."""
+    from .models import ProductStatus
+
+    move = (
+        FieldOrigin.objects.filter(
+            record_type="catalog.product", record_id=str(product.pk), field="status", value=archived.pk
+        )
+        .order_by("-id")
+        .first()
+    )
+    previous = getattr(move, "previous_value", None)
+    if not isinstance(previous, int) or previous == archived.pk:
+        return None
+    return ProductStatus.objects.filter(pk=previous).first()
+
+
 @transaction.atomic
 def restore_product(product, actor) -> tuple[object | None, str | None]:
-    """Вернуть карточку из архива в черновики: ARCHIVED → DRAFT.
+    """Вернуть карточку из архива в тот статус, в котором она была до архива.
 
-    Закрывает «архив — чёрную дыру» (аудит §D15): слитый дубль уходил в ARCHIVED и исчезал
-    из всех вкладок без пути назад. Возврат — в DRAFT, а не сразу в PUBLISHED: витрину
-    карточка должна заслужить заново через publish (полнота), как у Shopify
-    unarchive → Draft.
+    Опубликованная возвращается опубликованной, если проходит проверку публикации и у пользователя есть право
+    `catalog.publish`; иначе — в черновики (`product.restored_as_draft = True`: показать «вернули черновиком»).
+    Всё остальное и карточка без записи о прежнем статусе — черновик. Закрытые архивом проверки партнёра остаются закрытыми.
     """
     from .models import ProductStatus
 
@@ -146,13 +163,21 @@ def restore_product(product, actor) -> tuple[object | None, str | None]:
     draft = ProductStatus.objects.filter(code="DRAFT").first()
     if draft is None:
         return None, "PRODUCT_STATUS_MISSING"
-    product.status = draft
+    target = draft
+    was_published = False
+    previous = _status_before_archive(product, product.status)
+    if previous is not None and previous.code == "PUBLISHED":
+        was_published = True
+        if can_manage(actor, product, permission="catalog.publish") and completeness(product)["is_publishable"]:
+            target = previous
+    product.status = target
     provenance.save_changes(
         product,
         update_fields=["status", "updated_at"],
         origin=provenance.Origin.manual(),
         author=provenance.Author.employee(actor),
     )
+    product.restored_as_draft = was_published and target is draft
     return product, None
 
 
@@ -161,23 +186,28 @@ def delete_product(product, actor) -> tuple[bool, str | None, dict]:
 
     Не удаляется карточка, на которую ссылается документ или склад (`catalog.usage`): отказ
     `PRODUCT_IN_DOCUMENTS` и `used_in` в `extra` — где она используется, тогда остаётся «В архив».
+    Проверка и удаление — в одной транзакции под блокировкой карточки: документ не успеет сослаться между ними.
     Право — `catalog.manage` на карточку (как у архива). След — запись журнала `admin.catalog.product.delete`.
     """
     from django.db.models import ProtectedError
 
     from .desk.audit import record, snapshot
+    from .models import Product
     from .usage import product_usage
 
     if not can_manage(actor, product, permission="catalog.manage"):
         return False, "PRODUCT_NOT_YOURS", {}
-    used_in = product_usage(product)
-    if used_in:
-        return False, "PRODUCT_IN_DOCUMENTS", {"used_in": used_in}
-    before = snapshot(product, ("name", "sku", "status"))
-    pk, label = product.pk, str(product)
     try:
         with transaction.atomic():
-            product.delete()
+            locked = Product.objects.select_for_update().filter(pk=product.pk).first()
+            if locked is None:
+                return False, "PRODUCT_NOT_FOUND", {}
+            used_in = product_usage(locked)
+            if used_in:
+                return False, "PRODUCT_IN_DOCUMENTS", {"used_in": used_in}
+            before = snapshot(locked, ("name", "sku", "status"))
+            pk, label = locked.pk, str(locked)
+            locked.delete()
     except ProtectedError:
         return False, "PRODUCT_IN_DOCUMENTS", {"used_in": product_usage(product)}
     # карточки уже нет: запись журнала хранит её id и название
@@ -195,12 +225,13 @@ def delete_product(product, actor) -> tuple[bool, str | None, dict]:
 
 
 def restore_many(product_ids, actor) -> dict:
-    """Пакетный возврат из архива с построчным отчётом `{restored: [...], skipped: [{product_id, error}]}`."""
+    """Пакетный возврат из архива с построчным отчётом `{restored, drafted, skipped}`."""
     from .models import Product
     from .scope import scope_products
 
     ids = list(dict.fromkeys(product_ids))[:MAX_BATCH]
     restored: list[int] = []
+    drafted: list[int] = []
     skipped: list[dict] = []
     for product in scope_products(Product.objects.filter(pk__in=ids), actor).select_related("status"):
         _card, error = restore_product(product, actor)
@@ -208,7 +239,9 @@ def restore_many(product_ids, actor) -> dict:
             skipped.append({"product_id": product.pk, "error": error})
         else:
             restored.append(product.pk)
-    return {"restored": restored, "skipped": skipped}
+            if getattr(product, "restored_as_draft", False):
+                drafted.append(product.pk)
+    return {"restored": restored, "drafted": drafted, "skipped": skipped}
 
 
 def archive_many(product_ids, actor) -> dict:

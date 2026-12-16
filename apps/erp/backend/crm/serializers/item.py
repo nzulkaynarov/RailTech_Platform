@@ -127,6 +127,8 @@ class QuoteItemSerializer(serializers.ModelSerializer):
             return value
         if not scope_products(Product.objects.filter(pk=value.pk), self._staff_user()).exists():
             raise serializers.ValidationError("PRODUCT_NOT_FOUND")
+        if value.status.code == "ARCHIVED":
+            raise serializers.ValidationError("PRODUCT_ARCHIVED")
         return value
 
     def validate_offer(self, value):

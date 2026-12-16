@@ -1294,16 +1294,25 @@ def _unit(code: str) -> tuple[str, str]:
     return unit.code, unit.name[:32]
 
 
-def _product(product_id: Optional[int], user=None):
-    """Карточка для строки расчёта; вне области сотрудника («свои карточки и назначенные поставщики») — как несуществующая."""
+def _product(product_id: Optional[int], user=None, current_id: Optional[int] = None):
+    """Карточка для строки расчёта; вне области сотрудника («свои карточки и назначенные поставщики») — как несуществующая.
+
+    Карточка в архиве к новой строке не прикрепляется (`PRODUCT_ARCHIVED`); та, что уже стоит в строке (`current_id`), проходит.
+    """
     from catalog.models import Product
     from catalog.scope import scope_products
 
     if not product_id:
         return None
-    product = scope_products(Product.objects.select_related("domain_type", "uom"), user).filter(pk=product_id).first()
+    product = (
+        scope_products(Product.objects.select_related("domain_type", "uom", "status"), user)
+        .filter(pk=product_id)
+        .first()
+    )
     if product is None:
         raise CalcError("PRODUCT_NOT_FOUND", 400)
+    if product.status.code == "ARCHIVED" and product.pk != current_id:
+        raise CalcError("PRODUCT_ARCHIVED", 400)
     return product
 
 
@@ -1790,7 +1799,7 @@ def update_line(deal_id: int, item_id: int, user, data: dict) -> dict:
             # «Новая позиция» у строки, у которой уже свой черновик, — ничего не меняется (без второго спроса).
             changes.pop("product_id")
     if "product_id" in changes:
-        product = _product(changes["product_id"], user)
+        product = _product(changes["product_id"], user, current_id=item.product_id)
         new_zone = (Zone.SERVICES if product.is_service else Zone.GOODS) if product is not None else zone
         _require_zone(user, new_zone)
         if item.offer_id and (product is None or item.offer.product_id != product.id):

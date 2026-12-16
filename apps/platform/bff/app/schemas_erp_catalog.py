@@ -369,6 +369,7 @@ class ItemDetail(Item):
     proposals: list[Proposal]
     publish: PublishState
     catalog_price: CatalogPrice
+    can_manage: bool
     used_in: list[ItemUsage]
 
 
@@ -527,6 +528,7 @@ def to_item_detail(raw: Mapping[str, Any], *, show_prices: bool) -> ItemDetail:
             sale_missing=[str(m) for m in (raw.get("publish") or {}).get("sale_missing") or []],
         ),
         catalog_price=_catalog_price(raw.get("catalog_price")),
+        can_manage=bool(raw.get("can_manage")),
         used_in=[
             ItemUsage(
                 kind=u["kind"],
@@ -654,9 +656,12 @@ class ItemBulkSkipped(Out):
 
 
 class ItemBulkResult(Out):
-    """Построчный итог: `done` — с чем сделано, `skipped` — остальные с причиной."""
+    """Построчный итог: `done` — с чем сделано, `skipped` — остальные с причиной.
+
+    `drafted` — при возврате из архива те из `done`, что опубликованными не вернулись (черновик)."""
 
     done: list[str]
+    drafted: list[str] = Field(default_factory=list)
     skipped: list[ItemBulkSkipped]
 
 
@@ -665,6 +670,7 @@ def to_item_bulk(raw: Any) -> ItemBulkResult:
     known = get_args(ItemBulkSkipped.model_fields["error"].annotation)
     return ItemBulkResult(
         done=[ident(i) for i in data.get("done") or []],
+        drafted=[ident(i) for i in data.get("drafted") or []],
         skipped=[
             ItemBulkSkipped(product_id=ident(r.get("product_id")), error=r["error"].lower())
             for r in data.get("skipped") or []

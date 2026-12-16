@@ -149,6 +149,8 @@ _CONFLICTS: dict[str, tuple[str, str]] = {
     ),
 }
 # Код ERP -> поле контракта (`details.fields`), когда отказ относится к одному полю.
+ARCHIVED_MESSAGE = "Карточка в архиве. Верните её из архива в «Товары → Позиции»."
+
 _FIELD_OF: dict[str, str] = {
     "INVALID_NUMBERING_PATTERN": "pattern",
     "DOC_PREFIX_TAKEN": "prefix",
@@ -209,6 +211,7 @@ _FIELD_OF: dict[str, str] = {
     "TECH_DOC_LINK_REQUIRED": "product_id",
     "TECH_DOC_KIND_INVALID": "kind",
     "PRODUCT_NOT_FOUND": "product_id",
+    "PRODUCT_ARCHIVED": "product_id",
     "DEAL_NOT_FOUND": "deal_id",
     # PART-3
     "REVIEW_REASON_REQUIRED": "reason",
@@ -382,7 +385,7 @@ def erp_error(response: httpx.Response) -> PlatformError:
         details["missing_blocks"] = blocks
     return PlatformError(
         "VALIDATION_FAILED",
-        "Проверьте заполнение полей.",
+        ARCHIVED_MESSAGE if erp_code == "PRODUCT_ARCHIVED" else "Проверьте заполнение полей.",
         status_code=422,
         source="erp",
         details=details,

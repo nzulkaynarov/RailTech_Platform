@@ -58,6 +58,7 @@ ITEM = {
 }
 ITEM_DETAIL = {
     **ITEM,
+    "can_manage": True,
     "description": "Кабель",
     "gost_drawing": "ГОСТ 31996",
     "hs_code": "8544",
@@ -431,14 +432,16 @@ async def test_bulk_archive_converts_ids_and_reports_line_by_line(
     assert body_of(post) == {"ids": [4, 5, 6]}
     assert done.json() == {
         "done": ["4", "5"],
+        "drafted": [],
         "skipped": [{"product_id": "6", "error": "product_already_archived"}],
     }
     restored = router.post(f"{API}/catalog/items/bulk-restore/").mock(
-        return_value=httpx.Response(200, json={"done": [4], "skipped": []})
+        return_value=httpx.Response(200, json={"done": [4, 5], "drafted": [5], "skipped": []})
     )
-    back = await call(web, "POST", "/erp/catalog/items/bulk-restore", {"ids": ["4"]})
+    back = await call(web, "POST", "/erp/catalog/items/bulk-restore", {"ids": ["4", "5"]})
     check(back, "/erp/catalog/items/bulk-restore", "post")
-    assert body_of(restored) == {"ids": [4]}
+    assert body_of(restored) == {"ids": [4, 5]}
+    assert back.json() == {"done": ["4", "5"], "drafted": ["5"], "skipped": []}
     for bad in BAD_BULK_BODIES:
         assert (await call(web, "POST", "/erp/catalog/items/bulk-archive", bad)).status_code == 422
 
@@ -1288,3 +1291,16 @@ async def test_confirm_all_offers_sends_no_list_and_needs_the_price_field(
         web, "POST", "/erp/catalog/suppliers/9/offers/confirm", {**source, "channel": "fax"}
     )
     assert bad.status_code == 422
+
+
+def test_an_archived_card_refusal_says_what_to_do_next() -> None:
+    """Архивная карточка в новой строке: 422 по полю `product_id` и словами, что делать дальше."""
+    from app.api.erp_calc import calc_error
+    from app.clients.erp_company import erp_error
+
+    for error in (erp_error, calc_error):
+        refused = error(httpx.Response(400, json={"detail": "PRODUCT_ARCHIVED"}))
+        assert refused.status_code == 422
+        assert (refused.body.details or {})["fields"] == ["product_id"]
+        assert (refused.body.details or {})["reason"] == "product_archived"
+        assert "Верните её из архива" in refused.body.message

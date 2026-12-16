@@ -85,6 +85,8 @@ export interface CatalogItemDetail {
    */
   completeness?: number | null;
   catalog_price: CatalogPrice;
+  /** Можно ли распоряжаться карточкой («В архив», «Удалить»): право `catalog.manage` у её владельца */
+  can_manage: boolean;
   /** Где карточка используется; пусто — её можно удалить */
   used_in: CatalogItemUsage[];
 }

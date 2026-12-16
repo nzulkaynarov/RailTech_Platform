@@ -311,6 +311,9 @@ class DeskItemDetail(DeskItemRow):
     proposals = DeskProposal(many=True, help_text="Изменения от поставщиков на одобрении.")
     publish = DeskPublishState()
     catalog_price = DeskCatalogPrice(help_text="Что покажет каталог клиенту.")
+    can_manage = serializers.BooleanField(
+        help_text="Может ли пользователь распоряжаться этой карточкой (`catalog.manage` у владельца): «В архив» и «Удалить» — только при true."
+    )
     used_in = DeskUsage(
         many=True, help_text="Где карточка используется в документах и на складе; пусто — её можно удалить."
     )
@@ -585,4 +588,9 @@ class DeskBulkSkipped(serializers.Serializer):
 
 class DeskBulkOut(serializers.Serializer):
     done = serializers.ListField(child=serializers.IntegerField(), help_text="Id карточек, с которыми сделано.")
+    drafted = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        help_text="Только у `bulk-restore`: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации).",
+    )
     skipped = DeskBulkSkipped(many=True, help_text="Остальные, с причиной.")

@@ -471,6 +471,7 @@ function productHits(query: string) {
   if (words.length === 0) return [];
   return readErpCatalog()
     .items.filter((item) => {
+      if (item.status === "ARCHIVED") return false; // архивная карточка в поиске не показывается
       const hay = `${item.name} ${item.sku}`.toLowerCase();
       return words.every((w) => hay.includes(w));
     })
