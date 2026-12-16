@@ -330,3 +330,27 @@ async def test_lead_with_unverified_telegram_or_bad_email_cannot_be_added(
         )
         assert refused.status_code == 422
         assert refused.json()["details"]["reason"] == "contact_channel_required"
+
+
+async def test_phone_and_email_match_reports_the_email(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """CP-ADD-PERSON: совпали и телефон, и почта — канал «email»: одна почта у одного контакта,
+    форма предложит только «Это он», а не «Другой человек», который упёрся бы в email_taken."""
+    client_id, _ = await _client_with_lead(sessions, display_name="Оба канала")
+    manager, password = await make_user(sessions, "both@railtech.uz", ["manager"])
+    auth = login(client, manager.email, password)
+    url = f"/api/v1/clients/{client_id}/contacts"
+    first = client.post(
+        url,
+        headers=auth,
+        json={"full_name": "Азиз", "phone": "+998901112244", "email": "aziz2@rail.uz"},
+    )
+    assert first.status_code == 201
+    both = client.post(
+        url,
+        headers=auth,
+        json={"full_name": "Директор", "phone": "+998901112244", "email": "aziz2@rail.uz"},
+    )
+    assert both.status_code == 409
+    assert both.json()["details"]["contact_channel"] == "email"

@@ -32,6 +32,8 @@ import type {
   PartnerApplicationOut,
   ProvisionUserRequest,
   ProvisionUserResponse,
+  RevokeClientInvite200,
+  RevokeClientInviteBody,
   SearchCatalogParams,
   StaffPosition,
 } from "./model";
@@ -136,6 +138,55 @@ export const inviteClientContact = async (
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
   const data: InviteResponse = body ? JSON.parse(body) : {};
+  return data;
+};
+
+export const getRevokeClientInviteUrl = (crmClientId: number) => {
+  return `/clients/${crmClientId}/invite/revoke`;
+};
+
+/**
+ * Менеджер CRM нажимает «Отозвать приглашение» в карточке клиента. Ссылка и код приглашения контакта (`purpose=invite`)
+ * гасятся так же, как при новом приглашении: вход по ним отказан; ссылка входа, запрошенная клиентом, остаётся. Контакт — по
+ * `crm_contact_id`, без него — основной. В журнал действий ERP пишется запись («Приглашение в Кабинет отозвано») с `requested_by`.
+ * 409 `INVITE_USED` — человек уже вошёл (есть приостановка доступа), 409 `INVITE_NOT_ACTIVE` — неиспользованной ссылки нет
+ * (не отправлялась, истекла или уже отозвана). 404 — неизвестен клиент или контакт.
+ * @summary Отзыв неиспользованного приглашения контакта клиента
+ */
+export const revokeClientInvite = async (
+  crmClientId: number,
+  revokeClientInviteBody: RevokeClientInviteBody,
+  options?: RequestInit,
+): Promise<RevokeClientInvite200> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await fetch(getRevokeClientInviteUrl(crmClientId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(revokeClientInviteBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: RevokeClientInvite200 = body ? JSON.parse(body) : {};
   return data;
 };
 

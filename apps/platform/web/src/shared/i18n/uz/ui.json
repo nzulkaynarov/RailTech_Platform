@@ -320,5 +320,26 @@
       "smtp_not_configured": "poçta sozlanmagan",
       "other": "xat ketmadi"
     }
+  },
+  "inviteConfirm": {
+    "title": "Kabinetga taklifnoma yuborilsinmi?",
+    "to": "Kimga",
+    "send": "Yuboriş",
+    "telegram": "Messenjer",
+    "gets": {
+      "email": "Kabinetga kiriş uçun havola va kod bilan xat.",
+      "telegram": "Botning «Kabinetni oçiş» tugmali xabari.",
+      "both": "Havola va kod bilan xat hamda botning «Kabinetni oçiş» tugmali xabari."
+    },
+    "revokeTitle": "Taklifnoma bekor qilinsinmi?",
+    "revokeOk": "Bekor qiliş",
+    "revokeText": "Xatdagi havola va kod işlamay qoladi.",
+    "failed": {
+      "invite_used": "Odam allaqaçon Kabinetga kirgan: taklifnomani bekor qilib bölmaydi.",
+      "invite_not_active": "Bekor qiladigan narsa yöq: havola allaqaçon işlamaydi.",
+      "other": "Bekor qilib bölmadi. Qayta urining."
+    },
+    "how": "Qanday",
+    "what": "Nima yuboriladi"
   }
 }

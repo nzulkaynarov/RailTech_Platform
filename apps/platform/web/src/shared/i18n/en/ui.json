@@ -320,5 +320,26 @@
       "smtp_not_configured": "mail is not configured",
       "other": "the letter did not go"
     }
+  },
+  "inviteConfirm": {
+    "title": "Send the invitation to the account?",
+    "to": "To",
+    "send": "Send",
+    "telegram": "Messenger",
+    "gets": {
+      "email": "An email with a link and a code to sign in to the account.",
+      "telegram": "A bot message with the “Open account” button.",
+      "both": "An email with a link and a code, plus a bot message with the “Open account” button."
+    },
+    "revokeTitle": "Revoke the invitation?",
+    "revokeOk": "Revoke",
+    "revokeText": "The link and code from the email stop working.",
+    "failed": {
+      "invite_used": "The person has already signed in: the invitation cannot be revoked.",
+      "invite_not_active": "Nothing to revoke: the link is no longer valid.",
+      "other": "Could not revoke. Try again."
+    },
+    "how": "How",
+    "what": "What is sent"
   }
 }
