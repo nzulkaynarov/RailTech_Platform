@@ -338,8 +338,8 @@ def _contract_step(row: RawRow) -> tuple[QueueItemKind, str, str] | None:
             "attach_scan",
             tr(
                 f"Внести скан, подписанный клиентом: договор {contract.number} по",
-                f"{contract.number} şartnomani imzolangan deb belgilaş:",
-                f"Mark contract {contract.number} as signed —",
+                f"Mijoz imzolagan skanni kiritiş: {contract.number} şartnoma,",
+                f"Add the scan signed by the client: contract {contract.number} —",
             ),
             tr(
                 "договор ожидает подписания",

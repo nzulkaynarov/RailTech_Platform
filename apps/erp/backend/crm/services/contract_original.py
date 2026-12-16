@@ -253,7 +253,8 @@ def record_original(
         person = {
             "full_name": contract.signatory_name or "",
             "position": contract.signatory_position or "",
-            "crm_user_id": contract.manager_signer_id,
+            # Our signer is an ERP user, not a CRM one: the journal keeps no CRM id for this mode.
+            "crm_user_id": None,
         }
     else:
         person, refusal = registry_signer(contract, signer, signed_on)
