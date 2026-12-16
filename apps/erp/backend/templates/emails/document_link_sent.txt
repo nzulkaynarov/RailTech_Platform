@@ -11,6 +11,5 @@
 {% translate "Открыть документ онлайн:" %}
 {{ public_link }}
 
-{% translate "С уважением," %}
-{{ platform_name }}
+{% include "emails/_signature.txt" %}
 {% include "emails/_telegram_footer.txt" %}

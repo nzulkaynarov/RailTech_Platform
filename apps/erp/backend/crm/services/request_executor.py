@@ -25,6 +25,22 @@ def executor_of(deal):
     return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
 
 
+def signature_of(deal, fallback=None) -> dict[str, str]:
+    """Подпись документного письма контрагенту (стандарт документов §9): исполнитель заявки — имя, должность, телефон, почта.
+    Нет исполнителя — `fallback` (автор документа); нет и его — пусто, письмо подпишет название компании, не платформы.
+    """
+    person = (executor_of(deal) if deal is not None else None) or fallback
+    name = (person.get_full_name() or "").strip() if person is not None else ""
+    if not name:
+        return {}
+    return {
+        "executor_name": name,
+        "executor_position": (getattr(person, "position", "") or "").strip(),
+        "executor_phone": (getattr(person, "phone", "") or "").strip(),
+        "executor_email": (getattr(person, "email", "") or "").strip(),
+    }
+
+
 def can_hand_over(deal, user) -> bool:
     """Тот же круг, что у правки заявки («Закрыть заявку»): ответственный, держатель зоны продаж, администратор."""
     return calc.can_close_request(deal, user)

@@ -21,19 +21,19 @@
     {% translate "Введите код на странице входа или нажмите на кнопку." %}
   </p>
   <table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0 24px 0;">
-    <tr><td style="border-radius:8px; background-color:#2563eb;">
+    <tr><td style="border-radius:8px; background-color:#0F172A;">
       <a href="{{ invite_url }}" style="display:inline-block; padding:12px 28px; font-size:15px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:8px;">{% translate "Войти в личный кабинет" %}</a>
     </td></tr>
   </table>
   {% if telegram_notifications_url %}
   <p style="margin:0 0 16px 0; font-size:14px; color:#374151;">
-    <a href="{{ telegram_notifications_url }}" style="color:#2563eb; font-weight:600;">{% translate "Уведомления в Telegram" %}</a>
+    <a href="{{ telegram_notifications_url }}" style="color:#0F172A; font-weight:600;">{% translate "Уведомления в Telegram" %}</a>
     — {% translate "после входа подключите бот в разделе Профиль → «Уведомления»: счета, акты и ответы менеджера придут в Telegram." %}
   </p>
   {% endif %}
   <p style="margin:0; font-size:13px; color:#6b7280; line-height:1.4;">
     {% translate "Если кнопка не работает, скопируйте ссылку в адресную строку браузера:" %}<br>
-    <a href="{{ invite_url }}" style="color:#2563eb; word-break:break-all;">{{ invite_url }}</a>
+    <a href="{{ invite_url }}" style="color:#0F172A; word-break:break-all;">{{ invite_url }}</a>
   </p>
   <p style="margin:16px 0 0 0; font-size:12px; color:#6b7280;">
     {% translate "Код и ссылка действуют 24 часа." %}

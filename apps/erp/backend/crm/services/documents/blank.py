@@ -6,6 +6,8 @@ preview — that is what keeps the three surfaces from drifting.
 
 import re
 
+from django.utils.translation import gettext
+
 from .totals import quote_document_totals
 
 
@@ -107,17 +109,28 @@ def quote_cover_text(
     return substitute_tokens(text, seller=seller_name, buyer=buyer_name, deal=deal_ref, request=request)
 
 
-def quote_pdf_filename(quote) -> str:
-    """PDF filename derived from the КП's OWN number (the seller's numbering scheme) — the file a
-    client saves must match the document it contains («КП-2026_042_v2.pdf»), not an internal
-    deal-id. Filesystem-unsafe characters collapse to «_» (cyrillic is kept — modern browsers,
-    mail clients and Django's RFC-5987 Content-Disposition handle it). A draft with no number
-    yet degrades to the legacy deal-scoped name so uniqueness never breaks."""
-    number = (quote.number or "").strip()
-    if not number:
-        return f"KP_{quote.deal_id}_v{quote.version}.pdf"
-    safe = re.sub(r"[^\w\-.]+", "_", number, flags=re.UNICODE).strip("_")
-    return f"{safe}_v{quote.version}.pdf"
+_FORBIDDEN_IN_FILE_NAME = re.compile(r'[\\/:*?"<>|]+')
+MAX_FILE_NAME = 120
+
+
+def quote_pdf_filename(quote, lang: str | None = None) -> str:
+    """Имя файла КП по стандарту документов §13 (решение владельца 2026-11-19): `<Название вида> <Номер> v<версия>.pdf`,
+    у черновика без номера — `<Название вида> (черновик) — <тема>.pdf`; «/» в номере — «-», знаки, запрещённые в именах
+    файлов, выбрасываются, длина до 120. Название вида — на языке получателя (`lang`), без языка — на текущем.
+    Одно имя везде: вложение письма, сохранённый PDF, скачивание из Кабинета."""
+    from django.utils import translation
+
+    with translation.override(lang) if lang else translation.override(translation.get_language()):
+        kind = str(gettext("Коммерческое предложение"))
+        draft = str(gettext("черновик"))
+    number = (quote.number or "").strip().replace("/", "-")
+    if number:
+        stem = f"{kind} {number} v{quote.version}"
+    else:
+        topic = (getattr(getattr(quote, "deal", None), "title", "") or "").strip()
+        stem = f"{kind} ({draft})" + (f" — {topic}" if topic else "")
+    stem = " ".join(_FORBIDDEN_IN_FILE_NAME.sub("", stem).split())
+    return f"{stem[: MAX_FILE_NAME - 4].rstrip()}.pdf"
 
 
 def quote_document_extras(quote, seller_company, *, profile_row=None, lang: str = "ru") -> dict:

@@ -44,6 +44,7 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
     from portal.services import doc_links
     from portal.services.doc_link_kinds import spec_of
 
+    from crm.services.request_executor import signature_of
     from crm.templatetags.document_format import money
     from notifications.emails import email_brand, send_templated_email
     from notifications.models import EmailLog
@@ -78,6 +79,7 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
         "total": money(spec.total(doc), code),
         "public_link": doc_links.build_url(raw),
         **_facts(kind, doc, code, money),
+        **signature_of(doc.deal),
         **email_brand(doc_links._seller_company(link)),
     }
     log = send_templated_email(

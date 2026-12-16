@@ -365,6 +365,7 @@ def send_quote_email(self, quote_id: int) -> dict:
     from notifications.emails import send_templated_email
 
     from .models import Quote
+    from .services.request_executor import signature_of
 
     quote = Quote.objects.select_related("deal__client", "deal__contact", "deal__company", "status").get(pk=quote_id)
 
@@ -458,6 +459,8 @@ def send_quote_email(self, quote_id: int) -> dict:
             "valid_until": quote.valid_until.strftime("%d.%m.%Y") if quote.valid_until else "—",
             "total_incl_vat": money(quote.total_incl_vat, presentation_ccy),
             "public_link": public_link,
+            # Подпись письма — исполнитель заявки (стандарт документов §9), не имя платформы
+            **signature_of(quote.deal, quote.prepared_by),
             # D1e white-label: the seller's brand opens the email; platform stays in the footer.
             **email_brand(quote.seller_company),
         },
@@ -526,6 +529,7 @@ def send_document_email(self, document_id: int, to_email: str) -> dict:
 
     from .models import GeneratedDocument
     from .services.generated_documents import public_document_url
+    from .services.request_executor import signature_of
 
     document = GeneratedDocument.objects.select_related("company", "deal", "status").get(pk=document_id)
 
@@ -559,6 +563,8 @@ def send_document_email(self, document_id: int, to_email: str) -> dict:
             "document_number": document.number,
             "company_name": document.company.name if document.company else "",
             "public_link": public_document_url(document) or "",
+            "seller_name": document.company.name if document.company else "",
+            **signature_of(document.deal),
             # D1e white-label: the issuing seller's brand opens the email.
             **email_brand(document.company),
         },
