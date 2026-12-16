@@ -28,6 +28,7 @@ import json
 import uuid
 
 import pytest
+from integration.models import CrmClientMapping
 from integration.tests.contract_support import (
     PREFIX,
     check_response,
@@ -39,7 +40,9 @@ from integration.tests.contract_support import (
     schema_errors,
 )
 from integration.tests.world import build_integration_world
+from parties.models import Contact
 from portal.services.documents import encode_document_id
+from portal.services.invitation import invite_contact
 from rest_framework.test import APIClient
 from rest_framework.throttling import SimpleRateThrottle
 
@@ -297,6 +300,7 @@ WRITE_PATHS = {
     ("POST", "/clients/handoff"),
     ("POST", "/clients/{crm_client_id}/requests"),
     ("POST", "/clients/{crm_client_id}/invite"),
+    ("POST", "/clients/{crm_client_id}/invite/revoke"),
     ("POST", "/partner-applications"),
     ("PUT", "/contacts/{crm_contact_id}"),
     ("POST", "/users/provision"),
@@ -403,6 +407,10 @@ THROTTLE_CASES = {
     ("POST", "/clients/handoff"): ("/clients/handoff", handoff_body(8301, "830100001")),
     ("POST", "/clients/{crm_client_id}/requests"): ("/clients/999999/requests", client_request_body(8399)),
     ("POST", "/clients/{crm_client_id}/invite"): ("/clients/999999/invite", {"channel": "email"}),
+    ("POST", "/clients/{crm_client_id}/invite/revoke"): (
+        "/clients/999999/invite/revoke",
+        {"requested_by": "Менеджер Демо"},
+    ),
     ("POST", "/partner-applications"): ("/partner-applications", partner_application_body(8398)),
     ("PUT", "/contacts/{crm_contact_id}"): ("/contacts/999999", handoff_body(8301, "830100001")["contacts"][0]),
     ("POST", "/users/provision"): ("/users/provision", provision_body(8901, "guard-8901@railtech.uz")),
@@ -518,6 +526,21 @@ def exercise_all(client, world):
     hit("POST", invite, "/clients/999999/invite", 404, body={"channel": "email"})
     hit("POST", invite, "/clients/8101/invite", 422, body={"channel": "sms"})
     hit("POST", invite, "/clients/8101/invite", 401, api=anonymous, body={"channel": "email"})
+
+    # POST /clients/{id}/invite/revoke: 200 (письмо-приглашение погашено) → 409 (повторно: отзывать нечего) → 404 → 422 → 401
+    revoke = "/clients/{crm_client_id}/invite/revoke"
+    mapped = CrmClientMapping.objects.get(crm_client_id=8101)
+    invitee = (
+        Contact.objects.filter(company=mapped.company, archived_at__isnull=True).order_by("-is_primary", "id").first()
+    )
+    invite_contact(invitee, channel="email")
+    revoked = hit("POST", revoke, "/clients/8101/invite/revoke", 200, body={"requested_by": "Менеджер Демо"})
+    assert revoked["revoked"] >= 1
+    again = hit("POST", revoke, "/clients/8101/invite/revoke", 409, body={"requested_by": "Менеджер Демо"})
+    assert again["detail"] == "INVITE_NOT_ACTIVE"
+    hit("POST", revoke, "/clients/999999/invite/revoke", 404, body={"requested_by": "Менеджер Демо"})
+    hit("POST", revoke, "/clients/8101/invite/revoke", 422, body={"requested_by": "x" * 201})
+    hit("POST", revoke, "/clients/8101/invite/revoke", 401, api=anonymous, body={"requested_by": "Менеджер Демо"})
 
     # PUT /contacts/{id}: 200 (контакт из передачи) → 404 → 422 → 401
     contact = handoff_body(8101, "810100001")["contacts"][0]
@@ -645,7 +668,7 @@ def exercised(client, world, catalog_product, monkeypatch):
 
 def test_every_operation_has_a_throttle_case():
     assert set(THROTTLE_CASES) == set(contract_operations()), "каждой операции контракта нужен вызов на 429"
-    assert len(THROTTLE_CASES) == 20
+    assert len(THROTTLE_CASES) == 21
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(THROTTLE_CASES), ids=lambda value: str(value))
@@ -723,6 +746,8 @@ def test_error_codes_are_the_documented_ones(exercised):
             "BOOTSTRAP_CLOSED",
             "NOT_SWITCHABLE",
             "IDEMPOTENCY_CONFLICT",
+            "INVITE_NOT_ACTIVE",
+            "INVITE_USED",
         }
         and codes[409]
     )

@@ -208,6 +208,8 @@ paths:
                 crm_contact_id: {type: [integer, 'null']}
                 requested_by: {type: string, maxLength: 200, description: 'Кто отозвал в CRM — текст для журнала ERP'}
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Приглашение отозвано
           content:
@@ -957,7 +959,7 @@ components:
       properties:
         detail:
           type: string
-          examples: [NOT_FOUND, IDEMPOTENCY_CONFLICT, EMAIL_CONFLICT, VALIDATION_ERROR, TOO_MANY_REQUESTS, PAIRING_CODE_INVALID, PAIRING_CODE_EXPIRED, PAIRING_CODE_USED, PAIRING_PROOF_INVALID, PAIRING_PROOF_EXPIRED, PAIRING_PROOF_REPLAYED, BOOTSTRAP_CLOSED, PAIRING_PARTIAL_REPEAT]
+          examples: [NOT_FOUND, IDEMPOTENCY_CONFLICT, EMAIL_CONFLICT, VALIDATION_ERROR, TOO_MANY_REQUESTS, PAIRING_CODE_INVALID, PAIRING_CODE_EXPIRED, PAIRING_CODE_USED, PAIRING_PROOF_INVALID, PAIRING_PROOF_EXPIRED, PAIRING_PROOF_REPLAYED, BOOTSTRAP_CLOSED, PAIRING_PARTIAL_REPEAT, INVITE_NOT_ACTIVE, INVITE_USED]
       additionalProperties: false
 
     Language:
