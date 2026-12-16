@@ -276,11 +276,15 @@ function DocumentEditor({
   const starter = samples.find((item) => item.kind === "contract")?.body_html ?? "";
   const [prefilled, setPrefilled] = useState<string | null>(row || !starter ? null : starter);
   const quoteSample = samples.find((item) => item.kind === QUOTE_KIND);
-  const quoteTexts = (source: DocumentTemplate | undefined) => ({
-    quote_text_ru: htmlToLines(source?.body_html ?? ""),
-    quote_text_uz: htmlToLines(source?.body_html_uz ?? ""),
-    quote_text_en: htmlToLines(source?.body_html_en ?? ""),
-  });
+  const quoteTexts = (source: DocumentTemplate | undefined) =>
+    source?.kind === QUOTE_KIND
+      ? {
+          quote_text_ru: htmlToLines(source.body_html),
+          quote_text_uz: htmlToLines(source.body_html_uz),
+          quote_text_en: htmlToLines(source.body_html_en),
+        }
+      : { quote_text_ru: "", quote_text_uz: "", quote_text_en: "" };
+
   const initial: Values = row
     ? {
         name: row.name,
@@ -460,7 +464,7 @@ function DocumentEditor({
               <p className="pf-co-hint">{t("templates.documents.quote.hint")}</p>
             </div>
           ) : null}
-          {(["ru", "uz", "en"] as QuoteLanguage[]).map((lang) => (
+          {(isQuote ? (["ru", "uz", "en"] as QuoteLanguage[]) : []).map((lang) => (
             <Form.Item
               key={lang}
               name={`quote_text_${lang}`}
