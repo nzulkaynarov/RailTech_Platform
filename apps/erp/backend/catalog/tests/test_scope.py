@@ -324,3 +324,22 @@ class TestRoundTwo:
         assert not product_in_scope(user, cabinet)
         assert not product_in_scope(user, by_rule)
         assert product_in_scope(user, via_assigned)
+
+    def test_the_staff_user_reaches_the_matcher_from_the_job_and_the_draft(self, world, monkeypatch, settings):
+        """Задача подбора и черновик КП передают сотрудника в подбор: без него область не сработает."""
+        import ai.services.matching as matching
+        from crm.services.draft_quote import _resolve_ai_catalog_matches
+        from sourcing.tasks_ai import _handle_match
+
+        seen = []
+        monkeypatch.setattr(matching, "match_lines_to_catalog", lambda *a, **k: seen.append(k.get("user")) or [])
+        _handle_match({"lines": [{"name": "x"}], "user_id": world["limited"].pk})
+        assert seen == [world["limited"]]
+
+        class Src:
+            pk, product_id, imported_raw_name = 1, None, "x"
+            name_canonical = gost_drawing = mpn = ""
+
+        settings.AI_IMPORT_ENABLED = True
+        _resolve_ai_catalog_matches([Src()], {}, world["limited"])
+        assert seen[-1] == world["limited"]
