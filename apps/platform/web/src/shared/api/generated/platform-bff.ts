@@ -33332,7 +33332,7 @@ export const getGetCapabilityHoldersUrl = (params: GetCapabilityHoldersParams) =
 };
 
 /**
- * Любой сотрудник: действующие сотрудники, у которых раздел каталога на уровне не ниже `need` (CRM `/team/holders`); служебных записей нет, широкая роль выдающих идёт в конце. Только имя и должность. Раздела нет в каталоге — 422. `known=false` — список не прочитался (это не «никого нет»).
+ * Только тому, кому раздела на уровне `need` не хватает (там, где он получил бы 403): действующие сотрудники с разделом (CRM `/team/holders`); вызывающего, владельца платформы и служебных записей в списке нет, широкая роль выдающих идёт в конце. Только имя и должность (решение лида: отказанный видит, к кому идти). Держатель раздела и владелец получают 403. Раздела нет в каталоге — 422. `known=false` — список не прочитался (это не «никого нет»).
  * @summary Кто может это сделать — к кому идти после отказа (ACCESS-HINT)
  */
 export const getCapabilityHolders = async (
@@ -33351,7 +33351,7 @@ export const getGetCapabilityHoldersQueryKey = (params?: GetCapabilityHoldersPar
 
 export const getGetCapabilityHoldersQueryOptions = <
   TData = Awaited<ReturnType<typeof getCapabilityHolders>>,
-  TError = ErrorType<SessionExpiredResponse | ValidationFailedResponse>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse>,
 >(
   params: GetCapabilityHoldersParams,
   options?: {
@@ -33379,12 +33379,12 @@ export type GetCapabilityHoldersQueryResult = NonNullable<
   Awaited<ReturnType<typeof getCapabilityHolders>>
 >;
 export type GetCapabilityHoldersQueryError = ErrorType<
-  SessionExpiredResponse | ValidationFailedResponse
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse
 >;
 
 export function useGetCapabilityHolders<
   TData = Awaited<ReturnType<typeof getCapabilityHolders>>,
-  TError = ErrorType<SessionExpiredResponse | ValidationFailedResponse>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse>,
 >(
   params: GetCapabilityHoldersParams,
   options: {
@@ -33405,7 +33405,7 @@ export function useGetCapabilityHolders<
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetCapabilityHolders<
   TData = Awaited<ReturnType<typeof getCapabilityHolders>>,
-  TError = ErrorType<SessionExpiredResponse | ValidationFailedResponse>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse>,
 >(
   params: GetCapabilityHoldersParams,
   options?: {
@@ -33426,7 +33426,7 @@ export function useGetCapabilityHolders<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetCapabilityHolders<
   TData = Awaited<ReturnType<typeof getCapabilityHolders>>,
-  TError = ErrorType<SessionExpiredResponse | ValidationFailedResponse>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse>,
 >(
   params: GetCapabilityHoldersParams,
   options?: {
@@ -33443,7 +33443,7 @@ export function useGetCapabilityHolders<
 
 export function useGetCapabilityHolders<
   TData = Awaited<ReturnType<typeof getCapabilityHolders>>,
-  TError = ErrorType<SessionExpiredResponse | ValidationFailedResponse>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse>,
 >(
   params: GetCapabilityHoldersParams,
   options?: {
