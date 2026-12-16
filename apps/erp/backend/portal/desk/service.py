@@ -130,9 +130,9 @@ def responsible_options() -> list:
     from core.tenant import own_company_id
 
     return list(
-        CustomUser.objects.filter(
-            is_active=True, memberships__company_id=own_company_id(), memberships__is_active=True
-        ).distinct().order_by("first_name", "last_name", "pk")
+        CustomUser.objects.filter(is_active=True, memberships__company_id=own_company_id(), memberships__is_active=True)
+        .distinct()
+        .order_by("first_name", "last_name", "pk")
     )
 
 
