@@ -24,12 +24,7 @@ const DEPRECATED = ["secondary_color", "layout_preset", "font_family"] as const;
 type Values = Omit<BrandProfile, "logo_url" | "inherited" | (typeof DEPRECATED)[number]>;
 
 const KINDS: DocumentKind[] = ["quote", "contract", "invoice", "act", "letter"];
-const FLAGS = [
-  "show_logo",
-  "show_bank_in_header",
-  "show_lead_time",
-  "show_fx_note",
-] as const;
+const FLAGS = ["show_logo", "show_bank_in_header", "show_lead_time", "show_fx_note"] as const;
 const WORDINGS = [
   "contract_acceptance_text",
   "contract_liability_text",
