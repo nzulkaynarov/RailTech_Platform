@@ -40,6 +40,7 @@ import { RequestCard } from "./RequestCard";
 import { RequestFiles } from "./RequestFiles";
 import { ClientRejection } from "./Rejection";
 import { CloseRequestButton, ClosedNote } from "./CloseRequest";
+import { Executor } from "./Executor";
 import { TaskSlot } from "./TaskPanel";
 import { TermsCard, TermsForm } from "./Terms";
 import { PageFrame } from "../../../shared/ui/PageFrame";
@@ -394,6 +395,7 @@ function Content({ sheet }: { sheet: CalcSheet }) {
                   {t("sheet.copy")}
                 </LinkButton>
               ) : null}
+              <Executor number={sheet.number} labelled />
               {sheet.quote?.can_revise ? null : <CloseRequestButton target={sheet} />}
               {mobile ? (
                 <Button
