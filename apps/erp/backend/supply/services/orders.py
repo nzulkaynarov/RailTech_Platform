@@ -235,7 +235,8 @@ def _check_price_rights(user, lines: list[LineInput]) -> None:
 
 def _resolve_lines(lines: list[LineInput], user=None, keep: frozenset = frozenset()) -> list[dict]:
     """Строки заказа: карточка каталога обязательна (на склад заводится только каталожный товар), проект и строка
-    расчёта — согласованы между собой. Карточка в архиве в новую строку не берётся; уже стоящая в заказе (`keep`) проходит.
+    расчёта — согласованы между собой. Карточка в архиве в новую ручную строку не берётся; уже стоящая в заказе (`keep`)
+    и взятая из строки КП с той же карточкой проходят.
     """
     if len(lines) > MAX_LINES:
         raise StockError("TOO_MANY_LINES", 400)
@@ -260,7 +261,12 @@ def _resolve_lines(lines: list[LineInput], user=None, keep: frozenset = frozense
         product = products.get(line.product_id)
         if product is None:
             raise StockError("PRODUCT_NOT_FOUND", 400)
-        if product.status.code == "ARCHIVED" and product.pk not in keep:
+        # Архивная карточка — только для новой ручной строки; строка, взятая из документа (строка КП с той же карточкой),
+        # и уже стоящая в заказе проходят: иначе «Заказ по дефициту» проекта упирается в архив.
+        from_document = (
+            bool(line.quote_item_id) and getattr(items.get(line.quote_item_id), "product_id", None) == product.pk
+        )
+        if product.status.code == "ARCHIVED" and product.pk not in keep and not from_document:
             raise StockError("PRODUCT_ARCHIVED", 400)
         if product.is_service:
             raise StockError("SERVICE_NOT_STOCKED", 400)

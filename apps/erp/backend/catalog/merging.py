@@ -25,6 +25,8 @@ from __future__ import annotations
 
 from django.db import transaction
 
+from core import provenance
+
 #: Поля, которые дозаполняются в выжившей карточке из поглощаемой (только если пусты).
 MERGEABLE_TEXT_FIELDS = (
     "description",
@@ -89,7 +91,13 @@ def merge_products(survivor, duplicate, actor) -> tuple[object | None, str | Non
     if archived is None:
         return None, "PRODUCT_STATUS_MISSING"
     duplicate.status = archived
-    duplicate.save(update_fields=["status", "updated_at"])
+    # Слияние — тоже переход в архив: он должен быть в журнале, иначе возврат возьмёт прежнюю запись о статусе
+    provenance.save_changes(
+        duplicate,
+        update_fields=["status", "updated_at"],
+        origin=provenance.Origin.manual(),
+        author=provenance.Author.employee(actor),
+    )
     from .models import ProductReview
     from .review_flow import close_pending_review
 

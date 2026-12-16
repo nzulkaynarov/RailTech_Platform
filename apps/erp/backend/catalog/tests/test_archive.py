@@ -483,3 +483,42 @@ def test_reassigning_a_quote_line_drops_the_price_of_the_previous_card(world):
     item.refresh_from_db()
     assert (item.product_id, item.offer_id) == (new.pk, None)
     assert world["whole_client"].delete(f"{ITEMS}{old.pk}/").status_code == 204
+
+
+def test_restore_ignores_a_stale_archive_entry_after_a_merge_archived_the_duplicate(world, publishable):
+    """published → archived → restored → unpublished → merged as a duplicate → restore = DRAFT (не снова опубликована)."""
+    from catalog.merging import merge_products
+    from catalog.models import ProductStatus
+
+    duplicate = _published(world["scope_cards"]["own"])
+    survivor = world["scope_cards"]["colleague"]
+    client = world["whole_client"]
+    client.post(f"{ITEMS}{duplicate.pk}/archive/")
+    assert client.post(f"{ITEMS}{duplicate.pk}/restore/").json()["status"] == "PUBLISHED"
+    assert client.post(f"{ITEMS}{duplicate.pk}/unpublish/").json()["status"] == "DRAFT"
+    duplicate.refresh_from_db()
+    merged, error = merge_products(survivor, duplicate, world["whole"])
+    assert error is None
+    duplicate.refresh_from_db()
+    assert duplicate.status.code == "ARCHIVED"
+    assert (
+        FieldOrigin.objects.filter(record_type="catalog.product", record_id=str(duplicate.pk), field="status")
+        .order_by("-id")
+        .first()
+        .value
+        == ProductStatus.objects.get(code="ARCHIVED").pk
+    )
+    assert client.post(f"{ITEMS}{duplicate.pk}/restore/").json()["status"] == "DRAFT"
+
+
+def test_restore_trusts_the_last_status_entry_only_when_it_is_the_archive_move(world, publishable):
+    """Карточку заархивировали в обход журнала (старые данные): последняя запись — не архив, возврат — черновик."""
+    from catalog.models import ProductStatus
+
+    card = _published(world["scope_cards"]["own"])
+    client = world["whole_client"]
+    client.post(f"{ITEMS}{card.pk}/archive/")
+    client.post(f"{ITEMS}{card.pk}/restore/")
+    client.post(f"{ITEMS}{card.pk}/unpublish/")
+    Product.objects.filter(pk=card.pk).update(status=ProductStatus.objects.get(code="ARCHIVED"))  # без записи в журнале
+    assert client.post(f"{ITEMS}{card.pk}/restore/").json()["status"] == "DRAFT"

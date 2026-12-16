@@ -130,17 +130,18 @@ def archive_product(product, actor) -> tuple[object | None, str | None]:
 
 
 def _status_before_archive(product, archived):
-    """Статус, в котором карточка была до архива, — из журнала происхождения (`previous_value` последнего перехода в архив)."""
+    """Статус, в котором карточка была до архива, — из журнала происхождения (`previous_value` последней записи о статусе, если это переход в архив)."""
     from .models import ProductStatus
 
     move = (
-        FieldOrigin.objects.filter(
-            record_type="catalog.product", record_id=str(product.pk), field="status", value=archived.pk
-        )
+        FieldOrigin.objects.filter(record_type="catalog.product", record_id=str(product.pk), field="status")
         .order_by("-id")
         .first()
     )
-    previous = getattr(move, "previous_value", None)
+    # верим последней записи о статусе, только если она и есть переход в архив
+    if move is None or move.value != archived.pk:
+        return None
+    previous = move.previous_value
     if not isinstance(previous, int) or previous == archived.pk:
         return None
     return ProductStatus.objects.filter(pk=previous).first()

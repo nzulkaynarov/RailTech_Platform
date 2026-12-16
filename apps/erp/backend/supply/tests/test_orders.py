@@ -533,6 +533,42 @@ def test_order_for_a_project_shortage(world):
     assert again.status_code == 409 and again.json() == {"detail": "NO_SHORTAGE"}, "уже заказано в живом ЗП"
 
 
+def _archive(card):
+    from catalog.models import ProductStatus
+
+    card.status = ProductStatus.objects.get_or_create(code="ARCHIVED", defaults={"name": "Архив", "sort_order": 90})[0]
+    card.save(update_fields=["status"])
+
+
+def test_a_card_archived_after_the_quote_still_goes_into_the_project_shortage_order(world):
+    """Карточку из КП не удалить, её убирают в архив: «Заказ по дефициту» всё равно берёт строки этого КП (CATALOG-ARCHIVE-1)."""
+    deal, _q, (rail, bolt) = make_deal(world, [(world["rail"], 5), (world["bolt"], 8)])
+    _archive(world["rail"])
+    response = api(world["supply"]).post(
+        f"{STOCK}orders/from-deal/", {"deal_id": deal.pk, "supplier_id": world["vendor"].pk}, format="json"
+    )
+    assert response.status_code == 201, response.json()
+    assert len(response.json()["lines"]) == 2
+    # строка заказа, привязанная к строке КП с той же карточкой, проходит и вручную
+    manual = api(world["supply"]).post(
+        f"{STOCK}orders/",
+        {
+            "supplier_id": world["vendor"].pk,
+            "lines": [_line(world["rail"], 1, deal_id=deal.pk, quote_item_id=rail.pk)],
+        },
+        format="json",
+    )
+    assert manual.status_code == 201, manual.json()
+
+
+def test_an_archived_card_is_refused_for_a_new_manual_order_line(world):
+    _archive(world["rail"])
+    response = api(world["supply"]).post(
+        f"{STOCK}orders/", {"supplier_id": world["vendor"].pk, "lines": [_line(world["rail"], 1)]}, format="json"
+    )
+    assert (response.status_code, response.json()) == (400, {"detail": "PRODUCT_ARCHIVED"})
+
+
 def test_order_for_a_project_keeps_the_calc_unit_and_expects_the_partner_lead_time(world):
     """Plan 0.6 (FR-15): «компл.» of the calculation line reaches the order; the date follows the partner lead time."""
     from sales.models import QuoteItem
