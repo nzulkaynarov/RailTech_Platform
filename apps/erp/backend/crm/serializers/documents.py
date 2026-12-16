@@ -23,6 +23,7 @@ class DocumentTemplateSerializer(serializers.ModelSerializer):
     approved_by_name = serializers.SerializerMethodField()
     is_locked = serializers.SerializerMethodField()
     languages = serializers.SerializerMethodField()
+    params = serializers.SerializerMethodField()
     unknown_placeholders = serializers.SerializerMethodField()
     # Только у шаблонов договора; у остальных видов пусто — схема обязана это допускать.
     counterparty_kind = serializers.ChoiceField(choices=CounterpartyKind.choices, allow_blank=True, read_only=True)
@@ -64,6 +65,7 @@ class DocumentTemplateSerializer(serializers.ModelSerializer):
             "renewal_notice",
             "is_locked",
             "languages",
+            "params",
             "unknown_placeholders",
             "created_at",
             "updated_at",
@@ -100,9 +102,19 @@ class DocumentTemplateSerializer(serializers.ModelSerializer):
 
     def get_unknown_placeholders(self, obj) -> list:
         """Неизвестные поля трёх текстов (коды и обрывки): заметка «исправить», работу не останавливает."""
+        from crm.services.documents import quote_kind
         from crm.services.template_word import unknown_placeholders
 
-        return unknown_placeholders(obj.body_html, obj.body_html_uz, obj.body_html_en)
+        found = unknown_placeholders(obj.body_html, obj.body_html_uz, obj.body_html_en)
+        if obj.kind.code == quote_kind.KIND_CODE:  # у текста КП свои подстановки — они не «неизвестные поля»
+            return [code for code in found if code.strip("{} ") not in quote_kind.COVER_TOKENS]
+        return found
+
+    def get_params(self, obj) -> dict:
+        """Параметры вида: у «КП» — включения листа (значения по умолчанию подставлены), у остальных видов пусто."""
+        from crm.services.documents import quote_kind
+
+        return quote_kind.params_of(obj) if obj.kind.code == quote_kind.KIND_CODE else {}
 
     def get_languages(self, obj) -> list:
         """Языки, на которых текст заполнен (ДОК-16 дозаполняет uz и en; пустой — русский с пометкой)."""
@@ -131,6 +143,17 @@ class DocumentTemplateWriteSerializer(serializers.Serializer):
     name = serializers.CharField(required=False, max_length=255)
     kind = serializers.CharField(required=False, help_text="Код вида шаблона (CUSTOM, CONTRACT, …)")
     body_html = serializers.CharField(required=False, allow_blank=True, max_length=100_000)
+    body_html_uz = serializers.CharField(
+        required=False, allow_blank=True, max_length=100_000, help_text="Текст на узбекском — только у вида «КП»"
+    )
+    body_html_en = serializers.CharField(
+        required=False, allow_blank=True, max_length=100_000, help_text="Текст на английском — только у вида «КП»"
+    )
+    params = serializers.DictField(
+        child=serializers.BooleanField(),
+        required=False,
+        help_text="Параметры вида «КП»: show_cover, print_own_article, sign_place",
+    )
     is_active = serializers.BooleanField(required=False)
 
 
@@ -140,9 +163,12 @@ class DocumentTemplateCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255)
     kind = serializers.CharField(
         required=False,
-        help_text="Код вида шаблона: CONTRACT, INVOICE, ACT, RECEIPT, DELIVERY_NOTE; без вида — 400 TEMPLATE_KIND_INVALID",
+        help_text="Код вида шаблона: CONTRACT, INVOICE, ACT, RECEIPT, DELIVERY_NOTE, QUOTE; без вида — 400 TEMPLATE_KIND_INVALID",
     )
     body_html = serializers.CharField(required=False, allow_blank=True, max_length=100_000)
+    body_html_uz = serializers.CharField(required=False, allow_blank=True, max_length=100_000)
+    body_html_en = serializers.CharField(required=False, allow_blank=True, max_length=100_000)
+    params = serializers.DictField(child=serializers.BooleanField(), required=False)
     is_active = serializers.BooleanField(required=False, default=True)
 
 

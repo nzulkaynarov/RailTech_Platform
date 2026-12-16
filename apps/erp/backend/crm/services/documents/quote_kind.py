@@ -18,6 +18,9 @@ from typing import Any
 KIND_CODE = "QUOTE"
 LANGUAGES = ("ru", "uz", "en")
 
+#: Подстановки текста КП (поля шаблона договоров к нему не относятся).
+COVER_TOKENS = frozenset({"seller", "buyer", "deal", "request"})
+
 #: Значения параметров вида, пока шаблон их не задал. Это не тексты, а включения листа.
 PARAM_DEFAULTS: dict[str, bool] = {
     "show_cover": True,  # печатать сопроводительный текст

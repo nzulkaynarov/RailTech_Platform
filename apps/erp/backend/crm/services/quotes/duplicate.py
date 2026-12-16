@@ -49,6 +49,10 @@ _COPIED_QUOTE_FIELDS = (
 #: курса идёт через возврат в черновик и новое согласование, а не молча при замене версии. Курс ЦБ перечитывается.
 _CARRIED_FX_FIELDS = ("fx_manual", "fx_manual_meta")
 
+#: Сопроводительный текст КП (правка сотрудника или закреплённый при отправке) идёт в новую версию тем же путём «исправить»:
+#: версия 2 начинается с того же текста, что и версия 1. Обычная копия «по образцу» берёт текст из шаблона вида «КП».
+_CARRIED_TEXT_FIELDS = ("cover_text",)
+
 # Content fields cloned onto each new QuoteItem. `margin_percent` is copied BY VALUE, so the DT1
 # semantics survive intact: NULL («inherit the КП margin») stays NULL, an explicit 0 («sell at
 # cost») stays 0. The computed columns (landed_cost / final_price_excl_vat) and the optimistic-lock
@@ -162,7 +166,7 @@ def duplicate_quote(quote_id: int, actor, *, carry_calc: bool = False) -> Quote:
         # recalculate_quote below re-freezes today's rates. Inheriting the source snapshot
         # would silently price the copy at a stale FX rate.
         **{field: getattr(source, field) for field in _COPIED_QUOTE_FIELDS},
-        **({field: getattr(source, field) for field in _CARRIED_FX_FIELDS} if carry_calc else {}),
+        **({field: getattr(source, field) for field in (*_CARRIED_FX_FIELDS, *_CARRIED_TEXT_FIELDS)} if carry_calc else {}),
     )
 
     # Условия новой версии: введённые человеком остаются; пустые берутся из настроек компании, а истёкший срок

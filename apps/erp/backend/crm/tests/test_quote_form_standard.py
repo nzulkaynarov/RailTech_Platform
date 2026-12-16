@@ -148,6 +148,27 @@ def _pages(pdf: bytes) -> list[str]:
     return [page.extract_text() for page in PdfReader(BytesIO(pdf)).pages]
 
 
+def _quote_template(seller, *, ru="", uz="", en="", **params):
+    """Шаблон вида «КП» компании: тексты трёх языков и параметры (TEMPLATES-QUOTE-KIND)."""
+    from crm.models import DocumentTemplate, DocumentTemplateKind
+
+    return DocumentTemplate.objects.create(
+        company=seller,
+        name="КП",
+        kind=DocumentTemplateKind.objects.get(code="QUOTE"),
+        body_html=ru,
+        body_html_uz=uz,
+        body_html_en=en,
+        params=params,
+    )
+
+
+def _sample_text(lang):
+    from crm.services.documents import quote_kind
+
+    return quote_kind.template_text(quote_kind.sample_template(), lang)
+
+
 def _profile(seller, **fields):
     row, _ = CompanyDocumentProfile.objects.get_or_create(company=seller)
     for key, value in fields.items():
@@ -224,11 +245,11 @@ def test_a2_request_number_has_no_source_but_the_markup_takes_it(world):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("lang", ["ru", "uz", "en"])
-def test_a3_default_intro_text_in_the_document_language_when_the_profile_is_empty(world, lang):
+def test_a3_default_intro_text_in_the_document_language_when_the_company_has_no_template(world, lang):
     _dress(world, requested_on=date(2026, 12, 5))
     _items(world["quote"])
     html = _render(world["quote"], lang=lang)["html"]
-    first = defaults.DEFAULT_COVER_TEXT[lang].split("\n")[0].replace("{{seller}}", "")
+    first = _sample_text(lang).split("\n")[0].replace("{{seller}}", "")
     assert first.strip().split()[0] in html
     main = html[html.index("<main") :]
     assert main.index("<p>") < main.index("<table")  # вводный текст — до таблицы
@@ -238,21 +259,18 @@ def test_a3_default_intro_text_in_the_document_language_when_the_profile_is_empt
 
 @pytest.mark.django_db
 def test_a3_uzbek_default_text_uses_the_new_alphabet(world):
-    text = defaults.DEFAULT_COVER_TEXT["uz"]
+    text = _sample_text("uz")
     assert not re.search(r"sh|ch|oʻ|gʻ|o'|g'", text.replace("{{", "").replace("}}", ""), re.IGNORECASE)
 
 
 @pytest.mark.django_db
-def test_a3_profile_text_wins_when_enabled_and_off_means_no_intro(world):
+def test_a3_company_template_text_wins_and_the_parameter_off_means_no_intro(world):
     _dress(world)
     _items(world["quote"])
-    _profile(
-        world["seller"],
-        cover_letter_text="Своё вступление для {{buyer}}.",
-        show_cover_letter=True,
-    )
+    template = _quote_template(world["seller"], ru="<p>Своё вступление для {{buyer}}.</p>")
     assert "Своё вступление для АО «Пример-Клиент»." in _render(world["quote"])["html"].replace(NBSP, " ")
-    _profile(world["seller"], show_cover_letter=False)
+    template.params = {"show_cover": False}
+    template.save()
     html = _render(world["quote"])["html"]
     assert "Своё вступление" not in html and "благодарит Вас" not in html
 
@@ -434,7 +452,7 @@ def test_b2_own_article_is_a_parameter_of_the_kind_and_prints_when_switched_on(w
     item = QuoteItem.objects.get(quote=world["quote"])
     item.product = Product.objects.create(name="Насос центробежный консольный", sku="OWN-777")
     item.save()
-    monkeypatch.setattr(defaults, "PRINT_OWN_ARTICLE", True)
+    _quote_template(world["seller"], print_own_article=True)
     assert "OWN-777" in _render(world["quote"])["html"]
 
 
@@ -598,18 +616,18 @@ def test_acts_and_contract_requisites_print_a_signer_without_a_position_as_the_b
 
 def test_uzbek_defaults_of_the_erp_side_use_the_new_latin_alphabet():
     old = re.compile(r"sh|ch|o[ʻ'’`]|g[ʻ'’`]|[\u0400-\u04ff]", re.IGNORECASE)
-    assert not old.search(defaults.DEFAULT_COVER_TEXT["uz"].replace("{{seller}}", "").replace("{{request}}", ""))
     assert not old.search(defaults.COVER_REQUEST_FORMAT["uz"])
 
 
 @pytest.mark.django_db
-def test_a3_cover_checkbox_off_means_no_intro_even_with_an_empty_profile_text(world):
+def test_a3_cover_parameter_off_means_no_intro_even_with_an_empty_template_text(world):
     _dress(world)
     _items(world["quote"])
-    _profile(world["seller"], cover_letter_text="", show_cover_letter=False)
+    template = _quote_template(world["seller"], show_cover=False)
     html = _render(world["quote"])["html"]
     assert "благодарит Вас" not in html
-    _profile(world["seller"], cover_letter_text="", show_cover_letter=True)
+    template.params = {"show_cover": True}
+    template.save()
     assert "благодарит Вас" in _render(world["quote"])["html"]
 
 

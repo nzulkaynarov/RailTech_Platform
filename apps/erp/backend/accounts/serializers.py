@@ -190,8 +190,6 @@ class CompanyDocumentProfileSerializer(serializers.ModelSerializer):
             "secondary_color",
             "layout_preset",
             "font_family",
-            "cover_letter_text",
-            "show_cover_letter",
             # Формулировки документов (spec-documents-editable-and-uniform): проза договора и
             # акта редактируется компанией, каркас остаётся кодом.
             "contract_acceptance_text",

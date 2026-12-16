@@ -13,7 +13,7 @@ change, and this module is the stable import surface — callers keep importing 
   • `preview`     — «образец» documents for the Document-Layout settings preview
 """
 
-from .blank import build_quote_terms, quote_document_extras, quote_pdf_filename, resolve_cover_letter
+from .blank import build_quote_terms, quote_document_extras, quote_pdf_filename
 from .brand import accent_contrast, brand_context_for_pdf, document_brand_context, seller_logo_url
 from .draft import (
     act_is_draft,
@@ -53,6 +53,5 @@ __all__ = [
     "quote_document_extras",
     "quote_pdf_filename",
     "render_document_profile_preview_html",
-    "resolve_cover_letter",
     "seller_logo_url",
 ]

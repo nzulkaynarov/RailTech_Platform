@@ -216,6 +216,11 @@ class QuoteLifecycleService:
         # seller company (used for КП-number minting below).
         seller_company = assert_sendable(quote, sent_by_user, channels=channels)
 
+        # Сопроводительный текст закрепляется в КП: правка шаблона вида «КП» потом отправленное не меняет.
+        from crm.services.documents.blank import freeze_quote_cover
+
+        freeze_quote_cover(quote)
+
         # Economics + below-floor guardrail. compute_quote_economics is resolved via THIS
         # module's global so the below-floor send tests can patch it.
         justification = (justification or "").strip()

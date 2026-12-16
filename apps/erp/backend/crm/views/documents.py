@@ -40,6 +40,12 @@ from crm.serializers import (
 
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
+def _languages_of(data) -> dict | None:
+    """Тексты uz/en из тела запроса (вид «КП»): присланные ключи, иначе None — язык не менялся."""
+    found = {key: data[f"body_html_{key}"] for key in ("uz", "en") if f"body_html_{key}" in data}
+    return found or None
+
+
 _TERM_KEYS = (
     "base_role",
     "term_rule",
@@ -226,6 +232,8 @@ class DocumentTemplateViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
                 kind_code=request.data.get("kind") or "",  # ДОК-13: «Произвольный» выведен — вид обязателен
                 body_html=request.data.get("body_html", ""),
                 is_active=_as_flag(request.data.get("is_active"), default=True),
+                languages=_languages_of(request.data),
+                params=request.data.get("params"),
             )
         except DjangoValidationError as exc:
             # Сервисные коды обязаны доехать как {"detail": CODE} — без перехвата Django
@@ -247,6 +255,8 @@ class DocumentTemplateViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
                 body_html=request.data.get("body_html"),
                 is_active=_as_flag(request.data.get("is_active"), default=None),
                 term={k: request.data[k] for k in _TERM_KEYS if k in request.data},
+                languages=_languages_of(request.data),
+                params=request.data.get("params"),
             )
         except DjangoValidationError as exc:
             return _template_error(exc)

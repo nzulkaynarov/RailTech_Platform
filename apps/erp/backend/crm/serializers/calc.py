@@ -160,6 +160,13 @@ class CalcTermsSerializer(serializers.Serializer):
     )
     delivery_days_lines = serializers.IntegerField(help_text="Максимальный срок строк-товаров, дней")
     delivery_note = serializers.CharField(allow_null=True, help_text="Уточнение по срокам («в наличии», «под заказ»)")
+    cover_text = serializers.DictField(
+        child=serializers.CharField(allow_blank=True),
+        help_text="Сопроводительный текст КП по языкам {ru, uz, en}: что напечатается (текст вида «КП» или правка этого КП)",
+    )
+    cover_text_edited = serializers.ListField(
+        child=serializers.CharField(), help_text="Языки, где текст этого КП правили; для остальных берётся шаблон вида «КП»"
+    )
 
 
 class CalcTermsPatchSerializer(serializers.Serializer):
@@ -167,6 +174,11 @@ class CalcTermsPatchSerializer(serializers.Serializer):
     valid_until = serializers.DateField(allow_null=True, required=False)
     delivery_days = serializers.IntegerField(min_value=0, max_value=3650, allow_null=True, required=False)
     delivery_note = serializers.CharField(max_length=255, allow_blank=True, required=False)
+    cover_text = serializers.DictField(
+        child=serializers.CharField(allow_blank=True, max_length=2000),
+        required=False,
+        help_text="Правка сопроводительного текста этого КП по языкам; пустой текст возвращает язык к шаблону вида «КП»",
+    )
 
 
 class CalcQuoteSerializer(serializers.Serializer):
