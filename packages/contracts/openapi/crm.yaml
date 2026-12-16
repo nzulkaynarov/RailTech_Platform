@@ -6049,6 +6049,10 @@ components:
           default: false
           title: Can Resend
           type: boolean
+        can_revoke:
+          default: false
+          title: Can Revoke
+          type: boolean
         channel:
           enum:
           - telegram
@@ -6084,6 +6088,12 @@ components:
         id:
           title: Id
           type: integer
+        revoked_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Revoked At
         sent_at:
           anyOf:
           - format: date-time
@@ -14267,6 +14277,39 @@ paths:
       summary: Resend Invitation
       tags:
       - clients
+  /api/v1/clients/{client_id}/invitation/revoke:
+    post:
+      description: '«Отозвать приглашение»: неиспользованная ссылка и код письма-приглашения гасятся в ERP,
+
+        попытка получает `revoked_at`. 409 `invite_used` — человек уже вошёл (для этого приостановка
+
+        доступа), `invite_not_active` — отзывать нечего, `client_not_in_erp`; 404 — клиента нет.'
+      operationId: revoke_invitation
+      parameters:
+      - in: path
+        name: client_id
+        required: true
+        schema:
+          title: Client Id
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Revoke Invitation
+      tags:
+      - clients
   /api/v1/clients/{client_id}/partner-requests/{request_id}/confirm:
     post:
       description: '«Это та же компания» (PART-CRM): клиент сопоставляется компании ERP партнёра, контакты
@@ -21497,6 +21540,36 @@ paths:
       summary: Holders
       tags:
       - leads
+  /api/v1/team/service-ids:
+    get:
+      description: 'Id служебных учётных записей (ДОСТ-1п) — только числа: ни имён, ни почты.
+
+
+        Любому сотруднику, без права на раздел «Пользователи»: ERP и Платформе нужно знать, кого нельзя
+
+        назначать ответственным. Включая отключённые записи: их можно включить обратно.'
+      operationId: service_account_ids
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  type: integer
+                title: Response Service Account Ids
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Service Account Ids
+      tags:
+      - staff
   /api/v1/telegram-groups:
     get:
       description: 'Группы, где бот администратор: ждущие код первыми, с просроченным кодом — последними.'

@@ -23,7 +23,7 @@ from django.utils import timezone
 from parties.do_not_work import ensure_may_work, fresh, is_marked
 from parties.models import Contact, active_contact_q
 from portal.exceptions import PortalDeliveryFailed, PortalValidationError
-from portal.models import MagicLinkToken
+from portal.models import MagicLinkToken, PortalSession
 from portal.services.access import company_has_cabinet_access, company_in_circulation, company_roles
 from portal.services.login_code import INVITE_LINK_TTL, issue_login, reset_address_failures
 from portal.services.magic_link import build_login_url
@@ -268,3 +268,53 @@ def invite_team_member(company, inviter, data: dict) -> Contact:
         raise PortalDeliveryFailed()
     contact.refresh_from_db()
     return contact
+
+
+class InviteRevokeError(Exception):
+    """Приглашение отозвать нельзя: `INVITE_USED` — человек уже вошёл (для этого есть приостановка доступа),
+    `INVITE_NOT_ACTIVE` — неиспользованной ссылки нет (не отправлялась, истекла или уже отозвана)."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def revoke_invitation(contact: Contact, actor=None, *, actor_name: str = "", issued_before=None) -> int:
+    """Отозвать приглашение: неиспользованные ссылки-приглашения контакта гасятся (`used_at`) — тем же способом, каким
+    `issue_login` гасит прежние; вход по такой ссылке или коду после этого отказан. Ссылка входа, запрошенная самим
+    клиентом, остаётся: отзыв касается только приглашения. Возвращает число погашенных; запись в журнале действий.
+
+    `issued_before` — гасятся только ссылки, выпущенные не позже этого момента (запись, которую отзывает менеджер): повторное
+    приглашение, ушедшее параллельно, остаётся живым.
+
+    Использованную ссылку (человек уже вошёл) отозвать нельзя — `InviteRevokeError("INVITE_USED")`.
+    """
+    from catalog.desk.audit import record
+
+    now = timezone.now()
+    with transaction.atomic():
+        live = MagicLinkToken.objects.filter(
+            contact=contact,
+            purpose=MagicLinkToken.PURPOSE_INVITE,
+            used_at__isnull=True,
+            expires_at__gt=now,
+            document_link__isnull=True,
+        )
+        if issued_before is not None:
+            live = live.filter(created_at__lte=issued_before)
+        revoked = live.update(used_at=now)
+        if not revoked:
+            if PortalSession.objects.filter(contact=contact, guest=False).exists():
+                raise InviteRevokeError("INVITE_USED")
+            raise InviteRevokeError("INVITE_NOT_ACTIVE")
+        record(
+            actor,
+            entity="company",
+            instance=contact.company,
+            event="invitation_revoked",
+            action="Приглашение в Кабинет отозвано",
+            before=None,
+            after=None,
+            detail=" · ".join(p for p in (contact.name, contact.company.name, actor_name) if p),
+        )
+    return revoked

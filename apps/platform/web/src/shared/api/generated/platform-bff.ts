@@ -628,6 +628,7 @@ import type {
   SupplierCabinetContactCreate,
   SupplierCabinetContactUpdate,
   SupplierCabinetInvite,
+  SupplierCabinetResponsibleOptions,
   SupplierCabinetRightsUpdate,
   SupplierCreate,
   SupplierDetail,
@@ -64527,6 +64528,113 @@ export const useDeclineCrmPartnerRequest = <
   return useMutation(getDeclineCrmPartnerRequestMutationOptions(options), queryClient);
 };
 
+export const getRevokeCrmClientInvitationUrl = (id: number) => {
+  return `/api/v1/crm/clients/${id}/invitation/revoke`;
+};
+
+/**
+ * CRM `POST /clients/{id}/invitation/revoke` (INVITE-REVOKE). Ссылка и код последнего письма-приглашения гасятся в ERP — вход по ним отказан; ссылка входа, запрошенная клиентом, остаётся. Раздел `crm.clients` полный. Ответ — приглашение с `revoked_at`. 409 `CONFLICT`: `details.reason = invite_used` — человек уже вошёл (для этого приостановка доступа), `invite_not_active` — отзывать нечего (письма не было, оно не по почте или приглашение уже отозвано), `client_not_in_erp`.
+ * @summary Отозвать неиспользованное приглашение в кабинет
+ */
+export const revokeCrmClientInvitation = async (
+  id: number,
+  options?: Parameters<typeof http>[1],
+): Promise<ClientInvitation> => {
+  return http<ClientInvitation>(getRevokeCrmClientInvitationUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRevokeCrmClientInvitationMutationKey = () => ["revokeCrmClientInvitation"] as const;
+
+export const getRevokeCrmClientInvitationMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+    TError,
+    RevokeCrmClientInvitationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+  TError,
+  RevokeCrmClientInvitationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRevokeCrmClientInvitationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+    RevokeCrmClientInvitationMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return revokeCrmClientInvitation(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RevokeCrmClientInvitationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof revokeCrmClientInvitation>>
+>;
+
+export type RevokeCrmClientInvitationMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | RequestConflictResponse
+  | BackendUnavailableResponse
+>;
+export type RevokeCrmClientInvitationMutationVariables = { id: number };
+
+/**
+ * @summary Отозвать неиспользованное приглашение в кабинет
+ */
+export const useRevokeCrmClientInvitation = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+      TError,
+      RevokeCrmClientInvitationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+  TError,
+  RevokeCrmClientInvitationMutationVariables,
+  TContext
+> => {
+  return useMutation(getRevokeCrmClientInvitationMutationOptions(options), queryClient);
+};
+
 export const getAddCrmClientContactUrl = (id: number) => {
   return `/api/v1/crm/clients/${id}/contacts`;
 };
@@ -74244,6 +74352,148 @@ export const useUpdateSupplierCabinetContact = <
 > => {
   return useMutation(getUpdateSupplierCabinetContactMutationOptions(options), queryClient);
 };
+
+export const getListSupplierResponsibleOptionsUrl = (id: CompanyItemRef) => {
+  return `/api/v1/erp/catalog/suppliers/${id}/cabinet-access/responsible-options`;
+};
+
+/**
+ * ERP `GET catalog/supplier-access/{id}/responsible-options/` — активные сотрудники своей компании; из них выбирается «Ответственный» в `PATCH …/relationship`. Раздел `erp.stock` — чтение.
+ * @summary Расчёт · Поставщик: кого назначить ответственным
+ */
+export const listSupplierResponsibleOptions = async (
+  id: CompanyItemRef,
+  options?: Parameters<typeof http>[1],
+): Promise<SupplierCabinetResponsibleOptions> => {
+  return http<SupplierCabinetResponsibleOptions>(getListSupplierResponsibleOptionsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSupplierResponsibleOptionsQueryKey = (id: CompanyItemRef) => {
+  return [`/api/v1/erp/catalog/suppliers/${id}/cabinet-access/responsible-options`] as const;
+};
+
+export const getListSupplierResponsibleOptionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSupplierResponsibleOptions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | NotFoundResponse>,
+>(
+  id: CompanyItemRef,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listSupplierResponsibleOptions>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSupplierResponsibleOptionsQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSupplierResponsibleOptions>>> = ({
+    signal,
+  }) => listSupplierResponsibleOptions(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSupplierResponsibleOptions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListSupplierResponsibleOptionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSupplierResponsibleOptions>>
+>;
+export type ListSupplierResponsibleOptionsQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse
+>;
+
+export function useListSupplierResponsibleOptions<
+  TData = Awaited<ReturnType<typeof listSupplierResponsibleOptions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | NotFoundResponse>,
+>(
+  id: CompanyItemRef,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listSupplierResponsibleOptions>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSupplierResponsibleOptions>>,
+          TError,
+          Awaited<ReturnType<typeof listSupplierResponsibleOptions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListSupplierResponsibleOptions<
+  TData = Awaited<ReturnType<typeof listSupplierResponsibleOptions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | NotFoundResponse>,
+>(
+  id: CompanyItemRef,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listSupplierResponsibleOptions>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSupplierResponsibleOptions>>,
+          TError,
+          Awaited<ReturnType<typeof listSupplierResponsibleOptions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListSupplierResponsibleOptions<
+  TData = Awaited<ReturnType<typeof listSupplierResponsibleOptions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | NotFoundResponse>,
+>(
+  id: CompanyItemRef,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listSupplierResponsibleOptions>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Расчёт · Поставщик: кого назначить ответственным
+ */
+
+export function useListSupplierResponsibleOptions<
+  TData = Awaited<ReturnType<typeof listSupplierResponsibleOptions>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | NotFoundResponse>,
+>(
+  id: CompanyItemRef,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listSupplierResponsibleOptions>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListSupplierResponsibleOptionsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getUpdateSupplierCabinetRightsUrl = (id: CompanyItemRef) => {
   return `/api/v1/erp/catalog/suppliers/${id}/cabinet-access/relationship`;

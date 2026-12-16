@@ -65,6 +65,30 @@
                 }
             }
         },
+        "/api/integration/v1/clients/{crm_client_id}/invite/revoke": {
+            "post": {
+                "operationId": "api_integration_v1_clients_invite_revoke_create",
+                "description": "POST /api/integration/v1/clients/{crm_client_id}/invite/revoke: менеджер CRM отзывает неиспользованное приглашение.\n\nГасятся ссылка и код приглашения контакта. 409 `INVITE_USED` — человек уже вошёл (есть приостановка доступа),\n409 `INVITE_NOT_ACTIVE` — отзывать нечего.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "crm_client_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/integration/v1/clients/{crm_client_id}/requests": {
             "post": {
                 "operationId": "api_integration_v1_clients_requests_create",
@@ -19446,6 +19470,60 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/catalog/supplier-access/{id}/responsible-options/": {
+            "get": {
+                "operationId": "catalog_supplier_access_responsible_options",
+                "description": "Активные сотрудники своей компании: из них выбирается «Ответственный» в `PATCH …/relationship/`.",
+                "summary": "Who can be the responsible employee of a supplier",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Catalog"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeskResponsibleOptions"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "description": "Объекта нет.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
                     }
                 }
             }
@@ -57052,6 +57130,42 @@
                     "name"
                 ]
             },
+            "DeskResponsibleOption": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "crm_user_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Id этого сотрудника в CRM (по сопоставлению); `null` — сопоставления нет. Нужен Платформе, чтобы не предлагать служебные записи."
+                    }
+                },
+                "required": [
+                    "crm_user_id",
+                    "id",
+                    "name"
+                ]
+            },
+            "DeskResponsibleOptions": {
+                "type": "object",
+                "properties": {
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DeskResponsibleOption"
+                        },
+                        "description": "Активные сотрудники своей компании."
+                    }
+                },
+                "required": [
+                    "results"
+                ]
+            },
             "DeskReturnInRequest": {
                 "type": "object",
                 "description": "Возврат карточки партнёру: нужна хотя бы одна причина — общий комментарий или замечание по полю.",
@@ -65903,6 +66017,11 @@
                         "type": "string",
                         "description": "Пусто — как у компании; `cabinet` или `on_request`. Другое — 400 `VALIDATION_ERROR`.",
                         "maxLength": 16
+                    },
+                    "responsible_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Ответственный сотрудник поставщика (ACCESS-CATALOG-SCOPE): из `responsible-options/`; `null` — снять. Не из списка — 400 `RESPONSIBLE_NOT_ELIGIBLE`."
                     }
                 }
             },

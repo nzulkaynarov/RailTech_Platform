@@ -44,7 +44,7 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
     from portal.services import doc_links
     from portal.services.doc_link_kinds import spec_of
 
-    from crm.services.request_executor import signature_of
+    from crm.services.request_executor import reply_to_for, signature_of
     from crm.templatetags.document_format import money
     from notifications.emails import email_brand, send_templated_email
     from notifications.models import EmailLog
@@ -88,6 +88,7 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
         to=[email.strip().lower()],
         channel="transactional",
         language=link.contact.language if link.contact is not None else None,
+        reply_to=reply_to_for(doc.deal),
         attachments=attachments,
         ref=(kind, doc_id),  # отказ почты вернётся отправителю документа (notifications.mail_failure)
         fail_silently=True,

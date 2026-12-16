@@ -210,5 +210,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         router = module.router
         app.include_router(router)
     app.include_router(staff_tickets.mine_router)
+    app.include_router(staff.team_router)
     app.include_router(company_articles.mine_router)
     return app

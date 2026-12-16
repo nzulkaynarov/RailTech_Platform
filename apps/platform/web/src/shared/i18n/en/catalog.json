@@ -808,9 +808,6 @@
     "inviteAgain": "Invite again",
     "inviteNamed": "{{action}}: {{name}}",
     "inviteSent": "The invitation has been handed over for sending.",
-    "inviteForm": {
-      "title": "Invite to the account"
-    },
     "suspend": "Suspend access",
     "readOnly": "Only staff allowed to manage partners can invite and change rights.",
     "readOnlyInvite": "Only staff allowed to manage partners can change rights, contacts and suspension.",
@@ -835,7 +832,10 @@
         "Open sessions of the partner end on the next action",
         "Access is restored with the Invite button"
       ]
-    }
+    },
+    "responsible": "Responsible",
+    "responsibleNone": "Not assigned",
+    "responsibleHint": "Who looks after this supplier"
   },
   "offerCreate": {
     "open": "Add price",
@@ -1177,7 +1177,7 @@
       "title": "Invitation to the account: {{name}}",
       "hint": "The contract is already with the candidate in the application. Enter the e-mail — the invitation with the account sign-in goes there.",
       "email": "Candidate e-mail",
-      "ok": "Send the invitation"
+      "ok": "Next"
     },
     "rejectModal": {
       "title": "Reject application: {{name}}",

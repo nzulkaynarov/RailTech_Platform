@@ -499,6 +499,7 @@ import type {
   SupplierCabinetInviteMail,
   SupplierCabinetPerson,
   SupplierCabinetRelationship,
+  SupplierCabinetResponsibleOptions,
   SupplierDetail,
   SupplierOfferHistory,
   SupplierOffersConfirmResult,
@@ -52935,6 +52936,11 @@ export const getGetCrmLeadResponseClientInvitationMock = (
       null,
     ]),
     can_resend: faker.datatype.boolean(),
+    can_revoke: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    revoked_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -53352,6 +53358,11 @@ export const getGetCrmClientResponseClientInvitationMock = (
       null,
     ]),
     can_resend: faker.datatype.boolean(),
+    can_revoke: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    revoked_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -53528,6 +53539,37 @@ export const getDeclineCrmPartnerRequestResponseMock = (
   overrideResponse: Partial<Extract<PartnerRequestDecision, object>> = {},
 ): PartnerRequestDecision => ({ client_id: faker.number.int(), ...overrideResponse });
 
+export const getRevokeCrmClientInvitationResponseMock = (
+  overrideResponse: Partial<Extract<ClientInvitation, object>> = {},
+): ClientInvitation => ({
+  status: faker.helpers.arrayElement(["queued", "sent", "failed", "skipped"] as const),
+  channel: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  sent_via: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  sent_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+  contact_name: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  error_text: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  available_channels: faker.helpers.arrayElements(["email", "telegram", "both"] as const),
+  suggested_channel: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["email", "telegram", "both"] as const),
+    null,
+  ]),
+  can_resend: faker.datatype.boolean(),
+  can_revoke: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  revoked_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  ...overrideResponse,
+});
+
 export const getAddCrmClientContactResponseMock = (
   overrideResponse: Partial<Extract<ClientContactCreated, object>> = {},
 ): ClientContactCreated => ({ id: faker.number.int(), ...overrideResponse });
@@ -53559,6 +53601,11 @@ export const getResendCrmClientInvitationResponseMock = (
     null,
   ]),
   can_resend: faker.datatype.boolean(),
+  can_revoke: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  revoked_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   ...overrideResponse,
 });
 
@@ -58744,6 +58791,16 @@ export const getUpdateSupplierCabinetContactResponseMock = (
     { ...getUpdateSupplierCabinetContactResponseSupplierCabinetInviteMailMock() },
     null,
   ]),
+  ...overrideResponse,
+});
+
+export const getListSupplierResponsibleOptionsResponseMock = (
+  overrideResponse: Partial<Extract<SupplierCabinetResponsibleOptions, object>> = {},
+): SupplierCabinetResponsibleOptions => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  })),
   ...overrideResponse,
 });
 
@@ -75835,6 +75892,30 @@ export const getDeclineCrmPartnerRequestMockHandler = (
   );
 };
 
+export const getRevokeCrmClientInvitationMockHandler = (
+  overrideResponse?:
+    | ClientInvitation
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ClientInvitation> | ClientInvitation),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/crm/clients/:id/invitation/revoke",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getRevokeCrmClientInvitationResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getAddCrmClientContactMockHandler = (
   overrideResponse?:
     | ClientContactCreated
@@ -77584,6 +77665,30 @@ export const getUpdateSupplierCabinetContactMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getUpdateSupplierCabinetContactResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getListSupplierResponsibleOptionsMockHandler = (
+  overrideResponse?:
+    | SupplierCabinetResponsibleOptions
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<SupplierCabinetResponsibleOptions> | SupplierCabinetResponsibleOptions),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/erp/catalog/suppliers/:id/cabinet-access/responsible-options",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListSupplierResponsibleOptionsResponseMock(),
         { status: 200 },
       );
     },
@@ -79412,6 +79517,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetCrmClientMockHandler(),
   getConfirmCrmPartnerRequestMockHandler(),
   getDeclineCrmPartnerRequestMockHandler(),
+  getRevokeCrmClientInvitationMockHandler(),
   getAddCrmClientContactMockHandler(),
   getAddCrmClientContactFromLeadMockHandler(),
   getResendCrmClientInvitationMockHandler(),
@@ -79486,6 +79592,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetSupplierCabinetAccessMockHandler(),
   getCreateSupplierCabinetContactMockHandler(),
   getUpdateSupplierCabinetContactMockHandler(),
+  getListSupplierResponsibleOptionsMockHandler(),
   getUpdateSupplierCabinetRightsMockHandler(),
   getInviteSupplierToCabinetMockHandler(),
   getSuspendSupplierCabinetAccessMockHandler(),

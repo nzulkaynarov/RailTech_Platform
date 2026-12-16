@@ -244,6 +244,7 @@ def _send_accepted_next_step_email(quote, email: str) -> None:
     Best-effort; a transport fault is logged, not surfaced (the page already shows success)."""
     from crm.models import Contract
     from crm.services.documents import public_quote_url
+    from crm.services.request_executor import reply_to_for
     from notifications.emails import email_brand, in_cabinet, send_templated_email
 
     contract = Contract.objects.filter(deal=quote.deal, quote=quote).order_by("-id").first()
@@ -269,6 +270,9 @@ def _send_accepted_next_step_email(quote, email: str) -> None:
             to=[email],
             channel="transactional",
             fail_silently=True,
+            # письмо с договором контрагенту: ответ — исполнителю и в общий ящик (почтовый сервис CRM узнаёт документ по ref)
+            reply_to=reply_to_for(getattr(quote, "deal", None)),
+            ref=("quote_accepted", getattr(quote, "pk", None)),
         )
     except Exception:  # noqa: BLE001 — never surface a transport fault on the public path
         logger.exception("Accept next-step email failed for quote %s", quote.pk)

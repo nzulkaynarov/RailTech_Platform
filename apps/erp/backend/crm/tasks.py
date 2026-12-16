@@ -365,7 +365,7 @@ def send_quote_email(self, quote_id: int) -> dict:
     from notifications.emails import send_templated_email
 
     from .models import Quote
-    from .services.request_executor import signature_of
+    from .services.request_executor import reply_to_for, signature_of
 
     quote = Quote.objects.select_related("deal__client", "deal__contact", "deal__company", "status").get(pk=quote_id)
 
@@ -471,6 +471,7 @@ def send_quote_email(self, quote_id: int) -> dict:
         channel="transactional",
         user=quote.deal.client if quote.deal.client else None,
         language=language,
+        reply_to=reply_to_for(quote.deal),
         attachments=attachments,
         fail_silently=True,
         # W18A-P1: письмо уходит через почтовый сервис CRM; итог (отправлено / ошибка) вернётся событием и попадёт в
@@ -533,7 +534,7 @@ def send_document_email(self, document_id: int, to_email: str) -> dict:
 
     from .models import GeneratedDocument
     from .services.generated_documents import public_document_url
-    from .services.request_executor import signature_of
+    from .services.request_executor import reply_to_for, signature_of
 
     document = GeneratedDocument.objects.select_related("company", "deal", "status").get(pk=document_id)
 
@@ -575,6 +576,7 @@ def send_document_email(self, document_id: int, to_email: str) -> dict:
         to=[to_email],
         channel="transactional",
         user=None,
+        reply_to=reply_to_for(document.deal),
         attachments=attachments,
         fail_silently=True,
         ref=("document", document.pk),
