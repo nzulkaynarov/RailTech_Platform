@@ -99,7 +99,7 @@ def test_short_letter_is_one_page_without_page_numbers(short_letter: RenderResul
     assert "Стр." not in text and " из 1" not in text
     assert "Уважаемый Бахтиёр Бахтиярович!" in text
     assert "Генеральному директору" in text and "№ ИСХ-015/26 от 28.10.2026" in text
-    assert "Исп.: Исполнитель А. Б. Петрова" in text  # «Исполнитель» внизу последней страницы
+    assert "Исполнитель: Исполнитель А. Б. Петрова" in text  # «Исполнитель» внизу последней страницы
     assert_fill_matches_pdf(short_letter)
 
 
@@ -129,7 +129,7 @@ def test_long_letter_is_two_pages_with_page_numbers_and_running_number() -> None
     first, second = pages(result.pdf)
     assert "Стр. 1 из 2" in first.text and "Стр. 2 из 2" in second.text
     assert "ИСХ-015/26" in second.text  # номер письма в колонтитуле со второй страницы
-    assert "Исп.:" not in first.text and "Исп.:" in second.text
+    assert "Исполнитель:" not in first.text and "Исполнитель:" in second.text
     assert_fill_matches_pdf(result)
 
 

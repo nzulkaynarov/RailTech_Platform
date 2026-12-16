@@ -102,7 +102,7 @@ def test_invoice_sample_reproduces_the_code_rendered_invoice():
     assert "Платёжные реквизиты" in body
     assert "Оплата по счёту № INV-2026-00042" in body and "договор № CT-2026-00007" in body
     assert "Руководитель:" in body and "Главный бухгалтер:" in body
-    assert "Итого к оплате" in body
+    assert "Итого с НДС" in body
 
 
 @pytest.mark.django_db

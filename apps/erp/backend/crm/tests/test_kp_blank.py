@@ -86,7 +86,7 @@ def test_build_quote_terms_skips_empties_and_orders():
         "Гарантия",
     ]
     by_label = {r["label"]: r["value"] for r in rows}
-    assert by_label["Базис поставки"] == "DAP, г. Ташкент"
+    assert by_label["Базис поставки"] == "DAP г. Ташкент, Incoterms 2020"
     assert by_label["Срок поставки"].replace("\u00a0", " ") == "до 60 дн."
     assert by_label["Гарантия"] == "12 мес."
 
