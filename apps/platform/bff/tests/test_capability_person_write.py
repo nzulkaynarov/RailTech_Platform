@@ -440,7 +440,7 @@ async def test_the_catalog_scope_flag_is_shown_set_and_is_never_a_raise(
     crm: Crm,
     check: ContractChecker,
 ) -> None:
-    """ACCESS-CATALOG-SCOPE: отметка «свои карточки и назначенные поставщики» стоит в строке «Каталог»,
+    """ACCESS-CATALOG-SCOPE: отметка «свои карточки» стоит в строке «Каталог»,
     ограничивает (кода второго фактора не просит) и записывается в личную строку как поле."""
     await web.login(["ADMIN"])
     card = (await web.client.get(f"/api/v1/admin/users/{PERSON}/capabilities")).json()

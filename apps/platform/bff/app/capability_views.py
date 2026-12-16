@@ -26,11 +26,11 @@ from app.schemas import RoleRef
 from app.schemas_capabilities import (
     CapabilityAction,
     CapabilityAuthority,
+    CapabilityFlag,
     CapabilityGroup,
     CapabilityLevelActions,
     CapabilityMatrix,
     CapabilityPerson,
-    CapabilityFlag,
     CapabilityRow,
     CapabilitySummary,
     CapabilityText,
