@@ -110,3 +110,58 @@ def test_grid_text_is_checked_for_missing_glyphs() -> None:
         meta=replace(samples.GRID_META, kind_label="Счёт ☃"),
     )
     assert any("U+2603" in warning for warning in prepared.warnings)
+
+
+# ── Лист документа 2 (DOC-SHEET-2, решение владельца 2026-12-15) ─────────────────────────────────────────
+
+
+def test_commercial_sheet_has_no_repeat_line_of_kind_and_number_above_the_table() -> None:
+    """§6 п. 1: вид и номер печатаются один раз — в шапке и инфоблоке; строки-повтора «КП № …» над таблицей нет."""
+    html = grid_html()
+    assert 'class="rt-title"' not in html
+    assert html.count("QT-2026-104") >= 1  # номер остался в инфоблоке
+
+
+def test_a_letter_keeps_its_own_subject_line() -> None:
+    """Правило только для коммерческих листов: тема письма — заголовок, а не повтор."""
+    html = grid_html(replace(samples.GRID_META, title="Гарантийное письмо"), layout=Layout.LETTER)
+    assert 'class="rt-title"' in html
+
+
+def test_info_groups_are_separated_by_a_gap_not_by_a_rule() -> None:
+    from rt_docs.model import InfoRow
+
+    meta = replace(
+        samples.GRID_META,
+        info=(
+            InfoRow("Номер", "QT-1", code=True, role="number"),
+            InfoRow("Дата", "17.11.2026", role="date"),
+            InfoRow("Ваш запрос", "от 10.11.2026", group=1),
+            InfoRow("Исполнитель", "Д. Сафаров", group=2),
+            InfoRow("Телефон", "+998 90 000 00 00", group=2),
+        ),
+    )
+    html = grid_html(meta)
+    assert html.count('class="rt-info-gap"') == 2, "две границы: документ|запрос и запрос|исполнитель"
+
+
+def test_payment_requisites_block_is_framed_by_its_code() -> None:
+    from rt_docs.commercial import payment_requisites
+    from tests.test_html import html_of
+
+    nodes = payment_requisites(
+        "ru", recipient="ООО «Образец»", inn="3000000011", bank_lines=["Банк: Х"], due="1 000 сум"
+    )
+    block = {"type": "block", "attrs": {"code": "doc.payment_requisites", "locked": True, "required": False}}
+    html = html_of(samples.body([block]), blocks={"doc.payment_requisites": nodes}, layout=Layout.COMMERCIAL)
+    assert "rt-block rt-framed" in html
+    assert "К оплате: </strong>1 000\xa0сум" in html
+
+
+def test_one_word_for_the_total_and_for_the_executor_in_every_language() -> None:
+    from rt_docs.commercial import TOTALS
+    from rt_docs.labels import EXECUTOR, GRID_LABELS, QUOTE_LABELS
+
+    for lang in ("ru", "uz", "en"):
+        assert TOTALS[lang]["total"] == TOTALS[lang]["offer_total"]
+        assert EXECUTOR[lang].rstrip(": ") == GRID_LABELS["executor"][lang] == QUOTE_LABELS["executor"][lang]

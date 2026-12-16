@@ -12,7 +12,7 @@ PAGE_OF: dict[Lang, tuple[str, str, str]] = {
 }
 STAMP: dict[Lang, str] = {"ru": "М. П.", "uz": "M. Ö.", "en": "Seal"}
 SIGN: dict[Lang, str] = {"ru": "подпись", "uz": "imzo", "en": "signature"}
-EXECUTOR: dict[Lang, str] = {"ru": "Исп.: ", "uz": "Ijroçi: ", "en": "Prepared by: "}
+EXECUTOR: dict[Lang, str] = {"ru": "Исполнитель: ", "uz": "Ijroçi: ", "en": "Executor: "}
 REPLY_TO: dict[Lang, str] = {"ru": "На ", "uz": "Javoban: ", "en": "Re: "}
 MISSING_BLOCK: dict[Lang, str] = {
     "ru": "Блок «{label}»: данные подставит система",
@@ -66,7 +66,7 @@ GRID_LABELS: dict[str, dict[Lang, str]] = {
     "date": {"ru": "Дата", "uz": "Sana", "en": "Date"},
     "reply_to": {"ru": "На ваш №", "uz": "Sizning №", "en": "Your ref."},
     "project": {"ru": "Проект", "uz": "Loyiha", "en": "Project"},
-    "executor": {"ru": "Исполнитель", "uz": "Ijroçi", "en": "Prepared by"},
+    "executor": {"ru": "Исполнитель", "uz": "Ijroçi", "en": "Executor"},
     "phone": {"ru": "Телефон", "uz": "Telefon", "en": "Phone"},
     "email": {"ru": "Почта", "uz": "Poçta", "en": "Email"},
     "verify": {"ru": "Код проверки", "uz": "Tekşiriş kodi", "en": "Verification code"},
@@ -114,6 +114,8 @@ QUOTE_LABELS: dict[str, dict[Lang, str]] = {
     "in_stock": {"ru": "в наличии", "uz": "mavjud", "en": "in stock"},
     "lead_pending": {"ru": "уточняется", "uz": "aniqlanmoqda", "en": "to be confirmed"},
     "warranty_months": {"ru": "{n} мес.", "uz": "{n} oy", "en": "{n} months"},
+    # Редакция правил Incoterms после кода и места базиса («DDP Ташкент, Incoterms 2020»): одно и то же на всех языках.
+    "incoterms_rules": {"ru": "Incoterms 2020", "uz": "Incoterms 2020", "en": "Incoterms 2020"},
 }
 
 

@@ -77,6 +77,8 @@ LETTER_REGISTERED = "uz.railtech.eds.letter.registered.v1"
 LETTER_REGISTERED_V2 = "uz.railtech.eds.letter.registered.v2"
 PAGE_LIMIT = 200
 SPAM_REASON = "Спам"
+#: Не больше, чем отдаёт маршрут файла сообщения лида (`MAX_ATTACHMENTS`).
+MAX_LETTER_FILES = 20
 _SUMMARY_MAX = 2000
 
 
@@ -454,17 +456,40 @@ def _subject(row: InboundMail) -> str:
     return (row.subject or "").strip()[:_SUMMARY_MAX] or "(без темы)"
 
 
+def _letter_files(row: InboundMail) -> list[dict[str, object]]:
+    """Files of the letter as attachments of the lead message (ЛИД-ФАЙЛ-1): the same stored
+    objects, not copies. The item carries `mail_ref`: the file belongs to the mail, so erasing
+    the lead never deletes it. Inline pictures (a signature logo) are not the client's files."""
+    files: list[dict[str, object]] = []
+    for item in row.attachments or []:
+        if not isinstance(item, dict) or item.get("inline") or not item.get("storage_key"):
+            continue
+        files.append(
+            {
+                "kind": "file",
+                "name": str(item.get("name") or "file"),
+                "mime": str(item.get("content_type") or "application/octet-stream"),
+                "size": int(item.get("size") or 0),
+                "stored": True,
+                "storage_key": str(item["storage_key"]),
+                "mail_ref": row.id,
+            }
+        )
+    return files[:MAX_LETTER_FILES]
+
+
 async def _letter_message(session: AsyncSession, lead: Lead, row: InboundMail) -> None:
-    """The letter as the client's message in the lead thread (channel e-mail): the subject and the
-    reference `meta.inbound_mail_id` for «Открыть письмо». No body and no file copies: attachments
-    stay objects of the mail only, so erasing the lead never deletes the files of the mail."""
+    """The letter as the client's message in the lead thread (channel e-mail): the subject, the
+    reference `meta.inbound_mail_id` for «Открыть письмо» and the files of the letter, so
+    «В заявку» and the request form see them. No body copy; the files stay objects of the mail
+    (`mail_ref`)."""
     conversation = await email_conversation(session, lead.id)
     await message_log.add(
         session,
         conversation,
         role="lead",
         text=_subject(row),
-        attachments=[],
+        attachments=_letter_files(row),
         meta={"channel": "email", "inbound_mail_id": row.id},
     )
     received = row.received_at

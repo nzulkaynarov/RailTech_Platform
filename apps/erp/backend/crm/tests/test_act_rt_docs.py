@@ -58,10 +58,9 @@ def test_issued_act_has_refs_items_totals_closing_and_signatures(world):  # noqa
     for expected in (
         "Настоящий Акт составлен",
         "Комплект скрепления КБ-65",
-        "Всего, сум",
+        "Итого с НДС, сум",
         "От Поставщика:",
         "От Покупателя:",
-        "Подпись / дата",
     ):
         assert expected in text, expected
     meta = seen["kwargs"]["meta"]
@@ -84,7 +83,8 @@ def test_signed_act_prints_the_signature_stamp_and_verification(world):  # noqa:
     )
     seen = _render(act)
     text = seen["text"]
-    assert "Иванов И. И." in text and "Официальная подпись" in text and "AB12CD34" in text
+    assert "Иванов И. И." in text and "Официальная подпись" in text
+    assert "AB12CD34" not in text, "код проверки — один раз, в подвале"
     meta = seen["kwargs"]["meta"]
     assert meta.verification_code == "AB12CD34"
     assert meta.verification_url == "https://cabinet.example.test/v/AB12CD34"

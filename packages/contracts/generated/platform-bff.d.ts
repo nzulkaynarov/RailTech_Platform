@@ -8970,6 +8970,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/crm/leads/{lead}/files": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Файл клиента к лиду, заведённому вручную
+     * @description «Создать · Лид» принимает файл клиента (ЛИД-ФАЙЛ-1): после создания лида форма отправляет его сюда, CRM `POST /leads/{id}/files` кладёт файл вложением сообщения клиента в переписку лида. Дальше он идёт тем же путём, что файлы письма и бота: «В заявку», форма заявки, исходники расчёта. Тело — multipart, до 25 МБ (CRM принимает до 20 МБ — 413). Файл прикладывает только ответственный лида (иначе 403). Раздел `crm.leads` полный.
+     */
+    post: operations["attachCrmLeadFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/crm/leads/{lead}": {
     parameters: {
       query?: never;
@@ -21613,6 +21633,15 @@ export interface components {
        * @example L-0042
        */
       lead: string;
+    };
+    LeadFileAttached: {
+      /**
+       * @description Номер лида
+       * @example L-0042
+       */
+      lead: string;
+      /** @description Сообщение клиента в переписке лида, к которому приложен файл */
+      message: number;
     };
     LeadViewCounts: {
       waiting: number;
@@ -40216,6 +40245,42 @@ export interface operations {
       };
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  attachCrmLeadFile: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер лида `L-NNNN` */
+        lead: components["parameters"]["LeadNumber"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["EdsFileUpload"];
+      };
+    };
+    responses: {
+      /** @description Файл в переписке лида */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LeadFileAttached"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      413: components["responses"]["EdsPayloadTooLarge"];
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

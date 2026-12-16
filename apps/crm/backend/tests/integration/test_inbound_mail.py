@@ -407,7 +407,8 @@ async def test_second_mail_from_known_sender_lands_in_the_same_thread(stand: Sta
 
 async def test_lead_from_letter_is_a_reference_not_a_copy(stand: Stand) -> None:
     """The letter in the lead is its subject plus a link: no body, no second copy of the files
-    (erasing the lead must not delete the objects of the mail)."""
+    (erasing the lead must not delete the objects of the mail). The files of the letter are on the
+    message by reference (ЛИД-ФАЙЛ-1): «В заявку» and the request form see them."""
     from app.models.leads import Conversation, Message
     from app.repositories import cabinet_chat
     from app.repositories import leads as leads_repo
@@ -436,6 +437,9 @@ async def test_lead_from_letter_is_a_reference_not_a_copy(stand: Stand) -> None:
     assert "Запрос КП 1" in message.text
     assert "шпалы" not in message.text, "the body stays in the mail card"
     assert "шпалы" not in (lead.need_summary or "")
+    (file,) = message.attachments
+    assert (file["name"], file["stored"], file["mail_ref"]) == ("счёт.pdf", True, mail_id)
+    assert file["storage_key"] == mail.attachments[0]["storage_key"], "the same object, not a copy"
     assert keys == [], "no object of the mail is owned by the lead: /delete cannot remove it"
     assert via.channel == "email"
 

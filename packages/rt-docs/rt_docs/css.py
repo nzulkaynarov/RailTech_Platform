@@ -202,6 +202,9 @@ table.rt-info-box tr:first-child > * { padding-top: 1.6mm; }
 table.rt-info-box tr:last-child > * { padding-bottom: 1.8mm; }
 table.rt-info th { text-align: left; font-weight: 600; width: 30mm; padding: 0 2mm 0 0; vertical-align: top; }
 table.rt-info td { padding: 0; vertical-align: top; }
+table.rt-info tr.rt-info-gap > * { padding-top: 1.6mm; }
+.rt-framed { border: 0.75pt solid #cbd5e1; padding: 2.5mm 3.5mm; margin: 0.8em 0; break-inside: avoid; }
+.rt-framed h3 { margin-top: 0; }
 header.rt-id { margin-bottom: 7mm; }
 h1.rt-title { font-size: 13pt; font-weight: 600; color: #475569; margin: 0 0 3mm; }
 .rt-fold { position: fixed; left: -20mm; width: 4mm; height: 0; border-top: 0.75pt solid #94a3b8; }
@@ -310,8 +313,8 @@ table.rt-signature td { vertical-align: bottom; width: 50%; padding: 0 16pt 0 0;
 table.rt-signature td + td { padding: 0 0 0 16pt; }
 .rt-sign-role { font-weight: 700; margin-bottom: 0.2em; }
 .rt-sign-line { border-bottom: 0.75pt solid #6b7280; height: 2.2em; margin-bottom: 1pt; }
-.rt-sign-caption { font-size: 0.72em; color: #7a828f; }
-.rt-stamp { font-size: 0.8em; color: #7a828f; margin-top: 0.35em; }
+.rt-sign-caption { font-size: 0.72em; color: #475569; }
+.rt-stamp { font-size: 0.8em; color: #475569; margin-top: 0.35em; }
 
 /* Проект (ADR-0024 п. 4): знак по диагонали на каждой странице — fixed повторяется WeasyPrint на всех страницах. */
 .rt-draft-mark { position: fixed; top: 40%; left: -10%; right: -10%; text-align: center; white-space: nowrap;

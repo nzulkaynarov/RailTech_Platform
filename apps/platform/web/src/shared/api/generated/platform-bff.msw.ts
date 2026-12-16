@@ -329,6 +329,7 @@ import type {
   LeadCard,
   LeadContactsSaved,
   LeadCreated,
+  LeadFileAttached,
   LeadLetter,
   LeadManagerList,
   LeadNotice,
@@ -53464,6 +53465,14 @@ export const getGetCrmLeadViewCountsResponseMock = (
   ...overrideResponse,
 });
 
+export const getAttachCrmLeadFileResponseMock = (
+  overrideResponse: Partial<Extract<LeadFileAttached, object>> = {},
+): LeadFileAttached => ({
+  lead: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  message: faker.number.int({ min: 1 }),
+  ...overrideResponse,
+});
+
 export const getGetCrmLeadResponsePersonRefMock = (
   overrideResponse: Partial<PersonRef> = {},
 ): PersonRef => ({
@@ -76382,6 +76391,30 @@ export const getGetCrmLeadViewCountsMockHandler = (
   );
 };
 
+export const getAttachCrmLeadFileMockHandler = (
+  overrideResponse?:
+    | LeadFileAttached
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<LeadFileAttached> | LeadFileAttached),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/crm/leads/:lead/files",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAttachCrmLeadFileResponseMock(),
+        { status: 201 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetCrmLeadMockHandler = (
   overrideResponse?:
     | LeadCard
@@ -80186,6 +80219,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getListCrmLeadsMockHandler(),
   getCreateCrmLeadMockHandler(),
   getGetCrmLeadViewCountsMockHandler(),
+  getAttachCrmLeadFileMockHandler(),
   getGetCrmLeadMockHandler(),
   getUpdateCrmLeadMockHandler(),
   getListCrmClientsMockHandler(),
