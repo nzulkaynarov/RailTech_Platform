@@ -14,6 +14,7 @@ from typing import Optional
 import pghistory
 from django.db import transaction
 from django.utils import timezone
+from integration.models import CrmUserMapping
 from integration.services import partner_client
 from integration.services.partner_client import crm_client_state, lock_company, request_client_in_crm
 from parties.company_admin import ensure_company_admin
@@ -122,7 +123,11 @@ def clean_kind(kind) -> str:
 
 def responsible_people() -> list[dict]:
     """Список для выбора: `[{id, name}]`."""
-    return [_person(user) for user in responsible_options()]
+    users = responsible_options()
+    mapped = dict(
+        CrmUserMapping.objects.filter(user__in=users).values_list("user_id", "crm_user_id")
+    )
+    return [{**_person(user), "crm_user_id": mapped.get(user.pk)} for user in users]
 
 
 def responsible_options() -> list:

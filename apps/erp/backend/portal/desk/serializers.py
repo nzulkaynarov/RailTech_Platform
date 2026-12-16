@@ -211,8 +211,15 @@ class DeskSupplierAccessRelationshipPatch(serializers.Serializer):
     )
 
 
+class DeskResponsibleOption(DeskRef):
+    crm_user_id = serializers.IntegerField(
+        allow_null=True,
+        help_text="Id этого сотрудника в CRM (по сопоставлению); `null` — сопоставления нет. Нужен Платформе, чтобы не предлагать служебные записи.",
+    )
+
+
 class DeskResponsibleOptions(serializers.Serializer):
-    results = DeskRef(many=True, help_text="Активные сотрудники своей компании.")
+    results = DeskResponsibleOption(many=True, help_text="Активные сотрудники своей компании.")
 
 
 # --- Заявки на партнёрство (PART-ONBOARD-2) ---

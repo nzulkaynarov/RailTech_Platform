@@ -508,6 +508,16 @@ class TestResponsible:
         ids = {row["id"] for row in response.json()["results"]}
         assert ids == {user.pk for user in world["users"].values()}
 
+    def test_options_carry_the_crm_id_for_the_platform_to_filter_service_accounts(self, world):
+        from integration.models import CrmUserMapping
+
+        engineer = world["users"]["engineer"]
+        CrmUserMapping.objects.create(crm_user_id=4242, user=engineer)
+        rows = call(world, "supply", "get", "responsible-options/").json()["results"]
+        by_id = {row["id"]: row["crm_user_id"] for row in rows}
+        assert by_id[engineer.pk] == 4242
+        assert by_id[world["users"]["supply"].pk] is None
+
     def test_the_manager_sets_and_clears_the_responsible_and_it_is_journaled(self, world):
         relationship = self._invited(world)
         before = relationship.responsible_id
