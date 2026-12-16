@@ -120,6 +120,9 @@
       "requests": "requests",
       "documents": "documents"
     },
+    "revoke": "Revoke invitation",
+    "revokedAt": "Invitation revoked {{date}}",
+    "revokeDone": "Invitation revoked",
     "addPerson": "Add person",
     "newPerson": "New person",
     "similar": "Looks like {{name}}",

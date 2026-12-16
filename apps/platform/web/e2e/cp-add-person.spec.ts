@@ -33,12 +33,13 @@ for (const width of [1440, 390] as const) {
       await form.getByLabel("Телефон").fill("+998 90 123 00 99");
       await form.getByRole("button", { name: "Добавить" }).click();
       await expect(form.getByText("Похоже на Малика Тестова")).toBeVisible();
-      await form
-        .getByRole("button", { name: "Другой человек" })
-        .evaluate("(el) => el.scrollIntoView({ block: 'center' })");
       await waitForMotionEnd(page);
-      if (dir)
-        await page.screenshot({ path: `${dir}/similar-${String(width)}.png`, fullPage: true });
+      // лист на телефоне прокручивается внутри: снимок самого блока формы, кнопки в кадре
+      if (dir) {
+        const path = `${dir}/similar-${String(width)}.png`;
+        if (width === 390) await form.screenshot({ path });
+        else await page.screenshot({ path, fullPage: true });
+      }
       await expectNoViolations(page, "«Похоже на» в форме добавления человека");
 
       await form.getByRole("button", { name: "Другой человек" }).click();

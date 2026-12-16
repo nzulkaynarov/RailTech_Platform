@@ -808,9 +808,6 @@
     "inviteAgain": "Yana taklif qiliş",
     "inviteNamed": "{{action}}: {{name}}",
     "inviteSent": "Taklif yuboriş uçun topşirildi.",
-    "inviteForm": {
-      "title": "Kabinetga taklif qiliş"
-    },
     "suspend": "Kirişni töxtatiş",
     "readOnly": "Taklif qiliş va huquqlarni özgartirişni hamkorlarni yuritiş huquqi bor xodimlar qiladi.",
     "readOnlyInvite": "Huquqlarni, kontaktlarni özgartiriş va kirişni yopiş — hamkorlarni yuritiş huquqi bor xodimlarning vazifasi.",
@@ -1180,7 +1177,7 @@
       "title": "Kabinetga taklif: {{name}}",
       "hint": "Şartnoma nomzodda arizada allaqaçon bor. E-mail körsating — kabinetga kiriş bilan taklifnoma şunga yuboriladi.",
       "email": "Nomzod e-maili",
-      "ok": "Taklifnomani yuboriş"
+      "ok": "Keyingisi"
     },
     "rejectModal": {
       "title": "Arizani rad etiş: {{name}}",

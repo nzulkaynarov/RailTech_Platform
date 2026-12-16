@@ -84,6 +84,8 @@ export * from "./provisionUserRequestRole";
 export * from "./provisionUserResponse";
 export * from "./quoteStatus";
 export * from "./quoteSummary";
+export * from "./revokeClientInvite200";
+export * from "./revokeClientInviteBody";
 export * from "./searchCatalogParams";
 export * from "./staffPosition";
 export * from "./staffPositionName";
