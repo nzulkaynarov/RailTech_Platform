@@ -6109,7 +6109,8 @@ schemas:
       "type": {"description": "Тип письма из справочника «Типы входящих писем»; `null` — не определён", "nullable": true, "ref": "InboundMailType", "required": true}
       "sender_check": {"description": "Правило «отправитель → тип» не применено: `unverified` — отправитель не подтверждён (SPF/DKIM/DMARC не прошли, возможна подделка `From`), `unknown` — проверить нельзя (у письма нет заголовка `Authentication-Results`)", "enum": ["unverified", "unknown", null], "nullable": true, "required": true, "type": "string"}
       "client": {"description": "Известный клиент — по адресу контакта или ИНН в тексте", "nullable": true, "ref": "InboundMailLink", "required": true}
-      "lead": {"description": "Открытый лид с этим адресом", "nullable": true, "ref": "InboundMailLink", "required": true}
+      "lead": {"description": "Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он", "nullable": true, "ref": "InboundMailLink", "required": true}
+      "lead_joined": {"description": "CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит. Нет поля — не присоединено", "required": false, "type": "boolean"}
       "from_history": {"description": "Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач»", "required": true, "type": "boolean"}
       "assignee": {"description": "«В работе у …»; у Нового с `thread_reply` — прежний исполнитель, справкой", "nullable": true, "ref": "InboundMailPerson", "required": true}
       "assigned_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
@@ -6239,7 +6240,8 @@ schemas:
       "type": {"description": "Тип письма из справочника «Типы входящих писем»; `null` — не определён", "nullable": true, "ref": "InboundMailType", "required": true}
       "sender_check": {"description": "Правило «отправитель → тип» не применено: `unverified` — отправитель не подтверждён (SPF/DKIM/DMARC не прошли, возможна подделка `From`), `unknown` — проверить нельзя (у письма нет заголовка `Authentication-Results`)", "enum": ["unverified", "unknown", null], "nullable": true, "required": true, "type": "string"}
       "client": {"description": "Известный клиент — по адресу контакта или ИНН в тексте", "nullable": true, "ref": "InboundMailLink", "required": true}
-      "lead": {"description": "Открытый лид с этим адресом", "nullable": true, "ref": "InboundMailLink", "required": true}
+      "lead": {"description": "Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он", "nullable": true, "ref": "InboundMailLink", "required": true}
+      "lead_joined": {"description": "CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит. Нет поля — не присоединено", "required": false, "type": "boolean"}
       "from_history": {"description": "Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач»", "required": true, "type": "boolean"}
       "assignee": {"nullable": true, "ref": "InboundMailPerson", "required": true}
       "assigned_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}

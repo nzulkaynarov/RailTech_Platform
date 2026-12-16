@@ -109,7 +109,9 @@ def item_fields(
         if row.rule_skipped and row.sender_auth != "verified"
         else None,
         "client": names.link("client", row.client_id),
-        "lead": names.link("lead", row.matched_lead_id),
+        # A letter joined to a lead (CONV-1) shows THAT lead, not the oldest one of the address
+        "lead": names.link("lead", row.lead_id or row.matched_lead_id),
+        "lead_joined": row.lead_id is not None,
         "from_history": row.from_history,
         "assignee": names.person(row.assignee_id),
         "assigned_at": row.assigned_at,

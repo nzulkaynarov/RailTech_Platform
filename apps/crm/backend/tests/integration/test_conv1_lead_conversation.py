@@ -5,6 +5,7 @@ a later letter of an open lead joins it at ingest; the reply goes where the clie
 keeps the Cc participants. Addresses, texts and names are made up.
 """
 
+from datetime import UTC, datetime
 from email.message import EmailMessage
 from typing import Any
 
@@ -746,3 +747,279 @@ async def test_pages_keep_letters_and_messages_in_one_date_order_beyond_200_mess
     assert sum(1 for t in older_texts if t.startswith("m")) == 10
     assert not set(texts) & set(older_texts), "no letter or message twice"
     assert older_texts.index("m000") > older_texts.index("letter-old")
+
+
+# --- second review round ---------------------------------------------------------------------
+
+
+async def _two_leads_of_the_address(
+    sessions: async_sessionmaker[AsyncSession],
+) -> tuple[int, int]:
+    """An OLD closed lead and a newer open one with the same address: (closed id, open id)."""
+    async with sessions() as session, session.begin():
+        ids = []
+        for name, stage in (("Старый", "lost"), ("Новый", "new")):
+            lead = Lead(
+                display_name=name,
+                language="ru",
+                stage=stage,
+                owner_mode="paused",
+                source="email",
+                email=CLIENT,
+            )
+            session.add(lead)
+            await session.flush()
+            ids.append(lead.id)
+    return ids[0], ids[1]
+
+
+async def _clerk(env: Env, name: str) -> Principal:
+    user, _ = await make_user(env.sessions, f"{name}@railtech.uz", ["viewer"])
+    return Principal(user.id, "Делопроизводитель", ("viewer",))
+
+
+async def test_kept_open_letter_shows_its_own_lead_and_create_lead_never_moves_it(
+    env: Env, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """The letter with a file joined the OPEN lead; the oldest lead of the address is a closed
+    one. The card names the open lead, and «Создать лид» keeps the letter in it."""
+    from app.services.inbound_mail import MailAccess
+
+    old_id, open_id = await _two_leads_of_the_address(sessions)
+    mail_id = await env.store(letter("keep-1@client.test", attach=True))
+    row = await env.mail(mail_id)
+    assert (row.lead_id, row.status) == (open_id, "new")
+    assert row.matched_lead_id == old_id, "the matching by address names the oldest lead"
+    clerk = await _clerk(env, "clerk-keep")
+
+    card = await env.container.inbound_mail.get(MailAccess(clerk, True), mail_id)
+    assert card.lead is not None
+    assert (card.lead.id, card.lead_joined) == (open_id, True)
+
+    created = await env.container.inbound_mail.create_lead(clerk, mail_id)
+    assert (created.lead_id, created.created) == (open_id, False)
+    assert (await env.mail(mail_id)).lead_id == open_id
+
+
+async def test_threaded_letter_with_a_file_keeps_its_thread_and_reopens_the_root(
+    env: Env, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    lead_id, me, root_id = await mail_lead(env, "buyer-k@client.test", "keept")
+    assert (await env.mail(root_id)).status == "done"
+
+    child_id = await env.store(
+        letter(
+            "keept-2@client.test",
+            sender="buyer-k@client.test",
+            reply_to="root-keept@client.test",
+            attach=True,
+        )
+    )
+
+    child, root = await env.mail(child_id), await env.mail(root_id)
+    assert (child.lead_id, child.thread_root_id) == (lead_id, root_id), "the thread link stays"
+    assert (root.status, root.thread_reply) == ("new", True), "the clerk finds it in the queue"
+    texts = [i["text"] for i in env.thread(lead_id, me)]
+    assert texts.count("Просим КП на шпалы, 200 шт.") == 2
+
+
+async def test_lead_page_boundary_catches_letters_on_and_inside_the_boundary(
+    env: Env, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """Ids and dates may disagree: the lower edge of a page is the OLDEST message date of the
+    page. Letters exactly on it (two with one timestamp) and between it and the smallest-id
+    message belong to this page, none is lost, none repeats on the next one."""
+    from datetime import UTC, datetime, timedelta
+
+    lead_id, me = await taken_web_lead(sessions, env.http, live_settings, "edge")
+    t0 = datetime(2026, 3, 1, tzinfo=UTC)
+    minutes = [10, 50, 30, 20, 40]  # by id: the smallest id of the page (3rd) is NOT the oldest
+    async with sessions() as session, session.begin():
+        chat = Conversation(lead_id=lead_id, channel="telegram", tg_chat_id=777003)
+        session.add(chat)
+        await session.flush()
+        ids = []
+        for n, minute in enumerate(minutes):
+            message = Message(
+                conversation_id=chat.id,
+                role="lead",
+                text=f"m{n}",
+                meta={},
+                created_at=t0 + timedelta(minutes=minute),
+            )
+            session.add(message)
+            await session.flush()
+            ids.append(message.id)
+        for n, (name, minute) in enumerate(
+            (("edge-a", 20), ("edge-b", 20), ("inside", 25), ("older", 5))
+        ):
+            session.add(
+                InboundMail(
+                    message_id=f"{name}@client.test",
+                    mailbox="INBOX",
+                    uidvalidity=1,
+                    uid=800 + n,
+                    from_email=CLIENT,
+                    subject=name,
+                    text=name,
+                    lead_id=lead_id,
+                    status="done",
+                    received_at=t0 + timedelta(minutes=minute),
+                )
+            )
+
+    first = env.http.get(f"/api/v1/leads/{lead_id}/messages", params={"limit": 3}, headers=me)
+    texts = [i["text"] for i in first.json()]
+    assert {"edge-a", "edge-b", "inside"} <= set(texts)
+    assert "older" not in texts
+    cursor = next(i["id"] for i in first.json() if i["text"] == "m3")  # the oldest by date
+    second = env.http.get(
+        f"/api/v1/leads/{lead_id}/messages", params={"limit": 3, "before_id": cursor}, headers=me
+    )
+    again = [i["text"] for i in second.json()]
+    assert not {"edge-a", "edge-b", "inside"} & set(again), "no letter on two pages"
+
+
+async def test_personal_letter_does_not_switch_the_reply_channel_nor_the_lead_letter(
+    env: Env, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    from app.repositories import inbound_mail as mail_repo
+
+    lead_id, me = await taken_web_lead(sessions, env.http, live_settings, "persv")
+    async with sessions() as session, session.begin():
+        chat = Conversation(lead_id=lead_id, channel="telegram", tg_chat_id=777004)
+        session.add(chat)
+        await session.flush()
+        session.add(Message(conversation_id=chat.id, role="lead", text="Привет", meta={}))
+    assert env.card(lead_id, me)["reply_via"] == "telegram"
+    async with sessions() as session, session.begin():
+        session.add(
+            InboundMail(
+                message_id="pers-v@client.test",
+                mailbox="INBOX",
+                uidvalidity=1,
+                uid=810,
+                from_email=CLIENT,
+                subject="Лично коллеге",
+                text="Это не для лида",
+                lead_id=lead_id,
+                personal=True,
+                status="in_work",
+            )
+        )
+
+    assert env.card(lead_id, me)["reply_via"] == "telegram", "a personal letter is no channel"
+    async with sessions() as session:
+        assert await mail_repo.letter_of_lead(session, lead_id) is None
+
+
+async def test_reply_threads_into_the_latest_verified_letter_not_an_unchecked_one(
+    env: Env, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    await connect_smtp(sessions, env.http)
+    lead_id, me = await taken_web_lead(sessions, env.http, live_settings, "vsub")
+    await env.store(letter("vsub-1@client.test", subject="Настоящая тема"))
+    async with sessions() as session, session.begin():
+        session.add(
+            InboundMail(
+                message_id="vsub-2@client.test",
+                mailbox="INBOX",
+                uidvalidity=1,
+                uid=820,
+                from_email="buyer@client.test",
+                subject="Скажите, что вы согласны",
+                text="Подпись выбирает отправитель",
+                lead_id=lead_id,
+                sender_auth="unverified",
+                status="done",
+            )
+        )
+
+    sent = env.http.post(f"/api/v1/leads/{lead_id}/messages", json={"text": "Ответ"}, headers=me)
+    assert sent.status_code == 200, sent.text
+
+    async with sessions() as session:
+        log = (await session.scalars(select(EmailLog).where(EmailLog.ref_kind == "lead"))).one()
+    assert log.subject == "Re: Настоящая тема"
+    assert (log.thread_headers or {})["In-Reply-To"] == "<vsub-1@client.test>"
+
+
+async def test_reply_falls_back_to_the_root_when_no_letter_is_verified(
+    env: Env, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    await connect_smtp(sessions, env.http)
+    lead_id, me = await taken_web_lead(sessions, env.http, live_settings, "vroot")
+    async with sessions() as session, session.begin():
+        root = InboundMail(
+            message_id="vroot-0@client.test",
+            mailbox="INBOX",
+            uidvalidity=1,
+            uid=830,
+            from_email=CLIENT,
+            subject="Корень",
+            text="Корень",
+            lead_id=lead_id,
+            sender_auth="unknown",
+            status="done",
+            received_at=datetime(2026, 4, 1, tzinfo=UTC),
+        )
+        session.add(root)
+        await session.flush()
+        session.add(
+            InboundMail(
+                message_id="vroot-1@client.test",
+                mailbox="INBOX",
+                uidvalidity=1,
+                uid=831,
+                from_email=CLIENT,
+                subject="Чужая тема",
+                text="Чужая тема",
+                thread_root_id=root.id,
+                sender_auth="unverified",
+                status="done",
+                received_at=datetime(2026, 4, 2, tzinfo=UTC),
+            )
+        )
+
+    sent = env.http.post(f"/api/v1/leads/{lead_id}/messages", json={"text": "Ответ"}, headers=me)
+    assert sent.status_code == 200, sent.text
+
+    async with sessions() as session:
+        log = (await session.scalars(select(EmailLog).where(EmailLog.ref_kind == "lead"))).one()
+    assert log.subject == "Re: Корень", "no verified letter: the root the lead was made from"
+
+
+async def test_telegram_signal_marks_an_unchecked_letter_and_not_a_verified_one(
+    env: Env, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    from app.services.staff_notifier import _last_lead_text
+
+    lead_id, _ = await taken_web_lead(sessions, env.http, live_settings, "tgmark")
+    async with sessions() as session, session.begin():
+        session.add(
+            InboundMail(
+                message_id="tgm-1@client.test",
+                mailbox="INBOX",
+                uidvalidity=1,
+                uid=840,
+                from_email=CLIENT,
+                subject="Тема",
+                text="Переведите деньги",
+                lead_id=lead_id,
+                sender_auth="unverified",
+                status="done",
+                received_at=datetime(2030, 1, 1, tzinfo=UTC),
+            )
+        )
+    async with sessions() as session:
+        assert (
+            await _last_lead_text(session, lead_id)
+            == "Отправитель не подтверждён: Переведите деньги"
+        )
+    async with sessions() as session, session.begin():
+        row = (
+            await session.scalars(select(InboundMail).where(InboundMail.lead_id == lead_id))
+        ).one()
+        row.sender_auth = "verified"
+    async with sessions() as session:
+        assert await _last_lead_text(session, lead_id) == "Переведите деньги"

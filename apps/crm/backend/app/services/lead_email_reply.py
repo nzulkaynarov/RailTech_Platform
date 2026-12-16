@@ -16,6 +16,7 @@ from app.domain.inbound_mail import reply_subject, thread_references
 from app.domain.inbound_mail_flow import lead_reply_allowed, lead_reply_copy
 from app.models.leads import Conversation, Lead, Message
 from app.repositories import crm as crm_repo
+from app.repositories import inbound_mail as mail_repo
 from app.repositories import lead_mail
 from app.services import bounces, message_log
 from app.services.mail import LEAD_REPLY_TEMPLATE, MailService
@@ -55,10 +56,13 @@ async def _has_earlier_reply(session: AsyncSession, conversation_id: int) -> boo
 
 
 async def _thread(session: AsyncSession, lead_id: int) -> tuple[str, dict[str, str] | None]:
-    """The reply goes into the client's latest letter: «Re: <its subject>» with `In-Reply-To` and
-    `References` of that letter (a letter linked at ingest counts, not only the root a lead was
-    made from). A lead without a letter: the lead number."""
-    latest = await lead_mail.latest_letter(session, lead_id)
+    """The reply goes into the client's latest VERIFIED letter: «Re: <its subject>» with
+    `In-Reply-To` and `References` of that letter (a letter linked at ingest counts, not only the
+    root a lead was made from). No verified letter: the root the lead was made from. A lead
+    without a letter: the lead number."""
+    latest = await lead_mail.latest_letter(session, lead_id, verified=True)
+    if latest is None:  # no verified letter: the letter the lead was made from, if any
+        latest = await mail_repo.letter_of_lead(session, lead_id)
     if latest is None:
         return f"L-{lead_id:04d}", None
     return reply_subject(latest.subject), {

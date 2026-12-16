@@ -5246,6 +5246,12 @@ components:
           - $ref: '#/components/schemas/InboundMailLink'
           - type: 'null'
           description: Открытый лид с этим адресом (связка) или лид-итог
+        lead_joined:
+          default: false
+          description: 'Письмо уже присоединено к лиду (`lead` — именно он): «Ответить» ведёт в переписку лида, «Создать лид»
+            письма из лида не уводит'
+          title: Lead Joined
+          type: boolean
         messages_count:
           default: 1
           description: Входящих писем в записи (цепочка)
@@ -5498,6 +5504,12 @@ components:
           - $ref: '#/components/schemas/InboundMailLink'
           - type: 'null'
           description: Открытый лид с этим адресом (связка) или лид-итог
+        lead_joined:
+          default: false
+          description: 'Письмо уже присоединено к лиду (`lead` — именно он): «Ответить» ведёт в переписку лида, «Создать лид»
+            письма из лида не уводит'
+          title: Lead Joined
+          type: boolean
         messages:
           description: Все входящие письма записи по времени, корень первым
           items:
@@ -12883,7 +12895,7 @@ components:
       type: http
 info:
   title: RailTech CRM API
-  version: 0.36.0
+  version: 0.37.0
 openapi: 3.1.0
 paths:
   /api/v1/admin/ai-spend:

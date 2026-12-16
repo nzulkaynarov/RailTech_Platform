@@ -246,9 +246,16 @@ class InboundMailService:
         async with self._sessions() as session, session.begin():
             row = await work.lock(session, mail_id)
             await work.claim(session, row, who, now)
-            existing = (
-                await leads_repo.lead_by_email(session, row.from_email) if row.from_email else None
-            )
+            # A letter already joined to a lead (CONV-1) belongs to THAT lead: the address of the
+            # sender may match an older one, but the clerk never moves the letter away from it.
+            if row.lead_id is not None:
+                existing = await session.get(Lead, row.lead_id, with_for_update=True)
+            else:
+                existing = (
+                    await leads_repo.lead_by_email(session, row.from_email)
+                    if row.from_email
+                    else None
+                )
             if existing is not None:
                 lead, created = existing, False
                 if not lead.need_summary:

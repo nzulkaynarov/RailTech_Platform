@@ -100,7 +100,8 @@ async def page(
         edge = await crm.lead_message(session, lead_id, before_id)
         upper = edge.created_at if edge is not None else None
     rows = await crm.messages(session, lead_id, limit, before_id, skip_mail_ids=letter_ids)
-    lower = rows[0].created_at if len(rows) >= limit else None
+    # The screen cursor is the OLDEST message by date, which need not be the smallest id
+    lower = min(m.created_at for m in rows) if len(rows) >= limit else None
     letters = await lead_mail.letters(session, lead_id, since=lower, before=upper)
     items = [message_out(m) for m in rows] + [item_of(row) for row in letters]
     return sorted(items, key=lambda m: (m.created_at, m.id))

@@ -65,7 +65,12 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
     }
   };
   // Письмо, из которого заведён лид (или которое к нему присоединилось), отвечается в переписке лида: одно поле ответа
-  const lead = mail.status === "done" ? (mail.result?.lead ?? null) : null;
+  // (в очереди остаётся и присоединённое письмо с файлами: его лид — `mail.lead`, не итог «Разобрано»)
+  const lead = mail.lead_joined
+    ? mail.lead
+    : mail.status === "done"
+      ? (mail.result?.lead ?? null)
+      : null;
   if (lead) {
     return (
       <Card size="small">

@@ -32918,7 +32918,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/InboundMailLink'
             - type: 'null'
-          description: Открытый лид с этим адресом
+          description: Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он
+        lead_joined:
+          type: boolean
+          description: >-
+            CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит.
+            Нет поля — не присоединено
         from_history: {type: boolean, description: 'Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач»'}
         assignee:
           oneOf:
@@ -33126,7 +33131,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/InboundMailLink'
             - type: 'null'
-          description: Открытый лид с этим адресом
+          description: Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он
+        lead_joined:
+          type: boolean
+          description: >-
+            CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит.
+            Нет поля — не присоединено
         from_history: {type: boolean, description: 'Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач»'}
         assignee:
           oneOf:

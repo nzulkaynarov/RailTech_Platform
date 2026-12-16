@@ -1416,6 +1416,7 @@ schemas:
       "from_name": {"required": true, "type": "string"}
       "id": {"required": true, "type": "integer"}
       "lead": {"description": "Открытый лид с этим адресом (связка) или лид-итог", "nullable": true, "ref": "InboundMailLink", "required": false}
+      "lead_joined": {"default": false, "description": "Письмо уже присоединено к лиду (`lead` — именно он): «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит", "required": false, "type": "boolean"}
       "messages_count": {"default": 1, "description": "Входящих писем в записи (цепочка)", "required": false, "type": "integer"}
       "personal": {"default": false, "description": "Адресовано лично сотруднику (правило ящика)", "required": false, "type": "boolean"}
       "preview": {"description": "Начало текста письма (до 200 символов)", "required": true, "type": "string"}
@@ -1477,6 +1478,7 @@ schemas:
       "inns": {"items": {"type": "string"}, "required": true, "type": "array"}
       "journal": {"items": {"ref": "InboundMailEvent"}, "required": true, "type": "array"}
       "lead": {"description": "Открытый лид с этим адресом (связка) или лид-итог", "nullable": true, "ref": "InboundMailLink", "required": false}
+      "lead_joined": {"default": false, "description": "Письмо уже присоединено к лиду (`lead` — именно он): «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит", "required": false, "type": "boolean"}
       "messages": {"description": "Все входящие письма записи по времени, корень первым", "items": {"ref": "InboundMailMessage"}, "required": true, "type": "array"}
       "messages_count": {"default": 1, "description": "Входящих писем в записи (цепочка)", "required": false, "type": "integer"}
       "personal": {"default": false, "description": "Адресовано лично сотруднику (правило ящика)", "required": false, "type": "boolean"}

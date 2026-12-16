@@ -55,14 +55,15 @@ async def letter_ids(session: AsyncSession, lead_id: int) -> list[int]:
     return list((await session.scalars(stmt)).all())
 
 
-async def latest_letter(session: AsyncSession, lead_id: int) -> InboundMail | None:
-    """The client's latest letter: the one a reply of the manager answers."""
-    stmt = (
-        select(InboundMail)
-        .where(_of_lead(lead_id), InboundMail.status != "spam")
-        .order_by(InboundMail.received_at.desc(), InboundMail.id.desc())
-        .limit(1)
-    )
+async def latest_letter(
+    session: AsyncSession, lead_id: int, *, verified: bool = False
+) -> InboundMail | None:
+    """The client's latest letter. `verified`: only letters whose sender passed SPF/DKIM/DMARC -
+    the sender of an unchecked one must not pick the subject and headers of our answer."""
+    stmt = select(InboundMail).where(_of_lead(lead_id), InboundMail.status != "spam")
+    if verified:
+        stmt = stmt.where(InboundMail.sender_auth == "verified")
+    stmt = stmt.order_by(InboundMail.received_at.desc(), InboundMail.id.desc()).limit(1)
     return (await session.scalars(stmt)).first()
 
 

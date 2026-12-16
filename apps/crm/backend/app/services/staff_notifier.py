@@ -483,5 +483,7 @@ async def _last_lead_text(session: AsyncSession, lead_id: int) -> str:
     ).first()
     letter = await lead_mail.latest_letter(session, lead_id)
     if letter is not None and (row is None or letter.received_at > row.created_at):
-        return (letter.text or "").strip() or letter.subject
+        text = (letter.text or "").strip() or letter.subject
+        # The sender of an unchecked letter may be anyone: the manager reads it with that mark
+        return text if letter.sender_auth == "verified" else f"{tx.SENDER_UNVERIFIED}: {text}"
     return (row.text if row else "") or ""

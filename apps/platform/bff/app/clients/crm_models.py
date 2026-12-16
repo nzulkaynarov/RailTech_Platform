@@ -1096,6 +1096,10 @@ class InboundMailItem(BaseModel):
     """
     Открытый лид с этим адресом (связка) или лид-итог
     """
+    lead_joined: Annotated[bool | None, Field(title="Lead Joined")] = False
+    """
+    Письмо уже присоединено к лиду (`lead` — именно он): «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит
+    """
     messages_count: Annotated[int | None, Field(title="Messages Count")] = 1
     """
     Входящих писем в записи (цепочка)
@@ -1219,6 +1223,10 @@ class InboundMailOut(BaseModel):
     lead: InboundMailLink | None = None
     """
     Открытый лид с этим адресом (связка) или лид-итог
+    """
+    lead_joined: Annotated[bool | None, Field(title="Lead Joined")] = False
+    """
+    Письмо уже присоединено к лиду (`lead` — именно он): «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит
     """
     messages: Annotated[list[InboundMailMessage], Field(title="Messages")]
     """

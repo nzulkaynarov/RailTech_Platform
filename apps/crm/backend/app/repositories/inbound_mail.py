@@ -36,7 +36,11 @@ async def letter_of_lead(session: AsyncSession, lead_id: int) -> InboundMail | N
     """The last letter the lead was made from (the lead card shows its subject and a link)."""
     stmt = (
         select(InboundMail)
-        .where(InboundMail.lead_id == lead_id, InboundMail.thread_root_id.is_(None))
+        .where(
+            InboundMail.lead_id == lead_id,
+            InboundMail.thread_root_id.is_(None),
+            InboundMail.personal.is_(False),
+        )
         .order_by(InboundMail.id.desc())
         .limit(1)
     )

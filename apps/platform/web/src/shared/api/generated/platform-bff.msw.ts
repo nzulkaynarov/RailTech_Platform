@@ -25142,6 +25142,7 @@ export const getListInboundMailResponseMock = (
       { ...getListInboundMailResponseInboundMailLinkMock() },
       null,
     ]),
+    lead_joined: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     from_history: faker.datatype.boolean(),
     assignee: faker.helpers.arrayElement([
       { ...getListInboundMailResponseInboundMailPersonMock() },
@@ -25334,6 +25335,7 @@ export const getGetInboundMailResponseMock = (
   ]),
   client: faker.helpers.arrayElement([{ ...getGetInboundMailResponseInboundMailLinkMock() }, null]),
   lead: faker.helpers.arrayElement([{ ...getGetInboundMailResponseInboundMailLinkMock() }, null]),
+  lead_joined: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   from_history: faker.datatype.boolean(),
   assignee: faker.helpers.arrayElement([
     { ...getGetInboundMailResponseInboundMailPersonMock() },

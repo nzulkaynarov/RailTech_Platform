@@ -194,13 +194,20 @@ async def last_inbound_channels(session: AsyncSession, lead_ids: Sequence[int]) 
 async def _last_letters(session: AsyncSession, ids: set[int]) -> dict[int, datetime]:
     """Когда пришло последнее письмо привязанного к лиду (само письмо или ответ в его цепочке)."""
     root = aliased(InboundMail)
+    # A letter written «лично» to a colleague is not part of the conversation: no channel switch
     direct = select(InboundMail.lead_id, func.max(InboundMail.received_at)).where(
-        InboundMail.lead_id.in_(ids), InboundMail.status != "spam"
+        InboundMail.lead_id.in_(ids),
+        InboundMail.status != "spam",
+        InboundMail.personal.is_(False),
     )
     nested = (
         select(root.lead_id, func.max(InboundMail.received_at))
         .join(root, InboundMail.thread_root_id == root.id)
-        .where(root.lead_id.in_(ids), InboundMail.status != "spam")
+        .where(
+            root.lead_id.in_(ids),
+            InboundMail.status != "spam",
+            InboundMail.personal.is_(False),
+        )
     )
     out: dict[int, datetime] = {}
     for query, column in ((direct, InboundMail.lead_id), (nested, root.lead_id)):

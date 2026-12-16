@@ -323,6 +323,7 @@ class InboundMailIngest:
                         session, parsed.from_email, ids, root, verified=auth == "verified"
                     )
             recipients: Recipients | None = None
+            needs_clerk = False
             if link is not None:
                 # Письмо «лично» сотруднику лидом не читается: оно идёт прежним личным маршрутом
                 recipients = await _recipients(session, parsed, mailbox_address, rule_on)
@@ -349,6 +350,8 @@ class InboundMailIngest:
             mail_id = await repo.insert_new(session, values)
             if mail_id is not None and link is not None:
                 await lead_link.join(session, link, mail_id, now)
+                if needs_clerk and link.root is not None:
+                    await _attach(session, link.root, mail_id, values["activity_at"])  # type: ignore[arg-type]
             elif mail_id is not None and root is not None:
                 await _attach(session, root, mail_id, values["activity_at"])  # type: ignore[arg-type]
             elif mail_id is not None and values.get("personal"):

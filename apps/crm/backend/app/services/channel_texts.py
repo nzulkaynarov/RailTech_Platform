@@ -53,6 +53,8 @@ ROLES: Final[dict[str, str]] = {
 
 # Карточка
 NO_NAME: Final = "без имени"
+# Письмо лида от неподтверждённого отправителя: метка в личном сообщении сотруднику (CONV-1)
+SENDER_UNVERIFIED: Final = "Отправитель не подтверждён"
 LEAD_TITLE: Final = "Лид {number}"
 SCORE: Final = "Оценка {score}"
 PHONE: Final = "Номер: {phone}"

@@ -96,10 +96,14 @@ def mark(
 ) -> None:
     """The row of a linked letter: done with the outcome `lead`, nested under the lead's letter.
 
-    `keep_open` (files, or a type given by a sender rule): the clerk still has to look at it - the
-    letter belongs to the lead but stays a root of the queue, `new`, to be registered."""
+    `keep_open` (files, or a type given by a sender rule): the clerk still has to look at it.
+    The letter belongs to the lead and keeps its thread link; an unthreaded one stays a root of
+    the queue, `new`. A threaded one is a child (the queue lists roots): the ingest reopens its
+    root like after any answer in the chain, so the clerk finds it there."""
     if keep_open:
         values.update(lead_id=link.lead.id)
+        if link.root is not None:
+            values.update(thread_root_id=link.root.id, status="done")
         return
     values.update(
         lead_id=link.lead.id,
