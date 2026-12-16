@@ -1392,12 +1392,12 @@
     "done": "Arxivda: {{count}}",
     "undo": "Qaytariş",
     "restored": "Arxivdan qaytarildi: {{count}}",
-    "restoredDrafts": "Arxivdan qaytarildi: {{count}}. Qoralama sifatida: {{drafted}} — nashr uçun maydonlar yetişmaydi.",
+    "restoredDrafts": "Arxivdan qaytarildi: {{count}}. Qoralama sifatida: {{drafted}} — naşr uçun maydonlar yetişmaydi.",
     "skipped": "Ötkazib yuborildi: {{count}} — {{reasons}}.",
     "deleted": "Kartoçka öçirildi",
     "confirm": {
       "title": "«{{name}}» kartoçkasini öçirasizmi?",
-      "text": "Birga öçadi: suratlar, yetkazib beruvçi narxlari, taklif qilingan tuzatişlar, tovar hujjatlari, biriktirmalar va hamkor takliflari. Qaytarib bölmaydi. Texnik hujjatlar alohida qoladi.",
+      "text": "Birga öçadi, qaytarib bölmaydi: suratlar, yetkazib beruvçi narxlari, taklif qilingan tuzatişlar, tovar hujjatlari, biriktirmalar va hamkor takliflari; texnik hujjatlar alohida qoladi.",
       "ok": "Öçiriş"
     },
     "usage": {

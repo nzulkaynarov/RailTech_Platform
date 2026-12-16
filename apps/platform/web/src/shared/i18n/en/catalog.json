@@ -1397,7 +1397,7 @@
     "deleted": "Card deleted",
     "confirm": {
       "title": "Delete the card \"{{name}}\"?",
-      "text": "Deleted with it: photos, supplier prices, proposed changes, product documents, attachments and partner offers. They cannot be brought back. Technical documents stay, unlinked.",
+      "text": "Deleted with it, for good: photos, supplier prices, proposed changes, product documents, attachments and partner offers; technical documents stay, unlinked.",
       "ok": "Delete"
     },
     "usage": {

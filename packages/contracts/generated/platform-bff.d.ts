@@ -22570,7 +22570,7 @@ export interface components {
       /** @description С чем сделано */
       done: components["schemas"]["CompanyItemRef"][];
       /** @description Только при возврате из архива: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации) */
-      drafted?: components["schemas"]["CompanyItemRef"][];
+      drafted: components["schemas"]["CompanyItemRef"][];
       /** @description Остальные, с причиной */
       skipped: components["schemas"]["CatalogItemBulkSkipped"][];
     };

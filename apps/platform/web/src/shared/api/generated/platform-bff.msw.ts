@@ -56305,12 +56305,9 @@ export const getBulkArchiveCatalogItemsResponseMock = (
   done: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.helpers.fromRegExp("^[0-9]+$"),
   ),
-  drafted: faker.helpers.arrayElement([
-    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-      faker.helpers.fromRegExp("^[0-9]+$"),
-    ),
-    undefined,
-  ]),
+  drafted: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.fromRegExp("^[0-9]+$"),
+  ),
   skipped: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       product_id: faker.helpers.fromRegExp("^[0-9]+$"),
@@ -56331,12 +56328,9 @@ export const getBulkRestoreCatalogItemsResponseMock = (
   done: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.helpers.fromRegExp("^[0-9]+$"),
   ),
-  drafted: faker.helpers.arrayElement([
-    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-      faker.helpers.fromRegExp("^[0-9]+$"),
-    ),
-    undefined,
-  ]),
+  drafted: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.fromRegExp("^[0-9]+$"),
+  ),
   skipped: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       product_id: faker.helpers.fromRegExp("^[0-9]+$"),

@@ -37344,7 +37344,7 @@ components:
     CatalogItemBulkResult:
       type: object
       additionalProperties: false
-      required: [done, skipped]
+      required: [done, drafted, skipped]
       properties:
         done: {type: array, items: {$ref: '#/components/schemas/CompanyItemRef'}, description: 'С чем сделано'}
         drafted: {type: array, items: {$ref: '#/components/schemas/CompanyItemRef'}, description: 'Только при возврате из архива: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации)'}

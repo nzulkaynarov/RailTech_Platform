@@ -8512,7 +8512,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "done": {"description": "С чем сделано", "items": {"ref": "CompanyItemRef"}, "required": true, "type": "array"}
-      "drafted": {"description": "Только при возврате из архива: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации)", "items": {"ref": "CompanyItemRef"}, "required": false, "type": "array"}
+      "drafted": {"description": "Только при возврате из архива: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации)", "items": {"ref": "CompanyItemRef"}, "required": true, "type": "array"}
       "skipped": {"description": "Остальные, с причиной", "items": {"ref": "CatalogItemBulkSkipped"}, "required": true, "type": "array"}
   "CatalogItemMerge":
     used_by: {"request": ["mergeCatalogItem"], "response": []}
