@@ -60,16 +60,22 @@ def _clean_manual_lines(lines) -> Tuple[Optional[list], Optional[str]]:
     return cleaned, None
 
 
-def _resolve_cards(manual_lines, deal) -> Tuple[Optional[list], Optional[str]]:
+def _resolve_cards(manual_lines, deal, actor=None) -> Tuple[Optional[list], Optional[str]]:
     """Every manual line gets a catalog card (ADR-0027 п. 1): the named one, or a found/new draft by its text.
 
     A named card must be a live card of our catalog (not archived). Returns
     ``[(description, quantity, unit_price, product), ...]`` or an error code."""
     from catalog.candidates import card_for_text
     from catalog.models import Product
+    from catalog.scope import scope_products
 
     ids = {pid for *_rest, pid in manual_lines if pid is not None}
-    cards = {p.pk: p for p in Product.objects.filter(pk__in=ids).exclude(status__code="ARCHIVED").select_related("uom")}
+    cards = {
+        p.pk: p
+        for p in scope_products(Product.objects.filter(pk__in=ids), actor)
+        .exclude(status__code="ARCHIVED")
+        .select_related("uom")
+    }
     resolved = []
     for description, quantity, unit_price, product_id in manual_lines:
         if product_id is not None:
@@ -158,7 +164,7 @@ def create_manual_invoice(
     if source_quote is None and not manual_lines:
         return None, "INVOICE_NO_LINES"
 
-    manual_lines, card_err = _resolve_cards(manual_lines, deal)
+    manual_lines, card_err = _resolve_cards(manual_lines, deal, actor)
     if card_err:
         return None, card_err
 

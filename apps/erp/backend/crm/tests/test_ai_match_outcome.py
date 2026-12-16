@@ -69,7 +69,7 @@ def _published_product(scene, name="Тормозная колодка гребн
 
 
 def _fake_match(product, confidence):
-    def _inner(lines, domain_code=None, top_k=3):
+    def _inner(lines, domain_code=None, top_k=3, user=None):
         return [
             {
                 "line_index": 0,
@@ -240,3 +240,61 @@ def test_ai_match_report_rejects_bad_thresholds(db):
         call_command("ai_match_report", "--thresholds", "abc")
     with pytest.raises(CommandError):
         call_command("ai_match_report", "--thresholds", "1.5")
+
+
+# ── ACCESS-CATALOG-SCOPE: сотрудник с ограничением каталога не привязывает чужие карточки ──
+
+
+@pytest.fixture
+def limited(scene):
+    role = scene["role"]
+    role.permissions = [*role.permissions, "catalog.own_only"]
+    role.save()
+    return scene["seller_user"]
+
+
+def _own_card(user, name):
+    from core import provenance
+
+    pub = ProductStatus.objects.get_or_create(code="PUBLISHED", defaults={"name": "Published", "sort_order": 10})[0]
+    product = Product(name=name, status=pub)
+    provenance.create_prepared(product, origin=provenance.Origin.manual(), author=provenance.Author.employee(user))
+    return product
+
+
+def test_reassigning_a_line_to_a_foreign_card_is_refused_for_a_limited_user(scene, limited, settings, monkeypatch):
+    """`crm/services/quotes/bulk.py`: смена карточки в строке КП идёт через область каталога."""
+    quote, _ = _draft_with_candidate(scene, settings, monkeypatch, 0.95)
+    item = quote.items.get(imported_raw_name="Тормозная колодка")
+    foreign = _published_product(scene, name="Чужая карточка")
+    _, err = reassign_quote_item_product(item.id, limited, foreign.id)
+    assert err == "PRODUCT_NOT_FOUND"
+    mine = _own_card(limited, "Моя карточка")
+    _, err = reassign_quote_item_product(item.id, limited, mine.id)
+    assert err is None
+
+
+def test_exact_binding_of_request_lines_skips_foreign_cards_for_a_limited_user(scene, limited):
+    """`crm/services/draft_quote.py`: точное совпадение по ГОСТ и артикулу ищется только в области сотрудника."""
+    from crm.services.draft_quote import _resolve_exact_catalog_matches
+
+    foreign = _published_product(scene, name="Чужая по ГОСТ")
+    foreign.gost_drawing = "ГОСТ-1"
+    foreign.save()
+    line = QuoteItem.objects.create(
+        quote=scene["request_quote"], quantity=1, imported_raw_name="x", gost_drawing="ГОСТ-1"
+    )
+    assert _resolve_exact_catalog_matches([line]) == {line.pk: foreign.pk}
+    assert _resolve_exact_catalog_matches([line], limited) == {}
+
+
+def test_a_manual_invoice_line_cannot_name_a_foreign_card_for_a_limited_user(scene, limited):
+    """`crm/services/manual_invoice.py`: именованная карточка строки счёта — из области сотрудника."""
+    from crm.services.manual_invoice import _resolve_cards
+
+    foreign = _published_product(scene, name="Чужая для счёта")
+    mine = _own_card(limited, "Моя для счёта")
+    assert _resolve_cards([("d", 1, 1, foreign.pk)], scene["deal"], limited)[1] == "INVOICE_LINE_PRODUCT_INVALID"
+    cards, err = _resolve_cards([("d", 1, 1, mine.pk)], scene["deal"], limited)
+    assert err is None
+    assert _resolve_cards([("d", 1, 1, foreign.pk)], scene["deal"])[1] is None

@@ -344,3 +344,47 @@ class TestRoundTwo:
         settings.AI_IMPORT_ENABLED = True
         _resolve_ai_catalog_matches([Src()], {}, world["limited"])
         assert seen[-1] == world["limited"]
+
+
+class TestRoundThree:
+    """Остальные места по id: проверка карточки партнёра и окно проверки импорта прайса."""
+
+    def test_returning_a_foreign_partner_card_is_not_found(self, world):
+        from catalog.review_queue import ReviewError, return_to_partner
+
+        with pytest.raises(ReviewError) as refused:
+            return_to_partner(world["scope_cards"]["colleague"].pk, world["limited"], "reason", [])
+        assert refused.value.code == "NOT_FOUND"
+
+    def test_import_window_shows_and_compares_only_cards_in_scope(self, world):
+        from ai.models import ImportDraft, ImportDraftRow
+        from ai.services import review
+
+        cards = world["scope_cards"]
+        ref = lambda card: {"id": card.pk, "name": card.name, "brand": "", "mpn": ""}  # noqa: E731
+        stored = {
+            "status": "exists",
+            "product": ref(cards["colleague"]),
+            "similar": [ref(cards["own"]), ref(cards["colleague"])],
+        }
+        shown = review.visible_match(stored, world["limited"])
+        assert shown["status"] == "new" and shown["product"] is None
+        assert [item["id"] for item in shown["similar"]] == [cards["own"].pk]
+        assert review.visible_match(stored, world["whole"]) == stored
+
+        draft = ImportDraft.objects.create(
+            import_id="00000000-0000-4000-8000-000000000321",
+            number="IMP-2026-0321",
+            state=ImportDraft.STATE_REVIEW,
+            proposed_type_code="price_list",
+            file_name="p.xlsx",
+            file_sha256="c" * 64,
+            source_kind="platform",
+            author_kind="employee",
+            author_ref=world["limited"].pk,
+            rows_count=1,
+        )
+        row = ImportDraftRow.objects.create(draft=draft, position=1, data={"origin": "document", "values": {}})
+        with pytest.raises(review.ReviewError) as refused:
+            review.compare(draft, row, cards["colleague"].pk, world["limited"])
+        assert refused.value.status == 404

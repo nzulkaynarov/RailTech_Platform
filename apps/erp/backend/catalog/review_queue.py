@@ -26,6 +26,7 @@ from core import provenance
 from .models import Product, ProductFieldProposal, ProductReview, ProductStatus
 from .models.reviews import ISSUE_FIELDS, clean_issues
 from .review_flow import close_pending_review
+from .scope import scope_products
 
 #: Срок ответа партнёру: сутки рабочего времени (выходные не считаются).
 REVIEW_SLA = timedelta(hours=24)
@@ -156,7 +157,7 @@ def return_to_partner(product_id: int, actor, reason, issues) -> Product:
 
     text, cleaned = clean_return(reason, issues)
     product = (
-        Product.objects.select_for_update(of=("self",))
+        scope_products(Product.objects.select_for_update(of=("self",)), actor)
         .select_related("status", "source_supplier")
         .filter(pk=product_id)
         .first()

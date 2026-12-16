@@ -160,7 +160,7 @@ class ImportReviewView(_ImportView):
         offset, limit = _page(request)
 
         def run(draft):
-            data = review.read(draft, offset=offset, limit=limit)
+            data = review.read(draft, offset=offset, limit=limit, user=request.user)
             counts = data["counts"]
             if draft.state == ImportDraft.STATE_REVIEW and data["type"]["code"] == review.PRICE_LIST_TYPE:
                 if counts["matched"] < counts["rows"]:
@@ -182,7 +182,7 @@ class ImportRowsView(_ImportView):
         return self.handle(
             request,
             import_id,
-            lambda draft: review.add_row(import_id, request.data.get("values")),
+            lambda draft: review.add_row(import_id, request.data.get("values"), request.user),
             status_code=status.HTTP_201_CREATED,
         )
 
@@ -197,7 +197,9 @@ class ImportRowView(_ImportView):
     )
     def patch(self, request, import_id: uuid.UUID, row_id: uuid.UUID):
         return self.handle(
-            request, import_id, lambda draft: review.edit_row(import_id, row_id, request.data.get("values"))
+            request,
+            import_id,
+            lambda draft: review.edit_row(import_id, row_id, request.data.get("values"), request.user),
         )
 
     @extend_schema(
@@ -226,7 +228,7 @@ class ImportRowCompareView(_ImportView):
             product = request.query_params.get("product_id", "")
             if not product.isdigit():
                 raise ReviewError("product_not_found", 404)
-            return review.compare(draft, row, int(product))
+            return review.compare(draft, row, int(product), request.user)
 
         return self.handle(request, import_id, run)
 
