@@ -65,6 +65,17 @@ for v in "${EDS_VARS[@]}"; do
   [[ -n "$value" && "$value" != CHANGE_ME && "$value" != old-value ]] || fail "make-env.sh не сгенерировал $v в существующем .env"
 done
 grep -q '^POSTGRES_PASSWORD=old-value$' "$dev_root/.env" || fail "make-env.sh перезаписал существующее значение"
+# Секрет, оставшийся в прежнем .env пустой строкой (стенд без токена ERP -> EDS: реестр полномочий «не подключён»), заполняется;
+# пустая переменная, которая не секрет в примере, остаётся пустой; повторный запуск значение не меняет.
+sed -i -e 's/^SERVICE_TOKEN_ERP_TO_EDS=.*/SERVICE_TOKEN_ERP_TO_EDS=/' -e 's/^LITELLM_MASTER_KEY=.*/LITELLM_MASTER_KEY=/' "$dev_root/.env"
+printf 'NOT_A_SECRET_IN_EXAMPLE=\n' >> "$dev_root/.env"
+bash "$dev_root/infra/compose/make-env.sh" >/dev/null
+grep -qE '^SERVICE_TOKEN_ERP_TO_EDS=[0-9a-f]{48}$' "$dev_root/.env" || fail "make-env.sh не заполнил пустой токен ERP -> EDS"
+grep -qE '^LITELLM_MASTER_KEY=sk-[0-9a-f]{48}$' "$dev_root/.env" || fail "make-env.sh не заполнил пустой ключ с префиксом sk-"
+grep -q '^NOT_A_SECRET_IN_EXAMPLE=$' "$dev_root/.env" || fail "make-env.sh заполнил пустую переменную, которая не секрет"
+grep -q '^POSTGRES_PASSWORD=old-value$' "$dev_root/.env" || fail "make-env.sh перезаписал заданное значение при заполнении пустых"
+filled="$(grep '^SERVICE_TOKEN_ERP_TO_EDS=' "$dev_root/.env")"; bash "$dev_root/infra/compose/make-env.sh" >/dev/null
+[[ "$(grep '^SERVICE_TOKEN_ERP_TO_EDS=' "$dev_root/.env")" == "$filled" ]] || fail "make-env.sh изменил уже заполненный токен при повторе"
 
 # 2. Compose. Окружения с РАЗНЫМИ значениями секретов EDS.
 mkenv() { # mkenv <пример> <выход>
