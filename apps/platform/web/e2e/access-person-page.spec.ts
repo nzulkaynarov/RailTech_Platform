@@ -99,7 +99,9 @@ for (const width of WIDTHS) {
       expect(await savedLevel(page, "quote")).toBe("decide");
     });
 
-    test("каталог: только свои карточки и назначенные поставщики; код не нужен", async ({ page }) => {
+    test("каталог: только свои карточки и назначенные поставщики; код не нужен", async ({
+      page,
+    }) => {
       await scenario(page);
       await loginAndWait(page, "admin@demo.example");
       await openPerson(page, "u-demo-manager", "Демо Менеджеров");
