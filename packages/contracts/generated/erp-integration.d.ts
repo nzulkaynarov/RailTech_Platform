@@ -491,6 +491,8 @@ export interface components {
        * @example PAIRING_PROOF_REPLAYED
        * @example BOOTSTRAP_CLOSED
        * @example PAIRING_PARTIAL_REPEAT
+       * @example INVITE_NOT_ACTIVE
+       * @example INVITE_USED
        */
       detail: string;
     };
@@ -1320,6 +1322,7 @@ export interface operations {
         };
       };
       422: components["responses"]["ValidationError"];
+      429: components["responses"]["TooManyRequests"];
     };
   };
   upsertContact: {

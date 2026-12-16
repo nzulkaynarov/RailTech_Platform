@@ -64265,7 +64265,13 @@ export const revokeCrmClientInvitation = async (
 export const getRevokeCrmClientInvitationMutationKey = () => ["revokeCrmClientInvitation"] as const;
 
 export const getRevokeCrmClientInvitationMutationOptions = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | BackendUnavailableResponse
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -64304,13 +64310,28 @@ export type RevokeCrmClientInvitationMutationResult = NonNullable<
   Awaited<ReturnType<typeof revokeCrmClientInvitation>>
 >;
 
-export type RevokeCrmClientInvitationMutationError = ErrorType<unknown>;
+export type RevokeCrmClientInvitationMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | RequestConflictResponse
+  | BackendUnavailableResponse
+>;
 export type RevokeCrmClientInvitationMutationVariables = { id: number };
 
 /**
  * @summary Отозвать неиспользованное приглашение в кабинет
  */
-export const useRevokeCrmClientInvitation = <TError = ErrorType<unknown>, TContext = unknown>(
+export const useRevokeCrmClientInvitation = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof revokeCrmClientInvitation>>,

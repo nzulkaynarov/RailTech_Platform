@@ -16343,6 +16343,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClientInvitation'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/RequestConflict'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
   /crm/clients/{id}/contacts:
     post:
       tags: [clients]
