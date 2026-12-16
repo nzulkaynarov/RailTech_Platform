@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, settledScreenshot as shot, spaGoto, waitForMotionEnd } from "./support/app";
+import { enterClientScan } from "./support/clientScan";
 import { chooseOption } from "./support/fields";
 
 // Договор: подпись нашей стороны и согласование клиента — в любом порядке. Два сценария до «Договор подписан»:
@@ -77,14 +78,11 @@ async function agree(page: Page, n: number): Promise<void> {
 
 async function markSigned(page: Page): Promise<void> {
   const panel = page.getByRole(DOCS.role, { name: DOCS.name });
-  await panel.getByLabel("Скан подписанного договора").setInputFiles({
-    name: "dogovor-demo.pdf",
-    mimeType: "application/pdf",
-    buffer: Buffer.from("%PDF-1.4\n% demo scan, fictional\n%%EOF\n"),
-  });
-  await panel.getByRole("button", { name: "Отметить: подписан" }).click();
-  await expect(panel.getByText("Договор подписан.").first()).toBeVisible();
+  await enterClientScan(page, panel);
+  await expect(panel.getByText("Подписан", { exact: true }).first()).toBeVisible();
   await expect(panel.getByText(/Ждёт/)).toHaveCount(0);
+  // наша подпись и подписант остались как были: скан клиента их не перезаписывает
+  await expect(panel.locator("dd", { hasText: "Рахимов А., директор" }).first()).toBeVisible();
 }
 
 test.describe("Договор: любой порядок подписи и согласования", () => {

@@ -25,6 +25,7 @@ ALLOWED = {
     "repositories/platform_roles.py::holders_of_set",
     "repositories/platform_roles.py::set_user_roles",
     "repositories/platform_roles.py::materialize_personal",
+    "repositories/platform_roles.py::ensure_personal",
     # модель
     "models/platform_roles.py::UserPlatformRoleReserve",
     # материализация, превью правки набора, держатели набора, «сколько держит набор»

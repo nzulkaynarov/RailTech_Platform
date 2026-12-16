@@ -59,10 +59,13 @@ test.describe("Отозвать и исправить", () => {
 
       await dialog.getByRole("button", { name: "Отозвать" }).click();
       await expect(page).toHaveURL(/\/erp\/calc\//);
+      await expect(page.getByText("КП отозвано: открыт черновик версии 2").first()).toBeVisible();
 
       await page.goBack();
       await expect(page).toHaveURL(/\/eds\/drafts\//);
       await expect(card.getByText(/^Отозвано нами\./)).toBeVisible();
+      // на настоящем сервере у отозванного КП нет «заменено версией»: версия 2 — черновик в расчёте, не КП
+      await expect(page.getByText("Заменена версией 2")).toHaveCount(0);
       await expect(card.getByText("Причина: Ошибка в цене второй позиции")).toBeVisible();
       await expect(card.getByRole("button", { name: "Отозвать и исправить" })).toHaveCount(0);
       await card.scrollIntoViewIfNeeded();

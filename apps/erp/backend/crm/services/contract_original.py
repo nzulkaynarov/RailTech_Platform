@@ -31,6 +31,7 @@ TITLE = "Внесён подписанный оригинал договора"
 SOURCES = frozenset({S.DRAFT, S.PENDING_CLIENT, S.PENDING_MANAGER, S.ISSUED_EXTERNAL})
 PERMISSION = "contract.sign"
 UNAVAILABLE_WORDS = "Реестр полномочий подписи сейчас недоступен. Повторите через минуту."
+NOT_CONFIGURED_WORDS = "Реестр полномочий не подключён. Повтор не поможет — нужна настройка системы."
 
 
 class Refusal(str):
@@ -56,11 +57,22 @@ def _signer_ids(signer: Optional[dict]) -> tuple:
     return signer.get("crm_user_id") or None, signer.get("erp_person_id") or None
 
 
+def _registry_refusal(operation: str, error) -> Refusal:
+    """Реестр не ответил: не настроен (повтор не поможет) или временно недоступен; причина — в журнале."""
+    from integration.services import eds_signing
+
+    eds_signing.log_unavailable(operation, error)
+    if isinstance(error, eds_signing.EdsSigningNotConfigured):
+        return Refusal("SIGNING_REGISTRY_NOT_CONFIGURED", NOT_CONFIGURED_WORDS)
+    return Refusal("SIGNING_REGISTRY_UNAVAILABLE", UNAVAILABLE_WORDS)
+
+
 def registry_signer(contract, signer: Optional[dict], on_date: dt.date) -> Tuple[Optional[dict], Optional[Refusal]]:
     """Подписант из реестра EDS: `(человек из ответа EDS, None)` или `(None, отказ)`.
 
     Коды: `SIGNER_REQUIRED` (не выбран), `SIGNER_NOT_AUTHORIZED` (вне реестра, отозвано, истекло, сумма выше лимита, другая
-    валюта — причина словами EDS в `.reason`), `SIGNING_REGISTRY_UNAVAILABLE` (EDS не ответил: это не «нет полномочия»).
+    валюта — причина словами EDS в `.reason`), `SIGNING_REGISTRY_UNAVAILABLE` (EDS не ответил: это не «нет полномочия»), `SIGNING_REGISTRY_NOT_CONFIGURED` (токен
+    ERP → EDS не задан).
     """
     from integration.services import eds_signing
 
@@ -80,8 +92,8 @@ def registry_signer(contract, signer: Optional[dict], on_date: dt.date) -> Tuple
             crm_user_id=crm_user_id,
             erp_person_id=erp_person_id,
         )
-    except eds_signing.EdsSigningUnavailable:
-        return None, Refusal("SIGNING_REGISTRY_UNAVAILABLE", UNAVAILABLE_WORDS)
+    except eds_signing.EdsSigningUnavailable as error:
+        return None, _registry_refusal("check", error)
     if not verdict.get("allowed") or not verdict.get("signer"):
         return None, Refusal(
             "SIGNER_NOT_AUTHORIZED",
@@ -97,8 +109,8 @@ def list_signers(contract, on_date: Optional[dt.date] = None) -> Tuple[Optional[
     amount, currency = _amount_currency(contract)
     try:
         return eds_signing.paper_signers("contract", amount, currency, on_date or timezone.localdate()), None
-    except eds_signing.EdsSigningUnavailable:
-        return None, Refusal("SIGNING_REGISTRY_UNAVAILABLE", UNAVAILABLE_WORDS)
+    except eds_signing.EdsSigningUnavailable as error:
+        return None, _registry_refusal("list", error)
 
 
 def stamp_signatory(contract, signer: dict) -> list:
@@ -211,6 +223,9 @@ def record_original(
     Коды: `CONTRACT_NOT_FOUND`, `MEMBER_REQUIRED_FOR_ACTION` (нет права `contract.sign`), `CONTRACT_TRANSITION_NOT_ALLOWED`
     (уже подписан, отклонён, отменён), `SCAN_REQUIRED`, `SCAN_INVALID`, `SIGNED_ON_INVALID`, `SIGNED_ON_IN_FUTURE`,
     `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED` (с причиной), `SIGNING_REGISTRY_UNAVAILABLE`.
+
+    Наша подпись уже стоит (`signed_by_us`) — режим «скан клиента»: подписант и реестр не нужны, `manager_*` и
+    `signatory_*` не трогаются.
     """
     contract = (
         Contract.objects.select_for_update(of=("self",))
@@ -231,29 +246,35 @@ def record_original(
     error = check_date(signed_on)
     if error:
         return None, error
-    person, refusal = registry_signer(contract, signer, signed_on)
-    if refusal:
-        return None, refusal
+    # Наша подпись уже стоит (подписали в EDS, ждали клиента): вносится только скан клиента и дата — без выбора подписанта
+    # и без обращения к реестру; наша подпись и подписант остаются как были (`manager_*`, `signatory_*`).
+    client_scan = contract_flow.signed_by_us(contract)
+    if client_scan:
+        person = {
+            "full_name": contract.signatory_name or "",
+            "position": contract.signatory_position or "",
+            # Our signer is an ERP user, not a CRM one: the journal keeps no CRM id for this mode.
+            "crm_user_id": None,
+        }
+    else:
+        person, refusal = registry_signer(contract, signer, signed_on)
+        if refusal:
+            return None, refusal
 
     from integration.services import document_events, events
 
     skipped = visas_skipped(contract)
     moment = _local_noon(signed_on)
-    fields = [
-        "status",
-        "updated_at",
-        "signed_file",
-        "manager_signed_at",
-        "manager_signer",
-        "signed_at",
-    ]
+    fields = ["status", "updated_at", "signed_file", "signed_at"]
     with document_events.watch_document_issue("contract", contract):
         contract.status = contract_flow._status_row(S.SIGNED)
         contract.signed_file = scan
-        contract.manager_signed_at = moment
-        contract.manager_signer = account_user(person)
         contract.signed_at = moment
-        fields += stamp_signatory(contract, person)
+        if not client_scan:
+            contract.manager_signed_at = moment
+            contract.manager_signer = account_user(person)
+            fields += ["manager_signed_at", "manager_signer"]
+            fields += stamp_signatory(contract, person)
         if contract.client_signed_at is None:
             contract.client_signed_at = moment
             fields.append("client_signed_at")
@@ -270,9 +291,10 @@ def record_original(
             "to": S.SIGNED,
             "signer_name": person["full_name"],
             "signer_position": person.get("position") or "",
-            "signer_without_account": not person.get("crm_user_id"),
+            "signer_without_account": not person.get("crm_user_id") and not client_scan,
             "signer_crm_user_id": person.get("crm_user_id"),
             "signer_person_id": person.get("erp_person_id"),
+            "client_scan_only": client_scan,
             "signed_on": signed_on.isoformat(),
             "recorded_by": (actor.get_full_name() or actor.email) if actor else "",
             "visas_skipped": skipped,

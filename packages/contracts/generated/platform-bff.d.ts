@@ -1788,7 +1788,7 @@ export interface paths {
     };
     /**
      * EDS · Проект: кто вправе подписать договор от нашей стороны (реестр полномочий)
-     * @description ERP `GET /crm/contracts/{id}/paper-signers/` → реестр EDS на вид «договор», сумму договора и сегодняшний день. Человек без учётной записи — с `signs_off_system=true` («вне системы»): кликом он подписать не может, но может быть назван подписантом внесённого оригинала. Право `contract.sign`. Реестр не ответил — 503 (`details.reason` `signing_registry`).
+     * @description ERP `GET /crm/contracts/{id}/paper-signers/` → реестр EDS на вид «договор», сумму договора и сегодняшний день. Человек без учётной записи — с `signs_off_system=true` («вне системы»): кликом он подписать не может, но может быть назван подписантом внесённого оригинала. Право `contract.sign`. Реестр не ответил — 503: `details.reason` `signing_registry` (временный сбой, повтор уместен) или `signing_registry_not_configured` (токен ERP → EDS не задан, повтор не поможет).
      */
     get: operations["listEdsProjectContractSigners"];
     put?: never;
@@ -1810,7 +1810,7 @@ export interface paths {
     put?: never;
     /**
      * EDS · Проект: внести подписанный на бумаге оригинал договора → «Подписан»
-     * @description ERP `POST /crm/contracts/{id}/record-original/` (multipart: `file`, `signed_on`, и ровно одно из `signer_crm_user_id` / `signer_person_id`). Подписант — строго из реестра полномочий EDS (человек с учётной записью или без неё); нажавший пишется «кто внёс», подписантом не становится. Визы не блокируют: если не собирались, в карточке `paper_original.visas_skipped`. Отказы: 422 `signer_required`, `signed_on_invalid`, `signed_on_in_future`, `scan_*`; 409 `signer_not_authorized` (`details.signers`), `contract_transition_not_allowed`; 503 — реестр не ответил. Право `contract.sign`.
+     * @description ERP `POST /crm/contracts/{id}/record-original/` (multipart: `file`, `signed_on`, и ровно одно из `signer_crm_user_id` / `signer_person_id`). Подписант — строго из реестра полномочий EDS (человек с учётной записью или без неё); нажавший пишется «кто внёс», подписантом не становится. Наша подпись уже стоит (`signed_by_us`) — вносится только скан клиента и дата: подписант не нужен, реестр не спрашивается, наша подпись и подписант не меняются. Визы не блокируют: если не собирались, в карточке `paper_original.visas_skipped`. Отказы: 422 `signer_required`, `signed_on_invalid`, `signed_on_in_future`, `scan_*`; 409 `signer_not_authorized` (`details.signers`), `contract_transition_not_allowed`; 503 — реестр не ответил. Право `contract.sign`.
      */
     post: operations["recordEdsProjectContractOriginal"];
     delete?: never;
@@ -11768,8 +11768,15 @@ export interface components {
       deputy?: components["schemas"]["DeputyPeriod"];
       warnings: components["schemas"]["CapabilityWarning"][];
       free_for_all: components["schemas"]["CapabilityText"];
-      /** @description Версия личной строки прав человека: её присылает запись (`PUT`). Только `/admin/users/{id}/capabilities`; у человека без личной строки нет поля */
+      /** @description Версия личной строки прав человека: её присылает запись (`PUT`). Только `/admin/users/{id}/capabilities`; 0 — строки ещё нет, права выведены из ролей человека и первая запись заведёт строку; нет поля — вывести нечего */
       version?: number;
+      /**
+       * @description Личной строки нет, и лениво её завести нельзя (CRM): `admin` — права администратора по базовой роли, `erp_roles` — выбраны роли ERP. Права меняют набором ролей; редактора нет, экран объясняет. `PUT` и `preview` — 409 `access_not_derivable`. Только `/admin/users/{id}/capabilities`
+       * @enum {string}
+       */
+      access_refusal?: "admin" | "erp_roles";
+      /** @description Версия 0: что первое сохранение добавит сверх прежних прав человека (загрузка файлов, просмотр людей, чтение документов, база знаний); экран пишет одну строку «Сохранение заведёт личные права. Добавится: …». Нет поля или пусто — ничего не добавится. Только `/admin/users/{id}/capabilities` */
+      access_adds?: ("files_upload" | "people_read" | "documents_read" | "kb_read")[];
       /** @description Только `/me/capabilities`: действующие сотрудники, которые выдают возможности («Сотрудники и возможности — работать», раздел `admin` на изменение). Пустой список — выдать некому; нет поля — не известно. */
       grantors?: components["schemas"]["CapabilityPerson"][];
     };

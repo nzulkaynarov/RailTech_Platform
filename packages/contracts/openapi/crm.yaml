@@ -7472,6 +7472,28 @@ components:
           - type: integer
           - type: 'null'
           title: Deputy User Id
+        derived_access:
+          anyOf:
+          - $ref: '#/components/schemas/PersonalAccessOut'
+          - type: 'null'
+        derived_access_refusal:
+          anyOf:
+          - enum:
+            - admin
+            - erp_roles
+            type: string
+          - type: 'null'
+          title: Derived Access Refusal
+        derived_adds:
+          items:
+            enum:
+            - files_upload
+            - people_read
+            - documents_read
+            - kb_read
+            type: string
+          title: Derived Adds
+          type: array
         email:
           title: Email
           type: string
@@ -12017,13 +12039,16 @@ components:
           title: Restricted Fields
           type: array
         version:
-          description: Версия личной строки, которую прочитал клиент
-          minimum: 1.0
+          anyOf:
+          - minimum: 0.0
+            type: integer
+          - type: 'null'
+          description: 'Версия личной строки, которую прочитал клиент. Строки не было (карточка отдала `derived_access` с
+            версией 0) — 0 или без поля: запись заведёт строку из текущих ролей сотрудника. Строка уже есть, а пришло 0, —
+            409 `access_version_conflict`.'
           title: Version
-          type: integer
       required:
       - access
-      - version
       title: UserAccessIn
       type: object
     UserAccessOut:
@@ -12160,6 +12185,28 @@ components:
           - type: integer
           - type: 'null'
           title: Deputy User Id
+        derived_access:
+          anyOf:
+          - $ref: '#/components/schemas/PersonalAccessOut'
+          - type: 'null'
+        derived_access_refusal:
+          anyOf:
+          - enum:
+            - admin
+            - erp_roles
+            type: string
+          - type: 'null'
+          title: Derived Access Refusal
+        derived_adds:
+          items:
+            enum:
+            - files_upload
+            - people_read
+            - documents_read
+            - kb_read
+            type: string
+          title: Derived Adds
+          type: array
         email:
           title: Email
           type: string
@@ -21816,13 +21863,25 @@ paths:
 
         повышение требует свежий код второго фактора в `X-Step-Up-Token` (иначе 403
 
-        `step_up_required`), понижение — нет. Устаревшая версия — 409 `access_version_conflict`;
+        `step_up_required`), понижение — нет; заведение строки — само изменение прав (у строки базовые
+
+        роли CRM права не дают), второй фактор нужен всегда. Устаревшая версия — 409
+
+        `access_version_conflict`;
 
         оставить компанию без владельца платформы или директора — 409 `last_admin` /
 
-        `last_director`; нет личной строки (человек без ролей Платформы) — 409
+        `last_director`. Нет личной строки — запись заводит её в той же транзакции из ролей
 
-        `access_not_materialized`. Набор, которым строка была заполнена, не сбрасывается.'
+        сотрудника (набор, без набора — базовые роли CRM) и применяет матрицу со всеми проверками;
+
+        клиент в этом случае присылает `version` 0 (или не присылает). Права, которые матрица не
+
+        вмещает (базовая роль `admin` CRM, выбранные роли ERP), строкой не отнимаются: 409
+
+        `access_not_derivable`, `details.reason` — `admin` или `erp_roles`, права меняют набором
+
+        ролей. Набор, которым строка была заполнена, не сбрасывается.'
       operationId: set_user_access
       parameters:
       - in: path
