@@ -271,8 +271,8 @@ def _send_accepted_next_step_email(quote, email: str) -> None:
             channel="transactional",
             fail_silently=True,
             # письмо с договором контрагенту: ответ — исполнителю и в общий ящик (почтовый сервис CRM узнаёт документ по ref)
-            reply_to=reply_to_for(quote.deal),
-            ref=("quote_accepted", quote.pk),
+            reply_to=reply_to_for(getattr(quote, "deal", None)),
+            ref=("quote_accepted", getattr(quote, "pk", None)),
         )
     except Exception:  # noqa: BLE001 — never surface a transport fault on the public path
         logger.exception("Accept next-step email failed for quote %s", quote.pk)
