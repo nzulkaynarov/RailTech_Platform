@@ -7484,6 +7484,16 @@ components:
             type: string
           - type: 'null'
           title: Derived Access Refusal
+        derived_adds:
+          items:
+            enum:
+            - files_upload
+            - people_read
+            - documents_read
+            - kb_read
+            type: string
+          title: Derived Adds
+          type: array
         email:
           title: Email
           type: string
@@ -12187,6 +12197,16 @@ components:
             type: string
           - type: 'null'
           title: Derived Access Refusal
+        derived_adds:
+          items:
+            enum:
+            - files_upload
+            - people_read
+            - documents_read
+            - kb_read
+            type: string
+          title: Derived Adds
+          type: array
         email:
           title: Email
           type: string

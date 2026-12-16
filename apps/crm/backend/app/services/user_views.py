@@ -5,7 +5,11 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from app.domain.erp_sync import AccessState, erp_sync_status
-from app.domain.platform_roles import BaseRolesNotExpressibleError, matrix_from_base_roles
+from app.domain.platform_roles import (
+    BaseRolesNotExpressibleError,
+    base_roles_adds,
+    matrix_from_base_roles,
+)
 from app.models.auth import User
 from app.models.platform_roles import PlatformRole
 from app.services.user_platform import RoleRef, leads_handled, role_refs
@@ -77,6 +81,8 @@ class UserView:
     # Личной строки нет: матрица по базовым ролям CRM с версией 0 (запись заведёт строку)
     derived_access: "PersonalAccess | None" = None
     derived_access_refusal: str | None = None
+    # Что добавит заведение строки сверх прежних прав (ключи для экрана); пусто — ничего.
+    derived_adds: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,6 +190,11 @@ def view_of(
         ),
         derived_access=derived[0],
         derived_access_refusal=derived[1],
+        derived_adds=(
+            base_roles_adds(roles, user.platform_access or ["crm"])
+            if derived[0] is not None
+            else []
+        ),
     )
 
 

@@ -12,6 +12,7 @@ import pytest
 from app.domain.erp_permissions import erp_access
 from app.domain.platform_roles import (
     BaseRolesNotExpressibleError,
+    base_roles_adds,
     crm_policies,
     eds_permissions_for,
     eds_permissions_of,
@@ -80,24 +81,35 @@ def test_chosen_erp_roles_are_not_expressible() -> None:
 # `documents:read` и `kb:read` — `crm.clients: read` и `crm.leads: read` viewer. Разделов ERP без
 # доступа к ERP нет.
 GAINS = {
-    ("viewer", "with_erp"): ({"documents:read", "kb:read"}, {"people.read"}, set()),
-    ("manager", "with_erp"): (set(), {"people.read"}, {"files.upload"}),
-    ("viewer", "crm_only"): ({"documents:read", "kb:read"}, set(), set()),
-    ("manager", "crm_only"): (set(), set(), {"files.upload"}),
+    (("viewer",), "with_erp"): ({"documents:read", "kb:read"}, {"people.read"}, set()),
+    (("manager",), "with_erp"): (set(), {"people.read"}, {"files.upload"}),
+    (("viewer",), "crm_only"): ({"documents:read", "kb:read"}, set(), set()),
+    (("manager",), "crm_only"): (set(), set(), {"files.upload"}),
+    # Две роли: прежние права — вместе, чтение документов и базы знаний у менеджера уже есть
+    (("manager", "viewer"), "with_erp"): (set(), {"people.read"}, {"files.upload"}),
+    (("manager", "viewer"), "crm_only"): (set(), set(), {"files.upload"}),
 }
 
 
-@pytest.mark.parametrize(("role", "systems"), sorted(GAINS))
+@pytest.mark.parametrize(("roles", "systems"), sorted(GAINS), ids=str)
 def test_what_the_first_write_adds_beyond_the_prior_rights_is_listed(
-    role: str, systems: str
+    roles: tuple[str, ...], systems: str
 ) -> None:
-    access, fields = matrix_from_base_roles((role,), (), SYSTEMS[systems])
+    access, fields = matrix_from_base_roles(roles, (), SYSTEMS[systems])
     rbac = _rbac(access, 999)
-    crm = _granted(rbac, (), [999]) - _granted(rbac, (role,))
+    crm = _granted(rbac, (), [999]) - _granted(rbac, roles)
     erp = (
-        set(erp_permissions_for(access, fields)) - _erp_before((role,), SYSTEMS[systems])
+        set(erp_permissions_for(access, fields)) - _erp_before(roles, SYSTEMS[systems])
         if "erp" in SYSTEMS[systems]
         else set()  # учётной записи ERP нет, права ERP матрицы ничего не дают
     )
     eds = set(eds_permissions_for(access))
-    assert (crm, erp, eds) == GAINS[(role, systems)]
+    assert (crm, erp, eds) == GAINS[(roles, systems)]
+    # Ключи для экрана («Добавится: …») совпадают с расчётом — таблица не расходится с политиками.
+    words = {
+        "documents:read": "documents_read",
+        "kb:read": "kb_read",
+        "people.read": "people_read",
+        "files.upload": "files_upload",
+    }
+    assert base_roles_adds(roles, SYSTEMS[systems]) == sorted(words[c] for c in crm | erp | eds)
