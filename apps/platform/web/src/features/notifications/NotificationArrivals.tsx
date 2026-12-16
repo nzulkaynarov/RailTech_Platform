@@ -101,7 +101,11 @@ export function NotificationArrivals({
 
     // окон всего не больше трёх: старые открытые и новые вместе, лишнее — в «Ещё N новых»
     const all = [...open.current.values(), ...shown].sort((x, y) => at(x) - at(y));
-    const single = all.length > MAX_TOASTS ? all.slice(-(MAX_TOASTS - 1)) : all;
+    // На телефоне окно одно: два по ~110 px закрывают треть экрана вместе с кнопками карточки (CONFIRM-TRIM)
+    const phone =
+      typeof window.matchMedia === "function" && window.matchMedia("(max-width: 767px)").matches;
+    const max = phone ? 1 : MAX_TOASTS;
+    const single = all.length <= max ? all : max > 1 ? all.slice(-(max - 1)) : [];
     const rest = all.length - single.length;
     for (const [key] of [...open.current]) {
       if (!single.some((n) => n.id === key)) {

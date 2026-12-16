@@ -13,7 +13,7 @@ import { useRefreshSigning } from "../refreshKeys";
 
 /**
  * Решение по подписи или визе документа ERP (SIGN-4, ГЛ-1): строка «Подписать …» / «Завизировать …» очереди открывает это окно
- * по адресу `/dashboard/queue?signing=<маршрут>`. «Подписать» или «Согласовать» — с подтверждением (необратимо); «Отказать» или
+ * по адресу `/dashboard/queue?signing=<маршрут>`. «Подписать» — одно окно и один клик (подпись необратима, окно и есть вопрос), «Согласовать» — без окна подтверждения; «Отказать» или
  * «Вернуть с замечанием» — с причиной, её увидит автор. Шага уже нет в списке (решили без вас) — окно закрывается само.
  */
 export function SigningDecision({ id, onClose }: { id: string | null; onClose: () => void }) {
@@ -22,8 +22,8 @@ export function SigningDecision({ id, onClose }: { id: string | null; onClose: (
   const { message } = App.useApp();
   const list = useListSigningApprovals({ query: { enabled: id !== null } });
   const refresh = useRefreshSigning();
-  // Шаги окна сменяют друг друга в одном окне: вопрос «подписать?» и причина отказа не стоят поверх основного
-  const [step, setStep] = useState<"main" | "confirm" | "reject">("main");
+  // Шаги окна сменяют друг друга в одном окне: причина отказа не стоит поверх основного
+  const [step, setStep] = useState<"main" | "reject">("main");
   const [reason, setReason] = useState("");
   const row = id === null ? undefined : list.data?.items.find((item) => item.id === id);
   const close = () => {
@@ -86,22 +86,6 @@ export function SigningDecision({ id, onClose }: { id: string | null; onClose: (
       </Dialog>
     );
   }
-  if (step === "confirm") {
-    return (
-      <Dialog
-        open
-        title={`${yes} ${row.title}?`}
-        okLabel={yes}
-        loading={decide.isPending}
-        onCancel={() => {
-          setStep("main");
-        }}
-        onOk={() => {
-          decide.mutate({ id: row.id, data: { decision: "approve" } });
-        }}
-      />
-    );
-  }
   return (
     <Dialog
       open
@@ -118,8 +102,9 @@ export function SigningDecision({ id, onClose }: { id: string | null; onClose: (
           </Button>
           <Button
             type="primary"
+            loading={decide.isPending}
             onClick={() => {
-              setStep("confirm");
+              decide.mutate({ id: row.id, data: { decision: "approve" } });
             }}
           >
             {yes}

@@ -11,6 +11,10 @@
   line-height: 22px;
   color: var(--rt-color-text-default);
 }
+.pf-fp-field > label[data-required]::after {
+  content: " *";
+  color: var(--rt-color-error-text);
+}
 .pf-fp-form {
   display: flex;
   flex-direction: column;

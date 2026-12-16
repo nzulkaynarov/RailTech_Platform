@@ -13,7 +13,6 @@ import { AddEmailLink } from "./AddEmailLink";
 import { InviteToCabinetLink } from "./InviteToCabinetLink";
 import { type ApprovalDraft, clearDraft, readDraft, writeDraft } from "./draft";
 import { channelStates, checklistItems, defaultChannels, lateWarning, redBlockers } from "./model";
-import { useConfirmAction } from "../../../shared/ui/useConfirmAction";
 import { SendQuoteDialog } from "./SendQuoteDialog";
 
 type Action = "approve" | "return";
@@ -34,7 +33,6 @@ export interface ApprovalFormProps {
  */
 export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormProps) {
   const { t, i18n } = useTranslation("quotes");
-  const confirmAction = useConfirmAction();
   const { me } = useAuth();
   const { date } = useFormat();
   const { message } = App.useApp();
@@ -147,12 +145,8 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
           setSendOpen(true);
           return;
         }
-        confirmAction({
-          action: t("form.confirmVerb"),
-          irreversible: "одобрение",
-          object: quote.number,
-          onConfirm: approve,
-        });
+        // Без каналов КП клиенту не уходит: одобрение внутреннее, окна нет (с каналами — окно «Отправка»)
+        approve();
       }}
     >
       {saved && saved.comment !== "" ? <p className="pf-hint">{t("form.draft")}</p> : null}

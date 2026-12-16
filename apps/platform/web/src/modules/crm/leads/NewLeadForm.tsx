@@ -135,7 +135,7 @@ export function NewLeadForm({ onCancel }: { onCancel: () => void }) {
 
   return (
     <form
-      className="pf-fp-stack"
+      className="pf-fp-stack pf-crm-sheetform"
       noValidate
       aria-labelledby={id("title")}
       onSubmit={(event) => {
