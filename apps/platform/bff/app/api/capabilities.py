@@ -10,9 +10,9 @@
 
 from dataclasses import replace
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, Path, Query
 from pydantic import ValidationError
 
 from app.capability_views import (
@@ -33,11 +33,14 @@ from app.clients.crm_zones import CrmZones
 from app.deps import Authed, AuthedDep, StepUpDep, require
 from app.eds_documents import API, EdsProxy
 from app.errors import PlatformError, from_backend
+from app.rbac import Need, allows
+from app.rbac_generated import RESOURCE_MODULE
 from app.schemas import initials_of
 from app.schemas_admin import deputy_of, role_refs, status_of
 from app.schemas_capabilities import (
     CapabilityChangePreview,
     CapabilityEffect,
+    CapabilityHolders,
     CapabilityMatrix,
     CapabilityPerson,
     EmployeeCapabilities,
@@ -196,6 +199,40 @@ async def _grantors(authed: Authed) -> list[CapabilityPerson] | None:
             )
         )
     return people
+
+
+async def _holders(authed: Authed, resource: str, need: str) -> list[CapabilityPerson] | None:
+    """Кто может это сделать: активные сотрудники с разделом на уровне не ниже `need` (CRM, любому
+    сотруднику: имя и должность). Не прочиталось — `None`, «не известно»."""
+    try:
+        response = await authed.call(
+            "crm", "GET", "/api/v1/team/holders", params={"section": resource, "level": need}
+        )
+    except PlatformError:
+        return None
+    if response.status_code == 403:
+        # CRM — рубеж безопасности: раздел у сотрудника есть, отказа не было
+        raise _not_for_holder()
+    if response.status_code != 200:
+        return None
+    return [_member(row) for row in response.json()]
+
+
+def _not_for_holder() -> PlatformError:
+    return PlatformError(
+        "FORBIDDEN", "Раздел у вас есть: подсказки об отказе не нужно.", status_code=403
+    )
+
+
+def _member(row: dict[str, Any]) -> CapabilityPerson:
+    name = str(row.get("full_name") or "")
+    position = str(row.get("position") or "").strip()
+    return CapabilityPerson(
+        id=str(row["id"]),
+        name=name,
+        initials=str(row.get("initials") or initials_of(name, name or "?")),
+        **({"position": position} if position else {}),
+    )
 
 
 async def _company(authed: Authed) -> tuple[list[Person], Extras]:
@@ -370,6 +407,37 @@ async def set_employee_capabilities(
         step_up,
     )
     return await _card(authed, id)
+
+
+@router.get(
+    "/me/capability-holders",
+    response_model=CapabilityHolders,
+    response_model_exclude_none=True,
+    operation_id="getCapabilityHolders",
+)
+async def get_capability_holders(
+    authed: AuthedDep,
+    resource: Annotated[
+        str, Query(max_length=64, description="Раздел каталога (`eds.payments`, …)")
+    ],
+    need: Annotated[
+        str, Query(pattern="^(read|full)$", description="Уровень не ниже: `read` или `full`")
+    ] = "full",
+) -> CapabilityHolders:
+    """Кто может это сделать (ACCESS-HINT): после отказа сотрудник видит, к кому идти.
+
+    Только тому, кому раздела не хватает (правило CRM, зеркало здесь): держатель раздела и
+    владелец платформы получают 403; вызывающего, владельца и служебных в списке нет.
+    Раздела нет в каталоге — 422; не прочиталось —
+    `known=false`. Имя и должность без контактов (решение лида: отказанный видит, к кому идти).
+    """
+    if resource not in RESOURCE_MODULE:
+        raise PlatformError("VALIDATION_ERROR", "Такого раздела нет в каталоге.", status_code=422)
+    # `need` прошёл шаблон запроса `^(read|full)$` — значение одно из двух.
+    if authed.data.is_owner or allows(authed.access, resource, cast(Need, need)):
+        raise _not_for_holder()
+    people = await _holders(authed, resource, need)
+    return CapabilityHolders(known=people is not None, items=people or [])
 
 
 @router.get(

@@ -241,6 +241,36 @@ async def test_costing_row_says_what_the_executor_does_now(
     assert fb.query(fb.erp["calc_tasks"]) == {"mine": "1"}  # «мои» решает ERP по резолюции
 
 
+async def test_request_waiting_for_resolution_is_not_a_start_action(
+    web: Web, fb: FeedBackends
+) -> None:
+    """REQ-WAITING: заявка без задания (`waiting: true`) приходит в «мои» исполнителю,
+    но это не действие: ни строки «Начать расчёт», ни прибавки к счётчику меню."""
+    waiting = {
+        **task(state="not_started"),
+        "waiting": True,
+        "visas": {"stock": "none", "supply": "none", "engineer": "none"},
+    }
+    fb.state["calc_tasks"] = {"results": [waiting]}
+    await web.login(["MANAGER_ALL"])
+    assert "calc_task" not in [i["kind"] for i in await queue_of(web)]
+
+
+async def test_executor_without_zones_is_not_told_to_cost_while_zone_visas_wait(
+    web: Web, fb: FeedBackends
+) -> None:
+    """Виза ждёт держателя зоны; исполнитель заявки без зон не получает «Рассчитать заявку»."""
+    fb.state["calc_tasks"] = {"results": [task(state="in_progress")]}
+    access = {
+        k: v
+        for k, v in access_of("MANAGER_ALL").items()
+        if k not in ("erp.calc.goods", "erp.calc.services")
+    }
+    own = custom(71, "Исполнитель без зон", access)
+    await web.login([own])
+    assert "calc_task" not in [i["kind"] for i in await queue_of(web)]
+
+
 @pytest.mark.parametrize("state", ["at_director", "approved", "rejected"])
 async def test_costing_at_the_director_or_closed_is_not_the_executors_work(
     web: Web, fb: FeedBackends, state: str

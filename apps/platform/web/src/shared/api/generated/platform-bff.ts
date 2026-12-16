@@ -61,6 +61,7 @@ import type {
   CalcCloseIn,
   CalcCloseReasonList,
   CalcConflictResponse,
+  CalcContactIn,
   CalcCopyIn,
   CalcCopyResult,
   CalcExecutorIn,
@@ -83,6 +84,7 @@ import type {
   CalendarLinkIssued,
   CallNoteView,
   CapabilityChangePreview,
+  CapabilityHolders,
   CapabilityMatrix,
   CardProvenance,
   CatalogCategory,
@@ -250,6 +252,7 @@ import type {
   FxRateIn,
   FxRateOverview,
   GetAiSpendReportParams,
+  GetCapabilityHoldersParams,
   GetCatalogItemThumbnailParams,
   GetContactPhotoParams,
   GetCounterpartyLogoParams,
@@ -33313,6 +33316,154 @@ export function useGetMyCapabilities<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetCapabilityHoldersUrl = (params: GetCapabilityHoldersParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/me/capability-holders?${stringifiedParams}`
+    : `/api/v1/me/capability-holders`;
+};
+
+/**
+ * Только тому, кому раздела на уровне `need` не хватает (там, где он получил бы 403): действующие сотрудники с разделом (CRM `/team/holders`); вызывающего, владельца платформы и служебных записей в списке нет, широкая роль выдающих идёт в конце. Только имя и должность (решение лида: отказанный видит, к кому идти). Держатель раздела и владелец получают 403. Раздела нет в каталоге — 422. `known=false` — список не прочитался (это не «никого нет»).
+ * @summary Кто может это сделать — к кому идти после отказа (ACCESS-HINT)
+ */
+export const getCapabilityHolders = async (
+  params: GetCapabilityHoldersParams,
+  options?: Parameters<typeof http>[1],
+): Promise<CapabilityHolders> => {
+  return http<CapabilityHolders>(getGetCapabilityHoldersUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCapabilityHoldersQueryKey = (params?: GetCapabilityHoldersParams) => {
+  return [`/api/v1/me/capability-holders`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetCapabilityHoldersQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCapabilityHolders>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse>,
+>(
+  params: GetCapabilityHoldersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCapabilityHolders>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCapabilityHoldersQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCapabilityHolders>>> = ({ signal }) =>
+    getCapabilityHolders(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCapabilityHolders>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetCapabilityHoldersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCapabilityHolders>>
+>;
+export type GetCapabilityHoldersQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse
+>;
+
+export function useGetCapabilityHolders<
+  TData = Awaited<ReturnType<typeof getCapabilityHolders>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse>,
+>(
+  params: GetCapabilityHoldersParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCapabilityHolders>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCapabilityHolders>>,
+          TError,
+          Awaited<ReturnType<typeof getCapabilityHolders>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCapabilityHolders<
+  TData = Awaited<ReturnType<typeof getCapabilityHolders>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse>,
+>(
+  params: GetCapabilityHoldersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCapabilityHolders>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCapabilityHolders>>,
+          TError,
+          Awaited<ReturnType<typeof getCapabilityHolders>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCapabilityHolders<
+  TData = Awaited<ReturnType<typeof getCapabilityHolders>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse>,
+>(
+  params: GetCapabilityHoldersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCapabilityHolders>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Кто может это сделать — к кому идти после отказа (ACCESS-HINT)
+ */
+
+export function useGetCapabilityHolders<
+  TData = Awaited<ReturnType<typeof getCapabilityHolders>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse>,
+>(
+  params: GetCapabilityHoldersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCapabilityHolders>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetCapabilityHoldersQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getGetResponsibilityZonesSummaryUrl = () => {
   return `/api/v1/admin/responsibility-zones/summary`;
 };
@@ -57768,6 +57919,138 @@ export const useCloseCalcRequest = <
   TContext
 > => {
   return useMutation(getCloseCalcRequestMutationOptions(options), queryClient);
+};
+
+export const getSetCalcRequestContactUrl = (number: string) => {
+  return `/api/v1/erp/calc/${number}/contact`;
+};
+
+/**
+ * ERP `POST /calc/{deal_id}/contact/` (REQ-CONTACT). Контакт — только активный человек компании заявки: чужой — 409 `contact_not_of_company`, удалённый — 409 `contact_archived`. Право — ответственный заявки или держатель `deal.manage`, иначе 403. Смена пишется в журнал заявки (кто, с кого, на кого). Раздел `erp.calc` — полный.
+ * @summary Расчёт · «Сменить контакт заявки»
+ */
+export const setCalcRequestContact = async (
+  number: string,
+  calcContactIn: CalcContactIn,
+  options?: Parameters<typeof http>[1],
+): Promise<CalcRequestCard> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CalcRequestCard>(getSetCalcRequestContactUrl(number), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(calcContactIn),
+  });
+};
+
+export const getSetCalcRequestContactMutationKey = () => ["setCalcRequestContact"] as const;
+
+export const getSetCalcRequestContactMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setCalcRequestContact>>,
+    TError,
+    SetCalcRequestContactMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setCalcRequestContact>>,
+  TError,
+  SetCalcRequestContactMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetCalcRequestContactMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setCalcRequestContact>>,
+    SetCalcRequestContactMutationVariables
+  > = (props) => {
+    const { number, data } = props ?? {};
+
+    return setCalcRequestContact(number, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetCalcRequestContactMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setCalcRequestContact>>
+>;
+export type SetCalcRequestContactMutationBody = CalcContactIn;
+export type SetCalcRequestContactMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | CalcConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type SetCalcRequestContactMutationVariables = { number: string; data: CalcContactIn };
+
+/**
+ * @summary Расчёт · «Сменить контакт заявки»
+ */
+export const useSetCalcRequestContact = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setCalcRequestContact>>,
+      TError,
+      SetCalcRequestContactMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setCalcRequestContact>>,
+  TError,
+  SetCalcRequestContactMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetCalcRequestContactMutationOptions(options), queryClient);
 };
 
 export const getParseCalcTextUrl = (number: string) => {

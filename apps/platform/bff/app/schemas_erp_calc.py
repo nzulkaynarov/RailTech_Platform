@@ -325,6 +325,22 @@ def to_waiting(raw: Any) -> CalcWaiting | None:
     return CalcWaiting.model_validate(raw) if isinstance(raw, dict) else None
 
 
+class CalcRequestContact(BaseModel):
+    """Контакт заявки (REQ-CONTACT): кто, удалён ли, компания для выбора и можно ли его менять."""
+
+    id: str | None
+    name: str | None
+    is_archived: bool
+    company_id: str | None
+    can_change: bool
+
+
+class CalcContactIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    contact_id: Annotated[str, Field(min_length=1, max_length=20, pattern=r"^\d+$")]
+
+
 class CalcExecutor(BaseModel):
     """Исполнитель заявки — наш человек, чьи имя, телефон и почта печатаются в документах."""
 
@@ -365,6 +381,8 @@ class CalcRequestCard(BaseModel):
     close: CalcClose
     #: «Сейчас ждём»: кто держит шаг расчёта; null — ход за ответственным
     waiting: CalcWaiting | None = None
+    #: REQ-CONTACT: контакт заявки; у заявки без компании — null
+    contact: CalcRequestContact | None = None
     #: Исполнитель заявки; null — не назначен
     executor: CalcExecutor | None = None
     #: Заявку можно передать коллеге (открыта; ответственный или держатель зоны продаж)
@@ -401,8 +419,23 @@ def to_request_card(raw: dict[str, Any]) -> CalcRequestCard:
         crm_wait=raw.get("crm_wait"),
         close=CalcClose(**raw["close"]),
         waiting=to_waiting(raw.get("waiting")),
+        contact=_request_contact(raw.get("contact")),
         executor=CalcExecutor(**raw["executor"]) if raw.get("executor") else None,
         can_hand_over=raw.get("can_hand_over") is True,
+    )
+
+
+def _request_contact(raw: Any) -> CalcRequestContact | None:
+    if not isinstance(raw, dict):
+        return None
+    company_id = raw.get("company_id")
+    contact_id = raw.get("id")
+    return CalcRequestContact(
+        id=None if contact_id is None else str(contact_id),
+        name=raw.get("name"),
+        is_archived=raw.get("is_archived") is True,
+        company_id=None if company_id is None else str(company_id),
+        can_change=raw.get("can_change") is True,
     )
 
 

@@ -4637,6 +4637,66 @@ paths:
           description: Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/calc/{deal_id}/contact/:
+    post:
+      operationId: calc_contact
+      description: POST /api/v1/calc/<deal_id>/contact/ — «Сменить контакт заявки» (REQ-CONTACT).
+      summary: Сменить контакт заявки на активного человека её компании (REQ-CONTACT)
+      parameters:
+      - in: path
+        name: deal_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Calc
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalcContactInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CalcContactInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CalcContactInRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcRequestCard'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Тело не прошло проверку или отказ правила строки
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Нет права (зона строки, роль) или не сотрудник
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Заявки, задания расчёта или строки нет
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/calc/{deal_id}/copy/:
     post:
       operationId: calc_copy
@@ -27297,6 +27357,14 @@ components:
       - comment
       - quote_sent
       - reason
+    CalcContactInRequest:
+      type: object
+      properties:
+        contact_id:
+          type: integer
+          description: Активный человек компании заявки
+      required:
+      - contact_id
     CalcCopyInRequest:
       type: object
       properties:
@@ -28165,6 +28233,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/CalcWaiting'
           nullable: true
+        contact:
+          allOf:
+          - $ref: '#/components/schemas/CalcRequestContact'
+          nullable: true
         executor:
           allOf:
           - $ref: '#/components/schemas/CalcExecutor'
@@ -28181,6 +28253,31 @@ components:
       - has_task
       - request
       - waiting
+    CalcRequestContact:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        is_archived:
+          type: boolean
+          description: 'Контакт удалён (в архиве): КП ему не уходит, нужен другой'
+        company_id:
+          type: integer
+          nullable: true
+          description: 'Компания заявки: люди для выбора — её'
+        can_change:
+          type: boolean
+          description: Ответственный заявки или держатель `deal.manage`
+      required:
+      - can_change
+      - company_id
+      - id
+      - is_archived
+      - name
     CalcRequestItem:
       type: object
       properties:
