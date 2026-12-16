@@ -163,5 +163,9 @@ class TestSurfaces:
         assert refused_doc.value.code == "PRODUCT_NOT_FOUND"
         assert tech_docs._product(cards["own"].pk, world["limited"]).pk == cards["own"].pk
 
-        body = {"product_id": cards["colleague"].pk, "quantity": 1, "cell": "A1", "note": "t"}
-        assert world["limited_client"].post("/api/v1/stock/adjustments/", body, format="json").status_code == 404
+        from inventory.services import stock
+
+        with pytest.raises(stock.StockError) as refused_stock:
+            stock.adjust(world["limited"], cards["colleague"].pk, 1, cell="A1", note="t")
+        assert refused_stock.value.code == "PRODUCT_NOT_FOUND"
+        stock.adjust(world["limited"], cards["own"].pk, 1, cell="A1", note="t")
