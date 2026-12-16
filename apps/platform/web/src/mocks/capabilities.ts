@@ -243,7 +243,11 @@ const COUPLINGS: Record<string, string[]> = {
   requests: ["quote", "clients"],
 };
 
-const editsOf = (id: string): PersonEdits => readCapEdits()[id] ?? { version: 1, levels: {} };
+const editsOf = (id: string): PersonEdits =>
+  readCapEdits()[id] ?? {
+    version: readLimits().noPersonalRow?.includes(id) ? 0 : 1,
+    levels: {},
+  };
 const writeEdits = writeCapEdits;
 const rankOf = (level: CapabilityLevel) => ORDER.indexOf(level);
 
@@ -379,14 +383,24 @@ function adminRead(): Response | null {
   return me?.resources["admin"] ? null : forbidden();
 }
 
+/** Что добавит первое сохранение у человека без личной строки (менеджер с доступом к учёту) */
+const ADDS_ON_FIRST_SAVE: NonNullable<EmployeeCapabilities["access_adds"]> = [
+  "files_upload",
+  "people_read",
+];
+
 function cardOf(
   person: CapabilityPerson,
-  roles: MockRole[],
+  heldRoles: MockRole[],
   everyone: readonly Row[] | null,
   deputy: EmployeeCapabilities["deputy"],
   known: { signing: boolean; zones: boolean },
   personal = false,
 ): EmployeeCapabilities {
+  const refusal = personal ? readLimits().accessRefusal?.[person.id] : undefined;
+  // Как у сервера: права по базовой роли `admin` и выбранным ролям учёта набором ролей не выражаются —
+  // у человека нет личной строки и нет ролей Платформы, все строки «Нет»
+  const roles = refusal ? [] : heldRoles;
   const states = evaluate(roles);
   const edits = personal ? editsOf(person.id) : { version: 1, levels: {} };
   const signing = authoritiesOf();
@@ -432,7 +446,9 @@ function cardOf(
             .map((r): RoleRef => roleRefOf(r)),
           others: others.slice(0, 5).map((r) => personOf(r.employee)),
           others_total: others.length,
-          ...(personal ? { editable: isEditable(cap.key), max_level: maxLevelFor(cap.key) } : {}),
+          ...(personal && !refusal
+            ? { editable: isEditable(cap.key), max_level: maxLevelFor(cap.key) }
+            : {}),
         };
       }),
   }));
@@ -449,8 +465,25 @@ function cardOf(
     ...(deputy ? { deputy } : {}),
     warnings: everyone ? warningsOf(everyone).filter((w) => w.person?.id === person.id) : [],
     free_for_all: CATALOG.free_for_all,
-    ...(personal ? { version: edits.version } : {}),
+    ...(personal && !refusal ? { version: edits.version } : {}),
+    ...(personal && !refusal && edits.version === 0 ? { access_adds: ADDS_ON_FIRST_SAVE } : {}),
+    ...(personal && refusal ? { access_refusal: refusal } : {}),
   };
+}
+
+/** Человек, которому строку лениво не завести (`access_not_derivable`): запись и расчёт — 409 */
+function notDerivable(id: string): Response | null {
+  const kind = readLimits().accessRefusal?.[id];
+  if (!kind) return null;
+  return HttpResponse.json(
+    {
+      code: "CONFLICT",
+      message: "Права этого сотрудника меняются набором ролей.",
+      source: "crm",
+      details: { reason: "access_not_derivable", kind },
+    },
+    { status: 409 },
+  );
 }
 
 export const capabilitiesHandlers = [
@@ -523,6 +556,8 @@ export const capabilitiesHandlers = [
     if (denied) return denied;
     const employee = readEmployees().find((e) => e.id === params["id"]);
     if (!employee) return notFound();
+    const refused = notDerivable(employee.id);
+    if (refused) return refused;
     const body = (await request.json()) as { levels?: Record<string, CapabilityLevel> };
     const states = evaluate(rolesOfEmployee(employee));
     const edits = editsOf(employee.id);
@@ -561,6 +596,8 @@ export const capabilitiesHandlers = [
     if (denied) return denied;
     const employee = readEmployees().find((e) => e.id === params["id"]);
     if (!employee) return notFound();
+    const refused = notDerivable(employee.id);
+    if (refused) return refused;
     const body = (await request.json()) as {
       version: number;
       levels?: Record<string, CapabilityLevel>;
@@ -607,7 +644,8 @@ export const capabilitiesHandlers = [
         { status: 403 },
       );
     const change = changeOf(states, edits, wanted);
-    if (change.raises) {
+    // Заведение строки (версия 0) сервер подтверждает кодом всегда, даже когда правка только понижает
+    if (change.raises || edits.version === 0) {
       const refusal = stepUpRefusal(request);
       if (refusal) return refusal;
     }

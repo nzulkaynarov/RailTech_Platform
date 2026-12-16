@@ -9,7 +9,7 @@ import type { EmployeeCapabilitiesUpdateLevels } from "./employeeCapabilitiesUpd
  * Правка уровней с версией личной строки, которую прочитал клиент
  */
 export interface EmployeeCapabilitiesUpdate {
-  /** @minimum 1 */
+  /** @minimum 0 */
   version: number;
   levels?: EmployeeCapabilitiesUpdateLevels;
   flags?: EmployeeCapabilitiesUpdateFlags;

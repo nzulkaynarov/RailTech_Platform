@@ -910,16 +910,18 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
     )
     erp_replaced = erp_quote.get("superseded_by_version") if erp_quote else None
     erp_superseded = erp_replaced if isinstance(erp_replaced, int) else None
+    superseded_by = raw.object.superseded_by_version or erp_superseded
     return QuoteApprovalCard(
         id=raw.id,
         number=number,
         version=raw.object.quote_version or 1,
         # «Заменена версией N»: версию заменил маршрут EDS, до отправки («Исправить») — версия ERP
-        superseded_by=raw.object.superseded_by_version or erp_superseded,
+        superseded_by=superseded_by,
         superseded_in_calc=raw.object.superseded_by_version is None and erp_superseded is not None,
         round=raw.round,
         status=raw.status,
-        quote_state=quote_lifecycle(raw.status, erp_quote),
+        # у заменённой версии состояния нет: действия по ней относятся к новой версии
+        quote_state=None if superseded_by else quote_lifecycle(raw.status, erp_quote),
         stage=_stage(deal),
         can_decide=raw.can_decide,
         acting_for=person(raw.acting_for) if raw.acting_for else None,
