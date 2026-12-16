@@ -2,9 +2,9 @@
 bank requisites in the letterhead. Plus the SSTI/XSS safety of the cover-letter resolver.
 """
 
-import pytest
-
 from types import SimpleNamespace
+
+import pytest
 
 from crm.services.documents import build_quote_terms
 from crm.services.documents.blank import quote_cover_text
@@ -47,9 +47,7 @@ def test_cover_letter_disabled_or_edited():
 
 def test_cover_letter_tidies_empty_buyer_placeholder():
     # D0: no counterparty (solo deal) → the flat «…, {{buyer}}.» must not leave a dangling «, .».
-    out = _cover(
-        "Благодарим за интерес к сотрудничеству, {{buyer}}.", buyer_name="", seller_name="ООО «Продавец»"
-    )
+    out = _cover("Благодарим за интерес к сотрудничеству, {{buyer}}.", buyer_name="", seller_name="ООО «Продавец»")
     assert out == "Благодарим за интерес к сотрудничеству."
 
 

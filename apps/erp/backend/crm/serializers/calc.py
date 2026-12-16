@@ -165,7 +165,8 @@ class CalcTermsSerializer(serializers.Serializer):
         help_text="Сопроводительный текст КП по языкам {ru, uz, en}: что напечатается (текст вида «КП» или правка этого КП)",
     )
     cover_text_edited = serializers.ListField(
-        child=serializers.CharField(), help_text="Языки, где текст этого КП правили; для остальных берётся шаблон вида «КП»"
+        child=serializers.CharField(),
+        help_text="Языки, где текст этого КП правили; для остальных берётся шаблон вида «КП»",
     )
 
 

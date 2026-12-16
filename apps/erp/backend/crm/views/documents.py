@@ -40,6 +40,7 @@ from crm.serializers import (
 
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
+
 def _languages_of(data) -> dict | None:
     """Тексты uz/en из тела запроса (вид «КП»): присланные ключи, иначе None — язык не менялся."""
     found = {key: data[f"body_html_{key}"] for key in ("uz", "en") if f"body_html_{key}" in data}

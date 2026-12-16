@@ -50,14 +50,18 @@ def template_for(company):
 def params_of(template) -> dict[str, bool]:
     """Параметры вида: значения шаблона поверх умолчаний; чужие ключи и не-булевы значения отбрасываются."""
     stored = getattr(template, "params", None) or {}
-    return {key: (stored[key] if isinstance(stored.get(key), bool) else default) for key, default in PARAM_DEFAULTS.items()}
+    return {
+        key: (stored[key] if isinstance(stored.get(key), bool) else default) for key, default in PARAM_DEFAULTS.items()
+    }
 
 
 def clean_params(raw: Any) -> dict[str, bool]:
     """Параметры из запроса: только известные ключи, только булевы значения; иначе `TEMPLATE_PARAMS_INVALID`."""
     from django.core.exceptions import ValidationError
 
-    if not isinstance(raw, dict) or any(key not in PARAM_DEFAULTS or not isinstance(value, bool) for key, value in raw.items()):
+    if not isinstance(raw, dict) or any(
+        key not in PARAM_DEFAULTS or not isinstance(value, bool) for key, value in raw.items()
+    ):
         raise ValidationError("TEMPLATE_PARAMS_INVALID")
     return dict(raw)
 

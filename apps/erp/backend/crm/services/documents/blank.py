@@ -125,7 +125,8 @@ def quote_document_extras(quote, seller_company, *, profile_row=None, lang: str 
     «Условия поставки», the numbered notes and the unified 3-line VAT totals. ONE builder so the PDF and the public page —
     the «оригинал» a client reaches by scanning the QR — can never diverge. Read-only (never creates a profile/settings
     row). `profile_row` — an in-memory profile with unsaved blank settings (sample document); without it the saved
-    profile is read. `template` — шаблон вида «КП» (образец с несохранённым текстом редактора); без него — действующий."""
+    profile is read. `template` — шаблон вида «КП» (образец с несохранённым текстом редактора); без него — действующий.
+    """
     from accounts.models import CompanyDocumentProfile, CompanySettings
     from crm.services.document_blocks import format_document_date
 

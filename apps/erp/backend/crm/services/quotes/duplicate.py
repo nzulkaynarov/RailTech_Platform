@@ -166,7 +166,11 @@ def duplicate_quote(quote_id: int, actor, *, carry_calc: bool = False) -> Quote:
         # recalculate_quote below re-freezes today's rates. Inheriting the source snapshot
         # would silently price the copy at a stale FX rate.
         **{field: getattr(source, field) for field in _COPIED_QUOTE_FIELDS},
-        **({field: getattr(source, field) for field in (*_CARRIED_FX_FIELDS, *_CARRIED_TEXT_FIELDS)} if carry_calc else {}),
+        **(
+            {field: getattr(source, field) for field in (*_CARRIED_FX_FIELDS, *_CARRIED_TEXT_FIELDS)}
+            if carry_calc
+            else {}
+        ),
     )
 
     # Условия новой версии: введённые человеком остаются; пустые берутся из настроек компании, а истёкший срок
