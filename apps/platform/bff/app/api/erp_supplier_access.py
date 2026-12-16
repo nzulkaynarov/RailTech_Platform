@@ -21,10 +21,12 @@ from app.schemas_supplier_access import (
     SupplierCabinetContactCreate,
     SupplierCabinetContactUpdate,
     SupplierCabinetInvite,
+    SupplierCabinetResponsibleOptions,
     SupplierCabinetRightsUpdate,
     invite_to_erp,
     to_access,
     to_contact,
+    to_responsible_options,
 )
 
 router = APIRouter(tags=["erp-catalog"])
@@ -89,6 +91,17 @@ async def update_rights(
 ) -> SupplierCabinetAccess:
     raw = await _erp(authed).data("PATCH", _path(id, "relationship/"), json=body.sent())
     return to_access(raw)
+
+
+@router.get(
+    "/erp/catalog/suppliers/{id}/cabinet-access/responsible-options",
+    response_model=SupplierCabinetResponsibleOptions,
+    operation_id="listSupplierResponsibleOptions",
+)
+async def responsible_options(id: SupplierId, authed: Reader) -> SupplierCabinetResponsibleOptions:
+    """Кому можно поручить поставщика: активные сотрудники своей компании (список — ERP)."""
+    raw = await _erp(authed).data("GET", _path(id, "responsible-options/"))
+    return to_responsible_options(raw)
 
 
 @router.post(

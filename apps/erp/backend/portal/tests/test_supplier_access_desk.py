@@ -492,3 +492,52 @@ class TestRights:
         call(world, "supply", "post", "suspend/")
         call(world, "supply", "patch", "relationship/", {"modules": ["my_products", "catalog_requests"]})
         assert portal.get("/api/portal/v1/me").status_code == 401
+
+
+class TestResponsible:
+    """ACCESS-CATALOG-SCOPE: «Ответственный» поставщика назначает сотрудник с `supply.manage` на карточке доступа; от него
+    зависит, чьим назначенным поставщиком считается компания (область каталога менеджера)."""
+
+    def _invited(self, world):
+        call(world, "supply", "post", "invite/", {"contact_id": add_contact(world)["id"]})
+        return CompanyRelationship.objects.get()
+
+    def test_options_are_the_active_staff_of_the_own_company(self, world):
+        response = call(world, "supply", "get", "responsible-options/")
+        assert response.status_code == 200
+        ids = {row["id"] for row in response.json()["results"]}
+        assert ids == {user.pk for user in world["users"].values()}
+
+    def test_the_manager_sets_and_clears_the_responsible_and_it_is_journaled(self, world):
+        relationship = self._invited(world)
+        before = relationship.responsible_id
+        other = world["users"]["engineer"]
+        response = call(world, "supply", "patch", "relationship/", {"responsible_id": other.pk})
+        assert response.status_code == 200, response.content
+        assert response.json()["relationship"]["responsible"]["id"] == other.pk
+        relationship.refresh_from_db()
+        assert relationship.responsible_id == other.pk
+        log = ActivityLog.objects.filter(entity_type="supplier_access", action__icontains="Права").first()
+        assert log is not None
+        assert log.before_data["responsible_id"] == before and log.after_data["responsible_id"] == other.pk
+        cleared = call(world, "supply", "patch", "relationship/", {"responsible_id": None})
+        assert cleared.status_code == 200 and cleared.json()["relationship"]["responsible"] is None
+
+    def test_only_active_own_staff_can_be_chosen(self, world):
+        self._invited(world)
+        outsider = world["users"]["engineer"]
+        outsider.is_active = False
+        outsider.save(update_fields=["is_active"])
+        for bad in (outsider.pk, 999999):
+            response = call(world, "supply", "patch", "relationship/", {"responsible_id": bad})
+            assert response.status_code == 400, bad
+            assert response.json()["detail"] == "RESPONSIBLE_NOT_ELIGIBLE"
+
+    def test_a_reader_without_supply_manage_cannot_assign(self, world):
+        relationship = self._invited(world)
+        keep = relationship.responsible_id
+        who = next(k for k in world["clients"] if k not in ("supply", "engineer", "director"))
+        response = call(world, who, "patch", "relationship/", {"responsible_id": world["users"][who].pk})
+        assert response.status_code == 403
+        relationship.refresh_from_db()
+        assert relationship.responsible_id == keep

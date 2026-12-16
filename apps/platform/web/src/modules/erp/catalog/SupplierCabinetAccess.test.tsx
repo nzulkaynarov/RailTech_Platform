@@ -384,6 +384,40 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     ).toHaveTextContent("Пригласить ещё раз");
   });
 
+  it("ответственный: выбирается из списка сотрудников и снимается", async () => {
+    const drawer = await openSupplier("supply@demo.example", "2", "АО «Южный Металл»");
+    const section = await block(drawer);
+    const picker = await within(section).findByRole("combobox", { name: "Ответственный" });
+    const shown = () =>
+      picker
+        .closest(".ant-select")
+        ?.querySelector(".ant-select-selection-item")
+        ?.getAttribute("title") ?? null;
+    await waitFor(() => {
+      expect(shown()).toBe("Снабженец Демо");
+    });
+    fireEvent.mouseDown(picker);
+    fireEvent.click(await screen.findByTitle("Менеджер Демо"));
+    await waitFor(() => {
+      expect(shown()).toBe("Менеджер Демо");
+    });
+    // Снять назначение: крестик поля
+    fireEvent.mouseEnter(picker);
+    const clear = picker.closest(".ant-select")?.querySelector<HTMLElement>(".ant-select-clear");
+    if (!clear) throw new Error("нет кнопки «очистить»");
+    fireEvent.mouseDown(clear);
+    fireEvent.click(clear);
+    await waitFor(() => {
+      expect(shown()).toBeNull();
+    });
+  });
+
+  it("менеджер видит ответственного, но не назначает: поле недоступно", async () => {
+    const drawer = await openSupplier("manager@demo.example", "2", "АО «Южный Металл»");
+    const section = await block(drawer);
+    expect(await within(section).findByRole("combobox", { name: "Ответственный" })).toBeDisabled();
+  });
+
   it("менеджер видит состояние, но не меняет: кнопок и переключателей нет", async () => {
     const drawer = await openSupplier("manager@demo.example", "2", "АО «Южный Металл»");
     const section = await block(drawer);

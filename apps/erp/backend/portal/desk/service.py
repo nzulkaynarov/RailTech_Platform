@@ -119,6 +119,33 @@ def clean_kind(kind) -> str:
     return kind
 
 
+def responsible_people() -> list[dict]:
+    """Список для выбора: `[{id, name}]`."""
+    return [_person(user) for user in responsible_options()]
+
+
+def responsible_options() -> list:
+    """Кого можно назначить ответственным за поставщика: активные сотрудники своей компании."""
+    from accounts.models import CustomUser
+    from core.tenant import own_company_id
+
+    return list(
+        CustomUser.objects.filter(
+            is_active=True, memberships__company_id=own_company_id(), memberships__is_active=True
+        ).distinct().order_by("first_name", "last_name", "pk")
+    )
+
+
+def clean_responsible(user_id):
+    """`None` снимает назначение; иначе — только из `responsible_options` (400 `RESPONSIBLE_NOT_ELIGIBLE`)."""
+    if user_id is None:
+        return None
+    for user in responsible_options():
+        if user.pk == user_id:
+            return user
+    raise AccessError("RESPONSIBLE_NOT_ELIGIBLE")
+
+
 def access_state(company: Company, *, can_manage: bool, can_invite: bool | None = None) -> dict:
     relationship = get_relationship(company)
     roles, modules = company_access(company.pk)
@@ -377,6 +404,7 @@ def _snapshot(relationship: CompanyRelationship) -> dict:
         "catalog_price_visibility": relationship.catalog_price_visibility,
         "contract_number": relationship.contract_number,
         "contract_date": str(relationship.contract_date) if relationship.contract_date else None,
+        "responsible_id": relationship.responsible_id,
     }
 
 
@@ -403,6 +431,8 @@ def update_relationship(company: Company, data: dict, user) -> dict:
             relationship.contract_number = (data.get("contract_number") or "").strip()
         if "contract_date" in data:
             relationship.contract_date = data.get("contract_date")
+        if "responsible_id" in data:
+            relationship.responsible = clean_responsible(data["responsible_id"])
         relationship.save()
         if modules is not None and not was_buyer and partner_client.partner_is_buyer(company):
             # Раздел покупателя включили партнёру, который до этого только продавал, — теперь он ещё и клиент (ДК-5).

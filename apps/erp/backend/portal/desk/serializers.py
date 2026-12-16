@@ -201,6 +201,18 @@ class DeskSupplierAccessRelationshipPatch(serializers.Serializer):
         max_length=16,
         help_text="Пусто — как у компании; `cabinet` или `on_request`. Другое — 400 `VALIDATION_ERROR`.",
     )
+    responsible_id = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        help_text=(
+            "Ответственный сотрудник поставщика (ACCESS-CATALOG-SCOPE): из `responsible-options/`; `null` — снять. "
+            "Не из списка — 400 `RESPONSIBLE_NOT_ELIGIBLE`."
+        ),
+    )
+
+
+class DeskResponsibleOptions(serializers.Serializer):
+    results = DeskRef(many=True, help_text="Активные сотрудники своей компании.")
 
 
 # --- Заявки на партнёрство (PART-ONBOARD-2) ---

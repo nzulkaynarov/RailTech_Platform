@@ -835,7 +835,11 @@
         "Hamkorning oçiq sessiyalari keyingi harakatda yopiladi",
         "Kirişni «Taklif qiliş» tugmasi bilan qaytariş mumkin"
       ]
-    }
+    },
+    "responsible": "Mas'ul",
+    "responsibleNone": "Tayinlanmagan",
+    "responsiblePlaceholder": "Xodimni tanlang",
+    "responsibleHint": "Bu ta'minotçini kim yuritadi"
   },
   "offerCreate": {
     "open": "Narx qöşiş",

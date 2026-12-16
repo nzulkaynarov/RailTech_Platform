@@ -21,6 +21,7 @@ import {
   useInviteSupplierToCabinet,
   useSuspendSupplierCabinetAccess,
   useUpdateSupplierCabinetContact,
+  useListSupplierResponsibleOptions,
   useUpdateSupplierCabinetRights,
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -28,6 +29,7 @@ import { DateField } from "../../../shared/ui/DateField";
 import { ContactRightSwitch } from "../../../shared/ui/ContactRightSwitch";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { ErrorNote, FormField, QueryState } from "../../../shared/ui/FormParts";
+import { EmployeePicker } from "../../../shared/ui/EmployeePicker";
 import { MailFact } from "../../../shared/ui/MailFact";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { FormPanel } from "./common";
@@ -239,6 +241,16 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
             disabled={!editable || rights.isPending}
             onChange={(value) => {
               rights.mutate({ id: supplierId, data: { catalog_price_visibility: value } });
+            }}
+          />
+        ) : null}
+        {relationship ? (
+          <ResponsibleSelect
+            supplierId={supplierId}
+            value={relationship.responsible?.id}
+            disabled={!editable || rights.isPending}
+            onChange={(id) => {
+              rights.mutate({ id: supplierId, data: { responsible_id: id ?? null } });
             }}
           />
         ) : null}
@@ -539,6 +551,40 @@ function PriceVisibilitySelect({
           { value: "cabinet", label: t("partnerPrice.cabinet") },
           { value: "on_request", label: t("partnerPrice.on_request") },
         ]}
+      />
+    </FormField>
+  );
+}
+
+function ResponsibleSelect({
+  supplierId,
+  value,
+  disabled,
+  onChange,
+}: {
+  supplierId: string;
+  value: string | undefined;
+  disabled: boolean;
+  onChange: (id: string | undefined) => void;
+}) {
+  const { t } = useTranslation("catalog");
+  const id = useId();
+  const options = useListSupplierResponsibleOptions(supplierId);
+  return (
+    <FormField
+      id={id}
+      label={t("cabinetAccess.responsible")}
+      hint={t("cabinetAccess.responsibleHint")}
+    >
+      <EmployeePicker
+        id={id}
+        value={value}
+        options={options.data?.items ?? []}
+        loading={options.isPending}
+        disabled={disabled}
+        placeholder={t("cabinetAccess.responsibleNone")}
+        aria-describedby={`${id}-hint`}
+        onChange={onChange}
       />
     </FormField>
   );
