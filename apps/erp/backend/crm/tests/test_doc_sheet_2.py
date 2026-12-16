@@ -120,7 +120,7 @@ def test_what_next_exists_in_three_languages_without_old_alphabet(lang):
 def test_basis_prints_code_place_and_rules_edition():
     assert blank.basis_text("DDP", "Ташкент") == "DDP Ташкент, Incoterms 2020"
     assert blank.basis_text("DAP", "") == "DAP, Incoterms 2020"
-    assert blank.basis_text("", "Ташкент") == "", "место без кода базиса ничего не значит"
+    assert blank.basis_text("", "Ташкент") == "Ташкент", "место без кода — как записано, без редакции правил"
 
 
 def test_place_defaults_from_the_client_card_and_is_not_guessed():

@@ -55,7 +55,7 @@ def test_contract_has_articles_specification_requisites_and_signatures(world):  
         "Предмет договора",
         "Приложение № 1. Спецификация",
         "Колодка тормозная",
-        "Всего, сум",
+        "Итого с НДС, сум",
         "НДС по ставке 12%",
         "Реквизиты и подписи Сторон",
         "ИНН: 7700000001",
@@ -82,8 +82,10 @@ def test_signed_contract_prints_stamp_and_verification(world):  # noqa: F811
             signed_at=timezone.now(),
         )
     )
-    assert "Официальная подпись" in seen["text"] and "CT12CD34" in seen["text"]
+    assert "Официальная подпись" in seen["text"]
     meta = seen["kwargs"]["meta"]
+    assert meta.verification_code == "CT12CD34", "код проверки — один раз, в подвале, а не в строке подписи"
+    assert "CT12CD34" not in seen["text"]
     assert meta.verification_url == "https://cabinet.example.test/v/CT12CD34"
 
 

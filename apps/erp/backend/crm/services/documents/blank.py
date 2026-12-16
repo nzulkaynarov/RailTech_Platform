@@ -62,12 +62,12 @@ def resolve_cover_letter(profile, *, buyer_name: str = "", deal_ref: str = "", s
 
 def basis_text(incoterm: str | None, place: str | None, lang: str = "ru") -> str:
     """Базис поставки одной строкой: «DDP Ташкент, Incoterms 2020» — код, место и редакция правил. Печатается только то, что
-    записано: нет кода — пусто (место и год без кода ничего не значат); нет места — «DDP, Incoterms 2020»."""
+    записано: нет кода — только место, как записано (редакция правил без кода ничего не значит); нет места — «DDP, Incoterms 2020»."""
     from rt_docs.labels import quote_label
 
     code = (incoterm or "").strip()
     if not code:
-        return ""
+        return (place or "").strip()
     head = f"{code} {(place or '').strip()}".strip()
     return f"{head}, {quote_label('incoterms_rules', lang)}"
 
@@ -93,7 +93,7 @@ def quote_place(quote, buyer) -> str:
 
 def quote_condition_pairs(data: dict, lang: str = "ru", *, lead_in_column: bool = False) -> list[tuple[str, str]]:
     """«Условия поставки» КП парами (метка, значение) на языке документа; пустое не печатается. ОДИН источник для листа КП
-    (PDF) и онлайн-страницы (стандарт §6 п. 4): оплата; базис («DDP, г. Ташкент» — место через запятую, когда оно задано);
+    (PDF) и онлайн-страницы (стандарт §6 п. 4): оплата; базис («DDP Ташкент, Incoterms 2020» — код, место, редакция правил);
     срок поставки одной формулировкой (если у позиций есть своя колонка срока — здесь только пометка поставки); срок
     действия; гарантия."""
     from rt_docs import format_date
