@@ -26,7 +26,7 @@ Procrastinate (`tasks/mail.py` → `deliver()`), чтобы медленный �
 
 import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Final
 
@@ -142,8 +142,11 @@ class MailService:
         max_attempts: int = MAX_ATTEMPTS,
         paused: Paused = _never_paused,
         fetcher: AttachmentFetcher | None = None,
+        mailbox_address: Callable[[], Awaitable[str | None]] | None = None,
     ) -> None:
         self._sessions = sessions
+        # Общий входящий ящик (логин приёма): второй адрес «для ответа» в письмах документов
+        self._mailbox_address = mailbox_address
         self._store = store
         self._cipher = cipher
         self._config = config
@@ -289,9 +292,15 @@ class MailService:
                 outgoing = mail_outgoing.decode(row, self._cipher)
             except mail_outgoing.UndeliverableError as exc:
                 outgoing, reason = None, exc.reason
+            document = is_document_mail(row)
         if outgoing is None:
             await self._finish(email_log_id, "failed", reason, attempts=attempt, clear_body=True)
             return False
+        if document:
+            box = await self._mailbox_address() if self._mailbox_address else None
+            outgoing = replace(
+                outgoing, reply_to=mail_outgoing.merge_reply_to(outgoing.reply_to, box)
+            )
         last = attempt >= self._max_attempts
         connection = (await self.resolution()).connection
         if connection is None:

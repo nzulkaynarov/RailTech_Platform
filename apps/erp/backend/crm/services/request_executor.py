@@ -25,6 +25,18 @@ def executor_of(deal):
     return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
 
 
+def reply_to_for(deal, fallback=None) -> list[str]:
+    """Адрес для ответа на письмо с документом контрагенту (DOC-REPLY-TO, DECISIONS 2026-12-15): почта исполнителя заявки —
+    того, чьё имя напечатано в документе. Нет исполнителя или у него нет почты — `fallback` (автор документа), иначе пусто.
+    Общий ящик компании добавляет почтовый сервис CRM при отправке (письма документов, `mail.is_document_mail`): ящик
+    знает он, ERP его адреса не держит. Единственное место правила на стороне ERP — все письма документов зовут это."""
+    for person in (executor_of(deal) if deal is not None else None, fallback):
+        address = (getattr(person, "email", "") or "").strip()
+        if address and "@" in address:
+            return [address]
+    return []
+
+
 def can_hand_over(deal, user) -> bool:
     """Тот же круг, что у правки заявки («Закрыть заявку»): ответственный, держатель зоны продаж, администратор."""
     return calc.can_close_request(deal, user)

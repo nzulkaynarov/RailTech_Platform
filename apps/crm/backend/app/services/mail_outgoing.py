@@ -46,6 +46,20 @@ def parse_cc(raw: str | None) -> tuple[str, ...]:
     return tuple(dict.fromkeys(a for a in items if _ADDRESS.match(a)))[:20]
 
 
+def merge_reply_to(own: str | None, mailbox: str | None) -> str | None:
+    """«Адрес для ответа» письма документа контрагенту (DOC-REPLY-TO, DECISIONS 2026-12-15).
+
+    Адрес, который просит система-отправитель (исполнитель заявки), и общий ящик компании из
+    настроек почты: ответ видят и человек, и Платформа. Нет адреса исполнителя — только ящик;
+    нет ящика — как пришло. Без повторов, порядок: исполнитель, ящик."""
+    found = [a.strip() for a in re.split(r"[,;]", own or "") if _ADDRESS.match(a.strip())]
+    box = (mailbox or "").strip()
+    if _ADDRESS.match(box):
+        found.append(box)
+    unique = list({a.lower(): a for a in reversed(found)}.values())[::-1]
+    return ", ".join(unique) or None
+
+
 class UndeliverableError(Exception):
     """Письмо этой строки уже не отправить: итог `failed` с причиной (без повтора)."""
 
