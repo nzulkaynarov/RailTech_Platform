@@ -330,7 +330,10 @@ async def request_document_sample(body: DocumentSampleIn, authed: Reader) -> Doc
     if body.draft is not None:
         payload["draft"] = body.draft.sent()
     if body.quote_params is not None:
-        payload["draft"] = {**payload.get("draft", {}), "quote_params": body.quote_params.model_dump()}
+        payload["draft"] = {
+            **payload.get("draft", {}),
+            "quote_params": body.quote_params.model_dump(),
+        }
     if body.language is not None:
         payload["language"] = body.language
     raw = await _erp(authed).data("POST", "crm/document-samples/", json=payload)

@@ -121,7 +121,7 @@ class CalcTerms(BaseModel):
     delivery_days: int | None
     delivery_days_lines: int
     delivery_note: str | None
-    #: Сопроводительный текст КП по языкам (вид «КП» службы шаблонов) и языки, где его правили в этом КП
+    #: Сопроводительный текст КП по языкам (вид «КП» службы шаблонов) и языки, где его правили
     cover_text: dict[Literal["ru", "uz", "en"], str] = Field(default_factory=dict)
     cover_text_edited: list[Literal["ru", "uz", "en"]] = Field(default_factory=list)
 

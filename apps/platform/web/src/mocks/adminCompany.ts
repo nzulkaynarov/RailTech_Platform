@@ -182,6 +182,7 @@ const TEMPLATE_KIND_NAME: Record<DocumentTemplateKind, string> = {
   act: "Акт",
   receipt: "Квитанция об оплате",
   delivery_note: "Накладная на отгрузку",
+  quote: "КП",
 };
 
 /** Отказ ERP `TEMPLATE_MISSING_REQUIRED_BLOCKS` с названиями блоков (C2A-G-5); `null` — состав блоков в порядке. */
@@ -764,8 +765,18 @@ export const adminCompanyHandlers = [
           kind,
           kind_name: TEMPLATE_KIND_NAME[kind],
           body_html: body.body_html ?? "",
-          body_html_uz: "",
-          body_html_en: "",
+          body_html_uz: body.body_html_uz ?? "",
+          body_html_en: body.body_html_en ?? "",
+          ...(kind === "quote"
+            ? {
+                params: {
+                  show_cover: true,
+                  print_own_article: false,
+                  sign_place: false,
+                  ...body.params,
+                },
+              }
+            : {}),
           edition: 1,
           is_locked: false,
           unknown_placeholders: [],
@@ -879,7 +890,9 @@ export const adminCompanyHandlers = [
         body.is_active ?? row.is_active,
       );
       if (refusal) return refusal;
-      Object.assign(row, body, { updated_at: nowIso() });
+      const { params: quoteParams, ...fields } = body;
+      Object.assign(row, fields, { updated_at: nowIso() });
+      if (quoteParams && row.kind === "quote") row.params = { ...row.params, ...quoteParams };
       row.placeholders_used = [...row.body_html.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1] ?? "");
       return row;
     }),

@@ -3648,14 +3648,12 @@ schemas:
       "footer_text": {"required": true, "type": "string"}
       "accent_color": {"description": "Основной цвет бренда, `#RRGGBB`", "required": true, "type": "string"}
       "secondary_color": {"description": "Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается", "required": true, "type": "string"}
-      "cover_letter_text": {"required": true, "type": "string"}
       "contract_acceptance_text": {"required": true, "type": "string"}
       "contract_liability_text": {"required": true, "type": "string"}
       "contract_extra_terms_text": {"required": true, "type": "string"}
       "act_closing_text": {"required": true, "type": "string"}
       "layout_preset": {"description": "Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается", "enum": ["light", "boxed", "bold", "striped"], "required": true, "type": "string"}
       "font_family": {"description": "Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается", "enum": ["sans", "serif"], "required": true, "type": "string"}
-      "show_cover_letter": {"required": true, "type": "boolean"}
       "show_bank_in_header": {"required": true, "type": "boolean"}
       "use_company_defaults": {"required": true, "type": "boolean"}
       "show_logo": {"required": true, "type": "boolean"}
@@ -3677,14 +3675,12 @@ schemas:
       "footer_text": {"required": false, "type": "string"}
       "accent_color": {"description": "Основной цвет бренда, `#RRGGBB`", "required": false, "type": "string"}
       "secondary_color": {"description": "Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается", "required": false, "type": "string"}
-      "cover_letter_text": {"required": false, "type": "string"}
       "contract_acceptance_text": {"required": false, "type": "string"}
       "contract_liability_text": {"required": false, "type": "string"}
       "contract_extra_terms_text": {"required": false, "type": "string"}
       "act_closing_text": {"required": false, "type": "string"}
       "layout_preset": {"description": "Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается", "enum": ["light", "boxed", "bold", "striped"], "required": false, "type": "string"}
       "font_family": {"description": "Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается", "enum": ["sans", "serif"], "required": false, "type": "string"}
-      "show_cover_letter": {"required": false, "type": "boolean"}
       "show_bank_in_header": {"required": false, "type": "boolean"}
       "use_company_defaults": {"required": false, "type": "boolean"}
       "show_logo": {"required": false, "type": "boolean"}
@@ -3764,6 +3760,13 @@ schemas:
     properties:
       "kind": {"ref": "DocumentKind", "required": true}
       "draft": {"description": "Несохранённые правки бланка — предпросмотр накладывает их в памяти, ничего не сохраняя", "ref": "BrandProfileUpdate", "required": false}
+  "QuoteTemplateParams":
+    used_by: {"request": ["createDocumentTemplate", "requestDocumentSample", "updateDocumentTemplate"], "response": ["applyTemplateWord", "copyDocumentTemplate", "createDocumentTemplate", "listDocumentTemplates", "updateDocumentTemplate"]}
+    meta: {"additionalProperties": false, "description": "Параметры вида «КП»: что печатает лист КП; значения по умолчанию подставляет ERP", "type": "object"}
+    properties:
+      "show_cover": {"default": true, "description": "Печатать сопроводительный текст", "required": false, "type": "boolean"}
+      "print_own_article": {"default": false, "description": "Печатать внутренний артикул рядом с обозначением товара", "required": false, "type": "boolean"}
+      "sign_place": {"default": false, "description": "Печатать строку подписи и места печати", "required": false, "type": "boolean"}
   "DocumentSampleIn":
     used_by: {"request": ["requestDocumentSample"], "response": []}
     meta: {"additionalProperties": false, "description": "Либо `kind` (вид бланка), либо `template_kind` + `body_html` (текст из редактора шаблонов)", "type": "object"}
@@ -3774,6 +3777,7 @@ schemas:
       "template_id": {"description": "Сохранённый шаблон: вместо `body_html` — его текст на языке `language` (пусто — русский), вид берётся у шаблона; вместе с `body_html` (шаблон открыт в редакторе, ПК-1) — название и подписи сторон образца договора", "required": false, "type": "integer"}
       "draft": {"description": "Несохранённые правки бланка — накладываются в памяти, ничего не сохраняя", "ref": "BrandProfileUpdate", "required": false}
       "language": {"description": "Язык печати; по умолчанию — язык платформы", "enum": ["ru", "en", "uz"], "required": false, "type": "string"}
+      "quote_params": {"description": "Несохранённые параметры вида «КП» из редактора: образец покажет их как есть", "ref": "QuoteTemplateParams", "required": false}
   "DocumentSample":
     used_by: {"request": [], "response": ["getDocumentSample", "requestDocumentSample"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -4085,7 +4089,7 @@ schemas:
       "is_active": {"required": false, "type": "boolean"}
   "DocumentTemplateKind":
     used_by: {"request": ["createDocumentTemplate", "previewDocumentTemplate", "requestDocumentSample"], "response": ["applyTemplateWord", "copyDocumentTemplate", "createDocumentTemplate", "listDocumentTemplates", "updateDocumentTemplate"]}
-    meta: {"description": "Вид шаблона документа. `letter`, `report` и `custom` устарели (ДОК-13): новые шаблоны таких видов не создаются (ответ 400 `TEMPLATE_KIND_INVALID`), значения остаются только у ранее созданных шаблонов компании.", "enum": ["letter", "report", "custom", "contract", "invoice", "act", "receipt", "delivery_note"], "type": "string"}
+    meta: {"description": "Вид шаблона документа. `quote` — «КП»: сопроводительный текст на трёх языках и параметры листа (TEMPLATES-QUOTE-KIND). `letter`, `report` и `custom` устарели (ДОК-13): новые шаблоны таких видов не создаются (ответ 400 `TEMPLATE_KIND_INVALID`), значения остаются только у ранее созданных шаблонов компании.", "enum": ["letter", "report", "custom", "contract", "invoice", "act", "receipt", "delivery_note", "quote"], "type": "string"}
   "TemplateWordUpload":
     used_by: {"request": ["applyTemplateWord", "checkTemplateWord"], "response": []}
     meta: {"type": "object"}
@@ -4155,6 +4159,7 @@ schemas:
       "body_html": {"required": true, "type": "string"}
       "body_html_uz": {"description": "Текст на узбекском; пусто — в документе печатается русский", "required": true, "type": "string"}
       "body_html_en": {"description": "Текст на английском; пусто — в документе печатается русский", "required": true, "type": "string"}
+      "params": {"description": "Параметры вида; только у вида «КП», у остальных — null", "nullable": true, "ref": "QuoteTemplateParams", "required": false}
       "edition": {"description": "Номер редакции (у шаблонов договоров растёт, у прочих — 1); в имени скачанного файла", "required": true, "type": "integer"}
       "is_locked": {"description": "Закреплённый шаблон договора (утверждён или на утверждении) — правки только новой редакцией", "required": true, "type": "boolean"}
       "unknown_placeholders": {"description": "Неизвестные поля текстов трёх языков (коды и обрывки): заметка «исправить», ничего не блокирует", "items": {"type": "string"}, "required": true, "type": "array"}
@@ -4175,6 +4180,9 @@ schemas:
       "name": {"max_length": 255, "min_length": 1, "required": true, "type": "string"}
       "kind": {"allOf": [{"ref": "DocumentTemplateKind"}], "description": "Вид обязателен для нового шаблона: без него (или с устаревшим видом) ERP отвечает 400 `TEMPLATE_KIND_INVALID`.", "required": false}
       "body_html": {"required": false, "type": "string"}
+      "body_html_uz": {"description": "Текст на узбекском; только у вида «КП»", "required": false, "type": "string"}
+      "body_html_en": {"description": "Текст на английском; только у вида «КП»", "required": false, "type": "string"}
+      "params": {"ref": "QuoteTemplateParams", "required": false}
       "is_active": {"required": false, "type": "boolean"}
   "DocumentTemplateUpdate":
     used_by: {"request": ["updateDocumentTemplate"], "response": []}
@@ -4182,6 +4190,9 @@ schemas:
     properties:
       "name": {"max_length": 255, "min_length": 1, "required": false, "type": "string"}
       "body_html": {"required": false, "type": "string"}
+      "body_html_uz": {"description": "Текст на узбекском; только у вида «КП»", "required": false, "type": "string"}
+      "body_html_en": {"description": "Текст на английском; только у вида «КП»", "required": false, "type": "string"}
+      "params": {"ref": "QuoteTemplateParams", "required": false}
       "is_active": {"required": false, "type": "boolean"}
   "DocumentTemplateCopyIn":
     used_by: {"request": ["copyDocumentTemplate"], "response": []}
@@ -6749,6 +6760,8 @@ schemas:
       "delivery_days": {"description": "Срок поставки КП, дней; null — максимум по строкам (`delivery_days_lines`)", "minimum": 0, "nullable": true, "required": true, "type": "integer"}
       "delivery_days_lines": {"description": "Максимальный срок строк-товаров, дней", "minimum": 0, "required": true, "type": "integer"}
       "delivery_note": {"description": "Уточнение по срокам («в наличии», «под заказ»)", "nullable": true, "required": true, "type": "string"}
+      "cover_text": {"additionalProperties": false, "description": "Сопроводительный текст КП по языкам: что напечатается (вид «КП» службы шаблонов или правка этого КП)", "properties": {"en": {"required": false, "type": "string"}, "ru": {"required": false, "type": "string"}, "uz": {"required": false, "type": "string"}}, "required": false, "type": "object"}
+      "cover_text_edited": {"description": "Языки, где текст правили в этом КП; для остальных берётся шаблон вида «КП»", "items": {"enum": ["ru", "uz", "en"], "type": "string"}, "required": false, "type": "array"}
   "CalcTermsPatch":
     used_by: {"request": ["updateCalcTerms"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}
@@ -6757,6 +6770,7 @@ schemas:
       "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "delivery_days": {"maximum": 3650, "minimum": 0, "nullable": true, "required": false, "type": "integer"}
       "delivery_note": {"max_length": 255, "nullable": true, "required": false, "type": "string"}
+      "cover_text": {"additionalProperties": false, "description": "Правка текста этого КП по языкам; пустой текст возвращает язык к шаблону вида «КП»", "nullable": true, "properties": {"en": {"max_length": 2000, "required": false, "type": "string"}, "ru": {"max_length": 2000, "required": false, "type": "string"}, "uz": {"max_length": 2000, "required": false, "type": "string"}}, "required": false, "type": "object"}
   "CalcLineKind":
     used_by: {"request": [], "response": ["addCalcLines", "copyCalcLines", "deleteCalcLine", "getCalcSheet", "loseCalcRequest", "markCalcReady", "newCalcQuoteVersion", "releaseCalcLineReservation", "reserveCalcLine", "reviseCalcQuote", "signCalcLine", "startCalc", "updateCalcLine", "updateCalcTerms", "withdrawCalcQuote"]}
     meta: {"description": "Товар со склада (остаток покрывает количество), товар под заказ, услуга", "enum": ["goods", "goods_to_order", "service"], "type": "string"}

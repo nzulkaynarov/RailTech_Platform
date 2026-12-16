@@ -28393,7 +28393,20 @@ components:
           type: string
           nullable: true
           description: Уточнение по срокам («в наличии», «под заказ»)
+        cover_text:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Сопроводительный текст КП по языкам {ru, uz, en}: что напечатается (текст вида «КП» или правка этого
+            КП)'
+        cover_text_edited:
+          type: array
+          items:
+            type: string
+          description: Языки, где текст этого КП правили; для остальных берётся шаблон вида «КП»
       required:
+      - cover_text
+      - cover_text_edited
       - delivery_days
       - delivery_days_lines
       - delivery_note
@@ -29495,14 +29508,6 @@ components:
 
             * `sans` - Гротеск (без засечек)
             * `serif` - Антиква (с засечками)
-        cover_letter_text:
-          type: string
-          title: Сопроводительный текст КП
-          description: 'Вступительный абзац перед таблицей. Токены: {{buyer}}, {{deal}}, {{seller}}.'
-        show_cover_letter:
-          type: boolean
-          title: Печатать сопроводительный текст
-          description: Добавлять вступительный абзац в начало КП
         contract_acceptance_text:
           type: string
           title: 'Договор: качество и приёмка'
@@ -36814,6 +36819,11 @@ components:
           items: {}
           description: Языки, на которых текст заполнен (ДОК-16 дозаполняет uz и en; пустой — русский с пометкой).
           readOnly: true
+        params:
+          type: object
+          additionalProperties: {}
+          description: 'Параметры вида: у «КП» — включения листа (значения по умолчанию подставлены), у остальных видов пусто.'
+          readOnly: true
         unknown_placeholders:
           type: array
           items: {}
@@ -36850,6 +36860,7 @@ components:
       - languages
       - name
       - notice_days
+      - params
       - placeholders_used
       - renewal_mode
       - renewal_notice
@@ -36886,10 +36897,20 @@ components:
         kind:
           type: string
           minLength: 1
-          description: 'Код вида шаблона: CONTRACT, INVOICE, ACT, RECEIPT, DELIVERY_NOTE; без вида — 400 TEMPLATE_KIND_INVALID'
+          description: 'Код вида шаблона: CONTRACT, INVOICE, ACT, RECEIPT, DELIVERY_NOTE, QUOTE; без вида — 400 TEMPLATE_KIND_INVALID'
         body_html:
           type: string
           maxLength: 100000
+        body_html_uz:
+          type: string
+          maxLength: 100000
+        body_html_en:
+          type: string
+          maxLength: 100000
+        params:
+          type: object
+          additionalProperties:
+            type: boolean
         is_active:
           type: boolean
           default: true
@@ -36993,6 +37014,19 @@ components:
         body_html:
           type: string
           maxLength: 100000
+        body_html_uz:
+          type: string
+          description: Текст на узбекском — только у вида «КП»
+          maxLength: 100000
+        body_html_en:
+          type: string
+          description: Текст на английском — только у вида «КП»
+          maxLength: 100000
+        params:
+          type: object
+          additionalProperties:
+            type: boolean
+          description: 'Параметры вида «КП»: show_cover, print_own_article, sign_place'
         is_active:
           type: boolean
     DomainType:
@@ -41253,6 +41287,12 @@ components:
         delivery_note:
           type: string
           maxLength: 255
+        cover_text:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 2000
+          description: Правка сопроводительного текста этого КП по языкам; пустой текст возвращает язык к шаблону вида «КП»
     PatchedCategoryRequest:
       type: object
       properties:
@@ -41451,14 +41491,6 @@ components:
 
             * `sans` - Гротеск (без засечек)
             * `serif` - Антиква (с засечками)
-        cover_letter_text:
-          type: string
-          title: Сопроводительный текст КП
-          description: 'Вступительный абзац перед таблицей. Токены: {{buyer}}, {{deal}}, {{seller}}.'
-        show_cover_letter:
-          type: boolean
-          title: Печатать сопроводительный текст
-          description: Добавлять вступительный абзац в начало КП
         contract_acceptance_text:
           type: string
           title: 'Договор: качество и приёмка'
@@ -42462,6 +42494,19 @@ components:
         body_html:
           type: string
           maxLength: 100000
+        body_html_uz:
+          type: string
+          description: Текст на узбекском — только у вида «КП»
+          maxLength: 100000
+        body_html_en:
+          type: string
+          description: Текст на английском — только у вида «КП»
+          maxLength: 100000
+        params:
+          type: object
+          additionalProperties:
+            type: boolean
+          description: 'Параметры вида «КП»: show_cover, print_own_article, sign_place'
         is_active:
           type: boolean
     PatchedEmailTemplateRequest:

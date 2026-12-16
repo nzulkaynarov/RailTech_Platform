@@ -337,7 +337,7 @@ class DocumentPreview(BaseModel):
 
 
 class QuoteTemplateParams(BaseModel):
-    """Параметры вида «КП»: что печатает лист КП (TEMPLATES-QUOTE-KIND); значения по умолчанию подставляет ERP."""
+    """Параметры вида «КП»: что печатает лист КП (TEMPLATES-QUOTE-KIND); умолчания ставит ERP."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -368,7 +368,7 @@ class DocumentSampleIn(Body):
     language: Literal["ru", "en", "uz"] | None = None
     quote_params: QuoteTemplateParams | None = Field(
         default=None,
-        description="Несохранённые параметры вида «КП» из редактора: образец показывает их как есть",
+        description="Несохранённые параметры вида «КП» из редактора: образец покажет их как есть",
     )
 
 
@@ -902,8 +902,12 @@ class DocumentTemplateIn(Body):
     name: str = Field(min_length=1, max_length=255)
     kind: TemplateKind | None = None
     body_html: str | None = None
-    body_html_uz: str | None = Field(default=None, description="Текст на узбекском; только у вида «КП»")
-    body_html_en: str | None = Field(default=None, description="Текст на английском; только у вида «КП»")
+    body_html_uz: str | None = Field(
+        default=None, description="Текст на узбекском; только у вида «КП»"
+    )
+    body_html_en: str | None = Field(
+        default=None, description="Текст на английском; только у вида «КП»"
+    )
     params: QuoteTemplateParams | None = None
     is_active: bool | None = None
 
@@ -921,8 +925,12 @@ class DocumentTemplateIn(Body):
 class DocumentTemplateUpdate(Patch):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     body_html: str | None = None
-    body_html_uz: str | None = Field(default=None, description="Текст на узбекском; только у вида «КП»")
-    body_html_en: str | None = Field(default=None, description="Текст на английском; только у вида «КП»")
+    body_html_uz: str | None = Field(
+        default=None, description="Текст на узбекском; только у вида «КП»"
+    )
+    body_html_en: str | None = Field(
+        default=None, description="Текст на английском; только у вида «КП»"
+    )
     params: QuoteTemplateParams | None = None
     is_active: bool | None = None
 

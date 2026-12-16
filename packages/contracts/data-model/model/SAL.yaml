@@ -165,6 +165,7 @@ entities:
           valid_until: staff/client
           payment_terms: staff/client
           notes: staff/none
+          cover_text: staff/client
           delivery_lead_time_days: staff/client
           delivery_note: staff/client
           pdf_file: staff/client

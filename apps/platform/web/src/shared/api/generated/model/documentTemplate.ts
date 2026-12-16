@@ -4,6 +4,7 @@
  */
 import type { CompanyItemRef } from "./companyItemRef";
 import type { DocumentTemplateKind } from "./documentTemplateKind";
+import type { QuoteTemplateParams } from "./quoteTemplateParams";
 
 export interface DocumentTemplate {
   id: CompanyItemRef;
@@ -16,6 +17,8 @@ export interface DocumentTemplate {
   body_html_uz: string;
   /** Текст на английском; пусто — в документе печатается русский */
   body_html_en: string;
+  /** Параметры вида; только у вида «КП», у остальных — null */
+  params?: QuoteTemplateParams | null;
   /** Номер редакции (у шаблонов договоров растёт, у прочих — 1); в имени скачанного файла */
   edition: number;
   /** Закреплённый шаблон договора (утверждён или на утверждении) — правки только новой редакцией */

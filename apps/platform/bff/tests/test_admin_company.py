@@ -1560,6 +1560,68 @@ async def test_document_template_kind_goes_to_erp_as_a_code_and_comes_back_as_a_
     assert bad.status_code == 422
 
 
+async def test_quote_template_kind_carries_three_languages_and_params(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """TEMPLATES-QUOTE-KIND: тексты uz, en и параметры вида «КП» доходят до ERP и обратно."""
+    await web.login(["DIRECTOR"])
+    stored = doc_template_json(
+        id=11,
+        kind="QUOTE",
+        kind_code="QUOTE",
+        kind_name="КП",
+        body_html="<p>Привет</p>",
+        body_html_uz="<p>Salom</p>",
+        body_html_en="<p>Hello</p>",
+        params={"show_cover": True, "print_own_article": True, "sign_place": False},
+    )
+    create = erp.post(f"{API}/crm/document-templates/").mock(
+        return_value=httpx.Response(201, json=stored)
+    )
+    patch = erp.patch(f"{API}/crm/document-templates/11/").mock(
+        return_value=httpx.Response(200, json=stored)
+    )
+
+    created = await web.send(
+        "POST",
+        "/api/v1/admin/company/document-templates",
+        json={
+            "name": "КП",
+            "kind": "quote",
+            "body_html": "<p>Привет</p>",
+            "body_html_uz": "<p>Salom</p>",
+            "body_html_en": "<p>Hello</p>",
+            "params": {"print_own_article": True},
+        },
+    )
+    changed = await web.send(
+        "PATCH",
+        "/api/v1/admin/company/document-templates/11",
+        json={"params": {"sign_place": True}},
+    )
+    bad = await web.send(
+        "PATCH",
+        "/api/v1/admin/company/document-templates/11",
+        json={"params": {"unknown": True}},
+    )
+
+    assert sent(create)["kind"] == "QUOTE"
+    assert sent(create)["body_html_uz"] == "<p>Salom</p>"
+    assert sent(create)["params"] == {
+        "show_cover": True,
+        "print_own_article": True,
+        "sign_place": False,
+    }
+    assert sent(patch)["params"]["sign_place"] is True
+    assert bad.status_code == 422
+    body = created.json()
+    assert body["kind"] == "quote"
+    assert body["body_html_en"] == "<p>Hello</p>"
+    assert body["params"] == {"show_cover": True, "print_own_article": True, "sign_place": False}
+    check(created, "/admin/company/document-templates", "post")
+    check(changed, "/admin/company/document-templates/{id}", "patch")
+
+
 async def test_document_template_in_use_is_409(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:

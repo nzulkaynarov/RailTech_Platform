@@ -16104,7 +16104,6 @@ export interface components {
       accent_color: string;
       /** @description Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается */
       secondary_color: string;
-      cover_letter_text: string;
       contract_acceptance_text: string;
       contract_liability_text: string;
       contract_extra_terms_text: string;
@@ -16119,7 +16118,6 @@ export interface components {
        * @enum {string}
        */
       font_family: "sans" | "serif";
-      show_cover_letter: boolean;
       show_bank_in_header: boolean;
       use_company_defaults: boolean;
       show_logo: boolean;
@@ -16146,7 +16144,6 @@ export interface components {
       accent_color?: string;
       /** @description Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается */
       secondary_color?: string;
-      cover_letter_text?: string;
       contract_acceptance_text?: string;
       contract_liability_text?: string;
       contract_extra_terms_text?: string;
@@ -16161,7 +16158,6 @@ export interface components {
        * @enum {string}
        */
       font_family?: "sans" | "serif";
-      show_cover_letter?: boolean;
       show_bank_in_header?: boolean;
       use_company_defaults?: boolean;
       show_logo?: boolean;
@@ -16271,6 +16267,24 @@ export interface components {
       /** @description Несохранённые правки бланка — предпросмотр накладывает их в памяти, ничего не сохраняя */
       draft?: components["schemas"]["BrandProfileUpdate"];
     };
+    /** @description Параметры вида «КП»: что печатает лист КП; значения по умолчанию подставляет ERP */
+    QuoteTemplateParams: {
+      /**
+       * @description Печатать сопроводительный текст
+       * @default true
+       */
+      show_cover: boolean;
+      /**
+       * @description Печатать внутренний артикул рядом с обозначением товара
+       * @default false
+       */
+      print_own_article: boolean;
+      /**
+       * @description Печатать строку подписи и места печати
+       * @default false
+       */
+      sign_place: boolean;
+    };
     /** @description Либо `kind` (вид бланка), либо `template_kind` + `body_html` (текст из редактора шаблонов) */
     DocumentSampleIn: {
       kind?: components["schemas"]["DocumentKind"];
@@ -16285,6 +16299,8 @@ export interface components {
        * @enum {string}
        */
       language?: "ru" | "en" | "uz";
+      /** @description Несохранённые параметры вида «КП» из редактора: образец покажет их как есть */
+      quote_params?: components["schemas"]["QuoteTemplateParams"];
     };
     DocumentSample: {
       id: string;
@@ -16726,7 +16742,7 @@ export interface components {
       is_active?: boolean;
     };
     /**
-     * @description Вид шаблона документа. `letter`, `report` и `custom` устарели (ДОК-13): новые шаблоны таких видов не создаются (ответ 400 `TEMPLATE_KIND_INVALID`), значения остаются только у ранее созданных шаблонов компании.
+     * @description Вид шаблона документа. `quote` — «КП»: сопроводительный текст на трёх языках и параметры листа (TEMPLATES-QUOTE-KIND). `letter`, `report` и `custom` устарели (ДОК-13): новые шаблоны таких видов не создаются (ответ 400 `TEMPLATE_KIND_INVALID`), значения остаются только у ранее созданных шаблонов компании.
      * @enum {string}
      */
     DocumentTemplateKind:
@@ -16737,7 +16753,8 @@ export interface components {
       | "invoice"
       | "act"
       | "receipt"
-      | "delivery_note";
+      | "delivery_note"
+      | "quote";
     TemplateWordUpload: {
       /**
        * Format: binary
@@ -16817,6 +16834,8 @@ export interface components {
       body_html_uz: string;
       /** @description Текст на английском; пусто — в документе печатается русский */
       body_html_en: string;
+      /** @description Параметры вида; только у вида «КП», у остальных — null */
+      params?: components["schemas"]["QuoteTemplateParams"] | null;
       /** @description Номер редакции (у шаблонов договоров растёт, у прочих — 1); в имени скачанного файла */
       edition: number;
       /** @description Закреплённый шаблон договора (утверждён или на утверждении) — правки только новой редакцией */
@@ -16840,11 +16859,21 @@ export interface components {
       /** @description Вид обязателен для нового шаблона: без него (или с устаревшим видом) ERP отвечает 400 `TEMPLATE_KIND_INVALID`. */
       kind?: components["schemas"]["DocumentTemplateKind"];
       body_html?: string;
+      /** @description Текст на узбекском; только у вида «КП» */
+      body_html_uz?: string;
+      /** @description Текст на английском; только у вида «КП» */
+      body_html_en?: string;
+      params?: components["schemas"]["QuoteTemplateParams"];
       is_active?: boolean;
     };
     DocumentTemplateUpdate: {
       name?: string;
       body_html?: string;
+      /** @description Текст на узбекском; только у вида «КП» */
+      body_html_uz?: string;
+      /** @description Текст на английском; только у вида «КП» */
+      body_html_en?: string;
+      params?: components["schemas"]["QuoteTemplateParams"];
       is_active?: boolean;
     };
     DocumentTemplateCopyIn: {
@@ -20000,6 +20029,14 @@ export interface components {
       delivery_days_lines: number;
       /** @description Уточнение по срокам («в наличии», «под заказ») */
       delivery_note: string | null;
+      /** @description Сопроводительный текст КП по языкам: что напечатается (вид «КП» службы шаблонов или правка этого КП) */
+      cover_text?: {
+        ru?: string;
+        uz?: string;
+        en?: string;
+      };
+      /** @description Языки, где текст правили в этом КП; для остальных берётся шаблон вида «КП» */
+      cover_text_edited?: ("ru" | "uz" | "en")[];
     };
     CalcTermsPatch: {
       payment_terms?: string | null;
@@ -20007,6 +20044,12 @@ export interface components {
       valid_until?: string | null;
       delivery_days?: number | null;
       delivery_note?: string | null;
+      /** @description Правка текста этого КП по языкам; пустой текст возвращает язык к шаблону вида «КП» */
+      cover_text?: {
+        ru?: string;
+        uz?: string;
+        en?: string;
+      } | null;
     };
     /**
      * @description Товар со склада (остаток покрывает количество), товар под заказ, услуга

@@ -455,11 +455,24 @@
         "invoice": "Invoice",
         "act": "Act",
         "receipt": "Payment receipt",
-        "delivery_note": "Delivery note"
+        "delivery_note": "Delivery note",
+        "quote": "Quote"
       },
       "bodyTitle": "Template text",
       "showMarkup": "Show markup",
-      "hideMarkup": "Hide markup"
+      "hideMarkup": "Hide markup",
+      "quote": {
+        "title": "Quote cover text",
+        "hint": "Printed at the top of the quote in the document language. An employee can adjust the text in the quote itself before sending: the template stays unchanged.",
+        "text": "Text, {{lang}}",
+        "tokens": "Fields: {{tokens}}",
+        "paramsLegend": "What the quote sheet prints",
+        "params": {
+          "show_cover": "Cover text",
+          "print_own_article": "Internal article next to the product",
+          "sign_place": "Signature and stamp row"
+        }
+      }
     },
     "emails": {
       "key": "Email key",

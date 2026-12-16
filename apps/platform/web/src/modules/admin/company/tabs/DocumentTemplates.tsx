@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import type {
   DocumentTemplate,
   DocumentTemplateKind,
+  QuoteTemplateParams,
 } from "../../../../shared/api/generated/model";
 import {
   getListDocumentTemplatesQueryKey,
@@ -25,6 +26,13 @@ import { type DocumentTemplateLanguage, templateFileName } from "../templateWord
 import { useReadOnly } from "../useReadOnly";
 import { changedFields, isEmptyObject, omit } from "../diff";
 import { errorFields } from "../errors";
+import {
+  QUOTE_PARAM_KEYS,
+  htmlToLines,
+  linesToHtml,
+  quoteParams,
+  type QuoteLanguage,
+} from "../quoteKind";
 import { useEditParam } from "../../settings/useEditParam";
 
 interface Values {
@@ -32,10 +40,25 @@ interface Values {
   kind: DocumentTemplateKind;
   body_html: string;
   is_active: boolean;
+  /** Вид «КП»: текст по языкам простым текстом (в шаблоне — абзацы HTML) и параметры листа */
+  quote_text_ru: string;
+  quote_text_uz: string;
+  quote_text_en: string;
+  params: Required<QuoteTemplateParams>;
 }
 
+/** Вид «КП» правится не как Word-договор: короткий текст на трёх языках и три параметра листа. */
+const QUOTE_KIND: DocumentTemplateKind = "quote";
+
 /** ДОК-13: «Письмо», «Рапорт» и «Произвольный» не предлагаются — письма пишутся на бланке в документообороте. */
-const KINDS: DocumentTemplateKind[] = ["contract", "invoice", "act", "receipt", "delivery_note"];
+const KINDS: DocumentTemplateKind[] = [
+  "quote",
+  "contract",
+  "invoice",
+  "act",
+  "receipt",
+  "delivery_note",
+];
 
 /** Шаблоны документов компании: свои и образцы платформы («скопировать к себе»), редактор с подстановками и образцом. */
 export function DocumentTemplates() {
@@ -252,9 +275,29 @@ function DocumentEditor({
   // Новый шаблон не пустой: сразу текст образца платформы вида «Договор» (у юридических видов есть обязательные блоки).
   const starter = samples.find((item) => item.kind === "contract")?.body_html ?? "";
   const [prefilled, setPrefilled] = useState<string | null>(row || !starter ? null : starter);
+  const quoteSample = samples.find((item) => item.kind === QUOTE_KIND);
+  const quoteTexts = (source: DocumentTemplate | undefined) => ({
+    quote_text_ru: htmlToLines(source?.body_html ?? ""),
+    quote_text_uz: htmlToLines(source?.body_html_uz ?? ""),
+    quote_text_en: htmlToLines(source?.body_html_en ?? ""),
+  });
   const initial: Values = row
-    ? { name: row.name, kind: row.kind, body_html: row.body_html, is_active: row.is_active }
-    : { name: "", kind: "contract", body_html: starter, is_active: true };
+    ? {
+        name: row.name,
+        kind: row.kind,
+        body_html: row.body_html,
+        is_active: row.is_active,
+        ...quoteTexts(row),
+        params: quoteParams(row.params),
+      }
+    : {
+        name: "",
+        kind: "contract",
+        body_html: starter,
+        is_active: true,
+        ...quoteTexts(quoteSample),
+        params: quoteParams(quoteSample?.params),
+      };
   const create = useCreateDocumentTemplate({ mutation: { onSuccess: onSaved } });
   const update = useUpdateDocumentTemplate({ mutation: { onSuccess: onSaved } });
   const mutation = row ? update : create;
@@ -272,11 +315,27 @@ function DocumentEditor({
     form.setFieldValue("body_html", next.body_html);
   });
   const kind = (Form.useWatch("kind", form) as DocumentTemplateKind | undefined) ?? initial.kind;
+  const isQuote = kind === QUOTE_KIND;
+  const quoteField = `quote_text_${language}` as const;
+  const quoteText = Form.useWatch(quoteField, form) as string | undefined;
+  const watchedParams = Form.useWatch("params", form) as Values["params"] | undefined;
 
   // Образец — настоящий PDF генератора на бланке, ничего не сохраняется (ДОК-14).
   const own = body ?? initial.body_html;
-  const text = language === "ru" ? own : bodies[language] || own;
-  const filled = ["ru", ...(bodies.uz.trim() ? ["uz"] : []), ...(bodies.en.trim() ? ["en"] : [])];
+  const text = isQuote
+    ? linesToHtml(quoteText ?? initial[quoteField])
+    : language === "ru"
+      ? own
+      : bodies[language] || own;
+  const quoteFilled = (["ru", "uz", "en"] as const).filter((lang) =>
+    (
+      (form.getFieldValue(`quote_text_${lang}`) as string | undefined) ??
+      initial[`quote_text_${lang}`]
+    ).trim(),
+  );
+  const filled = isQuote
+    ? quoteFilled
+    : ["ru", ...(bodies.uz.trim() ? ["uz"] : []), ...(bodies.en.trim() ? ["en"] : [])];
   // Подстановки, которых нет в каталоге: ERP называет их, когда образец готов (C2A-G-5).
   const [unknown, setUnknown] = useState<string[]>([]);
 
@@ -288,6 +347,19 @@ function DocumentEditor({
     const sample = samples.find((item) => item.kind === next);
     form.setFieldValue("body_html", sample ? sample.body_html : "");
     setPrefilled(sample ? sample.body_html : null);
+  };
+
+  /** Что уходит в API: у вида «КП» — тексты трёх языков и параметры, у остальных — как раньше. */
+  const payload = (values: Values) => {
+    const { quote_text_ru, quote_text_uz, quote_text_en, params, ...rest } = values;
+    if (values.kind !== QUOTE_KIND) return rest;
+    return {
+      ...rest,
+      body_html: linesToHtml(quote_text_ru),
+      body_html_uz: linesToHtml(quote_text_uz),
+      body_html_en: linesToHtml(quote_text_en),
+      params,
+    };
   };
 
   const submit = (values: Values) => {
@@ -303,14 +375,17 @@ function DocumentEditor({
     };
     if (row) {
       // Вид после создания не меняется (поля в форме нет): сравниваем и отправляем без него.
-      const changed = changedFields(omit(initial, ["kind"]), omit(values, ["kind"]));
+      const changed = changedFields(
+        omit(payload({ ...initial, kind: row.kind }), ["kind"]),
+        omit(payload({ ...values, kind: row.kind }), ["kind"]),
+      );
       if (isEmptyObject(changed)) {
         onClose();
         return;
       }
       update.mutate({ id: row.id, data: changed }, { onError });
     } else {
-      create.mutate({ data: values }, { onError });
+      create.mutate({ data: payload(values) }, { onError });
     }
   };
 
@@ -376,46 +451,80 @@ function DocumentEditor({
               />
             </Form.Item>
           )}
-          {/* Скачать можно и образец платформы, и без права на правки: форма отключена, эти кнопки — нет */}
-          <ConfigProvider componentDisabled={false}>
+          {isQuote ? (
             <div className="pf-co-word">
-              <span className="pf-co-word-title">{t("templates.documents.bodyTitle")}</span>
-              {row ? (
-                <>
-                  <LanguageTabs value={language} onChange={setLanguage} filled={filled} />
-                  <TemplateWordButtons
-                    template={row}
-                    word={word}
-                    canUpload={!readOnly && !row.is_locked}
-                    canPdf={false}
-                  />
-                  <p className="pf-co-hint">
-                    {row.is_locked
-                      ? t("templates.word.lockedHint")
-                      : language !== "ru" && !filled.includes(language)
-                        ? t("templates.word.noTextHint")
-                        : t("templates.word.howTo")}
-                  </p>
-                </>
-              ) : (
-                <p className="pf-co-hint">{t("templates.word.saveFirst")}</p>
-              )}
-              <Button
-                type="link"
-                className="pf-co-link"
-                aria-expanded={showMarkup}
-                onClick={() => {
-                  setShowMarkup((value) => !value);
-                }}
-              >
-                {showMarkup
-                  ? t("templates.documents.hideMarkup")
-                  : t("templates.documents.showMarkup")}
-              </Button>
+              <span className="pf-co-word-title">{t("templates.documents.quote.title")}</span>
+              <ConfigProvider componentDisabled={false}>
+                <LanguageTabs value={language} onChange={setLanguage} filled={filled} />
+              </ConfigProvider>
+              <p className="pf-co-hint">{t("templates.documents.quote.hint")}</p>
             </div>
-          </ConfigProvider>
+          ) : null}
+          {(["ru", "uz", "en"] as QuoteLanguage[]).map((lang) => (
+            <Form.Item
+              key={lang}
+              name={`quote_text_${lang}`}
+              hidden={!isQuote || lang !== language}
+              label={t("templates.documents.quote.text", { lang: lang.toUpperCase() })}
+              extra={t("templates.documents.quote.tokens", {
+                tokens: "{{seller}} {{buyer}} {{deal}} {{request}}",
+              })}
+            >
+              <Input.TextArea rows={5} maxLength={2000} spellCheck />
+            </Form.Item>
+          ))}
+          {isQuote ? (
+            <fieldset className="pf-co-flags">
+              <legend>{t("templates.documents.quote.paramsLegend")}</legend>
+              {QUOTE_PARAM_KEYS.map((key) => (
+                <Form.Item key={key} name={["params", key]} valuePropName="checked">
+                  <Checkbox>{t(`templates.documents.quote.params.${key}`)}</Checkbox>
+                </Form.Item>
+              ))}
+            </fieldset>
+          ) : null}
+          {/* Скачать можно и образец платформы, и без права на правки: форма отключена, эти кнопки — нет */}
+          {!isQuote ? (
+            <ConfigProvider componentDisabled={false}>
+              <div className="pf-co-word">
+                <span className="pf-co-word-title">{t("templates.documents.bodyTitle")}</span>
+                {row ? (
+                  <>
+                    <LanguageTabs value={language} onChange={setLanguage} filled={filled} />
+                    <TemplateWordButtons
+                      template={row}
+                      word={word}
+                      canUpload={!readOnly && !row.is_locked}
+                      canPdf={false}
+                    />
+                    <p className="pf-co-hint">
+                      {row.is_locked
+                        ? t("templates.word.lockedHint")
+                        : language !== "ru" && !filled.includes(language)
+                          ? t("templates.word.noTextHint")
+                          : t("templates.word.howTo")}
+                    </p>
+                  </>
+                ) : (
+                  <p className="pf-co-hint">{t("templates.word.saveFirst")}</p>
+                )}
+                <Button
+                  type="link"
+                  className="pf-co-link"
+                  aria-expanded={showMarkup}
+                  onClick={() => {
+                    setShowMarkup((value) => !value);
+                  }}
+                >
+                  {showMarkup
+                    ? t("templates.documents.hideMarkup")
+                    : t("templates.documents.showMarkup")}
+                </Button>
+              </div>
+            </ConfigProvider>
+          ) : null}
           {/* Поле остаётся в форме и скрытым: значение уходит при сохранении, даже если разметку не открывали */}
-          <div hidden={!showMarkup}>
+          <div hidden={!showMarkup || isQuote}>
             <Form.Item
               name="body_html"
               label={t("templates.documents.body")}
@@ -475,6 +584,7 @@ function DocumentEditor({
             request={{
               template_kind: kind,
               body_html: text,
+              ...(isQuote ? { quote_params: quoteParams(watchedParams ?? initial.params) } : {}),
               ...(row && !row.is_sample ? { template_id: Number(row.id) } : {}),
             }}
             title={t("templates.documents.previewFrame")}

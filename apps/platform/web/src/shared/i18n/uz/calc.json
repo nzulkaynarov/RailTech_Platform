@@ -423,7 +423,13 @@
     "byLines": "Qatorlar böyiça: {{count}} kun",
     "days": "{{count}} kun",
     "save": "Saqlaş",
-    "validUntilPast": "Sana ötgan kun bölişi mumkin emas."
+    "validUntilPast": "Sana ötgan kun bölişi mumkin emas.",
+    "cover": "Hamroh matn",
+    "coverEdited": "bu TT da tüzatilgan: {{langs}}",
+    "coverTemplate": "kompaniya şablonidan",
+    "coverLanguage": "Matn tili",
+    "coverText": "Hamroh matn, {{lang}}",
+    "coverHint": "Tüzatiş faqat şu TT da amal qiladi. Şablon matnini qaytariş uçun maydonni tozalang."
   },
   "executor": {
     "label": "Ijroçi",

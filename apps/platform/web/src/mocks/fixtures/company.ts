@@ -298,6 +298,27 @@ function seed(): CompanyMock {
         updated_at: SEEDED_AT,
       },
       {
+        id: "4",
+        name: "Сопроводительный текст КП",
+        kind: "quote",
+        kind_name: "КП",
+        body_html:
+          "<p>{{seller}} благодарит Вас за проявленный интерес к нашей продукции и услугам.</p><p>В ответ на Ваш запрос{{request}} предлагаем следующие позиции:</p>",
+        body_html_uz:
+          "<p>{{seller}} mahsulot va xizmatlarimizga bildirgan qiziqişingiz uçun Sizga minnatdorçilik bildiradi.</p><p>Sizning sörovingiz{{request}} böyiça quyidagi pozitsiyalarni taklif etamiz:</p>",
+        body_html_en:
+          "<p>{{seller}} thanks you for your interest in our products and services.</p><p>In response to your inquiry{{request}}, we offer the following items:</p>",
+        params: { show_cover: true, print_own_article: false, sign_place: false },
+        edition: 1,
+        is_locked: false,
+        unknown_placeholders: [],
+        is_sample: true,
+        is_owned: false,
+        is_active: true,
+        placeholders_used: ["seller", "request"],
+        updated_at: SEEDED_AT,
+      },
+      {
         id: "3",
         name: "Акт приёмки",
         kind: "act",

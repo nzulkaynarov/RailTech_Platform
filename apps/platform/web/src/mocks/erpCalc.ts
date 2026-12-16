@@ -533,12 +533,40 @@ const editableOf = (calc: MockCalc) =>
   calc.started && (calc.state === "in_progress" || calc.state === "returned");
 
 /** Умолчания компании мока для нового КП (как ERP `apply_company_quote_defaults`). */
+/** Текст вида «КП» компании на трёх языках (образец платформы) — пока в этом КП текст не правили. */
+const COVER_TEXT_TEMPLATE = {
+  ru: "ООО «Демо Трейд» благодарит Вас за проявленный интерес к нашей продукции и услугам.\nВ ответ на Ваш запрос предлагаем следующие позиции:",
+  uz: "ООО «Демо Трейд» mahsulot va xizmatlarimizga bildirgan qiziqişingiz uçun Sizga minnatdorçilik bildiradi.\nSizning sörovingiz böyiça quyidagi pozitsiyalarni taklif etamiz:",
+  en: "ООО «Демо Трейд» thanks you for your interest in our products and services.\nIn response to your inquiry, we offer the following items:",
+};
+
 const DEFAULT_TERMS = {
+  cover_text: COVER_TEXT_TEMPLATE,
+  cover_text_edited: [] as ("ru" | "uz" | "en")[],
   payment_terms: "100% предоплата",
   valid_until: "2026-12-31",
   delivery_days: null,
   delivery_note: null,
 };
+
+/** Правка текста этого КП по языкам: непустой текст — только в этом КП, пустой возвращает текст вида «КП». */
+function coverAfterEdit(
+  current: { cover_text?: Record<string, string>; cover_text_edited?: ("ru" | "uz" | "en")[] },
+  edit: CalcTermsPatch["cover_text"],
+) {
+  const texts: Record<string, string> = { ...COVER_TEXT_TEMPLATE, ...current.cover_text };
+  const edited = new Set(current.cover_text_edited ?? []);
+  for (const [lang, value] of Object.entries(edit ?? {}) as ["ru" | "uz" | "en", string][]) {
+    if (value.trim()) {
+      texts[lang] = value.trim();
+      edited.add(lang);
+    } else {
+      texts[lang] = COVER_TEXT_TEMPLATE[lang];
+      edited.delete(lang);
+    }
+  }
+  return { cover_text: texts, cover_text_edited: [...edited] };
+}
 
 function termsOf(calc: MockCalc): CalcTerms {
   const lines = calc.lines.filter((line) => zoneOf(line) === "goods").map((l) => l.leadDays ?? 0);
@@ -1251,6 +1279,7 @@ export const erpCalcHandlers = [
       valid_until: "valid_until" in body ? (body.valid_until ?? null) : current.valid_until,
       delivery_days: "delivery_days" in body ? (body.delivery_days ?? null) : current.delivery_days,
       delivery_note: "delivery_note" in body ? text(body.delivery_note) : current.delivery_note,
+      ...coverAfterEdit(current, body.cover_text),
     };
     write(calcs);
     return HttpResponse.json<CalcSheet>(present(calc, held.user));

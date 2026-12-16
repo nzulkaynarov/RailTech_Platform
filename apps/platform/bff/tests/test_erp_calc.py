@@ -1184,6 +1184,30 @@ async def test_terms_are_shown_and_patched_with_empty_text_clearing_the_value(
     assert len(route.calls) == 3
 
 
+async def test_cover_text_of_the_quote_is_shown_per_language_and_patched_as_is(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """TEMPLATES-QUOTE-KIND: правка текста этого КП идёт в ERP как есть, чужой язык отклоняется."""
+    await web.login(["SUPPLY"])
+    cover = {"ru": "Свой текст", "uz": "Salom", "en": "Hello"}
+    with_terms = sheet()
+    with_terms["quote"]["terms"] = {**TERMS, "cover_text": cover, "cover_text_edited": ["ru"]}
+    route = erp.patch(f"{CALC}/104/terms/").mock(return_value=httpx.Response(200, json=with_terms))
+
+    ok = await call(
+        web, "PATCH", f"/erp/calc/{ENCODED}/terms", {"cover_text": {"ru": "Свой текст"}}
+    )
+    bad = await call(web, "PATCH", f"/erp/calc/{ENCODED}/terms", {"cover_text": {"de": "x"}})
+
+    assert ok.status_code == 200
+    check(ok, "/erp/calc/{number}/terms", "patch")
+    assert ok.json()["quote"]["terms"]["cover_text"] == cover
+    assert ok.json()["quote"]["terms"]["cover_text_edited"] == ["ru"]
+    assert json.loads(route.calls[0].request.content) == {"cover_text": {"ru": "Свой текст"}}
+    assert bad.status_code == 422
+    assert len(route.calls) == 1
+
+
 async def test_terms_need_the_full_calc_section(web: Web, erp: respx.MockRouter) -> None:
     await web.login(["ACCOUNTANT"])
     route = erp.patch(f"{CALC}/104/terms/")
