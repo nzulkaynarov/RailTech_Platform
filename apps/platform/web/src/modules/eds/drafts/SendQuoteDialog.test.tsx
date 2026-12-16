@@ -135,6 +135,35 @@ describe("Окно «Отправить клиенту?»", () => {
     }
   });
 
+  it("контакт заявки удалён: «Сменить контакт заявки» открывает выбор людей компании; выбор уходит в смену контакта", async () => {
+    const quote = findQuote("КП-2026/115");
+    const before = quote?.channels ?? null;
+    if (quote && before) quote.channels = { ...before, contact_name: null, contact_archived: true };
+    sessionStorage.setItem("rt.mock.recipient-archived", "1"); // мок «людей компании» не отдаёт удалённого, как и ERP
+    const sent: unknown[] = [];
+    server.use(
+      http.post("*/erp/calc/:number/contact", async ({ params, request }) => {
+        sent.push([decodeURIComponent(String(params["number"])), await request.json()]);
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    try {
+      const dialog = await openApproval();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Сменить контакт заявки" }));
+      const picker = await within(dialog).findByRole("combobox", { name: "Контакт заявки" });
+      fireEvent.mouseDown(picker);
+      const live = await screen.findByText("Игорь Демо"); // список загрузился: иначе проверка ниже ничего не доказывает
+      expect(screen.queryByText("Алия Демо")).not.toBeInTheDocument(); // удалённого в выборе нет
+      fireEvent.click(live);
+      await waitFor(() => {
+        expect(sent).toEqual([["ЗВ-2026-104", { contact_id: "32" }]]);
+      });
+    } finally {
+      if (quote) quote.channels = before;
+      sessionStorage.removeItem("rt.mock.recipient-archived");
+    }
+  });
+
   it("«Отмена» ничего не отправляет", async () => {
     const calls = spy();
     const dialog = await openApproval();
