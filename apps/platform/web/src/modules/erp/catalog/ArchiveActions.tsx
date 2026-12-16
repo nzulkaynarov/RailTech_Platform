@@ -1,4 +1,4 @@
-import { Alert, App, Button } from "antd";
+import { Alert, Button } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useRef, useState } from "react";
@@ -19,6 +19,7 @@ import type {
   CatalogItemDetail,
   CatalogItemUsage,
 } from "../../../shared/api/generated/model";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { SelectionBar } from "../../../shared/ui/SelectionBar";
 import { catalogErrorText } from "./errors";
@@ -50,31 +51,23 @@ function useRefresh() {
   return () => queryClient.invalidateQueries({ queryKey: getListCatalogItemsQueryKey() });
 }
 
-/** Тост «В архиве: N · Вернуть»: без вопроса, возврат — в одно нажатие. */
+/** Уведомление «В архиве: N» с кнопкой «Вернуть»: без вопроса, возврат — в одно нажатие. */
 function useArchivedToast(onUndo: (ids: string[]) => void) {
-  const { message } = App.useApp();
+  const notify = useNotify();
   const { t } = useTranslation("catalog");
   return (ids: string[]) => {
-    const key = `archived-${ids.join("-")}`;
-    message.open({
+    const key = `catalog-archived-${ids.join("-")}`;
+    notify.push({
       key,
-      type: "success",
+      title: t("archive.done", { count: ids.length }),
       duration: 8,
-      content: (
-        <span>
-          {t("archive.done", { count: ids.length })} ·{" "}
-          <Button
-            type="link"
-            size="small"
-            onClick={() => {
-              message.destroy(key);
-              onUndo(ids);
-            }}
-          >
-            {t("archive.undo")}
-          </Button>
-        </span>
-      ),
+      action: {
+        label: t("archive.undo"),
+        onClick: () => {
+          notify.close(key);
+          onUndo(ids);
+        },
+      },
     });
   };
 }
@@ -92,7 +85,7 @@ export function ArchiveControls({
   onGone: () => void;
 }) {
   const { t } = useTranslation("catalog");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const queryClient = useQueryClient();
   const refresh = useRefresh();
   const [confirm, setConfirm] = useState(false);
@@ -114,7 +107,7 @@ export function ArchiveControls({
     void refresh();
   };
   const fail = (error: unknown) => {
-    void message.error(catalogErrorText(t, error));
+    notify.error(catalogErrorText(t, error));
   };
   const restore = useRestoreCatalogItem({
     mutation: { onSuccess: saved, onError: fail, onSettled: settle },
@@ -139,7 +132,7 @@ export function ArchiveControls({
     mutation: {
       onSuccess: () => {
         setConfirm(false);
-        void message.success(t("archive.deleted"));
+        notify.success(t("archive.deleted"));
         void refresh();
         onGone();
       },
@@ -245,15 +238,15 @@ export function CatalogBulkBar({
   onClear: () => void;
 }) {
   const { t } = useTranslation("catalog");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const refresh = useRefresh();
   const inflight = useRef(false);
   const fail = (error: unknown) => {
     inflight.current = false;
-    void message.error(catalogErrorText(t, error));
+    notify.error(catalogErrorText(t, error));
   };
   const finish = (result: CatalogItemBulkResult, text: string) => {
-    if (result.skipped.length > 0) void message.warning(`${text}. ${skippedText(t, result)}`, 6);
+    if (result.skipped.length > 0) notify.warning(`${text}. ${skippedText(t, result)}`);
     onClear();
     void refresh();
   };
@@ -272,7 +265,7 @@ export function CatalogBulkBar({
     mutation: {
       onSuccess: (result) => {
         if (result.done.length > 0) toast(result.done);
-        if (result.skipped.length > 0) void message.warning(skippedText(t, result), 6);
+        if (result.skipped.length > 0) notify.warning(skippedText(t, result));
         onClear();
         void refresh();
       },

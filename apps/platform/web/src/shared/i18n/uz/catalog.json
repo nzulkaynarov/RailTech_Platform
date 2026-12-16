@@ -1396,7 +1396,7 @@
     "deleted": "Kartoçka öçirildi",
     "confirm": {
       "title": "«{{name}}» kartoçkasini öçirasizmi?",
-      "text": "Uning suratlari, yetkazib beruvçi takliflari va taklif qilingan tuzatişlar birga öçadi, qaytarib bölmaydi. Texnik hujjatlar bogʼlanişsiz qoladi.",
+      "text": "Uning suratlari, yetkazib beruvçi takliflari va taklif qilingan tuzatişlar birga öçadi, qaytarib bölmaydi. Texnik hujjatlar alohida qoladi.",
       "ok": "Öçiriş"
     },
     "usage": {

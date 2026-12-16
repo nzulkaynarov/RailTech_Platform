@@ -636,7 +636,7 @@ class ItemBulkIds(Body):
     @classmethod
     def _numeric(cls, value: list[str]) -> list[str]:
         if not all(v.isdigit() and len(v) <= 12 for v in value):
-            raise ValueError("ids: только числа")
+            raise ValueError("Допустимы только числовые коды карточек")
         return value
 
     def sent(self) -> dict[str, Any]:

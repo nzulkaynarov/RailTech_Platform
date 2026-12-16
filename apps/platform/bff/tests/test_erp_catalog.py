@@ -336,6 +336,11 @@ async def test_merge_sends_the_target_and_reports_refusals(
     assert same.json()["details"]["reason"] == "merge_same_product"
 
 
+BAD_BULK_BODIES: list[dict[str, Any]] = [
+    {"ids": []},
+    {"ids": ["x"]},
+    {"ids": [str(i) for i in range(501)]},
+]
 USED_IN = [
     {"kind": "quote", "count": 2, "refs": [{"id": 71, "number": "Q-2026-0071"}]},
     {"kind": "warehouse", "count": 3, "refs": []},
@@ -434,7 +439,7 @@ async def test_bulk_archive_converts_ids_and_reports_line_by_line(
     back = await call(web, "POST", "/erp/catalog/items/bulk-restore", {"ids": ["4"]})
     check(back, "/erp/catalog/items/bulk-restore", "post")
     assert body_of(restored) == {"ids": [4]}
-    for bad in ({"ids": []}, {"ids": ["x"]}, {"ids": [str(i) for i in range(501)]}):
+    for bad in BAD_BULK_BODIES:
         assert (await call(web, "POST", "/erp/catalog/items/bulk-archive", bad)).status_code == 422
 
 

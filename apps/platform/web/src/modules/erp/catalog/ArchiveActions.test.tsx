@@ -29,7 +29,7 @@ describe("Карточка: в архив, вернуть, удалить", () =
     expect(screen.queryByRole("dialog", { name: /Удалить карточку/ })).toBeNull();
     // архивной карточке не предлагают правку и публикацию
     expect(within(card).queryByRole("button", { name: "Редактировать" })).toBeNull();
-    expect(await screen.findByText(/В архиве: 1/)).toBeVisible();
+    expect(await screen.findByText(/В архиве: 1/)).toBeInTheDocument();
 
     fireEvent.click(within(card).getByRole("button", { name: "Вернуть из архива" }));
     expect(await within(card).findByRole("button", { name: "В архив" })).toBeVisible();
@@ -141,7 +141,7 @@ describe("Список позиций: пакетный архив", () => {
       expect(screen.queryByRole("region", { name: "Выбранные позиции" })).toBeNull();
     });
     expect(statusOf("5")).toBe("ARCHIVED");
-    expect(await screen.findByText(/В архиве: 2/)).toBeVisible();
+    expect(await screen.findByText(/В архиве: 2/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Открыть позицию Пусконаладочные/ })).toBeNull();
 
     await chooseOption(screen.getByRole("combobox", { name: "Вид списка" }), "В архиве");
