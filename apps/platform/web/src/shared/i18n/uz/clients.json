@@ -120,6 +120,9 @@
       "requests": "arizalar",
       "documents": "hujjatlar"
     },
+    "revoke": "Taklifnomani bekor qiliş",
+    "revokedAt": "Taklifnoma bekor qilindi: {{date}}",
+    "revokeDone": "Taklifnoma bekor qilindi",
     "addPerson": "Odam qöşiş",
     "newPerson": "Yangi odam",
     "similar": "{{name}}ga öxşaydi",

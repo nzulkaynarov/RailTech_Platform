@@ -110,7 +110,10 @@ test.describe("Polish pw1 · раскладка", () => {
       await expect(heading).toBeVisible();
       const tabs = page.locator("nav.pf-shell-tabs");
       await expect(tabs).toHaveCount(1);
+      // `toHaveCount` проходит и до раскладки: без видимости `boundingBox` давал null → y = 0 (ложное падение).
+      await expect(tabs).toBeVisible();
       const [h, t] = await Promise.all([heading.boundingBox(), tabs.boundingBox()]);
+      expect(t, `${path}: вкладки раздела на экране`).not.toBeNull();
       expect(t?.y ?? 0, `${path}: вкладки раздела под заголовком`).toBeGreaterThan(h?.y ?? 0);
     }
     // лиды и документы: вкладки над строкой фильтров, а не между фильтрами и списком

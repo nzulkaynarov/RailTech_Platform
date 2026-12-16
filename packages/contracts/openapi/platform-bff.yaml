@@ -16407,6 +16407,36 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /crm/clients/{id}/invitation/revoke:
+    post:
+      tags: [clients]
+      operationId: revokeCrmClientInvitation
+      summary: 'Отозвать неиспользованное приглашение в кабинет'
+      description: >-
+        CRM `POST /clients/{id}/invitation/revoke` (INVITE-REVOKE). Ссылка и код последнего письма-приглашения гасятся в ERP — вход по ним
+        отказан; ссылка входа, запрошенная клиентом, остаётся. Раздел `crm.clients` полный. Ответ — приглашение с `revoked_at`.
+        409 `CONFLICT`: `details.reason = invite_used` — человек уже вошёл (для этого приостановка доступа), `invite_not_active` — отзывать
+        нечего (письма не было, оно не по почте или приглашение уже отозвано), `client_not_in_erp`.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ClientIdPath'
+      responses:
+        '200':
+          description: Приглашение отозвано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientInvitation'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/RequestConflict'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
   /crm/clients/{id}/contacts:
     post:
       tags: [clients]
@@ -21074,7 +21104,7 @@ components:
     RequestConflict:
       description: >-
         409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`,
-        `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`)
+        `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`)
       content:
         application/json:
           schema:
@@ -36103,6 +36133,8 @@ components:
         available_channels: {type: array, items: {type: string, enum: [email, telegram, both]}}
         suggested_channel: {type: [string, 'null'], enum: [email, telegram, both, null]}
         can_resend: {type: boolean}
+        can_revoke: {type: boolean, description: 'Письмо-приглашение ушло и не использовано — ссылку можно погасить («Отозвать приглашение»); использовано ли, решает ERP при отзыве'}
+        revoked_at: {type: [string, 'null'], format: date-time, description: 'Когда последнее приглашение отозвано; статус попытки не меняется, экран пишет «отозвано»'}
 
     LeadCard:
       type: object

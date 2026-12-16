@@ -64638,6 +64638,113 @@ export const useDeclineCrmPartnerRequest = <
   return useMutation(getDeclineCrmPartnerRequestMutationOptions(options), queryClient);
 };
 
+export const getRevokeCrmClientInvitationUrl = (id: number) => {
+  return `/api/v1/crm/clients/${id}/invitation/revoke`;
+};
+
+/**
+ * CRM `POST /clients/{id}/invitation/revoke` (INVITE-REVOKE). Ссылка и код последнего письма-приглашения гасятся в ERP — вход по ним отказан; ссылка входа, запрошенная клиентом, остаётся. Раздел `crm.clients` полный. Ответ — приглашение с `revoked_at`. 409 `CONFLICT`: `details.reason = invite_used` — человек уже вошёл (для этого приостановка доступа), `invite_not_active` — отзывать нечего (письма не было, оно не по почте или приглашение уже отозвано), `client_not_in_erp`.
+ * @summary Отозвать неиспользованное приглашение в кабинет
+ */
+export const revokeCrmClientInvitation = async (
+  id: number,
+  options?: Parameters<typeof http>[1],
+): Promise<ClientInvitation> => {
+  return http<ClientInvitation>(getRevokeCrmClientInvitationUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRevokeCrmClientInvitationMutationKey = () => ["revokeCrmClientInvitation"] as const;
+
+export const getRevokeCrmClientInvitationMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+    TError,
+    RevokeCrmClientInvitationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+  TError,
+  RevokeCrmClientInvitationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRevokeCrmClientInvitationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+    RevokeCrmClientInvitationMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return revokeCrmClientInvitation(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RevokeCrmClientInvitationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof revokeCrmClientInvitation>>
+>;
+
+export type RevokeCrmClientInvitationMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | RequestConflictResponse
+  | BackendUnavailableResponse
+>;
+export type RevokeCrmClientInvitationMutationVariables = { id: number };
+
+/**
+ * @summary Отозвать неиспользованное приглашение в кабинет
+ */
+export const useRevokeCrmClientInvitation = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+      TError,
+      RevokeCrmClientInvitationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+  TError,
+  RevokeCrmClientInvitationMutationVariables,
+  TContext
+> => {
+  return useMutation(getRevokeCrmClientInvitationMutationOptions(options), queryClient);
+};
+
 export const getAddCrmClientContactUrl = (id: number) => {
   return `/api/v1/crm/clients/${id}/contacts`;
 };

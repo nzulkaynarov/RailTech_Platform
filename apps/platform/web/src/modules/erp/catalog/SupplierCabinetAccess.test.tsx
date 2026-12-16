@@ -31,6 +31,14 @@ async function block(drawer: HTMLElement): Promise<HTMLElement> {
   return region;
 }
 
+/** Окно «Отправить приглашение в Кабинет?»: кому · как · что уйдёт; письмо уходит только после «Отправить». */
+async function confirmSend(name: string) {
+  const dialog = await findModal("Отправить приглашение в Кабинет?");
+  expect(within(dialog).getByText(name)).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Отправить" }));
+  await modalClosed("Отправить приглашение в Кабинет?");
+}
+
 describe("Партнёр: блок «Доступ в кабинет»", () => {
   it("кабинет не открывали: статус, подсказка, «Мои товары» включён, раздел покупателя нет (ДК-5), роли пусты", async () => {
     const drawer = await openSupplier("supply@demo.example", "1", "ООО «Поставщик Север»");
@@ -128,10 +136,12 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     fireEvent.click(
       await within(section).findByRole("button", { name: "Пригласить: Азиз Тошматов" }),
     );
-    const ask = await findModal("Пригласить в кабинет");
+    // одно окно: право выбирается в нём же, второго окна нет
+    const ask = await findModal("Отправить приглашение в Кабинет?");
     expect(within(ask).getByRole("switch", { name: "Может подтверждать" })).toBeChecked();
-    fireEvent.click(within(ask).getByRole("button", { name: "Пригласить" }));
-    await modalClosed("Пригласить в кабинет");
+    expect(screen.queryByRole("dialog", { name: "Пригласить в кабинет" })).toBeNull();
+    fireEvent.click(within(ask).getByRole("button", { name: "Отправить" }));
+    await modalClosed("Отправить приглашение в Кабинет?");
     expect(await within(section).findByText("Приглашён")).toBeVisible();
     await waitFor(() => {
       expect(
@@ -154,6 +164,7 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     fireEvent.click(
       await within(section).findByRole("button", { name: "Пригласить: Азиз Тошматов" }),
     );
+    await confirmSend("Азиз Тошматов");
 
     expect(await within(section).findByText("Приглашён")).toBeVisible();
     expect(within(section).getByText("В кабинете: Партнёр")).toBeVisible();
@@ -174,9 +185,7 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     fireEvent.click(await within(section).findByRole("switch", { name: /Мои товары/ }));
     expect(within(section).getByRole("switch", { name: /Мои товары/ })).not.toBeChecked();
     fireEvent.click(within(section).getByRole("button", { name: "Пригласить: Азиз Тошматов" }));
-    fireEvent.click(
-      within(await findModal("Пригласить в кабинет")).getByRole("button", { name: "Пригласить" }),
-    );
+    await confirmSend("Азиз Тошматов");
     await within(section).findByText("Приглашён");
     expect(within(section).getByRole("switch", { name: /Мои товары/ })).not.toBeChecked();
     expect(within(section).getByRole("switch", { name: /Каталог и заявки/ })).not.toBeChecked();
@@ -466,6 +475,7 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     fireEvent.click(
       await within(section).findByRole("button", { name: "Пригласить: Азиз Тошматов" }),
     );
+    await confirmSend("Азиз Тошматов");
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
@@ -537,5 +547,31 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     const section = await block(drawer);
     expect(await within(section).findByText("Азиз Тошматов")).toBeVisible();
     expect(within(section).queryByRole("button", { name: /Пригласить/ })).toBeNull();
+  });
+});
+
+describe("INVITE-CONFIRM: письмо уходит только после «Отправить»", () => {
+  it("«Отмена» в окне — приглашения нет, статус не меняется", async () => {
+    const drawer = await openSupplier("supply@demo.example", "1", "ООО «Поставщик Север»");
+    const section = await block(drawer);
+    fireEvent.click(
+      await within(section).findByRole("switch", { name: "Может подтверждать: Азиз Тошматов" }),
+    );
+    await waitFor(() => {
+      expect(
+        within(section).getByRole("switch", { name: "Может подтверждать: Азиз Тошматов" }),
+      ).toBeChecked();
+    });
+    fireEvent.click(
+      await within(section).findByRole("button", { name: "Пригласить: Азиз Тошматов" }),
+    );
+    const dialog = await findModal("Отправить приглашение в Кабинет?");
+    expect(within(dialog).getByText("Кому")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отмена" }));
+    await modalClosed("Отправить приглашение в Кабинет?");
+    expect(within(section).queryByText("Приглашение передано на отправку.")).toBeNull();
+    expect(
+      within(section).getByRole("button", { name: "Пригласить: Азиз Тошматов" }),
+    ).toBeVisible();
   });
 });
