@@ -324,3 +324,34 @@ async def test_capability_holders_refuse_an_unknown_section_and_a_bad_level(web:
         "/api/v1/me/capability-holders", params={"resource": "eds.payments", "need": "all"}
     )
     assert level.status_code == 422
+
+
+async def test_capability_holders_are_refused_to_a_holder_of_the_section_and_to_the_owner(
+    web: Web, be: Backends
+) -> None:
+    """Безопасность: у кого раздел есть (и у владельца платформы) отказа не было — подсказка ему 403, CRM не
+    спрашивается; иначе перебор разделов рисует карту прав компании."""
+    route = be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(200, json=[]))
+    await web.login(["ACCOUNTANT"])
+    held = await web.client.get(
+        "/api/v1/me/capability-holders", params={"resource": "eds.payments", "need": "full"}
+    )
+    await web.login(["ADMIN"])
+    owner = await web.client.get(
+        "/api/v1/me/capability-holders", params={"resource": "eds.payments", "need": "full"}
+    )
+
+    assert held.status_code == 403 and owner.status_code == 403
+    assert route.call_count == 0
+
+
+async def test_capability_holders_pass_the_crm_refusal_on(web: Web, be: Backends) -> None:
+    """Рубеж безопасности — CRM: его 403 — это 403, а не «не известно»."""
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(403, json={}))
+    await web.login(["MANAGER"])
+
+    response = await web.client.get(
+        "/api/v1/me/capability-holders", params={"resource": "eds.payments", "need": "full"}
+    )
+
+    assert response.status_code == 403

@@ -1,6 +1,8 @@
 import type { TFunction } from "i18next";
 
-import { useGetCapabilityHolders } from "../../shared/api/generated/platform-bff";
+import { useQueries } from "@tanstack/react-query";
+
+import { getGetCapabilityHoldersQueryOptions } from "../../shared/api/generated/platform-bff";
 import type { CapabilityHolders } from "../../shared/api/generated/model";
 
 /** Сколько имён называет отказ; остальные — «и ещё N». */
@@ -29,10 +31,37 @@ export function holdersSentence(
     : t("capabilities:denied.holders", { names: holderNames(t, holders.items) });
 }
 
-/** Кто может сделать то, на что у сотрудника нет права (`enabled` — только после отказа). */
-export function useHolders(resource: string | undefined, need: "read" | "full", enabled: boolean) {
-  return useGetCapabilityHolders(
-    { resource: resource ?? "", need },
-    { query: { enabled: enabled && resource !== undefined, retry: false, staleTime: 60_000 } },
-  );
+/** Слить ответы по нескольким вариантам доступа: люди без повторов, в порядке ответов; список «не известен», если не пришёл ни один. */
+export function mergeHolders(
+  parts: readonly (CapabilityHolders | undefined)[],
+): CapabilityHolders | undefined {
+  const known = parts.filter((part): part is CapabilityHolders => part?.known === true);
+  if (known.length === 0) return undefined;
+  const seen = new Set<string>();
+  const items = known
+    .flatMap((part) => part.items)
+    .filter((person) => !seen.has(person.id) && seen.add(person.id));
+  return { known: true, items };
+}
+
+/**
+ * Кто может сделать то, на что у сотрудника нет права: по каждому из вариантов доступа (`resources`), ответы сливаются
+ * без повторов (`enabled` — только после отказа). Один вариант — один запрос.
+ */
+export function useHolders(
+  resources: readonly string[] | string | undefined,
+  need: "read" | "full",
+  enabled: boolean,
+) {
+  const list =
+    resources === undefined ? [] : typeof resources === "string" ? [resources] : resources;
+  const results = useQueries({
+    queries: list.map((resource) =>
+      getGetCapabilityHoldersQueryOptions(
+        { resource, need },
+        { query: { enabled, retry: false, staleTime: 60_000 } },
+      ),
+    ),
+  });
+  return { data: mergeHolders(results.map((result) => result.data)) };
 }

@@ -673,33 +673,34 @@ export const capabilitiesHandlers = [
     );
   }),
 
-  // ACCESS-HINT: кто может это сделать — сотрудники, у кого включено действие, которое открывает раздел на уровне; выдающие в конце
+  // ACCESS-HINT: как на сервере — по матрице разделов ролей; отказ только тому, у кого раздела нет (держателю и
+  // владельцу — 403); в списке нет вызывающего и владельца, выдающие (admin: full) в конце
   http.get("*/me/capability-holders", ({ request }) => {
     const denied = guard();
     if (denied) return denied;
     const url = new URL(request.url);
     const resource = url.searchParams.get("resource") ?? "";
     const need = url.searchParams.get("need") === "read" ? "read" : "full";
-    const opens = CATALOG.capabilities.flatMap((cap) =>
-      cap.levels.flatMap((level) =>
-        level.actions
-          .filter((action) =>
-            action.gates.some((gate) =>
-              gate.split("|").some((alt) => {
-                const [res = "", lvl = ""] = alt.split(":");
-                return res === resource && (need === "read" || lvl === "full");
-              }),
-            ),
-          )
-          .map((action) => ({ cap: cap.key, action: action.key })),
-      ),
+    const rank = (level: string | undefined) => (level === "full" ? 2 : level === "read" ? 1 : 0);
+    const holds = (employee: MockEmployee, section: string, level: "read" | "full") =>
+      rolesOfEmployee(employee).some((role) => rank(role.access[section]) >= rank(level));
+    const session = readSession();
+    const me = session ? buildMe(session) : undefined;
+    const caller = readEmployees().find((e) => e.id === me?.id);
+    if (!caller || caller.is_owner === true || holds(caller, resource, need)) return forbidden();
+    const rows = readEmployees().filter(
+      (e) =>
+        e.status !== "disabled" &&
+        !e.is_service &&
+        e.is_owner !== true &&
+        e.id !== caller.id &&
+        holds(e, resource, need),
     );
-    const rows = company().filter((row) =>
-      opens.some((o) => row.states[o.cap]?.on[o.action] === true),
+    const wide = (e: MockEmployee) => holds(e, "admin", "full");
+    const sorted = [...rows].sort(
+      (a, b) => Number(wide(a)) - Number(wide(b)) || a.name.localeCompare(b.name, "ru"),
     );
-    const wide = (row: Row) => row.states["staff"]?.on["manage"] === true;
-    const sorted = [...rows].sort((a, b) => Number(wide(a)) - Number(wide(b)));
-    return HttpResponse.json({ known: true, items: sorted.map((row) => personOf(row.employee)) });
+    return HttpResponse.json({ known: true, items: sorted.map((e) => personOf(e)) });
   }),
 
   http.get("*/me/capabilities", () => {

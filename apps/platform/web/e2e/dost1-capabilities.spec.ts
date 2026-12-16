@@ -204,7 +204,8 @@ test.describe("Нет возможности", () => {
     await expect(
       page.getByText("Чтобы здесь смотреть, нужна возможность «Сотрудники и возможности»."),
     ).toBeVisible();
-    await expect(page.getByText(/Это могут: .+ и ещё \d+\./)).toBeVisible();
+    await expect(page.getByText(/Это могут: .*Демо Директоров.*\./)).toBeVisible();
+    await expect(page.getByText(/Это могут:.*Демо Менеджер/)).toHaveCount(0);
     await page.getByRole("button", { name: "Попросить возможность" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
@@ -219,7 +220,7 @@ test.describe("Нет возможности", () => {
       await loginAndWait(page, "manager@demo.example");
       await spaGoto(page, "/admin/org");
       await h1(page, "Нет доступа");
-      await expect(page.getByText(/Это могут: .+ и ещё \d+\./)).toBeVisible();
+      await expect(page.getByText(/Это могут: .*Демо Директоров.*\./)).toBeVisible();
       await expectNoViolations(page, `denied ${String(width)}`);
       await settledScreenshot(page, "denied");
     });

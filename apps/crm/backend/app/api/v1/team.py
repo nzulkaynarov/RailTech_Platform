@@ -7,6 +7,12 @@
 сотрудников по каталогу (`users:read`, раздел `admin` не ниже чтения), как у директора. Список
 раскрывает, у кого какой раздел, поэтому открыт тем, кто и так видит сотрудников; ответ — только id,
 имя, инициалы и должность, без почты, телефона и ролей.
+`GET /team/holders?section&level` (ACCESS-HINT) — кто может то, в чём отказано. Правило
+(решение лида, DECISIONS записывает он): отказанный сотрудник видит имя и должность (без
+контактов) тех, кто держит раздел, в котором ему отказано; по разделу, который у него
+есть, ответа нет (403) — иначе обход всех
+ключей и уровней рисует карту прав компании. В списке нет самого вызывающего, владельца платформы и
+служебных учётных записей; широкие администраторы идут последними.
 """
 
 from typing import Annotated, Literal
@@ -96,7 +102,7 @@ async def granters(_: Settled, container: ContainerDep) -> list[TeamMember]:
 
 @router.get("/team/holders", response_model=list[TeamMember])
 async def holders(
-    _: Settled,
+    me: Settled,
     container: ContainerDep,
     section: Annotated[
         str, Query(max_length=64, description="Раздел каталога (`eds.payments`, …).")
@@ -105,10 +111,11 @@ async def holders(
         Literal["full", "read"], Query(description="Уровень раздела не ниже: `full` или `read`.")
     ],
 ) -> list[TeamMember]:
-    """Кто может это сделать (ACCESS-HINT): активные сотрудники с разделом на уровне, без служебных.
+    """Кто может это сделать (ACCESS-HINT): тому, у кого раздела на уровне нет.
 
-    Любому сотруднику: имя и должность тех, к кому идти после отказа; ролей, почты и телефона нет.
-    Раздела нет в каталоге — 422; никто не держит — пустой список.
+    Имя и должность тех, к кому идти после отказа; ролей, почты и телефона нет. Раздел у
+    вызывающего есть — 403; раздела нет в каталоге — 422; никто не держит — пустой список.
+    Вызывающего, владельца и служебных в списке нет.
     """
     async with container.session_factory() as session:
-        return await team_service.holders(session, section, level)
+        return await team_service.holders(session, me.user_id, section, level)

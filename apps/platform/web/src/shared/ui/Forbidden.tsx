@@ -49,7 +49,7 @@ export function Forbidden({ roles, embedded = false, rule }: ForbiddenProps) {
   const grantors = mine.data?.grantors;
   // ACCESS-HINT: называем тех, кто может это сделать; нет списка — прежние слова про тех, кто выдаёт
   const holders = useHolders(
-    rule === undefined ? undefined : "resource" in rule ? rule.resource : rule.anyOf[0],
+    rule === undefined ? undefined : "resource" in rule ? rule.resource : rule.anyOf,
     rule?.level ?? "read",
     rule !== undefined,
   );

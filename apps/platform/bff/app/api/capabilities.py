@@ -31,6 +31,7 @@ from app.capability_write import NotSettableError, apply_changes, preview, raise
 from app.clients.crm_users import CrmRoles, CrmUsers
 from app.clients.crm_zones import CrmZones
 from app.deps import Authed, AuthedDep, StepUpDep, require
+from app.rbac import allows
 from app.eds_documents import API, EdsProxy
 from app.errors import PlatformError, from_backend
 from app.rbac_generated import RESOURCE_MODULE
@@ -209,9 +210,17 @@ async def _holders(authed: Authed, resource: str, need: str) -> list[CapabilityP
         )
     except PlatformError:
         return None
+    if response.status_code == 403:
+        raise _not_for_holder()  # CRM — рубеж безопасности: раздел у сотрудника есть, отказа не было
     if response.status_code != 200:
         return None
     return [_member(row) for row in response.json()]
+
+
+def _not_for_holder() -> PlatformError:
+    return PlatformError(
+        "FORBIDDEN", "Раздел у вас есть: подсказки об отказе не нужно.", status_code=403
+    )
 
 
 def _member(row: dict[str, Any]) -> CapabilityPerson:
@@ -416,10 +425,14 @@ async def get_capability_holders(
 ) -> CapabilityHolders:
     """Кто может это сделать (ACCESS-HINT): после отказа сотрудник видит, к кому идти.
 
-    Любому сотруднику; раздела нет в каталоге — 422; не прочиталось — `known=false`.
+    Только тому, кому раздела не хватает (правило CRM, зеркало здесь): держатель раздела и владелец платформы
+    получают 403; вызывающего, владельца и служебных в списке нет. Раздела нет в каталоге — 422; не прочиталось —
+    `known=false`. Имя и должность без контактов (решение лида: отказанный видит, к кому идти).
     """
     if resource not in RESOURCE_MODULE:
         raise PlatformError("VALIDATION_ERROR", "Такого раздела нет в каталоге.", status_code=422)
+    if authed.data.is_owner or allows(authed.access, resource, need):
+        raise _not_for_holder()
     people = await _holders(authed, resource, need)
     return CapabilityHolders(known=people is not None, items=people or [])
 

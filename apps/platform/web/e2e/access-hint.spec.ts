@@ -44,7 +44,11 @@ test.describe("Кто может это сделать", () => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await loginAndWait(page, "manager@demo.example");
       await spaGoto(page, "/admin/org");
-      await expect(page.getByText(/Это могут: .+ и ещё \d+\./)).toBeVisible();
+      const line = page.getByText(/Это могут: /);
+      await expect(line).toContainText("Демо Директоров");
+      await expect(line).toContainText(/и ещё \d+/);
+      // отказанный сам в списке «кто может» не назван (на сервере он тут не держит раздел, а отказ — именно ему)
+      await expect(line).not.toContainText("Демо Менеджеров");
       await noViolations(page, `нет доступа ${String(width)}`);
       await shot(page, "section-denied");
     });
