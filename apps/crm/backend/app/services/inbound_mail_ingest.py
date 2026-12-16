@@ -59,6 +59,7 @@ from app.repositories import mail_types as types_repo
 from app.security import audit
 from app.security.secrets_store import SecretsStore
 from app.services import bounces
+from app.services import inbound_mail_lead as lead_link
 from app.services.settings import SettingsService
 
 logger = structlog.get_logger(__name__)
@@ -76,6 +77,8 @@ class Storage(Protocol):
 
 
 NewMailHook = Callable[[list[int]], Awaitable[None]]
+#: A letter joined an open lead: the lead's manager is told like after any client message.
+LeadMessageHook = Callable[[int], Awaitable[None]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +112,7 @@ class InboundMailIngest:
         bucket: str,
         on_new: NewMailHook | None = None,
         retry_pause_s: float = RETRY_PAUSE_S,
+        on_lead_message: LeadMessageHook | None = None,
     ) -> None:
         self._sessions = sessions
         self._store = store
@@ -117,6 +121,7 @@ class InboundMailIngest:
         self._storage = storage
         self._bucket = bucket
         self._on_new = on_new
+        self._on_lead_message = on_lead_message
         self._retry_pause_s = retry_pause_s
 
     async def poll_exclusive(
@@ -304,13 +309,21 @@ class InboundMailIngest:
                 from_history=history_at is not None and is_history(parsed.sent_at, history_at),
                 activity_at=min(parsed.sent_at, now) if parsed.sent_at else now,
             )
-            root = None
+            root: InboundMail | None = None
+            ids: list[str] = []
+            link: lead_link.LetterLink | None = None
             if (
                 not folder.spam
             ):  # из спама цепочку не продолжаем: подделка `In-Reply-To` не оживит запись
                 ids = thread_ids(parsed.in_reply_to, parsed.references)
                 root = await views.thread_root(session, ids, for_update=True)
-            if root is not None:
+                if history_at is None:  # письмо из истории лиду не «пишет»: он его не ждёт
+                    link = await lead_link.resolve(
+                        session, parsed.from_email, ids, root, sender_forged=auth == "unverified"
+                    )
+            if link is not None:
+                lead_link.mark(values, link, now)
+            elif root is not None:
                 known = await views.chain_messages(session, root.id)
                 values.update(
                     thread_root_id=root.id,
@@ -322,7 +335,9 @@ class InboundMailIngest:
             else:
                 await _personal(session, parsed, values, mailbox_address, rule_on, now)
             mail_id = await repo.insert_new(session, values)
-            if mail_id is not None and root is not None:
+            if mail_id is not None and link is not None:
+                await lead_link.join(session, link, mail_id, now)
+            elif mail_id is not None and root is not None:
                 await _attach(session, root, mail_id, values["activity_at"])  # type: ignore[arg-type]
             elif mail_id is not None and values.get("personal"):
                 await audit.record(
@@ -333,9 +348,19 @@ class InboundMailIngest:
                     mail_id,
                     after={"assignee_id": values["assignee_id"]},
                 )
+        if mail_id is not None and link is not None:
+            await self._tell_lead_manager(link.lead.id)
         if mail_id is not None:
             logger.info("inbound_mail_stored", mail_id=mail_id, files=len(files), spam=folder.spam)
         return mail_id
+
+    async def _tell_lead_manager(self, lead_id: int) -> None:
+        if self._on_lead_message is None:
+            return
+        try:
+            await self._on_lead_message(lead_id)
+        except Exception:  # the letter is in the conversation; the personal message is a courtesy
+            logger.exception("inbound_mail_lead_notify_failed", lead_id=lead_id)
 
     async def _put_files(self, parsed: ParsedMail) -> list[dict[str, object]]:
         stored: list[dict[str, object]] = []

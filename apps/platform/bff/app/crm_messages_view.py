@@ -34,6 +34,7 @@ from app.schemas_crm_messages import (
     Priority,
     TeamNote,
     ThreadAttachment,
+    ThreadLetter,
     ThreadMessage,
     Timeline,
 )
@@ -202,6 +203,7 @@ def card(lead: crm.LeadDetail, names: Names, products: Mapping[str, str]) -> Con
         letter=LeadLetter(id=lead.letter.inbound_mail_id, subject=lead.letter.subject)
         if lead.letter
         else None,
+        reply_cc=list(lead.reply_cc or []),
         handoff=handoff(lead.escalation, names),
         client_in_erp=bool(lead.client_in_erp),
         my=lead_access(lead, names),
@@ -235,6 +237,23 @@ def attachments(number: str, message_id: int, raw: list[dict[str, Any]]) -> list
     return out
 
 
+def thread_letter(meta: Mapping[str, Any]) -> ThreadLetter | None:
+    """Письмо клиента из `meta.letter` сообщения CRM; испорченное — без письма."""
+    raw = meta.get("letter")
+    if not isinstance(raw, Mapping) or not isinstance(raw.get("mail_id"), int):
+        return None
+    cc = raw.get("cc")
+    quote, name = raw.get("quote"), raw.get("from_name")
+    return ThreadLetter(
+        mail_id=raw["mail_id"],
+        subject=str(raw.get("subject") or ""),
+        from_email=str(raw.get("from_email") or ""),
+        from_name=name if isinstance(name, str) and name else None,
+        cc=[str(a) for a in cc] if isinstance(cc, list) else [],
+        quote=quote if isinstance(quote, str) and quote else None,
+    )
+
+
 def thread_message(
     number: str, message: crm.MessageOut, names: Names, now: datetime
 ) -> ThreadMessage:
@@ -257,6 +276,7 @@ def thread_message(
         attachments=attachments(number, message.id, list(message.attachments)),
         delivery=delivery,
         channel=channel(message.channel),
+        letter=thread_letter(message.meta),
         context=(
             MessageContext(kind=message.context.kind.value, number=message.context.number)
             if message.context is not None

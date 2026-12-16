@@ -1,8 +1,8 @@
 """Канал ответа менеджера лиду (CH-1): чистое правило, экран только показывает результат.
 
-Порядок: канал последнего сообщения клиента, если он ещё доступен; иначе любой доступный
-(Telegram при согласии, затем кабинет); иначе почта, если клиент писал сам или дал согласие;
-иначе отказ с причиной.
+Порядок: канал последнего сообщения клиента (Telegram, кабинет, письмо), если он ещё доступен;
+иначе любой доступный (Telegram при согласии, затем кабинет); иначе почта, если клиент писал сам
+или дал согласие; иначе отказ с причиной.
 """
 
 from dataclasses import dataclass
@@ -46,6 +46,9 @@ def reply_via(facts: ReplyFacts) -> ReplyVia:
         return ReplyVia("telegram")
     if facts.last_inbound == "cabinet" and cabinet:
         return ReplyVia("cabinet")
+    # The client last wrote by e-mail: the answer is a letter (ADR-0023 §1) unless it is dead.
+    if facts.last_inbound == "email" and (facts.email or "").strip() and not facts.email_blocked:
+        return ReplyVia("email")
     # The client's own choice beats the default order, but never the channel he last wrote in and
     # never a dead address: «e-mail» on a live address answers by e-mail even if a chat exists.
     if (

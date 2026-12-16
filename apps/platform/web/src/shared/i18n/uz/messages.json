@@ -160,7 +160,16 @@
     },
     "contextLabel": "Hujjat sahifasidan yozdi: {{label}}",
     "authorFor": "{{name}}, {{owner}} uçun",
-    "ours": "Bizning xodim"
+    "ours": "Bizning xodim",
+    "letterSubject": "Mavzu: {{subject}}",
+    "openLetter": "Xatni oçiş",
+    "letterCc": "Nusxa: {{list}}",
+    "quote": "Iqtibos va imzo",
+    "loadFailed": "Yozişmani yuklab bölmadi",
+    "retry": "Qayta uriniş",
+    "noAccess": "Yozişmaga kiriş yöq",
+    "noAccessBy": "Yozişmani {{name}} öqiydi",
+    "loadFailedHint": "Bu xabarlar yöq degani emas — qayta urinib köring"
   },
   "composer": {
     "mode": "Kimga yozamiz",
@@ -200,7 +209,9 @@
     "failedCabinet": "Yuborilmadi: mijoz kabineti mavjud emas.",
     "failedEmail": "Yuborilmadi: xat jönatilmadi.",
     "noEmailConsent": "Poçta bor, lekin qayta işlaş asosi yöq — xat bilan javob berişuçun belgilang",
-    "emailUndeliverable": "Bu manzilga xatlar yetib bormaydi"
+    "emailUndeliverable": "Bu manzilga xatlar yetib bormaydi",
+    "copy": "Nusxa:",
+    "copyRemove": "Nusxadan olib taşlaş: {{address}}"
   },
   "card": {
     "title": "Lid kartasi",

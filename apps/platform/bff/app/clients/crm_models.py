@@ -1601,6 +1601,7 @@ class LeadDetail(BaseModel):
     product_interest: Annotated[list[str], Field(title="Product Interest")]
     qualification: Annotated[dict[str, Any], Field(title="Qualification")]
     reply_blocked: Annotated[ReplyBlocked | None, Field(title="Reply Blocked")] = None
+    reply_cc: Annotated[list[str] | None, Field(title="Reply Cc")] = None
     reply_channel: Annotated[str | None, Field(title="Reply Channel")] = None
     reply_to: Annotated[ReplyTo | None, Field(title="Reply To")] = None
     reply_via: Annotated[ReplyVia | None, Field(title="Reply Via")] = None

@@ -1,4 +1,4 @@
-import { Alert, App, Button, Input, Segmented, Select } from "antd";
+import { Alert, App, Button, Input, Segmented, Select, Tag } from "antd";
 import { useId, useRef, useState } from "react";
 import type { TextAreaRef } from "antd/es/input/TextArea";
 import { useTranslation } from "react-i18next";
@@ -68,6 +68,9 @@ export function Composer({ card }: { card: ConversationCard }) {
   const [key, setKey] = useState(newMessageKey);
   const [failed, setFailed] = useState<SendFailure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Копия ответа по почте (CONV-1): по умолчанию — адреса последнего письма клиента, каждый можно убрать
+  const [dropped, setDropped] = useState<string[]>([]);
+  const copy = (card.reply_cc ?? []).filter((address) => !dropped.includes(address));
   const mine = card.owner_mode === "manager" && card.assigned?.id === me.id;
   // Тот же запрос, что у ленты (общий кэш): последнее письмо клиента — контекст помощника ответа по почте
   const thread = useGetCrmThread(card.lead, { limit: PAGE_SIZE }, { query: { enabled: rich } });
@@ -140,7 +143,8 @@ export function Composer({ card }: { card: ConversationCard }) {
   const send = () => {
     if (!filled || busy) return;
     setFailed(null);
-    if (rich) reply.mutate({ lead: card.lead, data: { body: letter, client_message_id: key } });
+    if (rich)
+      reply.mutate({ lead: card.lead, data: { body: letter, client_message_id: key, cc: copy } });
     else if (mode === "note") note.mutate({ lead: card.lead, data: { text: text.trim() } });
     else reply.mutate({ lead: card.lead, data: { text: text.trim(), client_message_id: key } });
   };
@@ -237,6 +241,24 @@ export function Composer({ card }: { card: ConversationCard }) {
             describedBy={hintId}
             onChange={editDoc}
           />
+          {copy.length ? (
+            <div className="pf-msg-composer-cc">
+              <span>{t("composer.copy")}</span>
+              {copy.map((address) => (
+                <Tag
+                  key={address}
+                  closable={!blocked}
+                  closeIcon={<span aria-label={t("composer.copyRemove", { address })}>×</span>}
+                  onClose={() => {
+                    setDropped((prev) => [...prev, address]);
+                    touched();
+                  }}
+                >
+                  {address}
+                </Tag>
+              ))}
+            </div>
+          ) : null}
           {mine ? (
             <LetterAssist
               value={doc}

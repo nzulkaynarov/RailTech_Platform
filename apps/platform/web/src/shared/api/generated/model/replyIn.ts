@@ -19,4 +19,10 @@ export interface ReplyIn {
    * @pattern ^[A-Za-z0-9_-]{8,64}$
    */
   client_message_id: string;
+  /**
+   * CONV-1: копия ответа по почте. Не передана — копия последнего письма клиента (как в `reply_cc` карточки); `[]` — без копии. Адрес не из писем лида — 422 с полем `cc`. Мессенджер и кабинет копии не имеют
+   * @maxItems 20
+   * @nullable
+   */
+  cc?: string[] | null;
 }

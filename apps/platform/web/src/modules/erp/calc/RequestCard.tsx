@@ -86,7 +86,15 @@ function Body({ card, titled }: { card: CalcRequestCard; titled: boolean }) {
             : []),
           { label: t("calc:close.stage"), value: t(`dictionary:stage.${card.step}`) },
           { label: t("calc:executor.label"), value: <Executor number={card.number} /> },
-          { label: t("calc:close.textRequest"), value: card.request.text || "—" },
+          {
+            label: t("calc:close.textRequest"),
+            // Текст запроса хранит переводы строк письма и столбцы таблицы: без `pre-wrap` он слипается в строку
+            value: card.request.text ? (
+              <span className="pf-calc-request">{card.request.text}</span>
+            ) : (
+              "—"
+            ),
+          },
           ...(card.request.items?.length
             ? [
                 {

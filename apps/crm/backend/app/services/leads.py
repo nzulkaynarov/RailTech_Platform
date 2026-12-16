@@ -724,9 +724,10 @@ class LeadService:
         *,
         client_message_id: str | None = None,
         body: dict[str, Any] | None = None,
+        cc: list[str] | None = None,
     ) -> int:
         message_id, fresh, on_behalf = await self._reply(
-            who, lead_id, text, client_message_id, body
+            who, lead_id, text, client_message_id, body, cc
         )
         if fresh:
             # Аудит — после успешной отправки: отказ канала записью «ответил» не становится.
@@ -748,6 +749,7 @@ class LeadService:
         text: str,
         client_message_id: str | None,
         structured: dict[str, Any] | None = None,
+        cc: list[str] | None = None,
     ) -> tuple[int, bool, int | None]:
         """Ответ лиду: (id сообщения, отправлено этим вызовом, за кого ответил заместитель).
 
@@ -802,6 +804,7 @@ class LeadService:
                 on_behalf_of=on_behalf,
                 html=html,
                 settings=self._settings,
+                cc=cc,
             )
             return email_id, True, on_behalf
         if channel == cabinet_repo.CABINET:

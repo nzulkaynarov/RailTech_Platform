@@ -202,4 +202,32 @@ describe("Поле ответа лиду: один редактор для пи�
     });
     expect(sent["body"]).toBeUndefined();
   });
+
+  it("по почте — «Копия: …» из письма клиента; убранный адрес не уходит, отправка несёт список копии", async () => {
+    show({ ...cardOf("L-2081"), reply_cc: ["boss@client.example", "buh@client.example"] });
+    expect(screen.getByText("Копия:")).toBeVisible();
+    expect(screen.getByText("boss@client.example")).toBeVisible();
+    expect(screen.getByText("buh@client.example")).toBeVisible();
+    let sent: { cc?: string[] } = {};
+    server.use(
+      http.post("*/crm/messages/:lead/reply", async ({ request }) => {
+        sent = (await request.json()) as typeof sent;
+        return HttpResponse.json({ id: 503 });
+      }),
+    );
+
+    fireEvent.click(screen.getByLabelText("Убрать из копии: boss@client.example"));
+    expect(screen.queryByText("boss@client.example")).toBeNull();
+    fireEvent.change(screen.getByTestId("body-editor"), { target: { value: "Ответ" } });
+    fireEvent.click(screen.getByRole("button", { name: "Отправить" }));
+
+    await waitFor(() => {
+      expect(sent.cc).toEqual(["buh@client.example"]);
+    });
+  });
+
+  it("без копии в письме строки «Копия» нет; в Telegram копии нет вовсе", () => {
+    show(cardOf("L-2081"));
+    expect(screen.queryByText("Копия:")).toBeNull();
+  });
 });

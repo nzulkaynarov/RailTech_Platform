@@ -33858,6 +33858,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/LeadLetter'
             - type: 'null'
+        reply_cc:
+          type: array
+          items: {type: string}
+          description: >-
+            CONV-1: копия ответа по почте — «Кому» и «Копия» последнего письма клиента без наших адресов и самого клиента;
+            пусто — ответ уйдёт не письмом или копии нет. Поле ответа показывает «Копия: …», адреса можно убрать
         handoff:
           oneOf:
             - $ref: '#/components/schemas/HandoffInfo'
@@ -33871,6 +33877,25 @@ components:
           oneOf:
             - $ref: '#/components/schemas/LeadAccess'
             - type: 'null'
+
+    ThreadLetter:
+      type: object
+      additionalProperties: false
+      required: [mail_id, subject, from_email, cc]
+      description: >-
+        CONV-1: письмо клиента в переписке лида. Текст письма (без цитаты и подписи) — `ThreadMessage.text`; здесь —
+        откуда оно. Показывается из входящей почты, не копией: правка письма в очереди видна и тут
+      properties:
+        mail_id: {type: integer, description: 'Письмо в очереди — «Открыть письмо» (`/eds/mail/{id}`)'}
+        subject: {type: string}
+        from_email: {type: string}
+        from_name: {type: [string, 'null']}
+        cc:
+          type: array
+          items: {type: string}
+        quote:
+          type: [string, 'null']
+          description: Свёрнутая цитата и подпись в конце письма (до 6000 знаков); `null` — нет
 
     ThreadAttachment:
       type: object
@@ -33913,6 +33938,14 @@ components:
           description: Метка документа у сообщения из кабинета; `null` — без метки
           oneOf:
             - $ref: '#/components/schemas/MessageContext'
+            - type: 'null'
+        letter:
+          description: >-
+            CONV-1: письмо клиента (`channel = email`) — тема, отправитель, копия, свёрнутая цитата; у прочих сообщений нет поля или
+            `null`. `id` такого сообщения — не меньше 2000000000 (номер письма + 2000000000): письма идут с первой страницей, а
+            «Показать раньше» берёт `before` только у обычных сообщений
+          oneOf:
+            - $ref: '#/components/schemas/ThreadLetter'
             - type: 'null'
         created_at: {type: string, format: date-time}
         attachments:
@@ -33973,6 +34006,13 @@ components:
           type: string
           pattern: '^[A-Za-z0-9_-]{8,64}$'
           description: Ключ повтора черновика — тот же при «Повторить»
+        cc:
+          type: [array, 'null']
+          maxItems: 20
+          items: {type: string}
+          description: >-
+            CONV-1: копия ответа по почте. Не передана — копия последнего письма клиента (как в `reply_cc` карточки); `[]` — без
+            копии. Адрес не из писем лида — 422 с полем `cc`. Мессенджер и кабинет копии не имеют
 
     SentMessage:
       type: object

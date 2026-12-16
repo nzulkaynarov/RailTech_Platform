@@ -525,6 +525,7 @@ import type {
   TelegramLink,
   TemplateCatalog,
   TemplateWordCheck,
+  ThreadLetter,
   Ticket,
   TicketList,
   TicketPage,
@@ -40438,6 +40439,12 @@ export const getGetCrmConversationResponseMock = (
   },
   request: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   letter: faker.helpers.arrayElement([{ ...getGetCrmConversationResponseLeadLetterMock() }, null]),
+  reply_cc: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   handoff: faker.helpers.arrayElement([
     { ...getGetCrmConversationResponseHandoffInfoMock() },
     null,
@@ -40453,6 +40460,25 @@ export const getGetCrmThreadResponseMessageContextMock = (
   ...{
     kind: faker.helpers.arrayElement(["deal", "quote", "invoice", "act"] as const),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getGetCrmThreadResponseThreadLetterMock = (
+  overrideResponse: Partial<ThreadLetter> = {},
+): ThreadLetter => ({
+  ...{
+    mail_id: faker.number.int(),
+    subject: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    from_email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    from_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    cc: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    quote: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   },
   ...overrideResponse,
 });
@@ -40474,6 +40500,7 @@ export const getGetCrmThreadResponseMock = (
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     channel: faker.helpers.fromRegExp("^[a-z][a-z_]{0,15}$"),
     context: faker.helpers.arrayElement([{ ...getGetCrmThreadResponseMessageContextMock() }, null]),
+    letter: faker.helpers.arrayElement([{ ...getGetCrmThreadResponseThreadLetterMock() }, null]),
     created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     attachments: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({

@@ -1662,6 +1662,7 @@ export * from "./templateRowOrigin";
 export * from "./templateWordCheck";
 export * from "./templateWordUpload";
 export * from "./threadAttachment";
+export * from "./threadLetter";
 export * from "./threadMessage";
 export * from "./threadMessageAuthor";
 export * from "./threadMessageDelivery";

@@ -895,7 +895,8 @@
       "awaiting": "Javob kutamiz — xat işda qoladi",
       "copy": "Nusxa boradi: {{list}}",
       "sentAwaiting": "Javob yuborildi, xat işda qoladi",
-      "to": "Kimga"
+      "to": "Kimga",
+      "inLead": "Javob beriş"
     },
     "fromMail": "«{{subject}}» xatidan, {{sender}}",
     "fromMailLoading": "Xat ilovalari köçirilmoqda…",

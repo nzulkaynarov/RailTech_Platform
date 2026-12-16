@@ -214,6 +214,10 @@ class LeadDetail(LeadOut):
     duplicate_of_lead_id: int | None = None
     # Письмо, из которого заведён лид (последнее по лиду): тема и ссылка; тела письма в лиде нет.
     letter: "LeadLetterOut | None" = None
+    # Копия ответа по почте (CONV-1): «Кому» и «Копия» последнего письма клиента без наших адресов
+    # и самого клиента; пусто — ответ уйдёт не письмом или копии нет. Композитор показывает
+    # «Копия: …», адреса можно убрать.
+    reply_cc: list[str] = Field(default_factory=list)
     # «Передан как партнёр» (ЛП-1): заявка кандидата в ERP; `discarded_kind` у такого лида пуст.
     partner_application_id: int | None = None
     # «Передан партнёру» (LEAD-CLOSE-2): партнёр ERP, которому отдан лид; `discarded_kind` пуст.
@@ -343,6 +347,9 @@ class Reply(BaseModel):
     body: InboundMailReplyBody | None = None
     # Ключ повтора от экрана (D1-1): тот же ключ — тот же ответ, второго сообщения клиенту нет.
     client_message_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
+    # Копия ответа по почте (CONV-1): адреса из писем лида; не передан — копия его последнего
+    # письма, пустой список — без копии. Чужой адрес — 422 `cc`. Мессенджер и кабинет без копии.
+    cc: list[str] | None = Field(default=None, max_length=20)
 
     @model_validator(mode="after")
     def _has_content(self) -> "Reply":

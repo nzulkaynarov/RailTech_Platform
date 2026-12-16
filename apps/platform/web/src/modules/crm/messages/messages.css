@@ -578,3 +578,54 @@
   flex-direction: column;
   gap: 12px;
 }
+
+/* Письмо клиента в переписке (CONV-1): тема, копия и свёрнутая цитата */
+.pf-msg-letter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--rt-color-text-secondary);
+}
+.pf-msg-letter-subject {
+  font-weight: 600;
+  color: var(--rt-color-text-default);
+  overflow-wrap: anywhere;
+}
+.pf-msg-letter-cc {
+  overflow-wrap: anywhere;
+}
+.pf-msg-quote {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--rt-color-text-secondary);
+}
+.pf-msg-quote summary {
+  cursor: pointer;
+}
+.pf-msg-quote-text {
+  margin-top: 4px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--rt-color-surface-border);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pf-msg-load-error {
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+.pf-msg-composer-cc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--rt-color-text-secondary);
+}
+.pf-msg-composer-cc .ant-tag {
+  margin-inline-end: 0;
+  overflow-wrap: anywhere;
+}

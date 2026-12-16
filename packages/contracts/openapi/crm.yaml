@@ -6740,6 +6740,11 @@ components:
             type: string
           - type: 'null'
           title: Reply Blocked
+        reply_cc:
+          items:
+            type: string
+          title: Reply Cc
+          type: array
         reply_channel:
           anyOf:
           - type: string
@@ -9410,6 +9415,14 @@ components:
           anyOf:
           - $ref: '#/components/schemas/InboundMailReplyBody'
           - type: 'null'
+        cc:
+          anyOf:
+          - items:
+              type: string
+            maxItems: 20
+            type: array
+          - type: 'null'
+          title: Cc
         client_message_id:
           anyOf:
           - pattern: ^[A-Za-z0-9_-]{8,64}$
@@ -18911,6 +18924,13 @@ paths:
       - leads
   /api/v1/leads/{lead_id}/messages:
     get:
+      description: 'Переписка лида, старые выше: сообщения каналов и все входящие письма, привязанные к лиду
+
+        (CONV-1). Письмо — элемент `channel=email` с `meta.letter` (тема, отправитель, копия, свёрнутая
+
+        цитата) и номером `2000000000 + id письма`; текст письма берётся из входящей почты, а не
+
+        копируется в сообщения. Письма идут с первой страницей (без `before_id`).'
       operationId: lead_messages
       parameters:
       - in: path

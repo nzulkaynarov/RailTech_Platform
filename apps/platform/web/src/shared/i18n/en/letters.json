@@ -895,7 +895,8 @@
       "awaiting": "Awaiting an answer — keep the letter in progress",
       "copy": "Copy goes to: {{list}}",
       "sentAwaiting": "Reply sent, the letter stays in progress",
-      "to": "To"
+      "to": "To",
+      "inLead": "Reply"
     },
     "fromMail": "From the letter “{{subject}}” by {{sender}}",
     "fromMailLoading": "Copying the letter attachments…",
