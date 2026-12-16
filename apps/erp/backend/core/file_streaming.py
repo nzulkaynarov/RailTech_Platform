@@ -61,11 +61,16 @@ def attachment_disposition(filename: str) -> str:
     return f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename, safe='')}"
 
 
-def stream_file_field(file_field, *, content_type="application/pdf", filename: str | None = None):
+def stream_file_field(
+    file_field, *, content_type="application/pdf", filename: str | None = None, ascii_fallback: bool = False
+):
     """Return a response streaming `file_field` (attachment), or raise Http404 if empty or gone from the storage.
 
     The calling view must have already authorized access (e.g. via get_object()
     on a tenant-scoped queryset), so this only handles the byte streaming.
+
+    `ascii_fallback` — только для документов, которые формирует система (стандарт §13 п. 6): рядом с `filename*` кладётся
+    ASCII-имя. Загруженный файл клиента скачивается по своему имени, как отдаёт Django.
     """
     if not file_field:
         raise Http404("File not generated yet")
@@ -78,7 +83,7 @@ def stream_file_field(file_field, *, content_type="application/pdf", filename: s
             # The storage key is a random uuid; a human file name comes from the caller (СЦ-10, ДОК-12).
             filename=filename or file_field.name.split("/")[-1],
         )
-        if filename:
+        if filename and ascii_fallback:
             response["Content-Disposition"] = attachment_disposition(filename)
         return response
     except FileNotFoundError as exc:

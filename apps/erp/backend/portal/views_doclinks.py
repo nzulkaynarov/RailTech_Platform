@@ -219,7 +219,7 @@ class DocLinkPdfView(_PublicDocLinkView):
             response = Response({"detail": "GENERATING"}, status=status.HTTP_202_ACCEPTED)
             response["Retry-After"] = "2"
             return response
-        return stream_file_field(spec.pdf_file(doc), filename=_download_name(link, spec, doc))
+        return stream_file_field(spec.pdf_file(doc), filename=_download_name(link, spec, doc), ascii_fallback=True)
 
 
 def _download_name(link, spec, doc) -> str:

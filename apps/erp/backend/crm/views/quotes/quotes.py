@@ -681,7 +681,9 @@ class QuoteViewSet(
         from crm.services.documents import quote_pdf_filename
         from crm.services.quotes._shared import quote_recipient_language
 
-        return stream_file_field(quote.pdf_file, filename=quote_pdf_filename(quote, quote_recipient_language(quote)))
+        return stream_file_field(
+            quote.pdf_file, filename=quote_pdf_filename(quote, quote_recipient_language(quote)), ascii_fallback=True
+        )
 
     @extend_schema(
         summary="Export quote in a chosen format (pdf | xlsx | csv)",
