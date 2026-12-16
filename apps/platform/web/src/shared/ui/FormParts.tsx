@@ -19,7 +19,7 @@ export function FormField({
   id: string;
   label: ReactNode;
   hint?: ReactNode;
-  /** Обязательное поле: у подписи видна звёздочка из CSS, текст подписи не меняется (для чтения с экрана поле помечает `aria-required` самого поля) */
+  /** Обязательное поле: у подписи видна звёздочка из CSS, текст подписи не меняется. Скринридеру обязательность сообщает `aria-required` самого поля, где оно допустимо (`Input`); у `Select` antd его не принимает (axe `aria-allowed-attr`), там остаются звёздочка и подсказка об ошибке */
   required?: boolean;
   children: ReactNode;
 }) {

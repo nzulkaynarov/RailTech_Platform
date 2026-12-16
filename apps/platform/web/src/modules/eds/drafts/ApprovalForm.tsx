@@ -140,12 +140,11 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
       onSubmit={(event) => {
         event.preventDefault();
         if (!canApprove || decide.isPending) return;
-        // Уходит клиенту — окно «Отправить клиенту?» (кому, каналы, PDF); без каналов — обычное подтверждение одобрения.
+        // Уходит клиенту — окно «Отправить клиенту?» (кому, каналы, PDF); без каналов клиенту ничего не уходит, одобрение сразу.
         if (chosen.length > 0) {
           setSendOpen(true);
           return;
         }
-        // Без каналов КП клиенту не уходит: одобрение внутреннее, окна нет (с каналами — окно «Отправка»)
         approve();
       }}
     >

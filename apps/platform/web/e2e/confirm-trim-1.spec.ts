@@ -76,24 +76,56 @@ for (const width of [1440, 390] as const) {
 test.describe("CONFIRM-TRIM, телефон", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
-  test("два новых события — одно окно «Ещё N новых», а не два окна на треть экрана", async ({
+  async function push(page: Page, title: string): Promise<void> {
+    await page.evaluate(
+      `window.__rtMockPushNotification?.(${JSON.stringify({ tab: "decisions", needs_action: true, title, subtitle: "Виза" })})`,
+    );
+  }
+
+  async function ready(page: Page): Promise<void> {
+    await expect
+      .poll(() => page.evaluate("window.__rtMockStreamCount?.() ?? 0"), { timeout: 5_000 })
+      .toBeGreaterThan(0);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          `Object.keys(window.localStorage).some((k) => k.startsWith("rt-pf-notify-seen:"))`,
+        ),
+      )
+      .toBe(true);
+    await page.waitForTimeout(300);
+  }
+
+  test("A, B, затем C: одно окно, счётчик растёт до «Ещё 3 новых», кнопки карточки доступны", async ({
     page,
   }) => {
     await at(page, 390);
     await loginAndWait(page, "manager@demo.example");
-    await spaGoto(page, "/");
-    await expect
-      .poll(() => page.evaluate("window.__rtMockStreamCount?.() ?? 0"), { timeout: 5_000 })
-      .toBeGreaterThan(0);
-    await page.waitForTimeout(500);
-    for (const title of ["Нужна виза: Договор 1", "Нужна виза: Договор 2"]) {
-      await page.evaluate(
-        `window.__rtMockPushNotification?.(${JSON.stringify({ tab: "decisions", needs_action: true, title, subtitle: "Виза" })})`,
-      );
-    }
-    await expect(page.locator(".ant-notification-notice").first()).toBeVisible();
-    await page.waitForTimeout(600);
-    await expect(page.locator(".ant-notification-notice")).toHaveCount(1);
+    await spaGoto(page, "/crm/leads?lead=L-2044&panel=open&tab=lead");
+    const card = page.getByRole("dialog", { name: "Карточка лида" });
+    await expect(card.getByRole("button", { name: "Запросить номер" })).toBeVisible();
+    await ready(page);
+    const toasts = page.locator(".ant-notification-notice");
+
+    await push(page, "Нужна виза: Договор 1");
+    await expect(toasts).toHaveCount(1);
+    await push(page, "Нужна виза: Договор 2");
+    await expect(page.getByText("Ещё 2 новых")).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(toasts).toHaveCount(1);
+
+    // третье событие в пределах окна: счётчик растёт, своего окна нет
+    await push(page, "Нужна виза: Договор 3");
+    await expect(page.getByText("Ещё 3 новых")).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(toasts).toHaveCount(1);
+    await expect(page.getByText("Ещё 2 новых")).toHaveCount(0);
+    await expect(page.getByText("Нужна виза: Договор 3")).toHaveCount(0);
+
+    // окно не лежит на кнопках карточки: trial click не нажимает, но проверяет попадание
+    await card
+      .getByRole("button", { name: "Запросить номер" })
+      .click({ trial: true, timeout: 2_000 });
     await settledScreenshot(page, "confirm-trim-toast-390");
   });
 });
