@@ -106,7 +106,7 @@ def test_terms_endpoint_conforms_to_the_v1_schema(world):  # noqa: F811
     conforms(_api(world["supply"]).patch(_url(world, TERMS), {}, format="json"), path, "patch", status=400)
 
 
-def test_cover_text_of_this_quote_is_edited_in_the_draft_only_and_returns_to_the_template(world):
+def test_cover_text_of_this_quote_is_edited_in_the_draft_only_and_returns_to_the_template(world):  # noqa: F811
     """TEMPLATES-QUOTE-KIND: правка текста КП по языку остаётся в этом КП; пустой текст возвращает шаблон вида."""
     _started(world)
     supply = _api(world["supply"])

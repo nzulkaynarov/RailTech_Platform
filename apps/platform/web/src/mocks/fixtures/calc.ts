@@ -104,6 +104,8 @@ export interface MockCalc {
     valid_until: string | null;
     delivery_days: number | null;
     delivery_note: string | null;
+    cover_text?: Record<string, string>;
+    cover_text_edited?: ("ru" | "uz" | "en")[];
   };
   /** РАСЧ-3 (3): статьи КП — выручка по ним и их реальная себестоимость (маржа сделки считается с ними) */
   charges?: { revenue: number; cost: number };
