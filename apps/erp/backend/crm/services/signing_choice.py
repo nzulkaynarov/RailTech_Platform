@@ -40,7 +40,8 @@ def _holders(kind: str, doc: Any, on_date: dt.date) -> Optional[list[dict]]:
         return eds_signing.paper_signers(
             kind, amount if amount else None, _currency(kind, doc) if amount else None, on_date
         )
-    except eds_signing.EdsSigningUnavailable:
+    except eds_signing.EdsSigningUnavailable as error:
+        eds_signing.log_unavailable(f"holders:{kind}", error)  # поведение прежнее: решает EDS; но причина не теряется
         return None
 
 

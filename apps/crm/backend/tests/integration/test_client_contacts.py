@@ -1,5 +1,6 @@
 """Контакты клиента (Q-011): CRUD, один основной, подсказки из Telegram (Q-020), матрица ролей."""
 
+import asyncio
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
@@ -9,10 +10,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
+from app.domain.errors import ConflictError
 from app.main import create_app
 from app.models.auth import AuditLog
 from app.models.clients import Client, ClientContact
-from app.models.leads import TelegramIdentity
+from app.models.leads import Lead, TelegramIdentity
+from app.schemas.clients import ContactCreateIn
+from app.security.principal import Principal
+from app.services.client_contacts import ClientContactService
 from tests.integration.crm_helpers import login, make_user
 
 pytestmark = pytest.mark.integration
@@ -156,15 +161,172 @@ async def test_email_of_another_contact_is_refused(
     )
     assert taken.status_code == 409
     assert taken.json()["details"] == {"reason": "email_taken", "field": "email"}
-    assert (
-        client.post(
-            url, headers=auth, json={"full_name": "Третий", "email": "aziz@rail.uz"}
-        ).status_code
-        == 409
+    # Без выбора «другой человек» тот же адрес — это тот же человек (409 с совпавшим контактом);
+    # с выбором — адрес всё равно один на компанию (`email_taken`).
+    third = client.post(url, headers=auth, json={"full_name": "Третий", "email": "aziz@rail.uz"})
+    assert third.status_code == 409
+    assert third.json()["details"]["reason"] == "contact_matches_existing"
+    forced = client.post(
+        url,
+        headers=auth,
+        json={"full_name": "Третий", "email": "aziz@rail.uz", "new_person": True},
     )
+    assert forced.status_code == 409
+    assert forced.json()["details"]["reason"] == "email_taken"
     own = client.put(
         f"{url}/{first.json()['id']}",
         headers=auth,
         json={"full_name": "Азиз К.", "email": "aziz@rail.uz"},
     )
     assert own.status_code == 200
+
+
+async def test_same_person_is_not_created_twice(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """CP-ADD-PERSON: совпадение по телефону или почте — 409 с найденным контактом, второго нет;
+    «другой человек» (`new_person`) создаёт контакт с общим телефоном."""
+    client_id, _ = await _client_with_identity(sessions)
+    manager, password = await make_user(sessions, "same@railtech.uz", ["manager"])
+    auth = login(client, manager.email, password)
+    url = f"/api/v1/clients/{client_id}/contacts"
+    first = client.post(
+        url,
+        headers=auth,
+        json={"full_name": "Азиз", "phone": "+998901112233", "email": "aziz@rail.uz"},
+    )
+    assert first.status_code == 201
+    by_phone = client.post(
+        url, headers=auth, json={"full_name": "Директор", "phone": "99890 111 22 33"}
+    )
+    assert by_phone.status_code == 409
+    details = by_phone.json()["details"]
+    assert details["reason"] == "contact_matches_existing"
+    assert details["contact_id"] == first.json()["id"]
+    assert details["contact_name"] == "Азиз"
+    assert details["contact_channel"] == "phone"
+    by_email = client.post(url, headers=auth, json={"full_name": "Х", "email": "AZIZ@rail.uz"})
+    assert by_email.json()["details"]["contact_channel"] == "email"
+    other = client.post(
+        url,
+        headers=auth,
+        json={"full_name": "Директор", "phone": "+998901112233", "new_person": True},
+    )
+    assert other.status_code == 201
+    async with sessions() as session:
+        names = (await session.scalars(select(ClientContact.full_name))).all()
+    assert sorted(names) == ["Азиз", "Директор"]
+
+
+async def _client_with_lead(
+    sessions: async_sessionmaker[AsyncSession], **lead_fields: object
+) -> tuple[int, int]:
+    async with sessions() as session, session.begin():
+        row = Client(name="ООО Рельс")
+        session.add(row)
+        await session.flush()
+        lead = Lead(client_id=row.id, **lead_fields)
+        session.add(lead)
+        await session.flush()
+        return row.id, lead.id
+
+
+async def test_lead_person_is_added_without_typing(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """CP-ADD-PERSON: «Добавить в контакты» берёт имя и каналы из лида; после — лид помечен
+    контактом, повтор не плодит двойников; в карточке «можно добавить» до и «уже контакт» после."""
+    client_id, lead_id = await _client_with_lead(
+        sessions, display_name="Дильшод Демо", phone_e164="+998905550000", email="dil@demo.uz"
+    )
+    manager, password = await make_user(sessions, "fromlead@railtech.uz", ["manager"])
+    auth = login(client, manager.email, password)
+    before = client.get(f"/api/v1/clients/{client_id}", headers=auth).json()["leads"][0]
+    assert before["contact_id"] is None
+    assert before["can_add_contact"] is True
+    url = f"/api/v1/clients/{client_id}/contacts/from-lead/{lead_id}"
+    added = client.post(url, headers=auth)
+    assert added.status_code == 201, added.text
+    again = client.post(url, headers=auth)
+    assert again.json()["id"] == added.json()["id"]
+    after = client.get(f"/api/v1/clients/{client_id}", headers=auth).json()["leads"][0]
+    assert after["contact_id"] == added.json()["id"]
+    assert after["can_add_contact"] is False
+    async with sessions() as session:
+        rows = (await session.scalars(select(ClientContact))).all()
+    assert [(r.full_name, r.phone_e164, r.email) for r in rows] == [
+        ("Дильшод Демо", "+998905550000", "dil@demo.uz")
+    ]
+
+
+async def test_lead_without_channel_or_of_another_client_is_refused(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    client_id, lead_id = await _client_with_lead(sessions, display_name="Без каналов")
+    other_id, _ = await _client_with_lead(
+        sessions, display_name="Чужой", phone_e164="+998901110000"
+    )
+    manager, password = await make_user(sessions, "fromlead2@railtech.uz", ["manager"])
+    auth = login(client, manager.email, password)
+    lead = client.get(f"/api/v1/clients/{client_id}", headers=auth).json()["leads"][0]
+    assert lead["can_add_contact"] is False
+    refused = client.post(f"/api/v1/clients/{client_id}/contacts/from-lead/{lead_id}", headers=auth)
+    assert refused.status_code == 422
+    assert refused.json()["details"]["reason"] == "contact_channel_required"
+    foreign = client.post(f"/api/v1/clients/{other_id}/contacts/from-lead/{lead_id}", headers=auth)
+    assert foreign.status_code == 404
+    viewer, vpass = await make_user(sessions, "fromlead3@railtech.uz", ["viewer"])
+    denied = client.post(
+        f"/api/v1/clients/{client_id}/contacts/from-lead/{lead_id}",
+        headers=login(client, viewer.email, vpass),
+    )
+    assert denied.status_code == 403
+
+
+async def test_two_parallel_creates_of_one_phone_make_one_contact(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """CP-ADD-PERSON: два одновременных «Добавить человека» с одним телефоном в разной записи —
+    один контакт и один отказ «похоже на»: клиент заблокирован на время сверки и вставки."""
+    client_id, _ = await _client_with_lead(sessions, display_name="Гонка")
+    account, _ = await make_user(sessions, "race@railtech.uz", ["admin"])
+    who = Principal(user_id=account.id, full_name="Админ Админов", roles=("admin",))
+    service = ClientContactService(sessions)
+
+    results = await asyncio.gather(
+        service.create(who, client_id, ContactCreateIn(full_name="А", phone="+998 90 777 88 99")),
+        service.create(who, client_id, ContactCreateIn(full_name="Б", phone="99890-777-88-99")),
+        return_exceptions=True,
+    )
+
+    refused = [r for r in results if isinstance(r, ConflictError)]
+    assert len(refused) == 1, results
+    assert refused[0].details["reason"] == "contact_matches_existing"
+    async with sessions() as session:
+        rows = (
+            await session.scalars(select(ClientContact).where(ClientContact.client_id == client_id))
+        ).all()
+    assert len(rows) == 1
+
+
+async def test_lead_with_unverified_telegram_or_bad_email_cannot_be_added(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """CP-ADD-PERSON: флаг «можно добавить» считает та же функция, что и действие: лид, у которого
+    только непривязанный Telegram или негодная почта, кнопки не получает, а запрос — честный 422."""
+    tg_client, tg_lead = await _client_with_lead(sessions, display_name="Только Телеграм")
+    mail_client, mail_lead = await _client_with_lead(
+        sessions, display_name="Кривая почта", email="не-почта"
+    )
+    async with sessions() as session, session.begin():
+        session.add(TelegramIdentity(tg_user_id=7777, tg_first_name="Т", lead_id=tg_lead))
+    manager, password = await make_user(sessions, "fromlead4@railtech.uz", ["manager"])
+    auth = login(client, manager.email, password)
+    for client_id, lead_id in ((tg_client, tg_lead), (mail_client, mail_lead)):
+        brief = client.get(f"/api/v1/clients/{client_id}", headers=auth).json()["leads"][0]
+        assert brief["can_add_contact"] is False
+        refused = client.post(
+            f"/api/v1/clients/{client_id}/contacts/from-lead/{lead_id}", headers=auth
+        )
+        assert refused.status_code == 422
+        assert refused.json()["details"]["reason"] == "contact_channel_required"

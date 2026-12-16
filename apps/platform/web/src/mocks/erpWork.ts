@@ -219,7 +219,7 @@ function contractStep(row: ProjectRow): [Kind, string, string] | null {
     }
     return [
       "attach_scan",
-      `Отметить подписанным договор ${c.number} по`,
+      `Внести скан, подписанный клиентом: договор ${c.number} по`,
       "договор ожидает подписания",
     ];
   }
