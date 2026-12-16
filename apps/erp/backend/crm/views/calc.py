@@ -33,6 +33,7 @@ from ..serializers.calc import (
     CalcParseInSerializer,
     CalcParseRequestFileStateSerializer,
     CalcPreviousListSerializer,
+    CalcRemindedSerializer,
     CalcRequestCardSerializer,
     CalcReviseInSerializer,
     CalcSheetSerializer,
@@ -41,6 +42,7 @@ from ..serializers.calc import (
     CalcWithdrawInSerializer,
     RequestIntakeSerializer,
 )
+from ..services import calc_waiting
 from ..services import calculation as calc
 from ..services.calculation import CalcError, LineInput
 from ..services.request_executor import executor_options, hand_over
@@ -412,6 +414,31 @@ class CalcWithdrawView(RoleGatedViewMixin, APIView):
         data = serializer.validated_data
         try:
             return Response(calc.withdraw_and_revise(deal_id, request.user, data["reason"], data["quote_id"]))
+        except CalcError as exc:
+            return _fail(exc)
+
+
+class CalcRemindView(APIView):
+    """POST /api/v1/calc/<deal_id>/remind/ — «Напомнить» тем, кого ждёт расчёт (REQ-WAITING)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        operation_id="calc_remind",
+        summary="Напомнить исполнителям, которых ждёт расчёт заявки",
+        description="Только ответственному заявки. Уведомление (колокольчик) уходит исполнителям зон без виз; не чаще раза "
+        "в час на шаг — 429 `REMIND_TOO_SOON` с `available_at`. Некому напоминать — 409 `NO_ONE_TO_REMIND`.",
+        tags=TAGS,
+        request=None,
+        responses={
+            200: CalcRemindedSerializer,
+            **ERRORS,
+            429: OpenApiResponse(CalcErrorSerializer, description="Напоминали меньше часа назад"),
+        },
+    )
+    def post(self, request, deal_id: int):
+        try:
+            return Response(calc_waiting.remind(deal_id, request.user))
         except CalcError as exc:
             return _fail(exc)
 

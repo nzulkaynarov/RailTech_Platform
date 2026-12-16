@@ -1155,6 +1155,7 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
         "visas": {name: groups[name] for name in VISA_GROUPS},
         "ready": {"allowed": blocker is None, "blocker": blocker, "missing": missing},
         "close": close_state(deal, user),
+        "waiting": _waiting_now(deal, task, user),
         "rights": {
             "goods": rights[Zone.GOODS],
             "services": rights[Zone.SERVICES],
@@ -2476,6 +2477,13 @@ def quote_sent_to_client(deal: Deal) -> bool:
     return False
 
 
+def _waiting_now(deal: Deal, task: Optional[CalcTask], user) -> Optional[dict]:
+    """«Сейчас ждём» (REQ-WAITING): кто держит шаг заявки; `None`, когда ход за ответственным."""
+    from . import calc_waiting
+
+    return calc_waiting.current(deal, task, user)
+
+
 def _is_request_owner(deal: Deal, user) -> bool:
     """Ответственный заявки — менеджер или взявший в работу. Исполнитель резолюции (визы расчёта) владельцем не считается."""
     return user.pk in (deal.manager_id, deal.assigned_to_id)
@@ -2516,6 +2524,7 @@ def _request_card(deal: Deal, task: Optional[CalcTask], user) -> dict:
         },
         "crm_wait": _crm_wait(deal) if task is None else None,
         "close": close_state(deal, user),
+        "waiting": _waiting_now(deal, task, user),
         "executor": _executor_brief(deal),
         "can_hand_over": _can_hand_over_request(deal, user),
     }

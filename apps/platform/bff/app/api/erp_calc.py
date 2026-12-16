@@ -27,6 +27,7 @@ from app.eds_legacy_import import (
 )
 from app.erp_request_files import stream_request_file
 from app.errors import PlatformError
+from app.feeds.models import Reminded
 from app.feeds.numbers import deal_number
 from app.schemas_eds_imports import LegacyImportRef
 from app.schemas_erp_calc import (
@@ -227,6 +228,20 @@ def calc_error(response: Any) -> PlatformError:
     if response.status_code == 409:
         message = _MESSAGES.get(code, "Действие сейчас недоступно: обновите экран.")
         return PlatformError("CONFLICT", message, status_code=409, source="erp", details=details)
+    if response.status_code == 429 and isinstance(body, dict):
+        retry = body.get("retry_after_seconds")
+        return PlatformError(
+            "TOO_MANY_REQUESTS",
+            "Напоминание уже отправлено. Повторить можно позже.",
+            status_code=429,
+            source="erp",
+            details={
+                **details,
+                "reason": "remind_rate_limited",
+                **({"retry_after_seconds": retry} if isinstance(retry, int) else {}),
+            },
+            headers={"Retry-After": str(retry if isinstance(retry, int) else 3600)},
+        )
     if response.status_code in (403, 404):
         error = erp_error(response)
         error.body.details = {**(error.body.details or {}), "reason": code.lower()}
@@ -606,6 +621,20 @@ async def withdraw_quote(
     return await _sheet(
         authed, number, "POST", "withdraw/", {"reason": reason, "quote_id": body.quote_id}
     )
+
+
+@router.post(
+    "/calc/{number}/remind",
+    response_model=Reminded,
+    operation_id="remindCalcWaiting",
+)
+async def remind_waiting(authed: Reader, number: Number) -> Reminded:
+    """«Напомнить» тем, кого ждёт расчёт заявки (REQ-WAITING): ответственному заявки хватает чтения
+    расчёта; право и предел «раз в час на шаг» проверяет ERP."""
+    erp = _erp(authed)
+    deal_id = await erp.deal_id(number)
+    raw = await erp.call_calc("POST", f"{deal_id}/remind/")
+    return Reminded.model_validate(raw)
 
 
 @router.post(
