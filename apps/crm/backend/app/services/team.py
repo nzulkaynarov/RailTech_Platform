@@ -61,6 +61,17 @@ async def by_section(
     return members
 
 
+async def holders(session: AsyncSession, section: str, level: Level) -> list[TeamMember]:
+    """Кто может это сделать (ACCESS-HINT): активные сотрудники с разделом на уровне, без служебных.
+
+    Выдающие возможности (`admin` на изменение) идут в конце: широкая роль держит почти всё,
+    и первой её называть — прятать специалиста за «и ещё N».
+    """
+    people = await by_section(session, section, level, skip_service=True)
+    wide = {m.id for m in await by_section(session, "admin", "full", skip_service=True)}
+    return sorted(people, key=lambda m: (m.id in wide, m.full_name.casefold(), m.id))
+
+
 def member_of(full_name: str, email: str, user_id: int, position: str | None) -> TeamMember:
     return TeamMember(
         id=user_id,
