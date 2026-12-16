@@ -3226,6 +3226,7 @@ DATA: Final[dict[str, Any]] = json.loads(
   "catalog.read",
   "catalog.manage",
   "catalog.publish",
+  "catalog.own_only",
   "supply.manage",
   "fulfillment.manage",
   "fulfillment.act",
