@@ -156,3 +156,8 @@
     width: 100%;
   }
 }
+
+/* Ссылка внутри текста подсказки подчёркнута: иначе цвет — единственный признак (axe link-in-text-block) */
+.pf-cap-note-link {
+  text-decoration: underline;
+}

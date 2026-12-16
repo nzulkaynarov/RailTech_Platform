@@ -122,6 +122,10 @@ def to_out(view: UserView, lang: str | None = None) -> UserOut:
         derived_access_refusal=cast(
             Literal["admin", "erp_roles"] | None, view.derived_access_refusal
         ),
+        derived_adds=cast(
+            list[Literal["files_upload", "people_read", "documents_read", "kb_read"]],
+            view.derived_adds,
+        ),
     )
 
 
