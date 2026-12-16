@@ -95,8 +95,8 @@
     "label": "Kabinetga taklif qiliş",
     "noAddress": "Taklif yuborilmaydi: kontaktda poçta va messenjer yöq.",
     "rows": "Taklif «Ariza yaratib, taklifnoma yuboriş» bosilgandan keyin yuboriladi",
-    "checking": "Taklif qayerga yuborilishi tekşirilmoqda…",
-    "checkFailed": "Taklif qayerga yuborilishini tekşirib bölmadi. Tekşirilmaguça taklif yuborilmaydi; arizani taklifsiz yaratiş mümkin.",
+    "checking": "Taklif qayerga yuborilişi tekşirilmoqda…",
+    "checkFailed": "Taklif qayerga yuborilişini tekşirib bölmadi. Tekşirilmaguça taklif yuborilmaydi; arizani taklifsiz yaratiş mümkin.",
     "retry": "Qayta urinib köriş"
   },
   "partnerHint": {
