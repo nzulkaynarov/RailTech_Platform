@@ -756,6 +756,10 @@ def send_order(
         # The order note is internal (СЦ-10): the supplier gets only the partner comment.
         "note": order.partner_note,
         "sender_name": person_name(user),
+        # Подпись по стандарту §9 — сотрудник, отправивший заказ (не исполнитель чужой заявки)
+        "signed": True,
+        "executor_name": person_name(user),
+        "executor_email": getattr(user, "email", "") or "",
         "lines": [
             {
                 "name": line.name,

@@ -58,6 +58,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/clients/{crm_client_id}/invite/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Отзыв неиспользованного приглашения контакта клиента
+     * @description Менеджер CRM нажимает «Отозвать приглашение» в карточке клиента. Ссылка и код приглашения контакта (`purpose=invite`)
+     *     гасятся так же, как при новом приглашении: вход по ним отказан; ссылка входа, запрошенная клиентом, остаётся. Контакт — по
+     *     `crm_contact_id`, без него — основной. В журнал действий ERP пишется запись («Приглашение в Кабинет отозвано») с `requested_by`.
+     *     409 `INVITE_USED` — человек уже вошёл (есть приостановка доступа), 409 `INVITE_NOT_ACTIVE` — неиспользованной ссылки нет
+     *     (не отправлялась, истекла или уже отозвана). 404 — неизвестен клиент или контакт.
+     */
+    post: operations["revokeClientInvite"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/contacts/{crm_contact_id}": {
     parameters: {
       query?: never;
@@ -467,6 +491,8 @@ export interface components {
        * @example PAIRING_PROOF_REPLAYED
        * @example BOOTSTRAP_CLOSED
        * @example PAIRING_PARTIAL_REPEAT
+       * @example INVITE_NOT_ACTIVE
+       * @example INVITE_USED
        */
       detail: string;
     };
@@ -1250,6 +1276,57 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationError"];
+      429: components["responses"]["TooManyRequests"];
+    };
+  };
+  revokeClientInvite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        crm_client_id: components["parameters"]["CrmClientId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          crm_contact_id?: number | null;
+          /** @description Кто отозвал в CRM — текст для журнала ERP */
+          requested_by?: string;
+          /**
+           * Format: date-time
+           * @description Гасятся только ссылки, выпущенные не позже этого момента (время записи CRM, которую отзывают): приглашение, отправленное параллельно, остаётся
+           */
+          issued_before?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description Приглашение отозвано */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Сколько ссылок погашено */
+            revoked: number;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      /** @description `INVITE_USED` или `INVITE_NOT_ACTIVE` (в `detail`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
       422: components["responses"]["ValidationError"];
       429: components["responses"]["TooManyRequests"];
     };

@@ -65,6 +65,30 @@
                 }
             }
         },
+        "/api/integration/v1/clients/{crm_client_id}/invite/revoke": {
+            "post": {
+                "operationId": "api_integration_v1_clients_invite_revoke_create",
+                "description": "POST /api/integration/v1/clients/{crm_client_id}/invite/revoke: менеджер CRM отзывает неиспользованное приглашение.\n\nГасятся ссылка и код приглашения контакта. 409 `INVITE_USED` — человек уже вошёл (есть приостановка доступа),\n409 `INVITE_NOT_ACTIVE` — отзывать нечего.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "crm_client_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/integration/v1/clients/{crm_client_id}/requests": {
             "post": {
                 "operationId": "api_integration_v1_clients_requests_create",
@@ -12446,6 +12470,96 @@
                             }
                         },
                         "description": "Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/calc/{deal_id}/remind/": {
+            "post": {
+                "operationId": "calc_remind",
+                "description": "Только ответственному заявки. Уведомление (колокольчик) уходит исполнителям зон без виз; не чаще раза в час на шаг — 429 `REMIND_TOO_SOON` с `available_at`. Некому напоминать — 409 `NO_ONE_TO_REMIND`.",
+                "summary": "Напомнить исполнителям, которых ждёт расчёт заявки",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "deal_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Calc"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcReminded"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Тело не прошло проверку или отказ правила строки"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Нет права (зона строки, роль) или не сотрудник"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Заявки, задания расчёта или строки нет"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)"
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Напоминали меньше часа назад"
                     },
                     "401": {
                         "$ref": "#/components/responses/UnauthorizedResponse"
@@ -46427,6 +46541,14 @@
                     "close": {
                         "$ref": "#/components/schemas/CalcCloseState"
                     },
+                    "waiting": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CalcWaiting"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "rights": {
                         "$ref": "#/components/schemas/CalcRights"
                     },
@@ -46453,7 +46575,8 @@
                     "skipped",
                     "task",
                     "totals",
-                    "visas"
+                    "visas",
+                    "waiting"
                 ]
             },
             "CalcDeal": {
@@ -46559,6 +46682,14 @@
                     },
                     "stage": {
                         "type": "string"
+                    },
+                    "available_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "429: когда можно напомнить снова"
+                    },
+                    "retry_after_seconds": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -47004,6 +47135,14 @@
                     "close": {
                         "$ref": "#/components/schemas/CalcCloseState"
                     },
+                    "waiting": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CalcWaiting"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "rights": {
                         "$ref": "#/components/schemas/CalcRights"
                     },
@@ -47025,7 +47164,8 @@
                     "rights",
                     "task",
                     "totals",
-                    "visas"
+                    "visas",
+                    "waiting"
                 ]
             },
             "CalcLinesInRequest": {
@@ -47416,6 +47556,18 @@
                     "missing"
                 ]
             },
+            "CalcReminded": {
+                "type": "object",
+                "properties": {
+                    "reminded_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "reminded_at"
+                ]
+            },
             "CalcRequest": {
                 "type": "object",
                 "properties": {
@@ -47485,6 +47637,14 @@
                     "close": {
                         "$ref": "#/components/schemas/CalcCloseState"
                     },
+                    "waiting": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CalcWaiting"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "contact": {
                         "allOf": [
                             {
@@ -47513,7 +47673,8 @@
                     "deal",
                     "executor",
                     "has_task",
-                    "request"
+                    "request",
+                    "waiting"
                 ]
             },
             "CalcRequestContact": {
@@ -47655,6 +47816,14 @@
                     "close": {
                         "$ref": "#/components/schemas/CalcCloseState"
                     },
+                    "waiting": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CalcWaiting"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "rights": {
                         "$ref": "#/components/schemas/CalcRights"
                     }
@@ -47669,7 +47838,8 @@
                     "rights",
                     "task",
                     "totals",
-                    "visas"
+                    "visas",
+                    "waiting"
                 ]
             },
             "CalcStateEnum": {
@@ -48099,6 +48269,81 @@
                     "engineer",
                     "stock",
                     "supply"
+                ]
+            },
+            "CalcWaiting": {
+                "type": "object",
+                "description": "«Сейчас ждём» (REQ-WAITING): шаг, который держит не ответственный заявки.",
+                "properties": {
+                    "step": {
+                        "type": "string",
+                        "description": "resolution — ждёт резолюции директора; calc — визы строк у исполнителей зон; quote_approval — КП у директора"
+                    },
+                    "holders": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcWaitingHolder"
+                        },
+                        "description": "Исполнители зон, чьих виз нет; на шагах `resolution` и `quote_approval` пусто (человек в EDS)"
+                    },
+                    "missing_zones": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Зоны со строками без визы, у которых нет исполнителя с учётной записью"
+                    },
+                    "since": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "С какого момента шаг у держателя"
+                    },
+                    "last_reminded_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "remind_available_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "Когда можно напомнить снова (не чаще раза в час на шаг); `null` — можно сейчас"
+                    },
+                    "remindable": {
+                        "type": "boolean",
+                        "description": "Кнопка «Напомнить» есть: сотрудник — ответственный заявки и есть кому напоминать; час после прошлого — по `remind_available_at`"
+                    }
+                },
+                "required": [
+                    "holders",
+                    "last_reminded_at",
+                    "missing_zones",
+                    "remind_available_at",
+                    "remindable",
+                    "since",
+                    "step"
+                ]
+            },
+            "CalcWaitingHolder": {
+                "type": "object",
+                "properties": {
+                    "crm_user_id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "zone": {
+                        "type": "string",
+                        "description": "goods | services"
+                    }
+                },
+                "required": [
+                    "crm_user_id",
+                    "name",
+                    "zone"
                 ]
             },
             "CalcWithdrawInRequest": {

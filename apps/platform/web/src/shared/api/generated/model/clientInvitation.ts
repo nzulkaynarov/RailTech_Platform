@@ -24,4 +24,11 @@ export interface ClientInvitation {
   /** @nullable */
   suggested_channel: ClientInvitationSuggestedChannel;
   can_resend: boolean;
+  /** Письмо-приглашение ушло и не использовано — ссылку можно погасить («Отозвать приглашение»); использовано ли, решает ERP при отзыве */
+  can_revoke?: boolean;
+  /**
+   * Когда последнее приглашение отозвано; статус попытки не меняется, экран пишет «отозвано»
+   * @nullable
+   */
+  revoked_at?: string | null;
 }

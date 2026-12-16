@@ -175,7 +175,8 @@ describe("Резолюция: форма", () => {
 
     fireEvent.click(within(form).getByRole("button", { name: /Утвердить резолюцию/ }));
 
-    await confirmDialog();
+    // Резолюция внутренняя: окна «Утвердить резолюцию?» нет, запрос уходит сразу (CONFIRM-TRIM)
+    expect(document.querySelector(".ant-modal-confirm")).toBeNull();
 
     expect(await screen.findByText("Резолюция наложена: задание ушло исполнителям")).toBeVisible();
     expect(sent).toEqual({
@@ -254,8 +255,6 @@ describe("Резолюция: ошибки и черновик", () => {
 
     fireEvent.click(within(form).getByRole("button", { name: /Утвердить резолюцию/ }));
 
-    await confirmDialog();
-
     expect(
       await within(form).findByText(
         "Резолюция не сохранена: срок расчёта в прошлом. Текст сохранён в черновике.",
@@ -288,7 +287,6 @@ describe("Резолюция: ошибки и черновик", () => {
     const first = await openForm();
     await fillValid(first.form);
     fireEvent.click(within(first.form).getByRole("button", { name: /Утвердить резолюцию/ }));
-    await confirmDialog();
     expect(
       await within(first.form).findByText(
         "Резолюция не сохранена: документооборот не отвечает. Текст сохранён в черновике.",
@@ -377,8 +375,6 @@ describe("Резолюция: ошибки и черновик", () => {
     await fillValid(form);
 
     fireEvent.click(within(form).getByRole("button", { name: /Утвердить резолюцию/ }));
-
-    await confirmDialog();
 
     expect(await within(form).findByText("Отметьте хотя бы одного исполнителя.")).toBeVisible();
     expect(

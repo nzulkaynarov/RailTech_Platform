@@ -632,6 +632,31 @@ describe("EDS · Создать документ: форма", () => {
     expect(about.querySelector(".lucide-check")).toBeNull();
   });
 
+  it("файл грузится — шаг «Текст» не помечен ошибкой (ждём), но отказ сервера по тексту остаётся помеченным", async () => {
+    server.use(
+      http.post("*/eds/documents", () =>
+        HttpResponse.json(
+          { code: "VALIDATION_ERROR", message: "x", source: "eds", details: { fields: ["text"] } },
+          { status: 422 },
+        ),
+      ),
+      http.post("*/eds/document-files", () => new Promise<Response>(() => undefined)),
+    );
+    await openForm("manager@demo.example");
+    fillMemo();
+    await press("Отправить на согласование");
+    await screen.findByRole("alert");
+    fireEvent.change(screen.getByLabelText("Вложения"), {
+      target: { files: [new File(["%PDF-1.4"], "schet.pdf", { type: "application/pdf" })] },
+    });
+    step(/Проверка и отправка/);
+    // файл ещё грузится, но сервер отказал по тексту: исправлять есть что — отметка на месте
+    const head = screen
+      .getAllByRole("button", { name: /^Текст и вложения/ })
+      .find((b) => b.hasAttribute("aria-controls"));
+    expect(head).toHaveTextContent("Нужно исправить");
+  });
+
   it("сумма больше нуля и «нужно до» не в прошлом", async () => {
     await openForm("manager@demo.example");
     fillMemo();

@@ -57142,6 +57142,116 @@ export const useReviseCalcQuote = <
   return useMutation(getReviseCalcQuoteMutationOptions(options), queryClient);
 };
 
+export const getRemindCalcWaitingUrl = (number: string) => {
+  return `/api/v1/erp/calc/${number}/remind`;
+};
+
+/**
+ * ERP `POST /calc/{deal_id}/remind/` (REQ-WAITING), блок «Сейчас ждём» в карточке заявки. Только ответственному заявки; раздел `erp.calc` — чтение. Колокольчик уходит исполнителям зон без виз; не чаще раза в час на шаг: иначе 429 `TOO_MANY_REQUESTS` с `details.reason = remind_rate_limited` и `details.retry_after_seconds`. Некому напоминать — 409 `details.reason = no_one_to_remind`.
+ * @summary Расчёт · «Напомнить» тем, кого ждёт расчёт заявки
+ */
+export const remindCalcWaiting = async (
+  number: string,
+  options?: Parameters<typeof http>[1],
+): Promise<Reminded> => {
+  return http<Reminded>(getRemindCalcWaitingUrl(number), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRemindCalcWaitingMutationKey = () => ["remindCalcWaiting"] as const;
+
+export const getRemindCalcWaitingMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | TooManyRequestsResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof remindCalcWaiting>>,
+    TError,
+    RemindCalcWaitingMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof remindCalcWaiting>>,
+  TError,
+  RemindCalcWaitingMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRemindCalcWaitingMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof remindCalcWaiting>>,
+    RemindCalcWaitingMutationVariables
+  > = (props) => {
+    const { number } = props ?? {};
+
+    return remindCalcWaiting(number, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemindCalcWaitingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof remindCalcWaiting>>
+>;
+
+export type RemindCalcWaitingMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | CalcConflictResponse
+  | TooManyRequestsResponse
+  | BackendUnavailableResponse
+>;
+export type RemindCalcWaitingMutationVariables = { number: string };
+
+/**
+ * @summary Расчёт · «Напомнить» тем, кого ждёт расчёт заявки
+ */
+export const useRemindCalcWaiting = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | TooManyRequestsResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof remindCalcWaiting>>,
+      TError,
+      RemindCalcWaitingMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof remindCalcWaiting>>,
+  TError,
+  RemindCalcWaitingMutationVariables,
+  TContext
+> => {
+  return useMutation(getRemindCalcWaitingMutationOptions(options), queryClient);
+};
+
 export const getListCalcCloseReasonsUrl = () => {
   return `/api/v1/erp/calc-close-reasons`;
 };
@@ -64526,6 +64636,113 @@ export const useDeclineCrmPartnerRequest = <
   TContext
 > => {
   return useMutation(getDeclineCrmPartnerRequestMutationOptions(options), queryClient);
+};
+
+export const getRevokeCrmClientInvitationUrl = (id: number) => {
+  return `/api/v1/crm/clients/${id}/invitation/revoke`;
+};
+
+/**
+ * CRM `POST /clients/{id}/invitation/revoke` (INVITE-REVOKE). Ссылка и код последнего письма-приглашения гасятся в ERP — вход по ним отказан; ссылка входа, запрошенная клиентом, остаётся. Раздел `crm.clients` полный. Ответ — приглашение с `revoked_at`. 409 `CONFLICT`: `details.reason = invite_used` — человек уже вошёл (для этого приостановка доступа), `invite_not_active` — отзывать нечего (письма не было, оно не по почте или приглашение уже отозвано), `client_not_in_erp`.
+ * @summary Отозвать неиспользованное приглашение в кабинет
+ */
+export const revokeCrmClientInvitation = async (
+  id: number,
+  options?: Parameters<typeof http>[1],
+): Promise<ClientInvitation> => {
+  return http<ClientInvitation>(getRevokeCrmClientInvitationUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRevokeCrmClientInvitationMutationKey = () => ["revokeCrmClientInvitation"] as const;
+
+export const getRevokeCrmClientInvitationMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+    TError,
+    RevokeCrmClientInvitationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+  TError,
+  RevokeCrmClientInvitationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRevokeCrmClientInvitationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+    RevokeCrmClientInvitationMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return revokeCrmClientInvitation(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RevokeCrmClientInvitationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof revokeCrmClientInvitation>>
+>;
+
+export type RevokeCrmClientInvitationMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | RequestConflictResponse
+  | BackendUnavailableResponse
+>;
+export type RevokeCrmClientInvitationMutationVariables = { id: number };
+
+/**
+ * @summary Отозвать неиспользованное приглашение в кабинет
+ */
+export const useRevokeCrmClientInvitation = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+      TError,
+      RevokeCrmClientInvitationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
+  TError,
+  RevokeCrmClientInvitationMutationVariables,
+  TContext
+> => {
+  return useMutation(getRevokeCrmClientInvitationMutationOptions(options), queryClient);
 };
 
 export const getAddCrmClientContactUrl = (id: number) => {

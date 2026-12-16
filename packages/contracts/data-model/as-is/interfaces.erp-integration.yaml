@@ -2,11 +2,11 @@
 # Обновить: make data-model-as-is-interfaces. Формат — packages/contracts/data-model/README.interfaces.md
 openapi: "3.1.0"
 source: "openapi/erp-integration.yaml"
-operations: {"total": 20, "with_operation_id": 20}
+operations: {"total": 21, "with_operation_id": 21}
 extensions: {}
 schemas:
   "Error":
-    used_by: {"request": [], "response": ["acceptPairing", "createClientRequest", "createPartnerApplication", "getAiUsage", "getCompanySummary", "getDeal", "getDocumentLink", "getIntegrationHealth", "handoffClient", "inviteClientContact", "listCloseReasons", "listCompanyDeals", "listDealDocuments", "listStaffPositions", "provisionUser", "revokeUserSessions", "rotatePairing", "searchCatalog", "setExternalSwitch", "upsertContact"]}
+    used_by: {"request": [], "response": ["acceptPairing", "createClientRequest", "createPartnerApplication", "getAiUsage", "getCompanySummary", "getDeal", "getDocumentLink", "getIntegrationHealth", "handoffClient", "inviteClientContact", "listCloseReasons", "listCompanyDeals", "listDealDocuments", "listStaffPositions", "provisionUser", "revokeClientInvite", "revokeUserSessions", "rotatePairing", "searchCatalog", "setExternalSwitch", "upsertContact"]}
     meta: {"additionalProperties": false, "description": "Формат ошибки ERP: `{\"detail\": \"<CODE>\"}`.", "type": "object"}
     properties:
       "detail": {"required": true, "type": "string"}

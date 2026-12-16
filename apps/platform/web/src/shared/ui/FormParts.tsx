@@ -13,16 +13,21 @@ export function FormField({
   id,
   label,
   hint,
+  required = false,
   children,
 }: {
   id: string;
   label: ReactNode;
   hint?: ReactNode;
+  /** Обязательное поле: у подписи видна звёздочка из CSS, текст подписи не меняется. Скринридеру обязательность сообщает `aria-required` самого поля, где оно допустимо (`Input`); у `Select` antd его не принимает (axe `aria-allowed-attr`), там остаются звёздочка и подсказка об ошибке */
+  required?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="pf-fp-field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id} data-required={required || undefined}>
+        {label}
+      </label>
       {children}
       {hint ? (
         <span className="pf-hint" id={`${id}-hint`}>

@@ -40,6 +40,9 @@ test(
     await expectNoViolations(page, "приглашения не было");
 
     await invitation.getByRole("button", { name: "Пригласить" }).click();
+    const confirm = page.getByRole("dialog", { name: "Отправить приглашение в Кабинет?" });
+    await confirm.getByRole("button", { name: "Отправить", exact: true }).click();
+    await expect(confirm).toBeHidden();
     await expect(invitation.getByRole("button", { name: "Отправить ещё раз" })).toBeVisible();
     await settledScreenshot(page, "client-invite-sent");
     await expectNoViolations(page, "приглашение отправлено");

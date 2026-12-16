@@ -14903,6 +14903,32 @@ paths:
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '503': {$ref: '#/components/responses/BackendUnavailable'}
 
+  /erp/calc/{number}/remind:
+    post:
+      tags: [calc]
+      operationId: remindCalcWaiting
+      summary: 'Расчёт · «Напомнить» тем, кого ждёт расчёт заявки'
+      description: >-
+        ERP `POST /calc/{deal_id}/remind/` (REQ-WAITING), блок «Сейчас ждём» в карточке заявки. Только ответственному заявки;
+        раздел `erp.calc` — чтение. Колокольчик уходит исполнителям зон без виз; не чаще раза в час на шаг: иначе 429
+        `TOO_MANY_REQUESTS` с `details.reason = remind_rate_limited` и `details.retry_after_seconds`. Некому напоминать —
+        409 `details.reason = no_one_to_remind`.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/CalcNumberPath'
+      responses:
+        '200':
+          description: Напоминание отправлено
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Reminded'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CalcConflict'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
   /erp/calc-close-reasons:
     get:
       tags: [calc]
@@ -16381,6 +16407,36 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /crm/clients/{id}/invitation/revoke:
+    post:
+      tags: [clients]
+      operationId: revokeCrmClientInvitation
+      summary: 'Отозвать неиспользованное приглашение в кабинет'
+      description: >-
+        CRM `POST /clients/{id}/invitation/revoke` (INVITE-REVOKE). Ссылка и код последнего письма-приглашения гасятся в ERP — вход по ним
+        отказан; ссылка входа, запрошенная клиентом, остаётся. Раздел `crm.clients` полный. Ответ — приглашение с `revoked_at`.
+        409 `CONFLICT`: `details.reason = invite_used` — человек уже вошёл (для этого приостановка доступа), `invite_not_active` — отзывать
+        нечего (письма не было, оно не по почте или приглашение уже отозвано), `client_not_in_erp`.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ClientIdPath'
+      responses:
+        '200':
+          description: Приглашение отозвано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientInvitation'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/RequestConflict'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
   /crm/clients/{id}/contacts:
     post:
       tags: [clients]
@@ -21048,7 +21104,7 @@ components:
     RequestConflict:
       description: >-
         409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`,
-        `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`)
+        `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`)
       content:
         application/json:
           schema:
@@ -34395,6 +34451,42 @@ components:
         cost: {type: boolean, description: Видеть себестоимость и наценку по строкам}
         stock: {type: boolean, description: 'Резерв строки и «Запросить цену у поставщика» (D2-2: `erp.stock` полный)'}
 
+    CalcWaitingHolder:
+      type: object
+      additionalProperties: false
+      required: [crm_user_id, name, zone]
+      properties:
+        crm_user_id: {type: integer}
+        name: {type: [string, 'null']}
+        zone: {type: string, enum: [goods, services]}
+
+    CalcWaiting:
+      type: object
+      additionalProperties: false
+      required: [step, holders, missing_zones, since, last_reminded_at, remind_available_at, remindable]
+      description: >-
+        «Сейчас ждём» (REQ-WAITING): шаг расчёта, который держит не ответственный заявки. `null` в карточке — ход за ним самим.
+      properties:
+        step:
+          type: string
+          enum: [resolution, calc, quote_approval]
+          description: 'resolution — резолюция директора; calc — визы строк у исполнителей зон; quote_approval — КП у директора'
+        holders:
+          type: array
+          items: {$ref: '#/components/schemas/CalcWaitingHolder'}
+          description: 'Исполнители зон без виз; на шагах `resolution` и `quote_approval` человека в ERP нет — пусто'
+        missing_zones:
+          type: array
+          items: {type: string, enum: [goods, services]}
+          description: 'Зоны со строками без визы, у которых нет исполнителя'
+        since: {type: [string, 'null'], format: date-time}
+        last_reminded_at: {type: [string, 'null'], format: date-time}
+        remind_available_at:
+          type: [string, 'null']
+          format: date-time
+          description: 'Когда напомнить можно снова (не чаще раза в час на шаг); null — можно сейчас'
+        remindable: {type: boolean, description: 'Кнопка «Напомнить» есть: сотрудник — ответственный заявки и есть кому напоминать; час после прошлого — по `remind_available_at`'}
+
     CalcClose:
       type: object
       additionalProperties: false
@@ -34431,6 +34523,11 @@ components:
             - {$ref: '#/components/schemas/CalcRequestContact'}
             - {type: 'null'}
           description: 'REQ-CONTACT: контакт заявки; null — у заявки нет компании'
+        waiting:
+          oneOf:
+            - {$ref: '#/components/schemas/CalcWaiting'}
+            - {type: 'null'}
+          description: 'Сейчас ждём: кто держит шаг расчёта; null — ход за ответственным'
         executor:
           oneOf:
             - {$ref: '#/components/schemas/CalcExecutor'}
@@ -34552,6 +34649,11 @@ components:
         visas: {$ref: '#/components/schemas/CalcVisaGroups'}
         ready: {$ref: '#/components/schemas/CalcReady'}
         close: {$ref: '#/components/schemas/CalcClose'}
+        waiting:
+          oneOf:
+            - {$ref: '#/components/schemas/CalcWaiting'}
+            - {type: 'null'}
+          description: 'Сейчас ждём: кто держит шаг расчёта; null — ход за ответственным'
         rights: {$ref: '#/components/schemas/CalcRights'}
 
     CalcLineIn:
@@ -36045,6 +36147,8 @@ components:
         available_channels: {type: array, items: {type: string, enum: [email, telegram, both]}}
         suggested_channel: {type: [string, 'null'], enum: [email, telegram, both, null]}
         can_resend: {type: boolean}
+        can_revoke: {type: boolean, description: 'Письмо-приглашение ушло и не использовано — ссылку можно погасить («Отозвать приглашение»); использовано ли, решает ERP при отзыве'}
+        revoked_at: {type: [string, 'null'], format: date-time, description: 'Когда последнее приглашение отозвано; статус попытки не меняется, экран пишет «отозвано»'}
 
     LeadCard:
       type: object

@@ -176,6 +176,8 @@ def invitation_of(raw: crm.InvitationOut) -> ClientInvitation:
         available_channels=[v.value for v in raw.available_channels or []],
         suggested_channel=suggested if suggested in _INVITE else None,
         can_resend=bool(raw.can_resend),
+        can_revoke=bool(raw.can_revoke),
+        revoked_at=raw.revoked_at,
     )
 
 

@@ -8086,6 +8086,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/calc/{number}/remind": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Расчёт · «Напомнить» тем, кого ждёт расчёт заявки
+     * @description ERP `POST /calc/{deal_id}/remind/` (REQ-WAITING), блок «Сейчас ждём» в карточке заявки. Только ответственному заявки; раздел `erp.calc` — чтение. Колокольчик уходит исполнителям зон без виз; не чаще раза в час на шаг: иначе 429 `TOO_MANY_REQUESTS` с `details.reason = remind_rate_limited` и `details.retry_after_seconds`. Некому напоминать — 409 `details.reason = no_one_to_remind`.
+     */
+    post: operations["remindCalcWaiting"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/calc-close-reasons": {
     parameters: {
       query?: never;
@@ -9088,6 +9108,26 @@ export interface paths {
      * @description CRM `POST /clients/{id}/partner-requests/{request_id}/decline` (PART-CRM). Раздел `crm.clients` полный. Найденный клиент не меняется; новый клиент сопоставляется компании ERP партнёра. 404 — заявки нет или она уже решена.
      */
     post: operations["declineCrmPartnerRequest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/crm/clients/{id}/invitation/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Отозвать неиспользованное приглашение в кабинет
+     * @description CRM `POST /clients/{id}/invitation/revoke` (INVITE-REVOKE). Ссылка и код последнего письма-приглашения гасятся в ERP — вход по ним отказан; ссылка входа, запрошенная клиентом, остаётся. Раздел `crm.clients` полный. Ответ — приглашение с `revoked_at`. 409 `CONFLICT`: `details.reason = invite_used` — человек уже вошёл (для этого приостановка доступа), `invite_not_active` — отзывать нечего (письма не было, оно не по почте или приглашение уже отозвано), `client_not_in_erp`.
+     */
+    post: operations["revokeCrmClientInvitation"];
     delete?: never;
     options?: never;
     head?: never;
@@ -20307,6 +20347,35 @@ export interface components {
       /** @description Резерв строки и «Запросить цену у поставщика» (D2-2: `erp.stock` полный) */
       stock?: boolean;
     };
+    CalcWaitingHolder: {
+      crm_user_id: number;
+      name: string | null;
+      /** @enum {string} */
+      zone: "goods" | "services";
+    };
+    /** @description «Сейчас ждём» (REQ-WAITING): шаг расчёта, который держит не ответственный заявки. `null` в карточке — ход за ним самим. */
+    CalcWaiting: {
+      /**
+       * @description resolution — резолюция директора; calc — визы строк у исполнителей зон; quote_approval — КП у директора
+       * @enum {string}
+       */
+      step: "resolution" | "calc" | "quote_approval";
+      /** @description Исполнители зон без виз; на шагах `resolution` и `quote_approval` человека в ERP нет — пусто */
+      holders: components["schemas"]["CalcWaitingHolder"][];
+      /** @description Зоны со строками без визы, у которых нет исполнителя */
+      missing_zones: ("goods" | "services")[];
+      /** Format: date-time */
+      since: string | null;
+      /** Format: date-time */
+      last_reminded_at: string | null;
+      /**
+       * Format: date-time
+       * @description Когда напомнить можно снова (не чаще раза в час на шаг); null — можно сейчас
+       */
+      remind_available_at: string | null;
+      /** @description Кнопка «Напомнить» есть: сотрудник — ответственный заявки и есть кому напоминать; час после прошлого — по `remind_available_at` */
+      remindable: boolean;
+    };
     /** @description «Закрыть заявку» (ЛХ-2) — что можно и чем заявка закрыта */
     CalcClose: {
       /** @description Заявка до проекта, не закрыта, и сотрудник — ответственный или держатель зоны продаж */
@@ -20335,6 +20404,8 @@ export interface components {
       close: components["schemas"]["CalcClose"];
       /** @description REQ-CONTACT: контакт заявки; null — у заявки нет компании */
       contact?: components["schemas"]["CalcRequestContact"] | null;
+      /** @description Сейчас ждём: кто держит шаг расчёта; null — ход за ответственным */
+      waiting?: components["schemas"]["CalcWaiting"] | null;
       /** @description Исполнитель заявки — наш человек, чьи имя, телефон и почта печатаются в документах; null — не назначен */
       executor?: components["schemas"]["CalcExecutor"] | null;
       /** @description Заявку можно передать коллеге: она открыта, сотрудник — ответственный или держатель зоны продаж */
@@ -20413,6 +20484,8 @@ export interface components {
       visas: components["schemas"]["CalcVisaGroups"];
       ready: components["schemas"]["CalcReady"];
       close?: components["schemas"]["CalcClose"];
+      /** @description Сейчас ждём: кто держит шаг расчёта; null — ход за ответственным */
+      waiting?: components["schemas"]["CalcWaiting"] | null;
       rights: components["schemas"]["CalcRights"];
     };
     CalcLineIn: {
@@ -21602,6 +21675,13 @@ export interface components {
       /** @enum {string|null} */
       suggested_channel: "email" | "telegram" | "both" | null;
       can_resend: boolean;
+      /** @description Письмо-приглашение ушло и не использовано — ссылку можно погасить («Отозвать приглашение»); использовано ли, решает ERP при отзыве */
+      can_revoke?: boolean;
+      /**
+       * Format: date-time
+       * @description Когда последнее приглашение отозвано; статус попытки не меняется, экран пишет «отозвано»
+       */
+      revoked_at?: string | null;
     };
     LeadCard: {
       /** @description ТЕСТ-2. Запись тестовой компании — метка «Тестовая»; `true` только при включённом «Показывать тестовые», иначе поля нет или false */
@@ -23998,7 +24078,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
+    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
     RequestConflict: {
       headers: {
         [name: string]: unknown;
@@ -38603,6 +38683,38 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
+  remindCalcWaiting: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Напоминание отправлено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reminded"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CalcConflict"];
+      429: components["responses"]["TooManyRequests"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
   listCalcCloseReasons: {
     parameters: {
       query?: never;
@@ -40338,6 +40450,37 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  revokeCrmClientInvitation: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Клиент CRM (id) */
+        id: components["parameters"]["ClientIdPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Приглашение отозвано */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClientInvitation"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["RequestConflict"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

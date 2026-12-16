@@ -676,3 +676,18 @@ msgstr "Biz %(number)s şartnomasini uzaytirişdan boş tortdik: u %(until)sda t
 
 msgid "Исполнитель"
 msgstr "Ijroçi"
+
+msgid "черновик"
+msgstr "qoralama"
+
+msgid "Т:"
+msgstr "T:"
+
+msgid "E:"
+msgstr "E:"
+
+msgid "Ответьте на это письмо — ответ получит ваш менеджер."
+msgstr "Bu xatga javob bering — javobni menejeringiz oladi."
+
+msgid "Отправлено из кабинета %(footer_company)s"
+msgstr "Xat %(footer_company)s kabinetidan yuborildi"

@@ -208,6 +208,16 @@ async def resend_invitation(
     return await container.portal_invites.resend(who, client_id, body.channel, body.contact_id)
 
 
+@router.post("/clients/{client_id}/invitation/revoke", response_model=InvitationOut)
+async def revoke_invitation(
+    client_id: int, who: ClientWriter, container: ContainerDep
+) -> InvitationOut:
+    """«Отозвать приглашение»: неиспользованная ссылка и код письма-приглашения гасятся в ERP,
+    попытка получает `revoked_at`. 409 `invite_used` — человек уже вошёл (для этого приостановка
+    доступа), `invite_not_active` — отзывать нечего, `client_not_in_erp`; 404 — клиента нет."""
+    return await container.portal_invites.revoke(who, client_id)
+
+
 @router.get("/clients/{client_id}/erp-receivables", response_model=ClientReceivablesOut)
 async def get_client_receivables(
     client_id: int, _: ClientReader, container: ContainerDep
