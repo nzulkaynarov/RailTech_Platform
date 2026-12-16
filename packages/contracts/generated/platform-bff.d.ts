@@ -4836,6 +4836,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/me/capability-holders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Кто может это сделать — к кому идти после отказа (ACCESS-HINT)
+     * @description Только тому, кому раздела на уровне `need` не хватает (там, где он получил бы 403): действующие сотрудники с разделом (CRM `/team/holders`); вызывающего, владельца платформы и служебных записей в списке нет, широкая роль выдающих идёт в конце. Только имя и должность (решение лида: отказанный видит, к кому идти). Держатель раздела и владелец получают 403. Раздела нет в каталоге — 422. `known=false` — список не прочитался (это не «никого нет»).
+     */
+    get: operations["getCapabilityHolders"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/admin/responsibility-zones/summary": {
     parameters: {
       query?: never;
@@ -11662,6 +11682,11 @@ export interface components {
     CapabilityLevel: "none" | "view" | "work" | "decide";
     /** @enum {string} */
     CapabilityActionLevel: "view" | "work" | "decide";
+    CapabilityHolders: {
+      /** @description false — список не прочитался; это не «никого нет» */
+      known: boolean;
+      items: components["schemas"]["CapabilityPerson"][];
+    };
     CapabilityPerson: {
       id: string;
       name: string;
@@ -32590,6 +32615,33 @@ export interface operations {
         };
       };
       401: components["responses"]["SessionExpired"];
+    };
+  };
+  getCapabilityHolders: {
+    parameters: {
+      query: {
+        /** @description Раздел каталога (`eds.payments`, …) */
+        resource: string;
+        need?: "read" | "full";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Те, кто может */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CapabilityHolders"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
     };
   };
   getResponsibilityZonesSummary: {

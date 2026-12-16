@@ -514,12 +514,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2708,
-    "operations": 1777,
-    "operations_with_operation_id": 1777,
-    "properties_all_nested": 14970,
+    "openapi_schemas": 2709,
+    "operations": 1779,
+    "operations_with_operation_id": 1779,
+    "properties_all_nested": 14972,
     "properties_all_nested_events": 783,
-    "properties_with_description": 4974,
+    "properties_with_description": 4975,
     "properties_with_extension": 19,
     "properties_with_max_length": 1464,
     "properties_with_pattern": 421
@@ -579,9 +579,9 @@
         "ContractConflict": 18,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3785,
+        "Error": 3788,
         "ErrorDetail": 1550,
-        "ErrorOut": 281,
+        "ErrorOut": 282,
         "Health": 2,
         "ImportError": 60,
         "ReadyResponse": 1,
@@ -750,8 +750,8 @@
     "crm": {
       "extensions": 0,
       "openapi": "3.1.0",
-      "operations": 280,
-      "operations_with_operation_id": 280,
+      "operations": 281,
+      "operations_with_operation_id": 281,
       "properties_all_nested": 1942,
       "properties_top_level": 1942,
       "schemas": 351
@@ -795,11 +795,11 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 646,
-      "operations_with_operation_id": 646,
-      "properties_all_nested": 5556,
-      "properties_top_level": 5413,
-      "schemas": 1094
+      "operations": 647,
+      "operations_with_operation_id": 647,
+      "properties_all_nested": 5558,
+      "properties_top_level": 5415,
+      "schemas": 1095
     }
   }
 }

@@ -161,6 +161,7 @@ import type {
   CalendarLinkIssued,
   CallNoteView,
   CapabilityChangePreview,
+  CapabilityHolders,
   CapabilityMatrix,
   CardProvenance,
   CatalogCategory,
@@ -28517,6 +28518,26 @@ export const getGetMyCapabilitiesResponseMock = (
     })),
     undefined,
   ]),
+  ...overrideResponse,
+});
+
+export const getGetCapabilityHoldersResponseMock = (
+  overrideResponse: Partial<Extract<CapabilityHolders, object>> = {},
+): CapabilityHolders => ({
+  known: faker.datatype.boolean(),
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+    avatar_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+  })),
   ...overrideResponse,
 });
 
@@ -70110,6 +70131,30 @@ export const getGetMyCapabilitiesMockHandler = (
   );
 };
 
+export const getGetCapabilityHoldersMockHandler = (
+  overrideResponse?:
+    | CapabilityHolders
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<CapabilityHolders> | CapabilityHolders),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/me/capability-holders",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetCapabilityHoldersResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetResponsibilityZonesSummaryMockHandler = (
   overrideResponse?:
     | ZoneSummary
@@ -79154,6 +79199,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getSetEmployeeCapabilitiesMockHandler(),
   getPreviewEmployeeCapabilitiesMockHandler(),
   getGetMyCapabilitiesMockHandler(),
+  getGetCapabilityHoldersMockHandler(),
   getGetResponsibilityZonesSummaryMockHandler(),
   getGetResponsibilityZoneMockHandler(),
   getUpdateResponsibilityZoneMockHandler(),

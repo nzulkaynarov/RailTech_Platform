@@ -33,6 +33,16 @@ class CapabilityPerson(BaseModel):
     avatar_url: str | None = None
 
 
+class CapabilityHolders(BaseModel):
+    """Кто может это сделать (ACCESS-HINT): активные сотрудники с разделом на уровне.
+
+    `known=false` — список не прочитался (это не «никого нет»).
+    """
+
+    known: bool
+    items: list[CapabilityPerson]
+
+
 class CapabilityAction(BaseModel):
     key: str
     text: CapabilityText
