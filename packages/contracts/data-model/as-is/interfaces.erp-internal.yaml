@@ -2949,16 +2949,23 @@ schemas:
       "missing": {"description": "Коды недостающих полей для публикации.", "items": {"type": "string"}, "required": true, "type": "array"}
       "sale_missing": {"description": "Коды недостающего к продаже (МХИК, документ соответствия, полный код ТН ВЭД): публикацию не блокируют.", "items": {"type": "string"}, "required": false, "type": "array"}
   "DeskRef":
-    used_by: {"request": [], "response": ["catalog_field_proposals_accept", "catalog_field_proposals_reject", "catalog_items_create", "catalog_items_list", "catalog_items_merge", "catalog_items_publish", "catalog_items_retrieve", "catalog_items_return", "catalog_items_unpublish", "catalog_items_update", "catalog_partner_applications_approve", "catalog_partner_applications_contract_decision", "catalog_partner_applications_create", "catalog_partner_applications_from_archive", "catalog_partner_applications_invite", "catalog_partner_applications_prepare_contract", "catalog_partner_applications_reject", "catalog_partner_applications_remarks", "catalog_partner_applications_retrieve", "catalog_partner_applications_send_contract", "catalog_partner_applications_signed_scan", "catalog_supplier_access_crm_client_confirm", "catalog_supplier_access_crm_client_reject", "catalog_supplier_access_invite", "catalog_supplier_access_relationship_update", "catalog_supplier_access_responsible_options", "catalog_supplier_access_retrieve", "catalog_supplier_access_suspend", "catalog_suppliers_create", "catalog_suppliers_retrieve", "catalog_suppliers_update", "parties_organizations_by_crm_client", "parties_organizations_create", "parties_organizations_do_not_work_clear", "parties_organizations_do_not_work_set", "parties_organizations_logo_delete", "parties_organizations_logo_put", "parties_organizations_not_client", "parties_organizations_partial_update", "parties_organizations_retrieve", "parties_organizations_roles", "parties_organizations_test_clear", "parties_organizations_test_set", "parties_people_list"]}
+    used_by: {"request": [], "response": ["catalog_field_proposals_accept", "catalog_field_proposals_reject", "catalog_items_create", "catalog_items_list", "catalog_items_merge", "catalog_items_publish", "catalog_items_retrieve", "catalog_items_return", "catalog_items_unpublish", "catalog_items_update", "catalog_partner_applications_approve", "catalog_partner_applications_contract_decision", "catalog_partner_applications_create", "catalog_partner_applications_from_archive", "catalog_partner_applications_invite", "catalog_partner_applications_prepare_contract", "catalog_partner_applications_reject", "catalog_partner_applications_remarks", "catalog_partner_applications_retrieve", "catalog_partner_applications_send_contract", "catalog_partner_applications_signed_scan", "catalog_supplier_access_crm_client_confirm", "catalog_supplier_access_crm_client_reject", "catalog_supplier_access_invite", "catalog_supplier_access_relationship_update", "catalog_supplier_access_retrieve", "catalog_supplier_access_suspend", "catalog_suppliers_create", "catalog_suppliers_retrieve", "catalog_suppliers_update", "parties_organizations_by_crm_client", "parties_organizations_create", "parties_organizations_do_not_work_clear", "parties_organizations_do_not_work_set", "parties_organizations_logo_delete", "parties_organizations_logo_put", "parties_organizations_not_client", "parties_organizations_partial_update", "parties_organizations_retrieve", "parties_organizations_roles", "parties_organizations_test_clear", "parties_organizations_test_set", "parties_people_list"]}
     meta: {"type": "object"}
     properties:
       "id": {"required": true, "type": "integer"}
       "name": {"required": true, "type": "string"}
+  "DeskResponsibleOption":
+    used_by: {"request": [], "response": ["catalog_supplier_access_responsible_options"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "crm_user_id": {"description": "Id этого сотрудника в CRM (по сопоставлению); `null` — сопоставления нет. Нужен Платформе, чтобы не предлагать служебные записи.", "nullable": true, "required": true, "type": "integer"}
   "DeskResponsibleOptions":
     used_by: {"request": [], "response": ["catalog_supplier_access_responsible_options"]}
     meta: {"type": "object"}
     properties:
-      "results": {"description": "Активные сотрудники своей компании.", "items": {"ref": "DeskRef"}, "required": true, "type": "array"}
+      "results": {"description": "Активные сотрудники своей компании.", "items": {"ref": "DeskResponsibleOption"}, "required": true, "type": "array"}
   "DeskReturnInRequest":
     used_by: {"request": ["catalog_items_return"], "response": []}
     meta: {"description": "Возврат карточки партнёру: нужна хотя бы одна причина — общий комментарий или замечание по полю.", "type": "object"}

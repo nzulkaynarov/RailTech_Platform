@@ -459,7 +459,8 @@ async def test_a_service_account_cannot_be_made_responsible(web: Web, be: Any) -
     assert refused.json()["details"]["fields"] == ["responsible_id"]
     assert not patch.called
     allowed = await call(web, "PATCH", f"{BASE}/relationship", {"responsible_id": "7"})
-    assert allowed.status_code == 200 and patch.called
+    assert allowed.status_code == 200
+    assert patch.called
 
 
 async def test_when_crm_is_down_the_responsible_is_not_changed(web: Web, be: Any) -> None:

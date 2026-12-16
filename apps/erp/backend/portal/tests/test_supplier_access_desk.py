@@ -580,7 +580,7 @@ class TestResponsible:
     def test_a_person_without_a_name_is_shown_by_a_name_not_an_email(self, world):
         from accounts.models import CustomUser
 
-        relationship = self._invited(world)
+        self._invited(world)
         bare = world["users"]["engineer"]
         CustomUser.objects.filter(pk=bare.pk).update(first_name="", last_name="", email="engineer@bare.test")
         response = call(world, "supply", "patch", "relationship/", {"responsible_id": bare.pk})

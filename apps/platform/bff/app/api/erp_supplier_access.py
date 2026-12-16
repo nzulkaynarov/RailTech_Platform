@@ -14,7 +14,6 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Path, status
 
 from app.clients.erp_company import ErpCompany
-from app.service_accounts import is_service_person, service_crm_ids, service_refusal, without_service
 from app.deps import Authed, require, require_any
 from app.schemas_supplier_access import (
     SupplierCabinetAccess,
@@ -28,6 +27,12 @@ from app.schemas_supplier_access import (
     to_access,
     to_contact,
     to_responsible_options,
+)
+from app.service_accounts import (
+    is_service_person,
+    service_crm_ids,
+    service_refusal,
+    without_service,
 )
 
 router = APIRouter(tags=["erp-catalog"])
