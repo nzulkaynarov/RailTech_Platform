@@ -38,6 +38,7 @@ ROLE_SYSTEM_MESSAGE = "Системную роль нельзя изменить
 NAME_TAKEN_MESSAGE = "Роль с таким названием уже есть."
 ROLE_VERSION_MESSAGE = "Роль изменена другим пользователем — обновите страницу."
 ACCESS_VERSION_MESSAGE = "Права сотрудника изменил другой человек — обновите страницу."
+ACCESS_NOT_DERIVABLE_MESSAGE = "Права этого сотрудника меняются набором ролей."
 ACCESS_NOT_MATERIALIZED_MESSAGE = "У сотрудника нет личных прав: сначала выдайте ему набор."
 GRANT_EXCEEDS_MESSAGE = "Вы не можете выдать больше, чем имеете сами."
 GRANT_TARGET_MESSAGE = "Нельзя менять сотрудника с доступом выше вашего."
@@ -97,6 +98,10 @@ def crm_error(response: httpx.Response) -> PlatformError:
             current = details.get("current")
             extra = {"current_version": current} if isinstance(current, int) else {}
             return _replace(base, "CONFLICT", ACCESS_VERSION_MESSAGE, reason=code, **extra)
+        if code == "access_not_derivable":
+            kind = details.get("reason")
+            named = {"kind": kind} if isinstance(kind, str) else {}
+            return _replace(base, "CONFLICT", ACCESS_NOT_DERIVABLE_MESSAGE, reason=code, **named)
         if code == "access_not_materialized":
             return _replace(base, "CONFLICT", ACCESS_NOT_MATERIALIZED_MESSAGE, reason=code)
         if code == "role_version_conflict":

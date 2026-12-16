@@ -295,11 +295,12 @@ class AccessVersionConflictError(ConflictError):
     code = "access_version_conflict"
 
 
-class AccessNotMaterializedError(ConflictError):
-    """У сотрудника нет личной строки прав (ролей Платформы нет): матрицу ему сначала выдают
-    набором, ручная запись строку не создаёт."""
+class AccessNotDerivableError(ConflictError):
+    """Личную строку нельзя завести лениво: права человека (базовая роль `admin` CRM или выбранные
+    роли ERP) матрицей разделов не выражаются, строка их отняла бы (ACCESS-PERSON-ROW).
+    `details.reason`: `admin` или `erp_roles`; права меняют набором ролей."""
 
-    code = "access_not_materialized"
+    code = "access_not_derivable"
 
 
 class ActiveLeadsError(ConflictError):

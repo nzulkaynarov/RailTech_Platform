@@ -107,6 +107,26 @@ describe("Что может этот человек", () => {
     expect(within(page).getByTestId("cap-zones")).toBeVisible();
     expect(within(page).getByTestId("employee-deputy")).toBeVisible();
   });
+
+  it("только чтение (директор), права задаёт набор ролей: объяснение со ссылкой, а не строки «Нет»", async () => {
+    window.localStorage.setItem(
+      "rt-pf-mock-limits",
+      JSON.stringify({
+        cannotManage: [],
+        cannotGrant: [],
+        accessRefusal: { "u-demo-manager": "admin" },
+      }),
+    );
+    signInAs("director@demo.example");
+    renderApp("/admin/org/u-demo-manager");
+    const note = await screen.findByTestId("cap-not-editable");
+    expect(note).toHaveTextContent(
+      "Права задаёт набор ролей — измените его в разделе Роли и права",
+    );
+    expect(within(note).getByRole("link", { name: "Роли и права" })).toBeVisible();
+    expect(screen.queryByTestId("cap-rows")).toBeNull();
+    expect(document.querySelector("[data-capability]")).toBeNull();
+  });
 });
 
 describe("Мои возможности", () => {

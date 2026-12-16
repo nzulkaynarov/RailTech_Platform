@@ -1986,6 +1986,9 @@ schemas:
       "deputy_name": {"nullable": true, "required": false, "type": "string"}
       "deputy_to": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "deputy_user_id": {"nullable": true, "required": false, "type": "integer"}
+      "derived_access": {"nullable": true, "ref": "PersonalAccessOut", "required": false}
+      "derived_access_refusal": {"enum": ["admin", "erp_roles"], "nullable": true, "required": false, "type": "string"}
+      "derived_adds": {"items": {"enum": ["files_upload", "people_read", "documents_read", "kb_read"], "type": "string"}, "required": false, "type": "array"}
       "email": {"required": true, "type": "string"}
       "email_signature": {"nullable": true, "required": false, "type": "string"}
       "erp_role_codes": {"items": {"enum": ["CALCULATION", "CATALOG_SUPPLY", "FULFILLMENT", "FINANCE", "HEAD", "VIEWER"], "type": "string"}, "required": false, "type": "array"}
@@ -3187,7 +3190,7 @@ schemas:
     properties:
       "access": {"additionalProperties": {"enum": ["full", "read"], "type": "string"}, "required": true, "type": "object"}
       "restricted_fields": {"items": {"type": "string"}, "required": false, "type": "array"}
-      "version": {"description": "Версия личной строки, которую прочитал клиент", "minimum": 1.0, "required": true, "type": "integer"}
+      "version": {"description": "Версия личной строки, которую прочитал клиент. Строки не было (карточка отдала `derived_access` с версией 0) — 0 или без поля: запись заведёт строку из текущих ролей сотрудника. Строка уже есть, а пришло 0, — 409 `access_version_conflict`.", "minimum": 0.0, "nullable": true, "required": false, "type": "integer"}
   "UserAccessOut":
     used_by: {"request": [], "response": ["set_user_access"]}
     meta: {"description": "Новая личная строка после записи.", "type": "object"}
@@ -3224,6 +3227,9 @@ schemas:
       "deputy_from": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "deputy_to": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "deputy_user_id": {"nullable": true, "required": false, "type": "integer"}
+      "derived_access": {"nullable": true, "ref": "PersonalAccessOut", "required": false}
+      "derived_access_refusal": {"enum": ["admin", "erp_roles"], "nullable": true, "required": false, "type": "string"}
+      "derived_adds": {"items": {"enum": ["files_upload", "people_read", "documents_read", "kb_read"], "type": "string"}, "required": false, "type": "array"}
       "email": {"required": true, "type": "string"}
       "email_signature": {"nullable": true, "required": false, "type": "string"}
       "erp_role_codes": {"items": {"enum": ["CALCULATION", "CATALOG_SUPPLY", "FULFILLMENT", "FINANCE", "HEAD", "VIEWER"], "type": "string"}, "required": false, "type": "array"}
