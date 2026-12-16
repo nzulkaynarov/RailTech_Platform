@@ -35869,7 +35869,7 @@ components:
       required: [lead, message]
       properties:
         lead: {type: string, examples: [L-0042], description: Номер лида}
-        message: {type: integer, minimum: 1, description: Сообщение клиента в переписке лида, к которому приложен файл}
+        message: {type: integer, minimum: 1, description: "Сообщение клиента в переписке лида, к которому приложен файл"}
     LeadViewCounts:
       type: object
       additionalProperties: false

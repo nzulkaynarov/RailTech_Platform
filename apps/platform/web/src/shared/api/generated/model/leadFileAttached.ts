@@ -7,7 +7,7 @@ export interface LeadFileAttached {
   /** Номер лида */
   lead: string;
   /**
-   * Сообщение клиента в переписке лида
+   * Сообщение клиента в переписке лида, к которому приложен файл
    * @minimum 1
    */
   message: number;
