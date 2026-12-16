@@ -26,6 +26,23 @@ def executor_of(deal):
     return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
 
 
+def signature_of(deal) -> dict[str, str | bool]:
+    """Подпись документного письма контрагенту (стандарт документов §9): исполнитель заявки — имя, должность, телефон, почта.
+    Нет исполнителя (или он отключён) — подпишет название компании, не платформы и не автор документа (клиенту он не показан,
+    `_quote_manager`). `signed` включает подпись в оболочке письма."""
+    person = executor_of(deal) if deal is not None else None
+    name = (person.get_full_name() or "").strip() if person is not None and person.is_active else ""
+    if not name:
+        return {"signed": True}
+    return {
+        "signed": True,
+        "executor_name": name,
+        "executor_position": (getattr(person, "position", "") or "").strip(),
+        "executor_phone": (getattr(person, "phone", "") or "").strip(),
+        "executor_email": (getattr(person, "email", "") or "").strip(),
+    }
+
+
 def reply_to_for(deal) -> list[str]:
     """Адрес для ответа на письмо с документом контрагенту (DOC-REPLY-TO, DECISIONS 2026-12-15): почта исполнителя заявки —
     того, чьё имя напечатано в документе. Нет исполнителя, он отключён или у него нет (или негодная) почта — пусто: автор

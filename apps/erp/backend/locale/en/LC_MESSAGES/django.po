@@ -7291,3 +7291,18 @@ msgstr "We declined the renewal of contract %(number)s: it ends on %(until)s."
 
 msgid "Исполнитель"
 msgstr "Executor"
+
+msgid "черновик"
+msgstr "draft"
+
+msgid "Т:"
+msgstr "T:"
+
+msgid "E:"
+msgstr "E:"
+
+msgid "Ответьте на это письмо — ответ получит ваш менеджер."
+msgstr "Reply to this email — your manager will receive the reply."
+
+msgid "Отправлено из кабинета %(footer_company)s"
+msgstr "Sent from the %(footer_company)s cabinet"

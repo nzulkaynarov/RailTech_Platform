@@ -146,6 +146,7 @@ def email_brand(company) -> dict:
     brand = {}
     if name:
         brand["brand_name"] = name
+        brand["seller_name"] = name  # одно написание компании в шапке, тексте, подписи и подвале
     if accent:
         brand["brand_accent"] = accent
         brand["brand_contrast"] = accent_contrast(accent)
