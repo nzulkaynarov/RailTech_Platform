@@ -442,6 +442,9 @@ class TestEntryPoints:
             )
             assert response.status_code in (200, 201), (verb, url, response.content[:200])
             assert foreign.name not in response.content.decode(), (verb, path)
+        # повторная отмена возвращает окно по короткому пути: и оно без чужих карточек
+        again = client.post(f"/api/v1/ai/imports/{import_id}/cancel/", {}, format="json")
+        assert again.status_code == 200 and foreign.name not in again.content.decode()
         other = self._draft(world, foreign, "9")[0]
         assert foreign.name in world["whole_client"].get(f"/api/v1/ai/imports/{other}/review/").content.decode()
 
