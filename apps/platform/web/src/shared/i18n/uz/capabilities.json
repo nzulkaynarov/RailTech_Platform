@@ -125,7 +125,7 @@
     "cantGrantors": "Uni beradiganlar: {{names}}.",
     "holders": "Buni qila oladiganlar: {{names}}.",
     "holdersMore": "va yana {{count}} kişi",
-    "nobodyHolds": "Hozir buni heç kim qila olmaydi. Administrator imkoniyatni kerakli odamning sahifasida beradi («Sozlamalar · Xodimlar»).",
+    "nobodyHolds": "Hozir buni heç kim qila olmaydi. Imkoniyat kerakli odamning sahifasida beriladi («Sozlamalar · Xodimlar»).",
     "can": {
       "contract": {
         "work": "şartnomalar bilan işlaş"

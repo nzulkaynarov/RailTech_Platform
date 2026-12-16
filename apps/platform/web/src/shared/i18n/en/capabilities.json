@@ -125,7 +125,7 @@
     "cantGrantors": "It is granted by: {{names}}.",
     "holders": "Who can do this: {{names}}.",
     "holdersMore": "and {{count}} more",
-    "nobodyHolds": "Nobody can do this right now. An administrator grants the capability on the person's page (Settings · Employees).",
+    "nobodyHolds": "Nobody can do this right now. The capability is granted on the person's page (Settings · Employees).",
     "can": {
       "contract": {
         "work": "work with contracts"
