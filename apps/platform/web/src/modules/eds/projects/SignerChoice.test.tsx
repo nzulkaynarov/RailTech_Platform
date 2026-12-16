@@ -166,3 +166,100 @@ describe("OBL-1b: список уполномоченных и путь «вне
     },
   );
 });
+
+describe("OBL-PAPER-FIX: одно окно и честная причина", () => {
+  it("реестр не подключён: окно говорит «Повтор не поможет», а не «Повторите позже»", async () => {
+    signIn("accountant@demo.example");
+    server.use(
+      refuse("signer_choice_required"),
+      http.get("*/eds/projects/:ref/contract/signers", () =>
+        HttpResponse.json(
+          {
+            code: "BACKEND_UNAVAILABLE",
+            message: "x",
+            source: "erp",
+            details: { reason: "signing_registry_not_configured" },
+          },
+          { status: 503 },
+        ),
+      ),
+    );
+    renderAt(PR(105));
+    await press("На подпись");
+    const dialog = await screen.findByRole("dialog", { name: "Кто подписывает" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Внести подписанный оригинал" }));
+    const original = await screen.findByRole("dialog", { name: "Подписанный оригинал" });
+    expect(
+      await within(original).findByText(/Реестр полномочий не подключён\. Повтор не поможет/),
+    ).toBeInTheDocument();
+    expect(within(original).queryByText(/Повторите позже/)).not.toBeInTheDocument();
+  });
+
+  it("реестр временно недоступен: прежний текст «Повторите позже»", async () => {
+    signIn("accountant@demo.example");
+    server.use(
+      refuse("signer_choice_required"),
+      http.get("*/eds/projects/:ref/contract/signers", () =>
+        HttpResponse.json(
+          {
+            code: "BACKEND_UNAVAILABLE",
+            message: "x",
+            source: "erp",
+            details: { reason: "signing_registry" },
+          },
+          { status: 503 },
+        ),
+      ),
+    );
+    renderAt(PR(105));
+    await press("На подпись");
+    const dialog = await screen.findByRole("dialog", { name: "Кто подписывает" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Внести подписанный оригинал" }));
+    const original = await screen.findByRole("dialog", { name: "Подписанный оригинал" });
+    expect(await within(original).findByText(/Повторите позже/)).toBeInTheDocument();
+  });
+
+  it("договор ждёт подписания: на странице одно действие «Внести подписанный оригинал», второй формы со сканом нет", async () => {
+    signIn("accountant@demo.example");
+    // договор выставлен и ждёт подписания, наша подпись стоит: раньше здесь была вторая форма «Отметить: подписан»
+    renderAt(PR(106));
+    const panel = await screen.findByRole("region", { name: "Документы проекта" });
+    await waitFor(() => {
+      expect(
+        within(panel).getAllByRole("button", { name: "Внести подписанный оригинал" }),
+      ).toHaveLength(1);
+    });
+    expect(within(panel).queryByRole("button", { name: "Отметить: подписан" })).toBeNull();
+    expect(within(panel).queryByLabelText("Скан подписанного договора")).toBeNull();
+    expect(within(panel).queryByRole("form", { name: "Ожидает подписания" })).toBeNull();
+  });
+
+  it("наша подпись уже стоит: окно просит только скан клиента и дату — без подписанта и без обращения к реестру", async () => {
+    signIn("accountant@demo.example");
+    let registryCalls = 0;
+    server.use(
+      http.get("*/eds/projects/:ref/contract/signers", () => {
+        registryCalls += 1;
+        return HttpResponse.json({ items: [] });
+      }),
+    );
+    renderAt(PR(106));
+    const panel = await screen.findByRole("region", { name: "Документы проекта" });
+    const open = await within(panel).findByRole("button", { name: "Внести подписанный оригинал" });
+    fireEvent.click(open);
+    const dialog = await screen.findByRole("dialog", { name: "Скан, подписанный клиентом" });
+    expect(within(dialog).queryByText("Кто подписал")).toBeNull();
+    expect(within(dialog).getByText(/Наша подпись уже стоит/)).toBeInTheDocument();
+    expect(registryCalls).toBe(0);
+  });
+
+  it("нашей подписи ещё нет: окно спрашивает подписанта из реестра", async () => {
+    signIn("accountant@demo.example");
+    renderAt(PR(105));
+    const panel = await screen.findByRole("region", { name: "Документы проекта" });
+    const open = await within(panel).findByRole("button", { name: "Внести подписанный оригинал" });
+    fireEvent.click(open);
+    const dialog = await screen.findByRole("dialog", { name: "Подписанный оригинал" });
+    expect(within(dialog).getByText("Кто подписал")).toBeInTheDocument();
+  });
+});

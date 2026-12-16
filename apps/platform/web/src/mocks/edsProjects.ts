@@ -16,6 +16,7 @@ import {
   type MockLine,
   actDelivered,
   DELIVERY_FROM,
+  MOCK_SIGNER,
   MOCK_STAFF_ID,
   type ProjectState,
   findProject,
@@ -26,6 +27,7 @@ import {
   readDocLinks,
   readProjects,
   revokeDocLinks,
+  signedByUs,
   sendBlockerOf,
   stepOf,
   templateOf,
@@ -74,6 +76,7 @@ const MOCK_HOLDERS = [
   },
 ];
 let signerMode: "one" | "several" | "off_system" = "one";
+let registryMode: "ok" | "unavailable" | "not_configured" = "ok";
 
 function guard(need: Level) {
   const session = readSession();
@@ -889,7 +892,19 @@ export const edsProjectsHandlers = [
   http.get("*/eds/projects/:ref/contract/signers", () => {
     const ok = guard("full");
     if (ok.error) return ok.error;
+    if (registryMode !== "ok") {
+      return failure(503, "BACKEND_UNAVAILABLE", "Сервис временно недоступен.", "erp", {
+        reason:
+          registryMode === "unavailable" ? "signing_registry" : "signing_registry_not_configured",
+      });
+    }
     return HttpResponse.json({ items: MOCK_HOLDERS });
+  }),
+
+  // Только мок: реестр полномочий отвечает (`ok`), временно молчит (`unavailable`) или не подключён (`not_configured`)
+  http.post("*/eds/projects/:ref/mock/registry", async ({ request }) => {
+    registryMode = ((await request.json()) as { mode: typeof registryMode }).mode;
+    return HttpResponse.json({ ok: true });
   }),
 
   // Только мок: сколько держателей полномочия у реестра (`several` — двое, `off_system` — один без учётной записи)
@@ -910,15 +925,18 @@ export const edsProjectsHandlers = [
         ? String(h.erp_person_id) === fields["signer_person_id"]
         : String(h.crm_user_id) === fields["signer_crm_user_id"],
     );
-    if (!who) return conflict("signer_not_authorized", "У этого человека нет права подписать.");
+    // наша подпись уже стоит: вносится только скан клиента, подписанта не спрашиваем (как ERP `record_original`)
+    const ours = signedByUs(p.contract);
+    if (!ours && !who)
+      return conflict("signer_not_authorized", "У этого человека нет права подписать.");
     const next = {
       ...p,
       contract: {
         ...p.contract,
         paper: {
-          signer_name: who.full_name,
-          signer_position: who.position,
-          signer_without_account: who.signs_off_system,
+          signer_name: ours ? MOCK_SIGNER : (who?.full_name ?? ""),
+          signer_position: ours ? "" : (who?.position ?? ""),
+          signer_without_account: ours ? false : (who?.signs_off_system ?? false),
           signed_on: fields["signed_on"] ?? null,
           recorded_by: "Демо Бухгалтерова",
           recorded_at: now(),

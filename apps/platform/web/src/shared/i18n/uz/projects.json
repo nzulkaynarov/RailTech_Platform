@@ -281,7 +281,7 @@
         "deviation": "Kutilmoqda: «Huquq» egasining çetlaniş böyiça qarori",
         "send_to_client": "Kutilmoqda: şartnomani mijozga yuboriş",
         "client": "Kutilmoqda: mijozning roziligi",
-        "mark_signed": "Kutilmoqda: mijoz imzosini belgilaş"
+        "mark_signed": "Kutilmoqda: mijoz imzolagan skan"
       },
       "withWho": "{{what}} — {{names}}",
       "more": "yana {{n}} ta",
@@ -351,7 +351,7 @@
       "project": "Loyiha hali mijozga yuborilmagan.",
       "atClient": "Şartnoma kontragentda. Javob kutilmoqda.",
       "atClientSigned": "Biz imzoladik. Mijoz kelişuvi kutilmoqda.",
-      "agreedSignedOurs": "Tahrirni mijoz kelişdi, bizning imzomiz bor. Mijoz imzosi kutilmoqda: imzolangaç, quyida belgilang.",
+      "agreedSignedOurs": "Tahrirni mijoz kelişdi, bizning imzomiz bor. Mijoz imzosi kutilmoqda: imzolangaç, mijoz imzolagan skanni kiriting.",
       "atClientUnreached": "Mijozga yuborilmadi: e-mail yöq.",
       "client_agreed": "Bizning imzomiz kutilmoqda.",
       "issued_at_operator": "Bizning imzomiz kutilmoqda.",
@@ -392,12 +392,6 @@
       "submit": "Şartnomani bekor qiliş",
       "cancel": "Bekor qilmaslik",
       "disabled": "Sabab yozilgandan keyin tugma faollaşadi."
-    },
-    "scan": {
-      "label": "Imzolangan şartnoma skani",
-      "hint": "PDF, JPG, PNG yoki WEBP, 20 MB gaça.",
-      "submit": "Skanni biriktiriş",
-      "choose": "Skan faylini tanlang — tugma faollaşadi."
     },
     "files": {
       "pdf": "Şartnoma PDF",
@@ -524,13 +518,6 @@
         "send_new_edition": "Yangi tahrirni imzoga yuboriş",
         "restore_renewal": "Uzaytirişni qaytariş"
       }
-    },
-    "sign": {
-      "title": "Imzolaş kutilmoqda",
-      "hint": "Ikki tomon imzolagaç, bu yerda belgilang — skan yoki izoh yetarli.",
-      "noteLabel": "Yoki izoh",
-      "noteHint": "Qayerda va qaçon imzolangan, asl nusxa qayerda.",
-      "term": "Şartnoma muddati belgilaş paytida hisoblanadi."
     },
     "remark": {
       "title": "Kontragent izohlari",
@@ -788,7 +775,8 @@
     "signer_required": "Kim imzolaganini tanlang.",
     "signed_on_invalid": "Imzolangan sanani kiriting.",
     "signed_on_in_future": "Imzolangan sana kelajakda böla olmaydi.",
-    "signing_registry": "Vakolatlar reyestri javob bermadi. Keyinroq urinib köring."
+    "signing_registry": "Vakolatlar reyestri javob bermadi. Keyinroq urinib köring.",
+    "signing_registry_not_configured": "Vakolatlar reyestri ulanmagan. Qayta uriniş yordam bermaydi — tizimni sozlaş kerak."
   },
   "state": {
     "retry": "Qayta uriniş",
@@ -830,6 +818,8 @@
     "offSystemTitle": "Tizimdan taşqarida imzolaş",
     "offSystemText": "Faqat hisobi yöq odam imzolay oladi. Qoğozda imzolang va skanni kiriting.",
     "originalTitle": "Imzolangan asl nusxa",
+    "clientScanTitle": "Mijoz imzolagan skan",
+    "clientScanHint": "Bizning imzomiz bor. Mijoz imzolagan şartnoma skanini biriktiring va imzolaş sanasini kiriting.",
     "originalAction": "Kiriting",
     "originalDone": "Asl nusxa kiritildi, şartnoma imzolandi",
     "who": "Kim imzoladi",
