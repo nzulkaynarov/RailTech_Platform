@@ -70,6 +70,69 @@ describe("Очередь заявок кандидатов в партнёры (
     expect(within(row).getByText("Лид")).toBeVisible();
   });
 
+  it("INVITE-CONFIRM: приглашение кандидату уходит только после окна «Кому · Как · Что уйдёт»", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.get("*/erp/catalog/partner-applications", () =>
+        HttpResponse.json({
+          pending_count: 0,
+          items: [
+            {
+              id: "311",
+              source: "lead",
+              source_ref: "",
+              status: "contract_sent",
+              kind: "supplier",
+              company_name: "ООО «Без-Почты»",
+              inn: "",
+              contact_name: "Олим Безпочтов",
+              email: "",
+              phone: "",
+              language: "ru",
+              categories_description: "Крепёж",
+              contract_number: "",
+              contract_date: null,
+              rejected_reason: "",
+              created_at: "2026-11-25T09:30:00+05:00",
+              reviewed_at: null,
+              matching_company_id: null,
+              matching_company_name: null,
+              company_match_pending: null,
+              invite_delivery: null,
+              contract_approvers: [],
+              contract_waiting_for: [],
+              contract_votes: [],
+              package: [],
+              from_archive: false,
+            },
+          ],
+        }),
+      ),
+      http.post("*/erp/catalog/partner-applications/311/invite", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ invite_delivery: "queued" });
+      }),
+    );
+    signIn("supply@demo.example");
+    renderAt("/crm/clients?view=waiting");
+    fireEvent.click(await screen.findByRole("radio", { name: "Все заявки" }));
+    const row = (await screen.findByText("ООО «Без-Почты»")).closest("tr");
+    if (!row) throw new Error("Row not found");
+    await clickRowAction(row, "Пригласить в Кабинет");
+    const form = await findModal(/Приглашение в Кабинет/);
+    fireEvent.change(within(form).getByLabelText("Почта кандидата"), {
+      target: { value: "kandidat@demo.example" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Далее" }));
+    const confirm = await findModal("Отправить приглашение в Кабинет?");
+    expect(within(confirm).getByText("kandidat@demo.example")).toBeInTheDocument();
+    expect(sent).toHaveLength(0);
+    fireEvent.click(within(confirm).getByRole("button", { name: "Отправить" }));
+    await waitFor(() => {
+      expect(sent).toEqual([{ email: "kandidat@demo.example" }]);
+    });
+  });
+
   it("отображает заявки со статусами, совпадением по ИНН и фильтрами", async () => {
     await openApplications("supply@demo.example");
 

@@ -458,10 +458,32 @@ export const crmLeadsHandlers = [
       available_channels: ["email", "telegram", "both"],
       suggested_channel: client.invitation?.suggested_channel ?? "email",
       can_resend: true,
+      // письмо ушло — ссылку можно погасить («Отозвать приглашение»)
+      can_revoke: reachable.includes("email"),
+      revoked_at: null,
     };
     client.invitation = invitation;
     writeLeads(state);
     return HttpResponse.json(invitation);
+  }),
+
+  // INVITE-REVOKE: ссылка и код письма гасятся; уже вошедшего это не касается (в моке — клиент «в кабинете» входил сам)
+  http.post("*/api/v1/crm/clients/:id/invitation/revoke", ({ params }) => {
+    const denied = guard("crm.clients", "full");
+    if (denied) return denied;
+    const state = readLeads();
+    const client = state.clients.find((c) => c.id === Number(params["id"]));
+    if (!client) return clientNotFound();
+    if (!client.invitation?.can_revoke) {
+      return rejected(409, "invite_not_active", "Отзывать нечего.");
+    }
+    client.invitation = {
+      ...client.invitation,
+      can_revoke: false,
+      revoked_at: new Date().toISOString(),
+    };
+    writeLeads(state);
+    return HttpResponse.json(client.invitation);
   }),
 
   // CP-ADD-PERSON: «Добавить человека» — как CRM: совпал телефон или почта с контактом компании — 409 с найденным
@@ -487,7 +509,8 @@ export const crmLeadsHandlers = [
       return rejected(409, "contact_matches_existing", "Контакт уже есть в компании.", undefined, {
         contact_id: known.id,
         contact_name: known.name,
-        contact_channel: phone !== "" && digits(known.phone) === phone ? "phone" : "email",
+        contact_channel:
+          email !== "" && (known.email ?? "").toLowerCase() === email ? "email" : "phone",
       });
     }
     // Как CRM: одна почта — один контакт, «другой человек» с занятой почтой отказ получает
@@ -666,7 +689,8 @@ export const crmLeadsHandlers = [
           {
             contact_id: known.id,
             contact_name: known.name,
-            contact_channel: phone !== "" && digits(known.phone) === phone ? "phone" : "email",
+            contact_channel:
+              email !== "" && (known.email ?? "").toLowerCase() === email ? "email" : "phone",
           },
         );
       }

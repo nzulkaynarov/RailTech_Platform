@@ -9094,6 +9094,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/crm/clients/{id}/invitation/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Отозвать неиспользованное приглашение в кабинет
+     * @description CRM `POST /clients/{id}/invitation/revoke` (INVITE-REVOKE). Ссылка и код последнего письма-приглашения гасятся в ERP — вход по ним отказан; ссылка входа, запрошенная клиентом, остаётся. Раздел `crm.clients` полный. Ответ — приглашение с `revoked_at`. 409 `CONFLICT`: `details.reason = invite_used` — человек уже вошёл (для этого приостановка доступа), `invite_not_active` — отзывать нечего (письма не было, оно не по почте или приглашение уже отозвано), `client_not_in_erp`.
+     */
+    post: operations["revokeCrmClientInvitation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/crm/clients/{id}/contacts": {
     parameters: {
       query?: never;
@@ -21637,6 +21657,13 @@ export interface components {
       /** @enum {string|null} */
       suggested_channel: "email" | "telegram" | "both" | null;
       can_resend: boolean;
+      /** @description Письмо-приглашение ушло и не использовано — ссылку можно погасить («Отозвать приглашение»); использовано ли, решает ERP при отзыве */
+      can_revoke?: boolean;
+      /**
+       * Format: date-time
+       * @description Когда последнее приглашение отозвано; статус попытки не меняется, экран пишет «отозвано»
+       */
+      revoked_at?: string | null;
     };
     LeadCard: {
       /** @description ТЕСТ-2. Запись тестовой компании — метка «Тестовая»; `true` только при включённом «Показывать тестовые», иначе поля нет или false */
@@ -24033,7 +24060,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
+    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
     RequestConflict: {
       headers: {
         [name: string]: unknown;
@@ -40373,6 +40400,37 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  revokeCrmClientInvitation: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Клиент CRM (id) */
+        id: components["parameters"]["ClientIdPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Приглашение отозвано */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClientInvitation"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["RequestConflict"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

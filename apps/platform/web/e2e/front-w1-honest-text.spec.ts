@@ -153,8 +153,8 @@ for (const width of WIDTHS) {
     await expect(block.getByText("Не открыт")).toBeVisible();
     if (width === 390 && (await hide.isVisible())) await hide.click();
     await block.getByRole("button", { name: "Пригласить: Азиз Тошматов" }).click();
-    const ask = page.getByRole("dialog", { name: "Пригласить в кабинет" });
-    await ask.getByRole("button", { name: "Пригласить" }).click();
+    const ask = page.getByRole("dialog", { name: "Отправить приглашение в Кабинет?" });
+    await ask.getByRole("button", { name: "Отправить", exact: true }).click();
     await expect(ask).toBeHidden();
     await expect(
       block.getByText("Письмо-приглашение: в очереди почты, итога пока нет"),

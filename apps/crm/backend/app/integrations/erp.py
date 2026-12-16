@@ -493,6 +493,14 @@ class ErpClient(Protocol):
         self, crm_client_id: int, channel: str, crm_contact_id: int | None
     ) -> InviteResult: ...
 
+    async def revoke_client_invite(
+        self,
+        crm_client_id: int,
+        crm_contact_id: int | None,
+        requested_by: str,
+        issued_before: datetime | None = None,
+    ) -> None: ...
+
 
 def _handoff_conflict(response: httpx.Response) -> ConflictError:
     """409 передачи, повтор не поможет: `INN_CONFLICT` — ИНН уже у другого клиента CRM в ERP;
@@ -593,6 +601,38 @@ class HttpxErpClient:
             raise UpstreamUnavailableError(
                 f"bad json from erp: {exc}", reason=Reason.ERP_BAD_RESPONSE
             ) from exc
+
+    async def revoke_client_invite(
+        self,
+        crm_client_id: int,
+        crm_contact_id: int | None,
+        requested_by: str,
+        issued_before: datetime | None = None,
+    ) -> None:
+        """Отозвать неиспользованное приглашение контакта (ссылка и код гасятся в ERP).
+
+        409 с `reason`: `invite_used` — человек уже вошёл, `invite_not_active` — отзывать нечего."""
+        response = await self._post(
+            f"/api/integration/v1/clients/{crm_client_id}/invite/revoke",
+            {
+                "crm_contact_id": crm_contact_id,
+                "requested_by": requested_by,
+                "issued_before": issued_before.isoformat() if issued_before else None,
+            },
+            None,
+        )
+        if response.status_code == 404:
+            raise ConflictError("client is not in erp", reason=Reason.CLIENT_NOT_IN_ERP)
+        if response.status_code == 409:
+            try:
+                detail = str(response.json().get("detail", ""))
+            except (ValueError, AttributeError):
+                detail = ""
+            raise ConflictError(
+                "the invitation cannot be revoked",
+                reason="invite_used" if detail == "INVITE_USED" else "invite_not_active",
+            )
+        self._check(response, ok=(200,))
 
     async def _post(
         self, path: str, body: dict[str, Any], idempotency_key: str | None

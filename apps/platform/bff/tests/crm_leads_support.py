@@ -39,6 +39,8 @@ def invitation_out(**over: Any) -> dict[str, Any]:
         "available_channels": ["telegram"],
         "suggested_channel": "telegram",
         "can_resend": True,
+        "can_revoke": False,
+        "revoked_at": None,
         **over,
     }
 
@@ -326,6 +328,13 @@ class CrmLeadsFake:
             ("GET", "documents"): [document(61), document(62, type="weird", doc_date=None)],
             ("POST", "clients/12/invitation"): invitation_out(
                 channel="telegram", status="sent", sent_via=["telegram"], sent_at=NOW
+            ),
+            ("POST", "clients/12/invitation/revoke"): invitation_out(
+                channel="email",
+                status="sent",
+                sent_via=["email"],
+                sent_at=NOW,
+                revoked_at=NOW,
             ),
             ("POST", "deals/78/actions/retry_request"): {
                 "deal_id": 78,

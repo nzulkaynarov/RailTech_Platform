@@ -28,6 +28,8 @@ import {
 import { downloadFile } from "../../../shared/api/download";
 import { companyToday } from "../../../shared/lib/dates";
 import { useFormat } from "../../../shared/lib/useFormat";
+import { InviteConfirm } from "../../../shared/ui/InviteConfirm";
+import { catalogErrorText } from "./errors";
 import { DateField } from "../../../shared/ui/DateField";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { FilterBar } from "../../../shared/ui/FilterBar";
@@ -1150,6 +1152,24 @@ function InviteModal({
   const [email, setEmail] = useState("");
   const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
   const invite = useInvitePartnerCandidate({ mutation: { onSuccess: onDone } });
+  const [confirming, setConfirming] = useState(false);
+  if (confirming) {
+    return (
+      <InviteConfirm
+        name={item.company_name}
+        email={email.trim()}
+        via="email"
+        loading={invite.isPending}
+        error={invite.error ? catalogErrorText(t, invite.error) : null}
+        onCancel={() => {
+          setConfirming(false);
+        }}
+        onOk={() => {
+          invite.mutate({ id: item.id, data: { email: email.trim() } });
+        }}
+      />
+    );
+  }
   return (
     <FormPanel
       title={t("partnerApplications.inviteModal.title", { name: item.company_name })}
@@ -1158,7 +1178,7 @@ function InviteModal({
       error={invite.error}
       disabled={!valid}
       onOk={() => {
-        invite.mutate({ id: item.id, data: { email: email.trim() } });
+        setConfirming(true);
       }}
       onCancel={onClose}
     >
