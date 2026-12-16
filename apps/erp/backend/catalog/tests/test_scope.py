@@ -135,3 +135,33 @@ class TestSurfaces:
         with pytest.raises(orders.StockError) as refused_order:
             orders._resolve_lines([line(cards["foreign"])], world["limited"])
         assert refused_order.value.code == "PRODUCT_NOT_FOUND"
+
+    def test_supplier_card_offers_and_stock_and_techdocs_by_id(self, world):
+        """Предложения поставщика, цена по id товара, корректировка остатка и тех. документ тоже режутся по области."""
+        from decimal import Decimal
+
+        from catalog.desk import suppliers, tech_docs
+        from catalog.desk.items import ItemError
+        from catalog.models import SupplierOffer
+
+        cards = world["scope_cards"]
+        supplier = world["supplier"]
+        for card in (cards["own"], cards["colleague"]):
+            SupplierOffer.objects.create(
+                product=card, supplier=supplier, base_price=Decimal("10"), currency=world["usd"]
+            )
+        seen = {o["product"]["name"] for o in suppliers.supplier_detail(supplier, world["limited"])["offers"]}
+        assert seen == {"Своя карточка менеджера"}
+        everything = {o["product"]["name"] for o in suppliers.supplier_detail(supplier, world["whole"])["offers"]}
+        assert {"Своя карточка менеджера", "Карточка коллеги"} <= everything
+
+        with pytest.raises(ItemError) as refused:
+            suppliers.create_offer(supplier, {"product_id": cards["foreign"].pk, "price": "5"}, world["limited"])
+        assert refused.value.code == "ITEM_NOT_FOUND"
+        with pytest.raises(ItemError) as refused_doc:
+            tech_docs._product(cards["colleague"].pk, world["limited"])
+        assert refused_doc.value.code == "PRODUCT_NOT_FOUND"
+        assert tech_docs._product(cards["own"].pk, world["limited"]).pk == cards["own"].pk
+
+        body = {"product_id": cards["colleague"].pk, "quantity": 1, "cell": "A1", "note": "t"}
+        assert world["limited_client"].post("/api/v1/stock/adjustments/", body, format="json").status_code == 404

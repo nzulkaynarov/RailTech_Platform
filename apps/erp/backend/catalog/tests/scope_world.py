@@ -14,6 +14,7 @@ from core import provenance
 
 READ = ["deal.read", "catalog.read"]
 CALC = ["deal.manage", "quote.build", "quote.edit_pricing"]
+COST = ["quote.view_cost_margin"]
 OWN_ONLY = "catalog.own_only"
 
 
@@ -26,7 +27,7 @@ def _card(world, name: str, *, author, **extra) -> Product:
 def build_scope_world() -> dict:
     world = build_world()
     own = world["own"]
-    permissions = READ + STOCK_FULL + CALC
+    permissions = READ + STOCK_FULL + CALC + COST
     limited = make_staff(own, "manager", permissions + [OWN_ONLY], label="limited")
     whole = make_staff(own, "manager", permissions, label="whole")
     colleague = world["users"]["director"]

@@ -586,7 +586,7 @@ class SupplierDeskViewSet(DeskViewSet):
     def partial_update_offer(self, request, pk=None, offer_id=None):
         offer = (
             SupplierOffer.objects.select_related("supplier", "product", "currency", "stock_status", "delivery_basis")
-            .filter(pk=offer_id, supplier_id=pk)
+            .filter(pk=offer_id, supplier_id=pk, product__in=scope_products(Product.objects.all(), request.user))
             .first()
         )
         if offer is None:

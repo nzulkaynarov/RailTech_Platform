@@ -23,7 +23,8 @@ from catalog.desk.access import can_view_supplier_prices
 from catalog.desk.audit import record, snapshot
 from catalog.desk.items import ItemError, current_offer_q, expiring_days, offer_row
 from catalog.lead_time import lead_days_from_text
-from catalog.models import StockStatus, SupplierOffer
+from catalog.models import Product, StockStatus, SupplierOffer
+from catalog.scope import scope_products
 from catalog.services import offer_validity_error
 from core import provenance
 
@@ -97,7 +98,7 @@ def supplier_detail(company, user) -> dict:
     from catalog.models import Manufacturer
 
     offers = list(
-        SupplierOffer.objects.filter(supplier=company)
+        SupplierOffer.objects.filter(supplier=company, product__in=scope_products(Product.objects.all(), user))
         .select_related("supplier", "product__brand", "currency", "stock_status", "delivery_basis")
         .order_by("product__name", "id")
     )
@@ -328,11 +329,12 @@ def create_offer(supplier: Company, data: dict, user) -> SupplierOffer:
     Эталон — Odoo `product.supplierinfo` и SAP info record: одна запись цены на пару «поставщик — товар»; вторая на ту же
     пару — 409 `OFFER_EXISTS` (правка существующей). Цена — только с правом на цены поставщиков.
     """
-    from catalog.models import Product
 
     if not can_view_supplier_prices(user):
         raise ItemError("SUPPLIER_PRICES_REQUIRED", "price")
-    product = Product.objects.exclude(status__code="ARCHIVED").filter(pk=data.get("product_id")).first()
+    product = (
+        scope_products(Product.objects.exclude(status__code="ARCHIVED"), user).filter(pk=data.get("product_id")).first()
+    )
     if product is None:
         raise ItemError("ITEM_NOT_FOUND", "product_id")
     if SupplierOffer.objects.filter(product=product, supplier=supplier).exists():

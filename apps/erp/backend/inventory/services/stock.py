@@ -215,8 +215,10 @@ def add_stock(
     return balance
 
 
-def _product_or_404(product_id: int) -> Product:
-    product = Product.objects.select_related("domain_type").filter(pk=product_id).first()
+def _product_or_404(product_id: int, user=None) -> Product:
+    from catalog.scope import scope_products
+
+    product = scope_products(Product.objects.select_related("domain_type"), user).filter(pk=product_id).first()
     if product is None:
         raise StockError("PRODUCT_NOT_FOUND", 404)
     if product.is_service:
@@ -231,7 +233,7 @@ def adjust(user, product_id: int, quantity: int, *, cell: str = "", note: str = 
     require_supply(user)
     if not quantity:
         raise StockError("QUANTITY_REQUIRED", 400)
-    _product_or_404(product_id)
+    _product_or_404(product_id, user)
     lock_products([product_id])
     state = availability([product_id])[product_id]
     if quantity < 0 and state.on_hand + quantity < 0:
