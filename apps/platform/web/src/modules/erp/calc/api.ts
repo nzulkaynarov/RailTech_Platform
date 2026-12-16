@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
+import { holderNames } from "../../../features/capabilities/holders";
 import { ApiError } from "../../../shared/api/errors";
 import type { CalcSheet } from "../../../shared/api/generated/model";
 import { getGetCalcSheetQueryKey } from "../../../shared/api/generated/platform-bff";
@@ -101,6 +102,7 @@ function whoCan(raw: unknown): { name: string }[] | null {
 /** Отказ словами: подкод (`details.reason`) из словаря, иначе по статусу, иначе текст BFF. */
 export function useErrorText(): (error: unknown) => string {
   const { t } = useTranslation("calc");
+  const { t: tc } = useTranslation("capabilities");
   return useCallback(
     (error: unknown) => {
       if (error instanceof ApiError) {
@@ -109,7 +111,7 @@ export function useErrorText(): (error: unknown) => string {
         if (who) {
           return who.length
             ? t("errors.whoCan", { names: holderNames(t, who) })
-            : t("capabilities:denied.nobodyHolds");
+            : tc("denied.nobodyHolds");
         }
         const reason = error.details["reason"];
         if (typeof reason === "string" && KNOWN.has(reason)) return t(`errors.${reason}`);
@@ -119,7 +121,7 @@ export function useErrorText(): (error: unknown) => string {
       }
       return t("errors.unavailable");
     },
-    [t],
+    [t, tc],
   );
 }
 

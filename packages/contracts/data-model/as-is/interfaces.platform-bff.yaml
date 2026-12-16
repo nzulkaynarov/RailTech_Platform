@@ -6733,6 +6733,22 @@ schemas:
       "due": {"format": "date", "required": true, "type": "string"}
       "min_margin_pct": {"description": "Маржа не ниже, % — только группе `cost_margin`", "nullable": true, "ref": "DecimalString", "required": false}
       "assignees": {"items": {"ref": "CalcAssignee"}, "required": true, "type": "array"}
+      "zones": {"description": "RESP-CALC. По зоне виз: кто ведёт, может ли действовать сотрудник и кто может; свободная зона — без исполнителя", "items": {"ref": "CalcZoneState"}, "required": false, "type": "array"}
+  "CalcPerson":
+    used_by: {"request": [], "response": ["addCalcLines", "copyCalcLines", "deleteCalcLine", "getCalcSheet", "loseCalcRequest", "markCalcReady", "newCalcQuoteVersion", "releaseCalcLineReservation", "reserveCalcLine", "reviseCalcQuote", "signCalcLine", "startCalc", "updateCalcLine", "updateCalcTerms", "withdrawCalcQuote"]}
+    meta: {"additionalProperties": false, "description": "Человек в ответе «кто может» — имя и должность, без почты и телефона", "type": "object"}
+    properties:
+      "name": {"required": true, "type": "string"}
+      "position": {"nullable": true, "required": true, "type": "string"}
+  "CalcZoneState":
+    used_by: {"request": [], "response": ["addCalcLines", "copyCalcLines", "deleteCalcLine", "getCalcSheet", "loseCalcRequest", "markCalcReady", "newCalcQuoteVersion", "releaseCalcLineReservation", "reserveCalcLine", "reviseCalcQuote", "signCalcLine", "startCalc", "updateCalcLine", "updateCalcTerms", "withdrawCalcQuote"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "zone": {"enum": ["goods", "services"], "required": true, "type": "string"}
+      "assignee": {"description": "Назначенный, который может действовать; null — зона свободна", "nullable": true, "required": true, "type": "string"}
+      "free": {"description": "Зона без исполнителя: строки и визу даёт любой держатель права зоны", "required": true, "type": "boolean"}
+      "can_act": {"description": "Сотрудник может править строки и ставить визу в зоне", "required": true, "type": "boolean"}
+      "who_can": {"items": {"ref": "CalcPerson"}, "required": true, "type": "array"}
   "CalcRequestItem":
     used_by: {"request": [], "response": ["addCalcLines", "closeCalcRequest", "copyCalcLines", "deleteCalcLine", "getCalcRequestCard", "getCalcSheet", "loseCalcRequest", "markCalcReady", "newCalcQuoteVersion", "releaseCalcLineReservation", "reserveCalcLine", "reviseCalcQuote", "setCalcRequestContact", "setCalcRequestExecutor", "signCalcLine", "startCalc", "updateCalcLine", "updateCalcTerms", "withdrawCalcQuote"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -6762,6 +6778,7 @@ schemas:
       "rejected_by": {"description": "При `state = rejected` — кто отклонил КП: клиент (кабинет, бот, офлайн) или директор; иначе null (D26G-3)", "enum": ["client", "director", null], "nullable": true, "required": true, "type": "string"}
       "reject_reason": {"description": "Причина клиента или комментарий директора при `state = rejected`", "nullable": true, "required": true, "type": "string"}
       "can_revise": {"description": "Клиент отклонил КП, заявка в расчёте и у сотрудника право `quote.build`: доступны «Новая версия КП» (`newCalcQuoteVersion`) и «Отказ по заявке» (`loseCalcRequest`)", "required": true, "type": "boolean"}
+      "who_can_revise": {"description": "RESP-CALC. Клиент отклонил КП, а у сотрудника права нет: кто может сделать «Новую версию КП» (имя и должность); иначе поля нет", "items": {"ref": "CalcPerson"}, "required": false, "type": "array"}
       "can_revise_before_send": {"description": "КП одобрено директором и клиенту не уходило, заявка в расчёте, у сотрудника право `quote.build`: доступно «Исправить» (`reviseCalcQuote`)", "required": false, "type": "boolean"}
       "vat_rate": {"ref": "DecimalString", "required": true}
       "terms": {"ref": "CalcTerms", "required": false}
