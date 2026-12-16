@@ -55,7 +55,8 @@ def test_old_codes_that_never_existed_in_erp_are_gone() -> None:
 def test_admin_is_erp_superuser_with_the_whole_catalog() -> None:
     access = erp_access(["admin"])
     assert access.role == "admin"
-    assert set(access.permissions) == set(_erp_catalog())
+    # весь каталог, кроме прав-ограничений: администратор не ограничен «своим» каталогом
+    assert set(access.permissions) == set(_erp_catalog()) - {"catalog.own_only"}
 
 
 def test_manager_gets_sales_workplace_without_cost_margin_or_finance() -> None:
@@ -92,3 +93,12 @@ def test_unknown_roles_grant_nothing() -> None:
 def test_permission_order_is_catalog_order() -> None:
     codes = erp_access(["manager"]).permissions
     assert list(codes) == [c for c in ERP_PERMISSIONS if c in codes]
+
+
+def test_the_catalog_scope_restriction_reaches_erp_and_never_comes_with_all_rights() -> None:
+    """ACCESS-CATALOG-SCOPE: отметка идёт в ERP правом `catalog.own_only`, админ свободен."""
+    from app.domain.platform_roles import erp_permissions_for
+
+    assert "catalog.own_only" in erp_permissions_for({}, ("catalog_own_only",))
+    assert "catalog.own_only" not in erp_permissions_for({"erp.stock": "full"}, ())
+    assert "catalog.own_only" not in erp_access(["admin"]).permissions

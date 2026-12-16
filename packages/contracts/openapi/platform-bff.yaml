@@ -21625,6 +21625,20 @@ components:
           description: >-
             Самый высокий уровень, который читающий может выдать этой строке (по его собственной матрице; владелец платформы — любой).
             Только карточка человека. Отказ при записи всё равно решает CRM
+        flags:
+          type: array
+          items: {$ref: '#/components/schemas/CapabilityFlag'}
+          description: >-
+            Отметки-ограничения этой строки (ACCESS-CATALOG-SCOPE: «Каталог: свои карточки и назначенные поставщики»). Только
+            карточка человека. Включённая отметка сужает права человека в строке; ограничение второго фактора не требует
+    CapabilityFlag:
+      type: object
+      additionalProperties: false
+      required: [field, name, "on"]
+      properties:
+        field: {type: string, enum: [catalog_own_only]}
+        name: {$ref: '#/components/schemas/CapabilityText'}
+        "on": {type: boolean}
     CapabilityGroup:
       type: object
       additionalProperties: false

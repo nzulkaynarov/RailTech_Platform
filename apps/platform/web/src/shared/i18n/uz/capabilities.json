@@ -143,6 +143,8 @@
   },
   "edit": {
     "saved": "Saqlandi",
+    "flagOn": "yoqildi",
+    "flagOff": "öçirildi",
     "conflict": "Maʼlumotlar özgargan, yangilang.",
     "reread": "Yangilaş",
     "notReady": "Bu xodimning şaxsiy kirişi hali yaratilmagan, uni bu yerda tahrirlab bölmaydi.",

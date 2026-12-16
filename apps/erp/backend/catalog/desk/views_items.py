@@ -34,8 +34,8 @@ from catalog.desk.serializers import (
 )
 from catalog.desk.views_base import FORBIDDEN, NOT_FOUND, PAGE, PAGE_SIZE, REFUSED, SEARCH, DeskViewSet, refuse
 from catalog.item_ref import main_photos
-from catalog.scope import scope_products
 from catalog.models import Product, ProductFieldProposal, SupplierOffer
+from catalog.scope import scope_products
 
 _KIND = OpenApiParameter("kind", str, enum=list(items.ALL_KINDS), description="Тип позиции.")
 _CATEGORY = OpenApiParameter("category", int, description="Id категории.")

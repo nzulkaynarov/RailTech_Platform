@@ -2466,14 +2466,23 @@ DATA: Final[dict[str, Any]] = json.loads(
    }
   },
   "flags": [
-   "totals_only"
+   "totals_only",
+   "catalog_own_only"
   ],
   "flag_names": {
    "totals_only": {
     "ru": "Расчёт: только итоги",
     "uz": "Hisob-kitob: faqat jami summalar",
     "en": "Costing: totals only"
+   },
+   "catalog_own_only": {
+    "ru": "Каталог: свои карточки и назначенные поставщики",
+    "uz": "Katalog: öz kartoçkalari va tayinlangan yetkazib beruvçilar",
+    "en": "Catalog: own cards and assigned suppliers"
    }
+  },
+  "flag_rows": {
+   "catalog_own_only": "catalog"
   },
   "outside": [
    "dashboard.queue",
@@ -3194,7 +3203,10 @@ DATA: Final[dict[str, Any]] = json.loads(
    "quote.view_cost_margin"
   ],
   "supplier_prices": [],
-  "totals_only": []
+  "totals_only": [],
+  "catalog_own_only": [
+   "catalog.own_only"
+  ]
  },
  "erp_all": [
   "deal.read",

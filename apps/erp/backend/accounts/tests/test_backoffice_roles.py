@@ -5,7 +5,7 @@ import pytest
 from django.apps import apps as django_apps
 from rest_framework.test import APIClient
 
-from accounts.constants import ALL_PERMISSIONS, ROLE_TEMPLATES, BackofficeRoleCode
+from accounts.constants import GRANTING_PERMISSIONS, ROLE_TEMPLATES, BackofficeRoleCode
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
 from accounts.services.permissions import member_has_permission, staff_permissions
 from accounts.services.roles import ensure_default_company_roles, set_member_roles
@@ -34,7 +34,7 @@ EXPECTED_TEMPLATES = {
         "quote.view_cost_margin",
         "data.export",
     },
-    "HEAD": set(ALL_PERMISSIONS),
+    "HEAD": set(GRANTING_PERMISSIONS),
     "VIEWER": {"deal.read", "catalog.read"},
 }
 
@@ -46,7 +46,7 @@ def test_role_template_table(code):
 
 def test_templates_cover_business_roles_and_prefixes():
     assert set(ROLE_TEMPLATES) == set(BackofficeRoleCode.values)
-    prefixes = {code.split(".")[0] for code in ALL_PERMISSIONS}
+    prefixes = {code.split(".")[0] for code in GRANTING_PERMISSIONS}
     assert prefixes == {
         "deal",
         "quote",
@@ -62,7 +62,7 @@ def test_templates_cover_business_roles_and_prefixes():
     }
     # Каждое право бэк-офиса принадлежит хотя бы одной роли помимо «Руководителя».
     granted = set().union(*(set(p) for c, p in ROLE_TEMPLATES.items() if c != "HEAD"))
-    assert set(ALL_PERMISSIONS) - granted <= {
+    assert set(GRANTING_PERMISSIONS) - granted <= {
         "deal.assign",
         "contract.sign",
         "contract.approve_template",
@@ -85,8 +85,8 @@ def test_frozen_migration_table_matches_code():
         + frozen.ADDED_0015
         + frozen.ADDED_0016
     )
-    assert set(frozen.ALL) | set(added) == set(ALL_PERMISSIONS)
-    assert len(frozen.ALL) + len(added) == len(ALL_PERMISSIONS)
+    assert set(frozen.ALL) | set(added) == set(GRANTING_PERMISSIONS)
+    assert len(frozen.ALL) + len(added) == len(GRANTING_PERMISSIONS)
     assert {
         code: set(perms)
         | set(frozen.ROLE_GRANTS_0004.get(code, []))
@@ -102,13 +102,14 @@ def test_frozen_migration_table_matches_code():
     # после 0012 — ровно каталог кода.
     added_0014 = set(frozen.ADDED_0014) | set(frozen.ADDED_0015) | set(frozen.ADDED_0016)
     assert (
-        set(frozen.CATALOG_0010) == set(ALL_PERMISSIONS) - set(frozen.ADDED_0011) - set(frozen.ADDED_0012) - added_0014
+        set(frozen.CATALOG_0010)
+        == set(GRANTING_PERMISSIONS) - set(frozen.ADDED_0011) - set(frozen.ADDED_0012) - added_0014
     )
-    assert set(frozen.CATALOG_0011) == set(ALL_PERMISSIONS) - set(frozen.ADDED_0012) - added_0014
-    assert set(frozen.CATALOG_0012) == set(ALL_PERMISSIONS) - added_0014
-    assert set(frozen.CATALOG_0014) == set(ALL_PERMISSIONS) - set(frozen.ADDED_0015) - set(frozen.ADDED_0016)
-    assert set(frozen.CATALOG_0015) == set(ALL_PERMISSIONS) - set(frozen.ADDED_0016)
-    assert set(frozen.CATALOG_0016) == set(ALL_PERMISSIONS)
+    assert set(frozen.CATALOG_0011) == set(GRANTING_PERMISSIONS) - set(frozen.ADDED_0012) - added_0014
+    assert set(frozen.CATALOG_0012) == set(GRANTING_PERMISSIONS) - added_0014
+    assert set(frozen.CATALOG_0014) == set(GRANTING_PERMISSIONS) - set(frozen.ADDED_0015) - set(frozen.ADDED_0016)
+    assert set(frozen.CATALOG_0015) == set(GRANTING_PERMISSIONS) - set(frozen.ADDED_0016)
+    assert set(frozen.CATALOG_0016) == set(GRANTING_PERMISSIONS)
 
 
 def test_migration_0010_prunes_codes_outside_the_catalog_from_roles_and_snapshots(db):
@@ -186,7 +187,7 @@ def test_no_role_no_permission_even_for_owner_with_flags(own):
     """Снятый фолбэк: должность OWNER и флаги can_sell/can_buy прав сотруднику не дают."""
     user, _membership = _member(own, "owner@own.example", workspace="OWNER", can_sell=True)
     assert staff_permissions(user) == frozenset()
-    for code in ALL_PERMISSIONS:
+    for code in GRANTING_PERMISSIONS:
         assert not member_has_permission(user, own.id, code)
 
 
@@ -203,7 +204,7 @@ def test_inactive_membership_loses_permissions(own):
 @pytest.mark.django_db
 def test_superuser_has_every_permission(own):
     admin = CustomUser.objects.create_superuser(email="root@own.example", username="root", password=None)
-    assert staff_permissions(admin) == frozenset(ALL_PERMISSIONS)
+    assert staff_permissions(admin) == frozenset(GRANTING_PERMISSIONS)
 
 
 @pytest.mark.django_db
@@ -314,3 +315,12 @@ def test_migration_maps_marketplace_roles_to_backoffice_roles(own):
     assert custom.permissions == ["finance.payment"]
     assert set(accountant.company_roles.values_list("code", flat=True)) == {"FINANCE"}
     assert not CompanyRole.objects.filter(company=own, name__in=["Администратор компании", "Менеджер по продажам"])
+
+
+def test_a_restricting_right_is_never_part_of_all_rights():
+    """`catalog.own_only` сужает каталог; роли «всё» и администратор им не ограничены (ACCESS-CATALOG-SCOPE)."""
+    from accounts.constants import ALL_PERMISSIONS, RESTRICTIVE_PERMISSIONS
+
+    assert RESTRICTIVE_PERMISSIONS == {"catalog.own_only"}
+    assert set(ALL_PERMISSIONS) - set(GRANTING_PERMISSIONS) == RESTRICTIVE_PERMISSIONS
+    assert RESTRICTIVE_PERMISSIONS.isdisjoint(ROLE_TEMPLATES[BackofficeRoleCode.HEAD])

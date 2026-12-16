@@ -14,8 +14,8 @@ from django.utils import timezone
 
 from catalog.constants import FulfillmentPolicy
 from catalog.desk.access import can_view_supplier_prices
-from catalog.scope import scope_products
 from catalog.models import Category, DomainType, Product, SupplierOffer
+from catalog.scope import scope_products
 from core import provenance
 from core.models import UnitOfMeasure
 

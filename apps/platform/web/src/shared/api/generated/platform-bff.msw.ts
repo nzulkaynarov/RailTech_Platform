@@ -27862,6 +27862,20 @@ export const getGetEmployeeCapabilitiesResponseMock = (
             faker.helpers.arrayElement(Object.values(CapabilityLevel)),
             undefined,
           ]),
+          flags: faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+              () => ({
+                field: faker.helpers.arrayElement(["catalog_own_only"] as const),
+                name: {
+                  ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                },
+                on: faker.datatype.boolean(),
+              }),
+            ),
+            undefined,
+          ]),
         }),
       ),
     }),
@@ -28107,6 +28121,20 @@ export const getSetEmployeeCapabilitiesResponseMock = (
           editable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
           max_level: faker.helpers.arrayElement([
             faker.helpers.arrayElement(Object.values(CapabilityLevel)),
+            undefined,
+          ]),
+          flags: faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+              () => ({
+                field: faker.helpers.arrayElement(["catalog_own_only"] as const),
+                name: {
+                  ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                },
+                on: faker.datatype.boolean(),
+              }),
+            ),
             undefined,
           ]),
         }),
@@ -28399,6 +28427,20 @@ export const getGetMyCapabilitiesResponseMock = (
           editable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
           max_level: faker.helpers.arrayElement([
             faker.helpers.arrayElement(Object.values(CapabilityLevel)),
+            undefined,
+          ]),
+          flags: faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+              () => ({
+                field: faker.helpers.arrayElement(["catalog_own_only"] as const),
+                name: {
+                  ru: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                },
+                on: faker.datatype.boolean(),
+              }),
+            ),
             undefined,
           ]),
         }),

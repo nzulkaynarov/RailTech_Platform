@@ -22,6 +22,8 @@ from app.rbac_generated import RESOURCE_MODULE, RESTRICTED_FIELDS
 WRITE: Final[dict[str, Any]] = DATA["write"]
 ROWS: Final[dict[str, dict[str, Any]]] = WRITE["rows"]
 FLAGS: Final[tuple[str, ...]] = tuple(WRITE["flags"])
+#: Отметки, которые только ограничивают (не выдают права): их включение не требует второго фактора.
+RESTRICTING_FLAGS: Final[frozenset[str]] = frozenset({"catalog_own_only"})
 _SECTION_RANK: Final[dict[str | None, int]] = {None: 0, "read": 1, "full": 2}
 
 
@@ -205,7 +207,7 @@ def raises_access(
     свежий второй фактор."""
     old_access, old_fields = old[0], set(old[1])
     new_access, new_fields = new[0], set(new[1])
-    return bool(new_fields - old_fields) or any(
+    return bool((new_fields - old_fields) - RESTRICTING_FLAGS) or any(
         _SECTION_RANK[new_access.get(key)] > _SECTION_RANK[old_access.get(key)]
         for key in new_access
     )

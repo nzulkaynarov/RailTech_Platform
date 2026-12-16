@@ -188,6 +188,8 @@ export * from "./capabilityAuthorityBasis";
 export * from "./capabilityChangePreview";
 export * from "./capabilityChangePreviewReached";
 export * from "./capabilityEffect";
+export * from "./capabilityFlag";
+export * from "./capabilityFlagField";
 export * from "./capabilityGroup";
 export * from "./capabilityLevel";
 export * from "./capabilityLevelActions";

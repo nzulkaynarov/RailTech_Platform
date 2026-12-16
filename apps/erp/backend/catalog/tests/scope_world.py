@@ -19,9 +19,7 @@ OWN_ONLY = "catalog.own_only"
 
 def _card(world, name: str, *, author, **extra) -> Product:
     product = Product(name=name, domain_type=world["cable"].domain_type, uom=world["unit"], **extra)
-    provenance.create_prepared(
-        product, origin=provenance.Origin.manual(), author=provenance.Author.employee(author)
-    )
+    provenance.create_prepared(product, origin=provenance.Origin.manual(), author=provenance.Author.employee(author))
     return product
 
 
@@ -41,7 +39,9 @@ def build_scope_world() -> dict:
         )
     cards = {
         "own": _card(world, "Своя карточка менеджера", author=limited, owner_company=own),
-        "assigned": _card(world, "Карточка назначенного", author=colleague, owner_company=own, source_supplier=assigned),
+        "assigned": _card(
+            world, "Карточка назначенного", author=colleague, owner_company=own, source_supplier=assigned
+        ),
         "partner": _card(world, "Карточка партнёра", author=colleague, owner_company=partner),
         "foreign": _card(world, "Чужая карточка", author=colleague, owner_company=own, source_supplier=unassigned),
         "colleague": _card(world, "Карточка коллеги", author=colleague, owner_company=own),

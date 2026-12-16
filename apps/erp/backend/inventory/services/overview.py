@@ -16,8 +16,8 @@ from inventory.services import stock, trace
 from parties import test_companies
 
 from catalog.item_ref import item_ref, main_photos
-from catalog.scope import scope_products
 from catalog.models import Product
+from catalog.scope import scope_products
 from core.person_ref import person_ref
 
 MAX_ROWS = 300

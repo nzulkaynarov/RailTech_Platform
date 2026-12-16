@@ -4,6 +4,8 @@ import type { CapabilityLevel } from "../../shared/api/generated/model";
 export interface PersonEdits {
   version: number;
   levels: Record<string, CapabilityLevel>;
+  /** Отметки-ограничения строк (`catalog_own_only`) */
+  flags?: Record<string, boolean>;
 }
 
 let edits: Record<string, PersonEdits> = {};

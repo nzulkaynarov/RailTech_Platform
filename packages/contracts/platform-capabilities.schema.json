@@ -255,8 +255,12 @@
         "properties": {
           "field": {
             "enum": [
-              "totals_only"
+              "totals_only",
+              "catalog_own_only"
             ]
+          },
+          "row": {
+            "type": "string"
           },
           "name": {
             "$ref": "#/$defs/i18n"

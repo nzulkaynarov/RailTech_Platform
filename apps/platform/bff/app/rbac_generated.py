@@ -10,7 +10,7 @@ from typing import Final, Literal, TypedDict
 
 ModuleCode = Literal["dashboard", "crm", "eds", "erp", "chats", "admin"]
 Level = Literal["full", "read"]
-RestrictedField = Literal["cost_margin", "supplier_prices", "totals_only"]
+RestrictedField = Literal["cost_margin", "supplier_prices", "totals_only", "catalog_own_only"]
 
 
 class CatalogRole(TypedDict):
@@ -286,6 +286,7 @@ RESTRICTED_FIELDS: Final[tuple[RestrictedField, ...]] = (
     "cost_margin",
     "supplier_prices",
     "totals_only",
+    "catalog_own_only",
 )
 
 # Вид работы «Моей очереди» -> (раздел, уровень не ниже).

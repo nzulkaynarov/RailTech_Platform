@@ -117,8 +117,9 @@ class TestSurfaces:
 
     def test_a_line_cannot_take_a_card_outside_the_scope(self, world):
         """Добавить в расчёт или в заказ поставщику можно только карточку из своей области (по id в обход списка тоже)."""
-        from crm.services import calculation as calc
         from supply.services import orders
+
+        from crm.services import calculation as calc
 
         cards = world["scope_cards"]
         assert calc._product(cards["own"].pk, world["limited"]).pk == cards["own"].pk

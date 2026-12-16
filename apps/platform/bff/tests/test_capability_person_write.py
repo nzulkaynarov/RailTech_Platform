@@ -433,3 +433,50 @@ async def test_the_crm_refusal_access_not_derivable_is_passed_on(web: Web, crm: 
     assert sent.status_code == 409, sent.text
     assert sent.json()["details"]["reason"] == "access_not_derivable"
     assert sent.json()["details"]["kind"] == "erp_roles"
+
+
+async def test_the_catalog_scope_flag_is_shown_set_and_is_never_a_raise(
+    web: Web,
+    crm: Crm,
+    check: ContractChecker,
+) -> None:
+    """ACCESS-CATALOG-SCOPE: отметка «свои карточки и назначенные поставщики» стоит в строке «Каталог»,
+    ограничивает (кода второго фактора не просит) и записывается в личную строку как поле."""
+    await web.login(["ADMIN"])
+    card = (await web.client.get(f"/api/v1/admin/users/{PERSON}/capabilities")).json()
+    (flag,) = rows(card)["catalog"]["flags"]
+    assert flag["field"] == "catalog_own_only"
+    assert flag["on"] is False
+    assert "flags" not in rows(card)["leads"]
+
+    preview = await web.send(
+        "POST",
+        f"/api/v1/admin/users/{PERSON}/capabilities/preview",
+        json={"flags": {"catalog_own_only": True}},
+    )
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["raises"] is False
+
+    saved = await web.send(
+        "PUT",
+        f"/api/v1/admin/users/{PERSON}/capabilities",
+        json={"version": 3, "flags": {"catalog_own_only": True}},
+    )
+    assert saved.status_code == 200, saved.text
+    assert "catalog_own_only" in json.loads(crm.puts[-1].content)["restricted_fields"]
+    again = (await web.client.get(f"/api/v1/admin/users/{PERSON}/capabilities")).json()
+    assert rows(again)["catalog"]["flags"][0]["on"] is True
+
+    off = await web.send(
+        "PUT",
+        f"/api/v1/admin/users/{PERSON}/capabilities",
+        json={"version": 4, "flags": {"catalog_own_only": False}},
+    )
+    assert off.status_code == 200
+    assert "catalog_own_only" not in json.loads(crm.puts[-1].content)["restricted_fields"]
+
+
+async def test_a_person_without_a_row_has_the_flag_off(web: Web, crm: Crm) -> None:
+    await web.login(["ADMIN"])
+    card = (await web.client.get("/api/v1/admin/users/12/capabilities")).json()
+    assert rows(card)["catalog"]["flags"][0]["on"] is False

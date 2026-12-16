@@ -729,6 +729,10 @@ flags:
   # Поле-пометка без строки: «только итоговые суммы расчёта» ограничивает, а не выдаёт, поэтому в шкале уровней его нет (ADR-0033 п. 3).
   - field: totals_only
     name: { ru: "Расчёт: только итоги", uz: "Hisob-kitob: faqat jami summalar", en: "Costing: totals only" }
+  # ACCESS-CATALOG-SCOPE: ограничивает каталог человека; отметка стоит в группе строки «Каталог»
+  - field: catalog_own_only
+    row: catalog
+    name: { ru: "Каталог: свои карточки и назначенные поставщики", uz: "Katalog: öz kartoçkalari va tayinlangan yetkazib beruvçilar", en: "Catalog: own cards and assigned suppliers" }
 
 outside:
   - dashboard.queue   # «Моя очередь» — у каждого сотрудника, выдачей не правится

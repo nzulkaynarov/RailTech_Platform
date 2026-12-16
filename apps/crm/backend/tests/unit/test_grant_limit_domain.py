@@ -39,3 +39,8 @@ def test_denial_is_a_403_with_its_own_code() -> None:
         403,
         ["admin"],
     )
+
+
+def test_a_restricting_flag_is_never_above_own_rights() -> None:
+    """`catalog_own_only` сужает права: это не «выше своего уровня»."""
+    assert exceeding({}, (), {}, ("catalog_own_only",)) == ([], [])

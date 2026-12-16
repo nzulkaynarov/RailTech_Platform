@@ -11,7 +11,11 @@ import pytest
 import yaml
 
 from app.domain import platform_roles_generated as generated
-from app.domain.erp_permissions import ERP_PERMISSIONS, ErpAccess
+from app.domain.erp_permissions import (
+    ERP_PERMISSIONS,
+    GRANTING_PERMISSIONS,
+    ErpAccess,
+)
 from app.domain.platform_roles import (
     LEGACY_ROLE_CODES,
     RoleGrant,
@@ -337,6 +341,7 @@ FIELDS = {
     "cost_margin": {"quote.view_cost_margin"},
     "supplier_prices": set(),
     "totals_only": set(),
+    "catalog_own_only": {"catalog.own_only"},
 }
 
 
@@ -352,7 +357,7 @@ def test_every_restricted_field_gives_the_expected_erp_rights(name: str, erp: se
 # Команду ведёт только администратор; счета директор читает (`finance.view`), но не выставляет
 # и не фиксирует оплаты (D2-4).
 # Право утверждать шаблоны договоров (зона «Право», ДОК-10) директору выдаётся в «Ролях и правах».
-DIRECTOR_ERP = set(ERP_PERMISSIONS) - {
+DIRECTOR_ERP = set(GRANTING_PERMISSIONS) - {
     "team.manage",
     "finance.invoice",
     "finance.payment",
@@ -469,7 +474,7 @@ def test_every_system_role_and_template_derives_the_expected_rights(legacy: str)
     assert derived.erp_role_codes == ()  # системные роли ERP больше не выдаются
     access = erp_access_for([make_grant(legacy)], is_owner=legacy == "ADMIN")
     if legacy == "ADMIN":
-        assert (access.role, access.permissions) == ("admin", ERP_PERMISSIONS)
+        assert (access.role, access.permissions) == ("admin", GRANTING_PERMISSIONS)
     else:
         assert (access.role, set(access.permissions)) == ("backoffice", ROLE_ERP[legacy])
 
@@ -652,7 +657,7 @@ def test_the_senior_crm_role_wins_and_admin_is_the_erp_superuser() -> None:
     both = [make_grant("ADMIN"), make_grant("DIRECTOR")]
     assert derive_access(both).crm_role == "admin"
     access = erp_access_for(both, is_owner=True)
-    assert (access.role, access.permissions) == ("admin", ERP_PERMISSIONS)
+    assert (access.role, access.permissions) == ("admin", GRANTING_PERMISSIONS)
 
 
 def test_a_custom_role_with_full_admin_is_not_the_erp_superuser() -> None:
@@ -674,7 +679,7 @@ def test_a_custom_role_with_full_admin_is_not_the_erp_superuser() -> None:
     assert erp_access_for([custom, make_grant("MANAGER")]).role == "backoffice"
     # Владелец платформы — суперпользователь, в том числе с пользовательской строкой.
     assert erp_access_for([custom, make_grant("ADMIN")], is_owner=True) == ErpAccess(
-        "admin", ERP_PERMISSIONS
+        "admin", GRANTING_PERMISSIONS
     )
     # Без пометки код роли суперпользователя не даёт.
     assert erp_access_for([make_grant("ADMIN")]).role == "backoffice"
