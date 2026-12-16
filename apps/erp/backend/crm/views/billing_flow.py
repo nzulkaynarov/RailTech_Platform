@@ -42,6 +42,7 @@ _HTTP = {
     "SIGNED_ON_IN_FUTURE": 400,
     "SIGNER_NOT_AUTHORIZED": 409,
     "SIGNING_REGISTRY_UNAVAILABLE": 424,  # не 5xx: реестр EDS недоступен, сам ERP работает
+    "SIGNING_REGISTRY_NOT_CONFIGURED": 424,  # токен ERP → EDS не задан: нужна настройка, повтор не поможет
     "ACT_SIGN_NOT_ALLOWED": 409,
     # ДОК-10: что мешает отправить договор по шаблону клиенту
     "CONTRACT_DEVIATION_PENDING": 409,

@@ -106,3 +106,10 @@
 .pf-signer-link.ant-btn {
   padding-inline: 0;
 }
+
+/* «Похоже на …» под формой: подпись и два выбора столбцом */
+.pf-contact-editor-match {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ant-margin-xs);
+}

@@ -22,8 +22,10 @@ const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp";
 const MAX_SIZE = 20 * 1024 * 1024;
 
 /** Список уполномоченных договора; отказ или сбой реестра — словами (причина, а не «нет уполномоченных»). */
-function useSigners(objectId: string) {
-  const query = useListEdsProjectContractSigners(projectRef(objectId));
+function useSigners(objectId: string, enabled = true) {
+  const query = useListEdsProjectContractSigners(projectRef(objectId), {
+    query: { enabled },
+  });
   const describe = useReasonText();
   const [described, setDescribed] = useState<string | null>(null);
   const failure: unknown = query.error;
@@ -128,10 +130,13 @@ export function OffSystemDialog({
  */
 export function OriginalDialog({
   objectId,
+  clientScanOnly = false,
   onDone,
   onCancel,
 }: {
   objectId: string;
+  /** Наша подпись уже стоит (подписали в EDS): вносится только скан клиента и дата, подписант не спрашивается */
+  clientScanOnly?: boolean;
   onDone: () => void;
   onCancel: () => void;
 }) {
@@ -139,7 +144,7 @@ export function OriginalDialog({
   const ids = { signer: useId(), date: useId(), file: useId() };
   const apply = useApplyCard(objectId);
   const failed = useFailedText();
-  const signers = useSigners(objectId);
+  const signers = useSigners(objectId, !clientScanOnly);
   const [signer, setSigner] = useState<string | undefined>(undefined);
   const [signedOn, setSignedOn] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -158,44 +163,49 @@ export function OriginalDialog({
   const items = signers.items;
   const chosen = items.find((s) => signerKey(s) === signer);
   const today = companyToday();
-  const ready = chosen !== undefined && signedOn !== "" && files.length === 1;
+  const ready = (clientScanOnly || chosen !== undefined) && signedOn !== "" && files.length === 1;
   return (
     <Dialog
-      title={t("signer.originalTitle")}
+      title={t(clientScanOnly ? "signer.clientScanTitle" : "signer.originalTitle")}
       okLabel={t("signer.originalAction")}
       okDisabled={!ready}
       loading={record.isPending}
       onOk={() => {
         const file = files[0];
-        if (!chosen || !file) return;
+        if (!file || (!clientScanOnly && !chosen)) return;
         setError(null);
         record.mutate({
           ref: projectRef(objectId),
           data: {
             file,
             signed_on: signedOn,
-            ...(chosen.crm_user_id !== null
-              ? { signer_crm_user_id: chosen.crm_user_id }
-              : { signer_person_id: chosen.erp_person_id ?? 0 }),
+            ...(chosen === undefined || clientScanOnly
+              ? {}
+              : chosen.crm_user_id !== null
+                ? { signer_crm_user_id: chosen.crm_user_id }
+                : { signer_person_id: chosen.erp_person_id ?? 0 }),
           },
         });
       }}
       onCancel={onCancel}
     >
-      <FormField id={ids.signer} label={t("signer.who")}>
-        <EmployeePicker
-          id={ids.signer}
-          value={signer}
-          loading={signers.loading}
-          emptyText={signers.problem ?? t("signer.none")}
-          options={items.map((s) => ({
-            id: signerKey(s),
-            name: s.signs_off_system ? `${s.full_name} · ${t("signer.offSystem")}` : s.full_name,
-            position: s.position,
-          }))}
-          onChange={setSigner}
-        />
-      </FormField>
+      {clientScanOnly ? <p className="pf-hint">{t("signer.clientScanHint")}</p> : null}
+      {clientScanOnly ? null : (
+        <FormField id={ids.signer} label={t("signer.who")}>
+          <EmployeePicker
+            id={ids.signer}
+            value={signer}
+            loading={signers.loading}
+            emptyText={signers.problem ?? t("signer.none")}
+            options={items.map((s) => ({
+              id: signerKey(s),
+              name: s.signs_off_system ? `${s.full_name} · ${t("signer.offSystem")}` : s.full_name,
+              position: s.position,
+            }))}
+            onChange={setSigner}
+          />
+        </FormField>
+      )}
       <FormField id={ids.date} label={t("signer.signedOn")}>
         <DateField id={ids.date} value={signedOn} max={today} onChange={setSignedOn} />
       </FormField>

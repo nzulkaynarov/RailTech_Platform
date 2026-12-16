@@ -280,6 +280,8 @@ def project_error(response: httpx.Response) -> PlatformError:
             source="erp",
             details=details,
         )
+    if reason == "SIGNING_REGISTRY_NOT_CONFIGURED":
+        return backend_unavailable("erp", "signing_registry_not_configured")
     if reason == "SIGNING_REGISTRY_UNAVAILABLE":
         return backend_unavailable("erp", "signing_registry")
     return backend_unavailable("erp", f"HTTP {status}")
