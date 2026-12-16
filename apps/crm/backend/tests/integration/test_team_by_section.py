@@ -237,3 +237,112 @@ async def test_a_service_account_is_not_named_among_the_granters(
     await UserService(sessions).update(Actor.system(), service, UserPatch(is_service=True))
 
     assert names(client.get("/api/v1/team/granters", headers=headers)) == ["Админ Админов"]
+
+
+async def unmark_owner(sessions: async_sessionmaker[AsyncSession], user_id: int) -> None:
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(User).where(User.id == user_id).values(is_platform_owner=False)
+        )
+
+
+def holders(client: TestClient, who: str, query: str) -> Any:
+    return client.get(f"/api/v1/team/holders{query}", headers=login(client, who, PASSWORD))
+
+
+async def test_holders_name_everyone_who_can_do_it_and_are_open_to_any_staff(
+    client: TestClient, team: dict[str, int]
+) -> None:
+    """ACCESS-HINT: менеджеру, которому отказали в счёте, называют бухгалтера («Счета и оплаты»)."""
+    response = holders(client, "man@railtech.uz", "?section=eds.payments&level=full")
+
+    assert names(response) == ["Бахтиёр Бухгалтеров", "Универсал Двоякин"]
+    assert all(set(row) <= {"id", "full_name", "initials", "position"} for row in response.json())
+
+
+async def test_holders_put_the_wide_admin_role_last_so_the_specialist_is_named_first(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
+) -> None:
+    """Тот, кто и выдаёт возможности, и держит раздел, идёт в конце, хоть по имени первый."""
+    aaron = await staff(sessions, "aaron@railtech.uz", "Аарон Админов", ["ADMIN", "tpl:SUPPLY"])
+    await unmark_owner(
+        sessions, aaron
+    )  # широкая роль без пометки владельца: владельца в списке нет
+
+    listed = names(holders(client, "man@railtech.uz", "?section=erp.calc.goods&level=full"))
+
+    assert "Аарон Админов" in listed
+    assert "Сардор Снабженцев" in listed
+    assert listed[-1] == "Аарон Админов"
+
+
+async def test_holders_skip_a_disabled_person_and_a_service_account(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
+) -> None:
+    """Отключённый сотрудник и служебная запись — не те, к кому идти."""
+    assert "Бахтиёр Бухгалтеров" in names(
+        holders(client, "man@railtech.uz", "?section=eds.payments&level=full")
+    )
+    await UserService(sessions).update(
+        Actor.system(), team["accountant"], UserPatch(is_active=False)
+    )
+    await UserService(sessions).update(Actor.system(), team["both"], UserPatch(is_service=True))
+
+    assert names(holders(client, "man@railtech.uz", "?section=eds.payments&level=full")) == []
+
+
+async def test_holders_of_a_section_nobody_holds_is_an_empty_list_and_a_typo_is_422(
+    client: TestClient, team: dict[str, int]
+) -> None:
+    assert (
+        holders(client, "man@railtech.uz", "?section=erp.calc.goods&level=full").status_code == 200
+    )
+    assert holders(client, "man@railtech.uz", "?section=eds.nothing&level=full").status_code == 422
+    assert holders(client, "man@railtech.uz", "?level=full").status_code == 422
+
+
+async def test_holders_refuse_a_caller_who_holds_the_section(
+    client: TestClient, team: dict[str, int]
+) -> None:
+    """ACCESS-HINT, безопасность: у держателя раздела отказа нет — ему 403, а не список; иначе
+    перебор ключей и уровней рисует карту прав компании. Чужой раздел — список, свой — 403."""
+    own = holders(client, "sup@railtech.uz", "?section=erp.calc.goods&level=full")
+    lower = holders(client, "sup@railtech.uz", "?section=erp.calc.goods&level=read")
+    foreign = holders(client, "sup@railtech.uz", "?section=eds.payments&level=full")
+
+    assert own.status_code == 403
+    assert lower.status_code == 403
+    assert foreign.status_code == 200
+    assert "Бахтиёр Бухгалтеров" in names(foreign)
+
+
+async def test_holders_never_list_the_caller(
+    client: TestClient, team: dict[str, int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Вызывающего в списке нет, даже если проверка раздела выше пропустила (второй рубеж)."""
+    from app.services import team as team_service
+
+    async def never_holds(*_args: Any, **_kwargs: Any) -> bool:
+        return False
+
+    monkeypatch.setattr(team_service, "holds", never_holds)
+
+    listed = names(holders(client, "sup@railtech.uz", "?section=erp.calc.goods&level=full"))
+
+    assert "Сардор Снабженцев" not in listed
+    assert "Универсал Двоякин" in listed
+
+
+async def test_holders_never_list_the_platform_owner_but_list_a_wide_admin(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
+) -> None:
+    """Владелец платформы — не «к кому идти»; широкий администратор без пометки владельца
+    называется, последним."""
+    owner_only = names(holders(client, "man@railtech.uz", "?section=admin&level=full"))
+    wide = await staff(sessions, "wide@railtech.uz", "Широков Админ", ["ADMIN"])
+    await unmark_owner(sessions, wide)
+    with_wide = names(holders(client, "man@railtech.uz", "?section=admin&level=full"))
+
+    assert "Админ Админов" not in owner_only
+    assert "Админ Админов" not in with_wide
+    assert with_wide == ["Широков Админ"]

@@ -11,7 +11,7 @@ from typing import Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.errors import ValidationFailedError
+from app.domain.errors import ForbiddenError, ValidationFailedError
 from app.domain.platform_roles import RoleGrant, merge_access
 from app.domain.platform_roles_generated import RESOURCE_KEYS
 from app.repositories import lead_team
@@ -41,11 +41,18 @@ def checked_section(section: str) -> str:
 
 
 async def by_section(
-    session: AsyncSession, section: str, level: Level, *, skip_service: bool = False
+    session: AsyncSession,
+    section: str,
+    level: Level,
+    *,
+    skip_service: bool = False,
+    skip_owner: bool = False,
+    skip_ids: frozenset[int] = frozenset(),
 ) -> list[TeamMember]:
     """Активные сотрудники, у которых раздел на уровне не ниже `level`; по имени.
 
     `skip_service` — без служебных учётных записей (ДОСТ-1п): так выбирают «к кому идти».
+    `skip_owner` — без владельца платформы, `skip_ids` — без названных (вызывающий).
     """
     checked_section(section)
     users = await users_repo.list_users(session)
@@ -54,11 +61,50 @@ async def by_section(
     for user in users:
         if not user.is_active or (skip_service and user.is_service):
             continue
+        if user.id in skip_ids or (skip_owner and user.is_platform_owner):
+            continue
         access = merge_access(RoleGrant(ref.access) for ref in role_refs(held.get(user.id, [])))
         if _RANK.get(access.get(section, ""), 0) >= _RANK[level]:
             members.append(member_of(user.full_name, user.email, user.id, user.position))
     members.sort(key=lambda m: (m.full_name.casefold(), m.id))
     return members
+
+
+async def holds(session: AsyncSession, user_id: int, section: str, level: Level) -> bool:
+    """Держит ли сотрудник раздел на уровне (объединение матриц ролей); владелец платформы — всё."""
+    user = await users_repo.get(session, user_id)
+    if user is None or not user.is_active:
+        return False
+    if user.is_platform_owner:
+        return True
+    held = await prepo.roles_by_user(session)
+    access = merge_access(RoleGrant(ref.access) for ref in role_refs(held.get(user_id, [])))
+    return _RANK.get(access.get(section, ""), 0) >= _RANK[level]
+
+
+async def holders(
+    session: AsyncSession, caller_id: int, section: str, level: Level
+) -> list[TeamMember]:
+    """Кто может это сделать (ACCESS-HINT): активные сотрудники с разделом на уровне.
+
+    Отвечаем только тому, кому раздела не хватает (где он и правда получил бы 403): держатель
+    раздела получает `ForbiddenError` — карту прав компании по ключам и уровням ответ не даёт.
+    Из списка исключены вызывающий, владелец платформы и служебные учётные записи. Выдающие
+    возможности (`admin` на изменение) идут в конце: широкая роль держит почти всё, и первой её
+    называть — прятать специалиста за «и ещё N».
+    """
+    checked_section(section)
+    if await holds(session, caller_id, section, level):
+        raise ForbiddenError("section is held by the caller")
+    not_me = frozenset({caller_id})
+    people = await by_section(
+        session, section, level, skip_service=True, skip_owner=True, skip_ids=not_me
+    )
+    admins = await by_section(
+        session, "admin", "full", skip_service=True, skip_owner=True, skip_ids=not_me
+    )
+    wide = {m.id for m in admins}
+    return sorted(people, key=lambda m: (m.id in wide, m.full_name.casefold(), m.id))
 
 
 def member_of(full_name: str, email: str, user_id: int, position: str | None) -> TeamMember:
