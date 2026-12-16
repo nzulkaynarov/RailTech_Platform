@@ -324,8 +324,8 @@
   "inviteConfirm": {
     "title": "Kabinetga taklifnoma yuborilsinmi?",
     "to": "Kimga",
-    "send": "Yuborish",
-    "telegram": "Telegram",
+    "send": "Yuboriş",
+    "telegram": "Messenjer",
     "gets": {
       "email": "Kabinetga kiriş uçun havola va kod bilan xat.",
       "telegram": "Botning «Kabinetni oçiş» tugmali xabari.",
