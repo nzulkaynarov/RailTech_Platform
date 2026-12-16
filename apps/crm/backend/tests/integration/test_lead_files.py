@@ -1,6 +1,7 @@
 """ЛИД-ФАЙЛ-1: файл клиента при заведении лида вручную («+ → Лид»)."""
 
 from collections.abc import Iterator
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
+from app.integrations.s3 import ObjectStorage
 from app.main import create_app
 from app.models.leads import Conversation, Message
 from app.repositories import leads as leads_repo
@@ -34,10 +36,12 @@ class Storage:
 def client(live_settings: Settings) -> Iterator[tuple[TestClient, Storage]]:
     storage = Storage()
     with TestClient(create_app(live_settings)) as http:
-        container = http.app.state.container
+        container: Any = cast(Any, http.app).state.container
         container.__dict__["storage"] = storage
         container.__dict__["lead_files"] = LeadFileService(
-            container.session_factory, storage, container.settings.s3_bucket_attachments
+            container.session_factory,
+            cast(ObjectStorage, storage),
+            container.settings.s3_bucket_attachments,
         )
         yield http, storage
 
