@@ -207,7 +207,7 @@ def raises_access(
     свежий второй фактор."""
     old_access, old_fields = old[0], set(old[1])
     new_access, new_fields = new[0], set(new[1])
-    # Снять отметку-ограничение — расширить доступ: тот же свежий второй фактор, что и для повышения.
+    # Снять отметку-ограничение — расширить доступ: нужен тот же второй фактор, что и для повышения.
     lifted = bool((old_fields & RESTRICTING_FLAGS) - new_fields)
     return (
         lifted
