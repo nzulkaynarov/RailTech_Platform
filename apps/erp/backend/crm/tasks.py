@@ -465,7 +465,7 @@ def send_quote_email(self, quote_id: int) -> dict:
         to=[to_email],
         channel="transactional",
         user=quote.deal.client if quote.deal.client else None,
-        reply_to=reply_to_for(quote.deal, quote.prepared_by),
+        reply_to=reply_to_for(quote.deal),
         attachments=attachments,
         fail_silently=True,
         # W18A-P1: письмо уходит через почтовый сервис CRM; итог (отправлено / ошибка) вернётся событием и попадёт в

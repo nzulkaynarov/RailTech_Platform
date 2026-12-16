@@ -45,18 +45,41 @@ def _contact(world):
     return contact
 
 
-def test_helper_gives_executor_then_fallback_then_nothing(world):
+def test_helper_gives_the_executor_only_never_the_author(world):
     deal = world["deal"]
-    assert reply_to_for(deal) == []
-    assert reply_to_for(None) == []
-    author = world["seller_user"]
-    assert reply_to_for(deal, author) == [author.email]
+    assert reply_to_for(deal) == [] and reply_to_for(None) == []
     _manager(world)
     deal.refresh_from_db()
-    assert reply_to_for(deal, author) == [MANAGER]  # исполнитель важнее автора
+    assert reply_to_for(deal) == [MANAGER]
     _manager(world, email="")
     deal.refresh_from_db()
-    assert reply_to_for(deal) == []  # у исполнителя нет почты — просьбы нет, ящик компании добавит CRM
+    assert reply_to_for(deal) == []  # у исполнителя нет почты — ящик компании добавит CRM
+
+
+def test_a_deactivated_executor_gets_no_replies(world):
+    person = _manager(world)
+    person.is_active = False
+    person.save(update_fields=["is_active"])
+    world["deal"].refresh_from_db()
+    assert reply_to_for(world["deal"]) == []
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "m@own.example\r\nBcc: spy@evil.example",
+        "user@corp.example\\shared@corp.example",
+        "a@b@c",
+        "ivan",
+        "a@own.example, b@own.example",
+        "Иван <ivan@own.example>",
+    ],
+)
+def test_a_malformed_executor_address_never_reaches_the_header(world, address):
+    person = _manager(world)
+    type(person).objects.filter(pk=person.pk).update(email=address)
+    world["deal"].refresh_from_db()
+    assert reply_to_for(world["deal"]) == []
 
 
 @pytest.mark.parametrize("kind", ["invoice", "contract"])
@@ -80,6 +103,31 @@ def test_letter_of_an_executor_without_mail_asks_no_personal_address(world):
     with patch("notifications.emails.send_templated_email") as send:
         deliver_document_letter("invoice", invoice.pk, contact.email, "Контакт")
     assert send.call_args.kwargs["reply_to"] == []
+
+
+def test_quote_of_an_executor_without_mail_never_falls_back_to_the_author(world, settings, tmp_path):
+    from crm.tasks import send_quote_email
+
+    settings.MEDIA_ROOT = tmp_path
+    _manager(world, email="")
+    _contact(world)
+    quote = world["contract"].quote
+    quote.prepared_by = world["seller_user"]  # у автора почта есть: в Reply-To он не попадает
+    quote.save(update_fields=["prepared_by"])
+    quote.pdf_file.save("quote.pdf", ContentFile(b"%PDF-1.4"))
+    with patch("notifications.emails.send_templated_email") as send, patch("crm.tasks._render_pdf_for"):
+        send_quote_email(quote.id)
+    assert world["seller_user"].email and send.call_args.kwargs["reply_to"] == []
+
+
+def test_quote_accepted_letter_asks_the_executor_and_is_marked_as_a_document(world):
+    from crm.services.public_page import _send_accepted_next_step_email
+
+    _manager(world)
+    with patch("notifications.emails.send_templated_email") as send:
+        _send_accepted_next_step_email(world["contract"].quote, "c@buyer.example")
+    assert send.call_args.kwargs["reply_to"] == [MANAGER]
+    assert send.call_args.kwargs["ref"] == ("quote_accepted", world["contract"].quote.pk)  # CRM узнаёт письмо документа
 
 
 def test_quote_letter_asks_the_executor_address(world, settings, tmp_path):

@@ -142,11 +142,13 @@ class MailService:
         max_attempts: int = MAX_ATTEMPTS,
         paused: Paused = _never_paused,
         fetcher: AttachmentFetcher | None = None,
-        mailbox_address: Callable[[], Awaitable[str | None]] | None = None,
+        receiving: Callable[[], Awaitable[bool]] | None = None,
     ) -> None:
         self._sessions = sessions
-        # Общий входящий ящик (логин приёма): второй адрес «для ответа» в письмах документов
-        self._mailbox_address = mailbox_address
+        # Настроен ли приём в общий ящик (IMAP «Подключений»): письма документов просят ответ и на
+        # публичный адрес отправителя; приёма нет — ответ в ящик никто не прочтёт, адрес не
+        # добавляется
+        self._receiving = receiving
         self._store = store
         self._cipher = cipher
         self._config = config
@@ -296,16 +298,16 @@ class MailService:
         if outgoing is None:
             await self._finish(email_log_id, "failed", reason, attempts=attempt, clear_body=True)
             return False
-        if document:
-            box = await self._mailbox_address() if self._mailbox_address else None
-            outgoing = replace(
-                outgoing, reply_to=mail_outgoing.merge_reply_to(outgoing.reply_to, box)
-            )
         last = attempt >= self._max_attempts
         connection = (await self.resolution()).connection
         if connection is None:
             await self._finish(email_log_id, "failed", "smtp_not_configured", attempts=attempt)
             return False
+        if document:
+            box = await self._reply_mailbox(connection.from_email)
+            outgoing = replace(
+                outgoing, reply_to=mail_outgoing.merge_reply_to(outgoing.reply_to, box)
+            )
         try:
             files = await mail_outgoing.download(self._fetcher, outgoing.refs)
             message_id = await mail_outgoing.send(self._transport, connection, outgoing, files)
@@ -320,6 +322,19 @@ class MailService:
         await self._finish(email_log_id, "sent", None, attempts=attempt, message_id=message_id)
         logger.info("email_sent", email_log_id=email_log_id)
         return True
+
+    async def _reply_mailbox(self, sender_address: str) -> str | None:
+        """Публичный адрес отправителя карточки «Почта» — если приём в общий ящик настроен.
+
+        Сбой чтения настроек не прячется: предупреждение в журнале, письмо уходит с одним
+        исполнителем."""
+        if self._receiving is None:
+            return None
+        try:
+            return sender_address if await self._receiving() else None
+        except Exception:  # не читаются настройки приёма: ответ только исполнителю, но не молча
+            logger.warning("reply_mailbox_unavailable", exc_info=True)
+            return None
 
     async def is_undeliverable(self, email: str | None) -> bool:
         """The address bounced for good: automatic mail to it is skipped until it is edited."""
