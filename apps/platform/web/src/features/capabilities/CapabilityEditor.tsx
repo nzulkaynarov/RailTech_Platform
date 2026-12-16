@@ -150,15 +150,7 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
   });
 
   // Строки нет, и права задаёт набор ролей: ни строк, ни сводки — только объяснение и переход к ролям
-  if (data.access_refusal && !above)
-    return (
-      <p className="pf-hint" role="note" data-testid="cap-not-editable">
-        {t("capabilities:edit.refusal.text")}{" "}
-        <Link to="/admin/roles" className="pf-cap-note-link">
-          {t("capabilities:edit.refusal.link")}
-        </Link>
-      </p>
-    );
+  if (data.access_refusal && !above) return <RefusalNote />;
 
   const adds = data.version === 0 ? (data.access_adds ?? []) : [];
 
@@ -258,6 +250,19 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
       ) : null}
       {stepUp.dialog}
     </div>
+  );
+}
+
+/** Права задаёт набор ролей: ни строк, ни сводки — объяснение и переход к ролям (редактор и чтение без права правки) */
+export function RefusalNote() {
+  const { t } = useTranslation("capabilities");
+  return (
+    <p className="pf-hint" role="note" data-testid="cap-not-editable">
+      {t("edit.refusal.text")}{" "}
+      <Link to="/admin/roles" className="pf-cap-note-link">
+        {t("edit.refusal.link")}
+      </Link>
+    </p>
   );
 }
 

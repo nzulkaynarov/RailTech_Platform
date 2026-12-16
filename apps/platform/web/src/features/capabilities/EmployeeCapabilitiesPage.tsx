@@ -23,7 +23,7 @@ import { EmptyState } from "../../shared/ui/EmptyState";
 import { StatusTag } from "../../shared/ui/StatusTag";
 import { PersonAvatar } from "../../shared/ui/EntityCell";
 import { PageFrame } from "../../shared/ui/PageFrame";
-import { CapabilityEditor } from "./CapabilityEditor";
+import { CapabilityEditor, RefusalNote } from "./CapabilityEditor";
 import { CapabilityRows } from "./CapabilityRows";
 import { DeputyBlock, SigningBlock, ZonesBlock } from "./PersonBlocks";
 import { SummaryBox } from "./SummaryBox";
@@ -105,6 +105,8 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
           <section className="pf-cap-box" id={TABLE_ID} aria-label={t("card.rows")}>
             {employee && canEdit ? (
               <CapabilityEditor id={id} data={data} above={employee.can_manage === false} />
+            ) : data.access_refusal ? (
+              <RefusalNote />
             ) : (
               <CapabilityRows data={data} showOthers />
             )}
