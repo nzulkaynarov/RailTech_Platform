@@ -1882,3 +1882,69 @@ async def test_handover_is_for_the_full_calc_section_only(web: Web, erp: respx.M
     refused = await call(web, "POST", f"/erp/calc-request/{NUMBER}/executor", {"executor": 5})
     assert refused.status_code == 403
     assert len(erp_data_calls(erp)) == before
+
+
+WAITING = {
+    "step": "calc",
+    "holders": [{"crm_user_id": 12, "name": "Демо Инженеров", "zone": "services"}],
+    "missing_zones": [],
+    "since": "2026-10-27T06:30:00+00:00",
+    "last_reminded_at": None,
+    "remind_available_at": None,
+    "remindable": True,
+}
+
+
+async def test_sheet_carries_who_the_calculation_waits_for(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """REQ-WAITING: «Сейчас ждём» приходит из ERP как есть; когда ход за ответственным — null."""
+    await web.login(["MANAGER_ALL"])
+    erp.get(f"{CALC}/104/").mock(
+        side_effect=[
+            httpx.Response(200, json=sheet(waiting=WAITING)),
+            httpx.Response(200, json=sheet(waiting=None)),
+        ]
+    )
+    held = await web.client.get(f"/api/v1/erp/calc/{ENCODED}")
+    check(held, "/erp/calc/{number}", "get")
+    assert held.json()["waiting"]["holders"][0]["name"] == "Демо Инженеров"
+    assert held.json()["waiting"]["remindable"] is True
+    free = await web.client.get(f"/api/v1/erp/calc/{ENCODED}")
+    assert free.json().get("waiting") is None
+
+
+async def test_remind_is_proxied_and_the_hourly_limit_is_429_with_the_time(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["MANAGER_ALL"])
+    route = erp.post(f"{CALC}/104/remind/").mock(
+        side_effect=[
+            httpx.Response(200, json={"reminded_at": "2026-10-28T08:00:00+00:00"}),
+            httpx.Response(
+                429,
+                json={
+                    "detail": "REMIND_TOO_SOON",
+                    "available_at": "2026-10-28T09:00:00+00:00",
+                    "retry_after_seconds": 1800,
+                },
+            ),
+            httpx.Response(409, json={"detail": "NO_ONE_TO_REMIND"}),
+        ]
+    )
+    ok = await call(web, "POST", f"/erp/calc/{ENCODED}/remind")
+    assert ok.status_code == 200
+    check(ok, "/erp/calc/{number}/remind", "post")
+    assert ok.json()["reminded_at"].startswith("2026-10-28T08:00")
+
+    soon = await call(web, "POST", f"/erp/calc/{ENCODED}/remind")
+    assert soon.status_code == 429
+    check(soon, "/erp/calc/{number}/remind", "post")
+    assert soon.json()["details"]["reason"] == "remind_rate_limited"
+    assert soon.json()["details"]["retry_after_seconds"] == 1800
+    assert soon.headers["Retry-After"] == "1800"
+
+    nobody = await call(web, "POST", f"/erp/calc/{ENCODED}/remind")
+    assert nobody.status_code == 409
+    assert nobody.json()["details"]["reason"] == "no_one_to_remind"
+    assert route.call_count == 3

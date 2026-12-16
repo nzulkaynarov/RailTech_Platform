@@ -157,6 +157,7 @@ import type {
   CalcRequestList,
   CalcSheet,
   CalcSupplier,
+  CalcWaiting,
   CalendarLink,
   CalendarLinkIssued,
   CallNoteView,
@@ -40950,6 +40951,36 @@ export const getGetCalcSheetResponseCalcLineVisaMock = (
   ...overrideResponse,
 });
 
+export const getGetCalcSheetResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getGetCalcSheetResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
@@ -41190,6 +41221,7 @@ export const getGetCalcSheetResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getGetCalcSheetResponseCalcWaitingMock() }, null]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -41393,6 +41425,36 @@ export const getStartCalcResponseCalcLineVisaMock = (
   ...{
     by: faker.string.alpha({ length: { min: 10, max: 20 } }),
     at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getStartCalcResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -41637,6 +41699,7 @@ export const getStartCalcResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getStartCalcResponseCalcWaitingMock() }, null]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -41840,6 +41903,36 @@ export const getAddCalcLinesResponseCalcLineVisaMock = (
   ...{
     by: faker.string.alpha({ length: { min: 10, max: 20 } }),
     at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getAddCalcLinesResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -42084,6 +42177,7 @@ export const getAddCalcLinesResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getAddCalcLinesResponseCalcWaitingMock() }, null]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -42287,6 +42381,36 @@ export const getUpdateCalcLineResponseCalcLineVisaMock = (
   ...{
     by: faker.string.alpha({ length: { min: 10, max: 20 } }),
     at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getUpdateCalcLineResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -42534,6 +42658,7 @@ export const getUpdateCalcLineResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getUpdateCalcLineResponseCalcWaitingMock() }, null]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -42737,6 +42862,36 @@ export const getDeleteCalcLineResponseCalcLineVisaMock = (
   ...{
     by: faker.string.alpha({ length: { min: 10, max: 20 } }),
     at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getDeleteCalcLineResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -42984,6 +43139,7 @@ export const getDeleteCalcLineResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getDeleteCalcLineResponseCalcWaitingMock() }, null]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -43187,6 +43343,36 @@ export const getSignCalcLineResponseCalcLineVisaMock = (
   ...{
     by: faker.string.alpha({ length: { min: 10, max: 20 } }),
     at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getSignCalcLineResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -43431,6 +43617,7 @@ export const getSignCalcLineResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getSignCalcLineResponseCalcWaitingMock() }, null]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -43634,6 +43821,36 @@ export const getUpdateCalcTermsResponseCalcLineVisaMock = (
   ...{
     by: faker.string.alpha({ length: { min: 10, max: 20 } }),
     at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getUpdateCalcTermsResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -43881,6 +44098,7 @@ export const getUpdateCalcTermsResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getUpdateCalcTermsResponseCalcWaitingMock() }, null]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -44084,6 +44302,36 @@ export const getMarkCalcReadyResponseCalcLineVisaMock = (
   ...{
     by: faker.string.alpha({ length: { min: 10, max: 20 } }),
     at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getMarkCalcReadyResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -44328,6 +44576,7 @@ export const getMarkCalcReadyResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getMarkCalcReadyResponseCalcWaitingMock() }, null]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -44531,6 +44780,36 @@ export const getNewCalcQuoteVersionResponseCalcLineVisaMock = (
   ...{
     by: faker.string.alpha({ length: { min: 10, max: 20 } }),
     at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getNewCalcQuoteVersionResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -44781,6 +45060,10 @@ export const getNewCalcQuoteVersionResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([
+    { ...getNewCalcQuoteVersionResponseCalcWaitingMock() },
+    null,
+  ]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -44984,6 +45267,36 @@ export const getLoseCalcRequestResponseCalcLineVisaMock = (
   ...{
     by: faker.string.alpha({ length: { min: 10, max: 20 } }),
     at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getLoseCalcRequestResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -45231,6 +45544,7 @@ export const getLoseCalcRequestResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getLoseCalcRequestResponseCalcWaitingMock() }, null]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -45434,6 +45748,36 @@ export const getWithdrawCalcQuoteResponseCalcLineVisaMock = (
   ...{
     by: faker.string.alpha({ length: { min: 10, max: 20 } }),
     at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getWithdrawCalcQuoteResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -45681,6 +46025,7 @@ export const getWithdrawCalcQuoteResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getWithdrawCalcQuoteResponseCalcWaitingMock() }, null]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -45884,6 +46229,36 @@ export const getReviseCalcQuoteResponseCalcLineVisaMock = (
   ...{
     by: faker.string.alpha({ length: { min: 10, max: 20 } }),
     at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getReviseCalcQuoteResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -46131,6 +46506,7 @@ export const getReviseCalcQuoteResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getReviseCalcQuoteResponseCalcWaitingMock() }, null]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -46138,6 +46514,13 @@ export const getReviseCalcQuoteResponseMock = (
     cost: faker.datatype.boolean(),
     stock: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
+  ...overrideResponse,
+});
+
+export const getRemindCalcWaitingResponseMock = (
+  overrideResponse: Partial<Extract<Reminded, object>> = {},
+): Reminded => ({
+  reminded_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   ...overrideResponse,
 });
 
@@ -46170,6 +46553,36 @@ export const getGetCalcRequestCardResponseCalcRequestContactMock = (
       null,
     ]),
     can_change: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getGetCalcRequestCardResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -46236,6 +46649,10 @@ export const getGetCalcRequestCardResponseMock = (
     { ...getGetCalcRequestCardResponseCalcRequestContactMock() },
     null,
   ]),
+  waiting: faker.helpers.arrayElement([
+    { ...getGetCalcRequestCardResponseCalcWaitingMock() },
+    null,
+  ]),
   executor: faker.helpers.arrayElement([
     { ...getGetCalcRequestCardResponseCalcExecutorMock() },
     null,
@@ -46271,6 +46688,36 @@ export const getSetCalcRequestExecutorResponseCalcRequestContactMock = (
       null,
     ]),
     can_change: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getSetCalcRequestExecutorResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -46337,6 +46784,10 @@ export const getSetCalcRequestExecutorResponseMock = (
     { ...getSetCalcRequestExecutorResponseCalcRequestContactMock() },
     null,
   ]),
+  waiting: faker.helpers.arrayElement([
+    { ...getSetCalcRequestExecutorResponseCalcWaitingMock() },
+    null,
+  ]),
   executor: faker.helpers.arrayElement([
     { ...getSetCalcRequestExecutorResponseCalcExecutorMock() },
     null,
@@ -46357,6 +46808,36 @@ export const getCloseCalcRequestResponseCalcRequestContactMock = (
       null,
     ]),
     can_change: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getCloseCalcRequestResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -46423,6 +46904,7 @@ export const getCloseCalcRequestResponseMock = (
     { ...getCloseCalcRequestResponseCalcRequestContactMock() },
     null,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getCloseCalcRequestResponseCalcWaitingMock() }, null]),
   executor: faker.helpers.arrayElement([
     { ...getCloseCalcRequestResponseCalcExecutorMock() },
     null,
@@ -46443,6 +46925,36 @@ export const getSetCalcRequestContactResponseCalcRequestContactMock = (
       null,
     ]),
     can_change: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getSetCalcRequestContactResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -46507,6 +47019,10 @@ export const getSetCalcRequestContactResponseMock = (
   },
   contact: faker.helpers.arrayElement([
     { ...getSetCalcRequestContactResponseCalcRequestContactMock() },
+    null,
+  ]),
+  waiting: faker.helpers.arrayElement([
+    { ...getSetCalcRequestContactResponseCalcWaitingMock() },
     null,
   ]),
   executor: faker.helpers.arrayElement([
@@ -46771,6 +47287,36 @@ export const getCopyCalcLinesResponseCalcLineVisaMock = (
   ...overrideResponse,
 });
 
+export const getCopyCalcLinesResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getCopyCalcLinesResponseMock = (
   overrideResponse: Partial<Extract<CalcCopyResult, object>> = {},
 ): CalcCopyResult => ({
@@ -47028,6 +47574,7 @@ export const getCopyCalcLinesResponseMock = (
       },
       undefined,
     ]),
+    waiting: faker.helpers.arrayElement([{ ...getCopyCalcLinesResponseCalcWaitingMock() }, null]),
     rights: {
       goods: faker.datatype.boolean(),
       services: faker.datatype.boolean(),
@@ -47650,6 +48197,36 @@ export const getReserveCalcLineResponseCalcLineVisaMock = (
   ...overrideResponse,
 });
 
+export const getReserveCalcLineResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getReserveCalcLineResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
@@ -47893,6 +48470,7 @@ export const getReserveCalcLineResponseMock = (
     },
     undefined,
   ]),
+  waiting: faker.helpers.arrayElement([{ ...getReserveCalcLineResponseCalcWaitingMock() }, null]),
   rights: {
     goods: faker.datatype.boolean(),
     services: faker.datatype.boolean(),
@@ -48096,6 +48674,36 @@ export const getReleaseCalcLineReservationResponseCalcLineVisaMock = (
   ...{
     by: faker.string.alpha({ length: { min: 10, max: 20 } }),
     at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getReleaseCalcLineReservationResponseCalcWaitingMock = (
+  overrideResponse: Partial<CalcWaiting> = {},
+): CalcWaiting => ({
+  ...{
+    step: faker.helpers.arrayElement(["resolution", "calc", "quote_approval"] as const),
+    holders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        crm_user_id: faker.number.int(),
+        name: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+      }),
+    ),
+    missing_zones: faker.helpers.arrayElements(["goods", "services"] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    last_reminded_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remind_available_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    remindable: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -48351,6 +48959,10 @@ export const getReleaseCalcLineReservationResponseMock = (
       ]),
     },
     undefined,
+  ]),
+  waiting: faker.helpers.arrayElement([
+    { ...getReleaseCalcLineReservationResponseCalcWaitingMock() },
+    null,
   ]),
   rights: {
     goods: faker.datatype.boolean(),
@@ -74560,6 +75172,28 @@ export const getReviseCalcQuoteMockHandler = (
   );
 };
 
+export const getRemindCalcWaitingMockHandler = (
+  overrideResponse?:
+    | Reminded
+    | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<Reminded> | Reminded),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/calc/:number/remind",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getRemindCalcWaitingResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getListCalcCloseReasonsMockHandler = (
   overrideResponse?:
     | CalcCloseReasonList
@@ -79461,6 +80095,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getLoseCalcRequestMockHandler(),
   getWithdrawCalcQuoteMockHandler(),
   getReviseCalcQuoteMockHandler(),
+  getRemindCalcWaitingMockHandler(),
   getListCalcCloseReasonsMockHandler(),
   getGetCalcRequestCardMockHandler(),
   getListCalcExecutorsMockHandler(),

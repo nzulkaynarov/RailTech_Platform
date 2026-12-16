@@ -514,12 +514,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2709,
-    "operations": 1782,
-    "operations_with_operation_id": 1782,
-    "properties_all_nested": 14976,
+    "openapi_schemas": 2714,
+    "operations": 1784,
+    "operations_with_operation_id": 1784,
+    "properties_all_nested": 15005,
     "properties_all_nested_events": 783,
-    "properties_with_description": 4977,
+    "properties_with_description": 4992,
     "properties_with_extension": 19,
     "properties_with_max_length": 1464,
     "properties_with_pattern": 421
@@ -527,7 +527,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 933,
+      "lower": 935,
       "mixed": 10,
       "other": 5
     },
@@ -559,7 +559,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 418,
+        "lower": 420,
         "mixed": 10,
         "other": 1
       }
@@ -567,7 +567,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3579,
+      "lower": 3584,
       "other": 59
     }
   },
@@ -575,12 +575,12 @@
     "error": {
       "error_response_schemas": {
         "BadRequest": 280,
-        "CalcError": 89,
+        "CalcError": 94,
         "ContractConflict": 18,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3798,
-        "ErrorDetail": 1550,
+        "Error": 3804,
+        "ErrorDetail": 1551,
         "ErrorOut": 283,
         "Health": 2,
         "ImportError": 60,
@@ -591,6 +591,7 @@
       "schema_shapes": {
         "(без свойств)": 4,
         "at,reason": 1,
+        "available_at,detail,missing,retry_after_seconds,stage,zone": 1,
         "code,details,message": 1,
         "code,details,message,source": 2,
         "code,id": 1,
@@ -600,7 +601,6 @@
         "detail,details": 1,
         "detail,existing,existing_id,message": 1,
         "detail,fields": 1,
-        "detail,missing,stage,zone": 1,
         "detail,missing_blocks": 1,
         "detail,used": 1,
         "errors,field,reason": 1,
@@ -777,11 +777,11 @@
     "erp-internal": {
       "extensions": 8,
       "openapi": "3.0.3",
-      "operations": 612,
-      "operations_with_operation_id": 612,
-      "properties_all_nested": 4397,
-      "properties_top_level": 4397,
-      "schemas": 813
+      "operations": 613,
+      "operations_with_operation_id": 613,
+      "properties_all_nested": 4414,
+      "properties_top_level": 4414,
+      "schemas": 816
     },
     "erp-portal": {
       "extensions": 5,
@@ -795,11 +795,11 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 648,
-      "operations_with_operation_id": 648,
-      "properties_all_nested": 5560,
-      "properties_top_level": 5417,
-      "schemas": 1095
+      "operations": 649,
+      "operations_with_operation_id": 649,
+      "properties_all_nested": 5572,
+      "properties_top_level": 5429,
+      "schemas": 1097
     }
   }
 }

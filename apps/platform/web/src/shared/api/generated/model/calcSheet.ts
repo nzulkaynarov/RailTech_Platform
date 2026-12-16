@@ -11,6 +11,7 @@ import type { CalcRights } from "./calcRights";
 import type { CalcTask } from "./calcTask";
 import type { CalcTotals } from "./calcTotals";
 import type { CalcVisaGroups } from "./calcVisaGroups";
+import type { CalcWaiting } from "./calcWaiting";
 import type { StepCode } from "./stepCode";
 
 export interface CalcSheet {
@@ -33,5 +34,7 @@ export interface CalcSheet {
   visas: CalcVisaGroups;
   ready: CalcReady;
   close?: CalcClose;
+  /** Сейчас ждём: кто держит шаг расчёта; null — ход за ответственным */
+  waiting?: CalcWaiting | null;
   rights: CalcRights;
 }

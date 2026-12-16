@@ -54,6 +54,10 @@ def _my_groups(view: View) -> set[str]:
 def _calc_action(task: dict[str, Any], mine: set[str]) -> str | None:
     """Что сделать с расчётом сейчас (состояние и визы — ERP); `None` — ход не за исполнителем
     (расчёт у директора, одобрен или отклонён)."""
+    if task.get("waiting") is True:
+        return (
+            None  # заявка без задания: ход у резолюции или CRM, а не «начать расчёт» (REQ-WAITING)
+        )
     state = task.get("state")
     if state == "not_started":
         return tr(
@@ -84,6 +88,8 @@ def _calc_action(task: dict[str, Any], mine: set[str]) -> str | None:
             "Ariza böyiça hisob-kitobni tasdiqlaşga yuboriş",
             "Send the costing for approval for request",
         )
+    if not mine and "waiting" in states:
+        return None  # без зон: визы ждут держателей зон, «Рассчитать» — не его ход (REQ-WAITING)
     return tr("Рассчитать заявку", "Arizani hisoblaş", "Cost request")
 
 
