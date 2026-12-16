@@ -49,11 +49,15 @@ for (const width of [1440, 390] as const) {
       await page.getByRole("button", { name: "Клиент принял" }).click();
       const dialog = page.getByRole("dialog", { name: "Клиент принял КП" });
       await expect(dialog).toBeVisible();
-      const mark = (label: string) =>
-        dialog
-          .locator("label", { hasText: label })
-          .first()
-          .evaluate((el) => getComputedStyle(el, "::before").content);
+      const mark = (label: string): Promise<string> =>
+        page.evaluate<string>(`(() => {
+          const dialog = document.querySelector('[role="dialog"]');
+          const el = [...(dialog?.querySelectorAll("label") ?? [])].find((l) =>
+            (l.textContent ?? "").includes(${JSON.stringify(label)}),
+          );
+          if (!el) throw new Error("no label");
+          return getComputedStyle(el, "::before").content;
+        })()`);
       for (const label of [
         "Как клиент сообщил",
         "Кто со стороны клиента",
