@@ -94,7 +94,10 @@
   "invite": {
     "label": "Kabinetga taklif qiliş",
     "noAddress": "Taklif yuborilmaydi: kontaktda poçta va messenjer yöq.",
-    "rows": "Taklif «Ariza yaratib, taklifnoma yuboriş» bosilgandan keyin yuboriladi"
+    "rows": "Taklif «Ariza yaratib, taklifnoma yuboriş» bosilgandan keyin yuboriladi",
+    "checking": "Taklif qayerga yuborilishi tekşirilmoqda…",
+    "checkFailed": "Taklif qayerga yuborilishini tekşirib bölmadi. Tekşirilmaguça taklif yuborilmaydi; arizani taklifsiz yaratiş mümkin.",
+    "retry": "Qayta urinib köriş"
   },
   "partnerHint": {
     "application": "Kompaniyaning hamkor sifatida ulaniş arizasi oçiq",

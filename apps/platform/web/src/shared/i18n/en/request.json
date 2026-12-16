@@ -94,7 +94,10 @@
   "invite": {
     "label": "Invite to the portal",
     "noAddress": "No invitation: the contact has no email or messenger.",
-    "rows": "The invitation goes out after “Create request and send the invitation”"
+    "rows": "The invitation goes out after “Create request and send the invitation”",
+    "checking": "Checking where the invitation will go…",
+    "checkFailed": "Could not check where the invitation will go. No invitation is sent until it is checked; the request can be created without it.",
+    "retry": "Retry"
   },
   "partnerHint": {
     "application": "The company has an open partner application",

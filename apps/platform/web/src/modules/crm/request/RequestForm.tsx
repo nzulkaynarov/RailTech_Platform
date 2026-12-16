@@ -430,9 +430,19 @@ export function RequestForm({
   const inviteApplies = !client.data?.in_erp && preview.data?.applies !== false;
   const target = preview.data ? toInviteTarget(preview.data) : null;
   const inviteEffective = inviteOn && target?.via !== null;
+  // Приглашение не уходит, пока сотрудник не увидел, кому оно уйдёт: ответа ещё нет — кнопка ждёт, ответ не пришёл —
+  // заявку можно создать без приглашения (в теле `invite: false`), повтор — по «Повторить».
+  const inviteWanted = inviteOn && !client.data?.in_erp;
+  const targetChecking = inviteWanted && !preview.data && !preview.isError;
+  const targetFailed = inviteWanted && !preview.data && preview.isError;
   const ctx: RequestContext = {
     ...baseCtx,
-    invite: inviteApplies && target !== null ? inviteEffective : inviteOn,
+    invite:
+      inviteWanted && !preview.data
+        ? false
+        : target !== null && inviteApplies
+          ? inviteEffective
+          : inviteOn,
     inviteChannel: inviteApplies && target?.via && inviteEffective ? target.via : null,
   };
   // Основание по звонку (СЦ-6): лид со звонка — записка собирается сама при входе на шаг «Запрос», когда согласие уже есть
@@ -596,6 +606,10 @@ export function RequestForm({
   const submit = () => {
     if (create.isPending) return;
     setServerError(null);
+    if (targetChecking) {
+      setActive("review");
+      return;
+    }
     // Главная кнопка при незаполненном недоступна; Enter в поле ведёт на «Проверку» со списком «Осталось», а не на пройденный шаг
     if (remaining.length > 0) {
       setActive("review");
@@ -1083,17 +1097,34 @@ export function RequestForm({
                     <div className="pf-fp-row" style={{ alignItems: "center" }}>
                       <Switch
                         id={id("invite")}
-                        checked={inviteEffective}
-                        disabled={
-                          target === null ? previewAsked && preview.isPending : target.via === null
-                        }
+                        checked={targetFailed ? false : inviteEffective}
+                        disabled={targetFailed || target?.via === null}
                         onChange={(on) => {
                           set({ invite: on });
                         }}
                       />
                       <label htmlFor={id("invite")}>{t("request:invite.label")}</label>
                     </div>
-                    {target?.via === null ? (
+                    {targetChecking ? (
+                      <p className="pf-fp-sub" role="status">
+                        {t("request:invite.checking")}
+                      </p>
+                    ) : targetFailed ? (
+                      <div className="pf-fp-stack">
+                        <p className="pf-fp-sub" role="alert">
+                          {t("request:invite.checkFailed")}
+                        </p>
+                        <div>
+                          <Button
+                            onClick={() => {
+                              askPreview({ data: previewPayload });
+                            }}
+                          >
+                            {t("request:invite.retry")}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : target?.via === null ? (
                       <p className="pf-fp-sub">{t("request:invite.noAddress")}</p>
                     ) : target?.via && inviteEffective ? (
                       <>
@@ -1123,13 +1154,16 @@ export function RequestForm({
                     type="primary"
                     htmlType="submit"
                     loading={create.isPending}
-                    disabled={remaining.length > 0}
+                    disabled={remaining.length > 0 || targetChecking}
                     aria-describedby={remaining.length > 0 ? id("remaining") : undefined}
                   >
                     {create.isPending
                       ? t("request:submitting")
                       : t(
-                          inviteApplies && target?.via && inviteEffective
+                          inviteApplies &&
+                            !targetFailed &&
+                            inviteEffective &&
+                            (targetChecking || target?.via)
                             ? "request:submitInvite"
                             : "request:submit",
                         )}

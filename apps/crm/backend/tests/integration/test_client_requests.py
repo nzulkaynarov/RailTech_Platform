@@ -11,7 +11,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.backoffice import BackofficeMode
@@ -441,6 +441,71 @@ async def test_invite_target_of_a_client_shows_the_primary_contact_and_saves_not
     assert shown.name == "Алишер Каримов"
     assert shown.channel == "telegram"
     assert await _rows(sessions) == before
+
+
+async def _footprint(sessions: async_sessionmaker[AsyncSession]) -> dict[str, int]:
+    """Всё, что создание заявки оставляет вне ответа: строки CRM, события шины, задачи очереди."""
+    tables = (
+        "clients",
+        "client_contacts",
+        "deals",
+        "leads",
+        "client_notices",
+        "audit_log",
+        "rt_bus_outbox",
+        "procrastinate_jobs",
+    )
+    async with sessions() as session:
+        return {
+            name: int(await session.scalar(text(f"SELECT count(*) FROM {name}")) or 0)  # noqa: S608 - fixed names
+            for name in tables
+        }
+
+
+@pytest.mark.parametrize("path", ["lead", "client", "company"])
+async def test_invite_target_leaves_no_trace_outside_the_rolled_back_transaction(
+    sessions: async_sessionmaker[AsyncSession],
+    caplog: pytest.LogCaptureFixture,
+    path: str,
+) -> None:
+    """Окно «Проверка» гоняет путь создания с откатом: ни строк, ни события шины (outbox), ни задачи
+    очереди, ни постановки в ERP, ни пробуждения шины (оно только после коммита). Письма и Telegram
+    уходят из задач очереди и передачи в ERP, которых preview не ставит; файлов (S3) путь не пишет.
+    Номер заявки выдаёт ERP после постановки в очередь, CRM его не резервирует."""
+    who = await _manager(sessions)
+    queue = Queue()
+    service = _service(sessions, queue)
+    lead_id = await _lead(sessions)
+    request: dict[str, object] = {
+        "contact": {"full_name": "Алишер Каримов", "email": "alisher@example.com"}
+    }
+    if path == "lead":
+        request |= {"lead_id": lead_id, "company": {"name": "ООО Пример Логистик"}}
+    elif path == "client":
+        first = await service.create_from_lead(who, lead_id, _body())
+        queue.calls.clear()
+        async with sessions() as session:
+            contact_id = (await session.scalars(select(ClientContact.id))).first()
+        request = {
+            "client_id": first.client_id,
+            "company": None,
+            "contact": {"contact_id": contact_id},
+        }
+    else:
+        request |= {
+            "company": {"name": "ООО Новая Компания", "inn": "309999999"},
+            "consent": {"method": "email"},
+        }
+    before = await _footprint(sessions)
+    caplog.clear()
+
+    shown = await service.invite_target(who, _target(**request))
+
+    assert shown.applies is True
+    assert await _footprint(sessions) == before
+    assert queue.calls == []
+    assert "rt_bus_wakeup_failed" not in caplog.text
+    assert "enqueue" not in caplog.text
 
 
 async def test_confirmed_channel_is_checked_on_a_request_for_a_client_too(
