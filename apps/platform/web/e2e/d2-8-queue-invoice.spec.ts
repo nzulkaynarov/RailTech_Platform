@@ -56,7 +56,7 @@ test.describe("D2-8: «Задачи» менеджера-универсала и
         calc: queueRow(page, "Начать расчёт по заявке ЗВ-2026-103"),
         pay: queueRow(page, "Подтвердить оплату по счёту СЧ-2026/145"),
         issue: queueRow(page, "Выставить счёт СЧ-2026/143"),
-        scan: queueRow(page, "Отметить подписанным договор ДОГ-2026/106"),
+        scan: queueRow(page, "Внести скан, подписанный клиентом: договор ДОГ-2026/106"),
       };
       for (const row of Object.values(rows)) await expect(row).toHaveCount(1);
       await shot(page, "queue-manager-all");
@@ -78,9 +78,9 @@ test.describe("D2-8: «Задачи» менеджера-универсала и
         page.getByRole("heading", { level: 1, name: "Проект ПР-2026-106" }),
       ).toBeVisible();
       if (width >= 768) {
-        // вкладка «Договор» бокового окна: шаг «Прикрепить подписанный скан»
+        // вкладка «Договор» бокового окна: шаг «Внести подписанный оригинал»
         await expect(
-          page.getByRole("button", { name: /Отметить: подписан/ }).first(),
+          page.getByRole("button", { name: /Внести подписанный оригинал/ }).first(),
         ).toBeVisible();
       }
       await shot(page, "contract-scan");

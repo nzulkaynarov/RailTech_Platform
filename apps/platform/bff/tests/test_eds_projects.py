@@ -1547,6 +1547,23 @@ async def test_unavailable_signing_registry_is_a_clear_503(web: Web, erp: Projec
     assert response.json()["details"]["reason"] == "signing_registry"
 
 
+async def test_signing_registry_not_configured_is_its_own_503_reason(
+    web: Web, erp: ProjectsFake
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    erp.answer(
+        "POST",
+        rf"contracts/{CONTRACT_ID}/record-original/",
+        httpx.Response(424, json={"detail": "SIGNING_REGISTRY_NOT_CONFIGURED"}),
+    )
+    files = {"file": ("scan.pdf", PDF, "application/pdf")}
+    response = await web.client.post(
+        f"{BASE}/{NUMBER}/contract/original", headers={"X-CSRF-Token": web.csrf}, files=files
+    )
+    assert response.status_code == 503
+    assert response.json()["details"]["reason"] == "signing_registry_not_configured"
+
+
 async def test_card_shows_what_was_entered_on_paper(web: Web, erp: ProjectsFake) -> None:
     await _as(web, "ACCOUNTANT")
     entered = {
