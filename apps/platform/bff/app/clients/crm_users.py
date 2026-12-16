@@ -192,6 +192,11 @@ class CrmUsers:
         users: list[dict[str, Any]] = await self._json("GET", "/api/v1/users", 200)
         return users
 
+    async def service_ids(self) -> list[int]:
+        """Id служебных записей: узкий маршрут для любого сотрудника, без списка людей и почты."""
+        ids: list[int] = await self._json("GET", "/api/v1/team/service-ids", 200)
+        return ids
+
     async def get(self, user_id: str) -> dict[str, Any]:
         user: dict[str, Any] = await self._json("GET", f"/api/v1/users/{user_id}", 200)
         return user
