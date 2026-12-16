@@ -2,10 +2,11 @@ import { expect, test } from "@playwright/test";
 
 import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
+import { enterClientScan } from "./support/clientScan";
 
 // ДП-1: договор поставки без тупика (решение владельца 2026-11-25) на MSW, 1512 (14"), 1440 и 390 px, axe.
 // Замечания контрагента (макеты 67–68): комментарий, его редакция, что изменилось, ответы и решение директора при разногласии;
-// «Ожидает подписания» → «Отметить: подписан» заметкой (макет 69). Кабинет клиента (макет 67) — снимки dev-сервера Cabinet.
+// «Ожидает подписания» → одно окно «Внести подписанный оригинал» (скан клиента, макет 69). Кабинет клиента (макет 67) — снимки dev-сервера Cabinet.
 const WIDTHS = [1512, 1440, 390] as const;
 const WITH_REMARK = `/eds/projects/${encodeURIComponent("ПР-2026-112")}`;
 const WAITING = `/eds/projects/${encodeURIComponent("ПР-2026-106")}`;
@@ -38,21 +39,20 @@ for (const width of WIDTHS) {
       expect(overflow, "горизонтальной прокрутки нет").toBe(false);
     });
 
-    test("ожидает подписания: «Отметить: подписан» заметкой, срок считается при отметке", async ({
+    test("ожидает подписания: одно окно «Внести подписанный оригинал» — скан клиента и дата, срок считается при внесении", async ({
       page,
     }) => {
       await loginAndWait(page, "accountant@demo.example");
       await spaGoto(page, WAITING);
-      const sign = page.getByRole("form", { name: "Ожидает подписания" });
-      await expect(sign).toBeVisible();
-      const submit = sign.getByRole("button", { name: "Отметить: подписан" });
-      await expect(submit).toBeDisabled();
-      await sign.getByLabel("Или заметка").fill("Подписан в офисе, оригинал у юриста");
-      await sign.scrollIntoViewIfNeeded();
+      const panel = page.getByRole("region", { name: "Документы проекта" });
+      await expect(panel.getByRole("button", { name: "Отметить: подписан" })).toHaveCount(0);
+      await panel
+        .getByRole("button", { name: "Внести подписанный оригинал" })
+        .scrollIntoViewIfNeeded();
       await settledScreenshot(page, "dp1-awaiting-signature");
       await expectNoViolations(page, "ожидает подписания");
-      await submit.click();
-      await expect(page.getByText("Договор подписан.").first()).toBeVisible();
+      await enterClientScan(page, panel);
+      await expect(panel.getByText("Подписан", { exact: true }).first()).toBeVisible();
       await settledScreenshot(page, "dp1-signed");
     });
   });

@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, settledScreenshot as shot, spaGoto, waitForMotionEnd } from "./support/app";
+import { enterClientScan } from "./support/clientScan";
 import { chooseOption, pickFiles } from "./support/fields";
 
 // EDS · «Проекты: договор, акт, сканы» на MSW (D2-5): бухгалтер ведёт проект ПР-2026-104 от «Сформировать проект договора» до
@@ -124,21 +125,9 @@ test.describe("Проекты: бухгалтер", () => {
     await expect(page.getByRole("heading", { level: 1, name: /Проекты/ })).toBeVisible();
     await openProject(page, 111);
 
-    // скан: файл не выбран — кнопка неактивна; чужой тип не принимается; PDF — «Подписан (скан)»
-    const submit = panel.getByRole("button", { name: "Отметить: подписан" });
-    await expect(submit).toBeDisabled();
-    const input = panel.getByLabel("Скан подписанного договора");
-    await input.setInputFiles({
-      name: "notes.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("not a scan"),
-    });
-    await expect(submit).toBeDisabled();
-    await expect(panel.getByText(/Нужен PDF или изображение/)).toBeVisible();
-    await input.setInputFiles(SCAN("dogovor-demo.pdf"));
-    await expect(submit).toBeEnabled();
-    await submit.click();
-    await expect(panel.getByText("Договор подписан.").first()).toBeVisible();
+    // OBL-PAPER-FIX: одна форма — окно «Внести подписанный оригинал»; второй формы со сканом на странице нет
+    await expect(panel.getByRole("button", { name: "Отметить: подписан" })).toHaveCount(0);
+    await enterClientScan(page, panel);
     await expect(panel.getByText("Подписан", { exact: true }).first()).toBeVisible();
     await settledScreenshot(page, "contract-signed");
     await expectNoViolations(page, "договор подписан");

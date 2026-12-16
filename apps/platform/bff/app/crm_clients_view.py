@@ -66,6 +66,8 @@ class CrmLeadBrief(_Crm):
     stage: str
     created_at: datetime
     last_lead_msg_at: datetime | None = None
+    contact_id: int | None = None
+    can_add_contact: bool = False
 
 
 class CrmIdentity(_Crm):
@@ -322,6 +324,8 @@ def lead_link(brief: CrmLeadBrief) -> ClientLeadLink:
         name=brief.display_name or lead_number(brief.id),
         status=status_of(None, brief.stage),
         last_message_at=brief.last_lead_msg_at,
+        contact=brief.contact_id,
+        can_add_contact=brief.can_add_contact,
     )
 
 
