@@ -329,9 +329,11 @@ async def test_capability_holders_refuse_an_unknown_section_and_a_bad_level(web:
 async def test_capability_holders_are_refused_to_a_holder_of_the_section_and_to_the_owner(
     web: Web, be: Backends
 ) -> None:
-    """Безопасность: у кого раздел есть (и у владельца платформы) отказа не было — подсказка ему 403, CRM не
+    """Безопасность: у кого раздел есть (и у владельца) отказа не было — подсказка ему 403, CRM не
     спрашивается; иначе перебор разделов рисует карту прав компании."""
-    route = be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(200, json=[]))
+    route = be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(
+        return_value=httpx.Response(200, json=[])
+    )
     await web.login(["ACCOUNTANT"])
     held = await web.client.get(
         "/api/v1/me/capability-holders", params={"resource": "eds.payments", "need": "full"}
@@ -341,7 +343,8 @@ async def test_capability_holders_are_refused_to_a_holder_of_the_section_and_to_
         "/api/v1/me/capability-holders", params={"resource": "eds.payments", "need": "full"}
     )
 
-    assert held.status_code == 403 and owner.status_code == 403
+    assert held.status_code == 403
+    assert owner.status_code == 403
     assert route.call_count == 0
 
 
