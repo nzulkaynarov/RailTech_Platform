@@ -1294,6 +1294,11 @@ export interface operations {
           crm_contact_id?: number | null;
           /** @description Кто отозвал в CRM — текст для журнала ERP */
           requested_by?: string;
+          /**
+           * Format: date-time
+           * @description Гасятся только ссылки, выпущенные не позже этого момента (время записи CRM, которую отзывают): приглашение, отправленное параллельно, остаётся
+           */
+          issued_before?: string | null;
         };
       };
     };
