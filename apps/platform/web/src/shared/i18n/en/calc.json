@@ -502,5 +502,22 @@
     },
     "noneFit": "Partner prices exist, but none fits this line.",
     "misfit": "The chosen price does not fit: {{reason}}"
+  },
+  "waiting": {
+    "title": "Waiting for",
+    "step": {
+      "resolution": "Request resolution",
+      "calc": "Calculation sign-offs",
+      "quote_approval": "Quote approval"
+    },
+    "zone": {
+      "goods": "goods",
+      "services": "services"
+    },
+    "since": "{{age}}, since {{date}}",
+    "noExecutor": "No assignee: {{zones}}",
+    "lastReminded": "Reminded {{when}}",
+    "nextAt": "Can remind again from {{time}}",
+    "remindLabel": "Remind: {{name}}"
   }
 }

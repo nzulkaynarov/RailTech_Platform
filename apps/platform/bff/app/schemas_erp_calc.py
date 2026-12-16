@@ -300,6 +300,34 @@ class CalcClose(BaseModel):
     comment: str | None
 
 
+WaitingStep = Literal["resolution", "calc", "quote_approval"]
+
+
+class CalcWaitingHolder(BaseModel):
+    crm_user_id: int
+    name: str | None
+    zone: Literal["goods", "services"]
+
+
+class CalcWaiting(BaseModel):
+    """«Сейчас ждём» (REQ-WAITING): шаг расчёта, который держит не ответственный заявки."""
+
+    step: WaitingStep
+    #: Исполнители зон без виз; на шагах `resolution` и `quote_approval` человека в ERP нет — пусто
+    holders: list[CalcWaitingHolder]
+    #: Зоны со строками без визы, у которых нет исполнителя
+    missing_zones: list[Literal["goods", "services"]]
+    since: dt.datetime | None
+    last_reminded_at: dt.datetime | None
+    #: Когда напомнить можно снова (не чаще раза в час на шаг); null — можно сейчас
+    remind_available_at: dt.datetime | None
+    remindable: bool
+
+
+def to_waiting(raw: Any) -> CalcWaiting | None:
+    return CalcWaiting.model_validate(raw) if isinstance(raw, dict) else None
+
+
 class CalcRequestContact(BaseModel):
     """Контакт заявки (REQ-CONTACT): кто, удалён ли, компания для выбора и можно ли его менять."""
 
@@ -354,6 +382,8 @@ class CalcRequestCard(BaseModel):
     #: IMP-2E: заявка без задания расчёта ждёт клиента CRM (шаг); иначе null
     crm_wait: CrmWait | None = None
     close: CalcClose
+    #: «Сейчас ждём»: кто держит шаг расчёта; null — ход за ответственным
+    waiting: CalcWaiting | None = None
     #: REQ-CONTACT: контакт заявки; у заявки без компании — null
     contact: CalcRequestContact | None = None
     #: Исполнитель заявки; null — не назначен
@@ -391,6 +421,7 @@ def to_request_card(raw: dict[str, Any]) -> CalcRequestCard:
         ),
         crm_wait=raw.get("crm_wait"),
         close=CalcClose(**raw["close"]),
+        waiting=to_waiting(raw.get("waiting")),
         contact=_request_contact(raw.get("contact")),
         executor=CalcExecutor(**raw["executor"]) if raw.get("executor") else None,
         can_hand_over=raw.get("can_hand_over") is True,
@@ -460,6 +491,8 @@ class CalcSheet(BaseModel):
     visas: CalcVisaGroups
     ready: CalcReady
     close: CalcClose | None = None
+    #: «Сейчас ждём»: кто держит шаг расчёта; null — ход за ответственным
+    waiting: CalcWaiting | None = None
     rights: CalcRights
 
 
@@ -809,6 +842,7 @@ def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, 
         ready=CalcReady(**raw["ready"]),
         rights=CalcRights(**{**raw["rights"], "cost": bool(raw["rights"]["cost"]) and cost}),
         **({"close": CalcClose(**raw["close"])} if isinstance(raw.get("close"), dict) else {}),
+        waiting=to_waiting(raw.get("waiting")),
     )
 
 

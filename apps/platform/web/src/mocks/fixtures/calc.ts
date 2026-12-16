@@ -98,6 +98,8 @@ export interface MockCalc {
   /** «Закрыть заявку» (ЛХ-2): код причины и комментарий */
   closeReason?: string;
   closeComment?: string;
+  /** «Напомнить» в «Сейчас ждём» (REQ-WAITING): когда напоминали последний раз; предел — раз в час */
+  remindedAt?: string;
   /** Условия КП (план 0.5): нет — умолчания компании мока */
   terms?: {
     payment_terms: string | null;

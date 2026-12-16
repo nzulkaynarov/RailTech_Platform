@@ -502,5 +502,22 @@
     },
     "noneFit": "Hamkor narxlari bor, lekin birortasi qatorga mos kelmaydi.",
     "misfit": "Tanlangan narx mos emas: {{reason}}"
+  },
+  "waiting": {
+    "title": "Hozir kutilmoqda",
+    "step": {
+      "resolution": "Ariza rezolyutsiyasi",
+      "calc": "Hisob vizalari",
+      "quote_approval": "TT tasdiği"
+    },
+    "zone": {
+      "goods": "tovarlar",
+      "services": "xizmatlar"
+    },
+    "since": "{{age}}, {{date}} dan",
+    "noExecutor": "Ijroçi tayinlanmagan: {{zones}}",
+    "lastReminded": "Eslatilgan: {{when}}",
+    "nextAt": "Qayta eslatiş mumkin: {{time}} dan",
+    "remindLabel": "Eslatiş: {{name}}"
   }
 }
