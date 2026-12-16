@@ -16,11 +16,10 @@ from app.errors import PlatformError
 
 
 async def service_crm_ids(authed: Any) -> frozenset[int]:
-    """Id служебных записей в CRM. Ошибка CRM не глотается: без списка решить нельзя."""
-    users = await CrmUsers(authed.call).list_all()
-    return frozenset(
-        int(u["id"]) for u in users if u.get("is_service") and str(u.get("id", "")).isdigit()
-    )
+    """Id служебных записей в CRM (узкий маршрут `team/service-ids`: открыт любому
+    сотруднику, в отличие от списка пользователей). Ошибка CRM не глотается: без списка
+    решить нельзя."""
+    return frozenset(int(i) for i in await CrmUsers(authed.call).service_ids())
 
 
 def is_service_person(row: Mapping[str, Any], service_ids: Iterable[int]) -> bool:

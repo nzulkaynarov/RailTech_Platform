@@ -397,9 +397,7 @@ async def test_the_responsible_is_set_cleared_and_chosen_from_the_erp_list(
             200, json={"results": [{"id": 7, "name": "Снабженец Демо", "crm_user_id": 70}]}
         )
     )
-    router.get(f"{CRM_URL}/api/v1/users").mock(
-        return_value=httpx.Response(200, json=[{"id": 70, "is_service": False}])
-    )
+    router.get(f"{CRM_URL}/api/v1/team/service-ids").mock(return_value=httpx.Response(200, json=[]))
 
     listed = await call(web, "GET", f"{BASE}/responsible-options")
     assert listed.status_code == 200
@@ -432,12 +430,8 @@ def _service_world(be: Any, crm: httpx.Response | None = None) -> respx.Route:
     router.get(f"{API}/catalog/supplier-access/9/responsible-options/").mock(
         return_value=httpx.Response(200, json=OPTIONS)
     )
-    router.get(f"{CRM_URL}/api/v1/users").mock(
-        return_value=crm
-        or httpx.Response(
-            200,
-            json=[{"id": 70, "is_service": False}, {"id": 80, "is_service": True}],
-        )
+    router.get(f"{CRM_URL}/api/v1/team/service-ids").mock(
+        return_value=crm or httpx.Response(200, json=[80])
     )
     return router.patch(f"{API}/catalog/supplier-access/9/relationship/").mock(
         return_value=httpx.Response(200, json=STATE)
@@ -463,6 +457,30 @@ async def test_a_service_account_cannot_be_made_responsible(web: Web, be: Any) -
     assert patch.called
 
 
+async def test_a_supply_manager_without_the_users_section_can_still_assign(
+    web: Web, be: Any
+) -> None:
+    """Регрессия: список людей CRM ему закрыт (403), служебные id идут узким маршрутом."""
+    await web.login(["SUPPLY"])
+    patch = _service_world(be)
+    users = (
+        mock(be)
+        .get(f"{CRM_URL}/api/v1/users")
+        .mock(return_value=httpx.Response(403, json={"detail": "forbidden"}))
+    )
+    listed = await call(web, "GET", f"{BASE}/responsible-options")
+    assert listed.status_code == 200
+    assert [row["id"] for row in listed.json()["items"]] == ["7", "9"]
+    assert (
+        await call(web, "PATCH", f"{BASE}/relationship", {"responsible_id": "7"})
+    ).status_code == 200
+    assert patch.called
+    refused = await call(web, "PATCH", f"{BASE}/relationship", {"responsible_id": "8"})
+    assert refused.status_code == 422
+    assert refused.json()["details"]["fields"] == ["responsible_id"]
+    assert not users.called  # общий список людей не запрашивается
+
+
 async def test_when_crm_is_down_the_responsible_is_not_changed(web: Web, be: Any) -> None:
     await web.login(["DIRECTOR"])
     patch = _service_world(be, httpx.Response(503, json={"detail": "down"}))
@@ -479,7 +497,7 @@ async def test_the_erp_refusal_of_a_responsible_is_passed_through(web: Web, be: 
     router.get(f"{API}/catalog/supplier-access/9/responsible-options/").mock(
         return_value=httpx.Response(200, json={"results": []})
     )
-    router.get(f"{CRM_URL}/api/v1/users").mock(return_value=httpx.Response(200, json=[]))
+    router.get(f"{CRM_URL}/api/v1/team/service-ids").mock(return_value=httpx.Response(200, json=[]))
     mock(be).patch(f"{API}/catalog/supplier-access/9/relationship/").mock(
         return_value=httpx.Response(400, json={"detail": "RESPONSIBLE_NOT_ELIGIBLE"})
     )
