@@ -136,6 +136,10 @@ class LeadBrief(BaseModel):
     created_at: datetime
     # Последнее сообщение лида — «Переписка» карточки клиента Платформы (W16-D1-2b)
     last_lead_msg_at: datetime | None = None
+    # Контакт клиента, который и есть человек этого лида (тот же сопоставитель, что у заявки)
+    contact_id: int | None = None
+    # Человека лида можно добавить в контакты: не контакт и есть канал связи
+    can_add_contact: bool = False
 
 
 class MoneyOut(BaseModel):
@@ -252,3 +256,10 @@ class ContactIn(BaseModel):
     note: str | None = Field(default=None, max_length=2000)
     telegram_identity_id: int | None = Field(default=None, gt=0)
     preferred_channel: Literal["telegram", "email", "both"] | None = None
+
+
+class ContactCreateIn(ContactIn):
+    """Новый контакт. Человек, уже известный компании (тот же телефон, почта или Telegram), —
+    409 `contact_matches_existing`; `new_person` — сотрудник выбрал «другой человек»."""
+
+    new_person: bool = False

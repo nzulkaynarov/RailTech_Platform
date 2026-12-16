@@ -8046,6 +8046,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/calc/{number}/revise": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Расчёт · «Исправить» одобренное, но не отправленное КП
+     * @description ERP `POST /calc/{deal_id}/revise/` (REVISE-BEFORE-SEND). КП одобрено директором и клиенту не уходило. Одной транзакцией: версия остаётся в истории (статус «Закрыто»), открывается черновик версии +1 с тем же номером и строками, визы собираются заново, резервы снимаются; кто и когда — в журнале КП. Причина необязательна. Уже отправленное КП — 409 `details.reason = quote_already_sent` (правка через «Отозвать и исправить»); не одобрено или не последняя версия — 409 `quote_not_ready_to_send`. Раздел `erp.calc` — полный.
+     */
+    post: operations["reviseCalcQuote"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/calc-close-reasons": {
     parameters: {
       query?: never;
@@ -8080,6 +8100,46 @@ export interface paths {
     get: operations["getCalcRequestCard"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/calc-request/{number}/executors": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Заявка · Кому передать: активные сотрудники, которые могут вести заявки
+     * @description ERP `GET /calc/{deal_id}/executors/`. Список готовит ERP: активные сотрудники своей компании с правом отправлять КП клиенту, по имени; `current` — нынешний исполнитель. Раздел `erp.calc` — чтение.
+     */
+    get: operations["listCalcExecutors"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/calc-request/{number}/executor": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Заявка · «Передать коллеге»: сменить исполнителя
+     * @description ERP `POST /calc/{deal_id}/executor/`. Исполнитель заявки (`deal.manager`) — тот, чьи имя, телефон и почта печатаются в следующих КП; уже отправленные КП не меняются. Право то же, что на «Закрыть заявку»: ответственный или держатель зоны продаж, иначе 403. Принять заявку может активный сотрудник с правом отправлять КП: иначе 422, `details.fields = [executor]`, `details.reason = executor_not_eligible`. Закрытая заявка или проект — 409 `request_not_editable`. Тот же человек — 200 без изменений. В журнал сделки — кто и кому. Раздел `erp.calc` — полный.
+     */
+    post: operations["setCalcRequestExecutor"];
     delete?: never;
     options?: never;
     head?: never;
@@ -8994,7 +9054,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/crm/clients/{id}/invitation/revoke": {
+  "/crm/clients/{id}/contacts": {
     parameters: {
       query?: never;
       header?: never;
@@ -9004,10 +9064,30 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Отозвать неиспользованное приглашение в кабинет
-     * @description CRM `POST /clients/{id}/invitation/revoke` (INVITE-REVOKE). Ссылка и код последнего письма-приглашения гасятся в ERP — вход по ним отказан; ссылка входа, запрошенная клиентом, остаётся. Раздел `crm.clients` полный. Ответ — приглашение с `revoked_at`. 409 `CONFLICT`: `details.reason = invite_used` — человек уже вошёл (для этого приостановка доступа), `invite_not_active` — отзывать нечего (письма не было, оно не по почте или приглашение уже отозвано), `client_not_in_erp`.
+     * Добавить человека в контакты клиента
+     * @description CRM `POST /clients/{id}/contacts` (CP-ADD-PERSON). Контакты клиента ведёт CRM, в ERP запись приходит по шине. Раздел `crm.clients` полный. Совпал по телефону или почте с контактом компании — 409 `CONFLICT`, `details.reason = contact_matches_existing`, `details.contact_id`, `contact_name`, `contact_channel`: второго человека не создаём, сотрудник выбирает «Это он» или «Другой человек» (`new_person = true`). Адрес почты уже у другого контакта — 409 `details.reason = email_taken`.
      */
-    post: operations["revokeCrmClientInvitation"];
+    post: operations["addCrmClientContact"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/crm/clients/{id}/contacts/from-lead/{lead}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Добавить в контакты человека из переписки
+     * @description CRM `POST /clients/{id}/contacts/from-lead/{lead_id}` (CP-ADD-PERSON). Имя и каналы берутся из лида, вводить нечего. Человек уже контакт компании — отвечает его номер, второго не создаёт. Лид без телефона, почты и Telegram — 422 `details.reason = contact_channel_required`; лид другого клиента — 404. Раздел `crm.clients` полный.
+     */
+    post: operations["addCrmClientContactFromLead"];
     delete?: never;
     options?: never;
     head?: never;
@@ -14658,6 +14738,8 @@ export interface components {
       signer?: components["schemas"]["EdsPerson"] | null;
       /** @description КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status` */
       quote_state?: components["schemas"]["QuoteLifecycle"] | null;
+      /** @description Версия КП, заменившая эту (ERP): вместо слова состояния — «Заменена версией N»; `null` или нет поля — не заменена */
+      superseded_by?: number | null;
       /** @description Исходящее письмо не ушло адресату (СЦ-1): строка остаётся в «Исходящих» с меткой «Не отправлено» */
       undelivered: boolean;
       kind: components["schemas"]["EdsRegistryKind"];
@@ -15254,6 +15336,16 @@ export interface components {
       email: boolean;
       reasons: components["schemas"]["QuoteChannelReasons"];
     };
+    /** @description Документ товара из позиции КП, видимый клиенту (QUOTE-ITEM-DOCS; то же правило, что в Кабинете: «видно клиенту», проверка пройдена, срок не прошёл) — строка блока «Документы товаров» окна отправки. Файла и имени загруженного файла нет */
+    QuoteMailDocument: {
+      id: number;
+      title: string;
+      kind_name: string;
+      number: string;
+      /** @description Имя вложения в письме — название документа и расширение файла */
+      file_name: string;
+      size_bytes: number;
+    };
     /** @description Почему канал недоступен; `null` — доступен */
     QuoteChannelReasons: {
       telegram: components["schemas"]["QuoteDeliveryReason"] | null;
@@ -15349,6 +15441,8 @@ export interface components {
        * @enum {string}
        */
       channel: "telegram" | "email";
+      /** @description Документы товаров из окна отправки — вложениями в письмо (только `email`). ERP проверяет на сервере: документ, не видимый клиенту или не из позиций этого КП, и превышение числа или размера — 409 (`details.backend_code`: DOCUMENT_NOT_AVAILABLE, DOCUMENTS_TOO_MANY, DOCUMENTS_TOO_LARGE, DOCUMENT_FILE_MISSING), письмо не уходит */
+      document_ids?: number[];
       /** @description Ключ повтора: окно отправки создаёт его при каждом открытии. Повтор с тем же ключом (повторное нажатие в том же окне) возвращает первый результат, второе письмо не уходит. Окно, открытое заново (в том числе во второй вкладке), — новый ключ */
       idempotency_key?: string;
     };
@@ -15417,6 +15511,8 @@ export interface components {
       steps: components["schemas"]["EdsRouteStep"][];
       /** @description `null` — ERP не ответила или у неё другая редакция КП */
       channels: components["schemas"]["QuoteChannels"] | null;
+      /** @description Документы позиций КП, видимые клиенту (окно отправки, блок «Документы товаров»); пусто — блока нет */
+      mail_documents?: components["schemas"]["QuoteMailDocument"][];
       /** @description Отчёт об отправке клиенту по каналам (D17G-2); `null` — КП ещё не одобрено или ERP не ответила */
       delivery: components["schemas"]["QuoteDelivery"] | null;
       /** @description Комментарии клиента к КП из кабинета и ответы менеджера, старые первыми (ERP; пусто — нет или ERP не ответил) */
@@ -15425,6 +15521,12 @@ export interface components {
       client_decision?: components["schemas"]["QuoteClientDecision"] | null;
       /** @description Ссылка клиента на отправленное КП в Кабинете (ДК-1); `null` — КП ещё не отправлено или ERP не ответила */
       client_link?: components["schemas"]["QuoteClientLink"] | null;
+      /** @description КП одобрено и не отправлено, ERP разрешает «Исправить» и раздел `erp.calc` полный: кнопка «Исправить» (`reviseCalcQuote`). Для отправленного КП — `client_decision.can_withdraw` */
+      can_revise_before_send?: boolean;
+      /** @description id КП в ERP: «Исправить» шлёт его обратно, ERP откажет (409), если версия уже другая */
+      erp_quote_id?: number | null;
+      /** @description Заменяющая версия есть только в расчёте заявки (ERP), в EDS её маршрута ещё нет: из карточки истории ведём в расчёт `/erp/calc/{номер}`, а не в «КП на одобрение» */
+      superseded_in_calc?: boolean;
       sources: components["schemas"]["Sources"];
     };
     /** @description Ссылка клиента на КП в Кабинете (ДК-1): состояние, кому ушла (адрес замаскирован) и открывал ли */
@@ -15530,6 +15632,8 @@ export interface components {
       comment?: string | null;
       /** @description Только `approve` — каналы отправки клиенту; пусто — одобрить без отправки (отправит менеджер заявки) */
       channels?: components["schemas"]["QuoteSendChannel"][];
+      /** @description Только `approve` с каналом `email` — документы товаров из окна одобрения, вложениями в письмо автоотправки. ERP проверяет их до решения: невидимый клиенту документ или превышение предела письма — 409, решение не принимается */
+      document_ids?: number[];
     };
     /**
      * @description Вкладки «Счетов и оплат»: К выставлению, Ждут оплаты, Платёжки на подтверждение, Просрочены, Все счета
@@ -19869,6 +19973,8 @@ export interface components {
       reject_reason: string | null;
       /** @description Клиент отклонил КП, заявка в расчёте и у сотрудника право `quote.build`: доступны «Новая версия КП» (`newCalcQuoteVersion`) и «Отказ по заявке» (`loseCalcRequest`) */
       can_revise: boolean;
+      /** @description КП одобрено директором и клиенту не уходило, заявка в расчёте, у сотрудника право `quote.build`: доступно «Исправить» (`reviseCalcQuote`) */
+      can_revise_before_send?: boolean;
       vat_rate: components["schemas"]["DecimalString"];
       terms?: components["schemas"]["CalcTerms"];
     };
@@ -20147,6 +20253,29 @@ export interface components {
       /** @description IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора или задание есть */
       crm_wait?: components["schemas"]["CalcCrmWait"] | null;
       close: components["schemas"]["CalcClose"];
+      /** @description Исполнитель заявки — наш человек, чьи имя, телефон и почта печатаются в документах; null — не назначен */
+      executor?: components["schemas"]["CalcExecutor"] | null;
+      /** @description Заявку можно передать коллеге: она открыта, сотрудник — ответственный или держатель зоны продаж */
+      can_hand_over?: boolean;
+    };
+    CalcExecutor: {
+      /** @description Сотрудник (код ERP) */
+      id: number;
+      name: string;
+    };
+    CalcExecutorOption: {
+      id: number;
+      name: string;
+      position?: string | null;
+      /** @description Сейчас исполнитель заявки */
+      current?: boolean;
+    };
+    CalcExecutorOptionList: {
+      items: components["schemas"]["CalcExecutorOption"][];
+    };
+    CalcExecutorIn: {
+      /** @description Сотрудник из списка `GET /erp/calc-request/{number}/executors` */
+      executor: number;
     };
     CalcCloseIn: {
       /** @description Код причины из `GET /erp/calc-close-reasons` */
@@ -20248,6 +20377,12 @@ export interface components {
       reason: string;
       /** @description id КП из карточки (`QuoteClientDecision.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_AWAITING_CLIENT` */
       quote_id: number;
+    };
+    CalcReviseIn: {
+      /** @description id КП из карточки (`QuoteApprovalCard.erp_quote_id`): если с тех пор вышла другая версия — 409 `QUOTE_NOT_READY_TO_SEND` */
+      quote_id: number;
+      /** @description Что меняем — в журнал КП (необязательно, внутренняя правка) */
+      reason?: string | null;
     };
     CalcParseIn: {
       /** @description Свой текст; без поля — текст заявки */
@@ -21369,13 +21504,6 @@ export interface components {
       /** @enum {string|null} */
       suggested_channel: "email" | "telegram" | "both" | null;
       can_resend: boolean;
-      /** @description Письмо-приглашение ушло и не использовано — ссылку можно погасить («Отозвать приглашение»); использовано ли, решает ERP при отзыве */
-      can_revoke?: boolean;
-      /**
-       * Format: date-time
-       * @description Когда последнее приглашение отозвано; статус попытки не меняется, экран пишет «отозвано»
-       */
-      revoked_at?: string | null;
     };
     LeadCard: {
       /** @description ТЕСТ-2. Запись тестовой компании — метка «Тестовая»; `true` только при включённом «Показывать тестовые», иначе поля нет или false */
@@ -21639,6 +21767,10 @@ export interface components {
       status: components["schemas"]["LeadPlatformStatus"];
       /** Format: date-time */
       last_message_at: string | null;
+      /** @description Контакт клиента, который и есть человек этого лида (тот же сопоставитель, что у заявки); `null` — человека среди контактов нет */
+      contact: number | null;
+      /** @description `true` — человека лида можно добавить в контакты без ввода (не контакт, есть канал связи) */
+      can_add_contact: boolean;
     };
     /**
      * @description Ключ статуса для клиента (`packages/contracts/client-statuses.yaml`, SPEC-v3 §2.5); текст — у экрана
@@ -21757,6 +21889,21 @@ export interface components {
     PartnerRequestDecision: {
       /** @description Клиент партнёра в CRM — подтверждённый найденный или новый */
       client_id: number;
+    };
+    ClientContactIn: {
+      full_name: string;
+      position?: string | null;
+      email?: string | null;
+      /** @description В любом виде с кодом страны; сервер приводит к E.164 */
+      phone?: string | null;
+      /**
+       * @description Сотрудник выбрал «Другой человек» после совпадения с контактом
+       * @default false
+       */
+      new_person: boolean;
+    };
+    ClientContactCreated: {
+      id: number;
     };
     InvitationResendIn: {
       /** @enum {string} */
@@ -23748,7 +23895,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
+    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
     RequestConflict: {
       headers: {
         [name: string]: unknown;
@@ -38290,6 +38437,42 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
+  reviseCalcQuote: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CalcReviseIn"];
+      };
+    };
+    responses: {
+      /** @description Расчёт открыт — черновик новой версии */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalcSheet"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CalcConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
   listCalcCloseReasons: {
     parameters: {
       query?: never;
@@ -38337,6 +38520,69 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listCalcExecutors: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Кому можно передать заявку */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalcExecutorOptionList"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  setCalcRequestExecutor: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CalcExecutorIn"];
+      };
+    };
+    responses: {
+      /** @description Исполнитель сменён */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalcRequestCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CalcConflict"];
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };
@@ -39929,7 +40175,7 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
-  revokeCrmClientInvitation: {
+  addCrmClientContact: {
     parameters: {
       query?: never;
       header: {
@@ -39942,21 +40188,59 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClientContactIn"];
+      };
+    };
     responses: {
-      /** @description Приглашение отозвано */
-      200: {
+      /** @description Контакт создан */
+      201: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["ClientInvitation"];
+          "application/json": components["schemas"]["ClientContactCreated"];
         };
       };
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["RequestConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  addCrmClientContactFromLead: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Клиент CRM (id) */
+        id: components["parameters"]["ClientIdPath"];
+        /** @description Номер лида (`L-0029`) */
+        lead: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Контакт создан или уже был */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClientContactCreated"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

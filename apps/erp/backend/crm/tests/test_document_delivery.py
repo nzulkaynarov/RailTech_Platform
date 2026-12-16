@@ -318,3 +318,45 @@ def test_send_email_rejects_invalid_to(world):
     )
     assert resp.status_code == 400
     assert resp.json()["detail"] == "INVALID_EMAIL"
+
+
+from crm.services.generated_documents import resolve_document_recipient  # noqa: E402
+
+
+def _archived_contact(company, email="gone@buyer.uz"):
+    from django.utils import timezone
+    from parties.models import Contact
+
+    return Contact.objects.create(
+        company=company, name="Аброр Удалённый", email=email, is_primary=True, archived_at=timezone.now()
+    )
+
+
+def test_archived_deal_contact_is_never_the_document_recipient_and_nobody_takes_his_place(world):
+    """Контакт сделки удалён: письмо с документом ему не уходит и никому другому (почте компании, покупателю) вместо
+    него — получателя нет. Явно введённый адрес по-прежнему главный."""
+    world["buyer_co"].email = "office@buyer.uz"
+    world["buyer_co"].save(update_fields=["email"])
+    world["deal"].contact = _archived_contact(world["buyer_co"])
+    world["deal"].save(update_fields=["contact"])
+    document = _issue(world)
+
+    assert resolve_document_recipient(document) is None
+    assert resolve_document_recipient(document, "typed@buyer.uz") == ("typed@buyer.uz", "typed@buyer.uz")
+    recipient, err = crm_services.send_document_email(document, world["seller_user"])
+    assert recipient is None and err == "DOCUMENT_NO_RECIPIENT"
+
+
+def test_archived_document_contact_is_never_the_recipient_either(world):
+    """То же для контакта самого документа: при совпадающем адресе компании письмо не подменяется."""
+    world["buyer_co"].email = "office@buyer.uz"
+    world["buyer_co"].save(update_fields=["email"])
+    document = _issue(world)
+    document.contact = _archived_contact(world["buyer_co"])
+    document.save(update_fields=["contact"])
+
+    assert resolve_document_recipient(document) is None
+    resp = _api(world["seller_user"]).post(
+        f"/api/v1/crm/generated-documents/{document.id}/send-email/", {}, format="json"
+    )
+    assert resp.status_code == 400, resp.content

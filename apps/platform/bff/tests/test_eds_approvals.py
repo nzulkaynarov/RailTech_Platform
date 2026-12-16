@@ -660,7 +660,7 @@ async def test_send_by_channel_calls_erp_deliver_and_returns_the_card(
 
     check(response, "/eds/quotes/{id}/send", "post")
     assert response.status_code == 200, response.text
-    assert eds.delivered == [{"channel": "email"}]
+    assert eds.delivered == [{"channel": "email", "document_ids": []}]
     email = response.json()["delivery"]["lines"][2]
     assert email["channel"] == "email"
     assert email["status"] == "pending"
@@ -835,6 +835,48 @@ async def test_sent_quote_offers_to_withdraw_and_revise_only_with_the_calc_right
     assert response.json()["client_decision"]["erp_quote_id"] == 1203
 
 
+async def test_approved_unsent_quote_offers_to_revise_only_with_the_calc_right(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """REVISE-BEFORE-SEND: «Исправить» — ERP `can_revise_before_send` и «Расчёт» полный."""
+    _approved(eds, "READY_TO_SEND", {}, can_revise_before_send=True, client_decision=None)
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    body = (await web.client.get(QUOTE)).json()
+    assert body["can_revise_before_send"] is True
+    assert body["erp_quote_id"] == 1203
+    response = await web.client.get(QUOTE)
+    check(response, "/eds/quotes/{ref}", "get")
+
+
+async def test_version_replaced_before_sending_reads_superseded_not_closed_with_the_request(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """REVISE-BEFORE-SEND: у заменённой до отправки версии слово «Заменена версией N»."""
+    _approved(eds, "CLOSED", {}, can_revise_before_send=False, superseded_by_version=2)
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    response = await web.client.get(QUOTE)
+    check(response, "/eds/quotes/{ref}", "get")
+    assert response.json()["superseded_by"] == 2
+    # версии 2 нет в EDS: из истории ведём в расчёт заявки, а не в «КП на одобрение»
+    assert response.json()["superseded_in_calc"] is True
+
+
+async def test_closed_with_the_request_stays_closed_without_a_later_version(
+    web: Web, eds: ApprovalsFake
+) -> None:
+    _approved(eds, "CLOSED", {}, can_revise_before_send=False, superseded_by_version=None)
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    body = (await web.client.get(QUOTE)).json()
+    assert body["superseded_by"] is None
+    assert body["quote_state"] == "closed"
+
+
+async def test_revise_is_hidden_when_the_erp_says_no(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "READY_TO_SEND", {}, can_revise_before_send=False)
+    assert (await web.login(["MANAGER_ALL"])).status_code == 200
+    assert (await web.client.get(QUOTE)).json()["can_revise_before_send"] is False
+
+
 async def test_withdraw_is_hidden_when_the_erp_says_no(web: Web, eds: ApprovalsFake) -> None:
     _approved(eds, "SENT", {}, can_withdraw=False)
     assert (await web.login(["MANAGER_ALL"])).status_code == 200
@@ -924,6 +966,8 @@ async def test_replaced_version_does_not_borrow_the_state_of_the_new_one(
     card = await web.client.get(QUOTE)
     assert card.json()["quote_state"] is None
     assert card.json()["superseded_by"] == 2
+    # версия 2 уже есть в EDS: ведём на её карточку
+    assert card.json()["superseded_in_calc"] is False
     listing = await web.client.get(
         f"{BASE}/quotes", params=[("scope", "all"), ("status", "approved")]
     )
@@ -977,6 +1021,50 @@ async def test_registry_row_of_a_sent_quote_carries_the_same_word(
     quote, memo = response.json()["items"]
     assert quote["quote_state"] == "sent"
     assert memo["quote_state"] is None
+
+
+async def test_replaced_before_sending_reads_superseded_in_the_list_and_the_registry(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """REVISE-BEFORE-SEND, раунд 2: ERP отдаёт `superseded_by_version` — список КП и реестр говорят
+    «Заменена версией N», а не «Закрыто с заявкой»."""
+    _approved(eds, "CLOSED", {}, superseded_by_version=2)
+    eds.answer(
+        "GET",
+        "registry",
+        httpx.Response(
+            200,
+            json={
+                "items": [
+                    {
+                        "kind": "quote",
+                        "id": QUOTE_ROUTE,
+                        "number": QUOTE_NUMBER,
+                        "title": "КП",
+                        "status": "approved",
+                        "registered_at": "2026-10-28T08:56:00Z",
+                        "responsible": None,
+                        "links": {},
+                        "amount": None,
+                    }
+                ],
+                "next_cursor": None,
+            },
+        ),
+    )
+    assert (await web.login(["MANAGER"])).status_code == 200
+    listing = await web.client.get(
+        f"{BASE}/quotes", params=[("scope", "all"), ("status", "approved")]
+    )
+    check(listing, "/eds/quotes", "get")
+    [row] = listing.json()["items"]
+    assert row["superseded_by"] == 2
+    assert row["quote_state"] is None
+    registry = await web.client.get(f"{BASE}/documents", params=[("scope", "all")])
+    check(registry, "/eds/documents", "get")
+    [reg_row] = registry.json()["items"]
+    assert reg_row["superseded_by"] == 2
+    assert reg_row["quote_state"] is None
 
 
 async def test_open_quote_has_no_state_word_beyond_the_route(web: Web, eds: ApprovalsFake) -> None:
@@ -2142,3 +2230,129 @@ async def test_hand_over_needs_the_clients_section(web: Web, eds: ApprovalsFake)
     assert (await web.login([reader])).status_code == 200
     assert (await _post_hand_over(web, _hand_over_form())).status_code == 403
     assert eds.handed_over == []
+
+
+# --- КП: документы товаров в письме (QUOTE-ITEM-DOCS) ---------------------------------------------
+
+_MAIL_DOC = {
+    "id": 51,
+    "title": "Certificate A",
+    "kind_name": "Certificate",
+    "number": "",
+    "file_name": "Certificate_A.pdf",
+    "size_bytes": 2048,
+}
+
+
+async def test_card_lists_the_documents_visible_to_the_client(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    _approved(eds, "READY_TO_SEND", {})
+    eds.erp_quote = {**eds.erp_quote, "mail_documents": [_MAIL_DOC]}  # type: ignore[dict-item]
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.client.get(QUOTE)
+
+    check(response, "/eds/quotes/{ref}", "get")
+    assert response.json()["mail_documents"] == [_MAIL_DOC]
+
+
+async def test_card_without_item_documents_has_an_empty_list(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "READY_TO_SEND", {})
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    assert (await web.client.get(QUOTE)).json()["mail_documents"] == []
+
+
+async def test_send_passes_the_checked_documents_to_erp(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "SENT", {})
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.send(
+        "POST", f"{QUOTE}/send", json={"channel": "email", "document_ids": [51, 52]}
+    )
+
+    assert response.status_code == 200, response.text
+    assert eds.delivered == [{"channel": "email", "document_ids": [51, 52]}]
+
+
+@pytest.mark.parametrize(
+    "code", ["DOCUMENT_NOT_AVAILABLE", "DOCUMENTS_TOO_MANY", "DOCUMENTS_TOO_LARGE"]
+)
+async def test_send_refused_for_documents_is_a_conflict_with_the_erp_code(
+    web: Web, eds: ApprovalsFake, code: str
+) -> None:
+    _approved(eds, "SENT", {})
+    eds.deliver_error = (400, code)
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.send(
+        "POST", f"{QUOTE}/send", json={"channel": "email", "document_ids": [51]}
+    )
+
+    assert response.status_code == 409
+    assert response.json()["details"]["backend_code"] == code
+
+
+async def test_send_rejects_more_documents_than_a_letter_holds(
+    web: Web, eds: ApprovalsFake
+) -> None:
+    _approved(eds, "SENT", {})
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.send(
+        "POST", f"{QUOTE}/send", json={"channel": "email", "document_ids": list(range(10))}
+    )
+
+    assert response.status_code == 422
+
+
+async def test_approve_stages_the_documents_before_the_decision(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    await _director(web)
+
+    response = await web.send(
+        "POST",
+        f"{QUOTE}/decision",
+        json={"decision": "approve", "channels": ["email"], "document_ids": [51]},
+    )
+
+    check(response, "/eds/quotes/{id}/decision", "post")
+    assert response.status_code == 200, response.text
+    assert eds.staged_documents == [[51]]
+    [call] = eds.made("POST", f"approvals/{QUOTE_ROUTE}/decision")
+    assert json.loads(call.content) == {"decision": "approve", "channels": ["email"]}
+
+
+async def test_approve_with_a_refused_document_takes_no_decision(
+    web: Web, eds: ApprovalsFake
+) -> None:
+    """Невидимый клиенту документ: ERP отказывает до решения — решения нет, письмо не уходит."""
+    await _director(web)
+    eds.documents_error = (400, "DOCUMENT_NOT_AVAILABLE")
+
+    response = await web.send(
+        "POST",
+        f"{QUOTE}/decision",
+        json={"decision": "approve", "channels": ["email"], "document_ids": [99]},
+    )
+
+    assert response.status_code == 409
+    assert response.json()["details"]["backend_code"] == "DOCUMENT_NOT_AVAILABLE"
+    assert eds.made("POST", f"approvals/{QUOTE_ROUTE}/decision") == []
+
+
+async def test_approve_without_the_email_channel_stages_nothing(
+    web: Web, eds: ApprovalsFake
+) -> None:
+    await _director(web)
+
+    response = await web.send(
+        "POST",
+        f"{QUOTE}/decision",
+        json={"decision": "approve", "channels": ["telegram"], "document_ids": [51]},
+    )
+
+    assert response.status_code == 200
+    assert eds.staged_documents == []

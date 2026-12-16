@@ -740,3 +740,28 @@ def test_no_warning_no_log_line(world, caplog):
     with caplog.at_level("WARNING", logger=rt_documents.logger.name):
         _render(world["quote"])
     assert not [r for r in caplog.records if "render warnings" in r.getMessage()]
+
+
+@pytest.mark.django_db
+def test_archived_deal_contact_is_not_printed_as_the_addressee(world):
+    """Контакт сделки удалён: человек в адресате не печатается (как при «контакта нет»: главный компании, иначе только
+    организация); имя удалённого — ни в окне, ни в готовом КП. Архивное имя сортируется раньше активного."""
+    from django.utils import timezone
+    from parties.models import Contact
+
+    _dress(world, contact=False)
+    gone = Contact.objects.create(
+        company=world["buyer"], name="Абдуллаев Алишер", position="Инженер", is_primary=True, archived_at=timezone.now()
+    )
+    lines, strong = rt_documents.window_of(world["buyer"], gone)
+    assert lines[0] == 'АО "Пример-Клиент"' and strong == 0
+    assert "Абдуллаев Алишер" not in lines and "Инженер" not in lines
+    active = Contact.objects.create(company=world["buyer"], name="Яковлев Пётр", position="Директор", is_primary=True)
+    lines, _strong = rt_documents.window_of(world["buyer"], gone)
+    assert lines[1:3] == ("Директор", "Яковлев Пётр") and "Абдуллаев Алишер" not in lines
+
+    world["deal"].contact = gone
+    world["deal"].save(update_fields=["contact"])
+    _items(world["quote"])
+    meta = _render(world["quote"])["meta"]
+    assert "Абдуллаев Алишер" not in meta.addressee and active.name in meta.addressee

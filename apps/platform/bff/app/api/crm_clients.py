@@ -30,9 +30,12 @@ from app.crm_leads_view import invitation_of
 from app.deps import Authed, require
 from app.eds_projects import ErpProjects
 from app.errors import PlatformError
+from app.feeds.numbers import lead_id_of
 from app.row_roles import company_cabinet, company_role_states
 from app.schemas_crm_leads import (
     ClientCard,
+    ClientContactCreated,
+    ClientContactIn,
     ClientInvitation,
     ClientList,
     InvitationResendIn,
@@ -154,6 +157,50 @@ async def decline_partner_request(
         expected=201,
     )
     return PartnerRequestDecision(client_id=created.id)
+
+
+@router.post(
+    "/crm/clients/{id}/contacts",
+    response_model=ClientContactCreated,
+    status_code=201,
+    operation_id="addCrmClientContact",
+)
+async def add_client_contact(
+    id: ClientId, body: ClientContactIn, authed: Writer
+) -> ClientContactCreated:
+    """«Добавить человека» (CP-ADD-PERSON): контакты клиента ведёт CRM. Совпадение по телефону
+    или почте с контактом компании CRM отдаёт 409 `contact_matches_existing` (тот же сопоставитель,
+    что у заявки); «Другой человек» — `new_person`."""
+    created = await CrmProxy(authed.call).get_model(
+        crm.Created,
+        "POST",
+        f"{API}/clients/{id}/contacts",
+        json=body.model_dump(),
+        expected=201,
+    )
+    return ClientContactCreated(id=created.id)
+
+
+@router.post(
+    "/crm/clients/{id}/contacts/from-lead/{lead}",
+    response_model=ClientContactCreated,
+    status_code=201,
+    operation_id="addCrmClientContactFromLead",
+)
+async def add_client_contact_from_lead(
+    id: ClientId, lead: Annotated[str, Path(pattern=r"^L-\d{4,}$")], authed: Writer
+) -> ClientContactCreated:
+    """«Добавить в контакты» из переписки: имя и каналы CRM берёт из лида."""
+    lead_id = lead_id_of(lead)
+    if lead_id is None:
+        raise PlatformError("NOT_FOUND", "Лид не найден.", status_code=404)
+    created = await CrmProxy(authed.call).get_model(
+        crm.Created,
+        "POST",
+        f"{API}/clients/{id}/contacts/from-lead/{lead_id}",
+        expected=201,
+    )
+    return ClientContactCreated(id=created.id)
 
 
 @router.post(

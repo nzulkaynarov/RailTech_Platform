@@ -19,6 +19,7 @@ import type { QuoteInternal } from "./quoteInternal";
 import type { QuoteLetterRef } from "./quoteLetterRef";
 import type { QuoteLifecycle } from "./quoteLifecycle";
 import type { QuoteLine } from "./quoteLine";
+import type { QuoteMailDocument } from "./quoteMailDocument";
 import type { QuoteTotals } from "./quoteTotals";
 import type { Sources } from "./sources";
 import type { StepCode } from "./stepCode";
@@ -87,6 +88,8 @@ export interface QuoteApprovalCard {
   steps: EdsRouteStep[];
   /** `null` — ERP не ответила или у неё другая редакция КП */
   channels: QuoteChannels | null;
+  /** Документы позиций КП, видимые клиенту (окно отправки, блок «Документы товаров»); пусто — блока нет */
+  mail_documents?: QuoteMailDocument[];
   /** Отчёт об отправке клиенту по каналам (D17G-2); `null` — КП ещё не одобрено или ERP не ответила */
   delivery: QuoteDelivery | null;
   /** Комментарии клиента к КП из кабинета и ответы менеджера, старые первыми (ERP; пусто — нет или ERP не ответил) */
@@ -95,5 +98,14 @@ export interface QuoteApprovalCard {
   client_decision?: QuoteClientDecision | null;
   /** Ссылка клиента на отправленное КП в Кабинете (ДК-1); `null` — КП ещё не отправлено или ERP не ответила */
   client_link?: QuoteClientLink | null;
+  /** КП одобрено и не отправлено, ERP разрешает «Исправить» и раздел `erp.calc` полный: кнопка «Исправить» (`reviseCalcQuote`). Для отправленного КП — `client_decision.can_withdraw` */
+  can_revise_before_send?: boolean;
+  /**
+   * id КП в ERP: «Исправить» шлёт его обратно, ERP откажет (409), если версия уже другая
+   * @nullable
+   */
+  erp_quote_id?: number | null;
+  /** Заменяющая версия есть только в расчёте заявки (ERP), в EDS её маршрута ещё нет: из карточки истории ведём в расчёт `/erp/calc/{номер}`, а не в «КП на одобрение» */
+  superseded_in_calc?: boolean;
   sources: Sources;
 }

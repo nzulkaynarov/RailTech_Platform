@@ -63,6 +63,8 @@ import type {
   CalcConflictResponse,
   CalcCopyIn,
   CalcCopyResult,
+  CalcExecutorIn,
+  CalcExecutorOptionList,
   CalcLinePatch,
   CalcLinesIn,
   CalcLostIn,
@@ -73,6 +75,7 @@ import type {
   CalcPreviousPage,
   CalcRequestCard,
   CalcRequestList,
+  CalcReviseIn,
   CalcSheet,
   CalcTermsPatch,
   CalcWithdrawIn,
@@ -112,6 +115,8 @@ import type {
   ChargeTypeList,
   CheckTemplateWordParams,
   ClientCard,
+  ClientContactCreated,
+  ClientContactIn,
   ClientInvitation,
   ClientList,
   ClientTelegramGroup,
@@ -56853,6 +56858,138 @@ export const useWithdrawCalcQuote = <
   return useMutation(getWithdrawCalcQuoteMutationOptions(options), queryClient);
 };
 
+export const getReviseCalcQuoteUrl = (number: string) => {
+  return `/api/v1/erp/calc/${number}/revise`;
+};
+
+/**
+ * ERP `POST /calc/{deal_id}/revise/` (REVISE-BEFORE-SEND). КП одобрено директором и клиенту не уходило. Одной транзакцией: версия остаётся в истории (статус «Закрыто»), открывается черновик версии +1 с тем же номером и строками, визы собираются заново, резервы снимаются; кто и когда — в журнале КП. Причина необязательна. Уже отправленное КП — 409 `details.reason = quote_already_sent` (правка через «Отозвать и исправить»); не одобрено или не последняя версия — 409 `quote_not_ready_to_send`. Раздел `erp.calc` — полный.
+ * @summary Расчёт · «Исправить» одобренное, но не отправленное КП
+ */
+export const reviseCalcQuote = async (
+  number: string,
+  calcReviseIn: CalcReviseIn,
+  options?: Parameters<typeof http>[1],
+): Promise<CalcSheet> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CalcSheet>(getReviseCalcQuoteUrl(number), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(calcReviseIn),
+  });
+};
+
+export const getReviseCalcQuoteMutationKey = () => ["reviseCalcQuote"] as const;
+
+export const getReviseCalcQuoteMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviseCalcQuote>>,
+    TError,
+    ReviseCalcQuoteMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reviseCalcQuote>>,
+  TError,
+  ReviseCalcQuoteMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReviseCalcQuoteMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reviseCalcQuote>>,
+    ReviseCalcQuoteMutationVariables
+  > = (props) => {
+    const { number, data } = props ?? {};
+
+    return reviseCalcQuote(number, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReviseCalcQuoteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reviseCalcQuote>>
+>;
+export type ReviseCalcQuoteMutationBody = CalcReviseIn;
+export type ReviseCalcQuoteMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | CalcConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type ReviseCalcQuoteMutationVariables = { number: string; data: CalcReviseIn };
+
+/**
+ * @summary Расчёт · «Исправить» одобренное, но не отправленное КП
+ */
+export const useReviseCalcQuote = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reviseCalcQuote>>,
+      TError,
+      ReviseCalcQuoteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof reviseCalcQuote>>,
+  TError,
+  ReviseCalcQuoteMutationVariables,
+  TContext
+> => {
+  return useMutation(getReviseCalcQuoteMutationOptions(options), queryClient);
+};
+
 export const getListCalcCloseReasonsUrl = () => {
   return `/api/v1/erp/calc-close-reasons`;
 };
@@ -57119,6 +57256,277 @@ export function useGetCalcRequestCard<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getListCalcExecutorsUrl = (number: string) => {
+  return `/api/v1/erp/calc-request/${number}/executors`;
+};
+
+/**
+ * ERP `GET /calc/{deal_id}/executors/`. Список готовит ERP: активные сотрудники своей компании с правом отправлять КП клиенту, по имени; `current` — нынешний исполнитель. Раздел `erp.calc` — чтение.
+ * @summary Заявка · Кому передать: активные сотрудники, которые могут вести заявки
+ */
+export const listCalcExecutors = async (
+  number: string,
+  options?: Parameters<typeof http>[1],
+): Promise<CalcExecutorOptionList> => {
+  return http<CalcExecutorOptionList>(getListCalcExecutorsUrl(number), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCalcExecutorsQueryKey = (number: string) => {
+  return [`/api/v1/erp/calc-request/${number}/executors`] as const;
+};
+
+export const getListCalcExecutorsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCalcExecutors>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalcExecutors>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCalcExecutorsQueryKey(number);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listCalcExecutors>>> = ({ signal }) =>
+    listCalcExecutors(number, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: number !== null && number !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listCalcExecutors>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListCalcExecutorsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCalcExecutors>>
+>;
+export type ListCalcExecutorsQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useListCalcExecutors<
+  TData = Awaited<ReturnType<typeof listCalcExecutors>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalcExecutors>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalcExecutors>>,
+          TError,
+          Awaited<ReturnType<typeof listCalcExecutors>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListCalcExecutors<
+  TData = Awaited<ReturnType<typeof listCalcExecutors>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalcExecutors>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalcExecutors>>,
+          TError,
+          Awaited<ReturnType<typeof listCalcExecutors>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListCalcExecutors<
+  TData = Awaited<ReturnType<typeof listCalcExecutors>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalcExecutors>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Заявка · Кому передать: активные сотрудники, которые могут вести заявки
+ */
+
+export function useListCalcExecutors<
+  TData = Awaited<ReturnType<typeof listCalcExecutors>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalcExecutors>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListCalcExecutorsQueryOptions(number, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSetCalcRequestExecutorUrl = (number: string) => {
+  return `/api/v1/erp/calc-request/${number}/executor`;
+};
+
+/**
+ * ERP `POST /calc/{deal_id}/executor/`. Исполнитель заявки (`deal.manager`) — тот, чьи имя, телефон и почта печатаются в следующих КП; уже отправленные КП не меняются. Право то же, что на «Закрыть заявку»: ответственный или держатель зоны продаж, иначе 403. Принять заявку может активный сотрудник с правом отправлять КП: иначе 422, `details.fields = [executor]`, `details.reason = executor_not_eligible`. Закрытая заявка или проект — 409 `request_not_editable`. Тот же человек — 200 без изменений. В журнал сделки — кто и кому. Раздел `erp.calc` — полный.
+ * @summary Заявка · «Передать коллеге»: сменить исполнителя
+ */
+export const setCalcRequestExecutor = async (
+  number: string,
+  calcExecutorIn: CalcExecutorIn,
+  options?: Parameters<typeof http>[1],
+): Promise<CalcRequestCard> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CalcRequestCard>(getSetCalcRequestExecutorUrl(number), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(calcExecutorIn),
+  });
+};
+
+export const getSetCalcRequestExecutorMutationKey = () => ["setCalcRequestExecutor"] as const;
+
+export const getSetCalcRequestExecutorMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setCalcRequestExecutor>>,
+    TError,
+    SetCalcRequestExecutorMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setCalcRequestExecutor>>,
+  TError,
+  SetCalcRequestExecutorMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetCalcRequestExecutorMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setCalcRequestExecutor>>,
+    SetCalcRequestExecutorMutationVariables
+  > = (props) => {
+    const { number, data } = props ?? {};
+
+    return setCalcRequestExecutor(number, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetCalcRequestExecutorMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setCalcRequestExecutor>>
+>;
+export type SetCalcRequestExecutorMutationBody = CalcExecutorIn;
+export type SetCalcRequestExecutorMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | CalcConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type SetCalcRequestExecutorMutationVariables = { number: string; data: CalcExecutorIn };
+
+/**
+ * @summary Заявка · «Передать коллеге»: сменить исполнителя
+ */
+export const useSetCalcRequestExecutor = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setCalcRequestExecutor>>,
+      TError,
+      SetCalcRequestExecutorMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setCalcRequestExecutor>>,
+  TError,
+  SetCalcRequestExecutorMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetCalcRequestExecutorMutationOptions(options), queryClient);
+};
 
 export const getCloseCalcRequestUrl = (number: string) => {
   return `/api/v1/erp/calc/${number}/close`;
@@ -63857,13 +64265,7 @@ export const revokeCrmClientInvitation = async (
 export const getRevokeCrmClientInvitationMutationKey = () => ["revokeCrmClientInvitation"] as const;
 
 export const getRevokeCrmClientInvitationMutationOptions = <
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | NotFoundResponse
-    | RequestConflictResponse
-    | BackendUnavailableResponse
-  >,
+  TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -63902,28 +64304,13 @@ export type RevokeCrmClientInvitationMutationResult = NonNullable<
   Awaited<ReturnType<typeof revokeCrmClientInvitation>>
 >;
 
-export type RevokeCrmClientInvitationMutationError = ErrorType<
-  | SessionExpiredResponse
-  | ForbiddenResponse
-  | NotFoundResponse
-  | RequestConflictResponse
-  | BackendUnavailableResponse
->;
+export type RevokeCrmClientInvitationMutationError = ErrorType<unknown>;
 export type RevokeCrmClientInvitationMutationVariables = { id: number };
 
 /**
  * @summary Отозвать неиспользованное приглашение в кабинет
  */
-export const useRevokeCrmClientInvitation = <
-  TError = ErrorType<
-    | SessionExpiredResponse
-    | ForbiddenResponse
-    | NotFoundResponse
-    | RequestConflictResponse
-    | BackendUnavailableResponse
-  >,
-  TContext = unknown,
->(
+export const useRevokeCrmClientInvitation = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof revokeCrmClientInvitation>>,
@@ -63941,6 +64328,247 @@ export const useRevokeCrmClientInvitation = <
   TContext
 > => {
   return useMutation(getRevokeCrmClientInvitationMutationOptions(options), queryClient);
+};
+
+export const getAddCrmClientContactUrl = (id: number) => {
+  return `/api/v1/crm/clients/${id}/contacts`;
+};
+
+/**
+ * CRM `POST /clients/{id}/contacts` (CP-ADD-PERSON). Контакты клиента ведёт CRM, в ERP запись приходит по шине. Раздел `crm.clients` полный. Совпал по телефону или почте с контактом компании — 409 `CONFLICT`, `details.reason = contact_matches_existing`, `details.contact_id`, `contact_name`, `contact_channel`: второго человека не создаём, сотрудник выбирает «Это он» или «Другой человек» (`new_person = true`). Адрес почты уже у другого контакта — 409 `details.reason = email_taken`.
+ * @summary Добавить человека в контакты клиента
+ */
+export const addCrmClientContact = async (
+  id: number,
+  clientContactIn: ClientContactIn,
+  options?: Parameters<typeof http>[1],
+): Promise<ClientContactCreated> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ClientContactCreated>(getAddCrmClientContactUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(clientContactIn),
+  });
+};
+
+export const getAddCrmClientContactMutationKey = () => ["addCrmClientContact"] as const;
+
+export const getAddCrmClientContactMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addCrmClientContact>>,
+    TError,
+    AddCrmClientContactMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addCrmClientContact>>,
+  TError,
+  AddCrmClientContactMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddCrmClientContactMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addCrmClientContact>>,
+    AddCrmClientContactMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return addCrmClientContact(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddCrmClientContactMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addCrmClientContact>>
+>;
+export type AddCrmClientContactMutationBody = ClientContactIn;
+export type AddCrmClientContactMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | RequestConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type AddCrmClientContactMutationVariables = { id: number; data: ClientContactIn };
+
+/**
+ * @summary Добавить человека в контакты клиента
+ */
+export const useAddCrmClientContact = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addCrmClientContact>>,
+      TError,
+      AddCrmClientContactMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addCrmClientContact>>,
+  TError,
+  AddCrmClientContactMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddCrmClientContactMutationOptions(options), queryClient);
+};
+
+export const getAddCrmClientContactFromLeadUrl = (id: number, lead: string) => {
+  return `/api/v1/crm/clients/${id}/contacts/from-lead/${lead}`;
+};
+
+/**
+ * CRM `POST /clients/{id}/contacts/from-lead/{lead_id}` (CP-ADD-PERSON). Имя и каналы берутся из лида, вводить нечего. Человек уже контакт компании — отвечает его номер, второго не создаёт. Лид без телефона, почты и Telegram — 422 `details.reason = contact_channel_required`; лид другого клиента — 404. Раздел `crm.clients` полный.
+ * @summary Добавить в контакты человека из переписки
+ */
+export const addCrmClientContactFromLead = async (
+  id: number,
+  lead: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ClientContactCreated> => {
+  return http<ClientContactCreated>(getAddCrmClientContactFromLeadUrl(id, lead), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAddCrmClientContactFromLeadMutationKey = () =>
+  ["addCrmClientContactFromLead"] as const;
+
+export const getAddCrmClientContactFromLeadMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addCrmClientContactFromLead>>,
+    TError,
+    AddCrmClientContactFromLeadMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addCrmClientContactFromLead>>,
+  TError,
+  AddCrmClientContactFromLeadMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddCrmClientContactFromLeadMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addCrmClientContactFromLead>>,
+    AddCrmClientContactFromLeadMutationVariables
+  > = (props) => {
+    const { id, lead } = props ?? {};
+
+    return addCrmClientContactFromLead(id, lead, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddCrmClientContactFromLeadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addCrmClientContactFromLead>>
+>;
+
+export type AddCrmClientContactFromLeadMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type AddCrmClientContactFromLeadMutationVariables = { id: number; lead: string };
+
+/**
+ * @summary Добавить в контакты человека из переписки
+ */
+export const useAddCrmClientContactFromLead = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addCrmClientContactFromLead>>,
+      TError,
+      AddCrmClientContactFromLeadMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addCrmClientContactFromLead>>,
+  TError,
+  AddCrmClientContactFromLeadMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddCrmClientContactFromLeadMutationOptions(options), queryClient);
 };
 
 export const getResendCrmClientInvitationUrl = (id: number) => {

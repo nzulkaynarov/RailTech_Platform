@@ -246,9 +246,10 @@ def _parties(seller, profile, buyer, buyer_title: str | None = None, seller_titl
 
 def _addressee_person(company, contact):
     """Человек-адресат: получатель сделки, иначе контакт компании с отметкой «главный» (`is_primary`). Первого попавшегося
-    контакта по алфавиту не берём — без отметки адресат только организация."""
-    if contact is not None:
-        return contact
+    контакта по алфавиту не берём — без отметки адресат только организация. Контакт сделки в архиве — как его отсутствие.
+    """
+    if contact is not None and contact.archived_at is None:
+        return contact  # удалённый (архивный) контакт сделки не печатается: как «контакта нет»
     from parties.models import Company, Contact
     from parties.models.contacts import active_contact_q
 
@@ -344,8 +345,14 @@ def _quote_issue_moment(quote):
 def _quote_manager(quote):
     """Менеджер КП для клиента — менеджер сделки (продавец), а не сотрудник, считавший себестоимость (`prepared_by`).
     Сделка без менеджера — ответственный, взявший заявку; нет и его — строки менеджера в КП нет."""
-    deal = quote.deal
-    return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
+    from crm.services.request_executor import executor_of
+
+    return executor_of(quote.deal)
+
+
+def _executor_phone(executor) -> str:
+    """Телефон исполнителя в документе — только его собственный; своего нет — строки нет (телефон компании не подставляется)."""
+    return (getattr(executor, "phone", "") or "").strip()
 
 
 def _item_lines(items) -> list:
@@ -1309,11 +1316,8 @@ def quote_pdf(
         info.insert(0, (_("Версия"), str(quote.version)))
     if manager is not None:
         info += [
-            (_("Менеджер"), manager.get_full_name() or manager.email),
-            (
-                _("Телефон"),
-                getattr(manager, "phone", "") or getattr(seller, "phone", "") or "",
-            ),
+            (_("Исполнитель"), manager.get_full_name() or manager.email),
+            (_("Телефон"), _executor_phone(manager)),
             (_("Почта"), manager.email or ""),
         ]
     if any(value for _label, value in info):
@@ -1494,8 +1498,8 @@ def _quote_grid_pdf(
     if request_ref:
         info.append(InfoRow(quote_label("request", lang), request_ref, code=True))
     if manager is not None:
-        phone = format_phone(getattr(manager, "phone", "") or getattr(seller, "phone", "") or "")
-        info.append(InfoRow(quote_label("manager", lang), manager.get_full_name() or manager.email))
+        phone = format_phone(_executor_phone(manager))
+        info.append(InfoRow(quote_label("executor", lang), manager.get_full_name() or manager.email))
         if phone:
             info.append(InfoRow(grid_label("phone", lang), phone))
         if manager.email:

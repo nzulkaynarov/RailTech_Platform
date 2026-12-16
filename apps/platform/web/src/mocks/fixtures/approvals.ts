@@ -170,6 +170,26 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
  * У сделки нет контакта: получателя нет (`contact_name: null`), окно отправки говорит об этом. Включается сценарием
  * (e2e кладёт номера КП через запятую в `sessionStorage["rt.mock.no-recipient"]` до загрузки страницы).
  */
+/** Документы позиций КП-115, видимые клиенту (QUOTE-ITEM-DOCS); у остальных КП документов у позиций нет — блока в окне нет. */
+const MAIL_DOCUMENTS: QuoteApprovalCard["mail_documents"] = [
+  {
+    id: 501,
+    title: "Сертификат соответствия",
+    kind_name: "Сертификат",
+    number: "DEMO-001",
+    file_name: "Сертификат_соответствия.pdf",
+    size_bytes: 1_258_291,
+  },
+  {
+    id: 502,
+    title: "Паспорт изделия",
+    kind_name: "Паспорт",
+    number: "",
+    file_name: "Паспорт_изделия.pdf",
+    size_bytes: 524_288,
+  },
+];
+
 function withoutRecipient(n: number): boolean {
   if (typeof sessionStorage === "undefined") return false;
   return (sessionStorage.getItem("rt.mock.no-recipient") ?? "").split(",").includes(String(n));
@@ -382,6 +402,7 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
     checklist,
     steps: [step("Директор", "current")],
     channels: channelsOf(seed.channels, withoutRecipient(seed.n), recipientArchived(seed.n)),
+    mail_documents: seed.n === 115 ? MAIL_DOCUMENTS : [],
     delivery: null,
     client_comments: [],
     client_decision: null,
@@ -627,8 +648,48 @@ function noChannelQuote(): QuoteApprovalCard {
   };
 }
 
+/** REVISE-BEFORE-SEND: одобрено директором, клиенту не уходило — менеджер может «Исправить» (версия +1 без отзыва). */
+function readyUnsentQuote(): QuoteApprovalCard {
+  const base = quote({
+    n: 122,
+    client: "ГУП «Вымышленная дорога»",
+    request: 103,
+    title: "Обследование насосного хозяйства",
+    total: "28000000.00",
+    subtotal: "25000000.00",
+    vat: "3000000.00",
+    cost: "21000000.00",
+    marginPct: "16.0",
+    marginAmount: "4000000.00",
+    channels: { telegram: true, cabinet: true, email: true },
+    lines: [["Обследование насосов", 10, "шт", "2500000.00", 30]],
+  });
+  return {
+    ...base,
+    status: "approved",
+    can_decide: false,
+    allowed_decisions: [],
+    outgoing_number: "ИСХ-029/26",
+    delivery: deliveryAfterApproval(base.channels, []),
+    can_revise_before_send: true,
+    erp_quote_id: 502,
+    steps: [
+      step("Директор", "approved", {
+        decided_by: DIRECTOR_PERSON,
+        decided_at: "2026-10-27T10:00:00Z",
+      }),
+    ],
+  };
+}
+
 function seedQuotes(): QuoteApprovalCard[] {
-  return [...QUOTE_SEEDS.map(quote), approvedQuote(), noChannelQuote(), supersededQuote()];
+  return [
+    ...QUOTE_SEEDS.map(quote),
+    approvedQuote(),
+    noChannelQuote(),
+    supersededQuote(),
+    readyUnsentQuote(),
+  ];
 }
 function seedMemos(): MemoApprovalCard[] {
   return MEMO_SEEDS.map(memo);

@@ -166,7 +166,9 @@
         "not_claimed": "TTda sotuvçi kompaniya yöq",
         "no_recipient": "arizada mijoz kontakti yöq",
         "send_failed": "yuborişda nosozlik",
-        "occurred_on_in_future": "Sana bugungidan keyin bölişi mumkin emas."
+        "occurred_on_in_future": "Sana bugungidan keyin bölişi mumkin emas.",
+        "documents_unavailable": "mahsulot hujjati endi mijozga körinmaydi, oyna yangilandi — hujjatlarni qaytadan belgilang",
+        "documents_limit": "hujjatlar xatga sığmaydi — bir qismidan belgini olib taşlang"
       },
       "noChannels": "Kanal yöq: kontaktda poçta va messenjer yöq.",
       "error": "Avtoyuborişni tizim töxtatdi: {{reason}}.",
@@ -211,6 +213,8 @@
     },
     "superseded": "Bu {{version}}-versiya, uni {{next}}-versiya almaştirdi. Qaror «Tasdiqlaş uçun TT» röyxatidagi amaldagi versiya böyiça qabul qilinadi; bu — tarix.",
     "supersededOpen": "{{next}}-versiyani oçiş",
+    "supersededInCalc": "Bu {{version}}-versiya, uni {{next}}-versiya almaştirdi: u hozirça söröv hisob-kitobida va tasdiqlaşga yuborilmagan. Bu — tarix.",
+    "supersededCalcOpen": "{{next}}-versiya hisob-kitobini oçiş",
     "clientDecision": {
       "title": "Mijoz qarori",
       "state": {
@@ -251,6 +255,11 @@
       "withdrawnAt": "Qaytarib olindi: {{date}}",
       "withdrawnBy": "Qaytarib oldi: {{name}}"
     },
+    "revise": {
+      "button": "Tuzatiş",
+      "done": "{{version}}-versiya qoralamasi oçildi",
+      "failed": "Tuzatilmadi: {{reason}}"
+    },
     "withdraw": {
       "button": "Qaytarib oliş va tuzatiş",
       "title": "TTni qaytarib oliş",
@@ -281,7 +290,12 @@
       "markPrimary": "Asosiy kontaktni belgilaş",
       "toArchived": "Ariza kontakti öçirilgan",
       "telegram": "{{channel}}: kompaniya çatlari",
-      "file": "Fayl"
+      "file": "Fayl",
+      "documents": "Mahsulot hujjatlari",
+      "documentsTooMany": "Xatda {{max}} tadan ortiq hujjat bölmaydi — bir qismidan belgini olib taşlang",
+      "documentsTooLarge": "Ilovalar {{max}} MB dan katta — bir qism hujjatlardan belgini olib taşlang",
+      "sizeKb": "{{n}} KB",
+      "sizeMb": "{{n}} MB"
     }
   },
   "panel": {
@@ -396,7 +410,9 @@
       "forbidden": "amal rolingizga berilmagan",
       "unavailable": "hujjatlar xizmati javob bermayapti, kiritilgan matn şaklda qoldi",
       "validation": "izohni tekşiring",
-      "unknown": "nimadir xato ketdi, kiritilgan matn şaklda qoldi"
+      "unknown": "nimadir xato ketdi, kiritilgan matn şaklda qoldi",
+      "documents_unavailable": "mahsulot hujjati endi mijozga körinmaydi, oyna yangilandi — hujjatlarni qaytadan belgilang",
+      "documents_limit": "hujjatlar xatga sığmaydi — bir qismidan belgini olib taşlang"
     },
     "submitNoChannels": "Yubormasdan tasdiqlaş",
     "submitFor": "{{name}} uçun TTni tasdiqlaş",

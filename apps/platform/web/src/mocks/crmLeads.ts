@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import type {
   CallNoteView,
   ClientCard,
+  ClientContactIn,
   ClientInvitation,
   ClientRequestRow,
   EdsFile,
@@ -485,6 +486,83 @@ export const crmLeadsHandlers = [
     return HttpResponse.json(client.invitation);
   }),
 
+  // CP-ADD-PERSON: «Добавить человека» — как CRM: совпал телефон или почта с контактом компании — 409 с найденным
+  http.post("*/api/v1/crm/clients/:id/contacts", async ({ request, params }) => {
+    const denied = guard("crm.clients", "full");
+    if (denied) return denied;
+    const state = readLeads();
+    const client = state.clients.find((c) => c.id === Number(params["id"]));
+    if (!client) return clientNotFound();
+    const body = (await request.json()) as ClientContactIn;
+    const digits = (v: string | null | undefined) =>
+      (v ?? "").replace(/\D/g, "").replace(/^00/, "");
+    const phone = digits(body.phone);
+    const email = (body.email ?? "").trim().toLowerCase();
+    const known = body.new_person
+      ? undefined
+      : client.contacts.find(
+          (c) =>
+            (phone !== "" && digits(c.phone) === phone) ||
+            (email !== "" && (c.email ?? "").toLowerCase() === email),
+        );
+    if (known) {
+      return rejected(409, "contact_matches_existing", "Контакт уже есть в компании.", undefined, {
+        contact_id: known.id,
+        contact_name: known.name,
+        contact_channel: phone !== "" && digits(known.phone) === phone ? "phone" : "email",
+      });
+    }
+    // Как CRM: одна почта — один контакт, «другой человек» с занятой почтой отказ получает
+    if (email !== "" && client.contacts.some((c) => (c.email ?? "").toLowerCase() === email)) {
+      return rejected(409, "email_taken", "Этот адрес уже у другого контакта.");
+    }
+    const id = client.id * 10 + client.contacts.length + 1;
+    client.contacts.push({
+      id,
+      name: body.full_name,
+      position: body.position ?? null,
+      phone: body.phone ?? null,
+      email: body.email ?? null,
+      telegram: null,
+      channels: [
+        ...(body.phone ? (["phone"] as const) : []),
+        ...(body.email ? (["email"] as const) : []),
+      ],
+      preferred_channel: body.email ? "email" : null,
+      is_primary: client.contacts.length === 0,
+    });
+    writeLeads(state);
+    return HttpResponse.json({ id }, { status: 201 });
+  }),
+
+  // CP-ADD-PERSON: «Добавить в контакты» из переписки — имя и канал берутся из лида
+  http.post("*/api/v1/crm/clients/:id/contacts/from-lead/:lead", ({ params }) => {
+    const denied = guard("crm.clients", "full");
+    if (denied) return denied;
+    const state = readLeads();
+    const client = state.clients.find((c) => c.id === Number(params["id"]));
+    if (!client) return clientNotFound();
+    const link = client.leads.find((l) => l.lead === String(params["lead"]));
+    if (!link) return leadNotFound();
+    if (link.contact !== null) return HttpResponse.json({ id: link.contact }, { status: 201 });
+    const id = client.id * 10 + client.contacts.length + 1;
+    client.contacts.push({
+      id,
+      name: link.name,
+      position: null,
+      phone: "+998 90 000-00-18",
+      email: null,
+      telegram: null,
+      channels: ["phone"],
+      preferred_channel: null,
+      is_primary: client.contacts.length === 0,
+    });
+    link.contact = id;
+    link.can_add_contact = false;
+    writeLeads(state);
+    return HttpResponse.json({ id }, { status: 201 });
+  }),
+
   // PART-CRM: решение менеджера по партнёру ERP, похожему на клиента
   http.post("*/api/v1/crm/clients/:id/partner-requests/:request/confirm", ({ params }) => {
     const denied = guard("crm.clients", "full");
@@ -677,6 +755,8 @@ export const crmLeadsHandlers = [
           name: lead.row.name,
           status: "client",
           last_message_at: lead.row.last_message_at,
+          contact: null,
+          can_add_contact: false,
         });
       }
     }

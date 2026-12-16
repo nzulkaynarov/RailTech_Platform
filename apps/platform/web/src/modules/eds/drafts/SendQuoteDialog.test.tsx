@@ -108,7 +108,11 @@ describe("Окно «Отправить клиенту?»", () => {
     await confirmSend();
     await waitFor(() => {
       expect(calls.decision).toEqual([
-        { decision: "approve", channels: ["telegram", "cabinet", "email"] },
+        {
+          decision: "approve",
+          channels: ["telegram", "cabinet", "email"],
+          document_ids: [501, 502],
+        },
       ]);
     });
   });
@@ -167,7 +171,11 @@ describe("Окно «Отправить клиенту?»", () => {
     await confirmSend();
     await waitFor(() => {
       expect(calls.send).toEqual([
-        { channel: "email", idempotency_key: expect.stringMatching(/^[0-9a-f-]{36}$/) as string },
+        {
+          channel: "email",
+          idempotency_key: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+          document_ids: [],
+        },
       ]);
     });
   });
@@ -192,5 +200,91 @@ describe("«Открыть PDF»: ERP не собирает файл", () => {
     renderAt(QUOTE(113));
     fireEvent.click(await screen.findByRole("button", { name: "Открыть PDF" }));
     expect(await screen.findByText("PDF не собрать: цена ниже себестоимости.")).toBeInTheDocument();
+  });
+});
+
+describe("Окно «Отправить клиенту?»: документы товаров", () => {
+  async function openApproval() {
+    signIn("director@demo.example");
+    renderAt(QUOTE(115));
+    const panel = await decisionEl();
+    const form = await within(panel).findByRole("form", { name: "Одобрение КП" });
+    fireEvent.click(within(form).getByRole("button", { name: "Одобрить КП" }));
+    return await screen.findByRole("dialog");
+  }
+
+  it("документы позиций видны отмеченными; снятая отметка — документа нет в запросе", async () => {
+    const calls = spy();
+    const dialog = await openApproval();
+
+    expect(within(dialog).getByText("Документы товаров")).toBeInTheDocument();
+    const first = within(dialog).getByRole("checkbox", { name: /Сертификат соответствия/ });
+    const second = within(dialog).getByRole("checkbox", { name: /Паспорт изделия/ });
+    expect(first).toBeChecked();
+    expect(second).toBeChecked();
+
+    fireEvent.click(first);
+    await confirmSend();
+    await waitFor(() => {
+      expect(calls.decision).toEqual([
+        { decision: "approve", channels: ["telegram", "cabinet", "email"], document_ids: [502] },
+      ]);
+    });
+  });
+
+  it("КП без документов у позиций: блока нет", async () => {
+    spy();
+    signIn("manager@demo.example");
+    renderAt(QUOTE(113));
+    const report = await screen.findByRole("list", { name: "Каналы отправки" });
+    fireEvent.click(within(report).getByRole("button", { name: "Отправить повторно: Почта" }));
+    const dialog = await screen.findByRole("dialog");
+
+    expect(within(dialog).queryByText("Документы товаров")).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("вложения больше предела: понятный отказ в окне, «Отправить» закрыта, запроса нет", async () => {
+    const calls = spy();
+    const quote = findQuote("КП-2026/115");
+    if (!quote) throw new Error("нет КП-115");
+    const original = quote.mail_documents;
+    quote.mail_documents = original?.map((doc) => ({ ...doc, size_bytes: 9 * 1024 * 1024 }));
+    try {
+      const dialog = await openApproval();
+
+      expect(
+        within(dialog).getByText("Вложения больше 15 МБ — снимите отметку с части документов"),
+      ).toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Отправить" })).toBeDisabled();
+      expect(calls.decision).toEqual([]);
+
+      fireEvent.click(within(dialog).getByRole("checkbox", { name: /Паспорт изделия/ }));
+      await waitFor(() => {
+        expect(within(dialog).getByRole("button", { name: "Отправить" })).toBeEnabled();
+      });
+    } finally {
+      quote.mail_documents = original;
+    }
+  });
+
+  it("отказ сервера по документу: слово причины, окно не принимает решение", async () => {
+    server.use(
+      http.post("*/eds/quotes/:id/decision", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "x",
+            source: "erp",
+            details: { reason: "send_failed", backend_code: "DOCUMENT_NOT_AVAILABLE" },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    await openApproval();
+    await confirmSend();
+
+    expect(await screen.findByText(/документ товара больше не виден клиенту/)).toBeVisible();
   });
 });

@@ -98,6 +98,7 @@ QUOTE_LABELS: dict[str, dict[Lang, str]] = {
         "en": "No. {number} dated {date}",
     },
     "manager": {"ru": "Менеджер", "uz": "Menejer", "en": "Manager"},
+    "executor": {"ru": "Исполнитель", "uz": "Ijroçi", "en": "Executor"},
     "regards": {"ru": "С уважением,", "uz": "Hurmat bilan,", "en": "Sincerely,"},
     "optional": {
         "ru": "Опционально (не входит в итог)",

@@ -23,6 +23,8 @@ from ..serializers.calc import (
     CalcCopyResultSerializer,
     CalcDealRefListSerializer,
     CalcErrorSerializer,
+    CalcExecutorInSerializer,
+    CalcExecutorOptionListSerializer,
     CalcJobSerializer,
     CalcLinePatchSerializer,
     CalcLinesCreatedSerializer,
@@ -32,6 +34,7 @@ from ..serializers.calc import (
     CalcParseRequestFileStateSerializer,
     CalcPreviousListSerializer,
     CalcRequestCardSerializer,
+    CalcReviseInSerializer,
     CalcSheetSerializer,
     CalcTaskListSerializer,
     CalcTermsPatchSerializer,
@@ -40,6 +43,7 @@ from ..serializers.calc import (
 )
 from ..services import calculation as calc
 from ..services.calculation import CalcError, LineInput
+from ..services.request_executor import executor_options, hand_over
 
 TAGS = ["Calc"]
 ERRORS = {
@@ -412,6 +416,34 @@ class CalcWithdrawView(RoleGatedViewMixin, APIView):
             return _fail(exc)
 
 
+class CalcReviseView(RoleGatedViewMixin, APIView):
+    """POST /api/v1/calc/<deal_id>/revise/ — «Исправить» одобренное, но не отправленное КП (REVISE-BEFORE-SEND)."""
+
+    permission_classes = [IsAuthenticated]
+    required_permissions = {"POST": "quote.build"}
+
+    @extend_schema(
+        operation_id="calc_revise",
+        summary="Исправить одобренное, но не отправленное КП: версия +1 (REVISE-BEFORE-SEND)",
+        description="КП одобрено директором и клиенту не уходило. Версия остаётся в истории, открывается черновик версии "
+        "+1 с тем же номером, визы собираются заново, резервы снимаются. Причина необязательна. Уже отправленное КП — "
+        "409 `QUOTE_ALREADY_SENT` (`use: withdraw` — «Отозвать и исправить»); не одобрено, не последняя версия — 409 "
+        "`QUOTE_NOT_READY_TO_SEND`.",
+        tags=TAGS,
+        request=CalcReviseInSerializer,
+        responses={200: CalcSheetSerializer, **ERRORS},
+    )
+    def post(self, request, deal_id: int):
+        serializer = CalcReviseInSerializer(data=request.data)
+        if not serializer.is_valid():
+            return _invalid(serializer)
+        data = serializer.validated_data
+        try:
+            return Response(calc.revise_before_send(deal_id, request.user, data["quote_id"], data.get("reason", "")))
+        except CalcError as exc:
+            return _fail(exc)
+
+
 class CalcLostView(RoleGatedViewMixin, APIView):
     """POST /api/v1/calc/<deal_id>/lost/ — клиент отклонил КП: «Отказ по заявке» с причиной, резервы снимаются."""
 
@@ -456,6 +488,48 @@ class CalcCloseView(RoleGatedViewMixin, APIView):
         try:
             data = serializer.validated_data
             return Response(calc.close_request(deal_id, request.user, data["reason"], data["comment"]))
+        except CalcError as exc:
+            return _fail(exc)
+
+
+class CalcExecutorOptionsView(APIView):
+    """GET /api/v1/calc/<deal_id>/executors/ — кому можно передать заявку: активные сотрудники с правом."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        operation_id="calc_executor_options",
+        summary="Кому передать заявку: активные сотрудники, которые могут вести заявки",
+        tags=TAGS,
+        responses={200: CalcExecutorOptionListSerializer, **READ_ERRORS},
+    )
+    def get(self, request, deal_id: int):
+        try:
+            return Response({"results": executor_options(deal_id, request.user)})
+        except CalcError as exc:
+            return _fail(exc)
+
+
+class CalcExecutorView(RoleGatedViewMixin, APIView):
+    """POST /api/v1/calc/<deal_id>/executor/ — «Передать коллеге»: исполнитель заявки (`deal.manager`)."""
+
+    permission_classes = [IsAuthenticated]
+    # Передаёт ответственный за заявку или держатель `deal.manage` — решает сервис (`can_hand_over`), как и «Закрыть заявку».
+    required_permissions = {"POST": SELF_SERVICE}
+
+    @extend_schema(
+        operation_id="calc_executor_set",
+        summary="Передать заявку коллеге: он — исполнитель, его контакты в документах",
+        tags=TAGS,
+        request=CalcExecutorInSerializer,
+        responses={200: CalcRequestCardSerializer, **ERRORS},
+    )
+    def post(self, request, deal_id: int):
+        serializer = CalcExecutorInSerializer(data=request.data)
+        if not serializer.is_valid():
+            return _invalid(serializer)
+        try:
+            return Response(hand_over(deal_id, request.user, serializer.validated_data["executor"]))
         except CalcError as exc:
             return _fail(exc)
 

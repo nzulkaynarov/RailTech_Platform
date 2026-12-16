@@ -303,6 +303,23 @@ class ClientLeadLink(BaseModel):
     name: str
     status: LeadPlatformStatus
     last_message_at: datetime | None
+    # Контакт клиента, который и есть человек этого лида; None — среди контактов его нет
+    contact: int | None = None
+    can_add_contact: bool = False
+
+
+class ClientContactIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str = Field(min_length=1, max_length=255)
+    position: str | None = Field(default=None, max_length=255)
+    email: str | None = Field(default=None, max_length=254)
+    phone: str | None = Field(default=None, max_length=32)
+    new_person: bool = False
+
+
+class ClientContactCreated(BaseModel):
+    id: int
 
 
 class ClientRequestRow(BaseModel):
