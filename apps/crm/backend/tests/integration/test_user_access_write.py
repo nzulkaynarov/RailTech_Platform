@@ -321,7 +321,7 @@ async def test_the_card_names_what_the_first_write_will_add(stand: Stand) -> Non
     """«Сохранение заведёт личные права. Добавится: …»: список — в карточке и в ответе API; у
     человека со строкой и у отказанного он пуст."""
     bare = await _bare(stand, "adds@railtech.uz", "manager")
-    await _set_state(stand, bare, platform_access=["crm", "erp"])
+    await _set_state(stand, bare, platform_access=["crm", "erp"], erp_role_codes=[])
     view = await stand.users.get(bare)
     assert view.derived_adds == ["files_upload", "people_read"]
     assert to_out(view).derived_adds == ["files_upload", "people_read"]
