@@ -64,8 +64,11 @@ def list_queryset(params, user=None):
 
     `user` — чьи позиции: сотрудник с областью «своё» (`catalog.own_only`) видит свои и назначенных поставщиков."""
     today = timezone.localdate()
+    # CATALOG-ARCHIVE-1: `status=archived` — только архив; без него архив из списка скрыт
+    archived = params.get("status") == "archived"
+    base = Product.objects.filter(status__code="ARCHIVED") if archived else Product.objects.exclude(status__code="ARCHIVED")
     queryset = (
-        scope_products(Product.objects.exclude(status__code="ARCHIVED"), user)
+        scope_products(base, user)
         .select_related("domain_type", "uom", "category", "status")
         .annotate(
             has_stock=Exists(_stocked_offer(today)),
@@ -412,6 +415,9 @@ def item_detail(product, user) -> dict:
         row["review"] = queue_info([product])[product.pk]
     else:
         row["review"] = None
+    from catalog.usage import product_usage
+
+    row["used_in"] = product_usage(product)  # CATALOG-ARCHIVE-1: где карточка используется — от этого зависит «Удалить»
     return row
 
 

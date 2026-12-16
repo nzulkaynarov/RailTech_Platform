@@ -276,6 +276,20 @@ class DeskMxikSearch(serializers.Serializer):
     results = DeskMxikHit(many=True)
 
 
+class DeskUsageRef(serializers.Serializer):
+    id = serializers.IntegerField()
+    number = serializers.CharField()
+
+
+class DeskUsage(serializers.Serializer):
+    kind = serializers.ChoiceField(
+        choices=["quote", "invoice", "supplier_order", "price_request", "warehouse"],
+        help_text="Где используется: КП, счёт, заказ поставщику, запрос цен, склад.",
+    )
+    count = serializers.IntegerField(help_text="Сколько документов (для склада — записей учёта).")
+    refs = DeskUsageRef(many=True, help_text="Первые номера документов; у запроса цен и склада пусто.")
+
+
 class DeskItemDetail(DeskItemRow):
     description = serializers.CharField()
     gost_drawing = serializers.CharField()
@@ -297,6 +311,9 @@ class DeskItemDetail(DeskItemRow):
     proposals = DeskProposal(many=True, help_text="Изменения от поставщиков на одобрении.")
     publish = DeskPublishState()
     catalog_price = DeskCatalogPrice(help_text="Что покажет каталог клиенту.")
+    used_in = DeskUsage(
+        many=True, help_text="Где карточка используется в документах и на складе; пусто — её можно удалить."
+    )
 
 
 class DeskItemIn(serializers.Serializer):
@@ -553,3 +570,17 @@ class DeskExchangeRate(serializers.Serializer):
     rate_to_uzs = serializers.CharField()
     rate_date = serializers.DateField()
     source = serializers.CharField(help_text="CBU (автозагрузка ЦБ РУз) или MANUAL.")
+
+
+class DeskBulkIdsIn(serializers.Serializer):
+    ids = serializers.ListField(child=serializers.IntegerField(), min_length=1, max_length=500)
+
+
+class DeskBulkSkipped(serializers.Serializer):
+    product_id = serializers.IntegerField()
+    error = serializers.CharField(help_text="Код отказа: PRODUCT_NOT_YOURS, PRODUCT_ALREADY_ARCHIVED, PRODUCT_NOT_ARCHIVED.")
+
+
+class DeskBulkOut(serializers.Serializer):
+    done = serializers.ListField(child=serializers.IntegerField(), help_text="Id карточек, с которыми сделано.")
+    skipped = DeskBulkSkipped(many=True, help_text="Остальные, с причиной.")

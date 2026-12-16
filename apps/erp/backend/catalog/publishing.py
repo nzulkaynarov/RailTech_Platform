@@ -156,6 +156,61 @@ def restore_product(product, actor) -> tuple[object | None, str | None]:
     return product, None
 
 
+def delete_product(product, actor) -> tuple[bool, str | None, dict]:
+    """Удалить карточку насовсем. Возвращает `(удалена, код_отказа, extra)`.
+
+    Не удаляется карточка, на которую ссылается документ или склад (`catalog.usage`): отказ
+    `PRODUCT_IN_DOCUMENTS` и `used_in` в `extra` — где она используется, тогда остаётся «В архив».
+    Право — `catalog.manage` на карточку (как у архива). След — запись журнала `admin.catalog.product.delete`.
+    """
+    from django.db.models import ProtectedError
+
+    from .desk.audit import record, snapshot
+    from .usage import product_usage
+
+    if not can_manage(actor, product, permission="catalog.manage"):
+        return False, "PRODUCT_NOT_YOURS", {}
+    used_in = product_usage(product)
+    if used_in:
+        return False, "PRODUCT_IN_DOCUMENTS", {"used_in": used_in}
+    before = snapshot(product, ("name", "sku", "status"))
+    pk, label = product.pk, str(product)
+    try:
+        with transaction.atomic():
+            product.delete()
+    except ProtectedError:
+        return False, "PRODUCT_IN_DOCUMENTS", {"used_in": product_usage(product)}
+    # карточки уже нет: запись журнала хранит её id и название
+    stub = type("Deleted", (), {"pk": pk, "__str__": lambda self: label})()
+    record(
+        actor,
+        entity="catalog.product",
+        instance=stub,
+        event="delete",
+        action="delete",
+        before=before,
+        after=None,
+    )
+    return True, None, {}
+
+
+def restore_many(product_ids, actor) -> dict:
+    """Пакетный возврат из архива с построчным отчётом `{restored: [...], skipped: [{product_id, error}]}`."""
+    from .models import Product
+    from .scope import scope_products
+
+    ids = list(dict.fromkeys(product_ids))[:MAX_BATCH]
+    restored: list[int] = []
+    skipped: list[dict] = []
+    for product in scope_products(Product.objects.filter(pk__in=ids), actor).select_related("status"):
+        _card, error = restore_product(product, actor)
+        if error:
+            skipped.append({"product_id": product.pk, "error": error})
+        else:
+            restored.append(product.pk)
+    return {"restored": restored, "skipped": skipped}
+
+
 def archive_many(product_ids, actor) -> dict:
     """Пакетный архив с ПОСТРОЧНЫМ отчётом `{archived: [...], skipped: [{product_id, error}]}`.
 
