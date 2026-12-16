@@ -89,10 +89,12 @@ async def same_person(
     )
     if found is None:
         return None
-    if phone and found.phone_e164 == phone:
-        return found, "phone"
+    # Почта первой: один адрес — один контакт, поэтому при совпадении и телефона, и почты форма
+    # предлагает только «Это он» (иначе «другой человек» упрётся в занятый адрес).
     if email and (found.email or "").lower() == email.lower():
         return found, "email"
+    if phone and found.phone_e164 == phone:
+        return found, "phone"
     return found, "telegram"
 
 

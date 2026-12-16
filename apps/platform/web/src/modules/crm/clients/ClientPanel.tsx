@@ -23,6 +23,7 @@ import {
   useAddCrmClientContactFromLead,
   useGetCrmClient,
   useResendCrmClientInvitation,
+  useRevokeCrmClientInvitation,
   useRetryCrmRequest,
 } from "../../../shared/api/generated/platform-bff";
 import type { StageOrLost } from "../../../shared/lib/statuses";
@@ -35,6 +36,7 @@ import { EmptyState } from "../../../shared/ui/EmptyState";
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
+import { InviteConfirm, RevokeInviteConfirm } from "../../../shared/ui/InviteConfirm";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { reasonError } from "../common/errors";
 import { useRefreshCrm } from "../common/params";
@@ -191,6 +193,9 @@ function invitationText(
   const via = inv.sent_via
     .map((c) => t(`card.channels.${c}`, { defaultValue: t("card.channels.unknown") }))
     .join(", ");
+  if (inv.revoked_at) {
+    return t("clients:card.revokedAt", { date: fmt.date(inv.revoked_at, "datetime") });
+  }
   if (inv.status === "sent") {
     return [
       t("leads:card.notice.sent", { date: inv.sent_at ? fmt.date(inv.sent_at, "datetime") : "" }),
@@ -215,6 +220,16 @@ function hasCabinetInvitation(inv: ClientCard["invitation"] | undefined): boolea
   return !!inv && !(inv.status === "skipped" && inv.channel === null && inv.sent_at === null);
 }
 
+/** Отказ отзыва словами: человек уже вошёл, отзывать нечего, иначе общая строка. */
+function revokeFailure(t: TFunction, error: unknown): string {
+  const reason = error instanceof ApiError ? error.details["reason"] : null;
+  return t(
+    reason === "invite_used" || reason === "invite_not_active"
+      ? `inviteConfirm.failed.${reason}`
+      : "inviteConfirm.failed.other",
+  );
+}
+
 /** Приглашение в кабинет: итог последнего письма или сообщения (в очереди · отправлено · не отправлено с причиной — B-MAIL-1)
  * и «Пригласить» (первое) или «Отправить ещё раз» выбранным каналом (D1-9). */
 function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean }) {
@@ -222,7 +237,13 @@ function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean })
   const fmt = useFormat();
   const refresh = useRefreshCrm();
   const resend = useResendCrmClientInvitation();
+  const revoke = useRevokeCrmClientInvitation();
+  const { t: ui } = useTranslation("ui");
+  const [confirming, setConfirming] = useState(false);
+  const [revoking, setRevoking] = useState(false);
   const inv = card.invitation;
+  // Кому уйдёт: основной контакт (как выбирает CRM) — его имя и адрес в окне подтверждения
+  const target = card.contacts.find((c) => c.is_primary) ?? card.contacts[0];
   const options = inv?.available_channels ?? ["email", "telegram", "both"];
   const [channel, setChannel] = useState<InvitationResendInChannel>(
     inv?.suggested_channel ?? options[0] ?? "email",
@@ -232,6 +253,11 @@ function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean })
   const neverInvited = !card.in_cabinet && !hasCabinetInvitation(inv);
   // LOGIN-TRUTH: записи приглашения нет, а контакт уже входил в кабинет сам — пишем этот факт, а не «не отправлялось»
   const signedIn = !hasCabinetInvitation(inv) && card.cabinet_last_login_at;
+  // Вход после отправки приглашения: ссылка использована, отзывать нечего — кнопки нет (иначе каждое нажатие давало бы 409)
+  const usedAfterSend =
+    !!inv?.sent_at &&
+    !!card.cabinet_last_login_at &&
+    new Date(card.cabinet_last_login_at) >= new Date(inv.sent_at);
   return (
     <div className="pf-fp-stack" style={{ gap: 8 }}>
       <p className="pf-fp-sub">
@@ -261,27 +287,78 @@ function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean })
             />
           </div>
           <Button
-            loading={resend.isPending}
             onClick={() => {
               setFailure(null);
               setSent(false);
-              resend.mutate(
-                { id: card.id, data: { channel } },
-                {
-                  onSuccess: () => {
-                    setSent(true);
-                    refresh();
-                  },
-                  onError: (error) => {
-                    setFailure(reasonError(t, "request:errors", error));
-                  },
-                },
-              );
+              setConfirming(true);
             }}
           >
             {t(neverInvited ? "clients:card.invite" : "clients:card.resend")}
           </Button>
         </div>
+      ) : null}
+      {confirming ? (
+        <InviteConfirm
+          name={target?.name ?? inv?.contact_name ?? ""}
+          email={target?.email ?? null}
+          telegram={target?.telegram ? `@${target.telegram}` : null}
+          via={channel}
+          loading={resend.isPending}
+          onCancel={() => {
+            setConfirming(false);
+          }}
+          onOk={() => {
+            resend.mutate(
+              { id: card.id, data: { channel, ...(target ? { contact_id: target.id } : {}) } },
+              {
+                onSuccess: () => {
+                  setConfirming(false);
+                  setSent(true);
+                  refresh();
+                },
+                onError: (error) => {
+                  setConfirming(false);
+                  setFailure(reasonError(t, "request:errors", error));
+                },
+              },
+            );
+          }}
+        />
+      ) : null}
+      {canWrite && inv?.can_revoke && !signedIn && !usedAfterSend ? (
+        <div>
+          <Button
+            size="small"
+            onClick={() => {
+              revoke.reset();
+              setRevoking(true);
+            }}
+          >
+            {t("clients:card.revoke")}
+          </Button>
+        </div>
+      ) : null}
+      {revoking ? (
+        <RevokeInviteConfirm
+          name={inv?.contact_name ?? target?.name ?? ""}
+          loading={revoke.isPending}
+          error={revoke.isError ? revokeFailure(ui, revoke.error) : null}
+          onCancel={() => {
+            setRevoking(false);
+          }}
+          onOk={() => {
+            revoke.mutate(
+              { id: card.id },
+              {
+                onSuccess: () => {
+                  setRevoking(false);
+                  setSent(false);
+                  refresh();
+                },
+              },
+            );
+          }}
+        />
       ) : null}
       {sent ? (
         <span role="status" className="pf-hint">

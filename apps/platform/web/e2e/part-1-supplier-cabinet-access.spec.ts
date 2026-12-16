@@ -39,9 +39,9 @@ for (const width of WIDTHS) {
       block.getByRole("switch", { name: /Может подтверждать: Азиз Тошматов/ }),
     ).not.toBeChecked();
     await block.getByRole("button", { name: "Пригласить: Азиз Тошматов" }).click();
-    const ask = page.getByRole("dialog", { name: "Пригласить в кабинет" });
+    const ask = page.getByRole("dialog", { name: "Отправить приглашение в Кабинет?" });
     await expect(ask.getByRole("switch", { name: "Может подтверждать" })).toBeChecked();
-    await ask.getByRole("button", { name: "Пригласить" }).click();
+    await ask.getByRole("button", { name: "Отправить", exact: true }).click();
     await expect(ask).toBeHidden();
     await expect(
       block.getByRole("switch", { name: /Может подтверждать: Азиз Тошматов/ }),

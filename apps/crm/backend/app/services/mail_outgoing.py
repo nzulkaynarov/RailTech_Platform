@@ -46,6 +46,43 @@ def parse_cc(raw: str | None) -> tuple[str, ...]:
     return tuple(dict.fromkeys(a for a in items if _ADDRESS.match(a)))[:20]
 
 
+_PLAIN_ADDRESS = re.compile(
+    r"[^\s@<>,;:\"'()\[\]\\]+@[^\s@<>,;:\"'()\[\]\\]+\.[^\s@<>,;:\"'()\[\]\\]+"
+)
+
+
+def clean_address(value: str | None) -> str | None:
+    """Один обычный адрес для заголовка письма или `None`.
+
+    Ровно одна `@`, без пробелов и управляющих знаков (CR/LF), запятой, точки с запятой, скобок,
+    кавычек и
+    обратной косой черты. Список адресов и «Имя <адрес>» — не адрес. Та же проверка — в ERP
+    (`notifications/mail_address.py`)."""
+    text = (value or "").strip()
+    if len(text) > 255 or text.count("@") != 1 or not _PLAIN_ADDRESS.fullmatch(text):
+        return None
+    domain = text.rpartition("@")[2]
+    if domain.startswith(".") or domain.endswith(".") or ".." in domain:
+        return None
+    return text
+
+
+def merge_reply_to(own: str | None, mailbox: str | None) -> str | None:
+    """«Адрес для ответа» письма документа контрагенту (DOC-REPLY-TO, DECISIONS 2026-12-15).
+
+    Адрес исполнителя заявки (его просит ERP) и общий ящик компании — публичный адрес
+    отправителя карточки «Почта»: ответ видят и человек, и Платформа. Каждый адрес проверяется
+    строго (`clean_address`), негодный отбрасывается, а не искажает заголовок; список через
+    запятую от ERP — не адрес. Нет исполнителя — только ящик; нет ящика — только исполнитель.
+    Без повторов (регистр не важен), порядок: исполнитель, ящик."""
+    seen: dict[str, str] = {}
+    for candidate in (own, mailbox):
+        address = clean_address(candidate)
+        if address is not None:
+            seen.setdefault(address.lower(), address)
+    return ", ".join(seen.values()) or None
+
+
 class UndeliverableError(Exception):
     """Письмо этой строки уже не отправить: итог `failed` с причиной (без повтора)."""
 

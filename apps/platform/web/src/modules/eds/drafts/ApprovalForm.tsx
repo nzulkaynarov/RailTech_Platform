@@ -13,7 +13,6 @@ import { AddEmailLink } from "./AddEmailLink";
 import { InviteToCabinetLink } from "./InviteToCabinetLink";
 import { type ApprovalDraft, clearDraft, readDraft, writeDraft } from "./draft";
 import { channelStates, checklistItems, defaultChannels, lateWarning, redBlockers } from "./model";
-import { useConfirmAction } from "../../../shared/ui/useConfirmAction";
 import { SendQuoteDialog } from "./SendQuoteDialog";
 
 type Action = "approve" | "return";
@@ -34,7 +33,6 @@ export interface ApprovalFormProps {
  */
 export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormProps) {
   const { t, i18n } = useTranslation("quotes");
-  const confirmAction = useConfirmAction();
   const { me } = useAuth();
   const { date } = useFormat();
   const { message } = App.useApp();
@@ -142,17 +140,12 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
       onSubmit={(event) => {
         event.preventDefault();
         if (!canApprove || decide.isPending) return;
-        // Уходит клиенту — окно «Отправить клиенту?» (кому, каналы, PDF); без каналов — обычное подтверждение одобрения.
+        // Уходит клиенту — окно «Отправить клиенту?» (кому, каналы, PDF); без каналов клиенту ничего не уходит, одобрение сразу.
         if (chosen.length > 0) {
           setSendOpen(true);
           return;
         }
-        confirmAction({
-          action: t("form.confirmVerb"),
-          irreversible: "одобрение",
-          object: quote.number,
-          onConfirm: approve,
-        });
+        approve();
       }}
     >
       {saved && saved.comment !== "" ? <p className="pf-hint">{t("form.draft")}</p> : null}

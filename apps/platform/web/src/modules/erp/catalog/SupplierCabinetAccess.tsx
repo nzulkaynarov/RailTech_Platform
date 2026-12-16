@@ -28,6 +28,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
 import { ContactRightSwitch } from "../../../shared/ui/ContactRightSwitch";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
+import { InviteConfirm } from "../../../shared/ui/InviteConfirm";
 import { ErrorNote, FormField, QueryState } from "../../../shared/ui/FormParts";
 import { EmployeePicker } from "../../../shared/ui/EmployeePicker";
 import { MailFact } from "../../../shared/ui/MailFact";
@@ -83,8 +84,13 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
   const [inviting, setInviting] = useState<string | null>(null);
   // кого приглашали последним: итог письма берётся из ответа сервера, а не из того, что запрос «прошёл»
   const [invitedId, setInvitedId] = useState<string | null>(null);
-  // Контакту без права подтверждать приглашающий выбирает право в момент приглашения (ДК-5)
-  const [askRight, setAskRight] = useState<SupplierCabinetContact | null>(null);
+  // Письмо уходит наружу и не возвращается: перед отправкой — окно «Кому · Как · Что уйдёт». Контакту без права
+  // подтверждать приглашающий выбирает право в этом же окне (ДК-5, `askRight`), второго окна нет
+  const [confirmInvite, setConfirmInvite] = useState<{
+    contact: SupplierCabinetContact;
+    canAct: boolean;
+    askRight: boolean;
+  } | null>(null);
   const refresh = (next: AccessData) => {
     queryClient.setQueryData(getGetSupplierCabinetAccessQueryKey(supplierId), next);
   };
@@ -334,8 +340,11 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
                         name: contact.name,
                       })}
                       onClick={() => {
-                        if (!editable || contact.can_act) sendInvite(contact, true);
-                        else setAskRight(contact);
+                        setConfirmInvite({
+                          contact,
+                          canAct: true,
+                          askRight: editable && !contact.can_act,
+                        });
                       }}
                     >
                       {inviteLabel(contact)}
@@ -397,16 +406,36 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
           }}
         />
       ) : null}
-      {askRight && editable ? (
-        <InviteRightPanel
-          contact={askRight}
+      {confirmInvite ? (
+        <InviteConfirm
+          name={confirmInvite.contact.name}
+          email={confirmInvite.contact.email}
+          via="email"
+          extraRows={
+            confirmInvite.askRight
+              ? [
+                  {
+                    label: t("cabinetAccess.contactForm.canAct"),
+                    value: (
+                      <Switch
+                        checked={confirmInvite.canAct}
+                        aria-label={t("cabinetAccess.contactForm.canAct")}
+                        onChange={(on) => {
+                          setConfirmInvite({ ...confirmInvite, canAct: on });
+                        }}
+                      />
+                    ),
+                  },
+                ]
+              : []
+          }
           loading={invite.isPending}
-          onOk={(canAct) => {
-            sendInvite(askRight, canAct);
-            setAskRight(null);
+          onCancel={() => {
+            setConfirmInvite(null);
           }}
-          onClose={() => {
-            setAskRight(null);
+          onOk={() => {
+            sendInvite(confirmInvite.contact, confirmInvite.canAct);
+            setConfirmInvite(null);
           }}
         />
       ) : null}
@@ -423,47 +452,6 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
         />
       ) : null}
     </div>
-  );
-}
-
-/** «Пригласить» контакта без права подтверждать: право выбирает приглашающий, по умолчанию включено (ДК-5). */
-function InviteRightPanel({
-  contact,
-  loading,
-  onOk,
-  onClose,
-}: {
-  contact: SupplierCabinetContact;
-  loading: boolean;
-  onOk: (canAct: boolean) => void;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation("catalog");
-  const id = useId();
-  const [canAct, setCanAct] = useState(true);
-  return (
-    <FormPanel
-      title={t("cabinetAccess.inviteForm.title")}
-      okLabel={t("cabinetAccess.invite")}
-      loading={loading}
-      error={null}
-      onOk={() => {
-        onOk(canAct);
-      }}
-      onCancel={onClose}
-    >
-      <p>{contact.name}</p>
-      <div className="pf-cat-switch">
-        <Switch
-          checked={canAct}
-          aria-labelledby={`${id}-label`}
-          onChange={(on) => {
-            setCanAct(on);
-          }}
-        />
-        <span id={`${id}-label`}>{t("cabinetAccess.contactForm.canAct")}</span>
-      </div>
-    </FormPanel>
   );
 }
 

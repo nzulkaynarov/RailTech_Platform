@@ -44,11 +44,14 @@ export function NotificationArrivals({
   const items = query.data?.items;
   const itemsRef = useRef<readonly Notification[]>([]);
   const open = useRef(new Map<string, Notification>());
+  // Сколько новых уже свёрнуто в открытое «Ещё N новых» (0 — окна нет): на телефоне новое событие прибавляется к нему
+  const folded = useRef(0);
 
   useEffect(() => {
     if (!centerOpen) return;
     for (const key of [...open.current.keys(), MORE_KEY]) notify.close(key);
     open.current.clear();
+    folded.current = 0;
   }, [centerOpen, notify]);
 
   useEffect(() => {
@@ -101,8 +104,20 @@ export function NotificationArrivals({
 
     // окон всего не больше трёх: старые открытые и новые вместе, лишнее — в «Ещё N новых»
     const all = [...open.current.values(), ...shown].sort((x, y) => at(x) - at(y));
-    const single = all.length > MAX_TOASTS ? all.slice(-(MAX_TOASTS - 1)) : all;
-    const rest = all.length - single.length;
+    // На телефоне окно одно: два по ~110 px закрывают треть экрана вместе с кнопками карточки (CONFIRM-TRIM).
+    // Пока «Ещё N новых» открыто, новое событие прибавляется к N и своего окна не получает.
+    const phone =
+      typeof window.matchMedia === "function" && window.matchMedia("(max-width: 767px)").matches;
+    const max = phone ? 1 : MAX_TOASTS;
+    const total = phone && folded.current > 0 ? folded.current + shown.length : all.length;
+    const single = phone
+      ? total <= 1
+        ? all
+        : []
+      : all.length <= max
+        ? all
+        : all.slice(-(max - 1));
+    const rest = phone ? (single.length === 0 ? total : 0) : all.length - single.length;
     for (const [key] of [...open.current]) {
       if (!single.some((n) => n.id === key)) {
         notify.close(key);
@@ -110,11 +125,21 @@ export function NotificationArrivals({
       }
     }
     if (rest > 0) {
+      folded.current = phone ? rest : 0;
       notify.push({
         key: MORE_KEY,
         title: t("notifications.toast.more", { count: rest }),
         duration: INFO_SECONDS,
-        action: { label: t("notifications.toast.moreAction"), onClick: onOpenCenter },
+        action: {
+          label: t("notifications.toast.moreAction"),
+          onClick: () => {
+            folded.current = 0;
+            onOpenCenter();
+          },
+        },
+        onClose: () => {
+          folded.current = 0;
+        },
       });
     }
     for (const item of single) {
