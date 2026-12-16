@@ -238,14 +238,12 @@ BRAND_TEXT = (
     "footer_text",
     "accent_color",
     "secondary_color",
-    "cover_letter_text",
     "contract_acceptance_text",
     "contract_liability_text",
     "contract_extra_terms_text",
     "act_closing_text",
 )
 BRAND_FLAGS = (
-    "show_cover_letter",
     "show_bank_in_header",
     "use_company_defaults",
     "show_logo",
@@ -284,14 +282,12 @@ class BrandProfile(BaseModel):
     footer_text: str
     accent_color: str
     secondary_color: str
-    cover_letter_text: str
     contract_acceptance_text: str
     contract_liability_text: str
     contract_extra_terms_text: str
     act_closing_text: str
     layout_preset: Literal["light", "boxed", "bold", "striped"]
     font_family: Literal["sans", "serif"]
-    show_cover_letter: bool
     show_bank_in_header: bool
     use_company_defaults: bool
     show_logo: bool
@@ -312,14 +308,12 @@ class BrandProfileUpdate(Patch):
     footer_text: str | None = None
     accent_color: str | None = None
     secondary_color: str | None = None
-    cover_letter_text: str | None = None
     contract_acceptance_text: str | None = None
     contract_liability_text: str | None = None
     contract_extra_terms_text: str | None = None
     act_closing_text: str | None = None
     layout_preset: Literal["light", "boxed", "bold", "striped"] | None = None
     font_family: Literal["sans", "serif"] | None = None
-    show_cover_letter: bool | None = None
     show_bank_in_header: bool | None = None
     use_company_defaults: bool | None = None
     show_logo: bool | None = None

@@ -157,7 +157,6 @@
       "use_company_defaults": "Rekvizitlarni kompaniya kartasidan oliş",
       "show_logo": "Logotipni körsatiş",
       "show_bank_in_header": "Sarlavhada bank rekvizitlari",
-      "show_cover_letter": "TT da hamroh xat",
       "show_lead_time": "TT da yetkazib beriş muddati",
       "show_fx_note": "Valyuta kursi haqida izoh"
     },
@@ -170,7 +169,6 @@
     },
     "wordingTitle": "Hujjat matnlari",
     "wording": {
-      "cover_letter_text": "TT hamroh xati",
       "contract_acceptance_text": "Şartnoma: qabul qiliş tartibi",
       "contract_liability_text": "Şartnoma: tomonlar javobgarligi",
       "contract_extra_terms_text": "Şartnoma: qöşimça şartlar",

@@ -642,8 +642,6 @@ def brand_json(**extra: Any) -> dict[str, Any]:
         "secondary_color": "#475569",
         "layout_preset": "boxed",
         "font_family": "serif",
-        "cover_letter_text": "",
-        "show_cover_letter": True,
         "contract_acceptance_text": "",
         "contract_liability_text": "",
         "contract_extra_terms_text": "",

@@ -27,12 +27,10 @@ const KINDS: DocumentKind[] = ["quote", "contract", "invoice", "act", "letter"];
 const FLAGS = [
   "show_logo",
   "show_bank_in_header",
-  "show_cover_letter",
   "show_lead_time",
   "show_fx_note",
 ] as const;
 const WORDINGS = [
-  "cover_letter_text",
   "contract_acceptance_text",
   "contract_liability_text",
   "contract_extra_terms_text",

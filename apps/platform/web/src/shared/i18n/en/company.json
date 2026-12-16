@@ -157,7 +157,6 @@
       "use_company_defaults": "Take details from the company card",
       "show_logo": "Show the logo",
       "show_bank_in_header": "Bank details in the header",
-      "show_cover_letter": "Cover letter in the quote",
       "show_lead_time": "Lead time in the quote",
       "show_fx_note": "Exchange-rate note"
     },
@@ -170,7 +169,6 @@
     },
     "wordingTitle": "Document wording",
     "wording": {
-      "cover_letter_text": "Quote cover letter",
       "contract_acceptance_text": "Contract: acceptance",
       "contract_liability_text": "Contract: liability",
       "contract_extra_terms_text": "Contract: extra terms",

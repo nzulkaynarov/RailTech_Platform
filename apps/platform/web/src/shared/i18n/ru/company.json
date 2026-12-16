@@ -157,7 +157,6 @@
       "use_company_defaults": "Брать реквизиты из карточки компании",
       "show_logo": "Показывать логотип",
       "show_bank_in_header": "Банковские реквизиты в шапке",
-      "show_cover_letter": "Сопроводительное письмо в КП",
       "show_lead_time": "Срок поставки в КП",
       "show_fx_note": "Примечание о курсе валют"
     },
@@ -170,7 +169,6 @@
     },
     "wordingTitle": "Формулировки документов",
     "wording": {
-      "cover_letter_text": "Сопроводительное письмо КП",
       "contract_acceptance_text": "Договор: порядок приёмки",
       "contract_liability_text": "Договор: ответственность сторон",
       "contract_extra_terms_text": "Договор: дополнительные условия",

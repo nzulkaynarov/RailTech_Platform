@@ -47,7 +47,10 @@ def test_terms_are_set_in_the_draft_and_keep_line_visas(world):  # noqa: F811
         "delivery_days": 60,
         "delivery_days_lines": terms["delivery_days_lines"],
         "delivery_note": "под заказ",
+        "cover_text": terms["cover_text"],
+        "cover_text_edited": [],
     }
+    assert set(terms["cover_text"]) == {"ru", "uz", "en"}  # текст вида «КП» по трём языкам, правок нет
     goods = next(line for line in response.json()["lines"] if line["id"] == goods_id)
     assert goods["visa"] is not None
     assert ActivityLog.objects.filter(event_code="calc.terms_updated").count() == 1
@@ -101,3 +104,19 @@ def test_terms_endpoint_conforms_to_the_v1_schema(world):  # noqa: F811
     sends(path, "patch", body)
     conforms(_api(world["supply"]).patch(_url(world, TERMS), body, format="json"), path, "patch", status=200)
     conforms(_api(world["supply"]).patch(_url(world, TERMS), {}, format="json"), path, "patch", status=400)
+
+
+def test_cover_text_of_this_quote_is_edited_in_the_draft_only_and_returns_to_the_template(world):
+    """TEMPLATES-QUOTE-KIND: правка текста КП по языку остаётся в этом КП; пустой текст возвращает шаблон вида."""
+    _started(world)
+    supply = _api(world["supply"])
+    template_ru = supply.get(_url(world)).json()["quote"]["terms"]["cover_text"]["ru"]
+    edited = supply.patch(_url(world, TERMS), {"cover_text": {"ru": "Только для этого КП"}}, format="json")
+    assert edited.status_code == 200, edited.json()
+    terms = edited.json()["quote"]["terms"]
+    assert terms["cover_text"]["ru"] == "Только для этого КП" and terms["cover_text_edited"] == ["ru"]
+    assert terms["cover_text"]["en"] != "Только для этого КП"
+    bad = supply.patch(_url(world, TERMS), {"cover_text": {"de": "x"}}, format="json")
+    assert bad.status_code == 400
+    back = supply.patch(_url(world, TERMS), {"cover_text": {"ru": ""}}, format="json").json()["quote"]["terms"]
+    assert back["cover_text"]["ru"] == template_ru and back["cover_text_edited"] == []
