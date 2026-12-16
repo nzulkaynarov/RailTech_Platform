@@ -170,8 +170,9 @@ def _mine(user) -> int:
 def test_request_without_a_task_is_mine_only_for_its_executor_and_follows_the_handover(world, colleague):  # noqa: F811
     """Заявка без задания расчёта (ждёт резолюции) — в «Мои» исполнителя заявки, чужим не попадает, после передачи
     переходит к новому; прежний держатель её теряет."""
-    from crm.models import CalcTask
     from portal.models import PortalRequestLine
+
+    from crm.models import CalcTask
 
     CalcTask.objects.filter(deal=world["deal"]).delete()
     PortalRequestLine.objects.create(deal=world["deal"], text="Накладка", quantity=2, unit="ШТ", sort_order=1)
@@ -184,8 +185,9 @@ def test_request_without_a_task_is_mine_only_for_its_executor_and_follows_the_ha
 def test_a_stale_assigned_to_does_not_keep_the_request_with_the_previous_holder(world, colleague):  # noqa: F811
     """Старые записи прежнего фронта несут `assigned_to`; исполнитель — `manager`, как в `executor_of()`: после передачи
     запись прежнего держателя заявку не удерживает ни с заданием, ни без него."""
-    from crm.models import CalcTask, CalcTaskAssignee
     from portal.models import PortalRequestLine
+
+    from crm.models import CalcTask, CalcTaskAssignee
 
     Deal.objects.filter(pk=world["deal"].pk).update(assigned_to=world["supply"])
     CalcTaskAssignee.objects.filter(task__deal=world["deal"]).delete()
