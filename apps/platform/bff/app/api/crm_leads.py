@@ -11,9 +11,10 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 
 import httpx
-from fastapi import APIRouter, Depends, Path, Query, status
+from fastapi import APIRouter, Depends, Path, Query, Request, status
 
 from app.api.crm_messages import _Crm, _lead_id
+from app.api.eds_documents import _read_limited
 from app.api.people_contacts import ask_partner_hint
 from app.clients import crm_models as crm
 from app.clients.crm_proxy import CrmProxy, crm_error
@@ -24,6 +25,7 @@ from app.feeds.numbers import lead_number
 from app.schemas_crm_leads import (
     LeadCard,
     LeadCreated,
+    LeadFileAttached,
     LeadIn,
     LeadPage,
     LeadScope,
@@ -193,3 +195,33 @@ async def create_lead(body: LeadIn, authed: Creator) -> LeadCreated:
     if not isinstance(created, int) or isinstance(created, bool):
         raise backend_unavailable("crm", "bad_response")
     return LeadCreated(lead=lead_number(created))
+
+
+@router.post(
+    "/crm/leads/{lead}/files",
+    response_model=LeadFileAttached,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="attachCrmLeadFile",
+)
+async def attach_lead_file(lead: LeadParam, request: Request, authed: Creator) -> LeadFileAttached:
+    """Файл клиента к лиду, заведённому в «Создать · Лид» (ЛИД-ФАЙЛ-1): CRM кладёт его
+    вложением сообщения клиента, дальше он идёт путём файлов лида — «В заявку», форма заявки,
+    исходники расчёта. Тело — multipart, до 25 МБ."""
+    content_type = request.headers.get("content-type", "")
+    if not content_type.lower().startswith("multipart/form-data"):
+        raise PlatformError(
+            "VALIDATION_FAILED",
+            "Приложите файл к запросу.",
+            status_code=422,
+            details={"fields": ["file"], "reason": "multipart_required"},
+        )
+    body = await _read_limited(request)
+    out = await CrmProxy(authed.call).get_model(
+        crm.Created,
+        "POST",
+        f"{API}/leads/{_lead_id(lead)}/files",
+        expected=201,
+        content=body,
+        content_type=content_type,
+    )
+    return LeadFileAttached(lead=lead_number(_lead_id(lead)), message=out.id)

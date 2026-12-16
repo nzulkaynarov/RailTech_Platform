@@ -808,6 +808,7 @@ export * from "./leadCreated";
 export * from "./leadDuplicate";
 export * from "./leadDuplicateField";
 export * from "./leadDuplicateKind";
+export * from "./leadFileAttached";
 export * from "./leadIn";
 export * from "./leadInSource";
 export * from "./leadLetter";

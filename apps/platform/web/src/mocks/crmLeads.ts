@@ -10,6 +10,7 @@ import type {
   InvitationResendIn,
   LeadCard,
   LeadCreated,
+  LeadFileAttached,
   LeadIn,
   LeadPage,
   LeadViewCounts,
@@ -28,7 +29,7 @@ import { leadAccessFor } from "./crmLeadActions";
 import { teamOf } from "./leadTeam";
 import { parseUploadedFile } from "./edsDocuments";
 import { readCompanyMock } from "./fixtures/company";
-import { mockFlag, readMessages } from "./fixtures/messages";
+import { mockFlag, readMessages, writeMessages } from "./fixtures/messages";
 import {
   type LeadMockRow,
   type LeadsMock,
@@ -57,6 +58,8 @@ type Level = "read" | "full";
 type Resource = "crm.leads" | "crm.clients";
 
 const MAX_UPLOAD = 25 * 1024 * 1024;
+/** Флаг мока: CRM не принимает файл к лиду (503) — форма «Создать · Лид» оставляет лид и просит повторить */
+export const MOCK_LEAD_FILE_DOWN_KEY = "rt-pf-mock-lead-file-down";
 const ALLOWED_TYPES =
   /^(application\/pdf|image\/|application\/(msword|vnd\.ms-|vnd\.openxmlformats-officedocument\.))/;
 const ALLOWED_EXTENSIONS = /\.(pdf|png|jpe?g|gif|webp|tiff?|docx?|xlsx?|pptx?)$/i;
@@ -345,6 +348,52 @@ export const crmLeadsHandlers = [
     state.leads.unshift(created);
     writeLeads(state);
     const out: LeadCreated = { lead: created.row.lead };
+    return HttpResponse.json(out, { status: 201 });
+  }),
+
+  // ЛИД-ФАЙЛ-1: файл клиента к только что заведённому лиду; флаг `rt-pf-mock-lead-file-down` — CRM не приняла файл (503)
+  http.post("*/api/v1/crm/leads/:lead/files", async ({ request, params }) => {
+    const denied = guard("crm.leads", "full");
+    if (denied) return denied;
+    if (mockFlag(MOCK_LEAD_FILE_DOWN_KEY)) {
+      return failure(503, "BACKEND_UNAVAILABLE", "CRM не ответила.", "crm", { reason: "timeout" });
+    }
+    const file = await parseUploadedFile(request);
+    if (file === null) {
+      return failure(422, "VALIDATION_FAILED", "Файл нужно передать формой multipart.", "bff", {
+        fields: ["file"],
+      });
+    }
+    const number = String(params["lead"]).toUpperCase();
+    // Как CRM: файл ложится в переписку лида сообщением клиента (у лида, чья переписка есть в моках)
+    const state = readMessages();
+    const row = state.leads.find((l) => l.item.lead === number);
+    let message = 9001;
+    if (row) {
+      state.nextId += 1;
+      message = state.nextId;
+      row.messages.push({
+        id: message,
+        author: "lead",
+        author_name: null,
+        text: "",
+        created_at: new Date().toISOString(),
+        attachments: [
+          {
+            index: 0,
+            name: file.name,
+            mime: file.type || "application/pdf",
+            size: file.size,
+            url: `/api/v1/crm/messages/${number}/attachments/${String(message)}/0`,
+          },
+        ],
+        delivery: null,
+        channel: "staff",
+        context: null,
+      });
+      writeMessages(state);
+    }
+    const out: LeadFileAttached = { lead: number, message };
     return HttpResponse.json(out, { status: 201 });
   }),
 

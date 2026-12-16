@@ -5,13 +5,17 @@ import { Link, useNavigate } from "react-router";
 
 import { useViewport } from "../../../app/shell/useViewport";
 import { ApiError } from "../../../shared/api/errors";
-import { useCreateCrmLead } from "../../../shared/api/generated/platform-bff";
+import { useAttachCrmLeadFile, useCreateCrmLead } from "../../../shared/api/generated/platform-bff";
 import type { LeadIn, LeadInSource } from "../../../shared/api/generated/model";
+import { FileField } from "../../../shared/ui/FileField";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { useRefreshCrm } from "../common/params";
+import { LETTER_ACCEPT } from "../request/letterTypes";
 
 import "../crm.css";
 
+/** CRM принимает файл клиента до 20 МБ */
+const MAX_LEAD_FILE_BYTES = 20 * 1024 * 1024;
 const SOURCES: readonly LeadInSource[] = ["phone", "email", "referral"];
 const LANGUAGES = ["ru", "uz", "en"] as const;
 type Field = "name" | "phone" | "email" | "company" | "need";
@@ -64,7 +68,11 @@ export function NewLeadForm({ onCancel }: { onCancel: () => void }) {
     need: "",
   });
   const [tried, setTried] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  // Лид уже создан, а файл не приложился: повтор шлёт только файл, второй лид не заводится
+  const [created, setCreated] = useState<string | null>(null);
   const create = useCreateCrmLead();
+  const attach = useAttachCrmLeadFile();
   const set = (patch: Partial<typeof form>) => {
     setForm((prev) => ({ ...prev, ...patch }));
   };
@@ -83,8 +91,34 @@ export function NewLeadForm({ onCancel }: { onCancel: () => void }) {
   const generic =
     create.error && !duplicate && badFields.length === 0 ? t("newLead.errors.generic") : null;
 
+  const open = (lead: string) => {
+    refresh();
+    void navigate(`/crm/leads?lead=${lead}&panel=open&tab=lead`, { replace: true });
+  };
+
+  // Файл клиента идёт в переписку лида — оттуда его берут «В заявку» и форма заявки
+  const sendFile = (lead: string, file: File) => {
+    attach.mutate(
+      { lead, data: { file } },
+      {
+        onSuccess: () => {
+          open(lead);
+        },
+        onError: () => {
+          setCreated(lead);
+          refresh();
+        },
+      },
+    );
+  };
+
   const submit = () => {
-    if (create.isPending) return;
+    if (create.isPending || attach.isPending) return;
+    const file = files[0];
+    if (created !== null && file) {
+      sendFile(created, file);
+      return;
+    }
     setTried(true);
     if (form.name.trim() === "") return;
     const text = (value: string) => value.trim() || null;
@@ -102,8 +136,8 @@ export function NewLeadForm({ onCancel }: { onCancel: () => void }) {
       },
       {
         onSuccess: (result) => {
-          refresh();
-          void navigate(`/crm/leads?lead=${result.lead}&panel=open&tab=lead`, { replace: true });
+          if (file) sendFile(result.lead, file);
+          else open(result.lead);
         },
       },
     );
@@ -189,6 +223,17 @@ export function NewLeadForm({ onCancel }: { onCancel: () => void }) {
         />
       </FormField>
 
+      <FormField id={id("file")} label={t("newLead.fields.file")}>
+        <FileField
+          id={id("file")}
+          value={files}
+          onChange={setFiles}
+          accept={LETTER_ACCEPT}
+          maxSize={MAX_LEAD_FILE_BYTES}
+          disabled={created !== null}
+        />
+      </FormField>
+
       {duplicate ? (
         <p className="pf-req-error" role="alert">
           {duplicate.lead ? (
@@ -209,10 +254,24 @@ export function NewLeadForm({ onCancel }: { onCancel: () => void }) {
         </p>
       ) : null}
       <ErrorNote message={generic} />
+      {created !== null ? (
+        <div
+          className="pf-fp-stack"
+          ref={(node) => {
+            // В боковом листе кнопки закреплены внизу: сообщение о файле не должно оказаться под ними
+            node?.scrollIntoView({ block: "center" });
+          }}
+        >
+          <p className="pf-req-error" role="alert">
+            {t("newLead.errors.fileFailed")}
+          </p>
+          <Link to={`/crm/leads?lead=${created}&panel=open&tab=lead`}>{t("newLead.openLead")}</Link>
+        </div>
+      ) : null}
 
       <div className="pf-crm-actions" data-sheet={mobile}>
-        <Button type="primary" htmlType="submit" loading={create.isPending}>
-          {t("newLead.submit")}
+        <Button type="primary" htmlType="submit" loading={create.isPending || attach.isPending}>
+          {created !== null ? t("newLead.retryFile") : t("newLead.submit")}
         </Button>
         <Button onClick={onCancel}>{t("newLead.cancel")}</Button>
       </div>

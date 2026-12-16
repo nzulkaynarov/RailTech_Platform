@@ -571,3 +571,10 @@ class LeadIn(BaseModel):
 
 class LeadCreated(BaseModel):
     lead: str
+
+
+class LeadFileAttached(BaseModel):
+    """Файл клиента лежит в переписке лида вложением сообщения `message`."""
+
+    lead: str
+    message: int

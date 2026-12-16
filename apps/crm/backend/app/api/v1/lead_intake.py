@@ -7,9 +7,10 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, File, Request, UploadFile, status
 
 from app.api.deps import ContainerDep, client_ip, require
+from app.bot.attachments import MAX_ATTACHMENT_BYTES
 from app.schemas.errors import ErrorOut
 from app.schemas.kb_admin import Created
 from app.schemas.lead_intake import ManualLeadIn, WebFormToken, WebLeadAccepted, WebLeadIn
@@ -68,3 +69,21 @@ async def create_lead(body: ManualLeadIn, who: Creator, container: ContainerDep)
     `client_exists` (`client_id`, `client_name`) — такой телефон/почта уже есть: откройте карточку.
     """
     return Created(id=await container.lead_intake.create_manual(who, body))
+
+
+@router.post("/leads/{lead_id}/files", response_model=Created, status_code=status.HTTP_201_CREATED)
+async def attach_lead_file(
+    lead_id: int, file: Annotated[UploadFile, File()], who: Creator, container: ContainerDep
+) -> Created:
+    """Файл клиента к лиду, заведённому вручную (ЛИД-ФАЙЛ-1): вложение сообщения клиента в
+    переписке лида. Только ответственный лида (403), до 20 МБ (413); `id` — сообщение."""
+    data = await file.read(MAX_ATTACHMENT_BYTES + 1)
+    return Created(
+        id=await container.lead_files.attach(
+            who,
+            lead_id,
+            file.filename or "file",
+            file.content_type or "application/octet-stream",
+            data,
+        )
+    )

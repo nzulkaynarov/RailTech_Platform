@@ -16164,6 +16164,45 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /crm/leads/{lead}/files:
+    post:
+      tags: [leads]
+      operationId: attachCrmLeadFile
+      summary: 'Файл клиента к лиду, заведённому вручную'
+      description: >-
+        «Создать · Лид» принимает файл клиента (ЛИД-ФАЙЛ-1): после создания лида форма отправляет его сюда, CRM
+        `POST /leads/{id}/files` кладёт файл вложением сообщения клиента в переписку лида. Дальше он идёт тем же путём, что файлы
+        письма и бота: «В заявку», форма заявки, исходники расчёта. Тело — multipart, до 25 МБ (CRM принимает до 20 МБ — 413).
+        Файл прикладывает только ответственный лида (иначе 403). Раздел `crm.leads` полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/LeadNumber'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EdsFileUpload'
+      responses:
+        '201':
+          description: Файл в переписке лида
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadFileAttached'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/EdsPayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /crm/leads/{lead}:
     get:
       tags: [leads]
@@ -36052,6 +36091,13 @@ components:
       required: [lead]
       properties:
         lead: {type: string, examples: [L-0042], description: Номер лида}
+    LeadFileAttached:
+      type: object
+      additionalProperties: false
+      required: [lead, message]
+      properties:
+        lead: {type: string, examples: [L-0042], description: Номер лида}
+        message: {type: integer, minimum: 1, description: "Сообщение клиента в переписке лида, к которому приложен файл"}
     LeadViewCounts:
       type: object
       additionalProperties: false
