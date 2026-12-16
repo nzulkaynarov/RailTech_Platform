@@ -1,6 +1,6 @@
 import { Alert, Button, Checkbox } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -189,39 +189,39 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
           </h3>
           <ul className="pf-cap-rows">
             {group.rows.map((row) => (
-              <EditableRow
-                key={row.key}
-                row={row}
-                value={changes[row.key] ?? row.level}
-                changed={row.key in changes}
-                disabledAll={!editable}
-                onChange={(level) => {
-                  setLevel(row, level);
-                }}
-              />
-            ))}
-          </ul>
-          {group.rows.flatMap((row) =>
-            (row.flags ?? []).map((flag) => (
-              <label key={flag.field} className="pf-cap-flag">
-                <Checkbox
-                  checked={flagDraft[flag.field] ?? flag.on}
-                  disabled={!editable || row.editable === false}
-                  onChange={(event) => {
-                    put.reset();
-                    const wanted = event.target.checked;
-                    setFlagDraft((prev) => {
-                      const rest = Object.fromEntries(
-                        Object.entries(prev).filter(([key]) => key !== flag.field),
-                      );
-                      return wanted === flag.on ? rest : { ...rest, [flag.field]: wanted };
-                    });
+              <Fragment key={row.key}>
+                <EditableRow
+                  row={row}
+                  value={changes[row.key] ?? row.level}
+                  changed={row.key in changes}
+                  disabledAll={!editable}
+                  onChange={(level) => {
+                    setLevel(row, level);
                   }}
                 />
-                <span>{pickText(flag.name, lang)}</span>
-              </label>
-            )),
-          )}
+                {(row.flags ?? []).map((flag) => (
+                  <li key={flag.field} className="pf-cap-flag">
+                    <Checkbox
+                      checked={flagDraft[flag.field] ?? flag.on}
+                      disabled={!editable || row.editable === false}
+                      onChange={(event) => {
+                        put.reset();
+                        const wanted = event.target.checked;
+                        setFlagDraft((prev) => {
+                          const rest = Object.fromEntries(
+                            Object.entries(prev).filter(([key]) => key !== flag.field),
+                          );
+                          return wanted === flag.on ? rest : { ...rest, [flag.field]: wanted };
+                        });
+                      }}
+                    >
+                      {pickText(flag.name, lang)}
+                    </Checkbox>
+                  </li>
+                ))}
+              </Fragment>
+            ))}
+          </ul>
         </section>
       ))}
       {count > 0 || put.isError ? (

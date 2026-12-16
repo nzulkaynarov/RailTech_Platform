@@ -162,12 +162,8 @@
   text-decoration: underline;
 }
 
-/* Отметка-ограничение строки (ACCESS-CATALOG-SCOPE): флажок под списком строк группы */
+/* Отметка-ограничение строки (ACCESS-CATALOG-SCOPE): флажок сразу под своей строкой */
 .pf-cap-flag {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 0;
-  padding: 0 12px;
-  cursor: pointer;
+  list-style: none;
+  padding: 0.4em 0.75em 0.6em 2.25em;
 }

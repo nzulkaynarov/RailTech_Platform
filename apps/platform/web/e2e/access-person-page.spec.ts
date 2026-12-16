@@ -74,7 +74,8 @@ for (const width of WIDTHS) {
       await scenario(page);
       await loginAndWait(page, "admin@demo.example");
       await openPerson(page, "u-demo-manager", "Демо Менеджеров");
-      await expect(page.getByTestId("cap-rows").getByRole("checkbox")).toHaveCount(0);
+      // галочек ролей нет; единственная — отметка-ограничение строки «Каталог»
+      await expect(page.getByTestId("cap-rows").getByRole("checkbox")).toHaveCount(1);
       await settledScreenshot(page, "person-page");
 
       await level(page, "quote", "Решать").check({ force: true });
@@ -96,6 +97,31 @@ for (const width of WIDTHS) {
 
       await expect(level(page, "quote", "Решать")).toBeChecked();
       expect(await savedLevel(page, "quote")).toBe("decide");
+    });
+
+    test("каталог: только свои карточки и назначенные поставщики; код не нужен", async ({ page }) => {
+      await scenario(page);
+      await loginAndWait(page, "admin@demo.example");
+      await openPerson(page, "u-demo-manager", "Демо Менеджеров");
+      const box = page.getByRole("checkbox", {
+        name: "Каталог: свои карточки и назначенные поставщики",
+      });
+      await expect(box).not.toBeChecked();
+      await box.scrollIntoViewIfNeeded();
+      await settledScreenshot(page, "catalog-scope");
+
+      await box.check();
+      const bar = page.getByRole("region", { name: BAR });
+      await expect(bar).toContainText("Изменено: 1");
+      await expect(bar.getByRole("button", { name: "Сохранить" })).toBeEnabled();
+      await expectNoViolations(page, `catalog scope ${String(width)}`);
+      await settledScreenshot(page, "catalog-scope-bar");
+
+      await bar.getByRole("button", { name: "Сохранить" }).click();
+      await expect(page.getByText("Сохранено")).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(box).toBeChecked();
+      await settledScreenshot(page, "catalog-scope-saved");
     });
 
     test("понизить: код не спрашивается, «вместе с этим» видно до сохранения", async ({ page }) => {
