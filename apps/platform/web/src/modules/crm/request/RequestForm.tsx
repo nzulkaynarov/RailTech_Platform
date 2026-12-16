@@ -975,6 +975,8 @@ export function RequestForm({
             summary: state.summary.trim().slice(0, 80),
             complete: true,
             requirements: needs("request"),
+            // файл или записка ещё грузятся, а остального нет: исправлять нечего — шаг не помечается «Нужно исправить»
+            waiting: all.letter === "letter_uploading" && !all.summary,
             showRequirements: left.has("request"),
             content: (
               <div className="pf-fp-stack">

@@ -69,6 +69,7 @@ export function OnBehalfFields({
       <FormField
         id={ids.channel}
         label={labels?.channel ?? t("onBehalf.channelLabel")}
+        required
         hint={noChannel ? (labels?.channelRequired ?? t("onBehalf.channelRequired")) : undefined}
       >
         <Select
@@ -87,6 +88,7 @@ export function OnBehalfFields({
       <FormField
         id={ids.person}
         label={labels?.person ?? t("onBehalf.personLabel")}
+        required
         hint={noPerson ? (labels?.personRequired ?? t("onBehalf.personRequired")) : undefined}
       >
         <Input

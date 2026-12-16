@@ -20,6 +20,11 @@ export interface StepSection {
    */
   requirements?: readonly string[];
   /**
+   * Шаг ждёт ответа системы (загрузка файла, сборка записки), а не исправления человеком: отметки «Нужно исправить» нет,
+   * галочки тоже — пока ждём. Требование остаётся в списке «Осталось» и на самом шаге.
+   */
+  waiting?: boolean;
+  /**
    * Показывать требования на самом шаге (и отметку «нужно исправить» у свёрнутого): форма включает это, когда человек шаг
    * уже покидал, — на первом открытии пустая форма не пестрит требованиями. По умолчанию — да.
    */
@@ -58,7 +63,7 @@ export function StepSections({
       {sections.map((section, index) => {
         const open = section.key === active;
         const needs = section.showRequirements === false ? [] : (section.requirements ?? []);
-        const invalid = section.invalid || (needs.length > 0 && !open);
+        const invalid = !section.waiting && (section.invalid || (needs.length > 0 && !open));
         const ticked =
           section.complete && !open && !(section.requirements && section.requirements.length > 0);
         const next = sections[index + 1];

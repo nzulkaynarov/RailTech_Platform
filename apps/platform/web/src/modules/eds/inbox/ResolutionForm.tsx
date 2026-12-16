@@ -15,7 +15,7 @@ import { DateField } from "../../../shared/ui/DateField";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { companyDate, fieldsOf, reasonOf, reasonText, useRefreshLetters } from "./api";
 import { type ResolutionDraft, type ZonePick, clearDraft, readDraft, writeDraft } from "./draft";
-import { shortAction, useConfirmAction } from "../../../shared/ui/useConfirmAction";
+import { useConfirmAction } from "../../../shared/ui/useConfirmAction";
 import { UnitLabel } from "../../../shared/ui/UnitLabel";
 import { unitOf } from "../../../shared/lib/unit";
 
@@ -186,20 +186,14 @@ export function ResolutionForm({ letter, variant = "panel", onDone }: Resolution
       window.setTimeout(() => document.getElementById(target)?.focus(), 0);
       return;
     }
-    confirmAction({
-      action: shortAction(t("form.submit")),
-      irreversible: "резолюция уходит исполнителям",
-      object: letter.number,
-      onConfirm: () => {
-        resolve.mutate({
-          id: letter.id,
-          data: {
-            text: state.text.trim(),
-            assignees: chosen.map((zone) => ({ id: pickOf(zone).userId, zone })),
-            due: state.due,
-            ...(canMargin && margin !== "" ? { min_margin_pct: margin } : {}),
-          },
-        });
+    // Резолюция внутренняя и обратимая: без окна, результат виден в «Истории» письма и в заданиях исполнителей
+    resolve.mutate({
+      id: letter.id,
+      data: {
+        text: state.text.trim(),
+        assignees: chosen.map((zone) => ({ id: pickOf(zone).userId, zone })),
+        due: state.due,
+        ...(canMargin && margin !== "" ? { min_margin_pct: margin } : {}),
       },
     });
   };

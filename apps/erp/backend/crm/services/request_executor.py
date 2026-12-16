@@ -15,6 +15,7 @@ from accounts.models import CustomUser
 from accounts.services.permissions import member_has_permission
 from core.tenant import own_company_id
 from crm.services import calculation as calc
+from notifications.mail_address import clean_address
 
 CHANGE_EVENT = "request.executor_changed"
 SEND_PERMISSION = "quote.send"
@@ -23,6 +24,18 @@ SEND_PERMISSION = "quote.send"
 def executor_of(deal):
     """Кто печатается в КП и показан в карточке: `deal.manager`, иначе ответственный, взявший заявку; нет обоих — никто."""
     return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
+
+
+def reply_to_for(deal) -> list[str]:
+    """Адрес для ответа на письмо с документом контрагенту (DOC-REPLY-TO, DECISIONS 2026-12-15): почта исполнителя заявки —
+    того, чьё имя напечатано в документе. Нет исполнителя, он отключён или у него нет (или негодная) почта — пусто: автор
+    документа не подставляется (клиенту он не показан, `_quote_manager`). Общий ящик компании добавляет почтовый сервис CRM
+    при отправке письма документа. Единственное место правила на стороне ERP — все письма документов зовут это."""
+    person = executor_of(deal) if deal is not None else None
+    if person is None or not getattr(person, "is_active", False):
+        return []
+    address = clean_address(getattr(person, "email", ""))
+    return [address] if address else []
 
 
 def can_hand_over(deal, user) -> bool:
