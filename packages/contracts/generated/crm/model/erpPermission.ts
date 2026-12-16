@@ -26,6 +26,7 @@ export const ErpPermission = {
   catalogread: "catalog.read",
   catalogmanage: "catalog.manage",
   catalogpublish: "catalog.publish",
+  catalogown_only: "catalog.own_only",
   supplymanage: "supply.manage",
   fulfillmentmanage: "fulfillment.manage",
   fulfillmentact: "fulfillment.act",

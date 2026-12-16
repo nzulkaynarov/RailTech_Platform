@@ -308,11 +308,12 @@ def similar_to(name: str, *, exclude: int | None = None) -> list[dict]:
     return [_product_ref(product) for product in fuzzy_products(query, name, limit=SIMILAR_LIMIT)]
 
 
-def compare(draft: ImportDraft, row: ImportDraftRow, product_id: int) -> dict:
+def compare(draft: ImportDraft, row: ImportDraftRow, product_id: int, user=None) -> dict:
     """«Сравнить»: значения строки и карточки по полям, расходящиеся помечены."""
     from catalog.models import Product
+    from catalog.scope import scope_products
 
-    product = Product.objects.select_related("brand").filter(pk=product_id).first()
+    product = scope_products(Product.objects.select_related("brand"), user).filter(pk=product_id).first()
     if product is None:
         raise ReviewError("product_not_found", 404)
     values = row.data.get("values", {})
@@ -347,7 +348,25 @@ def accepted_row(data: dict) -> bool:
     return data.get("origin", ORIGIN_DOCUMENT) != ORIGIN_PROPOSED or bool(data.get("accepted"))
 
 
-def _row_view(kind: str | None, row: ImportDraftRow, *, with_match: bool, resolve_unit=None) -> dict:
+def visible_match(match: dict | None, user) -> dict | None:
+    """Подбор «уже есть» и «Похоже», сохранённый у строки, для сотрудника с ограничением каталога (ACCESS-CATALOG-SCOPE):
+    карточки вне его области убираются (подбор считается один раз на весь каталог, область применяется при чтении)."""
+    from catalog.models import Product
+    from catalog.scope import is_own_only, scope_products
+
+    if match is None or not is_own_only(user):
+        return match
+    ids = [match["product"]["id"]] if match.get("product") else []
+    ids += [item["id"] for item in match.get("similar", [])]
+    allowed = set(scope_products(Product.objects.filter(pk__in=ids), user).values_list("pk", flat=True))
+    product = match.get("product")
+    similar = [item for item in match.get("similar", []) if item["id"] in allowed]
+    if product is not None and product["id"] not in allowed:
+        return {**match, "status": "new", "product": None, "similar": similar}
+    return {**match, "similar": similar}
+
+
+def _row_view(kind: str | None, row: ImportDraftRow, *, with_match: bool, resolve_unit=None, user=None) -> dict:
     data = row.data
     values = data.get("values", {})
     resolve_unit = resolve_unit or (unit_resolver() if kind == REQUEST_TYPE else None)
@@ -364,7 +383,9 @@ def _row_view(kind: str | None, row: ImportDraftRow, *, with_match: bool, resolv
     if kind != PRICE_LIST_TYPE or not with_match:
         view["match"] = None
     elif "match" in data:
-        view["match"] = data["match"]  # посчитан фоном при разборе или проверке, чтение окна его не пересчитывает
+        view["match"] = visible_match(
+            data["match"], user
+        )  # посчитан фоном при разборе или проверке, чтение окна его не пересчитывает
     else:
         view["match"] = None
     return view
@@ -407,7 +428,7 @@ def _header_view(header: dict) -> dict:
 PAGE_DEFAULT = 100
 
 
-def read(draft: ImportDraft, *, offset: int = 0, limit: int = PAGE_DEFAULT) -> dict:
+def read(draft: ImportDraft, *, offset: int = 0, limit: int = PAGE_DEFAULT, user=None) -> dict:
     """Окно проверки: шапка, **страница** строк с отметками и сопоставлением, итоги по всем строкам, что можно делать.
     Время не зависит от размера каталога: подбор «Похоже» и «уже есть» хранится у строки (`fill_matches`), чтение его не
     считает; строки идут страницей (`offset`, `limit`), итоги — по всем строкам из их же данных, без запросов на строку.
@@ -416,7 +437,7 @@ def read(draft: ImportDraft, *, offset: int = 0, limit: int = PAGE_DEFAULT) -> d
     resolve_unit = unit_resolver() if kind == REQUEST_TYPE else None
     all_rows = list(draft.rows.all())
     page = all_rows[offset : offset + limit]
-    rows = [_row_view(kind, row, with_match=True, resolve_unit=resolve_unit) for row in page]
+    rows = [_row_view(kind, row, with_match=True, resolve_unit=resolve_unit, user=user) for row in page]
     marks = [
         {"origin": row.data.get("origin", ORIGIN_DOCUMENT), "accepted": bool(row.data.get("accepted"))}
         for row in all_rows
@@ -490,7 +511,7 @@ def dictionary_view(draft: ImportDraft) -> dict:
     }
 
 
-def set_dictionary_header(import_id: uuid.UUID, kind: str) -> dict:
+def set_dictionary_header(import_id: uuid.UUID, kind: str, user=None) -> dict:
     """Вид справочника импорта: из известных видов ERP; смена вида сбрасывает прежнюю проверку только на экране."""
     from master_data.dictionaries import specs
 
@@ -503,7 +524,7 @@ def set_dictionary_header(import_id: uuid.UUID, kind: str) -> dict:
             raise ReviewError("apply_not_supported", 422)
         draft.header = {**(draft.header or {}), "dictionary_kind": kind}
         draft.save(update_fields=["header", "updated_at"])
-    return read(load(import_id))
+    return read(load(import_id), user=user)
 
 
 # ───────────────────────────── правка ─────────────────────────────
@@ -529,7 +550,7 @@ def _row(draft: ImportDraft, row_id: uuid.UUID) -> ImportDraftRow:
     return row
 
 
-def edit_row(import_id: uuid.UUID, row_id: uuid.UUID, values: dict) -> dict:
+def edit_row(import_id: uuid.UUID, row_id: uuid.UUID, values: dict, user=None) -> dict:
     """Правка значений строки на месте: изменённые поля запоминаются (`edited`), строка считается принятой человеком."""
     cleaned = _clean(values)
     with transaction.atomic():
@@ -553,10 +574,10 @@ def edit_row(import_id: uuid.UUID, row_id: uuid.UUID, values: dict) -> dict:
         ):
             row.data["match"] = match_of(kind, canonical_values(current))
         row.save(update_fields=["data"])
-        return _row_view(effective_type(draft), row, with_match=True)
+        return _row_view(effective_type(draft), row, with_match=True, user=user)
 
 
-def add_row(import_id: uuid.UUID, values: dict) -> dict:
+def add_row(import_id: uuid.UUID, values: dict, user=None) -> dict:
     cleaned = _clean(values)
     with transaction.atomic():
         draft = _load_locked(import_id)
@@ -569,7 +590,7 @@ def add_row(import_id: uuid.UUID, values: dict) -> dict:
             data["match"] = match_of(PRICE_LIST_TYPE, canonical_values(cleaned))
         row = ImportDraftRow.objects.create(draft=draft, position=last + 1, data=data)
         _recount(draft)
-        return _row_view(effective_type(draft), row, with_match=True)
+        return _row_view(effective_type(draft), row, with_match=True, user=user)
 
 
 def delete_row(import_id: uuid.UUID, row_id: uuid.UUID) -> None:
@@ -604,7 +625,7 @@ def _recount(draft: ImportDraft) -> None:
     draft.save(update_fields=["rows_count", "proposals_count", "updated_at"])
 
 
-def confirm_type(import_id: uuid.UUID, type_code: str) -> dict:
+def confirm_type(import_id: uuid.UUID, type_code: str, user=None) -> dict:
     """Человек выбрал тип. Если строк ещё нет (тип не определился), файл читается заново уже с этим типом."""
     if type_code not in TYPES:
         raise ReviewError("type_invalid", 422)
@@ -620,10 +641,10 @@ def confirm_type(import_id: uuid.UUID, type_code: str) -> dict:
             from . import imports
 
             transaction.on_commit(lambda: imports.enqueue_parse(draft.import_id))
-    return read(load(import_id))
+    return read(load(import_id), user=user)
 
 
-def start_manual(import_id: uuid.UUID, type_code: str) -> dict:
+def start_manual(import_id: uuid.UUID, type_code: str, user=None) -> dict:
     """«Ввести строки вручную»: импорт «Не прочитан» (строк не нашлось, тип не определился, модель недоступна) становится
     «Ждёт проверки» с пустой таблицей выбранного типа — человек добавляет строки сам, дальше всё как у прочитанного
     файла. Тупика нет: оригинал остаётся рядом. Повтор по уже открытому окну ничего не меняет; завершённый и
@@ -654,11 +675,15 @@ def start_manual(import_id: uuid.UUID, type_code: str) -> dict:
             )
         else:
             _need_open(draft)
-    return read(load(import_id))
+    return read(load(import_id), user=user)
 
 
 def set_header(
-    import_id: uuid.UUID, supplier_company_id: int | None, valid_from: date | None, valid_until: date | None
+    import_id: uuid.UUID,
+    supplier_company_id: int | None,
+    valid_from: date | None,
+    valid_until: date | None,
+    user=None,
 ):
     from catalog.services import offer_validity_error
 
@@ -676,10 +701,10 @@ def set_header(
             "valid_until": valid_until.isoformat() if valid_until else None,
         }
         draft.save(update_fields=["header", "updated_at"])
-    return read(load(import_id))
+    return read(load(import_id), user=user)
 
 
-def set_request_header(import_id: uuid.UUID, changes: dict) -> dict:
+def set_request_header(import_id: uuid.UUID, changes: dict, user=None) -> dict:
     """Шапка заявки: компания и человек выбираются из записей, срок «Нужно к» принимается человеком. Ключ, которого нет в
     `changes`, остаётся как был. Человек должен быть из этой компании; смена компании сбрасывает выбранного человека."""
     from parties.models import Company
@@ -707,7 +732,7 @@ def set_request_header(import_id: uuid.UUID, changes: dict) -> dict:
             header["needed_by"] = changes["needed_by"].isoformat() if changes["needed_by"] else None
         draft.header = header
         draft.save(update_fields=["header", "updated_at"])
-    return read(load(import_id))
+    return read(load(import_id), user=user)
 
 
 # ───────────────────────────── применение и отмена ─────────────────────────────
@@ -960,7 +985,7 @@ def cancel(import_id: uuid.UUID, user=None, *, may_cancel_applied: bool) -> dict
     with transaction.atomic():
         draft = _load_locked(import_id)
         if draft.state == ImportDraft.STATE_CANCELLED:
-            return read(draft)
+            return read(draft, user=user)
         if (
             draft.state == ImportDraft.STATE_APPLIED
             and effective_type(draft) == PRICE_LIST_TYPE
@@ -994,4 +1019,4 @@ def cancel(import_id: uuid.UUID, user=None, *, may_cancel_applied: bool) -> dict
             cancelled_by=crm_user_id_of(user) if user is not None else None,
             removed=removed,
         )
-    return read(draft)
+    return read(draft, user=user)

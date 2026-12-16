@@ -991,6 +991,7 @@ export interface components {
       | "catalog.read"
       | "catalog.manage"
       | "catalog.publish"
+      | "catalog.own_only"
       | "supply.manage"
       | "fulfillment.manage"
       | "fulfillment.act"

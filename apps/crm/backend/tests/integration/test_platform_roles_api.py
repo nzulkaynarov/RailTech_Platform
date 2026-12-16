@@ -14,7 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
-from app.domain.erp_permissions import ERP_PERMISSIONS
+from app.domain.erp_permissions import GRANTING_PERMISSIONS
 from app.domain.platform_roles import crm_policies
 from app.domain.platform_roles_generated import ROLE_ACCESS, ROLE_RESTRICTED_FIELDS
 from app.integrations.erp_users import ProvisionPayload
@@ -574,7 +574,7 @@ async def test_only_the_system_admin_is_the_erp_superuser(
     assert await crm_roles(sessions, employee) == ["admin"]
     custom_only, with_system = erp.payloads
     assert (custom_only.role, custom_only.permissions) == ("backoffice", ("team.manage",))
-    assert (with_system.role, with_system.permissions) == ("admin", ERP_PERMISSIONS)
+    assert (with_system.role, with_system.permissions) == ("admin", GRANTING_PERMISSIONS)
 
 
 async def test_changing_a_role_recomputes_the_crm_role_of_holders(

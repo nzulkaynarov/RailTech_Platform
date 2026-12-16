@@ -400,7 +400,9 @@ def reassign_quote_item_product(
     if lock_code:
         return None, lock_code
     if product_id:
-        product = Product.objects.filter(pk=product_id).first()
+        from catalog.scope import scope_products
+
+        product = scope_products(Product.objects.filter(pk=product_id), actor).first()
         if not product:
             return None, "PRODUCT_NOT_FOUND"
         item.product = product

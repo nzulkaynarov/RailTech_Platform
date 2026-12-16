@@ -11674,7 +11674,7 @@ export interface components {
      * @description Поле с ограничением каталога (`restricted_fields`); роль перечисляет поля, которые она видит
      * @enum {string}
      */
-    RestrictedField: "cost_margin" | "supplier_prices" | "totals_only";
+    RestrictedField: "cost_margin" | "supplier_prices" | "totals_only" | "catalog_own_only";
     Role: {
       id: components["schemas"]["RoleId"];
       name: string;
@@ -11803,6 +11803,14 @@ export interface components {
       editable?: boolean;
       /** @description Самый высокий уровень, который читающий может выдать этой строке (по его собственной матрице; владелец платформы — любой). Только карточка человека. Отказ при записи всё равно решает CRM */
       max_level?: components["schemas"]["CapabilityLevel"];
+      /** @description Отметки-ограничения этой строки (ACCESS-CATALOG-SCOPE: «Каталог: свои карточки и назначенные поставщики»). Только карточка человека. Включённая отметка сужает права человека в строке; ограничение второго фактора не требует */
+      flags?: components["schemas"]["CapabilityFlag"][];
+    };
+    CapabilityFlag: {
+      /** @enum {string} */
+      field: "catalog_own_only";
+      name: components["schemas"]["CapabilityText"];
+      on: boolean;
     };
     CapabilityGroup: {
       key: string;

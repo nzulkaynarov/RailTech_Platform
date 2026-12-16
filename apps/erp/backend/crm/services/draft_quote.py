@@ -156,7 +156,7 @@ def deal_request_file(deal: Deal, file_id: int):
     return get_object_or_404(deal.attachments, pk=file_id, kind=AttachmentKind.SOURCE)
 
 
-def _resolve_exact_catalog_matches(request_items) -> dict:
+def _resolve_exact_catalog_matches(request_items, actor=None) -> dict:
     """Deterministically bind still-unmatched request lines to a catalog Product by EXACT
     identifier (GOST drawing, then MPN) — but ONLY when exactly one PUBLISHED product matches.
 
@@ -175,6 +175,11 @@ def _resolve_exact_catalog_matches(request_items) -> dict:
     from catalog.candidates import _owner_for
     from catalog.models import Product
     from catalog.naming import MAX_LENGTH, name_key
+    from catalog.scope import scope_products
+
+    def published():
+        # сотрудник с ограничением каталога связывает строки только с карточками своей области
+        return scope_products(Product.objects.filter(status__code="PUBLISHED"), actor)
 
     resolved: dict[int, int] = {}
     owner = None
@@ -185,16 +190,10 @@ def _resolve_exact_catalog_matches(request_items) -> dict:
         mpn = (src.mpn or "").strip()
         product_ids = []
         if gost:
-            product_ids = list(
-                Product.objects.filter(status__code="PUBLISHED", gost_drawing__iexact=gost).values_list(
-                    "id", flat=True
-                )[:2]
-            )
+            product_ids = list(published().filter(gost_drawing__iexact=gost).values_list("id", flat=True)[:2])
         if len(product_ids) != 1 and mpn:
             product_ids = list(
-                Product.objects.filter(status__code="PUBLISHED", manufacturer_part_number__iexact=mpn).values_list(
-                    "id", flat=True
-                )[:2]
+                published().filter(manufacturer_part_number__iexact=mpn).values_list("id", flat=True)[:2]
             )
         if len(product_ids) != 1:
             if owner is None:
@@ -202,16 +201,14 @@ def _resolve_exact_catalog_matches(request_items) -> dict:
             key = name_key((src.name_canonical or src.imported_raw_name or "")[:MAX_LENGTH])
             if owner and key:
                 product_ids = list(
-                    Product.objects.filter(status__code="PUBLISHED", owner_company=owner, name_key=key).values_list(
-                        "id", flat=True
-                    )[:2]
+                    published().filter(owner_company=owner, name_key=key).values_list("id", flat=True)[:2]
                 )
         if len(product_ids) == 1:
             resolved[src.pk] = product_ids[0]
     return resolved
 
 
-def _resolve_ai_catalog_matches(request_items, resolved: dict) -> Tuple[int, list]:
+def _resolve_ai_catalog_matches(request_items, resolved: dict, actor=None) -> Tuple[int, list]:
     """Augment `resolved` in place with FUZZY AI matches for lines still unmatched after the exact
     pass. Returns (how many were auto-bound, telemetry rows) — ADR-0006 Move 3, the AI half.
 
@@ -242,7 +239,7 @@ def _resolve_ai_catalog_matches(request_items, resolved: dict) -> Tuple[int, lis
     try:
         from ai.services.matching import match_lines_to_catalog
 
-        matches = match_lines_to_catalog(lines)
+        matches = match_lines_to_catalog(lines, user=actor)
     except Exception as exc:  # noqa: BLE001 — an AI/API failure must never break the (already useful) draft
         logger.warning("AI draft match failed; keeping exact matches only: %s", exc)
         return 0, []
@@ -326,8 +323,8 @@ def generate_draft_quote(deal_id: int, actor: CustomUser) -> Tuple[Optional[Quot
     # high-confidence raw-text matches. ARCH-01: both passes consume the buyer's request LINES
     # (pre-existing rows) — nothing created below — so the LLM call is hoisted OUT of the atomic
     # block and no longer holds a DB transaction open for up to AI_REQUEST_TIMEOUT seconds.
-    resolved_matches = _resolve_exact_catalog_matches(request_items)
-    ai_matched, ai_telemetry = _resolve_ai_catalog_matches(request_items, resolved_matches)
+    resolved_matches = _resolve_exact_catalog_matches(request_items, actor)
+    ai_matched, ai_telemetry = _resolve_ai_catalog_matches(request_items, resolved_matches, actor)
 
     with transaction.atomic():
         quote, prefilled = _create_prefilled_quote(
@@ -425,7 +422,7 @@ def _create_prefilled_quote(
     return quote, prefilled
 
 
-def prefill_created_quote(quote: Quote) -> int:
+def prefill_created_quote(quote: Quote, actor=None) -> int:
     """W2 fix (разрыв №4): a freshly-created MANUAL КП copies the buyer's request lines instead of
     starting empty (lines + exact GOST/MPN binds + own-offer prices — deterministic, no AI). Only fills a quote that has NO items yet (never clobbers duplication flows); a deal
     without request lines is a no-op. Returns the number of copied lines."""
@@ -434,7 +431,7 @@ def prefill_created_quote(quote: Quote) -> int:
     request_items = _request_items(quote.deal)
     if not request_items:
         return 0
-    resolved_matches = _resolve_exact_catalog_matches(request_items)
+    resolved_matches = _resolve_exact_catalog_matches(request_items, actor)
     effective_ids = [it.product_id or resolved_matches.get(it.pk) for it in request_items]
     pricing = (
         suggest_pricing_for_products([pid for pid in effective_ids if pid], quote.seller_company_id)
@@ -473,7 +470,7 @@ def prepare_quote_from_request(deal_id: int, actor: CustomUser) -> Tuple[Optiona
     deal, request_items, seller_company_id, err = _run_draft_quote_gates(deal_id, actor)
     if err:
         return None, err, 0
-    resolved_matches = _resolve_exact_catalog_matches(request_items)
+    resolved_matches = _resolve_exact_catalog_matches(request_items, actor)
     with transaction.atomic():
         quote, prefilled = _create_prefilled_quote(deal, actor, seller_company_id, request_items, resolved_matches)
     quote.refresh_from_db()

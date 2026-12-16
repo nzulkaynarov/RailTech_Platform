@@ -433,3 +433,79 @@ async def test_the_crm_refusal_access_not_derivable_is_passed_on(web: Web, crm: 
     assert sent.status_code == 409, sent.text
     assert sent.json()["details"]["reason"] == "access_not_derivable"
     assert sent.json()["details"]["kind"] == "erp_roles"
+
+
+async def test_the_catalog_scope_flag_is_shown_set_and_is_never_a_raise(
+    web: Web,
+    crm: Crm,
+    check: ContractChecker,
+) -> None:
+    """ACCESS-CATALOG-SCOPE: отметка «свои карточки» стоит в строке «Каталог»,
+    ограничивает (кода второго фактора не просит) и записывается в личную строку как поле."""
+    await web.login(["ADMIN"])
+    card = (await web.client.get(f"/api/v1/admin/users/{PERSON}/capabilities")).json()
+    (flag,) = rows(card)["catalog"]["flags"]
+    assert flag["field"] == "catalog_own_only"
+    assert flag["on"] is False
+    assert "flags" not in rows(card)["leads"]
+
+    preview = await web.send(
+        "POST",
+        f"/api/v1/admin/users/{PERSON}/capabilities/preview",
+        json={"flags": {"catalog_own_only": True}},
+    )
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["raises"] is False
+
+    saved = await web.send(
+        "PUT",
+        f"/api/v1/admin/users/{PERSON}/capabilities",
+        json={"version": 3, "flags": {"catalog_own_only": True}},
+    )
+    assert saved.status_code == 200, saved.text
+    assert "catalog_own_only" in json.loads(crm.puts[-1].content)["restricted_fields"]
+    again = (await web.client.get(f"/api/v1/admin/users/{PERSON}/capabilities")).json()
+    assert rows(again)["catalog"]["flags"][0]["on"] is True
+
+    lift = await web.send(
+        "POST",
+        f"/api/v1/admin/users/{PERSON}/capabilities/preview",
+        json={"flags": {"catalog_own_only": False}},
+    )
+    assert lift.status_code == 200, lift.text
+    assert lift.json()["raises"] is True  # снять отметку — расширить доступ: нужен второй фактор
+
+    off = await web.send(
+        "PUT",
+        f"/api/v1/admin/users/{PERSON}/capabilities",
+        json={"version": 4, "flags": {"catalog_own_only": False}},
+    )
+    assert off.status_code == 200
+    assert "catalog_own_only" not in json.loads(crm.puts[-1].content)["restricted_fields"]
+
+
+async def test_a_person_without_a_row_has_the_flag_off(web: Web, crm: Crm) -> None:
+    await web.login(["ADMIN"])
+    card = (await web.client.get("/api/v1/admin/users/12/capabilities")).json()
+    assert rows(card)["catalog"]["flags"][0]["on"] is False
+
+
+@pytest.mark.parametrize(
+    ("section", "level", "lifts"),
+    [
+        ("erp.stock", "read", True),
+        ("erp.calc", "full", True),
+        ("erp.calc.goods", "full", True),
+        ("erp.calc.services", "full", True),
+        ("eds.inbox.register", "full", True),
+        ("crm.leads", "read", False),
+    ],
+)
+def test_lifting_the_catalog_mark_raises_only_where_the_matrix_grants_catalog_read(
+    section: str, level: str, lifts: bool
+) -> None:
+    """Те же случаи — в CRM (`test_grant_limit_domain`): BFF и CRM должны совпадать."""
+    from app.capability_write import raises_access
+
+    held = ({section: level}, ["catalog_own_only"])
+    assert raises_access(held, ({section: level}, [])) is lifts

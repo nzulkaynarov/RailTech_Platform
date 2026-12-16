@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.148.0
+  version: 0.149.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -21618,7 +21618,7 @@ components:
 
     RestrictedField:
       type: string
-      enum: [cost_margin, supplier_prices, totals_only]
+      enum: [cost_margin, supplier_prices, totals_only, catalog_own_only]
       description: Поле с ограничением каталога (`restricted_fields`); роль перечисляет поля, которые она видит
 
     Role:
@@ -21846,6 +21846,20 @@ components:
           description: >-
             Самый высокий уровень, который читающий может выдать этой строке (по его собственной матрице; владелец платформы — любой).
             Только карточка человека. Отказ при записи всё равно решает CRM
+        flags:
+          type: array
+          items: {$ref: '#/components/schemas/CapabilityFlag'}
+          description: >-
+            Отметки-ограничения этой строки (ACCESS-CATALOG-SCOPE: «Каталог: свои карточки и назначенные поставщики»). Только
+            карточка человека. Включённая отметка сужает права человека в строке; ограничение второго фактора не требует
+    CapabilityFlag:
+      type: object
+      additionalProperties: false
+      required: [field, name, "on"]
+      properties:
+        field: {type: string, enum: [catalog_own_only]}
+        name: {$ref: '#/components/schemas/CapabilityText'}
+        "on": {type: boolean}
     CapabilityGroup:
       type: object
       additionalProperties: false

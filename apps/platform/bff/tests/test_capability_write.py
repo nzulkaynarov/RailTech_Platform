@@ -18,7 +18,8 @@ from app.capability_write import (
 from app.rbac_generated import RESOURCE_LEVELS, RESTRICTED_FIELDS, SYSTEM_ROLES, TEMPLATES
 
 FULL = {resource: levels[-1] for resource, levels in RESOURCE_LEVELS.items()}
-ALL_FIELDS = [f for f in RESTRICTED_FIELDS if f != "totals_only"]
+# `totals_only` и `catalog_own_only` сужают, а не дают: «все поля» их не содержат
+ALL_FIELDS = [f for f in RESTRICTED_FIELDS if f not in ("totals_only", "catalog_own_only")]
 LIFTS = {(x["row"], x["level"]): x["reaches"] for x in WRITE["lifts"]}
 STICKY = {(x["row"], x["level"]): x["kept_by"] for x in WRITE["sticky"]}
 COUPLED = {x["row"]: set(x["with"]) for x in WRITE["couplings"]}

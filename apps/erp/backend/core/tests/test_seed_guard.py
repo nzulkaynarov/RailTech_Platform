@@ -39,7 +39,7 @@ def test_core_seed_gives_every_staff_member_a_backoffice_role(settings):
 def test_seeded_owner_gets_the_head_role_and_real_permissions(settings):
     """Владелец своей компании получает системную роль «Руководитель» со всеми правами."""
     settings.DEBUG = True
-    from accounts.constants import ALL_PERMISSIONS, WorkspaceRoleCode
+    from accounts.constants import GRANTING_PERMISSIONS, WorkspaceRoleCode
     from accounts.models import CompanyMember
     from accounts.services.permissions import staff_permissions
     from core.tenant import own_company_id
@@ -49,4 +49,4 @@ def test_seeded_owner_gets_the_head_role_and_real_permissions(settings):
     owner = CompanyMember.objects.filter(company_id=own_company_id(), role__code=WorkspaceRoleCode.OWNER).first()
     assert owner is not None, "сид не завёл владельца своей компании"
     assert list(owner.company_roles.values_list("code", flat=True)) == ["HEAD"]
-    assert staff_permissions(owner.user) == frozenset(ALL_PERMISSIONS)
+    assert staff_permissions(owner.user) == frozenset(GRANTING_PERMISSIONS)

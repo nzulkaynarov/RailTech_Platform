@@ -146,6 +146,8 @@
   },
   "edit": {
     "saved": "Saved",
+    "flagOn": "on",
+    "flagOff": "off",
     "conflict": "The data has changed, refresh.",
     "reread": "Refresh",
     "notReady": "This person’s personal access is not set up yet, so it cannot be edited here.",

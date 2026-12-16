@@ -226,7 +226,7 @@ schemas:
     meta: {"additionalProperties": {"ref": "AccessLevel"}, "description": "Раздел каталога `platform-rbac.yaml` → уровень; скрытые разделы не перечисляются", "type": "object"}
   "RestrictedField":
     used_by: {"request": ["createRole", "previewRole", "updateRole"], "response": ["createFirstAdmin", "createRole", "deleteAvatar", "finishOnboarding", "getMe", "getRole", "getRoleJournal", "getSession", "listRoles", "login", "loginEnroll", "loginSecondFactor", "markWhatsNew", "previewRole", "updateMe", "updateRole", "uploadAvatar"]}
-    meta: {"description": "Поле с ограничением каталога (`restricted_fields`); роль перечисляет поля, которые она видит", "enum": ["cost_margin", "supplier_prices", "totals_only"], "type": "string"}
+    meta: {"description": "Поле с ограничением каталога (`restricted_fields`); роль перечисляет поля, которые она видит", "enum": ["cost_margin", "supplier_prices", "totals_only", "catalog_own_only"], "type": "string"}
   "Role":
     used_by: {"request": [], "response": ["createRole", "getRole", "listRoles", "updateRole"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -341,6 +341,14 @@ schemas:
       "others_total": {"minimum": 0, "required": true, "type": "integer"}
       "editable": {"description": "Строку можно выставить на странице человека: у производной строки и «только владельцу» — нет. Только карточка человека (`/admin/users/{id}/capabilities`)", "required": false, "type": "boolean"}
       "max_level": {"allOf": [{"ref": "CapabilityLevel"}], "description": "Самый высокий уровень, который читающий может выдать этой строке (по его собственной матрице; владелец платформы — любой). Только карточка человека. Отказ при записи всё равно решает CRM", "required": false}
+      "flags": {"description": "Отметки-ограничения этой строки (ACCESS-CATALOG-SCOPE: «Каталог: свои карточки и назначенные поставщики»). Только карточка человека. Включённая отметка сужает права человека в строке; ограничение второго фактора не требует", "items": {"ref": "CapabilityFlag"}, "required": false, "type": "array"}
+  "CapabilityFlag":
+    used_by: {"request": [], "response": ["getEmployeeCapabilities", "getMyCapabilities", "setEmployeeCapabilities"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "field": {"enum": ["catalog_own_only"], "required": true, "type": "string"}
+      "name": {"ref": "CapabilityText", "required": true}
+      "on": {"required": true, "type": "boolean"}
   "CapabilityGroup":
     used_by: {"request": [], "response": ["getEmployeeCapabilities", "getMyCapabilities", "setEmployeeCapabilities"]}
     meta: {"additionalProperties": false, "type": "object"}

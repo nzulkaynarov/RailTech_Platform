@@ -488,6 +488,7 @@ FIELD_ERP_BACKEND: Final[dict[str, tuple[str, ...]]] = {
     "cost_margin": ("quote.view_cost_margin",),
     "supplier_prices": (),
     "totals_only": (),
+    "catalog_own_only": ("catalog.own_only",),
 }
 
 # Названия системных ролей и шаблонов (ru, uz, en).

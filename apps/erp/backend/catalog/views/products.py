@@ -14,6 +14,7 @@ from core.permissions import READ_CATALOG_EXPORT, RoleGatedViewMixin
 
 from ..filters import StableOrderingFilter
 from ..models import Product, ProductDocument, ProductImage
+from ..scope import scope_products
 from ..serializers import ProductDocumentSerializer, ProductImageSerializer, ProductListSerializer, ProductSerializer
 
 
@@ -137,7 +138,7 @@ class ProductViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        base = Product.objects.all().select_related(
+        base = scope_products(Product.objects.all(), user).select_related(
             "category", "owner_company", "domain_type", "status", "uom", "brand", "brand__country"
         )
         if self.action == "list":
@@ -383,7 +384,11 @@ class ProductViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
         if not ids:
             return Response({"detail": "PRODUCT_IDS_REQUIRED"}, status=status.HTTP_400_BAD_REQUEST)
         # Только свои карточки: чужие молча выбрасываются ДО постановки платной задачи.
-        own = [p.pk for p in Product.objects.filter(pk__in=ids) if can_manage(request.user, p)]
+        own = [
+            p.pk
+            for p in scope_products(Product.objects.filter(pk__in=ids), request.user)
+            if can_manage(request.user, p)
+        ]
         if not own:
             return Response({"detail": "PRODUCT_NOT_YOURS"}, status=status.HTTP_403_FORBIDDEN)
         return enqueue_ai_job("hs_classify", {"product_ids": own}, request.user)
@@ -416,7 +421,7 @@ class ProductViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
 
         applied, skipped = [], []
         for row in (request.data.get("assignments") or [])[:100]:
-            product = Product.objects.filter(pk=row.get("product_id")).first()
+            product = scope_products(Product.objects.filter(pk=row.get("product_id")), request.user).first()
             code = "".join(ch for ch in str(row.get("code") or "") if ch.isdigit())
             if product is None or not code or not can_manage(request.user, product):
                 skipped.append({"product_id": row.get("product_id"), "reason": "PRODUCT_NOT_YOURS"})
@@ -488,7 +493,7 @@ class ProductViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
         duplicate_id = request.data.get("duplicate_id")
         if not duplicate_id:
             return Response({"detail": "DUPLICATE_ID_REQUIRED"}, status=status.HTTP_400_BAD_REQUEST)
-        duplicate = Product.objects.filter(pk=duplicate_id).first()
+        duplicate = scope_products(Product.objects.filter(pk=duplicate_id), request.user).first()
         if duplicate is None:
             return Response({"detail": "PRODUCT_NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
         merged, error = merge_products(survivor, duplicate, request.user)

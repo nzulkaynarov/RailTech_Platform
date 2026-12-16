@@ -22,6 +22,8 @@ from django.utils import timezone
 
 from catalog.constants import TrackingClass
 from catalog.item_ref import item_ref, main_photos
+from catalog.models import Product
+from catalog.scope import scope_products
 
 from ..access import StockError, require_staff
 from ..models import TraceAllocation, TraceKind, TraceStatus, TraceUnit
@@ -259,6 +261,8 @@ def search(user, query: str) -> list[dict]:
     )
     units = (
         TraceUnit.objects.filter(Q(number__iexact=text) | Q(number__icontains=text))
+        # карточка вне области сотрудника: ни названия, ни артикула
+        .filter(product__in=scope_products(Product.objects.all(), user))
         .select_related(
             "product__brand",
             "receipt_line__receipt__order__supplier",

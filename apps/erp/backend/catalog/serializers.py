@@ -202,6 +202,17 @@ class SupplierOfferSerializer(ProvenanceSerializerMixin, serializers.ModelSerial
             "is_active",
         ]
 
+    def validate_product(self, value):
+        """Цена вешается на карточку из области сотрудника с ограничением каталога (ACCESS-CATALOG-SCOPE)."""
+        from catalog.scope import scope_products
+
+        request = self.context.get("request")
+        if self.instance is not None and self.instance.product_id == value.pk:
+            return value
+        if not scope_products(Product.objects.filter(pk=value.pk), getattr(request, "user", None)).exists():
+            raise serializers.ValidationError("PRODUCT_NOT_FOUND")
+        return value
+
     def validate(self, attrs):
         """Окно действия цены проверяется ЦЕЛИКОМ, включая частичное обновление.
 

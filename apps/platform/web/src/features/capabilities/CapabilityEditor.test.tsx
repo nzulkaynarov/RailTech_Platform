@@ -49,7 +49,33 @@ describe("правка возможностей на странице челов
     expect(within(row(page, "quote")).getByRole("radio", { name: "Решать" })).toBeVisible();
     expect(radio(page, "leads", "Работать").checked).toBe(true);
     expect(within(page).queryByRole("button", { name: "Изменить роли" })).toBeNull();
-    expect(within(within(page).getByTestId("cap-rows")).queryByRole("checkbox")).toBeNull();
+    // галочек ролей нет; единственная галочка — отметка-ограничение строки «Каталог»
+    const boxes = within(within(page).getByTestId("cap-rows")).getAllByRole("checkbox");
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0]).toHaveAccessibleName("Каталог: свои карточки и назначенные поставщики");
+  });
+
+  it("отметка «Каталог: свои карточки…»: ограничение не просит код, сохраняется и видна после обновления", async () => {
+    window.localStorage.setItem(STEP_UP, "1");
+    const page = await openPerson();
+    const box = within(page).getByRole<HTMLInputElement>("checkbox", {
+      name: "Каталог: свои карточки и назначенные поставщики",
+    });
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    const bar = await screen.findByRole("region", { name: "Несохранённые изменения" });
+    expect(within(bar).getByText(/Изменено: 1/)).toBeVisible();
+    expect(bar).toHaveTextContent("Каталог: свои карточки и назначенные поставщики» — включено");
+    await waitFor(() => {
+      expect(within(bar).getByRole("button", { name: "Сохранить" })).toBeEnabled();
+    });
+    fireEvent.click(within(bar).getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Несохранённые изменения" })).toBeNull();
+    });
+    expect(screen.queryByLabelText("Код из приложения или резервный")).toBeNull();
+    expect(box.checked).toBe(true);
+    expect(readCapEdits()["u-demo-manager"]?.flags?.["catalog_own_only"]).toBe(true);
   });
 
   it("повышение: «вместе с этим», свежий код, сохранилось", async () => {

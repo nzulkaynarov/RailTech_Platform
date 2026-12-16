@@ -60,6 +60,7 @@ from supply.services.shipment_state import shipped_awaiting_receipt
 from catalog.candidates import clean_partner_name, is_unconfirmed_card
 from catalog.item_ref import item_ref, main_photos
 from catalog.models import Product
+from catalog.scope import scope_products
 from core.person_ref import person_ref
 from crm.templatetags.document_format import money
 from notifications.text_format import text_date, text_qty
@@ -232,14 +233,14 @@ def _check_price_rights(user, lines: list[LineInput]) -> None:
         raise StockError("PRICES_FORBIDDEN", 403)
 
 
-def _resolve_lines(lines: list[LineInput]) -> list[dict]:
+def _resolve_lines(lines: list[LineInput], user=None) -> list[dict]:
     """Строки заказа: карточка каталога обязательна (на склад заводится только каталожный товар), проект и строка
     расчёта — согласованы между собой."""
     if len(lines) > MAX_LINES:
         raise StockError("TOO_MANY_LINES", 400)
     products = {
         p.pk: p
-        for p in Product.objects.select_related("uom", "domain_type", "status").filter(
+        for p in scope_products(Product.objects.select_related("uom", "domain_type", "status"), user).filter(
             pk__in=[row.product_id for row in lines if row.product_id]
         )
     }
@@ -380,7 +381,7 @@ def create_order(user, data: OrderInput) -> SupplierOrder:
     if not lines:
         raise StockError("LINES_REQUIRED", 400)
     _check_price_rights(user, lines)
-    rows = _resolve_lines(lines)
+    rows = _resolve_lines(lines, user)
     number, year, seq = stock.next_number("PO")
     order = SupplierOrder.objects.create(
         number=number,
@@ -560,7 +561,7 @@ def update_order(user, order_id: int, data: OrderInput) -> SupplierOrder:
         if not data.lines:
             raise StockError("LINES_REQUIRED", 400)
         _check_price_rights(user, data.lines)
-        _write_lines(order, _resolve_lines(data.lines), user)
+        _write_lines(order, _resolve_lines(data.lines, user), user)
         changed.append("состав")
     if changed:
         order.save()

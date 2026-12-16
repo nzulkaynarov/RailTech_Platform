@@ -28,7 +28,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from app.domain.erp_permissions import ERP_PERMISSIONS, ErpAccess
+from app.domain.erp_permissions import ERP_PERMISSIONS, GRANTING_PERMISSIONS, ErpAccess
 from app.domain.platform_roles_generated import (
     CRM_BACKEND,
     CRM_BASE_ROLE_BY_ACCESS,
@@ -273,6 +273,10 @@ def matrix_from_base_roles(
     return merge_access(grants), []
 
 
+#: Отметки, которые только ограничивают (не выдают права): их включение не требует второго фактора.
+RESTRICTING_FIELDS: Final[frozenset[str]] = frozenset({"catalog_own_only"})
+
+
 def exceeding(
     have: Mapping[str, str],
     have_fields: Iterable[str],
@@ -289,7 +293,17 @@ def exceeding(
         if _LEVEL_RANK.get(want.get(key, ""), 0) > _LEVEL_RANK.get(have.get(key, ""), 0)
     ]
     held = set(have_fields)
-    fields = [name for name in dict.fromkeys(want_fields) if name not in held]
+    # Отметка-ограничение (`catalog_own_only`) сужает права, а не повышает: на «выше» она не влияет.
+    fields = [
+        name
+        for name in dict.fromkeys(want_fields)
+        if name not in held and name not in RESTRICTING_FIELDS
+    ]
+    # Ограниченный выдающий не снимает отметку с другого: каталог без неё шире его собственного.
+    wanted = set(want_fields)
+    # «Каталог» дают несколько разделов (stock, calc, EDS): смотрим на итоговое право чтения.
+    if "catalog.read" in erp_permissions_for(want, ()):
+        fields += [name for name in RESTRICTING_FIELDS if name in held and name not in wanted]
     return sections, fields
 
 
@@ -472,7 +486,7 @@ def erp_access_for(grants: Iterable[RoleGrant], *, is_owner: bool = False) -> Er
     roles = list(grants)
     derived = derive_access(roles)
     if is_owner:
-        return ErpAccess("admin", ERP_PERMISSIONS)
+        return ErpAccess("admin", GRANTING_PERMISSIONS)
     return ErpAccess("backoffice", derived.erp_permissions)
 
 

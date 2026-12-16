@@ -1,6 +1,6 @@
-import { Alert, Button } from "antd";
+import { Alert, Button, Checkbox } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -47,11 +47,29 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
   const queryClient = useQueryClient();
   const stepUp = useStepUp();
   const [draft, setDraft] = useState<Draft>({});
+  // Отметки-ограничения строк («Каталог: свои карточки…»): поле → желаемое значение
+  const [flagDraft, setFlagDraft] = useState<Readonly<Record<string, boolean>>>({});
   const lang = i18n.language;
   const editable = !above && data.version !== undefined;
   const changes = useMemo(() => changesOf(data, draft), [data, draft]);
   const changedKeys = Object.keys(changes);
-  const count = changedKeys.length;
+  const flagNames = useMemo(() => {
+    const map = new Map<string, { on: boolean; name: string }>();
+    for (const group of data.groups)
+      for (const row of group.rows)
+        for (const flag of row.flags ?? [])
+          map.set(flag.field, { on: flag.on, name: pickText(flag.name, lang) });
+    return map;
+  }, [data, lang]);
+  const flagChanges = useMemo(() => {
+    const out: Record<string, boolean> = {};
+    for (const [field, wanted] of Object.entries(flagDraft)) {
+      if (flagNames.get(field)?.on !== wanted) out[field] = wanted;
+    }
+    return out;
+  }, [flagDraft, flagNames]);
+  const flagKeys = Object.keys(flagChanges);
+  const count = changedKeys.length + flagKeys.length;
   const nameOf = useMemo(() => {
     const map = new Map<string, string>();
     for (const group of data.groups)
@@ -60,11 +78,11 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
   }, [data, lang]);
 
   const preview = usePreviewEmployeeCapabilities();
-  const changesKey = JSON.stringify(changes);
+  const changesKey = JSON.stringify([changes, flagChanges]);
   const { mutate: runPreview, reset: resetPreview } = preview;
   useEffect(() => {
-    if (changedKeys.length === 0) resetPreview();
-    else runPreview({ id, data: { levels: changes } });
+    if (count === 0) resetPreview();
+    else runPreview({ id, data: { levels: changes, flags: flagChanges } });
     // Предпросмотр зависит только от самих правок
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changesKey, id]);
@@ -81,7 +99,7 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
     if (saving.current || data.version === undefined || count === 0) return;
     saving.current = true;
     put.mutate(
-      { id, data: { version: data.version, levels: changes } },
+      { id, data: { version: data.version, levels: changes, flags: flagChanges } },
       {
         onSettled: () => {
           saving.current = false;
@@ -90,6 +108,7 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
           queryClient.setQueryData(getGetEmployeeCapabilitiesQueryKey(id), card);
           void queryClient.invalidateQueries({ queryKey: getListEmployeesQueryKey() });
           setDraft({});
+          setFlagDraft({});
           notify.success(t("capabilities:edit.saved"));
         },
         onError: (error) => {
@@ -170,16 +189,37 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
           </h3>
           <ul className="pf-cap-rows">
             {group.rows.map((row) => (
-              <EditableRow
-                key={row.key}
-                row={row}
-                value={changes[row.key] ?? row.level}
-                changed={row.key in changes}
-                disabledAll={!editable}
-                onChange={(level) => {
-                  setLevel(row, level);
-                }}
-              />
+              <Fragment key={row.key}>
+                <EditableRow
+                  row={row}
+                  value={changes[row.key] ?? row.level}
+                  changed={row.key in changes}
+                  disabledAll={!editable}
+                  onChange={(level) => {
+                    setLevel(row, level);
+                  }}
+                />
+                {(row.flags ?? []).map((flag) => (
+                  <li key={flag.field} className="pf-cap-flag">
+                    <Checkbox
+                      checked={flagDraft[flag.field] ?? flag.on}
+                      disabled={!editable || row.editable === false}
+                      onChange={(event) => {
+                        put.reset();
+                        const wanted = event.target.checked;
+                        setFlagDraft((prev) => {
+                          const rest = Object.fromEntries(
+                            Object.entries(prev).filter(([key]) => key !== flag.field),
+                          );
+                          return wanted === flag.on ? rest : { ...rest, [flag.field]: wanted };
+                        });
+                      }}
+                    >
+                      {pickText(flag.name, lang)}
+                    </Checkbox>
+                  </li>
+                ))}
+              </Fragment>
             ))}
           </ul>
         </section>
@@ -198,13 +238,17 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
             <div className="pf-cap-savebar-what" aria-live="polite">
               <p className="pf-cap-savebar-count">
                 {t("capabilities:edit.changed", { count })}
-                {changedKeys.length > 0
-                  ? ` · ${changedKeys
-                      .map(
+                {changedKeys.length + flagKeys.length > 0
+                  ? ` · ${[
+                      ...changedKeys.map(
                         (key) =>
                           `«${nameOf.get(key) ?? key}» — ${t(`capabilities:levelVerb.${changes[key] ?? "none"}`)}`,
-                      )
-                      .join(", ")}`
+                      ),
+                      ...flagKeys.map(
+                        (field) =>
+                          `«${flagNames.get(field)?.name ?? field}» — ${t(flagChanges[field] ? "capabilities:edit.flagOn" : "capabilities:edit.flagOff")}`,
+                      ),
+                    ].join(", ")}`
                   : ""}
               </p>
               {together.length > 0 ? (
@@ -232,6 +276,7 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
                 onClick={() => {
                   put.reset();
                   setDraft({});
+                  setFlagDraft({});
                 }}
               >
                 {t("capabilities:edit.cancel")}

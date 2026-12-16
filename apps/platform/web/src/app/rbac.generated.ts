@@ -359,6 +359,11 @@ export const RESTRICTED_FIELDS = {
     uz: "Faqat jami summalar",
     en: "Totals only",
   },
+  catalog_own_only: {
+    ru: "Каталог: только свои карточки и назначенные поставщики",
+    uz: "Katalog: faqat öz kartoçkalari va tayinlangan yetkazib beruvçilar",
+    en: "Catalog: own cards and assigned suppliers only",
+  },
 } as const satisfies Record<string, I18n>;
 
 export type RestrictedField = keyof typeof RESTRICTED_FIELDS;

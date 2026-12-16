@@ -12,4 +12,5 @@ export const RestrictedField = {
   cost_margin: "cost_margin",
   supplier_prices: "supplier_prices",
   totals_only: "totals_only",
+  catalog_own_only: "catalog_own_only",
 } as const;

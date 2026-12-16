@@ -72,6 +72,15 @@ class AttachmentViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
             "product__owner_company",
         ).order_by("-uploaded_at")
 
+        # Вложения карточки вне области сотрудника с ограничением каталога (ACCESS-CATALOG-SCOPE) не видны
+        from django.db.models import Q as _Q
+
+        from catalog.models import Product
+        from catalog.scope import is_own_only, scope_products
+
+        if is_own_only(user):
+            qs = qs.filter(_Q(product__isnull=True) | _Q(product__in=scope_products(Product.objects.all(), user)))
+
         params = self.request.query_params
         if params.get("deal"):
             qs = qs.filter(deal_id=params["deal"])
@@ -112,6 +121,14 @@ class AttachmentViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
         user = self.request.user
         if user.is_superuser:
             return
+
+        product_to_attach = validated.get("product")
+        if product_to_attach is not None:
+            from catalog.models import Product
+            from catalog.scope import scope_products
+
+            if not scope_products(Product.objects.filter(pk=product_to_attach.pk), user).exists():
+                raise PermissionDenied("NO_ACCESS_TO_PRODUCT")
 
         user_company_ids = set(user.memberships.filter(is_active=True).values_list("company_id", flat=True))
 

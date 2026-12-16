@@ -231,7 +231,7 @@ class QuoteViewSet(
         # prices, no AI). No-op when the deal carries no request lines.
         from crm.services.draft_quote import prefill_created_quote
 
-        prefill_created_quote(quote)
+        prefill_created_quote(quote, user)
 
     def perform_update(self, serializer):
         """Editing КП-level settings (VAT rate, tax country, validity, currency) is a

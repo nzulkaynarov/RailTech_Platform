@@ -15,6 +15,7 @@ from django.utils import timezone
 from catalog.constants import FulfillmentPolicy
 from catalog.desk.access import can_view_supplier_prices
 from catalog.models import Category, DomainType, Product, SupplierOffer
+from catalog.scope import scope_products
 from core import provenance
 from core.models import UnitOfMeasure
 
@@ -58,11 +59,13 @@ def _stocked_offer(today):
     )
 
 
-def list_queryset(params):
-    """Позиции с поиском и фильтрами; без запросов на строку (агрегаты одним запросом)."""
+def list_queryset(params, user=None):
+    """Позиции с поиском и фильтрами; без запросов на строку (агрегаты одним запросом).
+
+    `user` — чьи позиции: сотрудник с областью «своё» (`catalog.own_only`) видит свои и назначенных поставщиков."""
     today = timezone.localdate()
     queryset = (
-        Product.objects.exclude(status__code="ARCHIVED")
+        scope_products(Product.objects.exclude(status__code="ARCHIVED"), user)
         .select_related("domain_type", "uom", "category", "status")
         .annotate(
             has_stock=Exists(_stocked_offer(today)),

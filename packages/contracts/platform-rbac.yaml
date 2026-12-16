@@ -518,6 +518,11 @@ restricted_fields:
   totals_only:
     description: { ru: "Только итоговые суммы расчёта (без себестоимости по строкам)", uz: "Faqat jami summalar", en: "Totals only" }
     backend: { erp: [] }
+  # ACCESS-CATALOG-SCOPE: ограничивает, а не выдаёт — отметка сужает каталог человека до его карточек и карточек назначенных
+  # ему поставщиков (ERP, `catalog/scope.py`). Нет отметки — весь каталог, как было.
+  catalog_own_only:
+    description: { ru: "Каталог: только свои карточки и назначенные поставщики", uz: "Katalog: faqat öz kartoçkalari va tayinlangan yetkazib beruvçilar", en: "Catalog: own cards and assigned suppliers only" }
+    backend: { erp: [catalog.own_only] }
 
 # Вид работы «Моей очереди» → что нужно сотруднику (раздел и уровень не ниже). Набор — QueueItemKind контракта BFF.
 queue:

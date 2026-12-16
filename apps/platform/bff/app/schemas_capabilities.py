@@ -56,6 +56,15 @@ class CapabilityLevelActions(BaseModel):
     actions: list[CapabilityAction]
 
 
+class CapabilityFlag(BaseModel):
+    """Отметка-ограничение в строке (например, «Каталог: свои карточки»): включена — права человека
+    в этой строке сужены; выставляется на его странице вместе с уровнем строки."""
+
+    field: Literal["catalog_own_only"]
+    name: CapabilityText
+    on: bool
+
+
 class CapabilityRow(BaseModel):
     key: str
     group: str
@@ -73,6 +82,8 @@ class CapabilityRow(BaseModel):
     # который может выдать читающий (по его матрице; владелец платформы — любой).
     editable: bool | None = None
     max_level: CapabilityLevel | None = None
+    # Отметки-ограничения строки; есть только в карточке человека
+    flags: list[CapabilityFlag] | None = None
 
 
 class CapabilityGroup(BaseModel):

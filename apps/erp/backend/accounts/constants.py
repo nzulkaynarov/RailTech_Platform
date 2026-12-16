@@ -62,6 +62,7 @@ class Permission(models.TextChoices):
     CATALOG_READ = "catalog.read", "Видеть каталог, закупки и склад"
     CATALOG_MANAGE = "catalog.manage", "Вести каталог"
     CATALOG_PUBLISH = "catalog.publish", "Публиковать карточки"
+    CATALOG_OWN_ONLY = "catalog.own_only", "Каталог: только свои карточки и назначенные поставщики"
     # Снабжение (M4 добавит заказы поставщикам и приёмку)
     SUPPLY_MANAGE = "supply.manage", "Вести поставщиков и их предложения"
     # Исполнение и логистика
@@ -109,6 +110,10 @@ PERMISSION_GROUPS = {
 }
 
 ALL_PERMISSIONS = [p.value for p in Permission]
+#: Права-ограничения: они сужают, а не выдают (`catalog.own_only` — только свои карточки), поэтому «все права» их не
+#: включают: руководитель и администратор с полным набором не оказываются ограничены.
+RESTRICTIVE_PERMISSIONS = frozenset({Permission.CATALOG_OWN_ONLY.value})
+GRANTING_PERMISSIONS = [p for p in ALL_PERMISSIONS if p not in RESTRICTIVE_PERMISSIONS]
 
 
 class BackofficeRoleCode(models.TextChoices):
@@ -153,7 +158,7 @@ ROLE_TEMPLATES = {
         P.DATA_EXPORT,
     ],
     # Руководитель: финальное утверждение и все действия бэк-офиса (BUSINESS §11, M1-ERP-05).
-    BackofficeRoleCode.HEAD: list(Permission),
+    BackofficeRoleCode.HEAD: [p for p in Permission if p.value not in RESTRICTIVE_PERMISSIONS],
     # Наблюдатель: чтение рабочих данных без права действовать (счета и оплаты — отдельным правом `finance.view`).
     BackofficeRoleCode.VIEWER: [P.DEAL_READ, P.CATALOG_READ],
 }

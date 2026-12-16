@@ -116,7 +116,7 @@ def canonicalize_names(names: list[str]) -> dict[str, str]:
     return canonical_by_name
 
 
-def shortlist_products(line: dict, domain_code: str | None, limit: int = 8):
+def shortlist_products(line: dict, domain_code: str | None, limit: int = 8, user=None):
     """Триграммы + точный ГОСТ/чертёж: шорт-лист ОПУБЛИКОВАННЫХ карточек для одной строки.
 
     Сырое `name` и каноническое `name_canonical` оба идут в сходство, берётся наибольшее — так
@@ -125,8 +125,11 @@ def shortlist_products(line: dict, domain_code: str | None, limit: int = 8):
     from django.db.models.functions import Greatest
 
     from catalog.models import Product
+    from catalog.scope import scope_products
 
-    qs = Product.objects.filter(status__code="PUBLISHED")
+    # Сотрудник с ограничением каталога (ACCESS-CATALOG-SCOPE) получает кандидатов только из своей области;
+    # без сотрудника (клиентский и системный путь) подбор по всем опубликованным карточкам, как был.
+    qs = scope_products(Product.objects.filter(status__code="PUBLISHED"), user)
     if domain_code:
         qs = qs.filter(domain_type__code=domain_code)
     found: dict[int, object] = {}
@@ -226,7 +229,7 @@ def rank_candidates(lines: list[dict], shortlists: dict[int, list[Candidate]], t
     return ranked
 
 
-def match_lines_to_catalog(lines: list[dict], domain_code: str | None = None, top_k: int = 3) -> list[dict]:
+def match_lines_to_catalog(lines: list[dict], domain_code: str | None = None, top_k: int = 3, user=None) -> list[dict]:
     """Каждая строка запроса → до `top_k` кандидатов каталога (шорт-лист из БД + ранжирование).
 
     [] при выключенном ИИ. Человек подтверждает кандидата в сетке (никакой молчаливой привязки,
@@ -235,7 +238,7 @@ def match_lines_to_catalog(lines: list[dict], domain_code: str | None = None, to
         return []
     shortlists: dict[int, list[Candidate]] = {}
     for index, line in enumerate(lines):
-        products = shortlist_products(line, domain_code)
+        products = shortlist_products(line, domain_code, user=user)
         if products:
             shortlists[index] = [
                 Candidate(

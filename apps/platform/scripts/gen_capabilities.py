@@ -87,6 +87,8 @@ def _write(spec: dict[str, Any], resources: dict[str, tuple[str, ...]], fields: 
         "rows": rows,
         "flags": [f["field"] for f in spec["flags"]],
         "flag_names": {f["field"]: f["name"] for f in spec["flags"]},
+        # Пометка с `row` показывается на странице человека в этой строке (флажок)
+        "flag_rows": {f["field"]: f["row"] for f in spec["flags"] if f.get("row")},
         "outside": spec["outside"],
         "couplings": spec["couplings"],
         "lifts": spec["lifts"],
@@ -144,7 +146,12 @@ def build() -> dict[str, Any]:
         "field_erp": {
             name: list(f["backend"].get("erp", [])) for name, f in rbac["restricted_fields"].items()
         },
-        "erp_all": list(erp_api["components"]["schemas"]["ErpPermission"]["enum"]),
+        # «Все права» — без права-ограничителя (оно сужает, а не даёт): `catalog.own_only`
+        "erp_all": [
+            code
+            for code in erp_api["components"]["schemas"]["ErpPermission"]["enum"]
+            if code != "catalog.own_only"
+        ],
     }
 
 

@@ -19,6 +19,7 @@ from sales.models import Deal
 
 from catalog.desk.items import ItemError
 from catalog.models import DocumentKind, Product, TechDocument
+from catalog.scope import scope_products, scope_tech_docs
 from core.validators import _validate_file
 
 #: Разрешённые форматы: документы Office, PDF и растровые изображения (чертёж скриншотом/сканом).
@@ -58,9 +59,12 @@ def validate_upload(file) -> str:
     return guess_content_type(file.name, getattr(file, "content_type", None))
 
 
-def list_queryset(params):
-    queryset = TechDocument.objects.select_related(
-        "product", "deal", "deal__company", "deal__stage", "uploaded_by", "source_supplier"
+def list_queryset(params, user=None):
+    queryset = scope_tech_docs(
+        TechDocument.objects.select_related(
+            "product", "deal", "deal__company", "deal__stage", "uploaded_by", "source_supplier"
+        ),
+        user,
     )
     text = (params.get("q") or "").strip()
     if text:
@@ -183,7 +187,7 @@ def _passport(data: dict) -> dict:
 def create_doc(file, data: dict, actor) -> TechDocument:
     kind = _kind(data.get("kind"))
     content_type = validate_upload(file)
-    product = _product(data.get("product_id"))
+    product = _product(data.get("product_id"), actor)
     deal = _deal(data.get("deal_id"))
     if product is None and deal is None:
         raise ItemError("TECH_DOC_LINK_REQUIRED", "product_id")
@@ -248,12 +252,12 @@ def update_doc(doc: TechDocument, data: dict) -> TechDocument:
     return doc
 
 
-def _product(value):
+def _product(value, user=None):
     if value in (None, ""):
         return None
     if not str(value).isdigit():
         raise ItemError("PRODUCT_NOT_FOUND", "product_id")
-    product = Product.objects.filter(pk=int(value)).exclude(status__code="ARCHIVED").first()
+    product = scope_products(Product.objects.exclude(status__code="ARCHIVED"), user).filter(pk=int(value)).first()
     if product is None:
         raise ItemError("PRODUCT_NOT_FOUND", "product_id")
     return product

@@ -161,3 +161,9 @@
 .pf-cap-note-link {
   text-decoration: underline;
 }
+
+/* Отметка-ограничение строки (ACCESS-CATALOG-SCOPE): флажок сразу под своей строкой */
+.pf-cap-flag {
+  list-style: none;
+  padding: 0.4em 0.75em 0.6em 2.25em;
+}

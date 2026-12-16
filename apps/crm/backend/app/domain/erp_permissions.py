@@ -39,6 +39,7 @@ ERP_PERMISSIONS: Final[tuple[str, ...]] = (
     "catalog.read",
     "catalog.manage",
     "catalog.publish",
+    "catalog.own_only",
     "supply.manage",
     "fulfillment.manage",
     "fulfillment.act",
@@ -52,6 +53,13 @@ ERP_PERMISSIONS: Final[tuple[str, ...]] = (
     "data.export",
 )
 
+#: Права-ограничения: сужают, а не выдают (`catalog.own_only` — только свои карточки). «Все права»
+#: администратора их не включают, иначе он сам оказался бы ограничен.
+RESTRICTIVE_PERMISSIONS: Final[frozenset[str]] = frozenset({"catalog.own_only"})
+GRANTING_PERMISSIONS: Final[tuple[str, ...]] = tuple(
+    code for code in ERP_PERMISSIONS if code not in RESTRICTIVE_PERMISSIONS
+)
+
 MANAGER_PERMISSIONS: Final[tuple[str, ...]] = (
     "deal.read",
     "catalog.read",
@@ -62,7 +70,7 @@ MANAGER_PERMISSIONS: Final[tuple[str, ...]] = (
 )
 
 _BY_ROLE: Final[dict[str, tuple[str, ...]]] = {
-    "admin": ERP_PERMISSIONS,
+    "admin": GRANTING_PERMISSIONS,
     "manager": MANAGER_PERMISSIONS,
     "viewer": ("deal.read", "catalog.read"),
 }
@@ -80,6 +88,6 @@ def erp_access(roles: Iterable[str]) -> ErpAccess:
     """Роль и права ERP по ролям CRM; неизвестная роль не даёт ничего (код решает, не модель)."""
     held = {r for r in roles if r in _BY_ROLE}
     if "admin" in held:
-        return ErpAccess("admin", ERP_PERMISSIONS)
+        return ErpAccess("admin", GRANTING_PERMISSIONS)
     granted = {code for role in held for code in _BY_ROLE[role]}
     return ErpAccess("backoffice", tuple(c for c in ERP_PERMISSIONS if c in granted))

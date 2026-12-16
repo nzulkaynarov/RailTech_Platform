@@ -50,6 +50,12 @@ const CATALOG = catalog as unknown as {
   capabilities: Cap[];
   roles: Record<string, Record<string, Record<string, boolean>>>;
 };
+/** Отметка-ограничение строки «Каталог» (ACCESS-CATALOG-SCOPE): как её отдаёт карточка сервера */
+const CATALOG_OWN_ONLY: CapabilityText = {
+  ru: "Каталог: свои карточки и назначенные поставщики",
+  uz: "Katalog: öz kartoçkalari va tayinlangan yetkazib beruvçilar",
+  en: "Catalog: own cards and assigned suppliers",
+};
 const ORDER: readonly CapabilityLevel[] = ["none", "view", "work", "decide"];
 
 function gateOk(access: Partial<Record<string, string>>, gate: string): boolean {
@@ -449,6 +455,17 @@ function cardOf(
           ...(personal && !refusal
             ? { editable: isEditable(cap.key), max_level: maxLevelFor(cap.key) }
             : {}),
+          ...(personal && !refusal && cap.key === "catalog"
+            ? {
+                flags: [
+                  {
+                    field: "catalog_own_only" as const,
+                    name: CATALOG_OWN_ONLY,
+                    on: edits.flags?.["catalog_own_only"] === true,
+                  },
+                ],
+              }
+            : {}),
         };
       }),
   }));
@@ -558,7 +575,10 @@ export const capabilitiesHandlers = [
     if (!employee) return notFound();
     const refused = notDerivable(employee.id);
     if (refused) return refused;
-    const body = (await request.json()) as { levels?: Record<string, CapabilityLevel> };
+    const body = (await request.json()) as {
+      levels?: Record<string, CapabilityLevel>;
+      flags?: Record<string, boolean>;
+    };
     const states = evaluate(rolesOfEmployee(employee));
     const edits = editsOf(employee.id);
     const change = changeOf(states, edits, body.levels ?? {});
@@ -601,6 +621,7 @@ export const capabilitiesHandlers = [
     const body = (await request.json()) as {
       version: number;
       levels?: Record<string, CapabilityLevel>;
+      flags?: Record<string, boolean>;
     };
     const states = evaluate(rolesOfEmployee(employee));
     const edits = editsOf(employee.id);
@@ -651,6 +672,7 @@ export const capabilitiesHandlers = [
     }
     const next: PersonEdits = {
       version: edits.version + 1,
+      flags: { ...edits.flags, ...body.flags },
       levels: {
         ...edits.levels,
         ...change.reached,

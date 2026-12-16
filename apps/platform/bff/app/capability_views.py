@@ -19,12 +19,14 @@ from app.capabilities import (
     held_by,
     summarize,
 )
+from app.capabilities_generated import DATA
 from app.capability_write import max_grantable, settable_levels
 from app.rbac import intersect
 from app.schemas import RoleRef
 from app.schemas_capabilities import (
     CapabilityAction,
     CapabilityAuthority,
+    CapabilityFlag,
     CapabilityGroup,
     CapabilityLevelActions,
     CapabilityMatrix,
@@ -188,7 +190,25 @@ def _row(
         others=[p.ref() for p in others[:OTHERS_MAX]],
         others_total=len(others),
         **_grant_hint(cap["key"], reader),
+        **_row_flags(cap["key"], person, reader),
     )
+
+
+_WRITE = DATA["write"]
+FLAG_ROWS: dict[str, str] = _WRITE["flag_rows"]
+
+
+def _row_flags(key: str, person: Person, reader: GrantReader | None) -> dict[str, Any]:
+    """Отметки-ограничения строки и включены ли они у человека (по его личной строке прав)."""
+    if reader is None:
+        return {}
+    held = set(person.personal.restricted_fields) if person.personal is not None else set()
+    flags = [
+        CapabilityFlag(field=name, name=_text(_WRITE["flag_names"][name]), on=name in held)
+        for name, row in FLAG_ROWS.items()
+        if row == key
+    ]
+    return {"flags": flags} if flags else {}
 
 
 def _grant_hint(key: str, reader: GrantReader | None) -> dict[str, Any]:

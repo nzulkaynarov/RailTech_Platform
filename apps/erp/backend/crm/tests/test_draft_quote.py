@@ -180,7 +180,7 @@ def _koloda(scene, priced=True):
 
 
 def _fake_match(product, confidence):
-    def _inner(lines, domain_code=None, top_k=3):
+    def _inner(lines, domain_code=None, top_k=3, user=None):
         return [
             {
                 "line_index": 0,
