@@ -42,7 +42,7 @@ def test_first_page_window_and_info(quote: RenderResult) -> None:
 
 def test_running_head_from_the_second_page_and_footer_on_each(quote: RenderResult) -> None:
     first, second = (page.text for page in pages(quote.pdf))
-    assert first.count("QT-2026-104") == 2, "номер — в инфоблоке и заголовке, без шапки второй страницы"
+    assert first.count("QT-2026-104") == 1, "номер — один раз, в инфоблоке: строки-повтора над таблицей нет"
     assert "КП №" in second and "QT-2026-104" in second and "Стр. 2 из 2" in second
     assert "Коммерческое предложение" not in second
     for text in (first, second):

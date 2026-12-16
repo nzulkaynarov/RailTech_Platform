@@ -62,7 +62,8 @@ def resolve_cover_letter(profile, *, buyer_name: str = "", deal_ref: str = "", s
 
 def basis_text(incoterm: str | None, place: str | None, lang: str = "ru") -> str:
     """Базис поставки одной строкой: «DDP Ташкент, Incoterms 2020» — код, место и редакция правил. Печатается только то, что
-    записано: нет кода — только место, как записано (редакция правил без кода ничего не значит); нет места — «DDP, Incoterms 2020»."""
+    записано: нет кода — только место, как записано (редакция правил без кода ничего не значит); нет места — «DDP, Incoterms 2020».
+    """
     from rt_docs.labels import quote_label
 
     code = (incoterm or "").strip()

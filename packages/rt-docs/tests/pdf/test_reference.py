@@ -171,7 +171,7 @@ def test_invoice_40_items_repeats_header_and_keeps_totals_and_signature(invoice:
     for page in result:
         if "Позиция" in page.text:
             assert "Наименование" in page.text and "Сумма" in page.text, "шапка таблицы на каждой странице"
-    totals_page = next(p for p in result if "Итого с НДС" in p.text)
+    totals_page = next(p for p in result if "Итого к оплате" in p.text)
     assert "Позиция 40:" in totals_page.text, "итоги не отрываются от последней строки"
     signature_page = next(p for p in result if "подпись" in p.text)
     assert "Оплатить до" in signature_page.text, "подпись не одна на странице"

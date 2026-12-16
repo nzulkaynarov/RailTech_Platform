@@ -32,7 +32,10 @@ def _print(kind: str, seller, engine):  # noqa: F811
     engine.clear()
     sample.render_sample(company, user, kind=kind)
     call = engine[-1]
-    text = " ".join(_texts(call.body["doc"]) + [t for block in (getattr(call, "blocks", None) or {}).values() for t in _texts(block)])
+    text = " ".join(
+        _texts(call.body["doc"])
+        + [t for block in (getattr(call, "blocks", None) or {}).values() for t in _texts(block)]
+    )
     return call, text
 
 
@@ -68,9 +71,7 @@ def test_validity_is_printed_once_in_the_quote(seller, engine):  # noqa: F811
 
 
 def test_quote_info_block_has_three_groups_and_no_internal_request_number(seller, engine, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(
-        rt_documents, "quote_client_request", lambda deal: ("ВХ-17", datetime.date(2026, 12, 1))
-    )
+    monkeypatch.setattr(rt_documents, "quote_client_request", lambda deal: ("ВХ-17", datetime.date(2026, 12, 1)))
     monkeypatch.setattr(rt_documents, "quote_request_number", lambda deal: "ЗВ-2026-099", raising=False)
     call, _ = _print("KP", seller, engine)
     rows = [(row.label, row.group) for row in call.meta.info]
@@ -130,18 +131,29 @@ def test_place_defaults_from_the_client_card_and_is_not_guessed():
     buyer = SimpleNamespace(legal_address="г. Навои, ул. Центральная, 5")
     quote = SimpleNamespace(deal=SimpleNamespace(company=buyer))
     assert blank.quote_place(quote, buyer) == "Навои"
-    data = blank.quote_condition_pairs(
-        {"incoterm": "DDP", "place": blank.quote_place(quote, buyer)}, "ru"
-    )
+    data = blank.quote_condition_pairs({"incoterm": "DDP", "place": blank.quote_place(quote, buyer)}, "ru")
     assert ("Базис поставки", "DDP Навои, Incoterms 2020") in data
 
 
 def test_a_line_without_a_term_is_not_in_stock():
     quote = SimpleNamespace(effective_delivery_lead_time_days=None)
     table = rt_documents._quote_grid_table(
-        [{"line_no": 1, "quantity": 1, "unit": "pcs", "final_price_excl_vat": 10, "line_total": 10, "lead_time_days": 5},
-         {"line_no": 2, "quantity": 1, "unit": "pcs", "final_price_excl_vat": 10, "line_total": 10}],
-        quote, lead=True, numbered=False, lang="ru", ccy="UZS",
+        [
+            {
+                "line_no": 1,
+                "quantity": 1,
+                "unit": "pcs",
+                "final_price_excl_vat": 10,
+                "line_total": 10,
+                "lead_time_days": 5,
+            },
+            {"line_no": 2, "quantity": 1, "unit": "pcs", "final_price_excl_vat": 10, "line_total": 10},
+        ],
+        quote,
+        lead=True,
+        numbered=False,
+        lang="ru",
+        ccy="UZS",
     )
     assert "в наличии" not in " ".join(_texts(table)) and "—" in _texts(table)
 
@@ -149,7 +161,8 @@ def test_a_line_without_a_term_is_not_in_stock():
 def test_contract_place_is_the_sellers_city_or_absent():
     frame = SimpleNamespace(title="Договор поставки", supply=False)
     contract = SimpleNamespace(
-        number="CT-1", created_at=datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc),
+        number="CT-1",
+        created_at=datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc),
         deal=SimpleNamespace(number="", manager=None, assigned_to=None),
     )
     kwargs = {"draft": False, "grid": True, "code": "", "cabinet": "", "frame": frame}
@@ -173,9 +186,16 @@ def test_invoice_requisites_block_carries_the_amount_due(seller, engine):  # noq
 
 def _signed_act():
     return SimpleNamespace(
-        verification_code="ABCD234567", signatory_name="Подписант Один", signatory_position="Директор",
-        signatory_basis_text="", issuer_signed_at=None, issuer_signer_id=None, issuer_signer=None,
-        acceptor_signer_id=None, acceptor_signer=None, acceptor_signed_at=None,
+        verification_code="ABCD234567",
+        signatory_name="Подписант Один",
+        signatory_position="Директор",
+        signatory_basis_text="",
+        issuer_signed_at=None,
+        issuer_signer_id=None,
+        issuer_signer=None,
+        acceptor_signer_id=None,
+        acceptor_signer=None,
+        acceptor_signed_at=None,
         deal=SimpleNamespace(company=SimpleNamespace(name="Покупатель"), contact=None),
     )
 
@@ -190,8 +210,13 @@ def test_act_signature_block_does_not_repeat_the_verification_code():
 
 def test_contract_signature_block_is_the_same_style_without_the_code():
     contract = SimpleNamespace(
-        verification_code="ABCD234567", signatory_name="Подписант", signatory_position="", signatory_basis_text="",
-        signed_at=None, manager_signer_id=None, client_signer_id=None,
+        verification_code="ABCD234567",
+        signatory_name="Подписант",
+        signatory_position="",
+        signatory_basis_text="",
+        signed_at=None,
+        manager_signer_id=None,
+        client_signer_id=None,
         deal=SimpleNamespace(company=SimpleNamespace(name="Покупатель")),
     )
     nodes = rt_documents._contract_tail(contract, SimpleNamespace(name="Продавец"), None, "10")
@@ -202,11 +227,15 @@ def test_contract_signature_block_is_the_same_style_without_the_code():
 
 def test_invoice_prints_its_verification_code_like_the_act():
     invoice = SimpleNamespace(
-        number="INV-1", contract_id=None, due_date=None, deal=SimpleNamespace(number="", company=None, contact=None,
-        manager=None, assigned_to=None),
+        number="INV-1",
+        contract_id=None,
+        due_date=None,
+        deal=SimpleNamespace(number="", company=None, contact=None, manager=None, assigned_to=None),
     )
     meta = rt_documents._invoice_grid_meta(
-        invoice, datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc),
-        verification_code="ABCD234567", verification_url="https://k.example/v/ABCD234567",
+        invoice,
+        datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc),
+        verification_code="ABCD234567",
+        verification_url="https://k.example/v/ABCD234567",
     )
     assert meta.verification_code == "ABCD234567"

@@ -544,9 +544,7 @@ def invoice_pdf(invoice, items, totals: dict[str, Any], brand: dict[str, Any], *
     else:
         head = ([_para("; ".join(refs))] if refs else []) + [_parties(seller, profile, invoice.deal.company)]
         body["doc"]["content"] = head + body["doc"]["content"]
-        meta = DocumentMeta(
-            title=_("Счёт на оплату"), number=invoice.number, date=_local_date(issued), **verification
-        )
+        meta = DocumentMeta(title=_("Счёт на оплату"), number=invoice.number, date=_local_date(issued), **verification)
     result = render_pdf(
         body,
         letterhead=letterhead_of(seller, profile),
@@ -625,7 +623,8 @@ def _signatures(parties: list[dict[str, Any]], details: list[list[dict[str, Any]
 
 def _act_signatures(act, seller, profile) -> list[dict[str, Any]]:
     """Подписи акта: поставщик и покупатель одним видом (`_signatures`); официальная подпись — подписант, должность и основание,
-    ПЭП — отметка и идентификация под линией. QR и код проверки печатает сам rt_docs по `DocumentMeta` один раз, в подвале."""
+    ПЭП — отметка и идентификация под линией. QR и код проверки печатает сам rt_docs по `DocumentMeta` один раз, в подвале.
+    """
     seller_name = (getattr(profile, "legal_name", "") or getattr(seller, "name", "") or "—").strip()
     seller_details: list[dict[str, Any]] = []
     signer = ""
@@ -1499,7 +1498,7 @@ def _quote_grid_pdf(
     позиции стопкой, итоги, опциональные позиции вне итога, условия парами, примечания, ряд подписи; QR и проверка — в
     подвале каждой страницы. Язык, подписи и значения по умолчанию — параметры, не константы `rt_docs`."""
     from django.conf import settings as django_settings
-    from rt_docs import DocumentMeta, InfoRow, Layout, format_date, format_phone
+    from rt_docs import DocumentMeta, InfoRow, Layout, format_date
     from rt_docs.commercial import TOTALS, conditions_block, grid_totals_block
     from rt_docs.labels import NO_NUMBER, grid_label, quote_label
     from rt_docs.pdf import render_pdf
