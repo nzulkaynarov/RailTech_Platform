@@ -919,21 +919,21 @@ def _waiting_deals(*, mine: bool, state: str, needle: str, user=None):
 
 
 def _free_zone_task_ids(user) -> list[int]:
-    """Задания без исполнителя, который может действовать (ни в одной зоне виз), если `user` держит по роли право хотя бы
-    одной зоны: расчёт ведут держатели права, и задание им «моё» наравне с назначенными. Задание, где одну зону ведёт
-    назначенный, а другая свободна, держателям свободной зоны в «Мои» не попадает: о нём им пришёл колокольчик, а экран
-    расчёта называет зону свободной."""
+    """Задания, у которых хотя бы одна зона виз свободна (нет исполнителя, который может в ней действовать), а право этой
+    зоны `user` держит по роли: расчёт ведут держатели права, и такое задание им «моё» наравне с назначенными."""
     from integration.models import CrmUserMapping
 
-    holders_by_zone = {zone: zone_access.holder_ids(perm) for zone, perm in ZONE_PERMISSION.items()}
-    if not any(user.pk in holders for holders in holders_by_zone.values()):
-        return []
-    acting = Q(pk__in=[])
-    for zone, holders in holders_by_zone.items():
+    ids: set[int] = set()
+    for zone, perm in ZONE_PERMISSION.items():
+        holders = zone_access.holder_ids(perm)
+        if user.pk not in holders:
+            continue
         crm_of_holders = list(CrmUserMapping.objects.filter(user_id__in=holders).values_list("crm_user_id", flat=True))
-        acting |= Q(zone=zone) & (Q(user_id__in=holders) | Q(crm_user_id__in=crm_of_holders))
-    taken = CalcTaskAssignee.objects.filter(acting).values("task_id")
-    return list(CalcTask.objects.exclude(pk__in=taken).values_list("pk", flat=True))
+        acting = CalcTaskAssignee.objects.filter(zone=zone).filter(
+            Q(user_id__in=holders) | Q(crm_user_id__in=crm_of_holders)
+        )
+        ids |= set(CalcTask.objects.exclude(pk__in=acting.values("task_id")).values_list("pk", flat=True))
+    return list(ids)
 
 
 def list_tasks_page(

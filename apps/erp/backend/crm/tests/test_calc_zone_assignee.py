@@ -227,12 +227,6 @@ def test_mine_includes_free_zone_tasks_for_holders_only(world):  # noqa: F811
     holder = _api(world["engineer"]).get("/api/v1/calc/tasks/", {"mine": "1"}).json()
     other = _api(manager).get("/api/v1/calc/tasks/", {"mine": "1"}).json()
     assert len(holder["results"]) == 1 and other["results"] == []
-    # зону ведёт назначенный, который может действовать — свободных нет, держателю второй зоны в «Мои» её нет
-    role_user = world["supply"]
-    CalcTaskAssignee.objects.create(
-        task=calc_tasks.latest_task(world["deal"].pk), crm_user_id=11, zone="goods", user=role_user
-    )
-    assert _api(world["engineer"]).get("/api/v1/calc/tasks/", {"mine": "1"}).json()["results"] == []
 
 
 def test_holder_bell_clears_when_the_zone_he_holds_is_signed(world):  # noqa: F811
@@ -267,3 +261,14 @@ def test_who_can_falls_back_to_superusers_only_when_no_role_holds_the_right(worl
     assert [p["name"] for p in zone_access.who_can("quote.visa_goods")] == ["Supply"]
     CompanyMember.objects.get(user=world["supply"]).company_roles.update(permissions=["quote.build"])
     assert [p["name"] for p in zone_access.who_can("quote.visa_goods")] == ["Admin"]
+
+
+def test_mine_mixed_case_goods_assigned_services_free(world):  # noqa: F811
+    """Товары ведёт назначенный, услуги свободны: задание «моё» у держателя услуг; у держателя товаров, не назначенного, — нет."""
+    _free_world(world)
+    task = calc_tasks.latest_task(world["deal"].pk)
+    CalcTaskAssignee.objects.create(task=task, crm_user_id=11, zone="goods", user=world["supply"])
+    other_goods = _staff(world["seller"], "goods2@demo.test", [*MANAGER, "quote.visa_goods"], 61)
+    mine = lambda user: _api(user).get("/api/v1/calc/tasks/", {"mine": "1"}).json()["results"]  # noqa: E731
+    assert len(mine(world["engineer"])) == 1  # держатель свободной зоны услуг
+    assert mine(other_goods) == []  # зону товаров ведёт назначенный
