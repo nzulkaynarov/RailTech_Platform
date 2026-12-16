@@ -336,6 +336,27 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     expect(await within(contacts).findByText("Директор Демов")).toBeVisible();
   });
 
+  it("CP-ADD-PERSON: совпали и телефон, и почта — только «Это он», без «Другой человек»", async () => {
+    await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
+    const panel = await panelEl();
+    const contacts = await within(panel).findByRole("region", { name: "Контакты" });
+    fireEvent.click(within(contacts).getByRole("button", { name: "Добавить человека" }));
+    const form = within(contacts).getByRole("form", { name: "Новый человек" });
+    fireEvent.change(within(form).getByLabelText("ФИО"), { target: { value: "Директор Демов" } });
+    fireEvent.change(within(form).getByLabelText("E-mail"), {
+      target: { value: "malika@relservice.example" },
+    });
+    fireEvent.change(within(form).getByLabelText("Телефон"), {
+      target: { value: "+998 90 123 00 99" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Добавить" }));
+    expect(
+      await within(form).findByText("Этот адрес принадлежит Малика Тестова"),
+    ).toBeInTheDocument();
+    expect(within(form).getByRole("button", { name: "Это он" })).toBeInTheDocument();
+    expect(within(form).queryByRole("button", { name: "Другой человек" })).toBeNull();
+  });
+
   it("CP-ADD-PERSON: «Добавить в контакты» из переписки переносит человека без ввода", async () => {
     await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
     const panel = await panelEl();

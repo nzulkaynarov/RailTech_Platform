@@ -509,7 +509,8 @@ export const crmLeadsHandlers = [
       return rejected(409, "contact_matches_existing", "Контакт уже есть в компании.", undefined, {
         contact_id: known.id,
         contact_name: known.name,
-        contact_channel: phone !== "" && digits(known.phone) === phone ? "phone" : "email",
+        contact_channel:
+          email !== "" && (known.email ?? "").toLowerCase() === email ? "email" : "phone",
       });
     }
     // Как CRM: одна почта — один контакт, «другой человек» с занятой почтой отказ получает
@@ -688,7 +689,8 @@ export const crmLeadsHandlers = [
           {
             contact_id: known.id,
             contact_name: known.name,
-            contact_channel: phone !== "" && digits(known.phone) === phone ? "phone" : "email",
+            contact_channel:
+              email !== "" && (known.email ?? "").toLowerCase() === email ? "email" : "phone",
           },
         );
       }
