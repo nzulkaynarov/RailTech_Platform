@@ -556,7 +556,11 @@ function waitingOf(calc: MockCalc, user: Me, now = Date.now()): CalcWaiting | nu
   const named = calc.assignees.filter((a) => a.zone !== "payment_terms" && zones.has(a.zone));
   const holders = named
     .filter((a) => a.name !== null && a.name !== calc.manager)
-    .map((a, index) => ({ crm_user_id: 100 + index, name: a.name, zone: a.zone as "goods" | "services" }));
+    .map((a, index) => ({
+      crm_user_id: 100 + index,
+      name: a.name,
+      zone: a.zone as "goods" | "services",
+    }));
   const covered = new Set(named.filter((a) => a.name !== null).map((a) => a.zone));
   const missing = [...zones].filter((zone) => !covered.has(zone));
   if (holders.length === 0 && missing.length === 0) return null;
@@ -568,7 +572,7 @@ function waitingOf(calc: MockCalc, user: Me, now = Date.now()): CalcWaiting | nu
     missing_zones: missing,
     since: calc.decidedAt,
     last_reminded_at: calc.remindedAt ?? null,
-    remind_available_at: open || until === null ? null : new Date(until).toISOString(),
+    remind_available_at: until === null || open ? null : new Date(until).toISOString(),
     remindable: user.name === calc.manager && holders.length > 0,
   };
 }
@@ -1322,11 +1326,16 @@ export const erpCalcHandlers = [
       return conflict("no_one_to_remind", "Напоминать некому.");
     }
     if (waiting.remind_available_at) {
-      return failure(429, "TOO_MANY_REQUESTS", "Напоминание уже отправлено. Повторить можно позже.", {
-        source: "erp",
-        reason: "remind_rate_limited",
-        retry_after_seconds: 3600,
-      });
+      return failure(
+        429,
+        "TOO_MANY_REQUESTS",
+        "Напоминание уже отправлено. Повторить можно позже.",
+        {
+          source: "erp",
+          reason: "remind_rate_limited",
+          retry_after_seconds: 3600,
+        },
+      );
     }
     calc.remindedAt = new Date().toISOString();
     write(calcs);
