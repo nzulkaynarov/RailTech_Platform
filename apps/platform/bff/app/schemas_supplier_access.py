@@ -7,7 +7,7 @@ ERP `catalog/supplier-access/{id}/`: отношение «партнёр» по�
 """
 
 from collections.abc import Mapping
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -168,6 +168,22 @@ class SupplierCabinetRightsUpdate(Patch):
     contract_number: str | None = None
     contract_date: str | None = None
     catalog_price_visibility: PartnerPriceVisibility | None = None
+    # Ответственный сотрудник (ACCESS-CATALOG-SCOPE): из `responsible-options`, `null` — снять
+    responsible_id: str | None = Field(default=None, pattern=r"^[0-9]+$")
+
+    nullable: ClassVar[frozenset[str]] = frozenset({"responsible_id"})
+
+    def sent(self) -> dict[str, Any]:
+        data = super().sent()
+        if data.get("responsible_id") is not None:
+            data["responsible_id"] = int(data["responsible_id"])
+        return data
+
+
+class SupplierCabinetResponsibleOptions(Out):
+    """Кого можно назначить ответственным за поставщика (активные сотрудники своей компании)"""
+
+    items: list[CabinetPerson]
 
 
 class SupplierCabinetInvite(Body):
@@ -177,6 +193,11 @@ class SupplierCabinetInvite(Body):
     contract_number: str | None = None
     contract_date: str | None = None
     can_act: bool | None = None
+
+
+def to_responsible_options(raw: Mapping[str, Any]) -> SupplierCabinetResponsibleOptions:
+    people = [_person(row) for row in raw.get("results") or []]
+    return SupplierCabinetResponsibleOptions(items=[CabinetPerson(**p) for p in people if p])
 
 
 def _person(raw: Any) -> dict[str, Any] | None:

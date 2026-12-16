@@ -14,6 +14,7 @@ from typing import Optional
 import pghistory
 from django.db import transaction
 from django.utils import timezone
+from integration.models import CrmUserMapping
 from integration.services import partner_client
 from integration.services.partner_client import crm_client_state, lock_company, request_client_in_crm
 from parties.company_admin import ensure_company_admin
@@ -54,8 +55,9 @@ class AccessError(Exception):
 def _person(user) -> dict | None:
     if user is None:
         return None
-    name = user.get_full_name() if hasattr(user, "get_full_name") else ""
-    return {"id": user.pk, "name": name or getattr(user, "email", "") or str(user.pk)}
+    # Как у исполнителя заявки: имя; без имени — не почта, а «Сотрудник #id»
+    full = (user.get_full_name() or "").strip()
+    return {"id": user.pk, "name": full or f"Сотрудник #{user.pk}"}
 
 
 def get_relationship(company: Company) -> CompanyRelationship | None:
@@ -117,6 +119,35 @@ def clean_kind(kind) -> str:
     if kind not in KINDS:
         raise AccessError("VALIDATION_ERROR")
     return kind
+
+
+def responsible_people() -> list[dict]:
+    """Список для выбора: `[{id, name}]`."""
+    users = responsible_options()
+    mapped = dict(CrmUserMapping.objects.filter(user__in=users).values_list("user_id", "crm_user_id"))
+    return [{**_person(user), "crm_user_id": mapped.get(user.pk)} for user in users]
+
+
+def responsible_options() -> list:
+    """Кого можно назначить ответственным за поставщика: активные сотрудники своей компании."""
+    from accounts.models import CustomUser
+    from core.tenant import own_company_id
+
+    return list(
+        CustomUser.objects.filter(is_active=True, memberships__company_id=own_company_id(), memberships__is_active=True)
+        .distinct()
+        .order_by("first_name", "last_name", "pk")
+    )
+
+
+def clean_responsible(user_id):
+    """`None` снимает назначение; иначе — только из `responsible_options` (400 `RESPONSIBLE_NOT_ELIGIBLE`)."""
+    if user_id is None:
+        return None
+    for user in responsible_options():
+        if user.pk == user_id:
+            return user
+    raise AccessError("RESPONSIBLE_NOT_ELIGIBLE")
 
 
 def access_state(company: Company, *, can_manage: bool, can_invite: bool | None = None) -> dict:
@@ -377,6 +408,7 @@ def _snapshot(relationship: CompanyRelationship) -> dict:
         "catalog_price_visibility": relationship.catalog_price_visibility,
         "contract_number": relationship.contract_number,
         "contract_date": str(relationship.contract_date) if relationship.contract_date else None,
+        "responsible_id": relationship.responsible_id,
     }
 
 
@@ -403,6 +435,8 @@ def update_relationship(company: Company, data: dict, user) -> dict:
             relationship.contract_number = (data.get("contract_number") or "").strip()
         if "contract_date" in data:
             relationship.contract_date = data.get("contract_date")
+        if "responsible_id" in data:
+            relationship.responsible = clean_responsible(data["responsible_id"])
         relationship.save()
         if modules is not None and not was_buyer and partner_client.partner_is_buyer(company):
             # Раздел покупателя включили партнёру, который до этого только продавал, — теперь он ещё и клиент (ДК-5).
