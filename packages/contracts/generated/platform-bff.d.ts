@@ -11715,6 +11715,8 @@ export interface components {
        * @enum {string}
        */
       access_refusal?: "admin" | "erp_roles";
+      /** @description Версия 0: что первое сохранение добавит сверх прежних прав человека (загрузка файлов, просмотр людей, чтение документов, база знаний); экран пишет одну строку «Сохранение заведёт личные права. Добавится: …». Нет поля или пусто — ничего не добавится. Только `/admin/users/{id}/capabilities` */
+      access_adds?: ("files_upload" | "people_read" | "documents_read" | "kb_read")[];
       /** @description Только `/me/capabilities`: действующие сотрудники, которые выдают возможности («Сотрудники и возможности — работать», раздел `admin` на изменение). Пустой список — выдать некому; нет поля — не известно. */
       grantors?: components["schemas"]["CapabilityPerson"][];
     };
