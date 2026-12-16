@@ -365,6 +365,7 @@
   "errors": {
     "contact_not_of_company": "The contact must be a person of the request company.",
     "contact_archived": "This person was deleted: choose another.",
+    "request_closed": "The request is closed: the contact cannot be changed.",
     "visas_missing": "Not every line is signed off.",
     "quote_not_draft": "Costing is already awaiting approval — lines are locked.",
     "line_incomplete": "Fill in the purchase and client prices first.",

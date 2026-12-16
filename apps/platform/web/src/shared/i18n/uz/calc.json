@@ -365,6 +365,7 @@
   "errors": {
     "contact_not_of_company": "Kontakt ariza kompaniyasining odami bölişi kerak.",
     "contact_archived": "Bu odam öçirilgan: boşqasini tanlang.",
+    "request_closed": "Ariza yopilgan: kontaktni özgartirib bölmaydi.",
     "visas_missing": "Barça qatorlar tasdiqlanmagan.",
     "quote_not_draft": "Hisob-kitob allaqaçon maʼqullaşda — qatorlar özgartirilmaydi.",
     "line_incomplete": "Avval xarid va mijoz narxini töldiring.",

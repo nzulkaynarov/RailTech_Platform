@@ -2533,7 +2533,9 @@ def contact_state(deal: Deal, user) -> Optional[dict]:
         "name": contact.name if contact else None,
         "is_archived": bool(contact and contact.is_archived),
         "company_id": deal.company_id,
-        "can_change": can_close_request(deal, user),
+        # Закрытая (проигранная) заявка: смена контакта отказывает 409, выбор не предлагаем
+        "can_change": can_close_request(deal, user)
+        and not (deal.stage_id and deal.stage.code == DealStageCode.CLOSED_LOST),
     }
 
 

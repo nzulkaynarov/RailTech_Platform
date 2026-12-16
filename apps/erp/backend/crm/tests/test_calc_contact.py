@@ -101,7 +101,9 @@ def test_a_lost_request_refuses_the_change_but_a_won_one_allows_it(world):  # no
     refused = _set(world, world["supply"], person.pk)
     assert refused.status_code == 409 and refused.json()["detail"] == "REQUEST_CLOSED"
     assert _deal(world).contact_id != person.pk
+    assert _api(world["supply"]).get(_url(world, "request/")).json()["contact"]["can_change"] is False
     _stage(world, "CLOSED_WON")  # договор и счёт ещё уходят адресату
+    assert _api(world["supply"]).get(_url(world, "request/")).json()["contact"]["can_change"] is True
     assert _set(world, world["supply"], person.pk).status_code == 200
     assert _deal(world).contact_id == person.pk
 

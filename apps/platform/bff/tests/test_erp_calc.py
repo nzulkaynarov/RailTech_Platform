@@ -914,6 +914,7 @@ async def test_request_contact_is_changed_through_erp_and_refusals_pass_through(
             httpx.Response(409, json={"detail": "CONTACT_ARCHIVED"}),
             httpx.Response(409, json={"detail": "CONTACT_NOT_OF_COMPANY"}),
             httpx.Response(403, json={"detail": "ROLE_NOT_PERMITTED"}),
+            httpx.Response(409, json={"detail": "REQUEST_CLOSED"}),
         ]
     )
     ok = await call(web, "POST", f"/erp/calc/{ENCODED}/contact", {"contact_id": "5"})
@@ -936,6 +937,10 @@ async def test_request_contact_is_changed_through_erp_and_refusals_pass_through(
     assert stranger.json()["details"]["reason"] == "contact_not_of_company"
     forbidden = await call(web, "POST", f"/erp/calc/{ENCODED}/contact", {"contact_id": "5"})
     assert forbidden.status_code == 403
+    closed = await call(web, "POST", f"/erp/calc/{ENCODED}/contact", {"contact_id": "5"})
+    assert closed.status_code == 409
+    assert closed.json()["details"]["reason"] == "request_closed"
+    assert "закрыта" in closed.json()["message"]
     bad = await call(web, "POST", f"/erp/calc/{ENCODED}/contact", {"contact_id": "abc"})
     assert bad.status_code == 422
 
