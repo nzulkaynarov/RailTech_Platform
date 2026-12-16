@@ -467,6 +467,14 @@ async def test_the_catalog_scope_flag_is_shown_set_and_is_never_a_raise(
     again = (await web.client.get(f"/api/v1/admin/users/{PERSON}/capabilities")).json()
     assert rows(again)["catalog"]["flags"][0]["on"] is True
 
+    lift = await web.send(
+        "POST",
+        f"/api/v1/admin/users/{PERSON}/capabilities/preview",
+        json={"flags": {"catalog_own_only": False}},
+    )
+    assert lift.status_code == 200, lift.text
+    assert lift.json()["raises"] is True  # снять отметку — расширить доступ: нужен свежий второй фактор
+
     off = await web.send(
         "PUT",
         f"/api/v1/admin/users/{PERSON}/capabilities",

@@ -44,3 +44,17 @@ def test_denial_is_a_403_with_its_own_code() -> None:
 def test_a_restricting_flag_is_never_above_own_rights() -> None:
     """`catalog_own_only` сужает права: это не «выше своего уровня»."""
     assert exceeding({}, (), {}, ("catalog_own_only",)) == ([], [])
+
+
+def test_a_limited_grantor_cannot_lift_the_mark_from_someone_else() -> None:
+    """Снять `catalog_own_only` — расширить доступ: ограниченный выдающий не даёт больше своего."""
+    sections, fields = exceeding(
+        {"erp.stock": "read"}, ("catalog_own_only",), {"erp.stock": "read"}, ()
+    )
+    assert (sections, fields) == ([], ["catalog_own_only"])
+    # у выдающего без отметки или при выдаче без каталога ничего не меняется
+    assert exceeding({"erp.stock": "read"}, (), {"erp.stock": "read"}, ()) == ([], [])
+    assert exceeding({"erp.stock": "read"}, ("catalog_own_only",), {"crm.leads": "read"}, ()) == (
+        ["crm.leads"],
+        [],
+    )
