@@ -39,6 +39,7 @@ import {
 } from "./fixtures/company";
 import contractSampleUrl from "./fixtures/contract-sample.pdf?url";
 import letterSampleUrl from "./fixtures/letter-sample.pdf?url";
+import quoteSampleUrl from "./fixtures/quote-sample.pdf?url";
 import { buildMe, readSession } from "./mockSession";
 
 /** Запросы образцов (ДОК-14): тесты читают, что ушло в генератор — вид, текст, несохранённый бланк, язык. */
@@ -460,10 +461,12 @@ export const adminCompanyHandlers = [
     let pdf: ArrayBuffer;
     // образец шаблона документа (договор) — четыре страницы с текстом: поиск, миниатюры, переход по страницам
     const asked = sampleRequests[Number.parseInt(String(params.id), 16) - 1];
-    const url =
-      asked?.template_kind !== undefined ||
-      asked?.template_id !== undefined ||
-      asked?.kind === "contract"
+    const isQuote = asked?.template_kind === "quote";
+    const url = isQuote
+      ? quoteSampleUrl
+      : asked?.template_kind !== undefined ||
+          asked?.template_id !== undefined ||
+          asked?.kind === "contract"
         ? contractSampleUrl
         : letterSampleUrl;
     try {

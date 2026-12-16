@@ -120,3 +120,43 @@ def test_cover_text_of_this_quote_is_edited_in_the_draft_only_and_returns_to_the
     assert bad.status_code == 400
     back = supply.patch(_url(world, TERMS), {"cover_text": {"ru": ""}}, format="json").json()["quote"]["terms"]
     assert back["cover_text"]["ru"] == template_ru and back["cover_text_edited"] == []
+
+
+def test_cover_text_is_locked_once_the_quote_is_with_the_director(world):  # noqa: F811
+    """Правка текста КП — только в черновике: у директора тот же 409, что у остальных условий."""
+    goods_id, service_id = _priced(world)
+    assert _api(world["supply"]).post(_url(world, f"lines/{goods_id}/visa/")).status_code == 200
+    assert _api(world["engineer"]).post(_url(world, f"lines/{service_id}/visa/")).status_code == 200
+    assert _api(world["engineer"]).post(_url(world, "ready/")).status_code == 200
+    locked = _api(world["supply"]).patch(_url(world, TERMS), {"cover_text": {"ru": "Поздно"}}, format="json")
+    assert locked.status_code == 409 and locked.json()["detail"] == "QUOTE_NOT_DRAFT"
+    assert not (Quote.objects.get(deal=world["deal"]).cover_text or {}).get("ru")
+
+
+def test_cover_text_of_a_sent_quote_is_refused(world):  # noqa: F811
+    """Отправленное КП не принимает правку текста (закреплённый текст не меняется)."""
+    from crm.services.quotes._shared import _set_quote_status
+
+    _started(world)
+    quote = Quote.objects.get(deal=world["deal"])
+    _set_quote_status(quote, "SENT")
+    locked = _api(world["supply"]).patch(_url(world, TERMS), {"cover_text": {"ru": "Поздно"}}, format="json")
+    assert locked.status_code == 409, locked.json()
+    assert locked.json()["detail"] == "QUOTE_NOT_DRAFT"
+    assert not (Quote.objects.get(deal=world["deal"]).cover_text or {}).get("ru")
+
+
+def test_revise_carries_only_real_edits_not_the_frozen_template_text(world):  # noqa: F811
+    """«Исправить»: в новую версию уходит текст, отличный от шаблона; закреплённый при отправке — нет."""
+    from crm.services.documents.blank import freeze_quote_cover
+    from crm.services.quotes.duplicate import duplicate_quote
+
+    _started(world)
+    quote = Quote.objects.get(deal=world["deal"])
+    quote.cover_text = {"ru": "Правка менеджера"}
+    quote.save()
+    freeze_quote_cover(quote)
+    quote.refresh_from_db()
+    assert set(quote.cover_text) == {"ru", "uz", "en"}  # ru — правка, uz/en — закреплённый шаблон
+    copy = duplicate_quote(quote.pk, world["supply"], carry_calc=True)
+    assert copy.cover_text == {"ru": "Правка менеджера"}

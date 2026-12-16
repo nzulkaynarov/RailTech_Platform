@@ -86,16 +86,17 @@ def quote_cover_text(
 ) -> str:
     """Вводный текст КП (стандарт §4 зона 6) — один для листа и онлайн-страницы.
 
-    Текст этого КП (`Quote.cover_text`: правка сотрудника до отправки или закреплённый при отправке) на языке документа
-    важнее всего и печатается как есть. Иначе — текст вида «КП» (`quote_kind`): шаблон компании или образец платформы на
+    Текст этого КП (`Quote.cover_text`: правка сотрудника до отправки или закреплённый при отправке, в том числе пустой)
+    на языке документа важнее всего и печатается как есть. Иначе — текст вида «КП» (`quote_kind`): шаблон компании или образец платформы на
     этом языке; выключенный параметр «Печатать сопроводительный текст» и пустой текст дают пустую строку. Подстановки —
     {{seller}}, {{buyer}}, {{deal}}, {{request}}."""
     from . import quote_kind
     from .defaults import COVER_REQUEST_FORMAT
 
-    own = ((edited or {}).get(lang) or "").strip()
-    if own:
-        return own
+    if lang in (edited or {}):
+        # Язык закреплён при отправке: пустой текст — тоже закреплённое состояние («выключено» на момент отправки), позже
+        # включённый шаблон отправленному КП текст не добавляет. В черновике пустых значений нет (правка пустым стирает язык).
+        return ((edited or {}).get(lang) or "").strip()
     if not quote_kind.params_of(template)["show_cover"]:
         return ""
     text = quote_kind.template_text(template, lang)
@@ -161,9 +162,10 @@ def quote_document_extras(quote, seller_company, *, profile_row=None, lang: str 
     }
 
 
-def quote_cover_view(quote) -> dict:
+def quote_cover_view(quote, *, template_only: bool = False) -> dict:
     """Сопроводительный текст КП на трёх языках для экрана расчёта: `texts` — что напечатается (правка сотрудника или
-    текст вида «КП» с подставленными именами), `edited` — языки, где текст правили (или он закреплён при отправке)."""
+    текст вида «КП» с подставленными именами), `edited` — языки, где текст правили (или он закреплён при отправке).
+    `template_only` — что дал бы шаблон вида без правок и закрепления этого КП."""
     from accounts.models import Company, CompanyDocumentProfile
     from crm.services.document_blocks import format_document_date
 
@@ -177,7 +179,7 @@ def quote_cover_view(quote) -> dict:
     seller_name = getattr(profile, "legal_name", "") or getattr(company, "name", "") or ""
     texts = {
         lang: quote_cover_text(
-            edited=quote.cover_text,
+            edited=None if template_only else quote.cover_text,
             template=template,
             lang=lang,
             seller_name=seller_name,
@@ -192,19 +194,33 @@ def quote_cover_view(quote) -> dict:
 
 
 def freeze_quote_cover(quote) -> list[str]:
-    """Закрепить сопроводительный текст КП при отправке: каждый язык, где текст не правили, получает текст шаблона вида на
-    этот момент. Отправленное КП не меняется, что бы ни сделали с шаблоном потом. Возвращает записанные языки."""
+    """Закрепить сопроводительный текст КП при отправке: каждый язык, где текст не правили, получает то, что печатается на
+    этот момент, — текст шаблона вида или пустую строку, если печать текста выключена. Отправленное КП не меняется, что бы
+    ни сделали с шаблоном потом (в том числе не получает текст, если его включили позже). Возвращает закреплённые языки."""
     from . import quote_kind
 
     view = quote_cover_view(quote)
     frozen = dict(quote.cover_text or {})
-    added = [lang for lang in quote_kind.LANGUAGES if not (frozen.get(lang) or "").strip() and view["texts"][lang]]
+    added = [lang for lang in quote_kind.LANGUAGES if lang not in frozen]
     for lang in added:
         frozen[lang] = view["texts"][lang]
     if added:
         quote.cover_text = frozen
         quote.save(update_fields=["cover_text", "updated_at"])
     return added
+
+
+def carried_cover_text(source) -> dict:
+    """Текст для новой версии КП («исправить»): только настоящие правки — тексты, которые отличаются от того, что даёт
+    шаблон вида сейчас. Закреплённое при отправке без правки в новую версию не уходит: она следует шаблону."""
+    from . import quote_kind
+
+    template_texts = quote_cover_view(source, template_only=True)["texts"]
+    return {
+        lang: text
+        for lang in quote_kind.LANGUAGES
+        if (text := ((source.cover_text or {}).get(lang) or "").strip()) and text != template_texts[lang]
+    }
 
 
 def quote_delivery_place(quote) -> str:

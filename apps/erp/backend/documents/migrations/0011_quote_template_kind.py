@@ -6,6 +6,7 @@
 миграция `parties` следом (после копирования данных)."""
 
 import html
+import re
 
 from django.db import migrations, models
 
@@ -68,9 +69,25 @@ def forward(apps, schema_editor):
     schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
 
 
+def _plain(body: str) -> str:
+    """HTML тела шаблона → строки текста (абзац — строка), как печатал бы лист."""
+    text = re.sub(r"</(?:p|div|li|h[1-6])\s*>|<br\s*/?>", "\n", body or "", flags=re.IGNORECASE)
+    text = html.unescape(re.sub(r"<[^>]+>", "", text))
+    return "\n".join(line.strip() for line in text.splitlines() if line.strip())
+
+
 def backward(apps, schema_editor):
+    """Откат: текст (ru) и переключатель шаблона вида «КП» возвращаются в профиль документов компании, затем вид и его
+    шаблоны удаляются. Поля профиля к этому моменту уже вернулись в состояние (parties 0053 откатывается раньше)."""
     Kind = apps.get_model("documents", "DocumentTemplateKind")
     Template = apps.get_model("documents", "DocumentTemplate")
+    Profile = apps.get_model("parties", "CompanyDocumentProfile")
+    for template in Template.objects.filter(kind__code="QUOTE", company__isnull=False).iterator():
+        text = _plain(template.body_html)
+        show = (template.params or {}).get("show_cover", True)
+        Profile.objects.filter(company_id=template.company_id).update(
+            cover_letter_text=text if isinstance(text, str) else "", show_cover_letter=bool(show)
+        )
     Template.objects.filter(kind__code="QUOTE").delete()
     Kind.objects.filter(code="QUOTE").delete()
     schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")  # затем идёт ALTER TABLE (снятие `params`)

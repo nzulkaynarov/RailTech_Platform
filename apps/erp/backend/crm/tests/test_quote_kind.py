@@ -69,6 +69,17 @@ def test_freeze_keeps_an_edit_made_before_sending(world):  # noqa: F811
     assert quote.cover_text["ru"] == "Правка" and quote.cover_text["en"]
 
 
+def test_freeze_keeps_the_text_off_state_when_the_template_is_turned_on_later(world):  # noqa: F811
+    template = _template(world["seller"], body_html="<p>Шаблон</p>", params={"show_cover": False})
+    quote = world["quote"]
+    assert set(freeze_quote_cover(quote)) == {"ru", "uz", "en"}
+    template.params = {"show_cover": True}
+    template.save()
+    quote.refresh_from_db()
+    assert quote_document_extras(quote, world["seller"])["cover_text"] == ""
+    assert quote_cover_view(quote)["texts"] == {"ru": "", "uz": "", "en": ""}
+
+
 def test_params_are_validated_and_shown():
     with pytest.raises(Exception, match="TEMPLATE_PARAMS_INVALID"):
         quote_kind.clean_params({"print_own_article": "yes"})
