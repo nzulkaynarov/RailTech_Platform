@@ -1,3 +1,4 @@
+import { ApiError } from "../../../shared/api/errors";
 import type {
   ClientContactView,
   PartnerHint,
@@ -64,6 +65,18 @@ export interface RequestContext {
   invite?: boolean;
   /** Канал, который сотрудник видел на шаге «Проверка» (OUTBOX-INVITE-2); уходит в теле как подтверждённый */
   inviteChannel?: InviteChannel | null;
+}
+
+/**
+ * 409 `contact_channel_required` с `details.current_channel`: канал контакта сейчас. Отличается от
+ * подтверждённого на «Проверке» — канал сменился; `null` — адреса нет (прежнее сообщение).
+ */
+export function inviteChannelChanged(error: unknown, sent: InviteChannel | null): boolean {
+  if (!(error instanceof ApiError) || error.details["reason"] !== "contact_channel_required") {
+    return false;
+  }
+  const current = error.details["current_channel"];
+  return typeof current === "string" && current !== sent;
 }
 
 export type InviteChannel = "email" | "telegram" | "both";

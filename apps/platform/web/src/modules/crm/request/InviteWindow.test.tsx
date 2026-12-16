@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { ApiError } from "../../../shared/api/errors";
 import type { ClientContactView } from "../../../shared/api/generated/model";
-import { type RequestContext, emptyRequestForm, inviteTarget, toRequestPayload } from "./formModel";
+import {
+  type RequestContext,
+  emptyRequestForm,
+  inviteChannelChanged,
+  inviteTarget,
+  toRequestPayload,
+} from "./formModel";
 
 const KEY = "11111111-1111-4111-8111-111111111111";
 
@@ -91,5 +98,32 @@ describe("OUTBOX-INVITE-2: кому и по какому каналу уйдёт
     const off = toRequestPayload(state, { ...ctx, invite: false, inviteChannel: "both" }, KEY);
     expect(off.invite).toBe(false);
     expect(off.invite_channel).toBeUndefined();
+  });
+});
+
+describe("OUTBOX-INVITE-2: 409 «канал сменился» или «адреса нет»", () => {
+  const conflict = (details: Record<string, unknown>) =>
+    new ApiError(409, "CONFLICT", "conflict", "bff", details);
+
+  it("current_channel задан и отличается от отправленного — канал сменился", () => {
+    const error = conflict({ reason: "contact_channel_required", current_channel: "email" });
+    expect(inviteChannelChanged(error, "telegram")).toBe(true);
+  });
+
+  it("current_channel пуст — адреса нет, прежнее сообщение", () => {
+    const error = conflict({ reason: "contact_channel_required", current_channel: null });
+    expect(inviteChannelChanged(error, "telegram")).toBe(false);
+  });
+
+  it("без current_channel или с другой причиной — не наш случай", () => {
+    expect(inviteChannelChanged(conflict({ reason: "contact_channel_required" }), "email")).toBe(
+      false,
+    );
+    expect(
+      inviteChannelChanged(
+        conflict({ reason: "request_key_reused", current_channel: "email" }),
+        "telegram",
+      ),
+    ).toBe(false);
   });
 });

@@ -335,7 +335,9 @@ async def test_confirmed_invite_channel_without_an_address_creates_nothing(
             who, lead_id, _body(invite_channel=channel)
         )
 
-    assert caught.value.details["reason"] == Reason.INVITE_CHANNEL_CHANGED
+    assert caught.value.details["reason"] == Reason.CONTACT_CHANNEL_REQUIRED
+    # Канал сейчас — Telegram: по нему веб отличает «канал сменился» от «адреса нет» (None)
+    assert caught.value.details["current_channel"] == "telegram"
     assert queue.calls == []
     async with sessions() as session:
         assert (await session.scalars(select(Client))).first() is None

@@ -322,6 +322,35 @@ async def test_state_refusal_is_a_conflict_with_the_reason(
     assert response.json()["details"]["reason"] == "request_not_allowed"
 
 
+@pytest.mark.parametrize("current", ["telegram", None])
+async def test_invite_channel_refusal_carries_the_current_channel(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker, current: str | None
+) -> None:
+    """OUTBOX-INVITE-2: 409 `contact_channel_required` brings `current_channel` (None: no address)
+    to the form as is, so it tells a changed channel from a missing address."""
+    crm.error(
+        "POST",
+        "leads/2041/actions/create_request",
+        409,
+        "conflict",
+        reason="contact_channel_required",
+        current_channel=current,
+    )
+    await web.login(["MANAGER"])
+    response = check(
+        await web.send("POST", BASE, json=request_form(invite_channel="email")),
+        "/crm/requests",
+        "post",
+    )
+    assert response.status_code == 409
+    details = response.json()["details"]
+    assert details["reason"] == "contact_channel_required"
+    if current is None:
+        assert "current_channel" not in details
+    else:
+        assert details["current_channel"] == current
+
+
 async def test_matched_contact_of_the_company_reaches_the_form_and_the_choice_goes_back(
     web: Web, crm: CrmLeadsFake, check: ContractChecker
 ) -> None:

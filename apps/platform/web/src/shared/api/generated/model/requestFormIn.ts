@@ -36,7 +36,7 @@ export interface RequestFormIn {
   /** PARTNER-GUARD: «Пригласить в кабинет»; `false` — клиент заведён и заявка идёт, приглашение в кабинет не уходит */
   invite?: boolean;
   /**
-   * OUTBOX-INVITE-2: канал приглашения, который сотрудник подтвердил на шаге «Проверка»; если к созданию заявки канал основного контакта другой — 409 `invite_channel_changed`, заявка не создаётся
+   * OUTBOX-INVITE-2: канал приглашения, который сотрудник подтвердил на шаге «Проверка»; если к созданию заявки канал основного контакта другой — 409 `contact_channel_required` с `details.current_channel` (канал сейчас; null — адреса нет), заявка не создаётся
    * @nullable
    */
   invite_channel?: RequestFormInInviteChannel;

@@ -9291,7 +9291,6 @@ components:
       - contact_channel_required
       - request_not_allowed
       - request_key_reused
-      - invite_channel_changed
       - erp_request_conflict
       - request_not_failed
       - request_not_retryable

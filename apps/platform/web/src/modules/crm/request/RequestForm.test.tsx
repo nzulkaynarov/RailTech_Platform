@@ -1522,6 +1522,31 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     expect(sent[0]?.invite_channel).toBeUndefined();
   });
 
+  it.each([
+    ["email", "Канал приглашения изменился"],
+    [null, "У контакта нет ни Telegram, ни телефона, ни почты"],
+  ])("409 при создании: current_channel=%s — показано «%s»", async (current, text) => {
+    server.use(
+      http.post("*/api/v1/crm/requests", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "conflict",
+            details: { reason: "contact_channel_required", current_channel: current },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    fireEvent.click(
+      await within(panel).findByRole("button", { name: "Создать заявку и отправить приглашение" }),
+    );
+    expect(await within(panel).findByText(new RegExp(text))).toBeVisible();
+  });
+
   it("нет ни почты, ни мессенджера: переключатель выключен и недоступен, причина названа, приглашения в теле нет", async () => {
     const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card");
     open(panel, "Контакт");

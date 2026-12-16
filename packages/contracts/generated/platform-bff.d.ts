@@ -22081,7 +22081,7 @@ export interface components {
        */
       invite: boolean;
       /**
-       * @description OUTBOX-INVITE-2: канал приглашения, который сотрудник подтвердил на шаге «Проверка»; если к созданию заявки канал основного контакта другой — 409 `invite_channel_changed`, заявка не создаётся
+       * @description OUTBOX-INVITE-2: канал приглашения, который сотрудник подтвердил на шаге «Проверка»; если к созданию заявки канал основного контакта другой — 409 `contact_channel_required` с `details.current_channel` (канал сейчас; null — адреса нет), заявка не создаётся
        * @enum {string|null}
        */
       invite_channel?: "email" | "telegram" | "both" | null;
@@ -24022,7 +24022,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `invite_channel_changed` (канал приглашения, подтверждённый на шаге «Проверка», изменился), `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
+    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `contact_channel_required` (на создании заявки с `invite_channel` — `details.current_channel`: канал контакта сейчас, null — адреса нет), `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
     RequestConflict: {
       headers: {
         [name: string]: unknown;

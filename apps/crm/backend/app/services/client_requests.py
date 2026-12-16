@@ -609,8 +609,11 @@ async def _confirmed_invite_channel(
     reach = await reach_of(session, client, primary)
     actual = requested_channel(primary, reach) if reach.email or reach.telegram else None
     if actual != body.invite_channel:
+        # Прежняя причина; `current_channel` — канал сейчас (None: адреса нет)
         raise ConflictError(
-            "the invitation channel has changed", reason=Reason.INVITE_CHANNEL_CHANGED
+            "the invitation channel has changed",
+            reason=Reason.CONTACT_CHANNEL_REQUIRED,
+            current_channel=actual,
         )
 
 

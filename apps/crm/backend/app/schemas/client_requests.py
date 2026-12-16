@@ -71,7 +71,8 @@ class RequestCreate(BaseModel):
     # в кабинет не уходит (компания уже подаёт заявку партнёра: «клиентом» её звать нельзя).
     invite: bool = True
     # OUTBOX-INVITE-2: канал, подтверждённый на шаге «Проверка». Если к созданию заявки
-    # канал основного контакта другой — 409 `invite_channel_changed`, заявка не создаётся.
+    # канал основного контакта другой — 409 `contact_channel_required` с `details.current_channel`,
+    # заявка не создаётся.
     invite_channel: Literal["email", "telegram", "both"] | None = None
 
 

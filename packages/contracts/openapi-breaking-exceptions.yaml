@@ -54,14 +54,6 @@ exceptions:
     operation: POST
     reason: "CAT-CARD-1: у `kind` схема стала строкой (minLength 1 — след DRF-описания); пустой вид и раньше, и сейчас принимается как `other`"
     until: 2026-12-31
-  # OUTBOX-INVITE-2: причина отказа `invite_channel_changed` (409 при создании заявки, если канал приглашения на шаге
-  # «Проверка» разошёлся с серверным). Потребитель — BFF Платформы (пробрасывает причину как есть) и веб Платформы,
-  # обновлён в том же PR; запрос без `invite_channel` ведёт себя как раньше. Удалить после слияния.
-  - file: crm.yaml
-    id: response-property-enum-value-added
-    text: "invite_channel_changed"
-    reason: "OUTBOX-INVITE-2: новая причина 409 invite_channel_changed; BFF пробрасывает причину, веб обновлён в том же PR"
-    until: 2026-12-31
   # PART-PIPELINE-1: добавлен статус candidate_agreed в воронку согласования партнёрских договоров
   - file: erp-internal.yaml
     id: response-property-enum-value-added

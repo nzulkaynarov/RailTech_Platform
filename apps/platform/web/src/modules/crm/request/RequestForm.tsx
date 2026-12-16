@@ -53,6 +53,7 @@ import {
   type RequestErrors,
   type RequestFormState,
   emptyRequestForm,
+  inviteChannelChanged,
   inviteDefault,
   inviteTarget,
   noteConsentBlock,
@@ -603,7 +604,11 @@ export function RequestForm({
             setActive("contact");
             return;
           }
-          setServerError(reasonError(t, "request:errors", error));
+          setServerError(
+            inviteChannelChanged(error, ctx.inviteChannel ?? null)
+              ? t("request:errors.invite_channel_changed")
+              : reasonError(t, "request:errors", error),
+          );
         },
       },
     );
