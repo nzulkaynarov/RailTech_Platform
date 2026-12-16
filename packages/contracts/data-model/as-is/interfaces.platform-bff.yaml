@@ -226,7 +226,7 @@ schemas:
     meta: {"additionalProperties": {"ref": "AccessLevel"}, "description": "Раздел каталога `platform-rbac.yaml` → уровень; скрытые разделы не перечисляются", "type": "object"}
   "RestrictedField":
     used_by: {"request": ["createRole", "previewRole", "updateRole"], "response": ["createFirstAdmin", "createRole", "deleteAvatar", "finishOnboarding", "getMe", "getRole", "getRoleJournal", "getSession", "listRoles", "login", "loginEnroll", "loginSecondFactor", "markWhatsNew", "previewRole", "updateMe", "updateRole", "uploadAvatar"]}
-    meta: {"description": "Поле с ограничением каталога (`restricted_fields`); роль перечисляет поля, которые она видит", "enum": ["cost_margin", "supplier_prices", "totals_only"], "type": "string"}
+    meta: {"description": "Поле с ограничением каталога (`restricted_fields`); роль перечисляет поля, которые она видит", "enum": ["cost_margin", "supplier_prices", "totals_only", "catalog_own_only"], "type": "string"}
   "Role":
     used_by: {"request": [], "response": ["createRole", "getRole", "listRoles", "updateRole"]}
     meta: {"additionalProperties": false, "type": "object"}
