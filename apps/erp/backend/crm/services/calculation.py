@@ -2554,9 +2554,71 @@ def _request_card(deal: Deal, task: Optional[CalcTask], user) -> dict:
         },
         "crm_wait": _crm_wait(deal) if task is None else None,
         "close": close_state(deal, user),
+        "contact": contact_state(deal, user),
         "executor": _executor_brief(deal),
         "can_hand_over": _can_hand_over_request(deal, user),
     }
+
+
+def contact_state(deal: Deal, user) -> Optional[dict]:
+    """Контакт заявки: кто, в архиве ли, компания (для выбора из её людей) и может ли `user` его менять; нет контакта — `None`
+    только когда его нет и у заявки без компании."""
+    contact = deal.contact if deal.contact_id else None
+    if contact is None and not deal.company_id:
+        return None
+    return {
+        "id": contact.pk if contact else None,
+        "name": contact.name if contact else None,
+        "is_archived": bool(contact and contact.is_archived),
+        "company_id": deal.company_id,
+        # Закрытая (проигранная) заявка: смена контакта отказывает 409, выбор не предлагаем
+        "can_change": can_close_request(deal, user)
+        and not (deal.stage_id and deal.stage.code == DealStageCode.CLOSED_LOST),
+    }
+
+
+@transaction.atomic
+def set_request_contact(deal_id: int, user, contact_id: int) -> dict:
+    """«Сменить контакт заявки»: только активный человек компании заявки; право — как у «Закрыть заявку» (ответственный
+    или `deal.manage`). Смена пишется в журнал заявки: кто, с кого, на кого. Тот же контакт — без записи."""
+    from parties.models.contacts import Contact
+
+    _require_staff(user)
+    deal = _locked_deal_or_404(deal_id)
+    if not can_close_request(deal, user):
+        raise CalcError("ROLE_NOT_PERMITTED", 403)
+    if deal.stage_id and deal.stage.code == DealStageCode.CLOSED_LOST:
+        # Закрытая (проигранная) заявка: адресата менять некому и незачем. Выигранная и проект — можно: договор и счёт идут.
+        raise CalcError("REQUEST_CLOSED", 409)
+    contact = Contact.objects.filter(pk=contact_id, company_id=deal.company_id).first() if deal.company_id else None
+    if contact is None:
+        raise CalcError("CONTACT_NOT_OF_COMPANY", 409)
+    if contact.is_archived:
+        raise CalcError("CONTACT_ARCHIVED", 409)
+    if deal.contact_id != contact.pk:
+        before = deal.contact if deal.contact_id else None
+        deal.contact = contact
+        deal.save(update_fields=["contact"])
+        # Адресат печатается в КП: готовый PDF неотправленных КП — кэш прежнего адресата, сбрасываем (как пересчёт цены,
+        # `quotes/pricing.py`); отправленное (замороженное) КП — снимок у клиента, его файл не трогаем.
+        Quote.objects.filter(deal=deal, frozen_at__isnull=True).exclude(pdf_file="").exclude(
+            pdf_file__isnull=True
+        ).update(pdf_file=None)
+        _log(
+            deal,
+            user,
+            "Контакт заявки изменён",
+            f"{before.name if before else '—'} → {contact.name}",
+            "calc.contact_changed",
+            {
+                "from_contact_id": before.pk if before else None,
+                "from_contact_name": before.name if before else None,
+                "to_contact_id": contact.pk,
+                "to_contact_name": contact.name,
+            },
+        )
+    deal.refresh_from_db()
+    return _request_card(deal, latest_task(deal.id), user)
 
 
 def _executor_brief(deal: Deal) -> Optional[dict]:

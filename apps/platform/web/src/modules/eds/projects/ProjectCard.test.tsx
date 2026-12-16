@@ -205,9 +205,15 @@ describe("Проект: карточка", () => {
     expect(button).toBeDisabled();
     // причина — в подписи обёртки: что нужно и кто выдаёт; не молчаливая кнопка
     const wrapper = button.closest("span[aria-label]");
-    const reason = wrapper?.getAttribute("aria-label") ?? "";
-    expect(reason).toMatch(/^У вас нет возможности работать с договорами\. Её выдают: .+\.$/);
-    expect(reason).not.toMatch(/Нужна возможность|Выдают возможности|«/);
+    // ACCESS-HINT: кто может — держатели раздела (список приходит отдельным запросом)
+    await waitFor(() => {
+      expect(wrapper?.getAttribute("aria-label") ?? "").toMatch(
+        /^У вас нет возможности работать с договорами\. Это могут: .+\.$/,
+      );
+    });
+    expect(wrapper?.getAttribute("aria-label")).not.toMatch(
+      /Нужна возможность|Выдают возможности|«/,
+    );
     // «Только чтение» — одна отметка в шапке, без повторов «Только просмотр.» в теле страницы
     expect(screen.queryByText("Только просмотр.")).toBeNull();
   });
@@ -319,6 +325,23 @@ describe("Проект: карточка", () => {
     expect(disabled.length).toBeGreaterThan(0);
     const wrapper = disabled[0]?.closest("span[aria-label]");
     expect(wrapper?.getAttribute("aria-label")).toMatch(/Финанс|возможност/i);
+  });
+
+  it("ACCESS-HINT: отказ по счёту называет тех, кто может его выставить (бухгалтера), а не тех, кто выдаёт права", async () => {
+    signIn("director@demo.example");
+    renderAt(PR(97));
+    const panel = await screen.findByRole("region", { name: "Документы проекта" });
+    await within(panel).findAllByText("На подпись");
+    const disabled = within(panel)
+      .getAllByRole("button", { name: "На подпись" })
+      .filter((b) => b.hasAttribute("disabled"));
+    const wrapper = disabled[0]?.closest("span[aria-label]");
+    await waitFor(() => {
+      expect(wrapper?.getAttribute("aria-label") ?? "").toMatch(
+        /^У вас нет возможности работать со счетами\. Это могут: .*Бухгалтер.*\.$/,
+      );
+    });
+    expect(wrapper?.getAttribute("aria-label")).not.toMatch(/Её выдают|Выдают возможности/);
   });
 
   it("Х-8: у компании проекта «Не работать» — полоса с причиной, а договор в работе остаётся на месте", async () => {

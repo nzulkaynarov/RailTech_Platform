@@ -18,3 +18,11 @@
 .pf-pick-create {
   font-weight: 500;
 }
+.pf-pick-empty-hint {
+  margin-top: 0.25rem;
+}
+/* REQ-CONTACT: «Сменить контакт заявки» в окне отправки — под текстом «Контакт заявки удалён», в одну линию с ним */
+.pf-send-change-contact__btn.ant-btn {
+  padding-inline: 0;
+  height: auto;
+}

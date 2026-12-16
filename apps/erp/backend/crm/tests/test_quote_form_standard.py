@@ -760,6 +760,35 @@ def test_no_warning_no_log_line(world, caplog):
     assert not [r for r in caplog.records if "render warnings" in r.getMessage()]
 
 
+# ── REQ-CONTACT: удалённый контакт не печатается адресатом ────────────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_window_prints_no_archived_contact_for_a_deal_without_a_company(world):
+    _dress(world)
+    contact = world["deal"].contact
+    assert rt_documents.window_of(None, contact)[0] == ("Директор департамента", "Рустамов Б. Н.")
+    contact.archived_at = timezone.now()
+    assert rt_documents.window_of(None, contact) == ((), None)
+
+
+@pytest.mark.django_db
+def test_legacy_quote_addressee_prints_no_archived_contact(world, settings):
+    from crm.models import Deal
+
+    _dress(world)
+    settings.RT_DOCS_GRID = False
+    Deal.objects.filter(pk=world["deal"].pk).update(company=None)
+    quote = type(world["quote"]).objects.get(pk=world["quote"].pk)
+    seen = _render(quote)
+    assert "Рустамов Б. Н." in str(seen["body"])
+    contact = world["deal"].contact
+    contact.archived_at = timezone.now()
+    contact.save(update_fields=["archived_at"])
+    quote = type(world["quote"]).objects.get(pk=world["quote"].pk)
+    assert "Рустамов Б. Н." not in str(_render(quote)["body"])
+
+
 @pytest.mark.django_db
 def test_archived_deal_contact_is_not_printed_as_the_addressee(world):
     """Контакт сделки удалён: человек в адресате не печатается (как при «контакта нет»: главный компании, иначе только

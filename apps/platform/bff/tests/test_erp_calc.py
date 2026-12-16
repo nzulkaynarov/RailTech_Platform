@@ -319,6 +319,7 @@ async def test_without_calc_section_everything_is_403_and_erp_is_untouched(
         ("PATCH", f"/erp/calc/{NUMBER}/lines/7"),
         ("GET", f"/erp/calc-request/{NUMBER}"),
         ("POST", f"/erp/calc/{NUMBER}/close"),
+        ("POST", f"/erp/calc/{NUMBER}/contact"),
         ("GET", f"/erp/calc-request/{NUMBER}/executors"),
         ("POST", f"/erp/calc-request/{NUMBER}/executor"),
     ):
@@ -327,6 +328,8 @@ async def test_without_calc_section_everything_is_403_and_erp_is_untouched(
             if method == "PATCH"
             else {"reason": "TEST"}
             if path.endswith("/close")
+            else {"contact_id": "5"}
+            if path.endswith("/contact")
             else {"executor": 5}
             if path.endswith("/executor")
             else None
@@ -886,6 +889,60 @@ async def test_close_reasons_and_close_request_are_proxied_with_erp_refusals(
     assert invalid.json()["details"]["fields"] == ["comment"]
     forbidden = await call(web, "POST", f"/erp/calc/{ENCODED}/close", {"reason": "TEST"})
     assert forbidden.status_code == 403
+
+
+async def test_request_contact_is_changed_through_erp_and_refusals_pass_through(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["MANAGER_ALL"])
+    card = {
+        "deal": deal(),
+        "has_task": True,
+        "request": {"text": "Нужны 2 насосных агрегата", "lines": 0},
+        "close": {"allowed": True, "quote_sent": False, "reason": None, "comment": None},
+        "contact": {
+            "id": 5,
+            "name": "Анна",
+            "is_archived": False,
+            "company_id": 31,
+            "can_change": True,
+        },
+    }
+    route = erp.post(f"{CALC}/104/contact/").mock(
+        side_effect=[
+            httpx.Response(200, json=card),
+            httpx.Response(409, json={"detail": "CONTACT_ARCHIVED"}),
+            httpx.Response(409, json={"detail": "CONTACT_NOT_OF_COMPANY"}),
+            httpx.Response(403, json={"detail": "ROLE_NOT_PERMITTED"}),
+            httpx.Response(409, json={"detail": "REQUEST_CLOSED"}),
+        ]
+    )
+    ok = await call(web, "POST", f"/erp/calc/{ENCODED}/contact", {"contact_id": "5"})
+    assert ok.status_code == 200, ok.text
+    check(ok, "/erp/calc/{number}/contact", "post")
+    assert ok.json()["contact"] == {
+        "id": "5",
+        "name": "Анна",
+        "is_archived": False,
+        "company_id": "31",
+        "can_change": True,
+    }
+    assert json.loads(route.calls[0].request.content) == {"contact_id": 5}
+
+    archived = await call(web, "POST", f"/erp/calc/{ENCODED}/contact", {"contact_id": "6"})
+    assert archived.status_code == 409
+    assert archived.json()["details"]["reason"] == "contact_archived"
+    check(archived, "/erp/calc/{number}/contact", "post")
+    stranger = await call(web, "POST", f"/erp/calc/{ENCODED}/contact", {"contact_id": "7"})
+    assert stranger.json()["details"]["reason"] == "contact_not_of_company"
+    forbidden = await call(web, "POST", f"/erp/calc/{ENCODED}/contact", {"contact_id": "5"})
+    assert forbidden.status_code == 403
+    closed = await call(web, "POST", f"/erp/calc/{ENCODED}/contact", {"contact_id": "5"})
+    assert closed.status_code == 409
+    assert closed.json()["details"]["reason"] == "request_closed"
+    assert "закрыта" in closed.json()["message"]
+    bad = await call(web, "POST", f"/erp/calc/{ENCODED}/contact", {"contact_id": "abc"})
+    assert bad.status_code == 422
 
 
 async def test_markup_without_cost_margin_is_refused_and_with_it_is_proxied(

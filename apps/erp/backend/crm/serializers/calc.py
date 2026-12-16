@@ -418,6 +418,18 @@ class CalcCloseStateSerializer(serializers.Serializer):
     comment = serializers.CharField(allow_null=True)
 
 
+class CalcRequestContactSerializer(serializers.Serializer):
+    id = serializers.IntegerField(allow_null=True)
+    name = serializers.CharField(allow_null=True)
+    is_archived = serializers.BooleanField(help_text="Контакт удалён (в архиве): КП ему не уходит, нужен другой")
+    company_id = serializers.IntegerField(allow_null=True, help_text="Компания заявки: люди для выбора — её")
+    can_change = serializers.BooleanField(help_text="Ответственный заявки или держатель `deal.manage`")
+
+
+class CalcContactInSerializer(serializers.Serializer):
+    contact_id = serializers.IntegerField(help_text="Активный человек компании заявки")
+
+
 class CalcExecutorSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
@@ -444,6 +456,7 @@ class CalcRequestCardSerializer(serializers.Serializer):
         choices=CRM_WAIT_STATES, required=False, allow_null=True, help_text=CRM_WAIT_HELP
     )
     close = CalcCloseStateSerializer()
+    contact = CalcRequestContactSerializer(allow_null=True, required=False)
     executor = CalcExecutorSerializer(
         allow_null=True,
         help_text="Исполнитель заявки (`deal.manager`): его имя, телефон и почта печатаются в КП",
