@@ -832,7 +832,10 @@
         "Open sessions of the partner end on the next action",
         "Access is restored with the Invite button"
       ]
-    }
+    },
+    "responsible": "Responsible",
+    "responsibleNone": "Not assigned",
+    "responsibleHint": "Who looks after this supplier"
   },
   "offerCreate": {
     "open": "Add price",

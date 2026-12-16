@@ -21,4 +21,10 @@ export interface SupplierCabinetRightsUpdate {
   contract_date?: string | null;
   /** Цены товаров партнёра в каталоге: пусто — как у компании */
   catalog_price_visibility?: SupplierCabinetRightsUpdateCatalogPriceVisibility;
+  /**
+   * Ответственный сотрудник поставщика (из responsible-options); null — снять. Не из списка — 422 (fields: [responsible_id])
+   * @nullable
+   * @pattern ^[0-9]+$
+   */
+  responsible_id?: string | null;
 }

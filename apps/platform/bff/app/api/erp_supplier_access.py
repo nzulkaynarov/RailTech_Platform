@@ -21,10 +21,18 @@ from app.schemas_supplier_access import (
     SupplierCabinetContactCreate,
     SupplierCabinetContactUpdate,
     SupplierCabinetInvite,
+    SupplierCabinetResponsibleOptions,
     SupplierCabinetRightsUpdate,
     invite_to_erp,
     to_access,
     to_contact,
+    to_responsible_options,
+)
+from app.service_accounts import (
+    is_service_person,
+    service_crm_ids,
+    service_refusal,
+    without_service,
 )
 
 router = APIRouter(tags=["erp-catalog"])
@@ -87,8 +95,31 @@ async def update_contact(
 async def update_rights(
     id: SupplierId, body: SupplierCabinetRightsUpdate, authed: Writer
 ) -> SupplierCabinetAccess:
-    raw = await _erp(authed).data("PATCH", _path(id, "relationship/"), json=body.sent())
+    sent = body.sent()
+    if sent.get("responsible_id") is not None:
+        await _refuse_service_account(authed, id, sent["responsible_id"])
+    raw = await _erp(authed).data("PATCH", _path(id, "relationship/"), json=sent)
     return to_access(raw)
+
+
+async def _refuse_service_account(authed: Authed, id: str, person_id: int) -> None:
+    """Служебную запись ответственным не назначают; CRM недоступна — запись не пропускаем."""
+    options = await _erp(authed).data("GET", _path(id, "responsible-options/"))
+    row = next((r for r in options.get("results") or [] if r.get("id") == person_id), None)
+    if row is not None and is_service_person(row, await service_crm_ids(authed)):
+        raise service_refusal("responsible_id")
+
+
+@router.get(
+    "/erp/catalog/suppliers/{id}/cabinet-access/responsible-options",
+    response_model=SupplierCabinetResponsibleOptions,
+    operation_id="listSupplierResponsibleOptions",
+)
+async def responsible_options(id: SupplierId, authed: Reader) -> SupplierCabinetResponsibleOptions:
+    """Кому можно поручить поставщика: активные сотрудники своей компании (список — ERP)."""
+    raw = await _erp(authed).data("GET", _path(id, "responsible-options/"))
+    rows = without_service(raw.get("results") or [], await service_crm_ids(authed))
+    return to_responsible_options({"results": rows})
 
 
 @router.post(

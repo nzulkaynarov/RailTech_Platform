@@ -832,7 +832,10 @@
         "Hamkorning oçiq sessiyalari keyingi harakatda yopiladi",
         "Kirişni «Taklif qiliş» tugmasi bilan qaytariş mumkin"
       ]
-    }
+    },
+    "responsible": "Masʼul",
+    "responsibleNone": "Tayinlanmagan",
+    "responsibleHint": "Bu yetkazib beruvçini kim yuritadi"
   },
   "offerCreate": {
     "open": "Narx qöşiş",

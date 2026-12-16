@@ -499,6 +499,7 @@ import type {
   SupplierCabinetInviteMail,
   SupplierCabinetPerson,
   SupplierCabinetRelationship,
+  SupplierCabinetResponsibleOptions,
   SupplierDetail,
   SupplierOfferHistory,
   SupplierOffersConfirmResult,
@@ -58793,6 +58794,16 @@ export const getUpdateSupplierCabinetContactResponseMock = (
   ...overrideResponse,
 });
 
+export const getListSupplierResponsibleOptionsResponseMock = (
+  overrideResponse: Partial<Extract<SupplierCabinetResponsibleOptions, object>> = {},
+): SupplierCabinetResponsibleOptions => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  })),
+  ...overrideResponse,
+});
+
 export const getUpdateSupplierCabinetRightsResponseSupplierCabinetPersonMock = (
   overrideResponse: Partial<SupplierCabinetPerson> = {},
 ): SupplierCabinetPerson => ({
@@ -77661,6 +77672,30 @@ export const getUpdateSupplierCabinetContactMockHandler = (
   );
 };
 
+export const getListSupplierResponsibleOptionsMockHandler = (
+  overrideResponse?:
+    | SupplierCabinetResponsibleOptions
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<SupplierCabinetResponsibleOptions> | SupplierCabinetResponsibleOptions),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/erp/catalog/suppliers/:id/cabinet-access/responsible-options",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListSupplierResponsibleOptionsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getUpdateSupplierCabinetRightsMockHandler = (
   overrideResponse?:
     | SupplierCabinetAccess
@@ -79557,6 +79592,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetSupplierCabinetAccessMockHandler(),
   getCreateSupplierCabinetContactMockHandler(),
   getUpdateSupplierCabinetContactMockHandler(),
+  getListSupplierResponsibleOptionsMockHandler(),
   getUpdateSupplierCabinetRightsMockHandler(),
   getInviteSupplierToCabinetMockHandler(),
   getSuspendSupplierCabinetAccessMockHandler(),

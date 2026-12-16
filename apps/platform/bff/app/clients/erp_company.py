@@ -214,6 +214,7 @@ _FIELD_OF: dict[str, str] = {
     "CONTACT_NAME_REQUIRED": "name",
     "CONTACT_EMAIL_REQUIRED": "email",
     "MODULE_NOT_ALLOWED": "modules",
+    "RESPONSIBLE_NOT_ELIGIBLE": "responsible_id",
     # CAT-CARD-1: фото, документы товара, страна и гарантия
     "IMAGE_LIMIT_REACHED": "image",
     "IMAGE_MAIN_REQUIRED": "is_main",
