@@ -70,6 +70,35 @@ class RequestCreate(BaseModel):
     # PARTNER-GUARD: «Пригласить в кабинет». False — клиент заведён, заявка идёт, приглашение
     # в кабинет не уходит (компания уже подаёт заявку партнёра: «клиентом» её звать нельзя).
     invite: bool = True
+    # OUTBOX-INVITE-2: канал, подтверждённый на шаге «Проверка». Если к созданию заявки
+    # канал основного контакта другой — 409 `contact_channel_required` с `details.current_channel`,
+    # заявка не создаётся.
+    invite_channel: Literal["email", "telegram", "both"] | None = None
+
+
+class InviteTargetIn(BaseModel):
+    """Кому и куда уйдёт приглашение: поля формы «Создать заявку» без текста заявки и письма.
+    Один из `lead_id`, `client_id`, `company` — как у трёх путей создания заявки."""
+
+    lead_id: int | None = None
+    client_id: int | None = None
+    company: RequestCompanyIn | None = None
+    contact: RequestContactIn
+    consent: RequestConsentIn | None = None
+
+
+class InviteTargetOut(BaseModel):
+    """Получатель приглашения так, как его посчитает создание заявки (тот же код, без сохранения).
+
+    `applies = false` — клиент уже в ERP, приглашение не уходит. `channel` — то, что подтверждает
+    форма (`invite_channel`); `null` — писать некуда (ни почты, ни Telegram)."""
+
+    applies: bool = True
+    name: str | None = None
+    email: str | None = None
+    # «@имя» аккаунта; `null`, когда аккаунт известен боту, а имени у него нет
+    telegram: str | None = None
+    channel: Literal["email", "telegram", "both"] | None = None
 
 
 class RequestCreated(BaseModel):

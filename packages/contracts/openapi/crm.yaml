@@ -6160,6 +6160,73 @@ components:
       - channel
       title: InviteRequest
       type: object
+    InviteTargetIn:
+      description: 'Кому и куда уйдёт приглашение: поля формы «Создать заявку» без текста заявки и письма.
+
+        Один из `lead_id`, `client_id`, `company` — как у трёх путей создания заявки.'
+      properties:
+        client_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Client Id
+        company:
+          anyOf:
+          - $ref: '#/components/schemas/RequestCompanyIn'
+          - type: 'null'
+        consent:
+          anyOf:
+          - $ref: '#/components/schemas/RequestConsentIn'
+          - type: 'null'
+        contact:
+          $ref: '#/components/schemas/RequestContactIn'
+        lead_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Lead Id
+      required:
+      - contact
+      title: InviteTargetIn
+      type: object
+    InviteTargetOut:
+      description: 'Получатель приглашения так, как его посчитает создание заявки (тот же код, без сохранения).
+
+
+        `applies = false` — клиент уже в ERP, приглашение не уходит. `channel` — то, что подтверждает
+
+        форма (`invite_channel`); `null` — писать некуда (ни почты, ни Telegram).'
+      properties:
+        applies:
+          default: true
+          title: Applies
+          type: boolean
+        channel:
+          anyOf:
+          - enum:
+            - email
+            - telegram
+            - both
+            type: string
+          - type: 'null'
+          title: Channel
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        telegram:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Telegram
+      title: InviteTargetOut
+      type: object
     KbChunkOut:
       properties:
         content:
@@ -9517,6 +9584,15 @@ components:
           default: true
           title: Invite
           type: boolean
+        invite_channel:
+          anyOf:
+          - enum:
+            - email
+            - telegram
+            - both
+            type: string
+          - type: 'null'
+          title: Invite Channel
         letter_file_id:
           format: uuid
           title: Letter File Id
@@ -20364,6 +20440,36 @@ paths:
       summary: Update Reply Template
       tags:
       - reply-templates
+  /api/v1/requests/invite-target:
+    post:
+      description: 'Кому и каким каналом уйдёт приглашение при создании заявки с этими данными формы (шаг
+
+        «Проверка»). Считает тот же код, что создание заявки, и ничего не сохраняет.'
+      operationId: request_invite_target
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteTargetIn'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteTargetOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Request Invite Target
+      tags:
+      - clients
   /api/v1/responsibility-zones:
     get:
       operationId: list_zones

@@ -116,6 +116,25 @@ async def test_switched_off_invitation_reaches_crm_and_the_default_is_on(
     assert crm.body("POST", "leads/2041/actions/create_request")["invite"] is True
 
 
+async def test_confirmed_invite_channel_reaches_crm_and_its_absence_changes_nothing(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """OUTBOX-INVITE-2: канал уходит в CRM как есть; без поля тело прежнее."""
+    await web.login(["MANAGER"])
+    check(
+        await web.send("POST", BASE, json=request_form(invite_channel="email")),
+        "/crm/requests",
+        "post",
+    )
+    assert crm.body("POST", "leads/2041/actions/create_request")["invite_channel"] == "email"
+
+    check(await web.send("POST", BASE, json=request_form()), "/crm/requests", "post")
+    assert crm.body("POST", "leads/2041/actions/create_request")["invite_channel"] is None
+
+    wrong = await web.send("POST", BASE, json=request_form(invite_channel="sms"))
+    assert wrong.status_code == 422
+
+
 async def test_request_for_a_client_goes_to_the_client_action_of_crm(
     web: Web, crm: CrmLeadsFake, check: ContractChecker
 ) -> None:
@@ -301,6 +320,83 @@ async def test_state_refusal_is_a_conflict_with_the_reason(
     assert response.status_code == 409
     assert response.json()["code"] == "CONFLICT"
     assert response.json()["details"]["reason"] == "request_not_allowed"
+
+
+async def test_invite_target_is_computed_by_crm_and_the_bff_adds_nothing(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """OUTBOX-INVITE-2, раунд 2: «Проверка» берёт получателя у CRM; BFF отдаёт ответ как есть."""
+    crm.answer(
+        "POST",
+        "requests/invite-target",
+        200,
+        {
+            "applies": True,
+            "name": "Азиз Демо",
+            "email": "aziz@example.com",
+            "telegram": None,
+            "channel": "both",
+        },
+    )
+    await web.login(["MANAGER"])
+    form = {
+        k: v for k, v in request_form().items() if k in ("lead", "client_id", "company", "contact")
+    }
+
+    response = check(
+        await web.send("POST", f"{BASE}/invite-target", json=form),
+        "/crm/requests/invite-target",
+        "post",
+    )
+
+    assert response.json() == {
+        "applies": True,
+        "name": "Азиз Демо",
+        "email": "aziz@example.com",
+        "telegram": None,
+        "channel": "both",
+    }
+    sent = crm.body("POST", "requests/invite-target")
+    assert sent["lead_id"] == 2041
+    assert "lead" not in sent
+
+
+async def test_invite_target_without_the_request_permission_is_refused(
+    web: Web, crm: CrmLeadsFake
+) -> None:
+    await web.login(["SUPPLY"])  # клиенты — только чтение
+    response = await web.send("POST", f"{BASE}/invite-target", json={"contact": {"full_name": "A"}})
+    assert response.status_code == 403
+    assert not [c for c in crm.calls if c.url.path.endswith("invite-target")]
+
+
+@pytest.mark.parametrize("current", ["telegram", None])
+async def test_invite_channel_refusal_carries_the_current_channel(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker, current: str | None
+) -> None:
+    """OUTBOX-INVITE-2: 409 `contact_channel_required` brings `current_channel` (None: no address)
+    to the form as is, so it tells a changed channel from a missing address."""
+    crm.error(
+        "POST",
+        "leads/2041/actions/create_request",
+        409,
+        "conflict",
+        reason="contact_channel_required",
+        current_channel=current,
+    )
+    await web.login(["MANAGER"])
+    response = check(
+        await web.send("POST", BASE, json=request_form(invite_channel="email")),
+        "/crm/requests",
+        "post",
+    )
+    assert response.status_code == 409
+    details = response.json()["details"]
+    assert details["reason"] == "contact_channel_required"
+    if current is None:
+        assert "current_channel" not in details
+    else:
+        assert details["current_channel"] == current
 
 
 async def test_matched_contact_of_the_company_reaches_the_form_and_the_choice_goes_back(

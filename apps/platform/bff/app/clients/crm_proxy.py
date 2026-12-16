@@ -27,6 +27,8 @@ Call = Callable[..., Awaitable[httpx.Response]]
 # трёх языках, предел размера, пути невалидных полей настроек («greeting.uz»). Остальное (тексты
 # исключений CRM) наружу не идёт. `contact_*` — контакт компании, уже совпавший с человеком заявки
 # (409 `contact_matches_existing`): номер, имя и канал, который совпал.
+# `current_channel` — канал приглашения контакта сейчас (409 `contact_channel_required` при
+# создании заявки; адреса нет — поля нет).
 _EXTRA = (
     "rule",
     "messages",
@@ -37,6 +39,7 @@ _EXTRA = (
     "contact_id",
     "contact_name",
     "contact_channel",
+    "current_channel",
 )
 
 
