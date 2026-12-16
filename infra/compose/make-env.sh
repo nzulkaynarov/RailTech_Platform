@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Создаёт .env в корне из .env.example и заменяет CHANGE_ME случайными значениями (make env).
-# Идемпотентен: существующий .env не перезаписывается, в него только дописываются новые переменные.
+# Идемпотентен: существующий .env не перезаписывается, в него только дописываются новые переменные и заполняются
+# секреты, оставшиеся пустыми.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -21,9 +22,20 @@ else
   echo "▸ Создан .env из .env.example."
 fi
 
+# Секреты из .env.example (там CHANGE_ME), которые в прежнем .env остались пустой строкой `ИМЯ=`: переменную когда-то
+# дописали без значения, и сервис молча работал без неё (стенд без SERVICE_TOKEN_ERP_TO_EDS: реестр полномочий «не
+# подключён»). Пустое значение такого секрета заполняется так же, как CHANGE_ME; заданное значение не трогается.
+declare -A secret_prefix=()
+while IFS= read -r line || [[ -n "$line" ]]; do
+  [[ "$line" =~ ^([A-Z][A-Z0-9_]*)=(sk-)?CHANGE_ME$ ]] && secret_prefix["${BASH_REMATCH[1]}"]="${BASH_REMATCH[2]:-}"
+done <"$EXAMPLE"
+
 # Каждому CHANGE_ME — своё значение. LITELLM_* должны начинаться с sk-; LANGFUSE_ENCRYPTION_KEY — 64 hex.
 tmp="$(mktemp)"
 while IFS= read -r line || [[ -n "$line" ]]; do
+  if [[ "$line" =~ ^([A-Z][A-Z0-9_]*)=$ && -v "secret_prefix[${BASH_REMATCH[1]}]" ]]; then
+    line="${BASH_REMATCH[1]}=${secret_prefix[${BASH_REMATCH[1]}]}CHANGE_ME"
+  fi
   if [[ "$line" =~ ^([A-Z][A-Z0-9_]*)=(sk-)?CHANGE_ME$ ]]; then
     name="${BASH_REMATCH[1]}"; prefix="${BASH_REMATCH[2]:-}"
     case "$name" in
