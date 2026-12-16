@@ -91,6 +91,8 @@ class InfoRow:
     value: str
     code: bool = False
     role: Literal["", "number", "date", "verify"] = ""
+    # Группа инфоблока (стандарт §4 зона 3): номер группы; смена номера — небольшой просвет между группами строк.
+    group: int = 0
 
 
 @dataclass(frozen=True)

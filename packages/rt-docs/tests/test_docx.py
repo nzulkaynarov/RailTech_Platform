@@ -39,7 +39,7 @@ def test_letter_text_values_signature_and_executor() -> None:
     assert "Уважаемый Бахтиёр Бахтиярович!" in text
     assert "[Номер заявки]" in text  # неразрешённая переменная — подписью из каталога
     assert "А. А. Демонстрационный" in text and "М. П." not in text, "по умолчанию места подписи и печати нет"
-    assert "Исп.: Исполнитель А. Б. Петрова" in text
+    assert "Исполнитель: Исполнитель А. Б. Петрова" in text
     assert "№ ИСХ-015/26 от 28.10.2026" in text
     header = "\n".join(p.text for p in doc.sections[0].first_page_header.paragraphs)
     assert "ООО «Демо Рельс Сервис»" in header

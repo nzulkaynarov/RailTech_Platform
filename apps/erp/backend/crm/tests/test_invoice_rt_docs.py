@@ -63,7 +63,7 @@ def test_issued_invoice_has_parties_items_totals_and_payment_purpose(world):  # 
     text = seen["text"]
     for expected in (
         "Комплект скрепления КБ-65",
-        "Итого к оплате, сум",
+        "Итого с НДС, сум",
         "Платёжные реквизиты",
         "Оплата по счёту № INV-SIGN1-0001",
         "Отгрузка после оплаты",

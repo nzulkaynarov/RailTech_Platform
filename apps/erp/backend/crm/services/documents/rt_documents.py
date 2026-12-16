@@ -353,6 +353,31 @@ def _executor_phone(executor) -> str:
     return (getattr(executor, "phone", "") or "").strip()
 
 
+def _executor_rows(person, lang: str = "ru", *, group: int = 2) -> list:
+    """Строки «Исполнитель», «Телефон», «Почта» инфоблока — одно слово и один вид во всех документах (стандарт §4 зона 3);
+    в отдельной группе. Нет исполнителя — строк нет; телефон — только его собственный."""
+    from rt_docs import InfoRow, format_phone
+    from rt_docs.labels import grid_label
+
+    if person is None or not getattr(person, "is_active", True):
+        return (
+            []
+        )  # то же правило, что у `request_executor.signature_of`: отключённый сотрудник исполнителем не печатается
+    rows = [InfoRow(grid_label("executor", lang), person.get_full_name() or person.email, group=group)]
+    phone = format_phone(_executor_phone(person))
+    if phone:
+        rows.append(InfoRow(grid_label("phone", lang), phone, group=group))
+    if getattr(person, "email", ""):
+        rows.append(InfoRow(grid_label("email", lang), person.email, group=group))
+    return rows
+
+
+def _deal_executor(deal):
+    from crm.services.request_executor import executor_of
+
+    return executor_of(deal)
+
+
 def _item_lines(items) -> list:
     """Позиции счёта (и акта, который его зеркалит) — строками таблицы: цена и сумма без НДС."""
     from rt_docs.commercial import Line
@@ -394,10 +419,6 @@ def _template_body(body_html: str, *, scalars: dict[str, Any], blocks: dict[str,
 
     from crm.services.document_placeholders import PLACEHOLDER_RE
 
-    # «г. Ташкент<span>дата</span>»: прежняя вёрстка разносила место и дату по краям строки, в теле rt_docs такого
-    # выравнивания нет — печатаем через запятую, а не слитно.
-    body_html = _PLACE_DATE_RE.sub(r"<p>\1, \2</p>", body_html or "")
-
     def sub(match) -> str:
         code = match.group(1).strip()
         if code in blocks:
@@ -406,7 +427,11 @@ def _template_body(body_html: str, *, scalars: dict[str, Any], blocks: dict[str,
             return escape("" if scalars[code] is None else str(scalars[code]))
         return match.group(0)
 
-    return html_to_body(PLACEHOLDER_RE.sub(sub, body_html or ""), lang=lang, catalog=load_catalog()).body
+    filled = PLACEHOLDER_RE.sub(sub, body_html or "")
+    # «Место<span>дата</span>»: прежняя вёрстка разносила место и дату по краям строки, в теле rt_docs такого выравнивания
+    # нет — печатаем через запятую; места нет — только дата (шаблон ничего не подставляет по умолчанию).
+    filled = _PLACE_DATE_RE.sub(r"<p>\1, \2</p>", filled)
+    return html_to_body(filled, lang=lang, catalog=load_catalog()).body
 
 
 def _pdf_bytes(result, kind: str, number: str | None) -> bytes:
@@ -468,6 +493,7 @@ def invoice_pdf(invoice, items, totals: dict[str, Any], brand: dict[str, Any], *
             inn=inn,
             bank_lines=_bank_lines(seller, profile, ccy, english=lang == "en"),
             purpose=purpose,
+            due=format_money(Money(Decimal(invoice.total_incl_vat or 0), ccy), lang),
         ),
         "doc.notes": (
             [_para(_text(_("Примечание:"), bold=True)), *[_para(line) for line in _lines(invoice.notes)]]
@@ -502,12 +528,18 @@ def invoice_pdf(invoice, items, totals: dict[str, Any], brand: dict[str, Any], *
         refs.append(_("оплата до %(due)s") % {"due": _date_text(invoice.due_date)})
     if invoice.contract_id:
         refs.append(_("по договору № %(contract_number)s") % {"contract_number": invoice.contract.number})
+    code = "" if draft else (getattr(invoice, "verification_code", "") or "")
+    cabinet = (getattr(settings, "CABINET_URL", "") or "").rstrip("/")
+    verification = {
+        "verification_code": code or None,
+        "verification_url": f"{cabinet}/v/{code}" if code and cabinet else None,
+    }
     if grid:
-        meta = _invoice_grid_meta(invoice, issued, draft=draft)
+        meta = _invoice_grid_meta(invoice, issued, draft=draft, **verification)
     else:
         head = ([_para("; ".join(refs))] if refs else []) + [_parties(seller, profile, invoice.deal.company)]
         body["doc"]["content"] = head + body["doc"]["content"]
-        meta = DocumentMeta(title=_("Счёт на оплату"), number=invoice.number, date=_local_date(issued))
+        meta = DocumentMeta(title=_("Счёт на оплату"), number=invoice.number, date=_local_date(issued), **verification)
     result = render_pdf(
         body,
         letterhead=letterhead_of(seller, profile),
@@ -520,7 +552,7 @@ def invoice_pdf(invoice, items, totals: dict[str, Any], brand: dict[str, Any], *
     return _pdf_bytes(result, "invoice", invoice.number)
 
 
-def _invoice_grid_meta(invoice, issued, *, draft: bool = False):
+def _invoice_grid_meta(invoice, issued, *, draft: bool = False, verification_code=None, verification_url=None):
     """Счёт в сетке: инфоблок (номер, дата, оплатить до, договор, проект), плательщик в окне конверта."""
     from rt_docs import DocumentMeta, InfoRow
 
@@ -535,6 +567,7 @@ def _invoice_grid_meta(invoice, issued, *, draft: bool = False):
         info.append(InfoRow(_("Договор"), f"№ {invoice.contract.number}" + _dated(invoice.contract.created_at)))
     if getattr(deal, "number", ""):
         info.append(InfoRow(_("Проект"), deal.number, code=True))
+    info += _executor_rows(_deal_executor(deal))
     addressee, strong = window_of(deal.company, getattr(deal, "contact", None))
     return DocumentMeta(
         title=_("Счёт № %(number)s") % {"number": _("без номера") if draft else (invoice.number or "—")},
@@ -544,11 +577,9 @@ def _invoice_grid_meta(invoice, issued, *, draft: bool = False):
         addressee=addressee,
         addressee_strong=strong,
         info=tuple(info),
+        verification_code=verification_code,
+        verification_url=verification_url,
     )
-
-
-#: Линия подписи в колонке сторон акта (контракт тела не знает «линии» вне узла `signature`).
-_SIGN_LINE = "_" * 32
 
 
 def _moment(value) -> str:
@@ -571,60 +602,59 @@ def _act_refs(act, invoice) -> list[dict[str, Any]]:
     return [_para(" · ".join(parts))]
 
 
+def _signing_party(role: str, *, position: str = "", name: str = "") -> dict[str, Any]:
+    return {"role": role, **({"position": position} if position else {}), **({"name": name} if name else {})}
+
+
+def _signatures(parties: list[dict[str, Any]], details: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Подписи сторон одним видом во всех документах (стандарт §6 п. 7): роль, линия, «подпись · имя», «М. П.» — узлом `signature`;
+    сведения об электронной подписи (кто, когда, на каком основании) — двумя колонками под линией. Кода проверки здесь
+    нет: он печатается один раз, в подвале."""
+    nodes: list[dict[str, Any]] = [{"type": "signature", "attrs": {"parties": parties, "stamp": True}}]
+    if any(details):
+        nodes.append(_two_columns(details[0] or [_para()], details[1] or [_para()]))
+    return nodes
+
+
 def _act_signatures(act, seller, profile) -> list[dict[str, Any]]:
-    """Подписи акта двумя колонками: ПЭП-штамп исполнителя (подписант, должность, основание, код проверки) и подпись
-    заказчика — как в прежнем блоке; QR проверки печатает сам rt_docs по коду в `DocumentMeta`."""
-    seller_cell = [
-        _para(_text(_("От Поставщика:"), bold=True)),
-        _para((getattr(profile, "legal_name", "") or getattr(seller, "name", "") or "—").strip()),
-        _para(_SIGN_LINE),
-    ]
+    """Подписи акта: поставщик и покупатель одним видом (`_signatures`); официальная подпись — подписант, должность и основание,
+    ПЭП — отметка и идентификация под линией. QR и код проверки печатает сам rt_docs по `DocumentMeta` один раз, в подвале.
+    """
+    seller_name = (getattr(profile, "legal_name", "") or getattr(seller, "name", "") or "—").strip()
+    seller_details: list[dict[str, Any]] = []
+    signer = ""
     if act.verification_code:
+        signer = act.signatory_name
         position = act.signatory_position + (f" · {act.signatory_basis_text}" if act.signatory_basis_text else "")
-        seller_cell += [
-            _para(_text(act.signatory_name, bold=True)),
+        seller_details = [
             _para(f"{_('Официальная подпись')} · {_moment(act.issuer_signed_at)}"),
             *([_para(position)] if position.strip() else []),
-            _para(f"{_('Код проверки:')} ", _text(act.verification_code, bold=True)),
         ]
     elif act.issuer_signer_id:
-        seller_cell += [
+        seller_details = [
             _para(f"{_('Простая электронная подпись')} · {_moment(act.issuer_signed_at)}"),
             _para(f"{_('Идентификация:')} {act.issuer_signer.email}"),
         ]
     elif (getattr(profile, "signatory_name", "") or "").strip():
         position = (getattr(profile, "signatory_position", "") or "").strip()
-        seller_cell.append(_para(f"{position}: {profile.signatory_name}" if position else profile.signatory_name))
-    else:
-        seller_cell.append(_para(_("Подпись / дата")))
-    seller_cell.append(_para(_("М.П.")))
+        signer = profile.signatory_name
+        seller_details = [_para(position)] if position else []
 
     company, contact = act.deal.company, getattr(act.deal, "contact", None)
     buyer = company.name if company else (getattr(contact, "name", "") or "—")
-    buyer_cell = [_para(_text(_("От Покупателя:"), bold=True)), _para(buyer), _para(_SIGN_LINE)]
+    buyer_details: list[dict[str, Any]] = []
     if act.acceptor_signer_id:
-        buyer_cell += [
+        buyer_details = [
             _para(f"{_('Простая электронная подпись')} · {_moment(act.acceptor_signed_at)}"),
             _para(f"{_('Идентификация:')} {act.acceptor_signer.email}"),
         ]
-    else:
-        buyer_cell.append(_para(_("Подпись / дата")))
-    buyer_cell.append(_para(_("М.П.")))
-    return [
-        {
-            "type": "table",
-            "attrs": {"columnWidths": [50, 50], "variant": "plain"},
-            "content": [
-                {
-                    "type": "tableRow",
-                    "content": [
-                        {"type": "tableCell", "content": seller_cell},
-                        {"type": "tableCell", "content": buyer_cell},
-                    ],
-                }
-            ],
-        }
-    ]
+    return _signatures(
+        [
+            _signing_party(_("От Поставщика:"), position=seller_name, name=signer),
+            _signing_party(_("От Покупателя:"), position=buyer),
+        ],
+        [seller_details, buyer_details],
+    )
 
 
 def act_pdf(act, totals: dict[str, Any], brand: dict[str, Any], *, draft: bool, body_html: str) -> bytes:
@@ -654,7 +684,7 @@ def act_pdf(act, totals: dict[str, Any], brand: dict[str, Any], *, draft: bool, 
             for line, item in zip(_item_lines(act_items), act_items, strict=True)
         ]
         items_block = stacked_items_table(act_lines, ccy, lang)
-        totals_nodes = grid_totals_block(_sums(totals), ccy, lang, total_label=_("Всего"))
+        totals_nodes = grid_totals_block(_sums(totals), ccy, lang)
     else:
         items_block = items_table(_item_lines(act_items), ccy, lang, with_unit=False)
         totals_nodes = totals_block(_sums(totals), ccy, lang)
@@ -722,6 +752,7 @@ def _act_grid_meta(act, invoice, *, draft: bool, verification_code, verification
         info.append(InfoRow(_("Счёт"), invoice.number or "—", code=True))
     if getattr(deal, "number", ""):
         info.append(InfoRow(_("Проект"), deal.number, code=True))
+    info += _executor_rows(_deal_executor(deal))
     addressee, strong = window_of(deal.company, getattr(deal, "contact", None))
     return DocumentMeta(
         title=_("Акт № %(number)s") % {"number": _("без номера") if draft else (act.number or "—")},
@@ -790,28 +821,24 @@ def _contract_tail(contract, seller, profile, article_no: str, frame=None) -> li
     frame = frame or supply_frame()
     company = contract.deal.company
     seller_name = (getattr(profile, "legal_name", "") or getattr(seller, "name", "") or frame.first_party).strip()
-    seller_sign = [_para(_text(frame.first_sign, bold=True)), _para(_SIGN_LINE)]
+    seller_details: list[dict[str, Any]] = []
+    signer = ""
     if contract.verification_code:
+        signer = contract.signatory_name
         position = contract.signatory_position + (
             f" · {contract.signatory_basis_text}" if contract.signatory_basis_text else ""
         )
-        seller_sign += [
-            _para(_text(contract.signatory_name, bold=True)),
+        seller_details = [
             _para(f"{_('Официальная подпись')} · {_moment(contract.signed_at)}"),
             *([_para(position)] if position.strip() else []),
-            _para(f"{_('Код проверки:')} ", _text(contract.verification_code, bold=True)),
         ]
     elif contract.manager_signer_id:
-        seller_sign += _pep(contract.manager_signer, contract.manager_signed_at)
-    else:
-        seller_sign.append(_para(_("Подпись / дата")))
-    seller_sign.append(_para(_("М.П.")))
-    buyer_sign = [_para(_text(frame.second_sign, bold=True)), _para(_SIGN_LINE)]
-    if contract.client_signer_id:
-        buyer_sign += _pep(contract.client_signer, contract.client_signed_at)
-    else:
-        buyer_sign.append(_para(_("Подпись / дата")))
-    buyer_sign.append(_para(_("М.П.")))
+        seller_details = _pep(contract.manager_signer, contract.manager_signed_at)
+    buyer_details = _pep(contract.client_signer, contract.client_signed_at) if contract.client_signer_id else []
+    signatures = _signatures(
+        [_signing_party(frame.first_sign, name=signer), _signing_party(frame.second_sign)],
+        [seller_details, buyer_details],
+    )
     nodes = [
         {
             "type": "heading",
@@ -822,7 +849,7 @@ def _contract_tail(contract, seller, profile, article_no: str, frame=None) -> li
             _requisites(frame.first_party, seller_name, seller, profile),
             _requisites(frame.second_party, getattr(company, "name", "") or frame.second_party, company),
         ),
-        _two_columns(seller_sign, buyer_sign),
+        *signatures,
     ]
     if contract.manager_signer_id or contract.client_signer_id:
         nodes.append(
@@ -851,6 +878,7 @@ def contract_pdf(
     from crm.document_wording import resolve_wording_selected
     from crm.services.document_blocks import _contract_delivery_terms, _draft_scalars, format_document_date
 
+    from .blank import city_of, place_line
     from .contract_frame import frame_of
 
     lang = "ru"
@@ -880,7 +908,7 @@ def contract_pdf(
 
         lines = [replace(line, designation=_designation_of(it)) for line, it in zip(lines, items, strict=True)]
         spec = stacked_items_table(lines, ccy, lang)
-        totals_nodes = grid_totals_block(_sums(totals), ccy, lang, total_label=_("Всего"))
+        totals_nodes = grid_totals_block(_sums(totals), ccy, lang)
     else:
         spec = items_table(lines, ccy, lang, with_unit=True)
         totals_nodes = totals_block(_sums(totals), ccy, lang)
@@ -914,6 +942,7 @@ def contract_pdf(
         {
             "doc.number": contract.number,
             "doc.date": format_document_date(contract.created_at),
+            "doc.place": place_line(seller, profile, lang),
             "doc.total": format_money(Money(Decimal(contract.total_amount or 0), ccy), lang),
             "doc.currency": ccy,
             "doc.vat_rate": f"{int(round(float(vat_rate)))}" if vat_rate is not None else "",
@@ -941,7 +970,16 @@ def contract_pdf(
         body,
         letterhead=letterhead_of(seller, profile),
         layout=Layout.COMMERCIAL,
-        meta=_contract_meta(contract, quote, draft=draft, grid=grid, code=code, cabinet=cabinet, frame=frame),
+        meta=_contract_meta(
+            contract,
+            quote,
+            draft=draft,
+            grid=grid,
+            code=code,
+            cabinet=cabinet,
+            frame=frame,
+            place=city_of(getattr(profile, "legal_address", "") or getattr(seller, "legal_address", "")),
+        ),
         blocks=blocks,
         draft=draft,
         highlight_missing=False,
@@ -949,7 +987,7 @@ def contract_pdf(
     return _pdf_bytes(result, "contract", contract.number)
 
 
-def _contract_meta(contract, quote, *, draft: bool, grid: bool, code: str, cabinet: str, frame):
+def _contract_meta(contract, quote, *, draft: bool, grid: bool, code: str, cabinet: str, frame, place: str = ""):
     """Договор: в сетке — вид и инфоблок (номер, дата, место, основание, проект) без окна конверта; стороны — в теле."""
     from rt_docs import DocumentMeta, InfoRow
 
@@ -964,12 +1002,14 @@ def _contract_meta(contract, quote, *, draft: bool, grid: bool, code: str, cabin
     info = [
         InfoRow(_("Договор №"), contract.number or "—", code=True, role="number"),
         InfoRow(_("Дата"), _date_text(contract.created_at), role="date"),
-        InfoRow(_("Место"), _("г. Ташкент")),
     ]
+    if place:  # место заключения — город продавца из его карточки; не записан — строки нет
+        info.append(InfoRow(_("Место"), place))
     if frame.supply and quote is not None and quote.number:
         info.append(InfoRow(_("Основание"), _("Коммерческое предложение № %(number)s") % {"number": quote.number}))
     if getattr(contract.deal, "number", ""):
         info.append(InfoRow(_("Проект"), contract.deal.number, code=True))
+    info += _executor_rows(_deal_executor(contract.deal))
     return DocumentMeta(
         kind_label=frame.title,
         number=contract.number,
@@ -1123,7 +1163,8 @@ def _quote_grid_table(
             return _quote_lead_phrase(item["lead_time_days"], lang)
         if quote.effective_delivery_lead_time_days:
             return _quote_lead_phrase(quote.effective_delivery_lead_time_days, lang)
-        return quote_label("lead_pending" if item.get("lead_pending") else "in_stock", lang)
+        # Печатается только записанное: строка без срока не получает «в наличии» (стандарт §6 п. 4).
+        return quote_label("lead_pending", lang) if item.get("lead_pending") else "—"
 
     label, stacked, unit_ccy = COLUMNS[lang], STACKED[lang], currency_label(ccy, lang)
     header = [
@@ -1452,7 +1493,7 @@ def _quote_grid_pdf(
     позиции стопкой, итоги, опциональные позиции вне итога, условия парами, примечания, ряд подписи; QR и проверка — в
     подвале каждой страницы. Язык, подписи и значения по умолчанию — параметры, не константы `rt_docs`."""
     from django.conf import settings as django_settings
-    from rt_docs import DocumentMeta, InfoRow, Layout, format_date, format_phone
+    from rt_docs import DocumentMeta, InfoRow, Layout, format_date
     from rt_docs.commercial import TOTALS, conditions_block, grid_totals_block
     from rt_docs.labels import NO_NUMBER, grid_label, quote_label
     from rt_docs.pdf import render_pdf
@@ -1460,6 +1501,7 @@ def _quote_grid_pdf(
     from crm.services.quotes.verification import ensure_quote_verification, quote_is_signed
 
     from .blank import quote_condition_pairs, quote_cover_text
+    from .defaults import DEFAULT_WHAT_NEXT
 
     seller, profile = brand.get("seller"), brand.get("seller_profile")
     totals = extras["totals"]
@@ -1471,6 +1513,8 @@ def _quote_grid_pdf(
     request_number, request_date = quote_client_request(deal)
     request_text = format_date(_local_date(request_date), lang, long=False) if request_date else ""
 
+    # Инфоблок тремя группами (стандарт §4 зона 3): документ → «Ваш запрос» → исполнитель. Внутренний номер заявки не печатается,
+    # срок действия — только в условиях (§6 п. 4).
     info = [
         InfoRow(quote_label("number", lang), number, code=True, role="number"),
         InfoRow(
@@ -1479,8 +1523,6 @@ def _quote_grid_pdf(
             role="date",
         ),
     ]
-    if quote.valid_until:
-        info.append(InfoRow(quote_label("valid_until", lang), _date_text(quote.valid_until)))
     if quote.version and quote.version > 1 and not draft:
         info.append(InfoRow(quote_label("version", lang), str(quote.version)))
     if request_text:
@@ -1489,18 +1531,10 @@ def _quote_grid_pdf(
             InfoRow(
                 quote_label("your_request", lang),
                 quote_label(key, lang).format(number=request_number, date=request_text),
+                group=1,
             )
         )
-    request_ref = quote_request_number(deal)
-    if request_ref:
-        info.append(InfoRow(quote_label("request", lang), request_ref, code=True))
-    if manager is not None:
-        phone = format_phone(_executor_phone(manager))
-        info.append(InfoRow(quote_label("executor", lang), manager.get_full_name() or manager.email))
-        if phone:
-            info.append(InfoRow(grid_label("phone", lang), phone))
-        if manager.email:
-            info.append(InfoRow(grid_label("email", lang), manager.email))
+    info += _executor_rows(manager, lang)
 
     deal_created = getattr(deal, "created_at", None)
     kind_params = extras.get("quote_params") or {}
@@ -1545,6 +1579,9 @@ def _quote_grid_pdf(
                 "content": [{"type": "listItem", "content": [_note_para(text)]} for text in data["notes"]],
             }
         )
+
+    # без исполнителя «контакты выше» нет — текст без этой ссылки
+    content.append(_para(DEFAULT_WHAT_NEXT["quote" if _executor_rows(manager, lang) else "quote_no_executor"][lang]))
 
     position, signer = quote_signer(quote, _profile_row(seller, brand), lang)
     party = {key: value for key, value in (("position", position), ("name", signer)) if value}

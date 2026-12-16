@@ -44,17 +44,54 @@ def substitute_tokens(text: str, **tokens) -> str:
     return _tidy_empty_substitutions(text) if had_empty else text
 
 
+def basis_text(incoterm: str | None, place: str | None, lang: str = "ru") -> str:
+    """Базис поставки одной строкой: «DDP Ташкент, Incoterms 2020» — код, место и редакция правил. Печатается только то, что
+    записано: нет кода — только место, как записано (редакция правил без кода ничего не значит); нет места — «DDP, Incoterms 2020».
+    """
+    from rt_docs.labels import quote_label
+
+    code = (incoterm or "").strip()
+    if not code:
+        return (place or "").strip()
+    head = f"{code} {(place or '').strip()}".strip()
+    return f"{head}, {quote_label('incoterms_rules', lang)}"
+
+
+_CITY_MARK = re.compile(r"^(?:г\.\s*|г\s+|город\s+|shahar\s+|shahri\s+|city\s+|town\s+)", re.IGNORECASE)
+
+
+def city_of(address: str | None) -> str:
+    """Город из адреса карточки контрагента: первая часть адреса с пометкой «г.» / «город» / «shahar» / «city» — без пометки.
+    Пометки нет — пусто: город не угадывается по порядку частей (место записано только там, где оно записано)."""
+    for part in (address or "").replace("\n", ",").split(","):
+        part = part.strip()
+        if _CITY_MARK.match(part) and _CITY_MARK.sub("", part).strip():
+            return _CITY_MARK.sub("", part).strip()
+    return ""
+
+
+def place_line(seller, profile=None, lang: str = "ru") -> str:
+    """Место заключения договора: город продавца из его карточки («г. Самарканд»); не записан — пусто, и в преамбуле печатается
+    только дата. Города по умолчанию нет."""
+    city = city_of(getattr(profile, "legal_address", "") or getattr(seller, "legal_address", ""))
+    return f"г. {city}" if city and lang == "ru" else city
+
+
+def quote_place(quote, buyer) -> str:
+    """Место поставки КП: записанное у КП, а пока такого поля нет — город из карточки клиента (покупатель принимает поставку у
+    себя). Нет ни того, ни другого — пусто."""
+    return quote_delivery_place(quote) or city_of(getattr(buyer, "legal_address", ""))
+
+
 def quote_condition_pairs(data: dict, lang: str = "ru", *, lead_in_column: bool = False) -> list[tuple[str, str]]:
     """«Условия поставки» КП парами (метка, значение) на языке документа; пустое не печатается. ОДИН источник для листа КП
-    (PDF) и онлайн-страницы (стандарт §6 п. 4): оплата; базис («DDP, г. Ташкент» — место через запятую, когда оно задано);
+    (PDF) и онлайн-страницы (стандарт §6 п. 4): оплата; базис («DDP Ташкент, Incoterms 2020» — код, место, редакция правил);
     срок поставки одной формулировкой (если у позиций есть своя колонка срока — здесь только пометка поставки); срок
     действия; гарантия."""
     from rt_docs import format_date
     from rt_docs.labels import quote_label
 
-    basis = ", ".join(
-        part for part in ((data.get("incoterm") or "").strip(), (data.get("place") or "").strip()) if part
-    )
+    basis = basis_text(data.get("incoterm"), data.get("place"), lang)
     lead_days = data.get("lead_days")
     lead_parts = [
         quote_label("lead_days", lang).format(n=lead_days) if lead_days and not lead_in_column else "",
@@ -250,7 +287,7 @@ def quote_terms_data(quote, seller_settings) -> dict:
     return {
         "payment": (quote.payment_terms or getattr(seller_settings, "default_payment_terms", "") or "").strip(),
         "incoterm": quote.delivery_basis.code if quote.delivery_basis else "",
-        "place": quote_delivery_place(quote),
+        "place": quote_place(quote, getattr(getattr(quote, "deal", None), "company", None)),
         "lead_days": quote.effective_delivery_lead_time_days,
         "delivery_note": (quote.delivery_note or "").strip(),
         "warranty_months": getattr(seller_settings, "default_warranty_months", None),

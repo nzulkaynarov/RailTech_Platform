@@ -55,11 +55,10 @@ def test_contract_has_articles_specification_requisites_and_signatures(world):  
         "Предмет договора",
         "Приложение № 1. Спецификация",
         "Колодка тормозная",
-        "Всего, сум",
+        "Итого с НДС, сум",
         "НДС по ставке 12%",
         "Реквизиты и подписи Сторон",
         "ИНН: 7700000001",
-        "г. Ташкент, ",
         "От Поставщика:",
         "От Покупателя:",
         "Поставка двумя партиями",
@@ -82,8 +81,10 @@ def test_signed_contract_prints_stamp_and_verification(world):  # noqa: F811
             signed_at=timezone.now(),
         )
     )
-    assert "Официальная подпись" in seen["text"] and "CT12CD34" in seen["text"]
+    assert "Официальная подпись" in seen["text"]
     meta = seen["kwargs"]["meta"]
+    assert meta.verification_code == "CT12CD34", "код проверки — один раз, в подвале, а не в строке подписи"
+    assert "CT12CD34" not in seen["text"]
     assert meta.verification_url == "https://cabinet.example.test/v/CT12CD34"
 
 
@@ -103,3 +104,31 @@ def test_contract_falls_back_to_django_templates_when_switched_off(world, settin
 
     with patch.object(rt_pdf, "render_pdf", side_effect=AssertionError("rt_docs не должен вызываться")):
         _render_contract_pdf(_contract(world, "PENDING_CLIENT"))
+
+
+def _city_of_seller(world, address: str) -> None:  # noqa: F811
+    seller = world["seller"]
+    seller.legal_address = address
+    seller.save(update_fields=["legal_address"])
+    buyer = world["deal"].company
+    buyer.legal_address = "г. Самарканд, ул. Образцовая, 5"
+    buyer.save(update_fields=["legal_address"])
+
+
+@pytest.mark.django_db
+def test_contract_preamble_takes_the_sellers_city_not_a_constant(world):  # noqa: F811
+    """Преамбула и инфоблок называют один город — город продавца; константы «г. Ташкент» в коде шаблона нет."""
+    _city_of_seller(world, "г. Самарканд, ул. Центральная, 1")
+    seen = _render(_contract(world, "PENDING_CLIENT"))
+    assert "Ташкент" not in seen["text"]
+    assert "г. Самарканд, " in seen["text"]
+    assert ("Место", "Самарканд") in [(row.label, row.value) for row in seen["kwargs"]["meta"].info]
+
+
+@pytest.mark.django_db
+def test_contract_preamble_without_a_city_prints_only_the_date(world):  # noqa: F811
+    _city_of_seller(world, "ул. Центральная, 1")
+    seen = _render(_contract(world, "PENDING_CLIENT"))
+    assert "Ташкент" not in seen["text"]
+    assert not seen["text"].lstrip().startswith(",") and ", 20" not in seen["text"].split("Предмет договора")[0][-40:]
+    assert "Место" not in [row.label for row in seen["kwargs"]["meta"].info]
