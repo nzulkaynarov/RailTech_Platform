@@ -395,7 +395,7 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
       margin_pct: seed.marginPct,
       margin_basis: seed.linesBasis ? null : "deal",
       min_margin_pct: "15",
-      payment_terms: null,
+      payment_terms: "100% предоплата",
       valid_until: "2026-11-27",
       supplier_price_until: "2026-12-15",
     },

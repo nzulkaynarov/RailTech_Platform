@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.145.0
+  version: 0.146.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -21727,7 +21727,7 @@ components:
       required: [version]
       description: Правка уровней с версией личной строки, которую прочитал клиент
       properties:
-        version: {type: integer, minimum: 1}
+        version: {type: integer, minimum: 0}
         levels:
           type: object
           additionalProperties: {$ref: '#/components/schemas/CapabilityLevel'}
@@ -21793,10 +21793,24 @@ components:
         free_for_all: {$ref: '#/components/schemas/CapabilityText'}
         version:
           type: integer
-          minimum: 1
+          minimum: 0
           description: >-
-            Версия личной строки прав человека: её присылает запись (`PUT`). Только `/admin/users/{id}/capabilities`; у человека
-            без личной строки нет поля
+            Версия личной строки прав человека: её присылает запись (`PUT`). Только `/admin/users/{id}/capabilities`; 0 — строки
+            ещё нет, права выведены из ролей человека и первая запись заведёт строку; нет поля — вывести нечего
+        access_refusal:
+          type: string
+          enum: [admin, erp_roles]
+          description: >-
+            Личной строки нет, и лениво её завести нельзя (CRM): `admin` — права администратора по базовой роли, `erp_roles` —
+            выбраны роли ERP. Права меняют набором ролей; редактора нет, экран объясняет. `PUT` и `preview` — 409
+            `access_not_derivable`. Только `/admin/users/{id}/capabilities`
+        access_adds:
+          type: array
+          items: {type: string, enum: [files_upload, people_read, documents_read, kb_read]}
+          description: >-
+            Версия 0: что первое сохранение добавит сверх прежних прав человека (загрузка файлов, просмотр людей, чтение
+            документов, база знаний); экран пишет одну строку «Сохранение заведёт личные права. Добавится: …». Нет поля или
+            пусто — ничего не добавится. Только `/admin/users/{id}/capabilities`
         grantors:
           type: array
           items: {$ref: '#/components/schemas/CapabilityPerson'}

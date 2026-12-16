@@ -125,6 +125,19 @@ def _copy_calc_lines(source_items: list, new_items: list) -> None:
         CalcLine.objects.bulk_create(rows)
 
 
+def _fill_terms_from_company_defaults(quote: Quote) -> None:
+    """Новая версия КП: условия оплаты и «действует до» из настроек компании-продавца (`fill_revision_terms`); цены, НДС и
+    наценка не трогаются. Историю (отправленные и импортированные КП) это не меняет: работает только на новой копии."""
+    from accounts.models import Company
+
+    from .access import fill_revision_terms
+
+    company = Company.objects.filter(pk=quote.seller_company_id).first() if quote.seller_company_id else None
+    changed = fill_revision_terms(quote, company)
+    if changed:
+        quote.save(update_fields=[*changed, "updated_at"])
+
+
 @transaction.atomic
 def duplicate_quote(quote_id: int, actor, *, carry_calc: bool = False) -> Quote:
     """Deep-copy КП ``quote_id`` into a NEW DRAFT quote on the same deal (version = max+1).
@@ -151,6 +164,10 @@ def duplicate_quote(quote_id: int, actor, *, carry_calc: bool = False) -> Quote:
         **{field: getattr(source, field) for field in _COPIED_QUOTE_FIELDS},
         **({field: getattr(source, field) for field in _CARRIED_FX_FIELDS} if carry_calc else {}),
     )
+
+    # Условия новой версии: введённые человеком остаются; пустые берутся из настроек компании, а истёкший срок
+    # «действует до» не переносится (новая версия идёт клиенту сегодня).
+    _fill_terms_from_company_defaults(new_quote)
 
     # Clone line items + charges in bulk (bypasses per-row save/recalc); recalculate_quote
     # rebuilds landed_cost/final_price + the header totals in one pass afterwards.

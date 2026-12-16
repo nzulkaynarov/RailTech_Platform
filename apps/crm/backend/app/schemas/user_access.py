@@ -21,7 +21,15 @@ class UserAccessIn(BaseModel):
 
     access: dict[str, AccessLevel]
     restricted_fields: list[str] = Field(default_factory=list)
-    version: int = Field(ge=1, description="Версия личной строки, которую прочитал клиент")
+    version: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Версия личной строки, которую прочитал клиент. Строки не было (карточка отдала "
+            "`derived_access` с версией 0) — 0 или без поля: запись заведёт строку из текущих "
+            "ролей сотрудника. Строка уже есть, а пришло 0, — 409 `access_version_conflict`."
+        ),
+    )
 
 
 class UserAccessOut(PersonalAccessOut):

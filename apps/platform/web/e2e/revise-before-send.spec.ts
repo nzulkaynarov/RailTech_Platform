@@ -49,6 +49,8 @@ test.describe("Исправить до отправки", () => {
       // одно нажатие, без окна подтверждения: КП ещё наше
       await button.click();
       await expect(page).toHaveURL(/\/erp\/calc\//);
+      // как у настоящего сервера: ответ — черновик версии 2, а не прежняя версия
+      await expect(page.getByText("Открыт черновик версии 2").first()).toBeVisible();
       await shot(page, "revise-before-send-calc");
 
       await page.goBack();

@@ -10,6 +10,7 @@ from app.domain.platform_roles import (
     SUBJECT_PREFIX,
     RoleGrant,
     crm_policies,
+    matrix_from_base_roles,
     merge_access,
     role_subject,
 )
@@ -248,6 +249,53 @@ async def materialize_personal(session: AsyncSession, user_id: int, granted_by: 
         user.is_platform_owner = any(r.code == "ADMIN" for r in sets)
         user.applied_set_id = sets[0].id if len(sets) == 1 else None
         await session.flush()
+
+
+async def ensure_personal(
+    session: AsyncSession,
+    user_id: int,
+    granted_by: int | None,
+    base_roles: Sequence[str],
+    erp_role_codes: Sequence[str] = (),
+    platform_access: Sequence[str] = ("crm", "erp"),
+) -> tuple[PlatformRole, bool]:
+    """Личная строка сотрудника; нет — заводит (ACCESS-PERSON-ROW): по его наборам, а без наборов —
+    по базовым ролям CRM (`matrix_from_base_roles`): у строки базовые роли прав уже не дают, поэтому
+    матрица покрывает всё, что у него было. Что матрицей не выразить (`admin` CRM, роли ERP) —
+    `BaseRolesNotExpressibleError`, строка не создаётся. Пометку владельца и `applied_set_id` без
+    наборов не трогает. Вторая часть ответа — строка создана сейчас. Вызывающий держит блокировку
+    пользователя: две записи создадут одну строку."""
+    ids = await personal_ids_of_user(session, user_id)
+    if ids:
+        existing = await get(session, ids[0], for_update=True)
+        if existing is not None:
+            return existing, False
+    if await set_links_of_user(session, user_id):
+        await materialize_personal(session, user_id, granted_by)
+        created = await get(session, (await personal_ids_of_user(session, user_id))[0])
+        if created is None:
+            raise RuntimeError("the personal row was not materialized")
+        return created, True
+    else:
+        access, fields = matrix_from_base_roles(base_roles, erp_role_codes, platform_access)
+        personal = PlatformRole(
+            code=None,
+            name=f"personal:{user_id}",
+            description="",
+            is_system=False,
+            kind="personal",
+            owner_user_id=user_id,
+            access=access,
+            restricted_fields=fields,
+            created_by=granted_by,
+            updated_by=granted_by,
+        )
+        session.add(personal)
+        await session.flush()
+        session.add(UserPlatformRole(user_id=user_id, role_id=personal.id, granted_by=granted_by))
+        await session.flush()
+        await replace_policies(session, personal.id, crm_policies(access))
+        return personal, True
 
 
 async def active_people_with_personal(

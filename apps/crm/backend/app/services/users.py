@@ -220,6 +220,7 @@ class UserService:
                 sorted(roles),
                 platform or [],
                 erp_pending=bool(derived and "erp" in derived.platform_access),
+                personal=next(iter(await prepo.roles_of_user(session, user.id)), None),
             )
             await audit.record(session, actor, "user.create", "user", user.id, after=audit_of(view))
             await bus_events.user_created(session, user, actor)
