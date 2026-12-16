@@ -3,8 +3,8 @@ import { type Page, expect, test } from "@playwright/test";
 import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
-// CONFIRM-TRIM: окна подтверждения только у необратимого. Подпись — одно окно и один клик, без вопроса поверх;
-// «Клиент принял» помечает обязательные поля; на телефоне окно уведомления одно; кнопки «Нового лида» внизу листа.
+// CONFIRM-TRIM: окна подтверждения только у необратимого. Подпись — одно окно подтверждения; виза, резолюция, КП без каналов — без окон (юнит-тесты);
+// «Клиент принял» помечает обязательные поля; на телефоне окно уведомления одно.
 // Снимки 1440 и 390 — `E2E_SCREENSHOT_DIR=docs/screens/confirm-trim`.
 const SIGNING = "d1a00000-0000-4000-8000-000000000001";
 const SENT_QUOTE = `/eds/drafts/${encodeURIComponent("КП-2026/113")}`;
@@ -17,21 +17,26 @@ for (const width of [1440, 390] as const) {
   test.describe(`CONFIRM-TRIM, ${String(width)}`, () => {
     test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
-    test("подпись: одно окно и один клик, второго вопроса нет", async ({ page }) => {
+    test("подпись необратима: окно подтверждения остаётся, до него запрос не уходит", async ({
+      page,
+    }) => {
       await at(page, width);
       await loginAndWait(page, "director@demo.example");
       await spaGoto(page, `/dashboard/queue?signing=${SIGNING}`);
       const dialogs = page.getByRole("dialog");
       await expect(dialogs).toHaveCount(1);
-      await expectNoViolations(page, `окно подписи ${String(width)}`);
-      await settledScreenshot(page, `confirm-trim-sign-${String(width)}`);
       let posts = 0;
       page.on("request", (r) => {
         if (r.method() === "POST" && r.url().includes("/decision")) posts += 1;
       });
       await dialogs.getByRole("button", { name: "Подписать" }).click();
+      await expect(page.getByRole("dialog", { name: /^Подписать .+\?$/ })).toBeVisible();
+      await expect(dialogs).toHaveCount(1);
+      expect(posts).toBe(0);
+      await expectNoViolations(page, `подтверждение подписи ${String(width)}`);
+      await settledScreenshot(page, `confirm-trim-sign-${String(width)}`);
+      await page.getByRole("dialog").getByRole("button", { name: "Подписать" }).click();
       await expect(page.getByText("Решение сохранено")).toBeVisible();
-      await expect(page.getByRole("dialog")).toHaveCount(0);
       expect(posts).toBe(1);
     });
 
@@ -48,7 +53,7 @@ for (const width of [1440, 390] as const) {
         dialog
           .locator("label", { hasText: label })
           .first()
-          .evaluate((el) => getComputedStyle(el, "::after").content);
+          .evaluate((el) => getComputedStyle(el, "::before").content);
       for (const label of [
         "Как клиент сообщил",
         "Кто со стороны клиента",
@@ -88,20 +93,4 @@ test.describe("CONFIRM-TRIM, телефон", () => {
     await settledScreenshot(page, "confirm-trim-toast-390");
   });
 
-  test("«Новый лид»: кнопки внизу листа, под ними нет пустой полосы", async ({ page }) => {
-    await at(page, 390);
-    await loginAndWait(page, "manager@demo.example");
-    await spaGoto(page, "/crm/leads?new=1");
-    const form = page.getByRole("form", { name: "Новый лид" });
-    await expect(form).toBeVisible();
-    const create = form.getByRole("button", { name: "Создать лид" });
-    await expect
-      .poll(async () => {
-        const box = await create.boundingBox();
-        return box ? 844 - (box.y + box.height) : 999;
-      })
-      .toBeLessThan(40);
-    await expectNoViolations(page, "новый лид 390");
-    await settledScreenshot(page, "confirm-trim-new-lead-390");
-  });
 });

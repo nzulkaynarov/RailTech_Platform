@@ -88,11 +88,13 @@ describe("Решение по подписи и визе из строки оч�
     expect(asked).toBe(1);
   });
 
-  it("«Подписать» — одно окно и один клик: вопроса поверх окна нет", async () => {
+  it("«Подписать» необратимо: до подтверждения запрос не уходит, подтверждение заменяет окно, а не ложится поверх", async () => {
     let sent: unknown = null;
+    let asked = 0;
     listWith({ action: "sign", step: "Подписать" });
     server.use(
       http.post("*/api/v1/eds/signing-approvals/:id/decision", async ({ request }) => {
+        asked += 1;
         sent = await request.json();
         return new HttpResponse(null, { status: 204 });
       }),
@@ -100,9 +102,18 @@ describe("Решение по подписи и визе из строки оч�
     renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
     const window = await screen.findByRole("dialog", { name: "Договор Д-501" });
     fireEvent.click(within(window).getByRole("button", { name: "Подписать" }));
+    const confirm = await screen.findByRole("dialog", { name: "Подписать Договор Д-501?" });
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(asked).toBe(0);
+    fireEvent.click(within(confirm).getByRole("button", { name: "Отмена" }));
+    await screen.findByRole("dialog", { name: "Договор Д-501" });
+    expect(asked).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Подписать" }));
+    const again = await screen.findByRole("dialog", { name: "Подписать Договор Д-501?" });
+    fireEvent.click(within(again).getByRole("button", { name: "Подписать" }));
     await screen.findByText("Решение сохранено");
     expect(sent).toEqual({ decision: "approve" });
+    expect(asked).toBe(1);
   });
 
   it("шаг уже решён без вас — окно закрывается само, лишнего не показывает", async () => {

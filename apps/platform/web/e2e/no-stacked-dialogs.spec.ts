@@ -16,7 +16,7 @@ test.describe("Одно окно за раз", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
   for (const width of [1440, 390] as const) {
-    test(`решение по подписи: одно окно, «Отказать» заменяет его причиной, а не ложится поверх, ${String(width)}`, async ({
+    test(`решение по подписи: подтверждение заменяет окно, а не ложится поверх, ${String(width)}`, async ({
       page,
     }) => {
       await at(page, width);
@@ -26,13 +26,19 @@ test.describe("Одно окно за раз", () => {
       await expect(dialogs).toHaveCount(1);
       await settledScreenshot(page, `signing-1-${String(width)}`);
 
-      // «Подписать» — одно окно и один клик: второго вопроса поверх нет (CONFIRM-TRIM)
-      await expect(page.getByRole("dialog", { name: /^Подписать .+\?$/ })).toHaveCount(0);
-      await expectNoViolations(page, `окно подписи ${String(width)}`);
+      await dialogs.getByRole("button", { name: "Подписать" }).click();
+      await expect(page.getByRole("dialog", { name: /^Подписать .+\?$/ })).toBeVisible();
+      await expect(dialogs).toHaveCount(1);
+      await expectNoViolations(page, `подтверждение подписи ${String(width)}`);
+      await settledScreenshot(page, `signing-2-${String(width)}`);
+
+      // «Отмена» возвращает к первому окну — тоже одно
+      await dialogs.getByRole("button", { name: "Отмена" }).click();
+      await expect(dialogs).toHaveCount(1);
+      await expect(dialogs.getByRole("button", { name: "Отказать" })).toBeVisible();
       await dialogs.getByRole("button", { name: "Отказать" }).click();
       await expect(dialogs).toHaveCount(1);
       await expect(page.getByRole("dialog", { name: "Причина отказа" })).toBeVisible();
-      await settledScreenshot(page, `signing-2-${String(width)}`);
     });
   }
 });

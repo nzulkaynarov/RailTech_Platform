@@ -11,8 +11,10 @@
   line-height: 22px;
   color: var(--rt-color-text-default);
 }
-.pf-fp-field > label[data-required]::after {
-  content: " *";
+/* Как у обязательных полей antd Form: красная звёздочка перед подписью */
+.pf-fp-field > label[data-required]::before {
+  content: "*";
+  margin-inline-end: 4px;
   color: var(--rt-color-error-text);
 }
 .pf-fp-form {

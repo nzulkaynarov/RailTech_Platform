@@ -846,6 +846,8 @@ function DocumentForm({
       complete: true,
       invalid: serverInvalid("body"),
       requirements: needs("body"),
+      // файл ещё грузится, а остального нет: исправлять нечего — шаг не помечается «Нужно исправить»
+      waiting: uploading && !FIELD_ORDER.some((field) => allErrors[field] && sectionOf(field) === "body"),
       showRequirements: left.has("body"),
       footer: draftButton,
       content: (

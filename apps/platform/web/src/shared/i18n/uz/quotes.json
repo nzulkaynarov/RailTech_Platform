@@ -416,7 +416,6 @@
     },
     "submitNoChannels": "Yubormasdan tasdiqlaş",
     "submitFor": "{{name}} uçun TTni tasdiqlaş",
-    "confirmVerb": "Tasdiqlaş",
     "submitForNoChannels": "{{name}} uçun yubormasdan tasdiqlaş"
   },
   "superseded": "{{version}}-versiya bilan almaştirildi"
