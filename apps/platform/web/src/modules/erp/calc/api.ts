@@ -65,6 +65,9 @@ export function useRefreshCalc(): () => void {
 }
 
 const KNOWN = new Set([
+  "contact_not_of_company",
+  "contact_archived",
+  "request_closed",
   "amount_too_large",
   "visas_missing",
   "quote_not_draft",
