@@ -151,6 +151,45 @@ describe("Одобрение КП: форма", () => {
     });
   });
 
+  it("с каналами уходит клиенту: до окна «Отправка» запрос не уходит, после него — один (CONFIRM-TRIM)", async () => {
+    let asked = 0;
+    server.use(
+      http.post("*/eds/quotes/:id/decision", () => {
+        asked += 1;
+        return HttpResponse.json({ code: "x", message: "x", source: "bff" }, { status: 500 });
+      }),
+    );
+    const { form } = await openForm();
+    fireEvent.click(within(form).getByRole("button", { name: APPROVE }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: "Отправить" })).toBeInTheDocument();
+    expect(asked).toBe(0);
+    await confirmSend();
+    await waitFor(() => {
+      expect(asked).toBe(1);
+    });
+  });
+
+  it("без каналов клиенту ничего не уходит: «Одобрить без отправки» — один клик, окна нет (CONFIRM-TRIM)", async () => {
+    let body: unknown;
+    server.use(
+      http.post("*/eds/quotes/:id/decision", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ code: "x", message: "x", source: "bff" }, { status: 500 });
+      }),
+    );
+    const { form } = await openForm();
+    for (const name of ["Telegram-бот", "Кабинет", "Почта"]) {
+      fireEvent.click(within(form).getByRole("checkbox", { name }));
+    }
+    fireEvent.click(within(form).getByRole("button", { name: /^Одобрить без отправки/ }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelector(".ant-modal-confirm")).toBeNull();
+    await waitFor(() => {
+      expect(body).toEqual({ decision: "approve", channels: [] });
+    });
+  });
+
   it("EDS недоступен: «Не сохранено: …», комментарий и выбранные каналы остаются, черновик сохранён", async () => {
     server.use(
       http.post("*/eds/quotes/:id/decision", () =>

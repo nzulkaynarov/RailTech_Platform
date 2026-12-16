@@ -1327,6 +1327,8 @@ describe("записка о звонке как основание заявки 
     open(panel, "Запрос");
     expect(await within(panel).findByText("Собираем записку о звонке…")).toBeVisible();
     expect(submitButton(panel)).toBeDisabled();
+    // шаг ушёл с ожиданием, а не с ошибкой: «Нужно исправить» нет (CONFIRM-TRIM)
+    expect(stepHead(panel, "Запрос")).not.toHaveTextContent(/нужно исправить/i);
     open(panel, "Запрос");
     expect(
       await within(panel).findByText("Записка о звонке приложена", undefined, { timeout: 4000 }),

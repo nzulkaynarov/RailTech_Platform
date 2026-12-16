@@ -235,6 +235,7 @@ function ClientDecisionDialog({
         <FormField
           id={ids.date}
           label={t("card.clientDecision.dialog.date")}
+          required
           hint={touched && badDate ? t("card.clientDecision.dialog.dateRequired") : undefined}
         >
           <DateField
@@ -250,6 +251,7 @@ function ClientDecisionDialog({
         <FormField
           id={ids.comment}
           label={commentLabel}
+          required
           hint={touched && noComment ? t("card.clientDecision.dialog.commentRequired") : undefined}
         >
           <Input.TextArea
