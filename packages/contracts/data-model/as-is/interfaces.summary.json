@@ -517,7 +517,7 @@
     "openapi_schemas": 2701,
     "operations": 1772,
     "operations_with_operation_id": 1772,
-    "properties_all_nested": 14941,
+    "properties_all_nested": 14945,
     "properties_all_nested_events": 783,
     "properties_with_description": 4958,
     "properties_with_extension": 19,
@@ -527,13 +527,13 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 930,
+      "lower": 932,
       "mixed": 10,
       "other": 5
     },
     "enums_by_family_per_source": {
       "crm": {
-        "lower": 153
+        "lower": 155
       },
       "eds": {
         "lower": 59,
@@ -567,7 +567,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3573,
+      "lower": 3577,
       "other": 59
     }
   },
@@ -751,8 +751,8 @@
       "openapi": "3.1.0",
       "operations": 279,
       "operations_with_operation_id": 279,
-      "properties_all_nested": 1936,
-      "properties_top_level": 1936,
+      "properties_all_nested": 1940,
+      "properties_top_level": 1940,
       "schemas": 351
     },
     "eds": {
