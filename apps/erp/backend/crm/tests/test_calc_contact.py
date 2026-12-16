@@ -87,3 +87,54 @@ def test_the_same_contact_writes_no_journal_row(world):  # noqa: F811
     Deal.objects.filter(pk=world["deal"].pk).update(contact=person)
     assert _set(world, world["supply"], person.pk).status_code == 200
     assert not ActivityLog.objects.filter(deal=world["deal"], event_code="calc.contact_changed").exists()
+
+
+def _stage(world, code):  # noqa: F811
+    from sales.models import DealStage
+
+    Deal.objects.filter(pk=world["deal"].pk).update(stage=DealStage.objects.get(code=code))
+
+
+def test_a_lost_request_refuses_the_change_but_a_won_one_allows_it(world):  # noqa: F811
+    person = _person(world["deal"].company, "Stage")
+    _stage(world, "CLOSED_LOST")
+    refused = _set(world, world["supply"], person.pk)
+    assert refused.status_code == 409 and refused.json()["detail"] == "REQUEST_CLOSED"
+    assert _deal(world).contact_id != person.pk
+    _stage(world, "CLOSED_WON")  # договор и счёт ещё уходят адресату
+    assert _set(world, world["supply"], person.pk).status_code == 200
+    assert _deal(world).contact_id == person.pk
+
+
+def test_changing_the_contact_resets_the_stale_pdf_and_the_send_window_shows_the_new_addressee(world):  # noqa: F811
+    from sales.services.quote_auto_send import channel_availability
+
+    from crm.models import Quote
+    from crm.tests.test_calc import _started
+
+    _started(world)
+    company = world["deal"].company
+    old = _person(company, "Old")
+    new = _person(company, "Fresh")
+    Deal.objects.filter(pk=world["deal"].pk).update(contact=old)
+    quote = Quote.objects.get(deal=world["deal"])
+    Quote.objects.filter(pk=quote.pk).update(pdf_file="quotes/stale-old-addressee.pdf")
+    assert channel_availability(Quote.objects.get(pk=quote.pk))["contact_name"] == "Old"
+
+    assert _set(world, world["supply"], new.pk).status_code == 200
+    fresh = Quote.objects.get(pk=quote.pk)
+    assert not fresh.pdf_file, "готовый PDF с прежним адресатом остался"
+    window = channel_availability(fresh)
+    assert window["contact_name"] == "Fresh" and window["contact_archived"] is False
+
+
+def test_a_sent_quote_keeps_its_file_when_the_contact_changes(world):  # noqa: F811
+    from crm.models import Quote
+    from crm.tests.test_calc import _started
+
+    _started(world)
+    quote = Quote.objects.get(deal=world["deal"])
+    Quote.objects.filter(pk=quote.pk).update(pdf_file="quotes/sent.pdf", frozen_at=timezone.now())
+    person = _person(world["deal"].company, "Later")
+    assert _set(world, world["supply"], person.pk).status_code == 200
+    assert Quote.objects.get(pk=quote.pk).pdf_file.name == "quotes/sent.pdf"

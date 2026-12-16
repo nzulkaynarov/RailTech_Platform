@@ -38,6 +38,9 @@ from app.schemas_erp_calc import (
     CalcContactIn,
     CalcCopyIn,
     CalcCopyResult,
+    CalcExecutorIn,
+    CalcExecutorOption,
+    CalcExecutorOptionList,
     CalcLinePatch,
     CalcLinesIn,
     CalcLostIn,
@@ -83,6 +86,7 @@ _FIELD_OF = {
     "MARKUP_OUT_OF_RANGE": "client_price",
     "REASON_REQUIRED": "reason",
     "REASON_UNKNOWN": "reason",
+    "EXECUTOR_NOT_ELIGIBLE": "executor",
     "COMMENT_REQUIRED": "comment",
     "SERVICE_COST_FROM_CREW": "purchase_price",
     "GOODS_HAVE_NO_CREW": "crew_rate",
@@ -120,6 +124,9 @@ _MESSAGES = {
         "КП уже не ждёт решения клиента: оно принято, отклонено, закрыто или заменено "
         "новой версией. Обновите экран."
     ),
+    "REQUEST_NOT_EDITABLE": (
+        "Заявка закрыта или стала проектом: исполнителя не сменить. Обновите экран."
+    ),
     "QUOTE_ALREADY_SENT": (
         "КП уже отправлено клиенту: используйте «Отозвать и исправить». Обновите экран."
     ),
@@ -130,6 +137,7 @@ _MESSAGES = {
         "Заявку уже нельзя закрыть: она закрыта или стала проектом. Обновите экран."
     ),
     "CONTACT_NOT_OF_COMPANY": "Контакт должен быть человеком компании заявки.",
+    "REQUEST_CLOSED": "Заявка закрыта: контакт не сменить.",
     "CONTACT_ARCHIVED": "Этот человек удалён: выберите другого.",
     "REASON_NOT_ALLOWED_AFTER_QUOTE": "КП уже у клиента: выберите другую причину.",
     "AI_DISABLED": "ИИ-разбор выключен в настройках моделей. Добавьте строки вручную.",
@@ -685,6 +693,38 @@ async def close_request(
         f"{deal_id}/close/",
         json={"reason": body.reason.strip(), "comment": body.comment.strip()},
     )
+    return to_request_card(raw)
+
+
+@router.get(
+    "/calc-request/{number}/executors",
+    response_model=CalcExecutorOptionList,
+    operation_id="listCalcExecutors",
+)
+async def list_executors(authed: Reader, number: Number) -> CalcExecutorOptionList:
+    """Кому можно передать заявку: активные сотрудники с правом вести заявки (список — ERP)."""
+    erp = _erp(authed)
+    deal_id = await erp.deal_id(number, any_request=True)
+    data = await erp.call_calc("GET", f"{deal_id}/executors/")
+    return CalcExecutorOptionList(
+        items=[CalcExecutorOption.model_validate(row) for row in data.get("results", [])]
+    )
+
+
+@router.post(
+    "/calc-request/{number}/executor",
+    response_model=CalcRequestCard,
+    response_model_exclude_unset=True,
+    operation_id="setCalcRequestExecutor",
+)
+async def set_executor(
+    authed: Builder, number: Number, body: Annotated[CalcExecutorIn, Body()]
+) -> CalcRequestCard:
+    """«Передать коллеге»: исполнитель меняется, в журнал — кто и кому. Право (ответственный или
+    держатель зоны продаж) и допустимость сотрудника решает ERP; отправленные КП не меняются."""
+    erp = _erp(authed)
+    deal_id = await erp.deal_id(number, any_request=True)
+    raw = await erp.call_calc("POST", f"{deal_id}/executor/", json={"executor": body.executor})
     return to_request_card(raw)
 
 

@@ -7288,3 +7288,6 @@ msgstr "The contract term was extended: %(number)s. New term — until %(until)s
 
 msgid "Мы отказались от продления договора %(number)s: он закончится %(until)s."
 msgstr "We declined the renewal of contract %(number)s: it ends on %(until)s."
+
+msgid "Исполнитель"
+msgstr "Executor"

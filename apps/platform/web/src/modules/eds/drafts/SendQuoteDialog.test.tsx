@@ -139,6 +139,7 @@ describe("Окно «Отправить клиенту?»", () => {
     const quote = findQuote("КП-2026/115");
     const before = quote?.channels ?? null;
     if (quote && before) quote.channels = { ...before, contact_name: null, contact_archived: true };
+    sessionStorage.setItem("rt.mock.recipient-archived", "1"); // мок «людей компании» не отдаёт удалённого, как и ERP
     const sent: unknown[] = [];
     server.use(
       http.post("*/erp/calc/:number/contact", async ({ params, request }) => {
@@ -151,13 +152,15 @@ describe("Окно «Отправить клиенту?»", () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Сменить контакт заявки" }));
       const picker = await within(dialog).findByRole("combobox", { name: "Контакт заявки" });
       fireEvent.mouseDown(picker);
+      const live = await screen.findByText("Игорь Демо"); // список загрузился: иначе проверка ниже ничего не доказывает
       expect(screen.queryByText("Алия Демо")).not.toBeInTheDocument(); // удалённого в выборе нет
-      fireEvent.click(await screen.findByText("Игорь Демо"));
+      fireEvent.click(live);
       await waitFor(() => {
         expect(sent).toEqual([["ЗВ-2026-104", { contact_id: "32" }]]);
       });
     } finally {
       if (quote) quote.channels = before;
+      sessionStorage.removeItem("rt.mock.recipient-archived");
     }
   });
 

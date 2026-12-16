@@ -181,6 +181,8 @@ from crm.views.calc import (
     CalcContactView,
     CalcCopyView,
     CalcDealRefsView,
+    CalcExecutorOptionsView,
+    CalcExecutorView,
     CalcLinesView,
     CalcLineView,
     CalcLineVisaView,
@@ -444,6 +446,8 @@ urlpatterns = (
         path("api/v1/calc/<int:deal_id>/request/", CalcRequestCardView.as_view(), name="calc-request-card"),
         path("api/v1/calc/<int:deal_id>/close/", CalcCloseView.as_view(), name="calc-close"),
         path("api/v1/calc/<int:deal_id>/contact/", CalcContactView.as_view(), name="calc-contact"),
+        path("api/v1/calc/<int:deal_id>/executors/", CalcExecutorOptionsView.as_view(), name="calc-executors"),
+        path("api/v1/calc/<int:deal_id>/executor/", CalcExecutorView.as_view(), name="calc-executor"),
         path("api/v1/calc/close-reasons/", CalcCloseReasonsView.as_view(), name="calc-close-reasons"),
         path("api/v1/calc/<int:deal_id>/parse/", CalcParseView.as_view(), name="calc-parse"),
         path(

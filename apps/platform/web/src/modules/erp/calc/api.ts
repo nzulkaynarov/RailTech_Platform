@@ -83,6 +83,8 @@ const KNOWN = new Set([
   "reason_unknown",
   "comment_required",
   "request_not_closable",
+  "request_not_editable",
+  "executor_not_eligible",
   "reason_not_allowed_after_quote",
 ]);
 

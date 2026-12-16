@@ -61,11 +61,29 @@ function write(calcs: MockCalc[]): void {
   }
 }
 
+/** REQ-EXECUTOR: сотрудники, которым можно передать заявку (ERP отдаёт активных с правом вести заявки). */
+const COLLEAGUES = [
+  { id: 21, name: "Алексей Менеджеров", position: "Менеджер" },
+  { id: 22, name: "Мария Продавцова", position: null },
+  { id: 23, name: "Олег Заявкин", position: "Старший менеджер" },
+];
+const executors = new Map<string, { id: number; name: string }>();
+
+/** Исполнитель заявки: передали — он, иначе ответственный из данных расчёта. */
+function executorOf(number: string, fallback: string | null) {
+  const set = executors.get(decodeURIComponent(number));
+  if (set) return set;
+  if (!fallback) return null;
+  const known = COLLEAGUES.find((row) => row.name === fallback);
+  return { id: known?.id ?? 1, name: fallback };
+}
+
 /** Для тестов: исходные данные расчётов. */
 export const NO_RESOLUTION = "rt-pf-mock-no-resolution";
 
 export function resetCalcMock(): void {
   memory = null;
+  executors.clear();
   draftCrmWait = null;
   try {
     window.localStorage.removeItem(KEY);
@@ -480,6 +498,8 @@ function cardOfCalc(calc: MockCalc, user: Me) {
     request: sheet.request,
     close: sheet.close,
     contact: contactOf(sheet.close?.allowed === true),
+    executor: executorOf(sheet.number, calc.manager),
+    can_hand_over: sheet.close?.allowed === true,
   };
 }
 
@@ -521,6 +541,8 @@ function cardOfDraft(user: Me): MockCard {
       comment: draftClosed?.comment ?? null,
     },
     contact: contactOf(!draftClosed && level(user, "erp.calc") === "full"),
+    executor: executorOf(DRAFT.number, "Мария Продавцова"),
+    can_hand_over: !draftClosed && level(user, "erp.calc") === "full",
   };
 }
 
@@ -1347,6 +1369,35 @@ export const erpCalcHandlers = [
       ...card,
       contact: { ...card.contact, id: String(body.contact_id), name },
     });
+  }),
+
+  // REQ-EXECUTOR: кому можно передать заявку и «Передать коллеге»
+  http.get("*/api/v1/erp/calc-request/:number/executors", ({ params }) => {
+    const held = guard("erp.calc", "read");
+    if ("error" in held) return held.error;
+    const number = decodeURIComponent(String(params["number"]));
+    const current = executorOf(number, isDraft(number) ? "Мария Продавцова" : null)?.id;
+    return HttpResponse.json({
+      items: COLLEAGUES.map((row) => ({ ...row, current: row.id === current })),
+    });
+  }),
+
+  http.post("*/api/v1/erp/calc-request/:number/executor", async ({ params, request }) => {
+    const held = guard("erp.calc", "full");
+    if ("error" in held) return held.error;
+    const body = (await request.json()) as { executor?: number };
+    const person = COLLEAGUES.find((row) => row.id === body.executor);
+    if (!person) {
+      return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", {
+        reason: "executor_not_eligible",
+        fields: ["executor"],
+      });
+    }
+    const number = decodeURIComponent(String(params["number"]));
+    executors.set(number, { id: person.id, name: person.name });
+    if (isDraft(number)) return HttpResponse.json(cardOfDraft(held.user));
+    const calc = find(read(), number);
+    return calc ? HttpResponse.json(cardOfCalc(calc, held.user)) : notFound();
   }),
 
   // ЛХ-2: «Закрыть заявку» на любом шаге до проекта, причина из справочника

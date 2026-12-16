@@ -313,6 +313,29 @@ class CalcContactIn(BaseModel):
     contact_id: Annotated[str, Field(min_length=1, max_length=20, pattern=r"^\d+$")]
 
 
+class CalcExecutor(BaseModel):
+    """Исполнитель заявки — наш человек, чьи имя, телефон и почта печатаются в документах."""
+
+    id: int
+    name: str
+
+
+class CalcExecutorOption(CalcExecutor):
+    position: str | None = None
+    #: Сейчас исполнитель заявки
+    current: bool = False
+
+
+class CalcExecutorOptionList(BaseModel):
+    items: list[CalcExecutorOption]
+
+
+class CalcExecutorIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    executor: Annotated[int, Field(ge=1)]
+
+
 class CalcRequestCard(BaseModel):
     """Карточка заявки для «Закрыть заявку» (ЛХ-2): с заданием расчёта и без него."""
 
@@ -330,6 +353,10 @@ class CalcRequestCard(BaseModel):
     close: CalcClose
     #: REQ-CONTACT: контакт заявки; у заявки без компании — null
     contact: CalcRequestContact | None = None
+    #: Исполнитель заявки; null — не назначен
+    executor: CalcExecutor | None = None
+    #: Заявку можно передать коллеге (открыта; ответственный или держатель зоны продаж)
+    can_hand_over: bool = False
 
 
 def to_request_card(raw: dict[str, Any]) -> CalcRequestCard:
@@ -362,6 +389,8 @@ def to_request_card(raw: dict[str, Any]) -> CalcRequestCard:
         crm_wait=raw.get("crm_wait"),
         close=CalcClose(**raw["close"]),
         contact=_request_contact(raw.get("contact")),
+        executor=CalcExecutor(**raw["executor"]) if raw.get("executor") else None,
+        can_hand_over=raw.get("can_hand_over") is True,
     )
 
 

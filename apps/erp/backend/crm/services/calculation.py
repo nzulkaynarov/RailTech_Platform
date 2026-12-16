@@ -2517,6 +2517,8 @@ def _request_card(deal: Deal, task: Optional[CalcTask], user) -> dict:
         "crm_wait": _crm_wait(deal) if task is None else None,
         "close": close_state(deal, user),
         "contact": contact_state(deal, user),
+        "executor": _executor_brief(deal),
+        "can_hand_over": _can_hand_over_request(deal, user),
     }
 
 
@@ -2545,6 +2547,9 @@ def set_request_contact(deal_id: int, user, contact_id: int) -> dict:
     deal = _locked_deal_or_404(deal_id)
     if not can_close_request(deal, user):
         raise CalcError("ROLE_NOT_PERMITTED", 403)
+    if deal.stage_id and deal.stage.code == DealStageCode.CLOSED_LOST:
+        # Закрытая (проигранная) заявка: адресата менять некому и незачем. Выигранная и проект — можно: договор и счёт идут.
+        raise CalcError("REQUEST_CLOSED", 409)
     contact = Contact.objects.filter(pk=contact_id, company_id=deal.company_id).first() if deal.company_id else None
     if contact is None:
         raise CalcError("CONTACT_NOT_OF_COMPANY", 409)
@@ -2554,6 +2559,11 @@ def set_request_contact(deal_id: int, user, contact_id: int) -> dict:
         before = deal.contact if deal.contact_id else None
         deal.contact = contact
         deal.save(update_fields=["contact"])
+        # Адресат печатается в КП: готовый PDF неотправленных КП — кэш прежнего адресата, сбрасываем (как пересчёт цены,
+        # `quotes/pricing.py`); отправленное (замороженное) КП — снимок у клиента, его файл не трогаем.
+        Quote.objects.filter(deal=deal, frozen_at__isnull=True).exclude(pdf_file="").exclude(
+            pdf_file__isnull=True
+        ).update(pdf_file=None)
         _log(
             deal,
             user,
@@ -2569,6 +2579,20 @@ def set_request_contact(deal_id: int, user, contact_id: int) -> dict:
         )
     deal.refresh_from_db()
     return _request_card(deal, latest_task(deal.id), user)
+
+
+def _executor_brief(deal: Deal) -> Optional[dict]:
+    from .request_executor import executor_of
+
+    person = executor_of(deal)
+    return {"id": person.pk, "name": person_name(person)} if person is not None else None
+
+
+def _can_hand_over_request(deal: Deal, user) -> bool:
+    from .request_executor import can_hand_over
+
+    stage = deal.stage.code if deal.stage_id else DealStageCode.DRAFT
+    return stage in CLOSABLE_STAGES and not deal.is_project and can_hand_over(deal, user)
 
 
 def request_card(deal_id: int, user) -> dict:

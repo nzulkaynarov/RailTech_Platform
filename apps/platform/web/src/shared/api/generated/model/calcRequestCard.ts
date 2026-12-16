@@ -4,6 +4,7 @@
  */
 import type { CalcClose } from "./calcClose";
 import type { CalcCrmWait } from "./calcCrmWait";
+import type { CalcExecutor } from "./calcExecutor";
 import type { CalcRequestContact } from "./calcRequestContact";
 import type { CalcRequestText } from "./calcRequestText";
 import type { StepCode } from "./stepCode";
@@ -31,4 +32,8 @@ export interface CalcRequestCard {
   close: CalcClose;
   /** REQ-CONTACT: контакт заявки; null — у заявки нет компании */
   contact?: CalcRequestContact | null;
+  /** Исполнитель заявки — наш человек, чьи имя, телефон и почта печатаются в документах; null — не назначен */
+  executor?: CalcExecutor | null;
+  /** Заявку можно передать коллеге: она открыта, сотрудник — ответственный или держатель зоны продаж */
+  can_hand_over?: boolean;
 }

@@ -417,6 +417,24 @@ class CalcContactInSerializer(serializers.Serializer):
     contact_id = serializers.IntegerField(help_text="Активный человек компании заявки")
 
 
+class CalcExecutorSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
+class CalcExecutorOptionSerializer(CalcExecutorSerializer):
+    position = serializers.CharField(allow_null=True)
+    current = serializers.BooleanField(help_text="Сейчас исполнитель заявки")
+
+
+class CalcExecutorOptionListSerializer(serializers.Serializer):
+    results = CalcExecutorOptionSerializer(many=True)
+
+
+class CalcExecutorInSerializer(serializers.Serializer):
+    executor = serializers.IntegerField(min_value=1, help_text="Сотрудник, на которого оформляется заявка")
+
+
 class CalcRequestCardSerializer(serializers.Serializer):
     deal = CalcDealSerializer()
     has_task = serializers.BooleanField(help_text="У заявки есть задание расчёта (иначе — черновик из передачи лида)")
@@ -426,6 +444,13 @@ class CalcRequestCardSerializer(serializers.Serializer):
     )
     close = CalcCloseStateSerializer()
     contact = CalcRequestContactSerializer(allow_null=True, required=False)
+    executor = CalcExecutorSerializer(
+        allow_null=True,
+        help_text="Исполнитель заявки (`deal.manager`): его имя, телефон и почта печатаются в КП",
+    )
+    can_hand_over = serializers.BooleanField(
+        help_text="Заявку можно передать коллеге: открыта, и у сотрудника право ответственного или `deal.manage`"
+    )
 
 
 class CalcCloseInSerializer(serializers.Serializer):

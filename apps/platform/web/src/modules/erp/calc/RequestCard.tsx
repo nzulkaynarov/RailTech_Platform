@@ -10,6 +10,7 @@ import { QueryState } from "../../../shared/ui/FormParts";
 import { calcRef, useStateLabels } from "./api";
 import { ClosedNote, CloseRequestButton } from "./CloseRequest";
 import { RequestContactPicker } from "./RequestContact";
+import { Executor } from "./Executor";
 import { RequestFiles } from "./RequestFiles";
 
 import "./calc.css";
@@ -84,6 +85,7 @@ function Body({ card, titled }: { card: CalcRequestCard; titled: boolean }) {
               ]
             : []),
           { label: t("calc:close.stage"), value: t(`dictionary:stage.${card.step}`) },
+          { label: t("calc:executor.label"), value: <Executor number={card.number} /> },
           { label: t("calc:close.textRequest"), value: card.request.text || "—" },
           ...(card.request.items?.length
             ? [
