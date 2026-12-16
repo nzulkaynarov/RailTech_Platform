@@ -13,8 +13,7 @@ import { MAX_FILE_BYTES } from "../../eds/documents/fileSize";
 import { reasonError } from "../common/errors";
 import { noteContext, type NoteKind } from "./callNote";
 import type { LetterFile } from "./formModel";
-
-const ACCEPT = ".pdf,.png,.jpg,.jpeg,.gif,.webp,.tif,.tiff,.doc,.docx,.xls,.xlsx,.ppt,.pptx";
+import { LETTER_ACCEPT } from "./letterTypes";
 
 /**
  * Письмо на имя директора: файл уходит в EDS сразу после выбора (BFF `POST /crm/request-files` от имени менеджера), в
@@ -72,7 +71,7 @@ export function LetterField({
       <div>
         <FilePicker
           id={id}
-          accept={ACCEPT}
+          accept={LETTER_ACCEPT}
           aria-describedby={`${id}-hint`}
           buttonLabel={
             noteDone

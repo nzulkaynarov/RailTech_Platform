@@ -20,6 +20,7 @@ from app.domain.errors import (
     PayloadTooLargeError,
     ValidationFailedError,
 )
+from app.domain.inbound_mail import ALLOWED_TYPES
 from app.integrations.s3 import ObjectStorage
 from app.models.leads import Conversation
 from app.repositories import leads as leads_repo
@@ -43,6 +44,9 @@ class LeadFileService:
         """Файл в переписку лида; возвращает номер сообщения."""
         if not data:
             raise ValidationFailedError("empty file")
+        # Файл уйдёт в EDS как письмо клиента: тот же перечень типов, что у вложений почты
+        if mime.split(";")[0].strip().lower() not in ALLOWED_TYPES:
+            raise ValidationFailedError("file type is not accepted")
         if len(data) > MAX_ATTACHMENT_BYTES:
             raise PayloadTooLargeError("file is too large")
         safe = name.replace("/", "_").replace("\\", "_").strip()[-120:] or "file"

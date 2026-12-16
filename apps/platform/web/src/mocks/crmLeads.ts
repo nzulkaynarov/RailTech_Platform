@@ -29,7 +29,7 @@ import { leadAccessFor } from "./crmLeadActions";
 import { teamOf } from "./leadTeam";
 import { parseUploadedFile } from "./edsDocuments";
 import { readCompanyMock } from "./fixtures/company";
-import { mockFlag, readMessages } from "./fixtures/messages";
+import { mockFlag, readMessages, writeMessages } from "./fixtures/messages";
 import {
   type LeadMockRow,
   type LeadsMock,
@@ -364,7 +364,36 @@ export const crmLeadsHandlers = [
         fields: ["file"],
       });
     }
-    const out: LeadFileAttached = { lead: String(params["lead"]).toUpperCase(), message: 9001 };
+    const number = String(params["lead"]).toUpperCase();
+    // Как CRM: файл ложится в переписку лида сообщением клиента (у лида, чья переписка есть в моках)
+    const state = readMessages();
+    const row = state.leads.find((l) => l.item.lead === number);
+    let message = 9001;
+    if (row) {
+      state.nextId += 1;
+      message = state.nextId;
+      row.messages.push({
+        id: message,
+        author: "lead",
+        author_name: null,
+        text: "",
+        created_at: new Date().toISOString(),
+        attachments: [
+          {
+            index: 0,
+            name: file.name,
+            mime: file.type || "application/pdf",
+            size: file.size,
+            url: `/api/v1/crm/messages/${number}/attachments/${String(message)}/0`,
+          },
+        ],
+        delivery: null,
+        channel: "staff",
+        context: null,
+      });
+      writeMessages(state);
+    }
+    const out: LeadFileAttached = { lead: number, message };
     return HttpResponse.json(out, { status: 201 });
   }),
 

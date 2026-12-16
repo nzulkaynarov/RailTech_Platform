@@ -78,4 +78,25 @@ for (const width of WIDTHS) {
     await settledScreenshot(page, "lid-file-1-request-form");
     expect(await violations(page)).toEqual([]);
   });
+
+  test(`файл, приложенный к лиду, виден в его переписке, ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
+    await loginAndWait(page, "manager@demo.example");
+    await spaGoto(page, "/crm/leads?lead=L-2041&panel=open&tab=dialog");
+    // тот же вызов, что делает «Создать · Лид»; мок кладёт файл в переписку, как CRM
+    const status = await page.evaluate(async () => {
+      const body = new FormData();
+      body.append(
+        "file",
+        new File(["%PDF-1.4 x"], "договор-клиента.pdf", { type: "application/pdf" }),
+      );
+      const response = await fetch("/api/v1/crm/leads/L-2041/files", { method: "POST", body });
+      return response.status;
+    });
+    expect(status).toBe(201);
+    await spaGoto(page, "/crm/leads?lead=L-2041&panel=open&tab=dialog");
+    await expect(page.getByText("договор-клиента.pdf").first()).toBeVisible();
+    await settledScreenshot(page, "lid-file-1-thread");
+    expect(await violations(page)).toEqual([]);
+  });
 }

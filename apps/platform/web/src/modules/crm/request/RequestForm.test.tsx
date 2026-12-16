@@ -6,7 +6,7 @@ import { resetCompanyMock, updateCompanyMock } from "../../../mocks/fixtures/com
 import { resetMarks, setMark } from "../../../mocks/doNotWorkMarks";
 import { readLeads, resetLeads, writeLeads } from "../../../mocks/fixtures/leads";
 import { MOCK_ERP_DOWN_KEY } from "../../../mocks/feedHandlers";
-import { resetMessages } from "../../../mocks/fixtures/messages";
+import { readMessages, resetMessages, writeMessages } from "../../../mocks/fixtures/messages";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
 import {
   addCompany,
@@ -1011,6 +1011,68 @@ describe("письмо директору: из переписки и при с�
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     const created = readLeads().clients.find((c) => c.name === "ООО Демо-Логистик");
     expect(created?.requests[0]?.letter_file_id).toBeTruthy();
+    server.events.removeAllListeners();
+  });
+
+  it("Telegram-лид с голосовым: голосовое не становится письмом, остаётся записка о запросе (ЛИД-ФАЙЛ-1)", async () => {
+    const state = readMessages();
+    const thread = state.leads.find((l) => l.item.lead === "L-2041")?.messages ?? [];
+    for (const message of thread) message.attachments = [];
+    const last = thread.filter((m) => m.author === "lead").at(-1);
+    if (!last) throw new Error("нет сообщения клиента");
+    last.attachments = [
+      { index: 0, name: "voice.ogg", mime: "audio/ogg", size: 9_000, url: "/api/v1/x/0" },
+      {
+        index: 1,
+        name: "sticker.webp.tgs",
+        mime: "application/x-tgsticker",
+        size: 900,
+        url: "/api/v1/x/1",
+      },
+    ];
+    writeMessages(state);
+    let copies = 0;
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/crm/request-files/from-message")) copies += 1;
+    });
+    const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
+    open(panel, "Запрос");
+    expect(within(panel).queryByText(/Загружено: письмо-директору/)).toBeNull();
+    expect(copies).toBe(0);
+    server.events.removeAllListeners();
+  });
+
+  it("два файла клиента: основанием берётся самый новый, не первый (повторное обращение)", async () => {
+    const state = readMessages();
+    const thread = state.leads.find((l) => l.item.lead === "L-2041")?.messages ?? [];
+    const old = thread.find((m) => m.attachments.length > 0);
+    const newest = thread.filter((m) => m.author === "lead").at(-1);
+    if (!old || !newest || old.id === newest.id) throw new Error("нет двух сообщений клиента");
+    newest.attachments = [
+      {
+        index: 0,
+        name: "новый-запрос.docx",
+        mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        size: 5_000,
+        url: "/api/v1/x/0",
+      },
+    ];
+    writeMessages(state);
+    const asked: { message: number; index: number }[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/crm/request-files/from-message"))
+        void request
+          .clone()
+          .json()
+          .then((body) => asked.push(body as { message: number; index: number }));
+    });
+    const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
+    open(panel, "Запрос");
+    expect(await within(panel).findByText(/Загружено:/)).toBeVisible();
+    await waitFor(() => {
+      expect(asked).toHaveLength(1);
+    });
+    expect(asked[0]?.message).toBe(newest.id);
     server.events.removeAllListeners();
   });
 

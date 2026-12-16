@@ -105,3 +105,32 @@ async def test_only_the_owner_of_the_lead_attaches_and_the_size_is_limited(
     assert _upload(http, 999999, mine).status_code == 404
     async with sessions() as session:
         assert (await session.scalars(select(Message))).all() == []
+
+
+async def test_hostile_file_types_are_refused_before_storage(
+    client: tuple[TestClient, Storage], sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    http, storage = client
+    manager, password = await make_user(sessions, "files-types@railtech.uz", ["manager"])
+    auth = login(http, manager.email, password)
+    lead_id = http.post(
+        "/api/v1/leads",
+        json={"source": "phone", "name": "Тип", "phone": "+998901112255"},
+        headers=auth,
+    ).json()["id"]
+
+    for name, mime in (
+        ("архив.zip", "application/zip"),
+        ("заметка.txt", "text/plain"),
+        ("скрипт.html", "text/html"),
+        ("голос.ogg", "audio/ogg"),
+        ("без_типа.bin", "application/octet-stream"),
+    ):
+        refused = http.post(
+            f"/api/v1/leads/{lead_id}/files", files={"file": (name, b"data", mime)}, headers=auth
+        )
+        assert refused.status_code == 422, (name, refused.text)
+    assert storage.objects == {}, "отказанный файл в хранилище не попадает"
+    async with sessions() as session:
+        assert (await session.scalars(select(Message))).all() == []
+    assert _upload(http, lead_id, auth).status_code == 201, "PDF по-прежнему принимается"

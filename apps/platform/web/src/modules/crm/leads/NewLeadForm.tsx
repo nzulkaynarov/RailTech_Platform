@@ -10,6 +10,7 @@ import type { LeadIn, LeadInSource } from "../../../shared/api/generated/model";
 import { FileField } from "../../../shared/ui/FileField";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { useRefreshCrm } from "../common/params";
+import { LETTER_ACCEPT } from "../request/letterTypes";
 
 import "../crm.css";
 
@@ -227,6 +228,7 @@ export function NewLeadForm({ onCancel }: { onCancel: () => void }) {
           id={id("file")}
           value={files}
           onChange={setFiles}
+          accept={LETTER_ACCEPT}
           maxSize={MAX_LEAD_FILE_BYTES}
           disabled={created !== null}
         />
