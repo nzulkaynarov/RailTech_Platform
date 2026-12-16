@@ -436,7 +436,8 @@ class CalcWaitingSerializer(serializers.Serializer):
         help_text="resolution — ждёт резолюции директора; calc — визы строк у исполнителей зон; quote_approval — КП у директора",
     )
     holders = CalcWaitingHolderSerializer(
-        many=True, help_text="Исполнители зон, чьих виз нет; на шагах `resolution` и `quote_approval` пусто (человек в EDS)"
+        many=True,
+        help_text="Исполнители зон, чьих виз нет; на шагах `resolution` и `quote_approval` пусто (человек в EDS)",
     )
     missing_zones = serializers.ListField(
         child=serializers.CharField(),

@@ -6,10 +6,10 @@ from datetime import timedelta
 
 import pytest
 from django.utils import timezone
-from notifications.models import Notification
 
-from crm.models import ActivityLog, Deal
+from crm.models import ActivityLog
 from crm.tests.test_calc import _api, _priced, _sheet, _started, _url, world  # noqa: F401 — фикстура world
+from notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
 
@@ -65,7 +65,9 @@ def test_second_remind_within_an_hour_is_429_and_after_an_hour_goes(world):  # n
     assert again.status_code == 429 and again.json()["detail"] == "REMIND_TOO_SOON"
     assert again.json()["retry_after_seconds"] > 0
     assert Notification.objects.filter(event_code="calc.waiting_reminded").count() == 1
-    ActivityLog.objects.filter(event_code="calc.waiting_reminded").update(timestamp=timezone.now() - timedelta(minutes=61))
+    ActivityLog.objects.filter(event_code="calc.waiting_reminded").update(
+        timestamp=timezone.now() - timedelta(minutes=61)
+    )
     assert _remind(world).status_code == 200
     assert Notification.objects.filter(event_code="calc.waiting_reminded").count() == 2
 

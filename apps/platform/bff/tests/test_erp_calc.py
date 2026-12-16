@@ -1888,5 +1888,6 @@ async def test_remind_is_proxied_and_the_hourly_limit_is_429_with_the_time(
     assert soon.headers["Retry-After"] == "1800"
 
     nobody = await call(web, "POST", f"/erp/calc/{ENCODED}/remind")
-    assert nobody.status_code == 409 and nobody.json()["details"]["reason"] == "no_one_to_remind"
+    assert nobody.status_code == 409
+    assert nobody.json()["details"]["reason"] == "no_one_to_remind"
     assert route.call_count == 3

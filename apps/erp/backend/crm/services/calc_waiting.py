@@ -22,7 +22,6 @@ from django.utils import timezone
 
 from ..constants import DealStageCode, QuoteStatusCode
 from ..models import ActivityLog, CalcTask, Deal, Quote
-from ..models import CalcZone as Zone
 from . import calc_tasks
 from . import calculation as calc
 
@@ -69,8 +68,10 @@ def _others(deal: Deal, task: CalcTask, zones: set[str]) -> tuple[list[dict[str,
 def current(deal: Deal, task: Optional[CalcTask], user) -> Optional[dict[str, Any]]:
     """Шаг, который держит не ответственный заявки; `None`, когда ход за ним самим или заявка вне расчёта."""
     stage = deal.stage.code if deal.stage_id else DealStageCode.DRAFT
-    open_stages = calc.OPEN_STAGES if task is not None else tuple(
-        s for s in calc.CLOSABLE_STAGES if s != DealStageCode.QUOTE_SENT
+    open_stages = (
+        calc.OPEN_STAGES
+        if task is not None
+        else tuple(s for s in calc.CLOSABLE_STAGES if s != DealStageCode.QUOTE_SENT)
     )
     if stage not in open_stages or deal.is_project:
         return None
