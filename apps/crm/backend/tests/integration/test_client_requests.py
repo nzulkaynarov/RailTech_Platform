@@ -42,11 +42,12 @@ from app.models.leads import Lead, LeadNote, TelegramIdentity
 from app.models.notices import ClientNotice
 from app.models.qualification import Escalation
 from app.repositories import crm
-from app.schemas.client_requests import RequestCreate
+from app.schemas.client_requests import InviteTargetIn, RequestCreate
 from app.security.principal import Principal
 from app.services.client_requests import ClientRequestService
 from app.services.erp_handoff import ErpHandoffService
 from app.services.erp_requests import ErpRequestService
+from app.services.portal_invites import invite_channels, primary_contact, reach_of
 from app.services.request_contacts import lead_person_contact
 from tests.integration.crm_helpers import make_user
 from tests.integration.roles_helpers import audit_rows
@@ -342,6 +343,137 @@ async def test_confirmed_invite_channel_without_an_address_creates_nothing(
     async with sessions() as session:
         assert (await session.scalars(select(Client))).first() is None
         assert (await session.scalars(select(Deal))).first() is None
+
+
+def _target(**changes: object) -> InviteTargetIn:
+    data: dict[str, object] = {
+        "company": {"name": "ООО Пример Логистик", "inn": "301234567"},
+        "contact": {"full_name": "Алишер Каримов"},
+    }
+    data.update(changes)
+    return InviteTargetIn.model_validate(data)
+
+
+async def _rows(sessions: async_sessionmaker[AsyncSession]) -> tuple[int, int]:
+    async with sessions() as session:
+        clients = await session.scalar(select(func.count()).select_from(Client))
+        deals = await session.scalar(select(func.count()).select_from(Deal))
+    return clients or 0, deals or 0
+
+
+async def test_telegram_lead_without_username_and_an_email_gets_both_and_no_409(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """OUTBOX-INVITE-2, раунд 2: у Telegram-лида нет @имени, форма шлёт `use_lead_telegram=false` и
+    почту. Окно (то же правило, что у создания) показывает оба канала, подтверждённый `both`
+    проходит, передача берёт оба. Раньше окно говорило «почта», а нажатие давало 409."""
+    who = await _manager(sessions)
+    lead_id = await _lead(sessions)
+    queue = Queue()
+    service = _service(sessions, queue)
+    contact = {"full_name": "Алишер Каримов", "email": "alisher@example.com"}
+
+    shown = await service.invite_target(who, _target(lead_id=lead_id, contact=contact))
+
+    assert (shown.channel, shown.email, shown.telegram, shown.name) == (
+        "both",
+        "alisher@example.com",
+        None,
+        "Алишер Каримов",
+    )
+    assert await _rows(sessions) == (0, 0)  # окно ничего не сохранило
+
+    created = await service.create_from_lead(
+        who, lead_id, _body(contact=contact, invite_channel=shown.channel)
+    )
+
+    assert queue.calls == [(created.deal_id, created.client_id, who.user_id)]
+    async with sessions() as session:
+        client = await session.get(Client, created.client_id)
+        assert client is not None
+        primary = await primary_contact(session, client.id)
+        assert invite_channels(primary, await reach_of(session, client, primary)) == [
+            "telegram",
+            "email",
+        ]
+
+
+async def test_telegram_lead_with_a_phone_only_is_offered_telegram_and_the_invite_goes(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """Контакт только с телефоном, но лид пишет из Telegram: приглашение предлагается в Telegram
+    (как раньше слала передача), а не «нет адреса»."""
+    who = await _manager(sessions)
+    lead_id = await _lead(sessions)
+    queue = Queue()
+    service = _service(sessions, queue)
+    contact = {"full_name": "Алишер Каримов", "phone": "+998901234567"}
+
+    shown = await service.invite_target(who, _target(lead_id=lead_id, contact=contact))
+
+    assert (shown.channel, shown.email, shown.applies) == ("telegram", None, True)
+    created = await service.create_from_lead(
+        who, lead_id, _body(contact=contact, invite=True, invite_channel=shown.channel)
+    )
+    assert queue.calls == [(created.deal_id, created.client_id, who.user_id)]
+    async with sessions() as session:
+        client = await session.get(Client, created.client_id)
+        assert client is not None
+        primary = await primary_contact(session, client.id)
+        assert invite_channels(primary, await reach_of(session, client, primary)) == ["telegram"]
+
+
+async def test_invite_target_of_a_client_shows_the_primary_contact_and_saves_nothing(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    who = await _manager(sessions)
+    lead_id = await _lead(sessions)
+    service = _service(sessions, Queue())
+    first = await service.create_from_lead(who, lead_id, _body())
+    before = await _rows(sessions)
+
+    async with sessions() as session:
+        contact_id = (await session.scalars(select(ClientContact.id))).first()
+    shown = await service.invite_target(
+        who, _target(client_id=first.client_id, company=None, contact={"contact_id": contact_id})
+    )
+
+    assert shown.name == "Алишер Каримов"
+    assert shown.channel == "telegram"
+    assert await _rows(sessions) == before
+
+
+async def test_confirmed_channel_is_checked_on_a_request_for_a_client_too(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """Проверка стоит и на «Новой заявке для клиента»: подтверждён `email`, у основного контакта
+    только Telegram — 409 с `current_channel`, второй заявки нет."""
+    who = await _manager(sessions)
+    lead_id = await _lead(sessions)
+    queue = Queue()
+    service = _service(sessions, queue)
+    first = await service.create_from_lead(who, lead_id, _body())
+    deals = (await _rows(sessions))[1]
+    async with sessions() as session:
+        contact_id = (await session.scalars(select(ClientContact.id))).first()
+
+    with pytest.raises(ConflictError) as caught:
+        await service.create_for_client(
+            who,
+            first.client_id,
+            _body(
+                contact={"contact_id": contact_id},
+                company=None,
+                client_id=first.client_id,
+                letter_file_id=str(uuid.uuid4()),  # тот же файл письма — повтор прежней заявки
+                invite_channel="email",
+            ),
+        )
+
+    assert caught.value.details["reason"] == Reason.CONTACT_CHANNEL_REQUIRED
+    assert caught.value.details["current_channel"] == "telegram"
+    assert (await _rows(sessions))[1] == deals
+    assert len(queue.calls) == 1
 
 
 async def test_invite_off_skips_the_channel_check(

@@ -37,10 +37,16 @@ from app.domain.lead_sources import LeadSource
 from app.domain.stages import OwnerMode, Stage, TransitionSource
 from app.models.clients import Client, ClientContact
 from app.models.deals import Deal
-from app.models.leads import Lead
+from app.models.leads import Lead, TelegramIdentity
 from app.repositories import events
 from app.repositories import leads as leads_repo
-from app.schemas.client_requests import RequestCompanyIn, RequestCreate, RequestCreated
+from app.schemas.client_requests import (
+    InviteTargetIn,
+    InviteTargetOut,
+    RequestCompanyIn,
+    RequestCreate,
+    RequestCreated,
+)
 from app.security import audit
 from app.security.principal import Principal
 from app.services import deals as deals_service
@@ -48,7 +54,12 @@ from app.services import lead_parts, stages
 from app.services.clients import _bind_identities, _require_consent
 from app.services.lead_consent import LeadConsentService, apply_manual_consent
 from app.services.leads import ChatsChanged, notify_chats
-from app.services.portal_invites import primary_contact, reach_of, requested_channel
+from app.services.portal_invites import (
+    primary_contact,
+    reach_of,
+    requested_channel,
+    telegram_of_contact,
+)
 from app.services.request_contacts import _email, _phone
 from app.services.request_contacts import request_contact as _contact
 
@@ -133,8 +144,45 @@ class ClientRequestService:
             done = await self._repeat(body.request_key)
         return await self._after_commit(done, who)
 
+    async def invite_target(self, who: Principal, body: InviteTargetIn) -> InviteTargetOut:
+        """Кому и куда уйдёт приглашение, если создать заявку сейчас: тот же путь, что у `create_*`,
+        до проверки канала и без сохранения (транзакция откатывается) — окно «Проверка» и сервер не
+        считают получателя двумя разными правилами."""
+        await self._require_erp()
+        # Заглушки: ключ, суть и письмо нужны только форме создания; выборку получателя не меняют
+        request = RequestCreate(
+            request_key=uuid.uuid4(),
+            client_id=body.client_id,
+            company=body.company,
+            contact=body.contact,
+            summary="-",
+            letter_file_id=uuid.uuid4(),
+            consent=body.consent,
+        )
+        try:
+            async with self._sessions() as session, session.begin():
+                if body.lead_id is not None:
+                    await self._from_lead_tx(session, who, body.lead_id, request, preview=True)
+                elif body.client_id is not None:
+                    await self._for_client_tx(session, who, body.client_id, request, preview=True)
+                elif body.company is not None:
+                    await self._for_company_tx(session, who, request, body.company, preview=True)
+                else:
+                    raise ValidationFailedError(
+                        "choose a client or enter the company", field="client_id"
+                    )
+        except _InvitePreview as found:
+            return found.target
+        raise ConflictError("the request already exists", reason=Reason.REQUEST_KEY_REUSED)
+
     async def _for_company_tx(
-        self, session: AsyncSession, who: Principal, body: RequestCreate, company: RequestCompanyIn
+        self,
+        session: AsyncSession,
+        who: Principal,
+        body: RequestCreate,
+        company: RequestCompanyIn,
+        *,
+        preview: bool = False,
     ) -> _Done:
         # Parallel submissions of one form: the second waits for the first to commit and sees its
         # request; otherwise it makes its own client card and trips over the first request's key.
@@ -161,7 +209,7 @@ class ClientRequestService:
                         "mark the consent of the company contact", field="consent"
                     )
                 await _letter_lead(session, client, body, who)
-        return await self._for_client_tx(session, who, client.id, body)
+        return await self._for_client_tx(session, who, client.id, body, preview=preview)
 
     async def _repeat(
         self, key: uuid.UUID, *, lead_id: int | None = None, client_id: int | None = None
@@ -173,7 +221,13 @@ class ClientRequestService:
         return done
 
     async def _for_client_tx(
-        self, session: AsyncSession, who: Principal, client_id: int, body: RequestCreate
+        self,
+        session: AsyncSession,
+        who: Principal,
+        client_id: int,
+        body: RequestCreate,
+        *,
+        preview: bool = False,
     ) -> _Done:
         client = await session.get(Client, client_id, with_for_update=True)
         if client is None:
@@ -196,6 +250,8 @@ class ClientRequestService:
                 )
             _require_consent(lead)
         contact = await _contact(session, client, lead, body.contact, who)
+        if preview:
+            raise _InvitePreview(await _invite_target(session, client))
         await _confirmed_invite_channel(session, client, body)
         deal = await _request_row(session, client, lead, contact, body, who)
         await audit.record(
@@ -245,7 +301,13 @@ class ClientRequestService:
                 )
 
     async def _from_lead_tx(
-        self, session: AsyncSession, who: Principal, lead_id: int, body: RequestCreate
+        self,
+        session: AsyncSession,
+        who: Principal,
+        lead_id: int,
+        body: RequestCreate,
+        *,
+        preview: bool = False,
     ) -> _Done:
         lead = await leads_repo.get_lead(session, lead_id, for_update=True)
         if lead is None or lead.erased_at is not None:
@@ -275,6 +337,8 @@ class ClientRequestService:
             lead.client_id = client.id
             await bus_events.lead_updated(session, lead, who.actor, ["crm_client_id"])
         await _become_customer(session, lead, who)
+        if preview:
+            raise _InvitePreview(await _invite_target(session, client))
         await _confirmed_invite_channel(session, client, body)
         deal = await _request_row(session, client, lead, contact, body, who)
         await audit.record(
@@ -598,18 +662,47 @@ async def _request_row(
     return deal
 
 
+class _InvitePreview(Exception):  # noqa: N818 - not an error: the way out of the rolled-back preview
+    def __init__(self, target: InviteTargetOut) -> None:
+        super().__init__("invite target")
+        self.target = target
+
+
+async def _invite_target(session: AsyncSession, client: Client) -> InviteTargetOut:
+    """Получатель приглашения: основной контакт клиента, канал — `requested_channel`."""
+    if client.erp_company_id is not None:
+        return InviteTargetOut(applies=False)
+    primary = await primary_contact(session, client.id)
+    reach = await reach_of(session, client, primary)
+    channel = requested_channel(primary, reach) if reach.email or reach.telegram else None
+    tg_user_id = (
+        await telegram_of_contact(session, client, primary) if primary is not None else None
+    )
+    username = (
+        await session.scalar(
+            select(TelegramIdentity.tg_username).where(TelegramIdentity.tg_user_id == tg_user_id)
+        )
+        if tg_user_id is not None
+        else None
+    )
+    return InviteTargetOut(
+        name=primary.full_name if primary is not None else None,
+        email=((primary.email or "").strip() or None) if primary is not None else None,
+        telegram=f"@{username}" if username else None,
+        channel=channel,
+    )
+
+
 async def _confirmed_invite_channel(
     session: AsyncSession, client: Client, body: RequestCreate
 ) -> None:
-    """Шаг «Проверка» показал, куда уйдёт приглашение (канал основного контакта). Если к созданию
-    канал стал другим — заявка не создаётся: уйти должно то, что подтверждено."""
+    """Шаг «Проверка» показал, куда уйдёт приглашение (`_invite_target`). Если к созданию канал стал
+    другим — заявка не создаётся: уйти должно то, что подтверждено."""
     if client.erp_company_id is not None or not body.invite or body.invite_channel is None:
         return
-    primary = await primary_contact(session, client.id)
-    reach = await reach_of(session, client, primary)
-    actual = requested_channel(primary, reach) if reach.email or reach.telegram else None
+    actual = (await _invite_target(session, client)).channel
     if actual != body.invite_channel:
-        # Прежняя причина; `current_channel` — канал сейчас (None: адреса нет)
+        # Прежняя причина; `current_channel` — канал сейчас (поля нет, если адреса нет)
         raise ConflictError(
             "the invitation channel has changed",
             reason=Reason.CONTACT_CHANNEL_REQUIRED,

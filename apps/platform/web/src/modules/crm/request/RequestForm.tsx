@@ -19,8 +19,10 @@ import {
   useGetCrmRequestResolution,
   downloadCalcRequestFile,
   getCalcRequestCard,
+  useGetCrmRequestInviteTarget,
   useUploadCrmRequestFile,
 } from "../../../shared/api/generated/platform-bff";
+import { ApiError } from "../../../shared/api/errors";
 import { useDebounced } from "../../../shared/lib/useDebounced";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
@@ -55,8 +57,9 @@ import {
   emptyRequestForm,
   inviteChannelChanged,
   inviteDefault,
-  inviteTarget,
   noteConsentBlock,
+  toInvitePreviewPayload,
+  toInviteTarget,
   toRequestPayload,
   validateRequest,
 } from "./formModel";
@@ -398,19 +401,10 @@ export function RequestForm({
     requestKey,
   ]);
 
-  // OUTBOX-INVITE-2: приглашение уходит при создании заявки, пока клиента нет в ERP; шаг «Проверка» показывает сотруднику,
-  // кому и по какому каналу, и без адреса переключатель не включается
-  const inviteApplies = !client.data?.in_erp;
-  const target = inviteTarget({
-    contacts,
-    newName: state.fullName,
-    newEmail: state.email,
-    leadTelegram: lead?.channel === "telegram" ? (lead.contacts.telegram ?? null) : null,
-    useLeadTelegram: state.useLeadTelegram,
-  });
-  const inviteEffective = inviteOn && target.via !== null;
-
-  const ctx: RequestContext = {
+  // OUTBOX-INVITE-2: приглашение уходит при создании заявки, пока клиента нет в ERP. Шаг «Проверка» показывает ответ CRM —
+  // кому и по какому каналу (получателя считает сервер тем же кодом, что создание, форма его не пересчитывает), и без
+  // адреса переключатель не включается. Пока ответа нет или он не пришёл — заявка уходит как до этого окна.
+  const baseCtx: RequestContext = {
     lead: lead?.lead ?? null,
     leadChannel: lead?.channel ?? null,
     leadTelegram: lead?.channel === "telegram" ? (lead.contacts.telegram ?? null) : null,
@@ -418,8 +412,29 @@ export function RequestForm({
     consentGiven: lead === null ? state.clientId !== null : lead.consent.given_at !== null,
     contacts,
     doNotWork: Boolean(client.data?.do_not_work),
-    invite: inviteApplies ? inviteEffective : inviteOn,
-    inviteChannel: inviteApplies && inviteEffective ? target.via : null,
+  };
+  const previewPayload = toInvitePreviewPayload(form, baseCtx);
+  const previewAsked =
+    active === "review" &&
+    !client.data?.in_erp &&
+    (previewPayload.lead != null ||
+      previewPayload.client_id != null ||
+      previewPayload.company != null);
+  // POST без побочных эффектов: спрашиваем при входе на «Проверку» и при каждой правке формы; ответ — только последнего вопроса
+  const preview = useGetCrmRequestInviteTarget();
+  const askPreview = preview.mutate;
+  const previewKey = JSON.stringify(previewPayload);
+  useEffect(() => {
+    if (previewAsked) askPreview({ data: JSON.parse(previewKey) as typeof previewPayload });
+  }, [previewAsked, previewKey, askPreview]);
+  const inviteApplies = !client.data?.in_erp && preview.data?.applies !== false;
+  const target = preview.data ? toInviteTarget(preview.data) : null;
+  const inviteEffective = inviteOn && target?.via !== null;
+  inviteApplies && inviteOn && previewAsked && (preview.isPending || preview.isIdle);
+  const ctx: RequestContext = {
+    ...baseCtx,
+    invite: inviteApplies && target !== null ? inviteEffective : inviteOn,
+    inviteChannel: inviteApplies && target?.via && inviteEffective ? target.via : null,
   };
   // Основание по звонку (СЦ-6): лид со звонка — записка собирается сама при входе на шаг «Запрос», когда согласие уже есть
   // (дано в CRM или отмечено на «Контакте»); без лида (повторный звонок клиента) — по кнопке «Основание — звонок».
@@ -603,6 +618,10 @@ export function RequestForm({
             set({ matched, newPerson: false });
             setActive("contact");
             return;
+          }
+          if (error instanceof ApiError && error.details["reason"] === "contact_channel_required") {
+            // Канал контакта сменился или адреса не стало: окно спрашивает CRM заново, повтор уйдёт с новым каналом
+            askPreview({ data: previewPayload });
           }
           setServerError(
             inviteChannelChanged(error, ctx.inviteChannel ?? null)
@@ -1066,16 +1085,18 @@ export function RequestForm({
                       <Switch
                         id={id("invite")}
                         checked={inviteEffective}
-                        disabled={target.via === null}
+                        disabled={
+                          target === null ? previewAsked && preview.isPending : target.via === null
+                        }
                         onChange={(on) => {
                           set({ invite: on });
                         }}
                       />
                       <label htmlFor={id("invite")}>{t("request:invite.label")}</label>
                     </div>
-                    {target.via === null ? (
+                    {target?.via === null ? (
                       <p className="pf-fp-sub">{t("request:invite.noAddress")}</p>
-                    ) : inviteEffective ? (
+                    ) : target?.via && inviteEffective ? (
                       <>
                         <p className="pf-fp-sub">{t("request:invite.rows")}</p>
                         <InviteRows
@@ -1109,7 +1130,7 @@ export function RequestForm({
                     {create.isPending
                       ? t("request:submitting")
                       : t(
-                          inviteApplies && inviteEffective
+                          inviteApplies && target?.via && inviteEffective
                             ? "request:submitInvite"
                             : "request:submit",
                         )}

@@ -9314,6 +9314,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/crm/requests/invite-target": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Шаг «Проверка»: кому и каким каналом уйдёт приглашение при создании заявки
+     * @description CRM `POST /requests/invite-target`. Раздел `crm.clients` полный. Поля формы без текста заявки и письма (`lead`, `client_id` или `company`, `contact`, `consent`). CRM считает получателя тем же кодом, что создание заявки, и ничего не сохраняет; окно «Проверка» показывает ровно этот ответ, а выбранный `channel` отправляет в `invite_channel` создания заявки.
+     */
+    post: operations["getCrmRequestInviteTarget"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/crm/requests/resolution": {
     parameters: {
       query?: never;
@@ -22127,6 +22147,36 @@ export interface components {
        */
       new_person: boolean;
     };
+    /** @description Поля формы «Создать заявку» без текста и письма: по ним CRM считает получателя приглашения */
+    InviteTargetIn: {
+      lead?: string | null;
+      client_id?: number | null;
+      company?: {
+        name: string;
+        inn?: string | null;
+        country?: string | null;
+      } | null;
+      contact: components["schemas"]["RequestContactFormIn"];
+      consent?: {
+        /** @enum {string} */
+        method: "phone" | "email" | "paper";
+        comment?: string | null;
+      } | null;
+    };
+    /** @description Получатель приглашения так, как его посчитает создание заявки */
+    InviteTargetView: {
+      /** @description false — клиент уже в ERP, приглашение не уходит */
+      applies: boolean;
+      name: string | null;
+      email: string | null;
+      /** @description «@имя»; null — аккаунт известен боту, имени нет */
+      telegram: string | null;
+      /**
+       * @description Канал приглашения; null — писать некуда. Это значение уходит в `invite_channel` создания заявки
+       * @enum {string|null}
+       */
+      channel: "email" | "telegram" | "both" | null;
+    };
     RequestFormIn: {
       /**
        * Format: uuid
@@ -22163,7 +22213,7 @@ export interface components {
        */
       invite: boolean;
       /**
-       * @description OUTBOX-INVITE-2: канал приглашения, который сотрудник подтвердил на шаге «Проверка»; если к созданию заявки канал основного контакта другой — 409 `contact_channel_required` с `details.current_channel` (канал сейчас; null — адреса нет), заявка не создаётся
+       * @description OUTBOX-INVITE-2: канал приглашения, который сотрудник подтвердил на шаге «Проверка»; если к созданию заявки канал основного контакта другой — 409 `contact_channel_required` с `details.current_channel` (канал сейчас; поля нет, если адреса нет), заявка не создаётся
        * @enum {string|null}
        */
       invite_channel?: "email" | "telegram" | "both" | null;
@@ -24104,7 +24154,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `contact_channel_required` (на создании заявки с `invite_channel` — `details.current_channel`: канал контакта сейчас, null — адреса нет), `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
+    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `contact_channel_required` (на создании заявки с `invite_channel` — `details.current_channel`: канал контакта сейчас; поля нет, если адреса нет), `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
     RequestConflict: {
       headers: {
         [name: string]: unknown;
@@ -40795,6 +40845,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["RequestCreatedView"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["RequestConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getCrmRequestInviteTarget: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InviteTargetIn"];
+      };
+    };
+    responses: {
+      /** @description Получатель приглашения */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InviteTargetView"];
         };
       };
       401: components["responses"]["SessionExpired"];

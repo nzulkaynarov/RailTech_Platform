@@ -322,6 +322,54 @@ async def test_state_refusal_is_a_conflict_with_the_reason(
     assert response.json()["details"]["reason"] == "request_not_allowed"
 
 
+async def test_invite_target_is_computed_by_crm_and_the_bff_adds_nothing(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """OUTBOX-INVITE-2, раунд 2: «Проверка» берёт получателя у CRM; BFF отдаёт ответ как есть."""
+    crm.answer(
+        "POST",
+        "requests/invite-target",
+        200,
+        {
+            "applies": True,
+            "name": "Азиз Демо",
+            "email": "aziz@example.com",
+            "telegram": None,
+            "channel": "both",
+        },
+    )
+    await web.login(["MANAGER"])
+    form = {
+        k: v for k, v in request_form().items() if k in ("lead", "client_id", "company", "contact")
+    }
+
+    response = check(
+        await web.send("POST", f"{BASE}/invite-target", json=form),
+        "/crm/requests/invite-target",
+        "post",
+    )
+
+    assert response.json() == {
+        "applies": True,
+        "name": "Азиз Демо",
+        "email": "aziz@example.com",
+        "telegram": None,
+        "channel": "both",
+    }
+    sent = crm.body("POST", "requests/invite-target")
+    assert sent["lead_id"] == 2041
+    assert "lead" not in sent
+
+
+async def test_invite_target_without_the_request_permission_is_refused(
+    web: Web, crm: CrmLeadsFake
+) -> None:
+    await web.login(["SUPPLY"])  # клиенты — только чтение
+    response = await web.send("POST", f"{BASE}/invite-target", json={"contact": {"full_name": "A"}})
+    assert response.status_code == 403
+    assert not [c for c in crm.calls if c.url.path.endswith("invite-target")]
+
+
 @pytest.mark.parametrize("current", ["telegram", None])
 async def test_invite_channel_refusal_carries_the_current_channel(
     web: Web, crm: CrmLeadsFake, check: ContractChecker, current: str | None

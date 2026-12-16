@@ -1,95 +1,68 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "../../../shared/api/errors";
-import type { ClientContactView } from "../../../shared/api/generated/model";
 import {
   type RequestContext,
+  type RequestFormState,
   emptyRequestForm,
   inviteChannelChanged,
-  inviteTarget,
+  toInvitePreviewPayload,
+  toInviteTarget,
   toRequestPayload,
 } from "./formModel";
 
 const KEY = "11111111-1111-4111-8111-111111111111";
 
-function contact(changes: Partial<ClientContactView>): ClientContactView {
-  return {
-    id: 1,
-    name: "Демо Контакт",
-    position: null,
-    phone: null,
-    email: null,
-    telegram: null,
-    channels: [],
-    preferred_channel: null,
-    is_primary: true,
-    ...changes,
-  };
-}
-
-const NEW_PERSON = {
-  newName: "Новый Человек",
-  newEmail: "",
+const CTX: RequestContext = {
+  lead: null,
+  leadChannel: null,
   leadTelegram: null,
-  useLeadTelegram: false,
+  consentGiven: true,
+  contacts: [],
 };
 
-describe("OUTBOX-INVITE-2: кому и по какому каналу уйдёт приглашение", () => {
-  it("основной контакт клиента: почта и мессенджер — оба; выбранный канал контакта важнее", () => {
-    const both = contact({ email: "a@demo.example", channels: ["email", "telegram"] });
-    expect(inviteTarget({ contacts: [both], ...NEW_PERSON }).via).toBe("both");
+describe("OUTBOX-INVITE-2: окно показывает ответ CRM, а не свои догадки", () => {
+  it("получатель и канал берутся из ответа как есть (Telegram без @имени — канал есть, подписи нет)", () => {
     expect(
-      inviteTarget({ contacts: [{ ...both, preferred_channel: "email" }], ...NEW_PERSON }).via,
-    ).toBe("email");
+      toInviteTarget({
+        applies: true,
+        name: "Демо Контакт",
+        email: "a@demo.example",
+        telegram: null,
+        channel: "both",
+      }),
+    ).toEqual({ name: "Демо Контакт", email: "a@demo.example", telegram: null, via: "both" });
     expect(
-      inviteTarget({
-        contacts: [contact({ email: "a@demo.example", channels: ["email"] })],
-        ...NEW_PERSON,
-      }).via,
-    ).toBe("email");
-    expect(
-      inviteTarget({ contacts: [contact({ channels: ["telegram"] })], ...NEW_PERSON }).via,
-    ).toBe("telegram");
+      toInviteTarget({ applies: true, name: null, email: null, telegram: "@demo", channel: null }),
+    ).toEqual({ name: "", email: null, telegram: "@demo", via: null });
   });
 
-  it("приглашение идёт основному контакту, а не выбранному в форме", () => {
-    const target = inviteTarget({
-      contacts: [
-        contact({ id: 2, name: "Не основной", is_primary: false, email: "x@demo.example" }),
-        contact({ id: 1, name: "Основной", email: "main@demo.example", channels: ["email"] }),
-      ],
-      ...NEW_PERSON,
+  it("тело запроса получателя — те же лид, контакт и согласие, что уйдут в заявке, без текста и письма", () => {
+    const state = {
+      ...emptyRequestForm(),
+      fullName: "Новый Человек",
+      email: "n@demo.example",
+      company: { name: "Демо Логистик", inn: null },
+      consentMarked: true,
+    } as unknown as RequestFormState;
+    const payload = toInvitePreviewPayload(state, {
+      ...CTX,
+      lead: "L-2041",
+      consentGiven: false,
     });
-    expect(target).toMatchObject({ name: "Основной", email: "main@demo.example", via: "email" });
-  });
-
-  it("нового человека берём из формы: его почта и Telegram лида, если отмечен", () => {
-    const base = { contacts: [], newName: "Новый", leadTelegram: "demo_user" };
-    expect(inviteTarget({ ...base, newEmail: "n@demo.example", useLeadTelegram: false }).via).toBe(
-      "email",
-    );
-    expect(inviteTarget({ ...base, newEmail: "", useLeadTelegram: true })).toMatchObject({
-      via: "telegram",
-      telegram: "@demo_user",
+    expect(payload).toMatchObject({
+      lead: "L-2041",
+      contact: { full_name: "Новый Человек", email: "n@demo.example" },
+      company: { name: "Демо Логистик" },
+      consent: { method: "phone" },
     });
-    expect(inviteTarget({ ...base, newEmail: "n@demo.example", useLeadTelegram: true }).via).toBe(
-      "both",
-    );
-  });
-
-  it("без адреса и мессенджера канала нет — приглашать некуда", () => {
-    expect(inviteTarget({ contacts: [contact({})], ...NEW_PERSON }).via).toBeNull();
-    expect(inviteTarget({ contacts: [], ...NEW_PERSON }).via).toBeNull();
+    expect(payload).not.toHaveProperty("summary");
+    expect(payload).not.toHaveProperty("letter_file_id");
+    expect(payload).not.toHaveProperty("request_key");
   });
 
   it("подтверждённый канал уходит в теле; без него и при выключенном приглашении поля нет", () => {
-    const ctx: RequestContext = {
-      lead: null,
-      leadChannel: null,
-      leadTelegram: null,
-      consentGiven: true,
-      contacts: [],
-    };
+    const ctx = CTX;
     const state = emptyRequestForm();
     expect(toRequestPayload(state, { ...ctx, inviteChannel: "both" }, KEY).invite_channel).toBe(
       "both",

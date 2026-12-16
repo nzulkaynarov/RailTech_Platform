@@ -16750,6 +16750,43 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /crm/requests/invite-target:
+    post:
+      tags: [requests]
+      operationId: getCrmRequestInviteTarget
+      summary: 'Шаг «Проверка»: кому и каким каналом уйдёт приглашение при создании заявки'
+      description: >-
+        CRM `POST /requests/invite-target`. Раздел `crm.clients` полный. Поля формы без текста заявки и письма (`lead`, `client_id`
+        или `company`, `contact`, `consent`). CRM считает получателя тем же кодом, что создание заявки, и ничего не сохраняет;
+        окно «Проверка» показывает ровно этот ответ, а выбранный `channel` отправляет в `invite_channel` создания заявки.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteTargetIn'
+      responses:
+        '200':
+          description: Получатель приглашения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteTargetView'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/RequestConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /crm/requests/resolution:
     get:
       tags: [requests]
@@ -21143,7 +21180,7 @@ components:
     RequestConflict:
       description: >-
         409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`,
-        `contact_channel_required` (на создании заявки с `invite_channel` — `details.current_channel`: канал контакта сейчас, null — адреса нет),
+        `contact_channel_required` (на создании заявки с `invite_channel` — `details.current_channel`: канал контакта сейчас; поля нет, если адреса нет),
         `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`)
       content:
         application/json:
@@ -36755,6 +36792,46 @@ components:
         use_lead_telegram: {type: boolean, default: false, description: 'Telegram лида — канал нового контакта'}
         new_person: {type: boolean, default: false, description: 'Это другой человек: контакт создаётся, даже если канал совпал с контактом компании (иначе 409 contact_matches_existing)'}
 
+    InviteTargetIn:
+      type: object
+      additionalProperties: false
+      required: [contact]
+      description: 'Поля формы «Создать заявку» без текста и письма: по ним CRM считает получателя приглашения'
+      properties:
+        lead: {type: [string, 'null'], pattern: '^[Ll]-?\d{1,9}$'}
+        client_id: {type: [integer, 'null']}
+        company:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 255}
+                inn: {type: [string, 'null'], maxLength: 32}
+                country: {type: [string, 'null'], pattern: '^[A-Za-z]{2}$'}
+            - type: 'null'
+        contact: {$ref: '#/components/schemas/RequestContactFormIn'}
+        consent:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [method]
+              properties:
+                method: {type: string, enum: [phone, email, paper]}
+                comment: {type: [string, 'null'], maxLength: 500}
+            - type: 'null'
+
+    InviteTargetView:
+      type: object
+      required: [applies, name, email, telegram, channel]
+      description: 'Получатель приглашения так, как его посчитает создание заявки'
+      properties:
+        applies: {type: boolean, description: 'false — клиент уже в ERP, приглашение не уходит'}
+        name: {type: [string, 'null']}
+        email: {type: [string, 'null']}
+        telegram: {type: [string, 'null'], description: '«@имя»; null — аккаунт известен боту, имени нет'}
+        channel: {type: [string, 'null'], enum: [email, telegram, both, null], description: 'Канал приглашения; null — писать некуда. Это значение уходит в `invite_channel` создания заявки'}
+
     RequestFormIn:
       type: object
       additionalProperties: false
@@ -36790,7 +36867,7 @@ components:
         invite_channel:
           type: [string, 'null']
           enum: [email, telegram, both, null]
-          description: 'OUTBOX-INVITE-2: канал приглашения, который сотрудник подтвердил на шаге «Проверка»; если к созданию заявки канал основного контакта другой — 409 `contact_channel_required` с `details.current_channel` (канал сейчас; null — адреса нет), заявка не создаётся'
+          description: 'OUTBOX-INVITE-2: канал приглашения, который сотрудник подтвердил на шаге «Проверка»; если к созданию заявки канал основного контакта другой — 409 `contact_channel_required` с `details.current_channel` (канал сейчас; поля нет, если адреса нет), заявка не создаётся'
 
     PartnerHint:
       type: string

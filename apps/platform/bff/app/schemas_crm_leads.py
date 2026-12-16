@@ -465,6 +465,29 @@ class RequestFormIn(BaseModel):
     invite_channel: Literal["email", "telegram", "both"] | None = None
 
 
+class InviteTargetIn(BaseModel):
+    """Поля формы «Создать заявку» без текста и письма: по ним CRM считает получателя."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lead: str | None = Field(default=None, pattern=LEAD_PATTERN)
+    client_id: int | None = None
+    company: RequestCompanyIn | None = None
+    contact: RequestContactFormIn
+    consent: RequestConsentIn | None = None
+
+
+class InviteTargetView(BaseModel):
+    """Кому и каким каналом уйдёт приглашение (считает CRM тем же кодом, что создание заявки)."""
+
+    applies: bool
+    name: str | None
+    email: str | None
+    # «@имя»; null — аккаунт известен боту, имени нет
+    telegram: str | None
+    channel: Literal["email", "telegram", "both"] | None
+
+
 class PartnerHandoffIn(BaseModel):
     """ЛП-1, «Кто это?» → «Партнёр»: заявка кандидата из карточки лида.
 

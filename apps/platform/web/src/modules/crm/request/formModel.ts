@@ -1,6 +1,8 @@
 import { ApiError } from "../../../shared/api/errors";
 import type {
   ClientContactView,
+  InviteTargetIn,
+  InviteTargetView,
   PartnerHint,
   RequestFormIn,
   RequestFormInConsentMethod,
@@ -81,56 +83,37 @@ export function inviteChannelChanged(error: unknown, sent: InviteChannel | null)
 
 export type InviteChannel = "email" | "telegram" | "both";
 
-/** Кому и куда уйдёт приглашение в кабинет — то, что показывает шаг «Проверка». */
+/** Кому и куда уйдёт приглашение в кабинет — то, что показывает шаг «Проверка» (ответ CRM, форма его не пересчитывает). */
 export interface InviteTarget {
   name: string;
   email: string | null;
-  /** Подпись Telegram (@имя), если известна; `null` — канал есть, имени нет */
+  /** «@имя» аккаунта; `null` — канал есть, имени нет */
   telegram: string | null;
   /** `null` — адреса нет: приглашение отправить некуда */
   via: InviteChannel | null;
 }
 
+/** Получатель из ответа CRM `POST /crm/requests/invite-target` — без своих догадок о каналах. */
+export function toInviteTarget(view: InviteTargetView): InviteTarget {
+  return { name: view.name ?? "", email: view.email, telegram: view.telegram, via: view.channel };
+}
+
 /**
- * Получатель приглашения. У клиента с контактами приглашение передачи идёт основному контакту, канал — тот, что выбран
- * на нём, иначе всё, что у него есть (то же правило, что у CRM: `requested_channel`). Новый человек (лид или форма) —
- * его почта и Telegram лида, если отмечен.
+ * Тело `POST /crm/requests/invite-target`: те же лид, клиент или компания, контакт и согласие, что уйдут в заявке, —
+ * получателя считает CRM тем же кодом, что создание.
  */
-export function inviteTarget(input: {
-  contacts: readonly ClientContactView[];
-  newName: string;
-  newEmail: string;
-  leadTelegram: string | null;
-  useLeadTelegram: boolean;
-}): InviteTarget {
-  const primary = input.contacts.find((c) => c.is_primary) ?? input.contacts[0];
-  if (primary) {
-    const email = primary.email?.trim() || null;
-    const hasTelegram = primary.channels.includes("telegram");
-    const preferred = primary.preferred_channel;
-    const reach = email !== null || hasTelegram;
-    const via: InviteChannel | null = !reach
-      ? null
-      : preferred === "email" || preferred === "telegram" || preferred === "both"
-        ? preferred
-        : email !== null && hasTelegram
-          ? "both"
-          : email !== null
-            ? "email"
-            : "telegram";
-    return { name: primary.name, email, telegram: primary.telegram, via };
-  }
-  const email = input.newEmail.trim() || null;
-  const telegram = input.useLeadTelegram && input.leadTelegram ? `@${input.leadTelegram}` : null;
-  const via: InviteChannel | null =
-    email !== null && telegram !== null
-      ? "both"
-      : email !== null
-        ? "email"
-        : telegram !== null
-          ? "telegram"
-          : null;
-  return { name: input.newName.trim(), email, telegram, via };
+export function toInvitePreviewPayload(
+  state: RequestFormState,
+  ctx: RequestContext,
+): InviteTargetIn {
+  const { contact, lead, client_id, company, consent } = toRequestPayload(state, ctx, "");
+  return {
+    contact,
+    ...(lead ? { lead } : {}),
+    ...(client_id != null ? { client_id } : {}),
+    ...(company ? { company } : {}),
+    ...(consent ? { consent } : {}),
+  };
 }
 
 export type RequestField =

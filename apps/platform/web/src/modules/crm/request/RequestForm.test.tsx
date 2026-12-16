@@ -17,7 +17,7 @@ import {
 } from "../../../test/fields";
 import { server } from "../../../test/server";
 import { setViewportWidth } from "../../../test/viewport";
-import type { Me, RequestFormIn } from "../../../shared/api/generated/model";
+import type { InviteTargetView, Me, RequestFormIn } from "../../../shared/api/generated/model";
 import { canCreateFromLead } from "../common/access";
 import { requestDraftScope } from "./draft";
 import {
@@ -1551,8 +1551,29 @@ describe("форма «Создать заявку»: по образцу", () =
   });
 });
 
-describe("OUTBOX-INVITE-2: шаг «Проверка» — окно приглашения", () => {
+describe("OUTBOX-INVITE-2: шаг «Проверка» — окно приглашения (получателя считает CRM)", () => {
   const LEAD = "/crm/leads?lead=L-2041&create=1&panel=open&tab=card";
+  const SEND = "Создать заявку и отправить приглашение";
+  const target = (over: Partial<InviteTargetView> = {}): InviteTargetView => ({
+    applies: true,
+    name: "Демо Контакт",
+    email: null,
+    telegram: null,
+    channel: "telegram",
+    ...over,
+  });
+
+  /** Что CRM ответит на «кому уйдёт приглашение»; вызывается при каждом открытии и обновлении окна. */
+  function crmAnswers(next: () => InviteTargetView): { asked: number } {
+    const seen = { asked: 0 };
+    server.use(
+      http.post("*/api/v1/crm/requests/invite-target", () => {
+        seen.asked += 1;
+        return HttpResponse.json(next());
+      }),
+    );
+    return seen;
+  }
 
   function captureRequests(): RequestFormIn[] {
     const sent: RequestFormIn[] = [];
@@ -1568,23 +1589,20 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     return sent;
   }
 
-  it("включено: строки «Кому · Как · Что уйдёт», кнопка называет отправку; заявка уходит только по ней, в теле подтверждённый канал", async () => {
+  it("включено: строки «Кому · Как · Что уйдёт» из ответа CRM; заявка уходит только по кнопке, в теле канал из ответа", async () => {
+    crmAnswers(() => target({ channel: "telegram" }));
     const sent = captureRequests();
     const panel = await openForm(LEAD);
     await attach(panel);
     open(panel, "Проверка");
-    expect(
-      await within(panel).findByRole("switch", { name: "Пригласить в кабинет" }),
-    ).toBeChecked();
+    expect(await within(panel).findByText("Демо Контакт")).toBeVisible();
+    expect(within(panel).getByRole("switch", { name: "Пригласить в кабинет" })).toBeChecked();
     expect(within(panel).getByText("Кому")).toBeVisible();
     expect(within(panel).getByText("Как")).toBeVisible();
     expect(within(panel).getByText("Что уйдёт")).toBeVisible();
-    const submit = within(panel).getByRole("button", {
-      name: "Создать заявку и отправить приглашение",
-    });
     expect(sent).toHaveLength(0);
 
-    fireEvent.click(submit);
+    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
 
     await waitFor(() => {
       expect(sent).toHaveLength(1);
@@ -1593,12 +1611,48 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     expect(sent[0]?.invite).not.toBe(false);
   });
 
-  it("выключено: кнопка «Создать заявку», строк отправки нет, в теле `invite: false` и без канала", async () => {
+  it("лид из Telegram без @имени и с почтой: окно говорит «оба канала», в теле `both` — форма канал не пересчитывает", async () => {
+    crmAnswers(() => target({ email: "contact@demo.example", telegram: null, channel: "both" }));
     const sent = captureRequests();
     const panel = await openForm(LEAD);
     await attach(panel);
     open(panel, "Проверка");
-    fireEvent.click(await within(panel).findByRole("switch", { name: "Пригласить в кабинет" }));
+    expect(await within(panel).findByText(/contact@demo\.example, Мессенджер/)).toBeVisible();
+
+    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]?.invite_channel).toBe("both");
+  });
+
+  it("только телефон, но лид пишет из Telegram: приглашение предлагается в Telegram и уходит (`invite` не выключается)", async () => {
+    crmAnswers(() => target({ email: null, telegram: "@demo_user", channel: "telegram" }));
+    const sent = captureRequests();
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    expect(await within(panel).findByText("@demo_user")).toBeVisible();
+    expect(within(panel).getByRole("switch", { name: "Пригласить в кабинет" })).toBeEnabled();
+
+    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]?.invite).not.toBe(false);
+    expect(sent[0]?.invite_channel).toBe("telegram");
+  });
+
+  it("выключено: кнопка «Создать заявку», строк отправки нет, в теле `invite: false` и без канала", async () => {
+    crmAnswers(() => target());
+    const sent = captureRequests();
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    expect(await within(panel).findByText("Демо Контакт")).toBeVisible();
+    fireEvent.click(within(panel).getByRole("switch", { name: "Пригласить в кабинет" }));
     expect(within(panel).queryByText("Что уйдёт")).toBeNull();
     const submit = within(panel).getByRole("button", { name: /^Создать заявку$/ });
 
@@ -1611,42 +1665,101 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     expect(sent[0]?.invite_channel).toBeUndefined();
   });
 
-  it.each([
-    ["email", "Канал приглашения изменился"],
-    [null, "У контакта нет ни Telegram, ни телефона, ни почты"],
-  ])("409 при создании: current_channel=%s — показано «%s»", async (current, text) => {
-    server.use(
-      http.post("*/api/v1/crm/requests", () =>
-        HttpResponse.json(
-          {
-            code: "CONFLICT",
-            message: "conflict",
-            details: { reason: "contact_channel_required", current_channel: current },
-          },
-          { status: 409 },
-        ),
+  it("после 409 окно спрашивает CRM заново: строки показывают канал сейчас, второе нажатие уходит с ним", async () => {
+    let channel: InviteTargetView["channel"] = "telegram";
+    const seen = crmAnswers(() =>
+      target(
+        channel === "email"
+          ? { email: "new@demo.example", telegram: null, channel }
+          : { telegram: "@demo_user", channel },
       ),
+    );
+    const sent: RequestFormIn[] = [];
+    server.use(
+      http.post("*/api/v1/crm/requests", async ({ request }) => {
+        const body = (await request.json()) as RequestFormIn;
+        sent.push(body);
+        if (body.invite_channel !== "email") {
+          channel = "email"; // у контакта поменялся канал, пока форма была открыта
+          return HttpResponse.json(
+            {
+              code: "CONFLICT",
+              message: "conflict",
+              details: { reason: "contact_channel_required", current_channel: "email" },
+            },
+            { status: 409 },
+          );
+        }
+        return HttpResponse.json(
+          { client_id: 9, deal: 1, lead: "L-2041", created: true, transfer: "pending" },
+          { status: 201 },
+        );
+      }),
     );
     const panel = await openForm(LEAD);
     await attach(panel);
     open(panel, "Проверка");
-    fireEvent.click(
-      await within(panel).findByRole("button", { name: "Создать заявку и отправить приглашение" }),
+    expect(await within(panel).findByText("@demo_user")).toBeVisible();
+
+    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
+
+    expect(await within(panel).findByText(/Канал приглашения изменился/)).toBeVisible();
+    expect(await within(panel).findByText("new@demo.example")).toBeVisible();
+    expect(seen.asked).toBeGreaterThanOrEqual(2);
+    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    expect(sent[0]?.invite_channel).toBe("telegram");
+    expect(sent[1]?.invite_channel).toBe("email");
+  });
+
+  it("409 без current_channel: адреса не стало — прежнее сообщение, после обновления переключатель недоступен", async () => {
+    let channel: InviteTargetView["channel"] = "telegram";
+    crmAnswers(() => target({ channel }));
+    server.use(
+      http.post("*/api/v1/crm/requests", () => {
+        channel = null;
+        return HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "conflict",
+            details: { reason: "contact_channel_required" },
+          },
+          { status: 409 },
+        );
+      }),
     );
-    expect(await within(panel).findByText(new RegExp(text))).toBeVisible();
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    expect(await within(panel).findByText("Демо Контакт")).toBeVisible();
+
+    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
+
+    expect(
+      await within(panel).findByText(/У контакта нет ни Telegram, ни телефона, ни почты/),
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(within(panel).getByRole("switch", { name: "Пригласить в кабинет" })).toBeDisabled();
+    });
   });
 
   it("нет ни почты, ни мессенджера: переключатель выключен и недоступен, причина названа, приглашения в теле нет", async () => {
+    crmAnswers(() => target({ name: null, channel: null }));
+    const sent = captureRequests();
     const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card");
     open(panel, "Контакт");
     open(panel, "Проверка");
-    const invite = await within(panel).findByRole("switch", { name: "Пригласить в кабинет" });
-    expect(invite).toBeDisabled();
-    expect(invite).not.toBeChecked();
+    await waitFor(() => {
+      expect(within(panel).getByRole("switch", { name: "Пригласить в кабинет" })).toBeDisabled();
+    });
+    expect(within(panel).getByRole("switch", { name: "Пригласить в кабинет" })).not.toBeChecked();
     expect(
       within(panel).getByText(/Приглашения не будет: у контакта нет почты и мессенджера\./),
     ).toBeVisible();
     expect(within(panel).queryByText("Что уйдёт")).toBeNull();
     expect(within(panel).getByRole("button", { name: /^Создать заявку$/ })).toBeVisible();
+    expect(sent).toHaveLength(0);
   });
 });

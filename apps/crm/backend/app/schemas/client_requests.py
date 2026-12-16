@@ -76,6 +76,31 @@ class RequestCreate(BaseModel):
     invite_channel: Literal["email", "telegram", "both"] | None = None
 
 
+class InviteTargetIn(BaseModel):
+    """Кому и куда уйдёт приглашение: поля формы «Создать заявку» без текста заявки и письма.
+    Один из `lead_id`, `client_id`, `company` — как у трёх путей создания заявки."""
+
+    lead_id: int | None = None
+    client_id: int | None = None
+    company: RequestCompanyIn | None = None
+    contact: RequestContactIn
+    consent: RequestConsentIn | None = None
+
+
+class InviteTargetOut(BaseModel):
+    """Получатель приглашения так, как его посчитает создание заявки (тот же код, без сохранения).
+
+    `applies = false` — клиент уже в ERP, приглашение не уходит. `channel` — то, что подтверждает
+    форма (`invite_channel`); `null` — писать некуда (ни почты, ни Telegram)."""
+
+    applies: bool = True
+    name: str | None = None
+    email: str | None = None
+    # «@имя» аккаунта; `null`, когда аккаунт известен боту, а имени у него нет
+    telegram: str | None = None
+    channel: Literal["email", "telegram", "both"] | None = None
+
+
 class RequestCreated(BaseModel):
     """Итог: клиент и заявка CRM; в ERP заявка уходит задачей — `erp_request_status` и номер ЗВ
     появятся позже (`GET /clients/{id}`, события ERP)."""
