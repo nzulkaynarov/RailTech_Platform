@@ -24,7 +24,7 @@ from catalog.desk.audit import record, snapshot
 from catalog.desk.items import ItemError, current_offer_q, expiring_days, offer_row
 from catalog.lead_time import lead_days_from_text
 from catalog.models import Product, StockStatus, SupplierOffer
-from catalog.scope import scope_products
+from catalog.scope import is_own_only, scope_products
 from catalog.services import offer_validity_error
 from core import provenance
 
@@ -381,12 +381,16 @@ def confirm_offers_on_behalf(company: Company, offer_ids, user, source: dict) ->
 
     if not can_view_supplier_prices(user):
         raise ItemError("SUPPLIER_PRICES_REQUIRED", "offer_ids")
+    in_scope = SupplierOffer.objects.filter(supplier=company, product__in=scope_products(Product.objects.all(), user))
     product_ids = None
     if offer_ids is not None:
-        rows = dict(SupplierOffer.objects.filter(supplier=company, pk__in=offer_ids).values_list("pk", "product_id"))
+        rows = dict(in_scope.filter(pk__in=offer_ids).values_list("pk", "product_id"))
         if len(rows) != len(set(offer_ids)):
             raise ItemError("OFFER_NOT_FOUND", "offer_ids")
         product_ids = list(rows.values())
+    elif is_own_only(user):
+        # без списка подтверждаются только цены карточек из области сотрудника, остальные не затрагиваются
+        product_ids = list(in_scope.values_list("product_id", flat=True))
     result = confirm_offers(company=company, ids=product_ids, staff=user, source=source)
     return {"confirmed": result["confirmed"], "expired": result["expired"]}
 

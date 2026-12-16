@@ -163,11 +163,12 @@ def archive_many(product_ids, actor) -> dict:
     валит всю пачку — чужие честно перечисляются в skipped.
     """
     from .models import Product
+    from .scope import scope_products
 
     ids = list(dict.fromkeys(product_ids))[:MAX_BATCH]
     archived: list[int] = []
     skipped: list[dict] = []
-    for product in Product.objects.filter(pk__in=ids).select_related("status"):
+    for product in scope_products(Product.objects.filter(pk__in=ids), actor).select_related("status"):
         _card, error = archive_product(product, actor)
         if error:
             skipped.append({"product_id": product.pk, "error": error})
@@ -183,11 +184,13 @@ def publish_many(product_ids, actor) -> dict:
     всей пачки: у Akeneo и Shopify пакетное действие тоже отчитывается построчно.
     """
     from .models import Product
+    from .scope import scope_products
 
     ids = list(dict.fromkeys(product_ids))[:MAX_BATCH]
     published: list[int] = []
     skipped: list[dict] = []
-    for product in Product.objects.filter(pk__in=ids).select_related("status", "domain_type", "uom", "category"):
+    scoped = scope_products(Product.objects.filter(pk__in=ids), actor)
+    for product in scoped.select_related("status", "domain_type", "uom", "category"):
         _card, error = publish_product(product, actor)
         if error:
             skipped.append({"id": product.pk, "error": error})

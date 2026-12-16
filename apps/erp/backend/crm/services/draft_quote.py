@@ -211,7 +211,7 @@ def _resolve_exact_catalog_matches(request_items) -> dict:
     return resolved
 
 
-def _resolve_ai_catalog_matches(request_items, resolved: dict) -> Tuple[int, list]:
+def _resolve_ai_catalog_matches(request_items, resolved: dict, actor=None) -> Tuple[int, list]:
     """Augment `resolved` in place with FUZZY AI matches for lines still unmatched after the exact
     pass. Returns (how many were auto-bound, telemetry rows) — ADR-0006 Move 3, the AI half.
 
@@ -242,7 +242,7 @@ def _resolve_ai_catalog_matches(request_items, resolved: dict) -> Tuple[int, lis
     try:
         from ai.services.matching import match_lines_to_catalog
 
-        matches = match_lines_to_catalog(lines)
+        matches = match_lines_to_catalog(lines, user=actor)
     except Exception as exc:  # noqa: BLE001 — an AI/API failure must never break the (already useful) draft
         logger.warning("AI draft match failed; keeping exact matches only: %s", exc)
         return 0, []
@@ -327,7 +327,7 @@ def generate_draft_quote(deal_id: int, actor: CustomUser) -> Tuple[Optional[Quot
     # (pre-existing rows) — nothing created below — so the LLM call is hoisted OUT of the atomic
     # block and no longer holds a DB transaction open for up to AI_REQUEST_TIMEOUT seconds.
     resolved_matches = _resolve_exact_catalog_matches(request_items)
-    ai_matched, ai_telemetry = _resolve_ai_catalog_matches(request_items, resolved_matches)
+    ai_matched, ai_telemetry = _resolve_ai_catalog_matches(request_items, resolved_matches, actor)
 
     with transaction.atomic():
         quote, prefilled = _create_prefilled_quote(

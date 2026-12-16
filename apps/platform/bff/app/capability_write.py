@@ -207,7 +207,9 @@ def raises_access(
     свежий второй фактор."""
     old_access, old_fields = old[0], set(old[1])
     new_access, new_fields = new[0], set(new[1])
-    return bool((new_fields - old_fields) - RESTRICTING_FLAGS) or any(
+    # Снять отметку-ограничение — расширить доступ: нужен тот же свежий второй фактор, что и для повышения уровня.
+    lifted = bool((old_fields & RESTRICTING_FLAGS) - new_fields)
+    return lifted or bool((new_fields - old_fields) - RESTRICTING_FLAGS) or any(
         _SECTION_RANK[new_access.get(key)] > _SECTION_RANK[old_access.get(key)]
         for key in new_access
     )

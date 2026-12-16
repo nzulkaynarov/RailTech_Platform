@@ -299,6 +299,10 @@ def exceeding(
         for name in dict.fromkeys(want_fields)
         if name not in held and name not in RESTRICTING_FIELDS
     ]
+    # Ограниченный выдающий не снимает отметку с другого: каталог без неё шире его собственного.
+    wanted = set(want_fields)
+    if _LEVEL_RANK.get(want.get("erp.stock", ""), 0) > 0:
+        fields += [name for name in RESTRICTING_FIELDS if name in held and name not in wanted]
     return sections, fields
 
 

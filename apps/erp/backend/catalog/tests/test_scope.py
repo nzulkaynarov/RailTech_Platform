@@ -169,3 +169,158 @@ class TestSurfaces:
             stock.adjust(world["limited"], cards["colleague"].pk, 1, cell="A1", note="t")
         assert refused_stock.value.code == "PRODUCT_NOT_FOUND"
         stock.adjust(world["limited"], cards["own"].pk, 1, cell="A1", note="t")
+
+
+class TestRoundTwo:
+    """Раунд 2 ревью: действия по id, которые обходили область (каждый тест краснеет без своей защиты)."""
+
+    def _doc(self, product, title):
+        from django.core.files.base import ContentFile
+
+        from catalog.models import TechDocument
+
+        return TechDocument.objects.create(
+            product=product, title=title, original_name="a.pdf", file=ContentFile(b"%PDF-1.4", name="a.pdf")
+        )
+
+    def test_provenance_of_a_foreign_card_is_404(self, world):
+        cards, client = world["scope_cards"], world["limited_client"]
+        assert client.get(f"/api/v1/catalog/products/{cards['own'].pk}/provenance/").status_code == 200
+        assert client.get(f"/api/v1/catalog/products/{cards['colleague'].pk}/provenance/").status_code == 404
+        assert (
+            world["whole_client"].get(f"/api/v1/catalog/products/{cards['colleague'].pk}/provenance/").status_code
+            == 200
+        )
+
+    def test_tech_docs_list_and_by_id_follow_the_scope(self, world):
+        cards, client = world["scope_cards"], world["limited_client"]
+        mine = self._doc(cards["own"], "Мой паспорт")
+        theirs = self._doc(cards["colleague"], "Паспорт коллеги")
+        titles = {row["title"] for row in client.get("/api/v1/catalog/tech-docs/?page_size=100").json()["results"]}
+        assert "Мой паспорт" in titles and "Паспорт коллеги" not in titles
+        assert client.get(f"/api/v1/catalog/tech-docs/{mine.pk}/").status_code in (200, 404, 405)
+        for verb, suffix, body in (
+            ("get", "download/", None),
+            ("patch", "", {"title": "x"}),
+            ("delete", "", None),
+            ("post", "review/", {"decision": "approve"}),
+        ):
+            url = f"/api/v1/catalog/tech-docs/{theirs.pk}/{suffix}"
+            response = getattr(client, verb)(url, body, format="json") if body else getattr(client, verb)(url)
+            assert response.status_code == 404, (verb, suffix)
+        whole = {
+            r["title"] for r in world["whole_client"].get("/api/v1/catalog/tech-docs/?page_size=100").json()["results"]
+        }
+        assert "Паспорт коллеги" in whole
+
+    def test_offer_history_and_confirm_on_behalf_follow_the_scope(self, world):
+        from decimal import Decimal
+
+        from catalog.desk import suppliers
+        from catalog.desk.items import ItemError
+        from catalog.models import SupplierOffer
+
+        cards, supplier = world["scope_cards"], world["supplier"]
+        mine = SupplierOffer.objects.create(
+            product=cards["own"], supplier=supplier, base_price=Decimal("1"), currency=world["usd"]
+        )
+        theirs = SupplierOffer.objects.create(
+            product=cards["colleague"], supplier=supplier, base_price=Decimal("1"), currency=world["usd"]
+        )
+        client = world["limited_client"]
+        base = f"/api/v1/catalog/suppliers/{supplier.pk}/offers"
+        assert client.get(f"{base}/{mine.pk}/history/").status_code == 200
+        assert client.get(f"{base}/{theirs.pk}/history/").status_code == 404
+        with pytest.raises(ItemError):
+            suppliers.confirm_offers_on_behalf(supplier, [theirs.pk], world["limited"], {})
+        suppliers.confirm_offers_on_behalf(supplier, None, world["limited"], {})
+        mine.refresh_from_db()
+        theirs.refresh_from_db()
+        assert mine.confirmed_at is not None
+        assert theirs.confirmed_at is None
+
+    def test_legacy_actions_by_id_use_the_scoped_set(self, world):
+        from catalog.publishing import archive_many, publish_many
+
+        cards, client = world["scope_cards"], world["limited_client"]
+        duplicate = cards["colleague"]
+        merged = client.post(
+            f"/api/v1/catalog/products/{cards['own'].pk}/merge/", {"duplicate_id": duplicate.pk}, format="json"
+        )
+        assert merged.status_code == 404
+        report = archive_many([cards["colleague"].pk, cards["foreign"].pk], world["limited"])
+        assert report["archived"] == [] and report["skipped"] == []
+        report = publish_many([cards["colleague"].pk], world["limited"])
+        assert report["published"] == [] and report["skipped"] == []
+        applied = client.post(
+            "/api/v1/catalog/products/hs-apply/",
+            {"assignments": [{"product_id": cards["colleague"].pk, "code": "8536"}]},
+            format="json",
+        )
+        assert applied.status_code == 200 and applied.json()["applied"] == []
+        classified = client.post(
+            "/api/v1/catalog/products/hs-classify/", {"product_ids": [cards["colleague"].pk]}, format="json"
+        )
+        assert classified.status_code in (403, 404, 503)
+
+    def test_ai_matching_for_staff_is_scoped_and_without_staff_is_not(self, world):
+        from ai.services.matching import shortlist_products
+
+        from catalog.models import ProductStatus
+
+        published = ProductStatus.objects.get_or_create(code="PUBLISHED", defaults={"name": "Published"})[0]
+        from catalog.models import Product
+
+        Product.objects.update(status=published)
+        line = {"name": "Карточка", "gost_drawing": ""}
+        limited = {p.name for p in shortlist_products(line, None, user=world["limited"])}
+        assert "Карточка коллеги" not in limited and "Своя карточка менеджера" in limited
+        free = {p.name for p in shortlist_products(line, None)}
+        assert "Карточка коллеги" in free
+
+    def test_stock_trace_by_serial_hides_a_foreign_card(self, world):
+        from decimal import Decimal
+
+        from inventory.models import TraceKind, TraceUnit
+        from inventory.services import trace
+        from supply.models import GoodsReceipt, GoodsReceiptLine, SupplierOrder, SupplierOrderLine
+
+        cards = world["scope_cards"]
+        order = SupplierOrder.objects.create(
+            number="SO-T-1", number_year=2026, number_seq=1, supplier=world["supplier"]
+        )
+        for key, number in (("own", "SN-OWN-1"), ("colleague", "SN-COL-1")):
+            order_line = SupplierOrderLine.objects.create(order=order, product=cards[key], quantity=Decimal("1"))
+            receipt = GoodsReceipt.objects.create(order=order)
+            receipt_line = GoodsReceiptLine.objects.create(
+                receipt=receipt, order_line=order_line, quantity=Decimal("1")
+            )
+            TraceUnit.objects.create(
+                product=cards[key], kind=TraceKind.SERIAL, number=number, quantity=1, receipt_line=receipt_line
+            )
+        assert [r["number"] for r in trace.search(world["limited"], "SN-")] == ["SN-OWN-1"]
+        assert len(trace.search(world["whole"], "SN-")) == 2
+
+    def test_imported_cabinet_and_system_cards(self, world):
+        from catalog.models import Product
+        from catalog.scope import product_in_scope
+        from core import provenance
+
+        def make(name, author, **extra):
+            card = Product(name=name, domain_type=world["cable"].domain_type, uom=world["unit"], **extra)
+            provenance.create_prepared(card, origin=provenance.Origin.manual(), author=author)
+            return card
+
+        imported = make("Из файла", provenance.Author.employee(world["limited"]), owner_company=world["own"])
+        cabinet = make(
+            "Из кабинета", provenance.Author.system("price_list"), source_supplier=world["unassigned_supplier"]
+        )
+        by_rule = make("По правилу", provenance.Author.system("candidate_rule"), owner_company=world["own"])
+        via_assigned = make(
+            "Правило, назначенный", provenance.Author.system("price_list"), source_supplier=world["assigned_supplier"]
+        )
+        user = world["limited"]
+        assert product_in_scope(user, imported)
+        assert not product_in_scope(user, cabinet)
+        assert not product_in_scope(user, by_rule)
+        assert product_in_scope(user, via_assigned)

@@ -60,3 +60,10 @@ def product_in_scope(user, product) -> bool:
     from catalog.models import Product
 
     return Product.objects.filter(pk=product.pk).filter(own_cards_q(user)).exists()
+
+
+def scope_tech_docs(queryset: QuerySet, user) -> QuerySet:
+    """Технические документы: привязанные к карточке вне области скрыты; документы заявки без карточки видны."""
+    if not is_own_only(user):
+        return queryset
+    return queryset.filter(Q(product__isnull=True) | Q(own_cards_q(user, "product__")))

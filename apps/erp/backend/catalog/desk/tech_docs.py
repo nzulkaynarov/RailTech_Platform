@@ -19,7 +19,7 @@ from sales.models import Deal
 
 from catalog.desk.items import ItemError
 from catalog.models import DocumentKind, Product, TechDocument
-from catalog.scope import scope_products
+from catalog.scope import scope_products, scope_tech_docs
 from core.validators import _validate_file
 
 #: Разрешённые форматы: документы Office, PDF и растровые изображения (чертёж скриншотом/сканом).
@@ -59,9 +59,12 @@ def validate_upload(file) -> str:
     return guess_content_type(file.name, getattr(file, "content_type", None))
 
 
-def list_queryset(params):
-    queryset = TechDocument.objects.select_related(
-        "product", "deal", "deal__company", "deal__stage", "uploaded_by", "source_supplier"
+def list_queryset(params, user=None):
+    queryset = scope_tech_docs(
+        TechDocument.objects.select_related(
+            "product", "deal", "deal__company", "deal__stage", "uploaded_by", "source_supplier"
+        ),
+        user,
     )
     text = (params.get("q") or "").strip()
     if text:

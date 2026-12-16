@@ -474,7 +474,9 @@ class ProductProvenanceView(APIView):
         user = request.user
         if not (user.is_superuser or staff_has_permission(user, ("catalog.manage", "supply.manage", "quote.build"))):
             return _refuse("ROLE_NOT_PERMITTED")
-        product = Product.objects.filter(pk=product_id).first()
+        from catalog.scope import scope_products
+
+        product = scope_products(Product.objects.filter(pk=product_id), user).first()
         if product is None:
             return _refuse("PRODUCT_NOT_FOUND", status.HTTP_404_NOT_FOUND)
         from .services import provenance_view

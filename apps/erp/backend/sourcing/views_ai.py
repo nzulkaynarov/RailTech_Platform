@@ -62,7 +62,7 @@ class MatchCatalogView(RoleGatedViewMixin, APIView):
 
         from .ai_jobs import enqueue_ai_job
 
-        payload = {"lines": lines[:50], "domain_code": domain_code, "top_k": top_k}
+        payload = {"lines": lines[:50], "domain_code": domain_code, "top_k": top_k, "user_id": request.user.pk}
         return enqueue_ai_job("match", payload, request.user)
 
 

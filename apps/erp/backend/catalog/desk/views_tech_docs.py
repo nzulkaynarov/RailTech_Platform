@@ -24,6 +24,7 @@ from catalog.desk.serializers import (
 )
 from catalog.desk.views_base import FORBIDDEN, NOT_FOUND, PAGE, PAGE_SIZE, REFUSED, SEARCH, DeskViewSet, refuse
 from catalog.models import DocumentKind, TechDocument
+from catalog.scope import scope_tech_docs
 from core.file_streaming import storage_file_response
 from core.permissions import READ_OPEN
 
@@ -56,7 +57,12 @@ class TechDocDeskViewSet(DeskViewSet):
 
     def _doc(self, pk) -> TechDocument:
         doc = (
-            TechDocument.objects.select_related("product", "deal", "deal__company", "uploaded_by", "source_supplier")
+            scope_tech_docs(
+                TechDocument.objects.select_related(
+                    "product", "deal", "deal__company", "uploaded_by", "source_supplier"
+                ),
+                self.request.user,
+            )
             .filter(pk=pk)
             .first()
             if str(pk).isdigit()
@@ -87,7 +93,8 @@ class TechDocDeskViewSet(DeskViewSet):
     )
     def list(self, request):
         return self.page_of(
-            tech_docs.list_queryset(request.query_params), lambda rows: [tech_docs.doc_row(d) for d in rows]
+            tech_docs.list_queryset(request.query_params, request.user),
+            lambda rows: [tech_docs.doc_row(d) for d in rows],
         )
 
     @extend_schema(

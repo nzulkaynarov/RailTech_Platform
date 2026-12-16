@@ -25,10 +25,14 @@ logger = logging.getLogger(__name__)
 def _handle_match(payload: dict) -> dict:
     from ai.services.matching import match_lines_to_catalog
 
+    from accounts.models import CustomUser
+
+    user = CustomUser.objects.filter(pk=payload["user_id"]).first() if payload.get("user_id") else None
     matches = match_lines_to_catalog(
         payload["lines"],
         domain_code=payload.get("domain_code"),
         top_k=payload.get("top_k") or 3,
+        user=user,
     )
     return {"matches": matches}
 

@@ -566,7 +566,9 @@ class SupplierDeskViewSet(DeskViewSet):
     )
     @action(detail=True, methods=["get"], url_path=r"offers/(?P<offer_id>[0-9]+)/history", url_name="offer-history")
     def offer_history(self, request, pk=None, offer_id=None):
-        offer = SupplierOffer.objects.filter(pk=offer_id, supplier_id=pk).first()
+        offer = SupplierOffer.objects.filter(
+            pk=offer_id, supplier_id=pk, product__in=scope_products(Product.objects.all(), request.user)
+        ).first()
         if offer is None:
             raise NotFound()
         return Response(suppliers.offer_history(offer, request.user))
