@@ -110,7 +110,7 @@ export function useErrorText(): (error: unknown) => string {
         const who = error.status === 403 ? whoCan(error.details["who_can"]) : null;
         if (who) {
           return who.length
-            ? t("errors.whoCan", { names: holderNames(t, who) })
+            ? tc("denied.holders", { names: holderNames(t, who) })
             : tc("denied.nobodyHolds");
         }
         const reason = error.details["reason"];

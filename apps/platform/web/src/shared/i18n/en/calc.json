@@ -378,7 +378,6 @@
     "zone_not_permitted": "Insufficient permissions.",
     "cost_forbidden": "Purchase prices, markup and margin are edited by employees with access to cost.",
     "forbidden": "Your role does not allow this action.",
-    "whoCan": "Done by: {{names}}.",
     "unavailable": "Data did not load. Try again later.",
     "other": "Not saved: {{message}}",
     "deal_not_in_calculation": "The request is closed or past costing.",

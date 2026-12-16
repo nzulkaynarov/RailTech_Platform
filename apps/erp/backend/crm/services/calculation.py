@@ -49,7 +49,7 @@ from core.quantity import as_qty, to_qty
 from crm.services._plural import pluralize_ru
 
 from ..constants import DealStageCode, QuoteStatusCode
-from ..models import ActivityLog, CalcLine, CalcLineKind, CalcPriceBasis, CalcTask
+from ..models import ActivityLog, CalcLine, CalcLineKind, CalcPriceBasis, CalcTask, CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Deal, Quote, QuoteItem
 from . import calc_partner_price, zone_access
@@ -918,6 +918,24 @@ def _waiting_deals(*, mine: bool, state: str, needle: str, user=None):
     return deals.distinct()
 
 
+def _free_zone_task_ids(user) -> list[int]:
+    """Задания без исполнителя, который может действовать (ни в одной зоне виз), если `user` держит по роли право хотя бы
+    одной зоны: расчёт ведут держатели права, и задание им «моё» наравне с назначенными. Задание, где одну зону ведёт
+    назначенный, а другая свободна, держателям свободной зоны в «Мои» не попадает: о нём им пришёл колокольчик, а экран
+    расчёта называет зону свободной."""
+    from integration.models import CrmUserMapping
+
+    holders_by_zone = {zone: zone_access.holder_ids(perm) for zone, perm in ZONE_PERMISSION.items()}
+    if not any(user.pk in holders for holders in holders_by_zone.values()):
+        return []
+    acting = Q(pk__in=[])
+    for zone, holders in holders_by_zone.items():
+        crm_of_holders = list(CrmUserMapping.objects.filter(user_id__in=holders).values_list("crm_user_id", flat=True))
+        acting |= Q(zone=zone) & (Q(user_id__in=holders) | Q(crm_user_id__in=crm_of_holders))
+    taken = CalcTaskAssignee.objects.filter(acting).values("task_id")
+    return list(CalcTask.objects.exclude(pk__in=taken).values_list("pk", flat=True))
+
+
 def list_tasks_page(
     user,
     *,
@@ -948,12 +966,15 @@ def list_tasks_page(
     if mine:
         crm_ids = _mapped_crm_ids(user)
         # REQ-WAITING: «Мои» — текущий исполнитель заявки (ответственный) и те, кому сейчас ход по шагу (исполнители зон)
-        tasks = tasks.filter(
+        cond = (
             Q(deal__manager=user)
             | Q(deal__manager__isnull=True, deal__assigned_to=user)
             | Q(assignees__user=user)
             | Q(assignees__crm_user_id__in=crm_ids)
-        ).distinct()
+        )
+        if state != "closed":
+            cond |= Q(pk__in=_free_zone_task_ids(user))  # RESP-CALC: зона без исполнителя — у держателей её права
+        tasks = tasks.filter(cond).distinct()
     needle = (q or "").strip()
     if needle:
         cond = (
@@ -2165,8 +2186,11 @@ def _notify_all_signed(deal: Deal, task: CalcTask, actor) -> None:
     from .calc_tasks import visa_assignees
 
     ntype = NotificationType.objects.filter(code="INFO").first()
+    # RESP-CALC: зона без исполнителя свободна, строк у неё в задании нет — поэтому ответственного за заявку зовём всегда
+    recipients = [user_id for _crm_id, _zone, user_id in visa_assignees(task, persist=False)]
+    recipients.append(deal.manager_id or deal.assigned_to_id)
     seen: set[int] = set()
-    for _crm_id, _zone, user_id in visa_assignees(task, persist=False):
+    for user_id in recipients:
         if not user_id or user_id == actor.pk or user_id in seen:
             continue
         seen.add(user_id)

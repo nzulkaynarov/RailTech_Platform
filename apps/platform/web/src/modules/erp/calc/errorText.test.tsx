@@ -18,7 +18,7 @@ describe("RESP-CALC: отказ расчёта называет, кто може
   it("who_can есть — имена вместо «Недостаточно прав»", () => {
     expect(
       text({ reason: "zone_not_permitted", who_can: [{ name: "Пётр Закупкин", position: null }] }),
-    ).toBe("Это делает: Пётр Закупкин.");
+    ).toBe("Это могут: Пётр Закупкин.");
   });
   it("who_can пуст — честно: сейчас никто", () => {
     expect(text({ reason: "zone_not_permitted", who_can: [] })).toMatch(/не может никто/);

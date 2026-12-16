@@ -13,6 +13,7 @@ import { CloseRequestButton } from "./CloseRequest";
  */
 export function ClientRejection({ sheet }: { sheet: CalcSheet }) {
   const { t } = useTranslation("calc");
+  const { t: tc } = useTranslation("capabilities");
   const { message } = App.useApp();
   const apply = useApplySheet();
   const errorText = useErrorText();
@@ -62,7 +63,7 @@ export function ClientRejection({ sheet }: { sheet: CalcSheet }) {
             </div>
           </div>
         ) : quote.who_can_revise?.length ? (
-          t("errors.whoCan", { names: holderNames(t, quote.who_can_revise) })
+          tc("denied.holders", { names: holderNames(t, quote.who_can_revise) })
         ) : (
           t("rejection.noRights")
         )

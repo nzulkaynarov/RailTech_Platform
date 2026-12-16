@@ -24,9 +24,9 @@ for (const width of WIDTHS) {
     await expect(
       page.getByRole("heading", { level: 1, name: `Расчёт по заявке ${NUMBER}` }),
     ).toBeVisible();
-    await expect(page.getByText(/^Строки и визу по товарам делает: /)).toBeVisible();
-    await expect(page.getByText(/^Строки и визу по услугам делает: /)).toBeVisible();
-    await expect(page.getByText("Только просмотр.")).toHaveCount(0);
+    // имена называет «Сейчас ждём»; подсказка зон их не повторяет (она — только когда «Сейчас ждём» нет)
+    await expect(page.getByText(/Сейчас ждём/)).toBeVisible();
+    await expect(page.getByText(/^Строки и визу по /)).toHaveCount(0);
     await shot(page, "calc-who", width);
     await expectNoViolations(page, "расчёт: кто ведёт зону");
   });

@@ -65,12 +65,12 @@ def test_responsible_with_one_right_gets_only_that_zone(world):  # noqa: F811
     assert _rows(task) == [("goods", "buyer@demo.test")]
 
 
-def test_platform_admin_as_responsible_leads_but_is_never_named_as_a_holder(world):  # noqa: F811
+def test_superuser_responsible_gets_no_zone_and_is_not_named_while_role_holders_exist(world):  # noqa: F811
     admin = _staff(world["seller"], "admin@demo.test", MANAGER, 23)
     admin.is_superuser = True
     admin.save(update_fields=["is_superuser"])
     _, task = _direct(world, admin, 23)
-    assert _rows(task) == [("goods", "admin@demo.test"), ("services", "admin@demo.test")]
+    assert _rows(task) == []  # суперпользователь (им бывает служебная запись) зону не получает: нужна роль
     # служебные учётные записи ERP — тоже администраторы: другим людям они не предлагаются
     assert "admin@demo.test" not in {p["name"] for p in zone_access.who_can("quote.visa_goods")}
     assert admin.pk not in {o["id"] for o in request_executor.executor_options(world["deal"].pk, world["supply"])}
@@ -106,8 +106,8 @@ def test_resolution_naming_a_person_without_the_right_leaves_the_zone_free(world
         decided_at=datetime(2026, 12, 16, 6, 0, tzinfo=timezone.utc),
         assignees=[calc_tasks.Assignment(21, "goods"), calc_tasks.Assignment(12, "services")],
     )
-    # названные остаются в задании (цепочка виз и снимок EDS берут их), но действовать может только держатель права
-    assert _rows(outcome.task) == [("goods", "manager@demo.test"), ("services", "engineer@demo.test")]
+    # назвали человека без права зоны: исполнителем он не становится, зона свободна (как при «резолюция не нужна»)
+    assert _rows(outcome.task) == [("services", "engineer@demo.test")]
     states = {z["zone"]: z for z in zone_access.zone_states(outcome.task, manager)}
     assert states["goods"]["free"] is True and states["goods"]["assignee"] is None
     assert [p["name"] for p in states["goods"]["who_can"]] == ["Supply"]
@@ -174,3 +174,90 @@ def test_hand_over_candidates_follow_one_rule(world):  # noqa: F811
     assert not emails & {"service@demo.test", "away@demo.test", "viewer@demo.test"}
     assert request_executor._eligible(colleague) and not request_executor._eligible(admin)
     assert not request_executor._eligible(no_right)
+
+
+def _free_world(world):  # noqa: F811
+    """Расчёт начат держателями прав, а исполнителей зон у задания нет: обе зоны свободны."""
+    from crm.tests.test_calc import _priced
+
+    goods_id, services_id = _priced(world)
+    CalcTaskAssignee.objects.all().delete()
+    return goods_id, services_id
+
+
+def test_free_zone_is_not_an_open_zone_for_people_without_the_right(world):  # noqa: F811
+    """Мутация: пропустить `_require_zone` у зоны без исполнителя — менеджер без права зоны пишет и подтверждает."""
+    goods_id, _ = _free_world(world)
+    manager = _staff(world["seller"], "manager@demo.test", MANAGER, 21)
+    rows = {"lines": [{"product_id": world["rail"].pk, "quantity": 1}]}
+    for response in (
+        _api(manager).post(_url(world, "lines/"), rows, format="json"),  # строка товара без права зоны товаров
+        _api(world["engineer"]).post(_url(world, f"lines/{goods_id}/visa/")),  # виза товарной строки: право только услуг
+    ):
+        assert response.status_code == 403, response.json()
+        body = response.json()
+        assert body["detail"] == "ZONE_NOT_PERMITTED" and body["zone"] == "goods"
+        assert [p["name"] for p in body["who_can"]] == ["Supply"]
+    assert _api(manager).post(_url(world, f"lines/{goods_id}/visa/")).status_code == 403  # без права зон — отказ на входе
+
+
+def test_all_signed_bell_reaches_the_responsible_when_the_zones_are_free(world):  # noqa: F811
+    from notifications.models import Notification
+
+    goods_id, services_id = _free_world(world)
+    owner = world["deal"].manager or world["deal"].assigned_to
+    if owner is None:
+        owner = _staff(world["seller"], "owner@demo.test", MANAGER, 41)
+        world["deal"].manager = owner
+        world["deal"].save(update_fields=["manager"])
+    assert _api(world["supply"]).post(_url(world, f"lines/{goods_id}/visa/")).status_code == 200
+    assert _api(world["engineer"]).post(_url(world, f"lines/{services_id}/visa/")).status_code == 200
+    assert Notification.objects.filter(event_code="calc.all_signed", user=owner).exists()
+
+
+def test_mine_includes_free_zone_tasks_for_holders_only(world):  # noqa: F811
+    _free_world(world)
+    manager = _staff(world["seller"], "manager@demo.test", MANAGER, 21)
+    # инженер — держатель права услуг, но не ответственный и не исполнитель: задание ему «моё» только как свободная зона
+    assert world["deal"].manager_id != world["engineer"].pk
+    holder = _api(world["engineer"]).get("/api/v1/calc/tasks/", {"mine": "1"}).json()
+    other = _api(manager).get("/api/v1/calc/tasks/", {"mine": "1"}).json()
+    assert len(holder["results"]) == 1 and other["results"] == []
+    # зону ведёт назначенный, который может действовать — свободных нет, держателю второй зоны в «Мои» её нет
+    role_user = world["supply"]
+    CalcTaskAssignee.objects.create(task=calc_tasks.latest_task(world["deal"].pk), crm_user_id=11, zone="goods", user=role_user)
+    assert _api(world["engineer"]).get("/api/v1/calc/tasks/", {"mine": "1"}).json()["results"] == []
+
+
+def test_holder_bell_clears_when_the_zone_he_holds_is_signed(world):  # noqa: F811
+    from notifications import done
+
+    goods_id, _ = _free_world(world)
+    task = calc_tasks.latest_task(world["deal"].pk)
+    from notifications.models import Notification
+
+    calc_tasks._notify_assignee(world["supply"].pk, world["deal"], task, resolution=False)
+    row = Notification.objects.filter(user=world["supply"], event_code="deal.calc_assigned").latest("id")
+    assert done._calc_done(row) is False
+    assert _api(world["supply"]).post(_url(world, f"lines/{goods_id}/visa/")).status_code == 200
+    assert done._calc_done(row) is True
+
+
+def test_superuser_acts_through_has_perm_but_is_not_assigned_or_called(world):  # noqa: F811
+    admin = _staff(world["seller"], "admin@demo.test", [], 51)
+    admin.is_superuser = True
+    admin.save(update_fields=["is_superuser"])
+    _, task = _direct(world, admin, 51)
+    assert _rows(task) == []
+    assert not zone_access.holds_zone(admin.pk, "goods")
+    # служебная запись — суперпользователь, но действовать через has_perm она может
+    assert _api(admin).post(_url({"deal": task.deal}, "start/")).status_code in (200, 201)
+
+
+def test_who_can_falls_back_to_superusers_only_when_no_role_holds_the_right(world):  # noqa: F811
+    admin = _staff(world["seller"], "admin@demo.test", [], 52)
+    admin.is_superuser = True
+    admin.save(update_fields=["is_superuser"])
+    assert [p["name"] for p in zone_access.who_can("quote.visa_goods")] == ["Supply"]
+    CompanyMember.objects.get(user=world["supply"]).company_roles.update(permissions=["quote.build"])
+    assert [p["name"] for p in zone_access.who_can("quote.visa_goods")] == ["Admin"]

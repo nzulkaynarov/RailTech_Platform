@@ -378,7 +378,6 @@
     "zone_not_permitted": "Ruxsat yetarli emas.",
     "cost_forbidden": "Xarid narxi, ustama va marjani tannarxga ruxsati bor xodim tahrirlaydi.",
     "forbidden": "Bu amal rolingizga ruxsat etilmagan.",
-    "whoCan": "Bajaradi: {{names}}.",
     "unavailable": "Maʼlumotlar yuklanmadi. Keyinroq qayta uriniş.",
     "other": "Saqlanmadi: {{message}}",
     "deal_not_in_calculation": "Ariza yopilgan yoki hisob-kitobdan keyingi bosqiçda.",

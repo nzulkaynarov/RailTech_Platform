@@ -114,7 +114,7 @@ def visa_assignees(
     привязку в задание, `persist=False` (превью, только чтение) — нет.
 
     RESP-CALC: `acting_only=True` (экран расчёта, «Сейчас ждём») — только те, кто может действовать; нет учётной записи
-    ERP, отключён, потерял право зоны или администратор платформы — не исполнитель: зона свободна, её ведёт любой держатель
+    ERP, отключён, потерял право зоны по роли (суперпользователь без роли — тоже) — не исполнитель: зона свободна, её ведёт любой держатель
     права (`zone_access`). Цепочка виз КП и снимок EDS берут всех назначенных, как прежде.
     """
     if task is None:
@@ -124,7 +124,7 @@ def visa_assignees(
 
     rows = list(task.assignees.filter(zone__in=[Zone.GOODS, Zone.SERVICES]).order_by("id"))
     found = _users_by_crm_id({row.crm_user_id for row in rows if row.user_id is None})
-    holders = {zone: holder_ids(perm, admins=True) for zone, perm in ZONE_PERMISSION.items()}
+    holders = {zone: holder_ids(perm) for zone, perm in ZONE_PERMISSION.items()}
     result = []
     for row in rows:
         user_id = row.user_id or found.get(row.crm_user_id)
@@ -274,10 +274,18 @@ def apply_resolution(
             setattr(task, name, value)
         task.save()
 
-    wanted = {(a.crm_user_id, a.zone) for a in assignees}
+    named = {(a.crm_user_id, a.zone) for a in assignees}
+    users = _users_by_crm_id({crm_user_id for crm_user_id, _ in named})
+    # RESP-CALC: названный в резолюции без права зоны исполнителем не становится — зона свободна, её ведут держатели права
+    # (как при «резолюция не нужна»). Сотрудник, которого в ERP ещё нет, остаётся назначенным: его привяжет вход в ERP.
+    wanted = {
+        (crm_user_id, zone)
+        for crm_user_id, zone in named
+        if crm_user_id not in users or zone not in _VISA_ZONES or holds_zone(users[crm_user_id], zone)
+    }
+    free_zones = sorted(zone for zone in {z for _c, z in named} & set(_VISA_ZONES) if zone not in {z for _c, z in wanted})
     existing = {(a.crm_user_id, a.zone): a for a in task.assignees.all()}
     task.assignees.exclude(pk__in=[a.pk for key, a in existing.items() if key in wanted]).delete()
-    users = _users_by_crm_id({crm_user_id for crm_user_id, _ in wanted})
     notified: set[int] = set()
     notification_ids: list[int] = []
     unknown: list[int] = []
@@ -294,6 +302,11 @@ def apply_resolution(
             row.save(update_fields=["user"])
         if user_id is None and crm_user_id not in unknown:
             unknown.append(crm_user_id)
+    for zone in free_zones:
+        for holder in zone_holders(zone):
+            if holder.pk not in notified:
+                notified.add(holder.pk)
+                notification_ids.append(_notify_assignee(holder.pk, deal, task))
 
     deal_log(
         deal,
@@ -305,6 +318,7 @@ def apply_resolution(
             "due": due.isoformat(),
             "min_margin_pct": None if min_margin_pct is None else str(min_margin_pct),
             "assignees": [{"crm_user_id": c, "zone": z} for c, z in sorted(wanted)],
+            "free_zones": free_zones,
         },
     )
     for crm_user_id in unknown:
@@ -326,7 +340,7 @@ def apply_resolution(
 def apply_without_resolution(deal: Deal, *, crm_user_id: int, due: date, file_pending: bool = False) -> CalcTask:
     """РЕЗ-1: настройка компании «резолюция не нужна» — задание расчёта ответственному без письма директору.
 
-    Одно такое задание на сделку (повтор возвращает его); ответственный — исполнитель обеих зон виз."""
+    Одно такое задание на сделку (повтор возвращает его); ответственный — исполнитель тех зон виз, право которых он держит по роли."""
     deal = Deal.objects.select_for_update(of=("self",)).select_related("stage").get(pk=deal.pk)
     existing = CalcTask.objects.filter(deal=deal, eds_letter_id__isnull=True).first()
     if existing is not None:

@@ -3,9 +3,9 @@
 Зона виз расчёта (товары, услуги) принадлежит держателю права `ZONE_PERMISSION[zone]`. Назначенный на зону человек
 считается исполнителем, только пока он может действовать: учётная запись действует, он участник своей компании и право
 зоны у него есть. Иначе зона «свободна»: строки и визу даёт любой действующий держатель права зоны (`holders`), а экран
-называет их. Назначить на зону нельзя и не показывается как держатель администратор платформы (`is_superuser`): он
-проходит любые проверки и служебные учётные записи ERP — тоже он; признака «служебная» в ERP нет (он у CRM), поэтому
-отсекаем по этому основанию.
+называет их. Назначить на зону и звать колокольчиком можно только держателя права через роль: суперпользователь (им бывает и
+служебная запись ERP; признака «служебная» в ERP нет, он у CRM) действует через `has_perm`, но исполнителем не
+назначается. В списке «кто может» он стоит, только если держателей по ролям нет.
 """
 
 from __future__ import annotations
@@ -26,8 +26,8 @@ def _permission(zone: str) -> str:
 
 def holder_ids(perm: str, *, admins: bool = False) -> set[int]:
     """Действующие сотрудники своей компании, чьи роли дают право `perm`. Администратор платформы (`is_superuser`) проходит
-    любые проверки и под служебными учётными записями ERP — тоже он: в списки «кто может» он не входит (`admins=False`);
-    `admins=True` — «кто может действовать»: ответственный-администратор ведёт зону сам."""
+    любые проверки и под служебными учётными записями ERP — тоже он: по умолчанию в список он не входит; `admins=True` —
+    «кто может действовать» (суперпользователи без членства добавляются)."""
     company_id = own_company_id()
     if not company_id:
         return set()
@@ -57,8 +57,20 @@ def zone_holders(zone: str) -> list[CustomUser]:
 
 
 def holds_zone(user_id: Optional[int], zone: str) -> bool:
-    """Может ли этот человек быть исполнителем зоны (назначение и показ): действует и держит право зоны."""
-    return bool(user_id) and user_id in holder_ids(_permission(zone), admins=True)
+    """Может ли этот человек быть исполнителем зоны (назначение и колокольчик): действует и держит право зоны через
+    роль. Суперпользователь исполнителем не назначается (им может быть служебная запись): действовать в зоне он всё
+    равно может через `has_perm`."""
+    return bool(user_id) and user_id in holder_ids(_permission(zone))
+
+
+def free_zones_held(task, user_id: Optional[int]) -> list[str]:
+    """Свободные зоны задания (без исполнителя, который может действовать), право которых этот человек держит по роли."""
+    from .calc_tasks import visa_assignees
+
+    if task is None or not user_id:
+        return []
+    taken = {zone for _c, zone, _u in visa_assignees(task, persist=False, acting_only=True)}
+    return [zone for zone in (Zone.GOODS, Zone.SERVICES) if zone not in taken and holds_zone(user_id, zone)]
 
 
 def people(users: Iterable[CustomUser]) -> list[dict[str, Any]]:
@@ -68,8 +80,17 @@ def people(users: Iterable[CustomUser]) -> list[dict[str, Any]]:
     return [{"name": person_name(user), "position": (user.position or "").strip() or None} for user in users]
 
 
+def _named_holders(perm: str) -> list[CustomUser]:
+    """Держатели права по ролям; только если их нет — действующие суперпользователи, чтобы экран не говорил
+    «вести некому», когда действовать кто-то может."""
+    found = holders_of(perm)
+    if found:
+        return found
+    return list(CustomUser.objects.filter(is_active=True, is_superuser=True).order_by("first_name", "last_name", "email"))
+
+
 def who_can(perm: str) -> list[dict[str, Any]]:
-    return people(holders_of(perm))
+    return people(_named_holders(perm))
 
 
 def zone_states(task, user) -> list[dict[str, Any]]:
@@ -88,7 +109,7 @@ def zone_states(task, user) -> list[dict[str, Any]]:
                 "assignee": person_name(named[0]) if named else None,
                 "free": not named,
                 "can_act": has_perm(user, _permission(zone)),
-                "who_can": people(zone_holders(zone)),
+                "who_can": people(_named_holders(_permission(zone))),
             }
         )
     return out

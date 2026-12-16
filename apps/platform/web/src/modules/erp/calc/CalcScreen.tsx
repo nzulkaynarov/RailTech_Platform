@@ -152,9 +152,21 @@ function Banner({ sheet }: { sheet: CalcSheet }) {
     );
   }
   if (!sheet.rights.goods && !sheet.rights.services) {
-    return <Alert type="info" showIcon message={<ZoneWho sheet={sheet} />} />;
+    // «Сейчас ждём» уже называет людей — второй раз их имена не повторяем
+    return (
+      <Alert
+        type="info"
+        showIcon
+        message={sheet.waiting ? <ReadOnlyText /> : <ZoneWho sheet={sheet} />}
+      />
+    );
   }
   return null;
+}
+
+function ReadOnlyText() {
+  const { t } = useTranslation("calc");
+  return <>{t("sheet.readOnly")}</>;
 }
 
 /** RESP-CALC: вместо «Только просмотр.» — кто делает строки и визу по зоне, куда у сотрудника доступа нет. */
