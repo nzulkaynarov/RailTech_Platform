@@ -430,7 +430,6 @@ export function RequestForm({
   const inviteApplies = !client.data?.in_erp && preview.data?.applies !== false;
   const target = preview.data ? toInviteTarget(preview.data) : null;
   const inviteEffective = inviteOn && target?.via !== null;
-  inviteApplies && inviteOn && previewAsked && (preview.isPending || preview.isIdle);
   const ctx: RequestContext = {
     ...baseCtx,
     invite: inviteApplies && target !== null ? inviteEffective : inviteOn,
