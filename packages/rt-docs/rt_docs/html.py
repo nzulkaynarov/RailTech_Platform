@@ -308,9 +308,15 @@ class _Writer:
             classes.append("rt-block-missing")
             self.w(f'<div class="{" ".join(classes)}">{e(MISSING_BLOCK[self.lang].format(label=node["label"]))}</div>')
             return
+        if node.get("code") in _FRAMED_BLOCKS:
+            classes.append("rt-framed")
         self.w(f'<div class="{" ".join(classes)}">')
         self.blocks(node["content"])
         self.w("</div>")
+
+
+#: Блоки в рамке 0,75 pt (стандарт §6 п. 6): платёжные реквизиты счёта. Набор фиксирован — класс не берётся из данных.
+_FRAMED_BLOCKS = frozenset({"doc.payment_requisites"})
 
 
 def _align(attrs: Mapping[str, Any]) -> str:
@@ -389,9 +395,12 @@ def identity_grid(meta: DocumentMeta, layout: Layout) -> bool:
 
 def _info_rows(w: _Writer, rows: Sequence[InfoRow], css_class: str = "rt-info") -> None:
     w.w(f'<table class="{css_class}">')
+    previous = rows[0].group if rows else 0
     for row in rows:
         value = f'<span class="rt-code">{e(row.value)}</span>' if row.code else w.t(row.value)
-        w.w(f'<tr><th scope="row">{w.t(row.label)}</th><td>{value}</td></tr>')
+        gap = ' class="rt-info-gap"' if row.group != previous else ""
+        previous = row.group
+        w.w(f'<tr{gap}><th scope="row">{w.t(row.label)}</th><td>{value}</td></tr>')
     w.w("</table>")
 
 
@@ -599,7 +608,8 @@ def build_html(
             w.w(f'<div class="rt-footer">{"<br>".join(e(line) for line in letterhead.footer)}</div>')
         _letterhead(w, letterhead, meta, layout)
         _letter_meta(w, meta, layout)
-    if meta.title:
+    if meta.title and not (grid and layout is Layout.COMMERCIAL):
+        # Коммерческий лист в сетке: вид и номер уже в шапке и инфоблоке — строки-повтора над таблицей нет (§6 п. 1).
         w.w(f'<h1 class="rt-title">{w.t(meta.title)}</h1>')
     w.w('<main class="rt-body">')
     w.blocks(content)
