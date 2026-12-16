@@ -210,11 +210,16 @@ _BASE_ERP_ACCESS: Final[dict[str, dict[str, str]]] = {
     "manager": {"erp.calc": "full"},
     "viewer": {"erp.stock": "read"},
 }
-# Что первая запись добавляет сверх прежних прав базовой роли (ключи — слова для экрана; сверка с
+# Что первая запись добавляет сверх прежних прав базовых ролей (ключи — слова для экрана; сверка с
 # расчётом по политикам — `GAINS` в тесте): раздел матрицы тянет права, которых у роли не было.
+# Ролей может быть несколько: добавится только то, чего нет ни у одной из них.
 _BASE_ADDS: Final[dict[str, tuple[str, ...]]] = {
     "manager": ("files_upload",),
     "viewer": ("documents_read", "kb_read"),
+}
+# Из ключей выше — что роль уже имела: у менеджера чтение документов и базы знаний есть
+_BASE_HAS: Final[dict[str, tuple[str, ...]]] = {
+    "manager": ("documents_read", "kb_read"),
 }
 _BASE_ERP_ADDS: Final[tuple[str, ...]] = ("people_read",)
 
@@ -223,9 +228,10 @@ def base_roles_adds(
     roles: Iterable[str], platform_access: Iterable[str] = ("crm", "erp")
 ) -> list[str]:
     """Что добавит заведение личной строки человеку с этими базовыми ролями: разница между прежними
-    действующими правами и выведенной матрицей (`matrix_from_base_roles`). Пусто — ничего."""
+    действующими правами (все роли вместе) и выведенной матрицей (`matrix_from_base_roles`)."""
     held = set(roles) & set(_BASE_ACCESS)
     found = {key for role in held for key in _BASE_ADDS[role]}
+    found -= {key for role in held for key in _BASE_HAS.get(role, ())}
     if held and "erp" in set(platform_access):
         found.update(_BASE_ERP_ADDS)
     return sorted(found)

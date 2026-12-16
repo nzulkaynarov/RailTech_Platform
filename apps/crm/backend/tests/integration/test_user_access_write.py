@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.api.v1.users import to_out
 from app.config import Settings
 from app.domain.errors import (
     AccessNotDerivableError,
@@ -314,6 +315,24 @@ async def test_the_card_of_a_person_without_a_row_carries_the_derived_matrix(
     assert view.derived_access.access["crm.leads"] == "full"
     other, _ = await stand.with_set("other@railtech.uz", {"dashboard.queue": "read"})
     assert (await stand.users.get(other)).derived_access is None
+
+
+async def test_the_card_names_what_the_first_write_will_add(stand: Stand) -> None:
+    """«Сохранение заведёт личные права. Добавится: …»: список — в карточке и в ответе API; у
+    человека со строкой и у отказанного он пуст."""
+    bare = await _bare(stand, "adds@railtech.uz", "manager")
+    await _set_state(stand, bare, platform_access=["crm", "erp"])
+    view = await stand.users.get(bare)
+    assert view.derived_adds == ["files_upload", "people_read"]
+    assert to_out(view).derived_adds == ["files_upload", "people_read"]
+    both = await _bare(stand, "both@railtech.uz", "manager", "viewer")
+    # у менеджера чтение документов и базы знаний уже есть: наблюдатель их не прибавляет
+    assert (await stand.users.get(both)).derived_adds == ["files_upload"]
+    refused = await _bare(stand, "adm@railtech.uz", "admin")
+    assert (await stand.users.get(refused)).derived_adds == []
+    assert to_out(await stand.users.get(refused)).derived_adds == []
+    with_row, _ = await stand.with_set("row@railtech.uz", {"dashboard.queue": "read"})
+    assert (await stand.users.get(with_row)).derived_adds == []
 
 
 async def _set_state(
