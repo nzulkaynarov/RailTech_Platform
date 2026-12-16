@@ -96,9 +96,14 @@ async def holders(
     checked_section(section)
     if await holds(session, caller_id, section, level):
         raise ForbiddenError("section is held by the caller")
-    skip = {"skip_service": True, "skip_owner": True, "skip_ids": frozenset({caller_id})}
-    people = await by_section(session, section, level, **skip)
-    wide = {m.id for m in await by_section(session, "admin", "full", **skip)}
+    not_me = frozenset({caller_id})
+    people = await by_section(
+        session, section, level, skip_service=True, skip_owner=True, skip_ids=not_me
+    )
+    admins = await by_section(
+        session, "admin", "full", skip_service=True, skip_owner=True, skip_ids=not_me
+    )
+    wide = {m.id for m in admins}
     return sorted(people, key=lambda m: (m.id in wide, m.full_name.casefold(), m.id))
 
 

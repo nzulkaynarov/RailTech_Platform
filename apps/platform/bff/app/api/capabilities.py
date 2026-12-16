@@ -10,7 +10,7 @@
 
 from dataclasses import replace
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, Path, Query
 from pydantic import ValidationError
@@ -33,7 +33,7 @@ from app.clients.crm_zones import CrmZones
 from app.deps import Authed, AuthedDep, StepUpDep, require
 from app.eds_documents import API, EdsProxy
 from app.errors import PlatformError, from_backend
-from app.rbac import allows
+from app.rbac import Need, allows
 from app.rbac_generated import RESOURCE_MODULE
 from app.schemas import initials_of
 from app.schemas_admin import deputy_of, role_refs, status_of
@@ -433,7 +433,8 @@ async def get_capability_holders(
     """
     if resource not in RESOURCE_MODULE:
         raise PlatformError("VALIDATION_ERROR", "Такого раздела нет в каталоге.", status_code=422)
-    if authed.data.is_owner or allows(authed.access, resource, need):
+    # `need` прошёл шаблон запроса `^(read|full)$` — значение одно из двух.
+    if authed.data.is_owner or allows(authed.access, resource, cast(Need, need)):
         raise _not_for_holder()
     people = await _holders(authed, resource, need)
     return CapabilityHolders(known=people is not None, items=people or [])
