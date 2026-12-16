@@ -282,3 +282,24 @@ def test_send_invalidates_cached_draft_pdf(lookups):
     assert not quote.pdf_file, "send_to_client must drop the stale pre-send PDF cache"
     assert quote.frozen_at is not None
     assert quote.number  # the minted citable № the fresh render will print
+
+
+def test_send_freezes_the_cover_text_so_a_later_template_edit_does_not_change_the_sent_quote(lookups):
+    """TEMPLATES-QUOTE-KIND: текст КП закрепляется при отправке; правка шаблона вида «КП» отправленное не меняет."""
+    from crm.models import DocumentTemplate, DocumentTemplateKind
+    from crm.services.documents import quote_document_extras
+
+    seller_user, quote = _sendable_quote(default_validity_days=None)
+    template = DocumentTemplate.objects.create(
+        company=quote.seller_company,
+        name="КП",
+        kind=DocumentTemplateKind.objects.get(code="QUOTE"),
+        body_html="<p>Текст на день отправки</p>",
+    )
+    with mock.patch("crm.services.quotes.lifecycle.compute_quote_economics", return_value=_clean_econ()):
+        QLS.send_to_client(quote.id, seller_user)
+    template.body_html = "<p>Текст после правки шаблона</p>"
+    template.save()
+    quote.refresh_from_db()
+    assert quote.cover_text["ru"] == "Текст на день отправки"
+    assert quote_document_extras(quote, quote.seller_company)["cover_text"] == "Текст на день отправки"
