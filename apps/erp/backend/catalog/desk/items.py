@@ -66,7 +66,11 @@ def list_queryset(params, user=None):
     today = timezone.localdate()
     # CATALOG-ARCHIVE-1: `status=archived` — только архив; без него архив из списка скрыт
     archived = params.get("status") == "archived"
-    base = Product.objects.filter(status__code="ARCHIVED") if archived else Product.objects.exclude(status__code="ARCHIVED")
+    base = (
+        Product.objects.filter(status__code="ARCHIVED")
+        if archived
+        else Product.objects.exclude(status__code="ARCHIVED")
+    )
     queryset = (
         scope_products(base, user)
         .select_related("domain_type", "uom", "category", "status")

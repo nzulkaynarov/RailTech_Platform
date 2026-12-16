@@ -22,7 +22,8 @@
     "DRAFT": "Draft",
     "REVIEW": "In review",
     "RETURNED": "Returned",
-    "PUBLISHED": "Published"
+    "PUBLISHED": "Published",
+    "ARCHIVED": "Archived"
   },
   "brigadeKinds": {
     "brigade": "Crew",
@@ -178,7 +179,9 @@
       "self_decision_confirmation_required": "Confirm the self-decision: tick that there are no other holders.",
       "no_approved_base_template": "A base document has no approved template. Approve it in contract templates.",
       "no_package_roles": "No documents for partners are chosen in the company settings.",
-      "package_no_deviation": "The base document package goes without deviations and without your own file."
+      "package_no_deviation": "The base document package goes without deviations and without your own file.",
+      "product_already_archived": "The card is already archived. Refresh the page.",
+      "product_not_archived": "The card is no longer archived. Refresh the page."
     }
   },
   "items": {
@@ -1002,7 +1005,9 @@
     "emptyRequests": {
       "title": "No new items",
       "text": "Items missing from the catalogue appear here once they are added to a calculation."
-    }
+    },
+    "archived": "Archived",
+    "archivedCount": "Archived · {{count}}"
   },
   "review": {
     "title": "Card review",
@@ -1378,5 +1383,45 @@
   "importNoAccess": {
     "title": "Price list upload is not available",
     "text": "Insufficient permissions."
+  },
+  "archive": {
+    "toArchive": "Archive",
+    "restore": "Restore from archive",
+    "delete": "Delete",
+    "archivedNote": "The card is archived: it is hidden from the list and from pricing.",
+    "done": "Archived: {{count}}",
+    "undo": "Restore",
+    "restored": "Restored from archive: {{count}}",
+    "skipped": "Skipped: {{count}} — {{reasons}}.",
+    "deleted": "Card deleted",
+    "confirm": {
+      "title": "Delete the card \"{{name}}\"?",
+      "text": "Its photos, supplier offers and proposed changes are deleted with it and cannot be brought back. Technical documents stay, unlinked.",
+      "ok": "Delete"
+    },
+    "usage": {
+      "title": "The card cannot be deleted: it is in use.",
+      "hint": "Archive it instead: it disappears from the list and pricing, the documents stay.",
+      "quote": "Quote",
+      "invoice": "Invoice",
+      "supplier_order": "Supplier order",
+      "price_request": "Price request",
+      "warehouse": "Warehouse",
+      "more": "and {{count}} more",
+      "records": "{{count}} rec."
+    },
+    "skip": {
+      "PRODUCT_NOT_YOURS": "not your card",
+      "PRODUCT_ALREADY_ARCHIVED": "already archived",
+      "PRODUCT_NOT_ARCHIVED": "not archived",
+      "PRODUCT_STATUS_MISSING": "status missing in the directory"
+    },
+    "empty": {
+      "title": "The archive is empty",
+      "text": "Cards land here after \"Archive\"."
+    },
+    "pickAll": "Select all on the page",
+    "pick": "Select: {{name}}",
+    "bar": "Selected items"
   }
 }

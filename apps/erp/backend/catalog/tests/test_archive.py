@@ -1,11 +1,11 @@
 """CATALOG-ARCHIVE-1: «В архив», «Вернуть из архива» и «Удалить» карточки каталога (`/api/v1/catalog/items/`)."""
 
 import pytest
-from crm.models import ActivityLog, Deal, Quote, QuoteItem, QuoteStatus
 
 from catalog.models import Product
 from catalog.tests.scope_world import build_scope_world
 from core.models import FieldOrigin
+from crm.models import ActivityLog, Deal, Quote, QuoteItem, QuoteStatus
 
 pytestmark = pytest.mark.django_db
 
@@ -155,7 +155,9 @@ class TestAccess:
         assert _status(cards["foreign"]) == "DRAFT" and _status(cards["colleague"]) == "DRAFT"
         # чужих нет и в отчёте: их существование не раскрывается
         assert done["skipped"] == []
-        legacy = client.post("/api/v1/catalog/products/bulk_archive/", {"product_ids": [cards["foreign"].pk]}, format="json")
+        legacy = client.post(
+            "/api/v1/catalog/products/bulk_archive/", {"product_ids": [cards["foreign"].pk]}, format="json"
+        )
         assert legacy.status_code == 400 or legacy.json().get("archived") == []
         assert _status(cards["foreign"]) == "DRAFT"
         # и то же без метки «свои»

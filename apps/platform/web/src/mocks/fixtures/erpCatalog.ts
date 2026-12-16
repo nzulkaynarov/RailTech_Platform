@@ -87,7 +87,7 @@ export interface MockItem {
   unitId: string | null;
   vat_rate: string | null;
   categoryId: string | null;
-  status: "DRAFT" | "REVIEW" | "RETURNED" | "PUBLISHED";
+  status: "DRAFT" | "REVIEW" | "RETURNED" | "PUBLISHED" | "ARCHIVED";
   /** Открытая проверка (PART-3); у карточки не на проверке — `null`. */
   review: MockReview | null;
   /** Цена-витрина, сум (PART-3); `null` — не задана. */
@@ -107,6 +107,8 @@ export interface MockItem {
   /** ADR-0027: черновик из строк расчёта — сколько раз спрашивали и в каких заявках (новые первыми) */
   demand?: number;
   askedIn?: string[];
+  /** CATALOG-ARCHIVE-1: где карточка используется (КП, счёт…): с этим её не удалить, только в архив */
+  usedIn?: { kind: string; count: number; refs: { id: string; number: string }[] }[];
 }
 
 export interface MockSupplier {
@@ -336,6 +338,17 @@ function seedItems(): MockItem[] {
     {
       ...base,
       id: "1",
+      usedIn: [
+        {
+          kind: "quote",
+          count: 2,
+          refs: [
+            { id: "71", number: "КП-2026-0071" },
+            { id: "72", number: "КП-2026-0072" },
+          ],
+        },
+        { kind: "warehouse", count: 3, refs: [] },
+      ],
       sku: "RT-0001",
       name: "Кабель силовой ВВГнг 3×2,5",
       kind: "stock",
@@ -507,6 +520,18 @@ function seedItems(): MockItem[] {
       status: "DRAFT",
       demand: 1,
       askedIn: ["ЗВ-2026-002"],
+    },
+    // CATALOG-ARCHIVE-1: карточка в архиве — из общего списка скрыта, видна в виде «В архиве»
+    {
+      ...base,
+      id: "22",
+      sku: "RT-0022",
+      name: "Кабель контрольный КВВГ 7×1,5 (старый)",
+      kind: "on_order",
+      unitId: "1",
+      vat_rate: null,
+      categoryId: null,
+      status: "ARCHIVED",
     },
   ];
 }

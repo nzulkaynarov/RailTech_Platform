@@ -328,6 +328,7 @@ function detailOf(item: MockItem, who: Caller): CatalogItemDetail {
       sale_missing: saleMissingOf(item),
     },
     catalog_price: catalogPriceOf(item),
+    used_in: (item.usedIn ?? []) as CatalogItemDetail["used_in"],
   };
 }
 
@@ -565,8 +566,11 @@ export const erpCatalogHandlers = [
     const requests = params.get("review") === "requests";
     if (params.get("review") !== null && !waiting && !requests)
       return invalid("review", "review_invalid");
+    const archived = params.get("status") === "archived";
+    if (params.get("status") !== null && !archived) return invalid("status", "status_invalid");
     const found = readErpCatalog().items.filter(
       (i) =>
+        (i.status === "ARCHIVED") === archived &&
         (contains(i.name, q) || contains(i.sku, q) || contains(i.gost_drawing, q)) &&
         (!kind || i.kind === kind) &&
         (!category || i.categoryId === category) &&
@@ -598,6 +602,52 @@ export const erpCatalogHandlers = [
     into.demand = (into.demand ?? 0) + (duplicate.demand ?? 0);
     state.items = state.items.filter((i) => i.id !== duplicate.id);
     return HttpResponse.json(detailOf(into, who));
+  }),
+  ...(["archive", "restore"] as const).map((action) =>
+    http.post(`*/erp/catalog/items/bulk-${action}`, async ({ request }) => {
+      const who = guard("full");
+      if (isResponse(who)) return who;
+      const data = await body<{ ids?: string[] }>(request);
+      if (!data.ids?.length || data.ids.length > 500) return invalid("ids", "ids_invalid");
+      const done: string[] = [];
+      const skipped: { product_id: string; error: string }[] = [];
+      for (const id of data.ids) {
+        const item = readErpCatalog().items.find((i) => i.id === id);
+        if (!item) continue;
+        if (action === "archive") {
+          if (item.status === "ARCHIVED")
+            skipped.push({ product_id: id, error: "PRODUCT_ALREADY_ARCHIVED" });
+          else {
+            item.status = "ARCHIVED";
+            item.review = null;
+            done.push(id);
+          }
+        } else if (item.status !== "ARCHIVED") {
+          skipped.push({ product_id: id, error: "PRODUCT_NOT_ARCHIVED" });
+        } else {
+          item.status = "DRAFT";
+          done.push(id);
+        }
+      }
+      return HttpResponse.json({ done, skipped });
+    }),
+  ),
+  http.delete("*/erp/catalog/items/:id", ({ params }) => {
+    const who = guard("full");
+    if (isResponse(who)) return who;
+    const state = readErpCatalog();
+    const item = state.items.find((i) => i.id === params["id"]);
+    if (!item) return notFound();
+    if (item.usedIn?.length)
+      return failure(
+        409,
+        "CONFLICT",
+        "Карточка используется в документах. Уберите её в архив вместо удаления.",
+        "erp",
+        { reason: "product_in_documents", backend_status: 409, used_in: item.usedIn },
+      );
+    state.items = state.items.filter((i) => i.id !== item.id);
+    return new HttpResponse(null, { status: 204 });
   }),
   http.get("*/erp/catalog/items/:id", ({ params }) => {
     const who = guard("read");
@@ -799,6 +849,13 @@ export const erpCatalogHandlers = [
       item.status = "PUBLISHED";
       item.review = null;
     } else if (params["action"] === "unpublish") {
+      item.status = "DRAFT";
+    } else if (params["action"] === "archive") {
+      if (item.status === "ARCHIVED") return invalid("item", "product_already_archived");
+      item.status = "ARCHIVED";
+      item.review = null;
+    } else if (params["action"] === "restore") {
+      if (item.status !== "ARCHIVED") return invalid("item", "product_not_archived");
       item.status = "DRAFT";
     } else return notFound();
     return HttpResponse.json(detailOf(item, who));

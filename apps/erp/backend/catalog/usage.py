@@ -38,9 +38,7 @@ def product_usage(product) -> list[dict[str, Any]]:
     found = [
         _documents(QUOTE, QuoteItem.objects.filter(product=product), "quote_id", "quote__number"),
         _documents(INVOICE, InvoiceItem.objects.filter(product=product), "invoice_id", "invoice__number"),
-        _documents(
-            SUPPLIER_ORDER, SupplierOrderLine.objects.filter(product=product), "order_id", "order__number"
-        ),
+        _documents(SUPPLIER_ORDER, SupplierOrderLine.objects.filter(product=product), "order_id", "order__number"),
     ]
     requests = PriceRequestLine.objects.filter(product=product).values("request_id").distinct().count()
     if requests:

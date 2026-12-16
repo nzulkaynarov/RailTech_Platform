@@ -14,10 +14,10 @@ from rest_framework.response import Response
 
 from catalog.desk import images, items, proposals, suppliers
 from catalog.desk.serializers import (
-    DeskImage,
-    DeskImageIn,
     DeskBulkIdsIn,
     DeskBulkOut,
+    DeskImage,
+    DeskImageIn,
     DeskImageUpload,
     DeskItemDetail,
     DeskItemIn,
@@ -375,7 +375,6 @@ class ItemDeskViewSet(DeskViewSet):
             code = status.HTTP_403_FORBIDDEN if error in ("PRODUCT_NOT_YOURS", "MERGE_CROSS_COMPANY_FORBIDDEN") else 400
             return Response({"detail": error}, status=code)
         return Response(items.item_detail(self._product(merged.pk), request.user))
-
 
     def _archive_refusal(self, error: str, extra: dict | None = None) -> Response:
         code = status.HTTP_403_FORBIDDEN if error == "PRODUCT_NOT_YOURS" else status.HTTP_400_BAD_REQUEST

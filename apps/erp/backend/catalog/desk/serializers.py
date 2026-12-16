@@ -578,7 +578,9 @@ class DeskBulkIdsIn(serializers.Serializer):
 
 class DeskBulkSkipped(serializers.Serializer):
     product_id = serializers.IntegerField()
-    error = serializers.CharField(help_text="Код отказа: PRODUCT_NOT_YOURS, PRODUCT_ALREADY_ARCHIVED, PRODUCT_NOT_ARCHIVED.")
+    error = serializers.CharField(
+        help_text="Код отказа: PRODUCT_NOT_YOURS, PRODUCT_ALREADY_ARCHIVED, PRODUCT_NOT_ARCHIVED."
+    )
 
 
 class DeskBulkOut(serializers.Serializer):
