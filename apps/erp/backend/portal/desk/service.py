@@ -54,8 +54,9 @@ class AccessError(Exception):
 def _person(user) -> dict | None:
     if user is None:
         return None
-    name = user.get_full_name() if hasattr(user, "get_full_name") else ""
-    return {"id": user.pk, "name": name or getattr(user, "email", "") or str(user.pk)}
+    # Как у исполнителя заявки: имя; без имени — не почта, а «Сотрудник #id»
+    full = (user.get_full_name() or "").strip()
+    return {"id": user.pk, "name": full or f"Сотрудник #{user.pk}"}
 
 
 def get_relationship(company: Company) -> CompanyRelationship | None:

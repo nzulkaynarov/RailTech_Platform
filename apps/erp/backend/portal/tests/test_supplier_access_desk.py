@@ -533,6 +533,51 @@ class TestResponsible:
             assert response.status_code == 400, bad
             assert response.json()["detail"] == "RESPONSIBLE_NOT_ELIGIBLE"
 
+    def _candidates(self, world):
+        """Люди, которых назначить нельзя: сотрудник чужой компании, человек со стороны поставщика, выбывший из своей."""
+        from accounts.models import CompanyMember, CustomUser, WorkspaceRole
+
+        role = WorkspaceRole.objects.get(code="MEMBER")
+        other_company = Company.objects.create(name="Другая компания", inn="391000777")
+
+        def person(label, company, active=True):
+            user = CustomUser.objects.create_user(
+                email=f"{label}@scope.test", username=f"{label}@scope.test", password="pw"
+            )
+            CompanyMember.objects.create(user=user, company=company, role=role, is_active=active, is_primary=True)
+            return user
+
+        return {
+            "other company": person("othercompany", other_company),
+            "supplier side": person("supplierside", world["supplier"]),
+            "inactive membership": person("inactive", world["own"], active=False),
+        }
+
+    @pytest.mark.parametrize("label", ["other company", "supplier side", "inactive membership"])
+    def test_people_outside_the_own_active_staff_cannot_be_chosen(self, world, label):
+        relationship = self._invited(world)
+        keep = relationship.responsible_id
+        person = self._candidates(world)[label]
+        assert person.is_active  # аккаунт жив: отказ — из-за членства, не из-за выключенной учётной записи
+        options = call(world, "supply", "get", "responsible-options/").json()["results"]
+        assert person.pk not in {row["id"] for row in options}
+        response = call(world, "supply", "patch", "relationship/", {"responsible_id": person.pk})
+        assert response.status_code == 400
+        assert response.json()["detail"] == "RESPONSIBLE_NOT_ELIGIBLE"
+        relationship.refresh_from_db()
+        assert relationship.responsible_id == keep
+
+    def test_a_person_without_a_name_is_shown_by_a_name_not_an_email(self, world):
+        from accounts.models import CustomUser
+
+        relationship = self._invited(world)
+        bare = world["users"]["engineer"]
+        CustomUser.objects.filter(pk=bare.pk).update(first_name="", last_name="", email="engineer@bare.test")
+        response = call(world, "supply", "patch", "relationship/", {"responsible_id": bare.pk})
+        assert response.status_code == 200
+        shown = response.json()["relationship"]["responsible"]["name"]
+        assert "@" not in shown and shown
+
     def test_a_reader_without_supply_manage_cannot_assign(self, world):
         relationship = self._invited(world)
         keep = relationship.responsible_id
