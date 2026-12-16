@@ -499,6 +499,7 @@ def deliver_email(notice_id: int) -> str:
                 language=contact.language,
                 purpose=f"portal_notice.{notice.kind}",
                 fail_silently=True,  # сбой передачи — попытка строки, а не исключение: сборщик идёт дальше
+                **_document_reply(notice),
             )
         if log is not None and log.status == EmailLog.STATUS_FAILED:
             return _attempt_failed(notice, log.error or "send_failed", now)
@@ -508,6 +509,26 @@ def deliver_email(notice_id: int) -> str:
         notice.email_reason = ""
         notice.save(update_fields=["email_state", "email_sent_at", "email_attempts", "email_reason"])
     return "sent"
+
+
+#: Виды уведомлений о документе (КП, счёт, акт, договор): письмо контрагенту — ответ исполнителю заявки и в общий ящик.
+_DOCUMENT_OBJECTS = {"quote": "Quote", "invoice": "Invoice", "act": "Act", "contract": "Contract"}
+
+
+def _document_reply(notice: PortalNotice) -> dict:
+    """`reply_to` и пометка документа (`ref`) для письма об уведомлении о документе; остальные уведомления — без них."""
+    model = _DOCUMENT_OBJECTS.get(KINDS[notice.kind].object_type)
+    if model is None:
+        return {}
+    from crm import models as crm_models
+    from crm.services.request_executor import reply_to_for
+
+    document = getattr(crm_models, model).objects.select_related("deal").filter(pk=notice.object_id).first()
+    return {
+        "reply_to": reply_to_for(getattr(document, "deal", None)),
+        # почтовый сервис CRM по `ref` узнаёт письмо документа; вида `portal_notice` в отказах почты нет — сбой не адресуется
+        "ref": ("portal_notice", notice.pk),
+    }
 
 
 def _attempt_failed(notice: PortalNotice, error: str, now) -> str:

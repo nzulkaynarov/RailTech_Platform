@@ -139,6 +139,29 @@ describe("StepSections: требования шага (СЦ-6)", () => {
     expect(head).not.toHaveTextContent("Нужно исправить");
   });
 
+  it("шаг ждёт загрузку: покинутый, он не помечен «Нужно исправить» (исправлять нечего) и без галочки", () => {
+    render(
+      <StepSections
+        active="b"
+        onActiveChange={() => undefined}
+        sections={[
+          {
+            key: "a",
+            title: "Запрос",
+            complete: true,
+            requirements: ["Дождитесь загрузки файла"],
+            waiting: true,
+            content: <span>Файл</span>,
+          },
+          { key: "b", title: "Проверка", content: <span>Итог</span> },
+        ]}
+      />,
+    );
+    const head = screen.getByRole("button", { name: /^Запрос/ });
+    expect(head).not.toHaveTextContent("Нужно исправить");
+    expect(head.querySelector(".lucide-check")).toBeNull();
+  });
+
   it("«Осталось»: пункты ведут на шаг", () => {
     const go: string[] = [];
     render(

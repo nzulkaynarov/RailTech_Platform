@@ -13,7 +13,8 @@ import { useRefreshSigning } from "../refreshKeys";
 
 /**
  * Решение по подписи или визе документа ERP (SIGN-4, ГЛ-1): строка «Подписать …» / «Завизировать …» очереди открывает это окно
- * по адресу `/dashboard/queue?signing=<маршрут>`. «Подписать» или «Согласовать» — с подтверждением (необратимо); «Отказать» или
+ * по адресу `/dashboard/queue?signing=<маршрут>`. «Подписать» — с подтверждением (подпись необратима); «Согласовать» (виза) —
+ * один клик без окна (CONFIRM-TRIM: виза обратима, автор получит замечание, если что); «Отказать» или
  * «Вернуть с замечанием» — с причиной, её увидит автор. Шага уже нет в списке (решили без вас) — окно закрывается само.
  */
 export function SigningDecision({ id, onClose }: { id: string | null; onClose: () => void }) {
@@ -118,8 +119,11 @@ export function SigningDecision({ id, onClose }: { id: string | null; onClose: (
           </Button>
           <Button
             type="primary"
+            loading={decide.isPending}
             onClick={() => {
-              setStep("confirm");
+              // визу обратимо — решение уходит сразу; подпись — через окно подтверждения
+              if (visa) decide.mutate({ id: row.id, data: { decision: "approve" } });
+              else setStep("confirm");
             }}
           >
             {yes}
