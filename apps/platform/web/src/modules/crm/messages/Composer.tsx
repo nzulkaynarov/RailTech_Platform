@@ -1,3 +1,4 @@
+import "../../../shared/ui/leadLetter.css";
 import { Alert, App, Button, Input, Segmented, Select, Tag } from "antd";
 import { useId, useRef, useState } from "react";
 import type { TextAreaRef } from "antd/es/input/TextArea";

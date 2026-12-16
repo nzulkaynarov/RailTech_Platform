@@ -6596,9 +6596,20 @@ schemas:
       "facts": {"ref": "HandoffFacts", "required": true}
       "request": {"nullable": true, "required": true, "type": "string"}
       "letter": {"description": "Лид из письма: тема и ссылка «Открыть письмо» (`/eds/mail/{id}`) вместо копии текста; `null` или нет поля — лид не из письма", "nullable": true, "ref": "LeadLetter", "required": false}
+      "reply_cc": {"description": "CONV-1: копия ответа по почте — «Кому» и «Копия» последнего письма клиента без наших адресов и самого клиента; пусто — ответ уйдёт не письмом или копии нет. Поле ответа показывает «Копия: …», адреса можно убрать", "items": {"type": "string"}, "required": false, "type": "array"}
       "handoff": {"nullable": true, "ref": "HandoffInfo", "required": true}
       "client_in_erp": {"description": "Лид уже стал клиентом (компания в ERP)", "required": true, "type": "boolean"}
       "my": {"description": "Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам.", "nullable": true, "ref": "LeadAccess", "required": false}
+  "ThreadLetter":
+    used_by: {"request": [], "response": ["getCrmThread"]}
+    meta: {"additionalProperties": false, "description": "CONV-1: письмо клиента в переписке лида. Текст письма (без цитаты и подписи) — `ThreadMessage.text`; здесь — откуда оно. Показывается из входящей почты, не копией: правка письма в очереди видна и тут", "type": "object"}
+    properties:
+      "mail_id": {"description": "Письмо в очереди — «Открыть письмо» (`/eds/mail/{id}`)", "required": true, "type": "integer"}
+      "subject": {"required": true, "type": "string"}
+      "from_email": {"required": true, "type": "string"}
+      "from_name": {"nullable": true, "required": false, "type": "string"}
+      "cc": {"items": {"type": "string"}, "required": true, "type": "array"}
+      "quote": {"description": "Свёрнутая цитата и подпись в конце письма (до 6000 знаков); `null` — нет", "nullable": true, "required": false, "type": "string"}
   "ThreadAttachment":
     used_by: {"request": [], "response": ["getCrmThread"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -6620,6 +6631,7 @@ schemas:
       "text": {"required": true, "type": "string"}
       "channel": {"description": "Канал сообщения — `telegram` или `cabinet` (CHAT-1)", "ref": "MessageChannel", "required": true}
       "context": {"description": "Метка документа у сообщения из кабинета; `null` — без метки", "nullable": true, "ref": "MessageContext", "required": true}
+      "letter": {"description": "CONV-1: письмо клиента (`channel = email`) — тема, отправитель, копия, свёрнутая цитата; у прочих сообщений нет поля или `null`. `id` такого сообщения — не меньше 2000000000 (номер письма + 2000000000): письма идут с первой страницей, а «Показать раньше» берёт `before` только у обычных сообщений", "nullable": true, "ref": "ThreadLetter", "required": false}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "attachments": {"items": {"ref": "ThreadAttachment"}, "required": true, "type": "array"}
       "delivery": {"description": "Только у ответа менеджера с ключом повтора: `sending` — отправка идёт («Отправляется…»); `unconfirmed` — доставка не подтверждена (таймаут Telegram или сбой записи итога, отправка старше 2 минут — тот же срок, что у CRM): повтор этим ключом сообщение не шлёт, проверьте у клиента (B-013). `null` — доставлено или это не ответ менеджера", "enum": ["sending", "unconfirmed", null], "nullable": true, "required": true, "type": "string"}
@@ -6646,6 +6658,7 @@ schemas:
       "text": {"max_length": 4000, "min_length": 1, "required": false, "type": "string"}
       "body": {"nullable": true, "ref": "InboundMailReplyBody", "required": false}
       "client_message_id": {"description": "Ключ повтора черновика — тот же при «Повторить»", "pattern": "^[A-Za-z0-9_-]{8,64}$", "required": true, "type": "string"}
+      "cc": {"description": "CONV-1: копия ответа по почте. Не передана — копия последнего письма клиента (как в `reply_cc` карточки); `[]` — без копии. Адрес не из писем лида — 422 с полем `cc`. Мессенджер и кабинет копии не имеют", "items": {"type": "string"}, "nullable": true, "required": false, "type": "array"}
   "SentMessage":
     used_by: {"request": [], "response": ["replyCrmLead"]}
     meta: {"additionalProperties": false, "type": "object"}

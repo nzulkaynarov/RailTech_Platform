@@ -1,3 +1,4 @@
+import "../../../shared/ui/leadLetter.css";
 import { Button, Spin } from "antd";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";

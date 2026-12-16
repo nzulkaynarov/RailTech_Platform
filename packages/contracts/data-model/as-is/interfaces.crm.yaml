@@ -1791,6 +1791,7 @@ schemas:
       "product_interest": {"items": {"type": "string"}, "required": true, "type": "array"}
       "qualification": {"additionalProperties": true, "required": true, "type": "object"}
       "reply_blocked": {"enum": ["no_consent", "no_email_consent", "email_undeliverable", "phone_only", "no_contact"], "nullable": true, "required": false, "type": "string"}
+      "reply_cc": {"items": {"type": "string"}, "required": false, "type": "array"}
       "reply_channel": {"nullable": true, "required": false, "type": "string"}
       "reply_to": {"enum": ["email", "telegram"], "nullable": true, "required": false, "type": "string"}
       "reply_via": {"enum": ["telegram", "cabinet", "email"], "nullable": true, "required": false, "type": "string"}
@@ -2444,6 +2445,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "body": {"nullable": true, "ref": "InboundMailReplyBody", "required": false}
+      "cc": {"items": {"type": "string"}, "nullable": true, "required": false, "type": "array"}
       "client_message_id": {"nullable": true, "pattern": "^[A-Za-z0-9_-]{8,64}$", "required": false, "type": "string"}
       "text": {"max_length": 4000, "min_length": 1, "nullable": true, "required": false, "type": "string"}
   "ReplyTemplateIn":

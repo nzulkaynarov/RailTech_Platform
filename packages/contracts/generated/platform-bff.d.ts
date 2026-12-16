@@ -19951,11 +19951,24 @@ export interface components {
       request: string | null;
       /** @description Лид из письма: тема и ссылка «Открыть письмо» (`/eds/mail/{id}`) вместо копии текста; `null` или нет поля — лид не из письма */
       letter?: components["schemas"]["LeadLetter"] | null;
+      /** @description CONV-1: копия ответа по почте — «Кому» и «Копия» последнего письма клиента без наших адресов и самого клиента; пусто — ответ уйдёт не письмом или копии нет. Поле ответа показывает «Копия: …», адреса можно убрать */
+      reply_cc?: string[];
       handoff: components["schemas"]["HandoffInfo"] | null;
       /** @description Лид уже стал клиентом (компания в ERP) */
       client_in_erp: boolean;
       /** @description Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам. */
       my?: components["schemas"]["LeadAccess"] | null;
+    };
+    /** @description CONV-1: письмо клиента в переписке лида. Текст письма (без цитаты и подписи) — `ThreadMessage.text`; здесь — откуда оно. Показывается из входящей почты, не копией: правка письма в очереди видна и тут */
+    ThreadLetter: {
+      /** @description Письмо в очереди — «Открыть письмо» (`/eds/mail/{id}`) */
+      mail_id: number;
+      subject: string;
+      from_email: string;
+      from_name?: string | null;
+      cc: string[];
+      /** @description Свёрнутая цитата и подпись в конце письма (до 6000 знаков); `null` — нет */
+      quote?: string | null;
     };
     ThreadAttachment: {
       index: number;
@@ -19980,6 +19993,8 @@ export interface components {
       channel: components["schemas"]["MessageChannel"];
       /** @description Метка документа у сообщения из кабинета; `null` — без метки */
       context: components["schemas"]["MessageContext"] | null;
+      /** @description CONV-1: письмо клиента (`channel = email`) — тема, отправитель, копия, свёрнутая цитата; у прочих сообщений нет поля или `null`. `id` такого сообщения — не меньше 2000000000 (номер письма + 2000000000): письма идут с первой страницей, а «Показать раньше» берёт `before` только у обычных сообщений */
+      letter?: components["schemas"]["ThreadLetter"] | null;
       /** Format: date-time */
       created_at: string;
       attachments: components["schemas"]["ThreadAttachment"][];
@@ -20012,6 +20027,8 @@ export interface components {
       body?: components["schemas"]["InboundMailReplyBody"] | null;
       /** @description Ключ повтора черновика — тот же при «Повторить» */
       client_message_id: string;
+      /** @description CONV-1: копия ответа по почте. Не передана — копия последнего письма клиента (как в `reply_cc` карточки); `[]` — без копии. Адрес не из писем лида — 422 с полем `cc`. Мессенджер и кабинет копии не имеют */
+      cc?: string[] | null;
     };
     SentMessage: {
       /** @description Id сообщения в переписке */
