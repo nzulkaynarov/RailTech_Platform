@@ -269,6 +269,7 @@ function DocumentEditor({
 }) {
   const { t } = useTranslation("company");
   const formId = useId();
+  const paramsId = useId();
   const [form] = Form.useForm<Values>();
   // Образец платформы открывается только на просмотр (правит копия), как и всё — без права «полный» на раздел.
   const readOnly = noRight || (row?.is_sample ?? false);
@@ -478,14 +479,16 @@ function DocumentEditor({
             </Form.Item>
           ))}
           {isQuote ? (
-            <fieldset className="pf-co-flags">
-              <legend>{t("templates.documents.quote.paramsLegend")}</legend>
+            <div role="group" aria-labelledby={paramsId} className="pf-co-word">
+              <span className="pf-co-word-title" id={paramsId}>
+                {t("templates.documents.quote.paramsLegend")}
+              </span>
               {QUOTE_PARAM_KEYS.map((key) => (
                 <Form.Item key={key} name={["params", key]} valuePropName="checked">
                   <Checkbox>{t(`templates.documents.quote.params.${key}`)}</Checkbox>
                 </Form.Item>
               ))}
-            </fieldset>
+            </div>
           ) : null}
           {/* Скачать можно и образец платформы, и без права на правки: форма отключена, эти кнопки — нет */}
           {!isQuote ? (

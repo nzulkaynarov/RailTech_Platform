@@ -26,21 +26,18 @@ test.describe("Вид шаблона «КП»", () => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 960 });
       await loginAndWait(page, "admin@demo.example");
       await spaGoto(page, "/admin/templates?tab=documents");
-      await page
-        .getByRole("button", { name: /Добавить|Новый шаблон/ })
-        .first()
-        .click();
+      await page.getByRole("button", { name: "Создать шаблон" }).first().click();
       const editor = page.getByRole("region", { name: "Новый шаблон документа" });
       await editor.getByLabel("Название").fill("КП: вступление");
-      await editor.getByLabel(/^Вид/).click();
-      await page.getByRole("option", { name: "КП" }).click();
+      await editor.locator(".ant-select-selector").first().click();
+      await page.locator(".ant-select-item-option", { hasText: "КП" }).click();
 
       await expect(editor.getByText("Сопроводительный текст КП")).toBeVisible();
       await expect(editor.getByLabel("Текст, RU")).toContainText("благодарит Вас");
       await expect(editor.getByRole("button", { name: "Скачать Word" })).toHaveCount(0);
-      await editor.getByRole("radio", { name: "UZ" }).check({ force: true });
+      await editor.locator(".ant-segmented-item", { hasText: "UZ" }).click();
       await expect(editor.getByLabel("Текст, UZ")).toContainText("minnatdorçilik");
-      await editor.getByRole("radio", { name: "EN" }).check({ force: true });
+      await editor.locator(".ant-segmented-item", { hasText: "EN" }).click();
       await expect(editor.getByLabel("Текст, EN")).toContainText("thanks you");
       await editor.getByRole("checkbox", { name: "Строка подписи и места печати" }).check();
       await expect(
@@ -50,7 +47,7 @@ test.describe("Вид шаблона «КП»", () => {
       await expectNoViolations(page, `вид «КП» ${String(width)}`);
 
       await editor.getByRole("button", { name: "Сохранить" }).click();
-      await expect(page.getByRole("cell", { name: "КП: вступление" })).toBeVisible();
+      await expect(page.getByRole("cell", { name: "КП: вступление" }).first()).toBeVisible();
       await pickRowAction(page, "КП: вступление", "Изменить");
       await expect(
         page.getByRole("checkbox", { name: "Строка подписи и места печати" }),
@@ -60,7 +57,7 @@ test.describe("Вид шаблона «КП»", () => {
     test(`расчёт: текст КП правится только в этом КП, ${String(width)} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await loginAndWait(page, "supply@demo.example");
-      await spaGoto(page, `/erp/calc/${encodeURIComponent("ЗВ-2026-101")}`);
+      await spaGoto(page, `/erp/calc/${encodeURIComponent("ЗВ-2026-097")}`);
       const card = page.locator(".ant-card").filter({
         has: page.getByRole("heading", { level: 2, name: "Условия КП" }),
       });

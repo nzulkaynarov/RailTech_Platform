@@ -442,7 +442,8 @@ export const adminCompanyHandlers = [
     const used = [...(body.body_html ?? "").matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1] ?? "");
     sampleWarnings.set(
       id,
-      used.filter((code) => !known.includes(code)),
+      // у текста КП свои подстановки ({{seller}}…): каталога полей договора у него нет, как и в ERP
+      body.template_kind === "quote" ? [] : used.filter((code) => !known.includes(code)),
     );
     return HttpResponse.json({ id, status: "pending" }, { status: 202 });
   }),
