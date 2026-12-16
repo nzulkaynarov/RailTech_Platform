@@ -104,8 +104,8 @@ def _buyer() -> SimpleNamespace:
 
 
 _LINES = (
-    ("Подшипник буксовый ЦКБ тип 2726", "2726", "ГОСТ 24955-81", Decimal("10"), Decimal("1500000"), 21),
-    ("Колодка тормозная композиционная", "", "", Decimal("40"), Decimal("85000"), None),
+    ("Датчик давления серии 2726", "2726", "ТУ 24955-81", Decimal("10"), Decimal("1500000"), 21),
+    ("Кабель силовой медный", "", "", Decimal("40"), Decimal("85000"), None),
 )
 
 
@@ -240,7 +240,7 @@ _SAMPLE_MANAGER = SimpleNamespace(
 )
 
 
-def _sample_deal(buyer, now, manager=None) -> SimpleNamespace:
+def _sample_deal(buyer, now, manager=_SAMPLE_MANAGER) -> SimpleNamespace:
     return SimpleNamespace(company=buyer, company_id=1, contact=None, number="", created_at=now, manager=manager)
 
 

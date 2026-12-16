@@ -253,7 +253,7 @@ def test_contract_preview_uses_the_contract_frame_and_sample_blocks(lookups):
     assert f"Договор № {sample_numbers(None)['CT']}" in page
     assert "Образец документа" not in page
     assert "Приложение № 1. Спецификация" in page and "Стрелочный привод СП-6" in page
-    assert "Итого к оплате" in page and "Реквизиты и подписи Сторон" in page
+    assert "Итого с НДС" in page and "Реквизиты и подписи Сторон" in page
     assert _STUB not in page and _STUB not in result["rendered_html"]
     assert result["warnings"] == []
 

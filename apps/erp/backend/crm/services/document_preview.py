@@ -112,6 +112,7 @@ def _frame(kind_code: str, company, brand: dict, now: datetime.datetime) -> tupl
         scalars = {
             "doc.number": contract.number,
             "doc.date": date,
+            "doc.place": "г. Ташкент",
             "doc.total": money(totals["total"], _CCY),
             "doc.currency": _CCY,
             "doc.vat_rate": str(int(_VAT_RATE)),

@@ -316,9 +316,9 @@ def test_a6_lead_time_is_one_wording_in_one_place(world):
 
 def test_a7_basis_with_place_and_without_a_dangling_comma():
     pairs = dict(quote_condition_pairs({"incoterm": "DDP", "place": "г. Ташкент"}, lang="ru", lead_in_column=True))
-    assert pairs["Базис поставки"] == "DDP, г. Ташкент"
+    assert pairs["Базис поставки"] == "DDP г. Ташкент, Incoterms 2020"
     pairs = dict(quote_condition_pairs({"incoterm": "DDP", "place": ""}, lang="ru", lead_in_column=True))
-    assert pairs["Базис поставки"] == "DDP"
+    assert pairs["Базис поставки"] == "DDP, Incoterms 2020"
     pairs = dict(quote_condition_pairs({"incoterm": "", "place": "г. Ташкент"}, lang="ru", lead_in_column=True))
     assert pairs["Базис поставки"] == "г. Ташкент"
 
@@ -336,7 +336,8 @@ def test_a7_place_has_no_invented_source(world):
     assert quote_delivery_place(quote) == ""
     _items(quote)
     html = _render(quote)["html"]
-    assert re.search(r"Базис поставки.*?DDP<", html.replace(NBSP, " "), re.DOTALL) and "DDP," not in html
+    assert re.search(r"Базис поставки.*?DDP[^<]*Incoterms 2020<", html.replace(NBSP, " "), re.DOTALL)
+    assert "DDP г. Самарканд" not in html and "DDP Самарканд" not in html
 
 
 # ── (А) 8. примечания ─────────────────────────────────────────────────────────────────────────────────────────

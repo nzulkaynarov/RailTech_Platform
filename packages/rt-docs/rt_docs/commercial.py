@@ -33,8 +33,9 @@ TOTALS: dict[Lang, dict[str, str]] = {
     "ru": {
         "subtotal": "Сумма без НДС",
         "vat": "НДС",
-        "total": "Итого к оплате",
-        "offer_total": "Итого",
+        "total": "Итого с НДС",
+        "offer_total": "Итого с НДС",
+        "due": "К оплате",
         "paid": "Оплачено",
         "balance": "Остаток к оплате",
         "words": "Сумма прописью",
@@ -42,8 +43,9 @@ TOTALS: dict[Lang, dict[str, str]] = {
     "uz": {
         "subtotal": "QQSsiz summa",
         "vat": "QQS",
-        "total": "Tölovga jami",
-        "offer_total": "Jami",
+        "total": "QQS bilan jami",
+        "offer_total": "QQS bilan jami",
+        "due": "Tölovga",
         "paid": "Tölangan",
         "balance": "Tölov qoldiği",
         "words": "Summa söz bilan",
@@ -51,8 +53,9 @@ TOTALS: dict[Lang, dict[str, str]] = {
     "en": {
         "subtotal": "Subtotal excl. VAT",
         "vat": "VAT",
-        "total": "Total due",
-        "offer_total": "Total",
+        "total": "Total incl. VAT",
+        "offer_total": "Total incl. VAT",
+        "due": "Amount due",
         "paid": "Paid",
         "balance": "Balance due",
         "words": "Amount in words",
@@ -228,7 +231,8 @@ def grid_totals_block(totals: Totals, currency: str, lang: Lang, *, total_label:
     if totals.paid:
         rows.append(row(label["paid"], totals.paid))
     due = totals.balance if totals.paid and totals.balance is not None else totals.total
-    rows.append(row(f"{total_label or label['total']}, {ccy}", due, emphasis=True))
+    name = label["balance"] if totals.paid and totals.balance is not None else (total_label or label["total"])
+    rows.append(row(f"{name}, {ccy}", due, emphasis=True))
     words = {"type": "tableCell", "attrs": {"colspan": 2}, "content": [_note(amount_in_words(due, currency, lang))]}
     rows.append({"type": "tableRow", "content": [words]})
     return [{"type": "table", "attrs": {"columnWidths": [58, 42], "variant": "totals"}, "content": rows}]
@@ -276,15 +280,25 @@ def totals_block(totals: Totals, currency: str, lang: Lang, *, total_label: str 
 
 
 def payment_requisites(
-    lang: Lang, *, recipient: str, inn: str = "", bank_lines: Sequence[str] = (), purpose: str = ""
+    lang: Lang,
+    *,
+    recipient: str,
+    inn: str = "",
+    bank_lines: Sequence[str] = (),
+    purpose: str = "",
+    due: str = "",
 ) -> list[Node]:
-    """Платёжные реквизиты счёта: получатель с ИНН, банк строками, назначение платежа."""
+    """Платёжные реквизиты счёта: получатель с ИНН, банк строками, назначение платежа; `due` — сумма «К оплате» строкой
+    блока (стандарт §6 п. 6: блок в рамке — получатель, ИНН, банк, МФО, счёт, «К оплате», назначение). Рамку рисует
+    рендер по коду блока `doc.payment_requisites`."""
     label = PAYMENT[lang]
     nodes: list[Node] = [
         {"type": "heading", "attrs": {"level": 3}, "content": [_text(label["title"])]},
         _para(_text(f"{label['recipient']}: ", bold=True), recipient + (f" · {label['inn']} {inn}" if inn else "")),
     ]
     nodes += [_para(line) for line in bank_lines if line.strip()]
+    if due:
+        nodes.append(_para(_text(f"{TOTALS[lang]['due']}: ", bold=True), due))
     if purpose:
         nodes.append(_para(_text(f"{label['purpose']}: ", bold=True), purpose))
     return nodes

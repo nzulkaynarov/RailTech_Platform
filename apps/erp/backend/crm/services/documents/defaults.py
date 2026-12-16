@@ -32,3 +32,38 @@ COVER_REQUEST_FORMAT: dict[str, str] = {
     "uz": " ({date})",
     "en": " dated {date}",
 }
+
+#: Строка «Что дальше» (решение владельца 2026-12-15, п. 2) — только в КП, у счёта такой строки нет: как принять, к кому
+#: обратиться и что КП не обязывает стороны — договор возникает с оплатой счёта. Текст вида документа, а не код вёрстки: в
+#: один шаг с вводным текстом уйдёт в шаблон вида («Шаблон КП»). Исполнитель и его контакты — в инфоблоке выше; нет
+#: исполнителя — `quote_no_executor`, без ссылки на контакты. Узбекский — латиница нового алфавита (Ö Ğ Ş Ç).
+DEFAULT_WHAT_NEXT: dict[str, dict[str, str]] = {
+    "quote": {
+        "ru": (
+            "Чтобы принять предложение, сообщите исполнителю (контакты выше) — мы выставим счёт. "
+            "Предложение не обязывает стороны: договор возникает с оплатой счёта."
+        ),
+        "uz": (
+            "Taklifni qabul qiliş uçun ijroçiga xabar bering (aloqa maʼlumotlari yuqorida) — biz hisob-faktura taqdim etamiz. "
+            "Taklif tomonlarni majbur etmaydi: şartnoma hisob tölanganda tuziladi."
+        ),
+        "en": (
+            "To accept the offer, tell the executor (contact details above) and we will issue an invoice. "
+            "The offer does not bind the parties: the contract arises when the invoice is paid."
+        ),
+    },
+    "quote_no_executor": {
+        "ru": (
+            "Чтобы принять предложение, сообщите нам — мы выставим счёт. "
+            "Предложение не обязывает стороны: договор возникает с оплатой счёта."
+        ),
+        "uz": (
+            "Taklifni qabul qiliş uçun bizga xabar bering — biz hisob-faktura taqdim etamiz. "
+            "Taklif tomonlarni majbur etmaydi: şartnoma hisob tölanganda tuziladi."
+        ),
+        "en": (
+            "To accept the offer, let us know and we will issue an invoice. "
+            "The offer does not bind the parties: the contract arises when the invoice is paid."
+        ),
+    },
+}
