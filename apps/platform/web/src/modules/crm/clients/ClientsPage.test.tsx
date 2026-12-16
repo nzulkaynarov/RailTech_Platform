@@ -144,7 +144,8 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
       await within(invitation).findByRole("button", { name: "Отозвать приглашение" }),
     );
     const dialog = await screen.findByRole("dialog", { name: "Отозвать приглашение?" });
-    expect(within(dialog).getByText(/Тот, кто уже вошёл/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Ссылка и код из письма перестанут работать/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Приостановить доступ/)).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Отозвать" }));
     expect(await within(invitation).findByText(/Приглашение отозвано/)).toBeVisible();
     expect(within(invitation).queryByRole("button", { name: "Отозвать приглашение" })).toBeNull();
@@ -152,6 +153,60 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     expect(
       await screen.findByRole("dialog", { name: "Отправить приглашение в Кабинет?" }),
     ).toBeInTheDocument();
+  });
+
+  it("INVITE-REVOKE: человек уже вошёл после отправки — «Отозвать приглашение» не показывается; вход раньше отправки кнопку не убирает", async () => {
+    const seed = (login: string) => {
+      const state = readLeads();
+      const card = state.clients.find((item) => item.id === 6);
+      if (card?.invitation) {
+        card.invitation = {
+          ...card.invitation,
+          status: "sent",
+          error: null,
+          sent_at: "2026-12-07T09:00:00+00:00",
+          sent_via: ["email"],
+          can_revoke: true,
+          revoked_at: null,
+        };
+        card.in_cabinet = true;
+        card.cabinet_last_login_at = login;
+      }
+      writeLeads(state);
+    };
+    seed("2026-12-07T09:30:00+00:00");
+    await open("manager@demo.example", "/crm/clients/6?panel=open&tab=card");
+    const invitation = await within(await panelEl()).findByRole("region", {
+      name: "Приглашение в кабинет",
+    });
+    await within(invitation).findByRole("button", { name: "Отправить ещё раз" });
+    expect(within(invitation).queryByRole("button", { name: "Отозвать приглашение" })).toBeNull();
+  });
+
+  it("INVITE-REVOKE: прежний вход (до отправки) кнопку «Отозвать приглашение» не убирает", async () => {
+    const state = readLeads();
+    const card = state.clients.find((item) => item.id === 6);
+    if (card?.invitation) {
+      card.invitation = {
+        ...card.invitation,
+        status: "sent",
+        error: null,
+        sent_at: "2026-12-07T09:00:00+00:00",
+        sent_via: ["email"],
+        can_revoke: true,
+        revoked_at: null,
+      };
+      card.in_cabinet = true;
+      card.cabinet_last_login_at = "2026-12-01T09:30:00+00:00";
+    }
+    writeLeads(state);
+    await open("manager@demo.example", "/crm/clients/6?panel=open&tab=card");
+    const invitation = await within(await panelEl()).findByRole("region", {
+      name: "Приглашение в кабинет",
+    });
+    expect(
+      await within(invitation).findByRole("button", { name: "Отозвать приглашение" }),
+    ).toBeVisible();
   });
 
   it("INVITE-REVOKE: использованное приглашение отозвать нельзя — отказ одной строкой в окне", async () => {

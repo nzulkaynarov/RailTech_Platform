@@ -169,6 +169,9 @@ class InviteRevokeRequestSerializer(serializers.Serializer):
     crm_contact_id = serializers.IntegerField(required=False, allow_null=True, default=None)
     # Кто отозвал в CRM — в журнал действий ERP (текст, не учётная запись)
     requested_by = serializers.CharField(required=False, allow_blank=True, max_length=200, default="")
+    # Гасятся только ссылки, выпущенные не позже этого момента: приглашение, отправленное параллельно (повтор другим менеджером), не
+    # страдает от отзыва более старой записи
+    issued_before = serializers.DateTimeField(required=False, allow_null=True, default=None)
 
 
 class InviteRevokeResponseSerializer(serializers.Serializer):

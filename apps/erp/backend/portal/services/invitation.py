@@ -279,10 +279,13 @@ class InviteRevokeError(Exception):
         self.code = code
 
 
-def revoke_invitation(contact: Contact, actor=None, *, actor_name: str = "") -> int:
+def revoke_invitation(contact: Contact, actor=None, *, actor_name: str = "", issued_before=None) -> int:
     """Отозвать приглашение: неиспользованные ссылки-приглашения контакта гасятся (`used_at`) — тем же способом, каким
     `issue_login` гасит прежние; вход по такой ссылке или коду после этого отказан. Ссылка входа, запрошенная самим
     клиентом, остаётся: отзыв касается только приглашения. Возвращает число погашенных; запись в журнале действий.
+
+    `issued_before` — гасятся только ссылки, выпущенные не позже этого момента (запись, которую отзывает менеджер): повторное
+    приглашение, ушедшее параллельно, остаётся живым.
 
     Использованную ссылку (человек уже вошёл) отозвать нельзя — `InviteRevokeError("INVITE_USED")`.
     """
@@ -290,13 +293,16 @@ def revoke_invitation(contact: Contact, actor=None, *, actor_name: str = "") -> 
 
     now = timezone.now()
     with transaction.atomic():
-        revoked = MagicLinkToken.objects.filter(
+        live = MagicLinkToken.objects.filter(
             contact=contact,
             purpose=MagicLinkToken.PURPOSE_INVITE,
             used_at__isnull=True,
             expires_at__gt=now,
             document_link__isnull=True,
-        ).update(used_at=now)
+        )
+        if issued_before is not None:
+            live = live.filter(created_at__lte=issued_before)
+        revoked = live.update(used_at=now)
         if not revoked:
             if PortalSession.objects.filter(contact=contact, guest=False).exists():
                 raise InviteRevokeError("INVITE_USED")

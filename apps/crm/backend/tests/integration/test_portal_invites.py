@@ -61,6 +61,10 @@ class FakeErp:
         self.invites: list[tuple[int, str, int | None]] = []
         self.revokes: list[tuple[int, int | None, str]] = []
         self.revoke_error: Exception | None = None
+        self.revoke_issued_before: list[datetime | None] = []
+        self.on_revoke: Any = (
+            None  # корутина: что происходит «параллельно» между чтением записи и ответом ERP
+        )
 
     async def handoff_client(
         self, payload: HandoffPayload, *, idempotency_key: str | None = None
@@ -84,9 +88,16 @@ class FakeErp:
         return self.invite or InviteResult(["email"], None)
 
     async def revoke_client_invite(
-        self, crm_client_id: int, crm_contact_id: int | None, requested_by: str
+        self,
+        crm_client_id: int,
+        crm_contact_id: int | None,
+        requested_by: str,
+        issued_before: datetime | None = None,
     ) -> None:
         self.revokes.append((crm_client_id, crm_contact_id, requested_by))
+        self.revoke_issued_before.append(issued_before)
+        if self.on_revoke is not None:
+            await self.on_revoke()
         if self.revoke_error is not None:
             raise self.revoke_error
 
@@ -909,6 +920,72 @@ async def test_revoke_of_an_already_used_invitation_is_refused_with_the_reason(
     assert response.json()["details"]["reason"] == "invite_used"
     card = client.get(f"/api/v1/clients/{ids[0]}", headers=auth).json()["invitation"]
     assert card["revoked_at"] is None, "отказ ERP не помечает приглашение отозванным"
+    assert card["can_revoke"] is False, (
+        "после отказа ERP кнопка пропадает: повторное нажатие дало бы тот же 409"
+    )
+    assert (
+        client.post(f"/api/v1/clients/{ids[0]}/invitation/revoke", headers=auth).status_code == 409
+    )
+    assert len(erp.revokes) == 1, "запомненный отказ в ERP повторно не уходит"
+
+
+async def test_revoke_is_not_offered_after_the_link_lifetime(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient
+) -> None:
+    """Ссылка приглашения живёт 24 часа: на старом приглашении кнопки нет."""
+    ids = await seed(sessions, in_erp=True)
+    erp = FakeErp(sent_via=["email"])
+    await hand_off(sessions, erp, ids)
+    use_erp(client, erp)
+    auth = await manager(sessions, client)
+    url = f"/api/v1/clients/{ids[0]}"
+    assert client.get(url, headers=auth).json()["invitation"]["can_revoke"] is True
+    old = datetime.now(UTC) - timedelta(hours=25)
+    async with sessions() as session, session.begin():
+        for row in (await session.scalars(select(ClientNotice))).all():
+            row.created_at = old
+            row.sent_at = old
+
+    assert client.get(url, headers=auth).json()["invitation"]["can_revoke"] is False
+
+
+async def test_revoke_marks_the_read_attempt_not_the_newest_one(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient
+) -> None:
+    """Другой менеджер повторил приглашение, пока шёл отзыв: отзывается прочитанная запись, новая
+    остаётся живой, в ERP уходит граница выпуска ссылок (`issued_before`)."""
+    ids = await seed(sessions, in_erp=True)
+    erp = FakeErp(sent_via=["email"])
+    await hand_off(sessions, erp, ids)
+    use_erp(client, erp)
+    auth = await manager(sessions, client)
+    first = (await notices(sessions))[0]
+
+    async def parallel_resend() -> None:
+        async with sessions() as session, session.begin():
+            session.add(
+                ClientNotice(
+                    client_id=ids[0],
+                    contact_id=first.contact_id,
+                    kind="portal_invite",
+                    channel="email",
+                    status="sent",
+                    sent_at=datetime.now(UTC),
+                    detail={"sent_via": ["email"]},
+                )
+            )
+
+    erp.on_revoke = parallel_resend
+
+    assert (
+        client.post(f"/api/v1/clients/{ids[0]}/invitation/revoke", headers=auth).status_code == 200
+    )
+
+    rows = await notices(sessions)
+    assert len(rows) == 2
+    assert rows[0].detail.get("revoked_at"), "отозвана именно прочитанная запись"
+    assert not rows[1].detail.get("revoked_at"), "новая запись с живой ссылкой не отозвана"
+    assert erp.revoke_issued_before == [first.created_at]
 
 
 async def test_revoke_is_not_offered_for_telegram_or_before_erp_and_needs_the_right(

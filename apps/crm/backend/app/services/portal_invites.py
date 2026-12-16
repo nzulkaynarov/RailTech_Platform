@@ -53,6 +53,8 @@ KIND: Final = "portal_invite"
 INVITE_NOT_REQUESTED: Final = "INVITE_NOT_REQUESTED"
 #: Как долго итог бота, обогнавший ответ ERP, ждёт свою попытку (и как долго «ждёт бота» попытка).
 ORPHAN_WINDOW: Final = timedelta(minutes=10)
+# Ссылка приглашения живёт 24 часа (как `INVITE_LINK_TTL` в ERP): позже отзывать нечего
+INVITE_LINK_TTL: Final = timedelta(hours=24)
 Channel = Literal["email", "telegram"]
 
 
@@ -278,13 +280,24 @@ class PortalInviteService:
                 notice is None
                 or "email" not in (notice.detail.get("sent_via") or [])
                 or notice.detail.get("revoked_at")
+                or notice.detail.get("revoke_blocked")
             ):
                 raise ConflictError("nothing to revoke", reason="invite_not_active")
-            contact_id = notice.contact_id
-        await self._erp.revoke_client_invite(client_id, contact_id, who.full_name)
+            contact_id, notice_id, issued_before = notice.contact_id, notice.id, notice.created_at
+        try:
+            await self._erp.revoke_client_invite(
+                client_id, contact_id, who.full_name, issued_before
+            )
+        except ConflictError as exc:
+            if exc.details.get("reason") in ("invite_used", "invite_not_active"):
+                # ERP: «отзывать нечего» — запоминаем, кнопка у записи пропадает
+                await self._remember_blocked(client_id, notice_id, str(exc.details["reason"]))
+            raise
+        # Помечается прочитанная запись, а не «последняя»: повтор другим менеджером создал новую
+        # запись с живой ссылкой — отзыв её не касается
         async with self._sessions() as session, session.begin():
             await _lock_client(session, client_id)
-            notice = await self._latest(session, client_id)
+            notice = await session.get(ClientNotice, notice_id)
             if notice is None:
                 raise NotFoundError("notice not found")
             notice.detail = {**notice.detail, "revoked_at": datetime.now(UTC).isoformat()}
@@ -301,6 +314,13 @@ class PortalInviteService:
         if out is None:
             raise NotFoundError("client not found")
         return out
+
+    async def _remember_blocked(self, client_id: int, notice_id: int, reason: str) -> None:
+        async with self._sessions() as session, session.begin():
+            await _lock_client(session, client_id)
+            notice = await session.get(ClientNotice, notice_id)
+            if notice is not None:
+                notice.detail = {**notice.detail, "revoke_blocked": reason}
 
     @staticmethod
     async def _latest(session: AsyncSession, client_id: int) -> ClientNotice | None:
@@ -525,7 +545,7 @@ def _out(
         available_channels=reach.channels(),
         suggested_channel=suggest(tried, reach),
         can_resend=client.erp_company_id is not None,
-        can_revoke=_can_revoke(notice, client, status),
+        can_revoke=_can_revoke(notice, client, status, sent_at),
         revoked_at=_revoked_at(notice),
     )
 
@@ -535,13 +555,21 @@ def _revoked_at(notice: ClientNotice) -> datetime | None:
     return datetime.fromisoformat(raw) if isinstance(raw, str) else None
 
 
-def _can_revoke(notice: ClientNotice, client: Client, status: str) -> bool:
-    """Письмо-приглашение ушло или в очереди, не отозвано; использовано ли — знает ERP (409)."""
+def _can_revoke(
+    notice: ClientNotice, client: Client, status: str, sent_at: datetime | None
+) -> bool:
+    """Письмо ушло или в очереди, не отозвано, ссылка живёт (24 часа с отправки), ERP не отказывала.
+
+    Вошёл ли человек, CRM не знает (дату входа знает Платформа и прячет кнопку сама): отказ ERP
+    «уже вошёл» / «отзывать нечего» запоминается в записи (`revoke_blocked`) — кнопка пропадает."""
+    started = sent_at or notice.created_at
     return (
         client.erp_company_id is not None
         and status in ("sent", "queued")
         and "email" in (notice.detail.get("sent_via") or [])
         and _revoked_at(notice) is None
+        and not notice.detail.get("revoke_blocked")
+        and datetime.now(UTC) < started + INVITE_LINK_TTL
     )
 
 

@@ -199,7 +199,7 @@ class InviteRevokeView(BaseIntegrationView):
         if contact is None:
             raise IntegrationNotFound("NOT_FOUND")
         try:
-            revoked = revoke_invitation(contact, actor_name=data["requested_by"])
+            revoked = revoke_invitation(contact, actor_name=data["requested_by"], issued_before=data["issued_before"])
         except InviteRevokeError as error:
             raise IntegrationConflict(error.code) from error
         return Response(data=InviteRevokeResponseSerializer({"revoked": revoked}).data, status=status.HTTP_200_OK)

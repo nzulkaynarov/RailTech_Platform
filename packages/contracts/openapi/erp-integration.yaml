@@ -207,6 +207,10 @@ paths:
               properties:
                 crm_contact_id: {type: [integer, 'null']}
                 requested_by: {type: string, maxLength: 200, description: 'Кто отозвал в CRM — текст для журнала ERP'}
+                issued_before:
+                  type: [string, 'null']
+                  format: date-time
+                  description: 'Гасятся только ссылки, выпущенные не позже этого момента (время записи CRM, которую отзывают): приглашение, отправленное параллельно, остаётся'
       responses:
         '429':
           $ref: '#/components/responses/TooManyRequests'

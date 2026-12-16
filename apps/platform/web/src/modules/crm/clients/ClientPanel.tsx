@@ -253,6 +253,11 @@ function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean })
   const neverInvited = !card.in_cabinet && !hasCabinetInvitation(inv);
   // LOGIN-TRUTH: записи приглашения нет, а контакт уже входил в кабинет сам — пишем этот факт, а не «не отправлялось»
   const signedIn = !hasCabinetInvitation(inv) && card.cabinet_last_login_at;
+  // Вход после отправки приглашения: ссылка использована, отзывать нечего — кнопки нет (иначе каждое нажатие давало бы 409)
+  const usedAfterSend =
+    !!inv?.sent_at &&
+    !!card.cabinet_last_login_at &&
+    new Date(card.cabinet_last_login_at) >= new Date(inv.sent_at);
   return (
     <div className="pf-fp-stack" style={{ gap: 8 }}>
       <p className="pf-fp-sub">
@@ -320,7 +325,7 @@ function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean })
           }}
         />
       ) : null}
-      {canWrite && inv?.can_revoke && !signedIn ? (
+      {canWrite && inv?.can_revoke && !signedIn && !usedAfterSend ? (
         <div>
           <Button
             size="small"

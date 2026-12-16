@@ -333,10 +333,10 @@
     },
     "revokeTitle": "Taklifnoma bekor qilinsinmi?",
     "revokeOk": "Bekor qiliş",
-    "revokeText": "Xatdagi havola va kod işlamay qoladi. Allaqaçon kirgan odam Kabinetda qoladi — uning uçun «Kirişni toxtatiş» bor.",
+    "revokeText": "Xatdagi havola va kod işlamay qoladi.",
     "failed": {
       "invite_used": "Odam allaqaçon Kabinetga kirgan: taklifnomani bekor qilib bölmaydi.",
-      "invite_not_active": "Bekor qilidigan narsa yöq: havola allaqaçon işlamaydi.",
+      "invite_not_active": "Bekor qiladigan narsa yöq: havola allaqaçon işlamaydi.",
       "other": "Bekor qilib bölmadi. Qayta urining."
     },
     "how": "Qanday",

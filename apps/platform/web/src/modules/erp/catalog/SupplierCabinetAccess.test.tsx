@@ -136,11 +136,12 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     fireEvent.click(
       await within(section).findByRole("button", { name: "Пригласить: Азиз Тошматов" }),
     );
-    const ask = await findModal("Пригласить в кабинет");
+    // одно окно: право выбирается в нём же, второго окна нет
+    const ask = await findModal("Отправить приглашение в Кабинет?");
     expect(within(ask).getByRole("switch", { name: "Может подтверждать" })).toBeChecked();
-    fireEvent.click(within(ask).getByRole("button", { name: "Пригласить" }));
-    await modalClosed("Пригласить в кабинет");
-    await confirmSend("Азиз Тошматов");
+    expect(screen.queryByRole("dialog", { name: "Пригласить в кабинет" })).toBeNull();
+    fireEvent.click(within(ask).getByRole("button", { name: "Отправить" }));
+    await modalClosed("Отправить приглашение в Кабинет?");
     expect(await within(section).findByText("Приглашён")).toBeVisible();
     await waitFor(() => {
       expect(
@@ -184,9 +185,6 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     fireEvent.click(await within(section).findByRole("switch", { name: /Мои товары/ }));
     expect(within(section).getByRole("switch", { name: /Мои товары/ })).not.toBeChecked();
     fireEvent.click(within(section).getByRole("button", { name: "Пригласить: Азиз Тошматов" }));
-    fireEvent.click(
-      within(await findModal("Пригласить в кабинет")).getByRole("button", { name: "Пригласить" }),
-    );
     await confirmSend("Азиз Тошматов");
     await within(section).findByText("Приглашён");
     expect(within(section).getByRole("switch", { name: /Мои товары/ })).not.toBeChecked();

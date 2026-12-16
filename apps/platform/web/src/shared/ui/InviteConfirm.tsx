@@ -14,6 +14,7 @@ export function SendConfirm({
   recipient,
   channel,
   summary,
+  extraRows = [],
   loading = false,
   error = null,
   onOk,
@@ -23,6 +24,8 @@ export function SendConfirm({
   recipient: ReactNode;
   channel: ReactNode;
   summary: ReactNode;
+  /** Выбор, который делается тут же, в этом окне (например, право контакта), — отдельной строкой после «Что уйдёт» */
+  extraRows?: { label: ReactNode; value: ReactNode }[];
   loading?: boolean;
   error?: string | null;
   onOk: () => void;
@@ -42,6 +45,7 @@ export function SendConfirm({
           { label: t("inviteConfirm.to"), value: recipient },
           { label: t("inviteConfirm.how"), value: channel },
           { label: t("inviteConfirm.what"), value: summary },
+          ...extraRows,
         ]}
       />
       <ErrorNote message={error} />
@@ -57,6 +61,7 @@ export function InviteConfirm({
   email,
   telegram,
   via,
+  extraRows,
   loading,
   error,
   onOk,
@@ -66,6 +71,7 @@ export function InviteConfirm({
   email?: string | null;
   telegram?: string | null;
   via: InviteVia;
+  extraRows?: { label: ReactNode; value: ReactNode }[];
   loading?: boolean;
   error?: string | null;
   onOk: () => void;
@@ -84,6 +90,7 @@ export function InviteConfirm({
       recipient={name}
       channel={channel}
       summary={t(`inviteConfirm.gets.${via}`)}
+      extraRows={extraRows ?? []}
       loading={loading ?? false}
       error={error ?? null}
       onOk={onOk}

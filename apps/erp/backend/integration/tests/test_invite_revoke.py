@@ -144,3 +144,39 @@ def test_service_revokes_only_the_given_contact(api):
 
     assert revoke_invitation(contact) == 1
     assert MagicLinkToken.objects.filter(contact=other, used_at__isnull=True).count() == 1
+
+
+@pytest.mark.django_db
+def test_contact_of_another_company_is_refused_and_nothing_changes(api):
+    """Чужой `crm_contact_id` (контакт другой компании) — 404, ссылки того контакта живы."""
+    invited(api)
+    assert handoff(api, payload(crm_client_id=2002, inn="987654321", email="other@client.uz")).status_code == 201
+    foreign = Contact.objects.exclude(company__crm_client_mapping__crm_client_id=CRM_CLIENT).get()
+    before = MagicLinkToken.objects.filter(used_at__isnull=True).count()
+
+    resp = revoke(api, {"crm_contact_id": 20021, "requested_by": "Менеджер Демо"})
+
+    assert resp.status_code == 404
+    assert MagicLinkToken.objects.filter(used_at__isnull=True).count() == before
+    assert MagicLinkToken.objects.filter(contact=foreign, used_at__isnull=True).exists()
+    assert not ActivityLog.objects.filter(event_code="admin.company.invitation_revoked").exists()
+
+
+@pytest.mark.django_db
+def test_issued_before_spares_a_link_issued_later(api):
+    """Отзыв записи не гасит ссылку приглашения, выпущенную позже этой записи (параллельный повтор)."""
+    from django.utils import timezone
+
+    invited(api)
+    contact = Contact.objects.get()
+    mark = timezone.now()
+    from portal.services.invitation import InviteRevokeError, revoke_invitation
+    from portal.services.login_code import INVITE_LINK_TTL, issue_login
+
+    later = issue_login(contact, MagicLinkToken.PURPOSE_INVITE, INVITE_LINK_TTL)  # гасит прежнюю, выпускает новую
+
+    with pytest.raises(InviteRevokeError) as refused:
+        revoke_invitation(contact, issued_before=mark)
+
+    assert refused.value.code == "INVITE_NOT_ACTIVE"
+    assert PortalAPIClient().post(MAGIC_EXCHANGE_URL, {"token": later.raw_token}, format="json").status_code == 200

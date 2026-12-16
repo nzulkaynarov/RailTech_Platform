@@ -333,7 +333,7 @@
     },
     "revokeTitle": "Revoke the invitation?",
     "revokeOk": "Revoke",
-    "revokeText": "The link and code from the email stop working. Someone who has already signed in stays in the account — use “Suspend access” for that.",
+    "revokeText": "The link and code from the email stop working.",
     "failed": {
       "invite_used": "The person has already signed in: the invitation cannot be revoked.",
       "invite_not_active": "Nothing to revoke: the link is no longer valid.",

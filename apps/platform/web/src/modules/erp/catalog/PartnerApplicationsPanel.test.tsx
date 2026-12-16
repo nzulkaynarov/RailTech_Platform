@@ -123,7 +123,7 @@ describe("Очередь заявок кандидатов в партнёры (
     fireEvent.change(within(form).getByLabelText("Почта кандидата"), {
       target: { value: "kandidat@demo.example" },
     });
-    fireEvent.click(within(form).getByRole("button", { name: "Отправить приглашение" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Далее" }));
     const confirm = await findModal("Отправить приглашение в Кабинет?");
     expect(within(confirm).getByText("kandidat@demo.example")).toBeInTheDocument();
     expect(sent).toHaveLength(0);

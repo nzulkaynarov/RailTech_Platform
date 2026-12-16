@@ -77,7 +77,11 @@ class FakeErpClient:
         return InviteResult(["email"], None)
 
     async def revoke_client_invite(
-        self, crm_client_id: int, crm_contact_id: int | None, requested_by: str
+        self,
+        crm_client_id: int,
+        crm_contact_id: int | None,
+        requested_by: str,
+        issued_before: datetime | None = None,
     ) -> None:
         return None
 
