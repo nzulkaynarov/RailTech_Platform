@@ -1411,10 +1411,10 @@
       "records": "{{count}} yozuv"
     },
     "skip": {
-      "PRODUCT_NOT_YOURS": "kartoçka sizniki emas",
-      "PRODUCT_ALREADY_ARCHIVED": "allaqaçon arxivda",
-      "PRODUCT_NOT_ARCHIVED": "arxivda emas",
-      "PRODUCT_STATUS_MISSING": "spravoçnikda holat yöq"
+      "product_not_yours": "kartoçka sizniki emas",
+      "product_already_archived": "allaqaçon arxivda",
+      "product_not_archived": "arxivda emas",
+      "product_status_missing": "spravoçnikda holat yöq"
     },
     "empty": {
       "title": "Arxiv böş",

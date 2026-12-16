@@ -37340,7 +37340,7 @@ components:
       required: [product_id, error]
       properties:
         product_id: {$ref: '#/components/schemas/CompanyItemRef'}
-        error: {type: string, enum: [PRODUCT_NOT_YOURS, PRODUCT_ALREADY_ARCHIVED, PRODUCT_NOT_ARCHIVED, PRODUCT_STATUS_MISSING]}
+        error: {type: string, enum: [product_not_yours, product_already_archived, product_not_archived, product_status_missing]}
     CatalogItemBulkResult:
       type: object
       additionalProperties: false

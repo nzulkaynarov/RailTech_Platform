@@ -8506,7 +8506,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "product_id": {"ref": "CompanyItemRef", "required": true}
-      "error": {"enum": ["PRODUCT_NOT_YOURS", "PRODUCT_ALREADY_ARCHIVED", "PRODUCT_NOT_ARCHIVED", "PRODUCT_STATUS_MISSING"], "required": true, "type": "string"}
+      "error": {"enum": ["product_not_yours", "product_already_archived", "product_not_archived", "product_status_missing"], "required": true, "type": "string"}
   "CatalogItemBulkResult":
     used_by: {"request": [], "response": ["bulkArchiveCatalogItems", "bulkRestoreCatalogItems"]}
     meta: {"additionalProperties": false, "type": "object"}

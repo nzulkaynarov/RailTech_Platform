@@ -616,14 +616,14 @@ export const erpCatalogHandlers = [
         if (!item) continue;
         if (action === "archive") {
           if (item.status === "ARCHIVED")
-            skipped.push({ product_id: id, error: "PRODUCT_ALREADY_ARCHIVED" });
+            skipped.push({ product_id: id, error: "product_already_archived" });
           else {
             item.status = "ARCHIVED";
             item.review = null;
             done.push(id);
           }
         } else if (item.status !== "ARCHIVED") {
-          skipped.push({ product_id: id, error: "PRODUCT_NOT_ARCHIVED" });
+          skipped.push({ product_id: id, error: "product_not_archived" });
         } else {
           item.status = "DRAFT";
           done.push(id);

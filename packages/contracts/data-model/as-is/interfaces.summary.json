@@ -526,8 +526,8 @@
   },
   "enum_case": {
     "enums_by_family": {
-      "UPPER": 24,
-      "lower": 942,
+      "UPPER": 23,
+      "lower": 943,
       "mixed": 10,
       "other": 5
     },
@@ -558,16 +558,16 @@
         "other": 1
       },
       "platform-bff": {
-        "UPPER": 10,
-        "lower": 425,
+        "UPPER": 9,
+        "lower": 426,
         "mixed": 10,
         "other": 1
       }
     },
     "values_by_family": {
-      "UPPER": 91,
+      "UPPER": 87,
       "kebab": 1,
-      "lower": 3607,
+      "lower": 3611,
       "other": 60
     }
   },

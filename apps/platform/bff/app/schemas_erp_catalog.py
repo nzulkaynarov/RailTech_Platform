@@ -646,10 +646,10 @@ class ItemBulkIds(Body):
 class ItemBulkSkipped(Out):
     product_id: str
     error: Literal[
-        "PRODUCT_NOT_YOURS",
-        "PRODUCT_ALREADY_ARCHIVED",
-        "PRODUCT_NOT_ARCHIVED",
-        "PRODUCT_STATUS_MISSING",
+        "product_not_yours",
+        "product_already_archived",
+        "product_not_archived",
+        "product_status_missing",
     ]
 
 
@@ -666,9 +666,9 @@ def to_item_bulk(raw: Any) -> ItemBulkResult:
     return ItemBulkResult(
         done=[ident(i) for i in data.get("done") or []],
         skipped=[
-            ItemBulkSkipped(product_id=ident(r.get("product_id")), error=r["error"])
+            ItemBulkSkipped(product_id=ident(r.get("product_id")), error=r["error"].lower())
             for r in data.get("skipped") or []
-            if isinstance(r, Mapping) and r.get("error") in known
+            if isinstance(r, Mapping) and str(r.get("error")).lower() in known
         ],
     )
 

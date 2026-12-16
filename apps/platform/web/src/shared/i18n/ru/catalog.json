@@ -1408,10 +1408,10 @@
       "records": "{{count}} зап."
     },
     "skip": {
-      "PRODUCT_NOT_YOURS": "карточка не ваша",
-      "PRODUCT_ALREADY_ARCHIVED": "уже в архиве",
-      "PRODUCT_NOT_ARCHIVED": "не в архиве",
-      "PRODUCT_STATUS_MISSING": "нет статуса в справочнике"
+      "product_not_yours": "карточка не ваша",
+      "product_already_archived": "уже в архиве",
+      "product_not_archived": "не в архиве",
+      "product_status_missing": "нет статуса в справочнике"
     },
     "empty": {
       "title": "В архиве пусто",

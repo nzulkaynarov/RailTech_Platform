@@ -7,8 +7,8 @@ export type CatalogItemBulkSkippedError =
   (typeof CatalogItemBulkSkippedError)[keyof typeof CatalogItemBulkSkippedError];
 
 export const CatalogItemBulkSkippedError = {
-  PRODUCT_NOT_YOURS: "PRODUCT_NOT_YOURS",
-  PRODUCT_ALREADY_ARCHIVED: "PRODUCT_ALREADY_ARCHIVED",
-  PRODUCT_NOT_ARCHIVED: "PRODUCT_NOT_ARCHIVED",
-  PRODUCT_STATUS_MISSING: "PRODUCT_STATUS_MISSING",
+  product_not_yours: "product_not_yours",
+  product_already_archived: "product_already_archived",
+  product_not_archived: "product_not_archived",
+  product_status_missing: "product_status_missing",
 } as const;

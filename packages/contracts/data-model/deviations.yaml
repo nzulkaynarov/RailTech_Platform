@@ -22,7 +22,7 @@ counts:
     entities_with_unresolved_source: 3
     contract_money_property_forms: 22
     contract_error_response_schemas: 13
-    contract_enums_not_lower_case: 39
+    contract_enums_not_lower_case: 38
 D1_split_store:
 - entity: PTY-01
   code: employee
@@ -395,7 +395,7 @@ D5_source_unresolved:
 D6_contract_forms:
   money_property_forms: 22
   error_response_schemas: 13
-  enums_not_lower_case: 39
+  enums_not_lower_case: 38
   distinct_property_names:
     person_ref: 33
     company_ref: 14

@@ -431,7 +431,7 @@ async def test_bulk_archive_converts_ids_and_reports_line_by_line(
     assert body_of(post) == {"ids": [4, 5, 6]}
     assert done.json() == {
         "done": ["4", "5"],
-        "skipped": [{"product_id": "6", "error": "PRODUCT_ALREADY_ARCHIVED"}],
+        "skipped": [{"product_id": "6", "error": "product_already_archived"}],
     }
     restored = router.post(f"{API}/catalog/items/bulk-restore/").mock(
         return_value=httpx.Response(200, json={"done": [4], "skipped": []})

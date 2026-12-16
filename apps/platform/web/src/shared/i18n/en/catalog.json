@@ -1411,10 +1411,10 @@
       "records": "{{count}} rec."
     },
     "skip": {
-      "PRODUCT_NOT_YOURS": "not your card",
-      "PRODUCT_ALREADY_ARCHIVED": "already archived",
-      "PRODUCT_NOT_ARCHIVED": "not archived",
-      "PRODUCT_STATUS_MISSING": "status missing in the directory"
+      "product_not_yours": "not your card",
+      "product_already_archived": "already archived",
+      "product_not_archived": "not archived",
+      "product_status_missing": "status missing in the directory"
     },
     "empty": {
       "title": "The archive is empty",
