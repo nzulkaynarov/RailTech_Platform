@@ -26,6 +26,23 @@ def executor_of(deal):
     return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
 
 
+def signature_of(deal) -> dict[str, str | bool]:
+    """Подпись документного письма контрагенту (стандарт документов §9): исполнитель заявки — имя, должность, телефон, почта.
+    Нет исполнителя (или он отключён) — подпишет название компании, не платформы и не автор документа (клиенту он не показан,
+    `_quote_manager`). `signed` включает подпись в оболочке письма."""
+    person = executor_of(deal) if deal is not None else None
+    name = (person.get_full_name() or "").strip() if person is not None and person.is_active else ""
+    if not name:
+        return {"signed": True}
+    return {
+        "signed": True,
+        "executor_name": name,
+        "executor_position": (getattr(person, "position", "") or "").strip(),
+        "executor_phone": (getattr(person, "phone", "") or "").strip(),
+        "executor_email": (getattr(person, "email", "") or "").strip(),
+    }
+
+
 def reply_to_for(deal) -> list[str]:
     """Адрес для ответа на письмо с документом контрагенту (DOC-REPLY-TO, DECISIONS 2026-12-15): почта исполнителя заявки —
     того, чьё имя напечатано в документе. Нет исполнителя, он отключён или у него нет (или негодная) почта — пусто: автор
@@ -116,5 +133,26 @@ def hand_over(deal_id: int, user, executor_id: int) -> dict:
                 "to": calc.person_name(target),
             },
         )
+        if target.pk != user.pk:
+            _notify_new_executor(deal, target, user)
     deal.refresh_from_db()
     return calc._request_card(deal, calc.latest_task(deal.id), user)
+
+
+def _notify_new_executor(deal, target, by) -> None:
+    """Колокольчик новому исполнителю: заявка теперь у него (REQ-WAITING)."""
+    from notifications.models import Notification, NotificationType
+    from notifications.services import push_notification_ws
+    from notifications.text_format import request_ref
+
+    notification = Notification.objects.create(
+        user_id=target.pk,
+        type=NotificationType.objects.filter(code="INFO").first(),
+        title="Вам передали заявку",
+        message=f"Заявка {request_ref(deal)} теперь у вас. Передал(а) {calc.person_name(by)}.",
+        link=f"#deal/{deal.id}",
+        deal=deal,
+        event_code="calc.request_handed_over",
+        event_params={"deal_id": deal.id},
+    )
+    push_notification_ws(notification)

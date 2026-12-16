@@ -365,7 +365,7 @@ def send_quote_email(self, quote_id: int) -> dict:
     from notifications.emails import send_templated_email
 
     from .models import Quote
-    from .services.request_executor import reply_to_for
+    from .services.request_executor import reply_to_for, signature_of
 
     quote = Quote.objects.select_related("deal__client", "deal__contact", "deal__company", "status").get(pk=quote_id)
 
@@ -389,6 +389,9 @@ def send_quote_email(self, quote_id: int) -> dict:
         logger.warning("Quote %s: no recipient email (client/contact) — email skipped", quote_id)
         return {"quote_id": quote_id, "status": "no_recipient"}
     to_email, to_name = recipient
+    from crm.services.quotes._shared import quote_recipient_language
+
+    language = quote_recipient_language(quote)  # письмо и имя вложения — на языке получателя
 
     attachments = []
     if quote.pdf_file:
@@ -398,7 +401,7 @@ def send_quote_email(self, quote_id: int) -> dict:
             quote.pdf_file.open("rb")
             # Attachment named by the КП number (seller's numbering scheme) — what the client
             # saves must match the document, not an internal deal id (владелец 27-07).
-            attachments = [(quote_pdf_filename(quote), quote.pdf_file.read(), "application/pdf")]
+            attachments = [(quote_pdf_filename(quote, language), quote.pdf_file.read(), "application/pdf")]
         finally:
             quote.pdf_file.close()
 
@@ -459,12 +462,15 @@ def send_quote_email(self, quote_id: int) -> dict:
             "valid_until": quote.valid_until.strftime("%d.%m.%Y") if quote.valid_until else "—",
             "total_incl_vat": money(quote.total_incl_vat, presentation_ccy),
             "public_link": public_link,
+            # Подпись письма — исполнитель заявки (стандарт документов §9), не имя платформы
+            **signature_of(quote.deal),
             # D1e white-label: the seller's brand opens the email; platform stays in the footer.
             **email_brand(quote.seller_company),
         },
         to=[to_email],
         channel="transactional",
         user=quote.deal.client if quote.deal.client else None,
+        language=language,
         reply_to=reply_to_for(quote.deal),
         attachments=attachments,
         fail_silently=True,
@@ -528,7 +534,7 @@ def send_document_email(self, document_id: int, to_email: str) -> dict:
 
     from .models import GeneratedDocument
     from .services.generated_documents import public_document_url
-    from .services.request_executor import reply_to_for
+    from .services.request_executor import reply_to_for, signature_of
 
     document = GeneratedDocument.objects.select_related("company", "deal", "status").get(pk=document_id)
 
@@ -562,6 +568,8 @@ def send_document_email(self, document_id: int, to_email: str) -> dict:
             "document_number": document.number,
             "company_name": document.company.name if document.company else "",
             "public_link": public_document_url(document) or "",
+            "seller_name": document.company.name if document.company else "",
+            **signature_of(document.deal),
             # D1e white-label: the issuing seller's brand opens the email.
             **email_brand(document.company),
         },

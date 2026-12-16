@@ -420,14 +420,18 @@ def ready_file_response(document: PortalDocument):
     отрисован заново). Тело уходит порциями через `core.file_streaming` (S0-9, T3): объект S3 целиком не читается."""
     if not document.file:
         return None
+    from core.file_streaming import attachment_disposition
+
     try:
-        return storage_file_response(
+        response = storage_file_response(
             document.file.storage,
             document.file.name,
             content_type=document.content_type,
             as_attachment=True,
             filename=document.file_name,
         )
+        response["Content-Disposition"] = attachment_disposition(document.file_name)  # §13 п. 6: + ASCII-имя
+        return response
     except (OSError, ValueError):  # FileNotFoundError — подкласс OSError
         return None
 

@@ -13,6 +13,14 @@ from typing import Any
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 CATALOG: dict[str, dict[str, str]] = {
+    "calc.request_handed_over": {
+        "en": "A request was handed over to you",
+        "uz": "Sizga ariza topşirildi",
+    },
+    "calc.waiting_reminded": {
+        "en": "Reminder: the costing is waiting for you",
+        "uz": "Eslatma: hisob-kitob sizni kutmoqda",
+    },
     "quote.approval_your_turn": {
         "en": "Quote approval needed",
         "uz": "Tijorat taklifini kelişiş kerak",

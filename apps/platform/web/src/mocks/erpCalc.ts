@@ -14,6 +14,7 @@ import type {
   CalcRequestList,
   CalcRequestRow,
   CalcSheet,
+  CalcWaiting,
   CalcTerms,
   CalcTermsPatch,
   CalcVisaState,
@@ -568,6 +569,37 @@ function termsOf(calc: MockCalc): CalcTerms {
   return { ...(calc.terms ?? DEFAULT_TERMS), delivery_days_lines: Math.max(0, ...lines) };
 }
 
+const REMIND_MS = 3_600_000;
+
+/** «Сейчас ждём» (REQ-WAITING), как ERP `calc_waiting.current`: визы строк у исполнителей зон, кроме самого ответственного. */
+function waitingOf(calc: MockCalc, user: Me, now = Date.now()): CalcWaiting | null {
+  if (!calc.started || calc.stage !== "CALCULATION" || calc.state !== "in_progress") return null;
+  const zones = new Set(calc.lines.filter((line) => !signed(line)).map(zoneOf));
+  if (zones.size === 0) return null;
+  const named = calc.assignees.filter((a) => a.zone !== "payment_terms" && zones.has(a.zone));
+  const holders = named
+    .filter((a) => a.name !== null && a.name !== calc.manager)
+    .map((a, index) => ({
+      crm_user_id: 100 + index,
+      name: a.name,
+      zone: a.zone as "goods" | "services",
+    }));
+  const covered = new Set(named.filter((a) => a.name !== null).map((a) => a.zone));
+  const missing = [...zones].filter((zone) => !covered.has(zone));
+  if (holders.length === 0 && missing.length === 0) return null;
+  const until = calc.remindedAt ? Date.parse(calc.remindedAt) + REMIND_MS : null;
+  const open = until === null || until <= now;
+  return {
+    step: "calc",
+    holders,
+    missing_zones: missing,
+    since: calc.decidedAt,
+    last_reminded_at: calc.remindedAt ?? null,
+    remind_available_at: until === null || open ? null : new Date(until).toISOString(),
+    remindable: user.name === calc.manager && holders.length > 0,
+  };
+}
+
 function present(calc: MockCalc, user: Me): CalcSheet {
   const held = fields(user);
   const cost = held.has("cost_margin");
@@ -647,6 +679,7 @@ function present(calc: MockCalc, user: Me): CalcSheet {
       vat_included: false,
     },
     visas: groups(calc),
+    waiting: waitingOf(calc, user),
     ready: { allowed: blocker === null, blocker, missing },
     close: {
       allowed: calc.stage !== "LOST" && level(user, "erp.calc") === "full",
@@ -1301,6 +1334,35 @@ export const erpCalcHandlers = [
     calc.quoteNumber ??= "КП-2026/115";
     write(calcs);
     return HttpResponse.json<CalcSheet>(present(calc, held.user));
+  }),
+
+  // «Напомнить» в «Сейчас ждём»: только ответственному заявки, не чаще раза в час на шаг (как ERP)
+  http.post("*/api/v1/erp/calc/:number/remind", ({ params }) => {
+    const held = guard("erp.calc", "read");
+    if ("error" in held) return held.error;
+    const calcs = read();
+    const calc = find(calcs, String(params["number"]));
+    if (!calc) return notFound();
+    const waiting = waitingOf(calc, held.user);
+    if (held.user.name !== calc.manager) return forbidden("erp.calc", "full");
+    if (!waiting || waiting.holders.length === 0) {
+      return conflict("no_one_to_remind", "Напоминать некому.");
+    }
+    if (waiting.remind_available_at) {
+      return failure(
+        429,
+        "TOO_MANY_REQUESTS",
+        "Напоминание уже отправлено. Повторить можно позже.",
+        {
+          source: "erp",
+          reason: "remind_rate_limited",
+          retry_after_seconds: 3600,
+        },
+      );
+    }
+    calc.remindedAt = new Date().toISOString();
+    write(calcs);
+    return HttpResponse.json({ reminded_at: calc.remindedAt });
   }),
 
   http.post("*/api/v1/erp/calc/:number/new-version", ({ params }) => {
