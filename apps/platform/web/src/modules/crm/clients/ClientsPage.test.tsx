@@ -201,6 +201,98 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     expect(within(panel).queryByRole("button", { name: /Отправить ещё раз/ })).toBeNull();
   });
 
+  it("CP-ADD-PERSON: «Добавить человека» создаёт контакт клиента — он виден в блоке «Контакты»", async () => {
+    await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
+    const panel = await panelEl();
+    const contacts = await within(panel).findByRole("region", { name: "Контакты" });
+    fireEvent.click(within(contacts).getByRole("button", { name: "Добавить человека" }));
+    const form = within(contacts).getByRole("form", { name: "Новый человек" });
+    const save = within(form).getByRole("button", { name: "Добавить" });
+    expect(save).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("ФИО"), { target: { value: "Сардор Демов" } });
+    fireEvent.change(within(form).getByLabelText("Должность"), { target: { value: "Директор" } });
+    fireEvent.change(within(form).getByLabelText("E-mail"), {
+      target: { value: "director@relservice.example" },
+    });
+    fireEvent.click(save);
+    expect(await within(contacts).findByText("Сардор Демов")).toBeVisible();
+    expect(within(contacts).getByText("Почта: director@relservice.example")).toBeVisible();
+    expect(within(contacts).queryByRole("form")).toBeNull();
+  });
+
+  it("CP-ADD-PERSON: почта уже у контакта компании — «Похоже на …»; «Это он» открывает существующего, второго нет", async () => {
+    await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
+    const panel = await panelEl();
+    const contacts = await within(panel).findByRole("region", { name: "Контакты" });
+    fireEvent.click(within(contacts).getByRole("button", { name: "Добавить человека" }));
+    const form = within(contacts).getByRole("form", { name: "Новый человек" });
+    fireEvent.change(within(form).getByLabelText("ФИО"), { target: { value: "Директор Демов" } });
+    fireEvent.change(within(form).getByLabelText("E-mail"), {
+      target: { value: "BUH@relservice.example" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Добавить" }));
+    expect(await within(form).findByText("Похоже на Лола Бухгалтерова")).toBeVisible();
+    // одна почта — один контакт: только «Это он» и строка, чей это адрес
+    expect(within(form).getByText("Этот адрес принадлежит Лола Бухгалтерова")).toBeVisible();
+    expect(within(form).queryByRole("button", { name: "Другой человек" })).toBeNull();
+    fireEvent.click(within(form).getByRole("button", { name: "Это он" }));
+    await waitFor(() => {
+      expect(within(contacts).queryByRole("form")).toBeNull();
+    });
+    expect(within(contacts).getByTestId("contact-existing")).toHaveTextContent("Лола Бухгалтерова");
+    expect(within(contacts).queryByText("Директор Демов")).toBeNull();
+  });
+
+  it("CP-ADD-PERSON: «Другой человек» при совпавшем телефоне создаёт контакт", async () => {
+    await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
+    const panel = await panelEl();
+    const contacts = await within(panel).findByRole("region", { name: "Контакты" });
+    fireEvent.click(within(contacts).getByRole("button", { name: "Добавить человека" }));
+    const form = within(contacts).getByRole("form", { name: "Новый человек" });
+    fireEvent.change(within(form).getByLabelText("ФИО"), { target: { value: "Директор Демов" } });
+    fireEvent.change(within(form).getByLabelText("Телефон"), {
+      target: { value: "+998 90 123 00 99" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Добавить" }));
+    expect(await within(form).findByText("Совпал телефон")).toBeVisible();
+    fireEvent.click(await within(form).findByRole("button", { name: "Другой человек" }));
+    expect(await within(contacts).findByText("Директор Демов")).toBeVisible();
+  });
+
+  it("CP-ADD-PERSON: «Добавить в контакты» из переписки переносит человека без ввода", async () => {
+    await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
+    const panel = await panelEl();
+    const conversation = await within(panel).findByRole("region", { name: "Переписка" });
+    // человек, который уже контакт, и лид без канала — без действия
+    expect(
+      within(conversation).queryByRole("button", {
+        name: "Добавить в контакты: Бобур Снабженцев",
+      }),
+    ).toBeNull();
+    fireEvent.click(
+      within(conversation).getByRole("button", {
+        name: "Добавить в контакты: Сардор Директоров",
+      }),
+    );
+    const contacts = within(panel).getByRole("region", { name: "Контакты" });
+    expect(await within(contacts).findByText("Сардор Директоров")).toBeVisible();
+    await waitFor(() => {
+      expect(
+        within(panel)
+          .getByRole("region", { name: "Переписка" })
+          .querySelector("button[aria-label^='Добавить в контакты']"),
+      ).toBeNull();
+    });
+  });
+
+  it("CP-ADD-PERSON: без права на клиентов («чтение») нет ни «Добавить человека», ни «Добавить в контакты»", async () => {
+    await open("accountant@demo.example", "/crm/clients/3?panel=open&tab=card");
+    const panel = await panelEl();
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
+    expect(within(panel).queryByRole("button", { name: "Добавить человека" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: /Добавить в контакты/ })).toBeNull();
+  });
+
   it("PART-CRM: партнёр ERP, совпавший по ИНН, ждёт подтверждения; «Это та же компания» убирает его из карточки", async () => {
     await open("manager@demo.example", "/crm/clients/6?panel=open&tab=card");
     const panel = await panelEl();

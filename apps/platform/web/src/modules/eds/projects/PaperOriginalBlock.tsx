@@ -70,6 +70,7 @@ export function PaperOriginalBlock({
       {open ? (
         <OriginalDialog
           objectId={objectId}
+          clientScanOnly={contract.signed_by_us === true}
           onDone={() => {
             setOpen(false);
           }}

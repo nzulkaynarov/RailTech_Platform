@@ -135,7 +135,7 @@
         "confirm_payment": "Confirm",
         "issue_invoice": "Issue",
         "issue_contract": "Prepare",
-        "attach_scan": "Attach scan",
+        "attach_scan": "Enter scan",
         "issue_act": "Issue act",
         "supplier_overdue": "Find out",
         "send_supplier_order": "Send",
