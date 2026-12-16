@@ -488,3 +488,24 @@ async def test_a_person_without_a_row_has_the_flag_off(web: Web, crm: Crm) -> No
     await web.login(["ADMIN"])
     card = (await web.client.get("/api/v1/admin/users/12/capabilities")).json()
     assert rows(card)["catalog"]["flags"][0]["on"] is False
+
+
+@pytest.mark.parametrize(
+    ("section", "level", "lifts"),
+    [
+        ("erp.stock", "read", True),
+        ("erp.calc", "full", True),
+        ("erp.calc.goods", "full", True),
+        ("erp.calc.services", "full", True),
+        ("eds.inbox.register", "full", True),
+        ("crm.leads", "read", False),
+    ],
+)
+def test_lifting_the_catalog_mark_raises_only_where_the_matrix_grants_catalog_read(
+    section: str, level: str, lifts: bool
+) -> None:
+    """Те же случаи — в CRM (`test_grant_limit_domain`): BFF и CRM должны совпадать."""
+    from app.capability_write import raises_access
+
+    held = ({section: level}, ["catalog_own_only"])
+    assert raises_access(held, ({section: level}, [])) is lifts

@@ -58,3 +58,26 @@ def test_a_limited_grantor_cannot_lift_the_mark_from_someone_else() -> None:
         ["crm.leads"],
         [],
     )
+
+
+@pytest.mark.parametrize(
+    ("section", "level", "lifts"),
+    [
+        ("erp.stock", "read", True),
+        ("erp.calc", "full", True),
+        ("erp.calc.goods", "full", True),
+        ("erp.calc.services", "full", True),
+        ("eds.inbox.register", "full", True),
+        ("crm.leads", "read", False),
+    ],
+)
+def test_lifting_the_catalog_mark_counts_wherever_the_matrix_grants_catalog_read(
+    section: str, level: str, lifts: bool
+) -> None:
+    """Те же случаи — в BFF (`test_capability_person_write`): выдача и второй фактор совпадают."""
+    from app.services.user_platform import above
+
+    held = ({section: level}, ("catalog_own_only",))
+    wanted = ({section: level}, ())
+    assert bool(exceeding(held[0], held[1], wanted[0], wanted[1])[1]) is lifts
+    assert above(held, wanted) is lifts

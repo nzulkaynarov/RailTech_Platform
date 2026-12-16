@@ -114,6 +114,32 @@ class QuoteItemSerializer(serializers.ModelSerializer):
     discount_percent = serializers.DecimalField(max_digits=5, decimal_places=2, required=False)
     lead_time_days = serializers.IntegerField(required=False)
 
+    def _staff_user(self):
+        request = self.context.get("request")
+        return getattr(request, "user", None)
+
+    def validate_product(self, value):
+        """Карточка строки КП — из области сотрудника с ограничением каталога (ACCESS-CATALOG-SCOPE); та же, что уже в строке, проходит."""
+        from catalog.models import Product
+        from catalog.scope import scope_products
+
+        if value is None or (self.instance is not None and self.instance.product_id == value.pk):
+            return value
+        if not scope_products(Product.objects.filter(pk=value.pk), self._staff_user()).exists():
+            raise serializers.ValidationError("PRODUCT_NOT_FOUND")
+        return value
+
+    def validate_offer(self, value):
+        """Цена поставщика строки — только по карточке из области сотрудника."""
+        from catalog.models import Product
+        from catalog.scope import scope_products
+
+        if value is None or (self.instance is not None and self.instance.offer_id == value.pk):
+            return value
+        if not scope_products(Product.objects.filter(pk=value.product_id), self._staff_user()).exists():
+            raise serializers.ValidationError("OFFER_NOT_FOUND")
+        return value
+
     def validate_quantity(self, value):
         if value is not None and value < 1:
             raise serializers.ValidationError("QUOTE_ITEM_QTY_INVALID")

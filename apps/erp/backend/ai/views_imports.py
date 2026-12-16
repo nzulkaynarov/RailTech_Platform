@@ -265,7 +265,7 @@ class ImportTypeView(_ImportView):
         denied = _type_denied(request.user, target)
         if denied is not None:
             return denied
-        return self.handle(request, import_id, lambda draft: review.confirm_type(import_id, target))
+        return self.handle(request, import_id, lambda draft: review.confirm_type(import_id, target, request.user))
 
 
 class ImportManualView(_ImportView):
@@ -281,7 +281,7 @@ class ImportManualView(_ImportView):
         denied = _type_denied(request.user, target)
         if denied is not None:
             return denied
-        return self.handle(request, import_id, lambda draft: review.start_manual(import_id, target))
+        return self.handle(request, import_id, lambda draft: review.start_manual(import_id, target, request.user))
 
 
 def _supplier_options(user, supplier_company_id):
@@ -335,7 +335,9 @@ class ImportHeaderView(_ImportView):
     def put(self, request, import_id: uuid.UUID):
         def run(draft):
             if review.effective_type(draft) == review.DICTIONARY_TYPE:
-                return review.set_dictionary_header(import_id, str(request.data.get("dictionary_kind") or ""))
+                return review.set_dictionary_header(
+                    import_id, str(request.data.get("dictionary_kind") or ""), request.user
+                )
             if review.effective_type(draft) == review.REQUEST_TYPE:
                 changes: dict = {}
                 if "company_id" in request.data:
@@ -343,7 +345,7 @@ class ImportHeaderView(_ImportView):
                     changes["contact_id"] = _int(request.data.get("contact_id"))
                 if "needed_by" in request.data:
                     changes["needed_by"] = _date(request.data.get("needed_by"))
-                return review.set_request_header(import_id, changes)
+                return review.set_request_header(import_id, changes, request.user)
             supplier_id = request.data.get("supplier_company_id")
             if supplier_id not in (None, ""):
                 _options, error = _supplier_options(request.user, supplier_id)
@@ -354,6 +356,7 @@ class ImportHeaderView(_ImportView):
                 int(supplier_id) if supplier_id not in (None, "") else None,
                 _date(request.data.get("valid_from")),
                 _date(request.data.get("valid_until")),
+                request.user,
             )
 
         return self.handle(request, import_id, run)

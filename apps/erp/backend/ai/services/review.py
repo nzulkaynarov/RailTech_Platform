@@ -511,7 +511,7 @@ def dictionary_view(draft: ImportDraft) -> dict:
     }
 
 
-def set_dictionary_header(import_id: uuid.UUID, kind: str) -> dict:
+def set_dictionary_header(import_id: uuid.UUID, kind: str, user=None) -> dict:
     """Вид справочника импорта: из известных видов ERP; смена вида сбрасывает прежнюю проверку только на экране."""
     from master_data.dictionaries import specs
 
@@ -524,7 +524,7 @@ def set_dictionary_header(import_id: uuid.UUID, kind: str) -> dict:
             raise ReviewError("apply_not_supported", 422)
         draft.header = {**(draft.header or {}), "dictionary_kind": kind}
         draft.save(update_fields=["header", "updated_at"])
-    return read(load(import_id))
+    return read(load(import_id), user=user)
 
 
 # ───────────────────────────── правка ─────────────────────────────
@@ -625,7 +625,7 @@ def _recount(draft: ImportDraft) -> None:
     draft.save(update_fields=["rows_count", "proposals_count", "updated_at"])
 
 
-def confirm_type(import_id: uuid.UUID, type_code: str) -> dict:
+def confirm_type(import_id: uuid.UUID, type_code: str, user=None) -> dict:
     """Человек выбрал тип. Если строк ещё нет (тип не определился), файл читается заново уже с этим типом."""
     if type_code not in TYPES:
         raise ReviewError("type_invalid", 422)
@@ -641,10 +641,10 @@ def confirm_type(import_id: uuid.UUID, type_code: str) -> dict:
             from . import imports
 
             transaction.on_commit(lambda: imports.enqueue_parse(draft.import_id))
-    return read(load(import_id))
+    return read(load(import_id), user=user)
 
 
-def start_manual(import_id: uuid.UUID, type_code: str) -> dict:
+def start_manual(import_id: uuid.UUID, type_code: str, user=None) -> dict:
     """«Ввести строки вручную»: импорт «Не прочитан» (строк не нашлось, тип не определился, модель недоступна) становится
     «Ждёт проверки» с пустой таблицей выбранного типа — человек добавляет строки сам, дальше всё как у прочитанного
     файла. Тупика нет: оригинал остаётся рядом. Повтор по уже открытому окну ничего не меняет; завершённый и
@@ -675,11 +675,15 @@ def start_manual(import_id: uuid.UUID, type_code: str) -> dict:
             )
         else:
             _need_open(draft)
-    return read(load(import_id))
+    return read(load(import_id), user=user)
 
 
 def set_header(
-    import_id: uuid.UUID, supplier_company_id: int | None, valid_from: date | None, valid_until: date | None
+    import_id: uuid.UUID,
+    supplier_company_id: int | None,
+    valid_from: date | None,
+    valid_until: date | None,
+    user=None,
 ):
     from catalog.services import offer_validity_error
 
@@ -697,10 +701,10 @@ def set_header(
             "valid_until": valid_until.isoformat() if valid_until else None,
         }
         draft.save(update_fields=["header", "updated_at"])
-    return read(load(import_id))
+    return read(load(import_id), user=user)
 
 
-def set_request_header(import_id: uuid.UUID, changes: dict) -> dict:
+def set_request_header(import_id: uuid.UUID, changes: dict, user=None) -> dict:
     """Шапка заявки: компания и человек выбираются из записей, срок «Нужно к» принимается человеком. Ключ, которого нет в
     `changes`, остаётся как был. Человек должен быть из этой компании; смена компании сбрасывает выбранного человека."""
     from parties.models import Company
@@ -728,7 +732,7 @@ def set_request_header(import_id: uuid.UUID, changes: dict) -> dict:
             header["needed_by"] = changes["needed_by"].isoformat() if changes["needed_by"] else None
         draft.header = header
         draft.save(update_fields=["header", "updated_at"])
-    return read(load(import_id))
+    return read(load(import_id), user=user)
 
 
 # ───────────────────────────── применение и отмена ─────────────────────────────
@@ -981,7 +985,7 @@ def cancel(import_id: uuid.UUID, user=None, *, may_cancel_applied: bool) -> dict
     with transaction.atomic():
         draft = _load_locked(import_id)
         if draft.state == ImportDraft.STATE_CANCELLED:
-            return read(draft)
+            return read(draft, user=user)
         if (
             draft.state == ImportDraft.STATE_APPLIED
             and effective_type(draft) == PRICE_LIST_TYPE
@@ -1015,4 +1019,4 @@ def cancel(import_id: uuid.UUID, user=None, *, may_cancel_applied: bool) -> dict
             cancelled_by=crm_user_id_of(user) if user is not None else None,
             removed=removed,
         )
-    return read(draft)
+    return read(draft, user=user)

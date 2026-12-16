@@ -301,7 +301,8 @@ def exceeding(
     ]
     # Ограниченный выдающий не снимает отметку с другого: каталог без неё шире его собственного.
     wanted = set(want_fields)
-    if _LEVEL_RANK.get(want.get("erp.stock", ""), 0) > 0:
+    # «Каталог» дают несколько разделов (stock, calc, EDS): смотрим на итоговое право чтения.
+    if "catalog.read" in erp_permissions_for(want, ()):
         fields += [name for name in RESTRICTING_FIELDS if name in held and name not in wanted]
     return sections, fields
 

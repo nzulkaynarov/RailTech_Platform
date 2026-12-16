@@ -298,3 +298,97 @@ def test_a_manual_invoice_line_cannot_name_a_foreign_card_for_a_limited_user(sce
     cards, err = _resolve_cards([("d", 1, 1, mine.pk)], scene["deal"], limited)
     assert err is None
     assert _resolve_cards([("d", 1, 1, foreign.pk)], scene["deal"])[1] is None
+
+
+# ── входы: защита проверяется на уровне, который вызывает человек ──────────────────────────
+
+
+def _foreign_card_with_gost(scene, gost="ГОСТ-77"):
+    card = _published_product(scene, name="Чужая по ГОСТ входа")
+    card.gost_drawing = gost
+    card.save()
+    scene["request_quote"].items.update(gost_drawing=gost)
+    return card
+
+
+def test_prepare_quote_from_request_does_not_bind_a_foreign_card_for_a_limited_user(scene, limited):
+    from crm.services.draft_quote import prepare_quote_from_request
+
+    card = _foreign_card_with_gost(scene)
+    quote, err, _ = prepare_quote_from_request(scene["deal"].id, limited)
+    assert err is None
+    assert not quote.items.filter(product=card).exists()
+
+
+def test_prepare_quote_from_request_binds_it_for_a_user_without_the_limit(scene):
+    from crm.services.draft_quote import prepare_quote_from_request
+
+    card = _foreign_card_with_gost(scene)
+    quote, err, _ = prepare_quote_from_request(scene["deal"].id, scene["seller_user"])
+    assert err is None
+    assert quote.items.filter(product=card).exists()
+
+
+def test_generate_draft_quote_ai_candidates_come_from_the_limited_users_scope(scene, limited, settings, monkeypatch):
+    from ai.services.matching import shortlist_products
+
+    foreign = _published_product(scene, name="Тормозная колодка чужая")
+    settings.AI_IMPORT_ENABLED = True
+    settings.AI_DRAFT_MATCH_CONFIDENCE = 0.9
+
+    def fake(lines, domain_code=None, top_k=3, user=None):
+        found = shortlist_products(lines[0], domain_code, user=user)
+        candidates = [{"product_id": p.id, "name": p.name, "sku": "", "confidence": 0.99, "reason": "x"} for p in found]
+        return [{"line_index": 0, "name_canonical": "", "candidates": candidates}] if candidates else []
+
+    monkeypatch.setattr("ai.services.matching.match_lines_to_catalog", fake)
+    quote, err, _ = generate_draft_quote(scene["deal"].id, limited)
+    assert err is None
+    assert not quote.items.filter(product=foreign).exists()
+
+
+def test_create_manual_invoice_refuses_a_foreign_card_for_a_limited_user(scene, limited):
+    from crm.services.manual_invoice import create_manual_invoice
+
+    foreign = _published_product(scene, name="Чужая в счёте")
+    lines = [{"description": "x", "product_id": foreign.pk, "quantity": "1", "unit_price_excl_vat": "5"}]
+    invoice, err = create_manual_invoice(scene["deal"].id, limited, lines=lines)
+    assert invoice is None and err == "INVOICE_LINE_PRODUCT_INVALID"
+
+
+def _api(user):
+    from rest_framework.test import APIClient
+    from rest_framework_simplejwt.tokens import RefreshToken
+
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(user).access_token}")
+    return client
+
+
+def test_creating_a_quote_by_hand_prefills_without_foreign_cards_for_a_limited_user(scene, limited):
+    card = _foreign_card_with_gost(scene, "ГОСТ-78")
+    created = _api(limited).post("/api/v1/crm/quotes/", {"deal": scene["deal"].pk}, format="json")
+    assert created.status_code == 201, created.content
+    quote = Quote.objects.get(pk=created.json()["id"])
+    assert quote.items.exists()
+    assert not quote.items.filter(product=card).exists()
+
+
+def test_quote_items_refuse_a_foreign_card_and_offer_on_post_and_patch_for_a_limited_user(scene, limited):
+    foreign = _published_product(scene, name="Чужая в строке", priced=True)
+    mine = _own_card(limited, "Своя в строке")
+    quote = Quote.objects.create(
+        deal=scene["deal"], version=5, status=scene["draft"], prepared_by=limited, seller_company=scene["seller"]
+    )
+    client = _api(limited)
+    posted = client.post(
+        "/api/v1/crm/quote-items/", {"quote": quote.pk, "quantity": 1, "product": foreign.pk}, format="json"
+    )
+    assert posted.status_code == 400, posted.content
+    item = QuoteItem.objects.create(quote=quote, quantity=1, imported_raw_name="x")
+    url = f"/api/v1/crm/quote-items/{item.pk}/"
+    assert client.patch(url, {"product": foreign.pk}, format="json").status_code == 400
+    offer = foreign.offers.first()
+    assert client.patch(url, {"offer": offer.pk}, format="json").status_code == 400
+    ok = client.patch(url, {"product": mine.pk}, format="json")
+    assert ok.status_code == 200, ok.content

@@ -207,8 +207,11 @@ def raises_access(
     свежий второй фактор."""
     old_access, old_fields = old[0], set(old[1])
     new_access, new_fields = new[0], set(new[1])
-    # Снять отметку-ограничение — расширить доступ: нужен тот же второй фактор, что и для повышения.
-    lifted = bool((old_fields & RESTRICTING_FLAGS) - new_fields)
+    # Снять отметку — расширить доступ, если матрица даёт чтение каталога (как в CRM).
+    lifted = (
+        bool((old_fields & RESTRICTING_FLAGS) - new_fields)
+        and "catalog.read" in codes_of(new_access, (), superuser=False).codes["erp"]
+    )
     return (
         lifted
         or bool((new_fields - old_fields) - RESTRICTING_FLAGS)

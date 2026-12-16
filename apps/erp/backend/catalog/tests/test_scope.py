@@ -388,3 +388,78 @@ class TestRoundThree:
         with pytest.raises(review.ReviewError) as refused:
             review.compare(draft, row, cards["colleague"].pk, world["limited"])
         assert refused.value.status == 404
+
+
+class TestEntryPoints:
+    """Раунд 3: защита проверяется на входе (HTTP), а не на внутренних функциях."""
+
+    def _draft(self, world, card, suffix="1"):
+        from ai.models import ImportDraft, ImportDraftRow
+
+        import_id = f"00000000-0000-4000-8000-00000000042{suffix}"
+        draft = ImportDraft.objects.create(
+            import_id=import_id,
+            number=f"IMP-2026-042{suffix}",
+            state=ImportDraft.STATE_REVIEW,
+            proposed_type_code="price_list",
+            type_code="price_list",
+            file_name="p.xlsx",
+            file_sha256="d" * 64,
+            source_kind="platform",
+            author_kind="employee",
+            author_ref=world["limited"].pk,
+            rows_count=1,
+        )
+        match = {
+            "status": "exists",
+            "product": {"id": card.pk, "name": card.name, "brand": "", "mpn": ""},
+            "similar": [],
+        }
+        row = ImportDraftRow.objects.create(
+            draft=draft,
+            position=1,
+            data={"origin": "document", "values": {"Наименование": "x"}, "match": match},
+        )
+        return import_id, row
+
+    def test_every_response_that_returns_the_import_window_hides_foreign_cards(self, world):
+        client, foreign = world["limited_client"], world["scope_cards"]["colleague"]
+        import_id, row = self._draft(world, foreign)
+        base = f"/api/v1/ai/imports/{import_id}"
+        calls = [
+            ("get", f"{base}/review/", None),
+            ("put", f"{base}/header/", {}),
+            ("post", f"{base}/manual/", {"type_code": "price_list"}),
+            ("put", f"{base}/type/", {"type_code": "price_list"}),
+            ("post", f"{base}/rows/", {"values": {"Наименование": "y"}}),
+            ("patch", f"{base}/rows/{row.id}/", {"values": {"Наименование": "z"}}),
+            ("post", f"{base}/cancel/", {}),
+        ]
+        for verb, url, body in calls:
+            response = (
+                getattr(client, verb)(url, body, format="json") if body is not None else getattr(client, verb)(url)
+            )
+            assert response.status_code in (200, 201), (verb, url, response.content[:200])
+            assert foreign.name not in response.content.decode(), (verb, url)
+        whole, other = world["whole_client"], self._draft(world, foreign, "2")[0]
+        assert foreign.name in whole.get(f"/api/v1/ai/imports/{other}/review/").content.decode()
+
+    def test_attachments_of_a_foreign_card_are_hidden_and_cannot_be_added(self, world):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from sourcing.models import Attachment
+
+        cards, client = world["scope_cards"], world["limited_client"]
+        mine = Attachment.objects.create(product=cards["own"], file="a/own.pdf", original_filename="own.pdf")
+        theirs = Attachment.objects.create(product=cards["colleague"], file="a/col.pdf", original_filename="col.pdf")
+        listed = client.get(f"/api/v1/sourcing/attachments/?product={cards['colleague'].pk}").json()
+        rows = listed["results"] if isinstance(listed, dict) else listed
+        assert rows == []
+        ids = {r["id"] for r in (client.get("/api/v1/sourcing/attachments/").json().get("results") or [])}
+        assert theirs.pk not in ids
+        assert mine.pk in ids or not ids
+        upload = SimpleUploadedFile("n.pdf", b"%PDF-1.4 x", content_type="application/pdf")
+        created = client.post(
+            "/api/v1/sourcing/attachments/", {"product": cards["colleague"].pk, "file": upload}, format="multipart"
+        )
+        assert created.status_code in (403, 404), created.content[:200]
