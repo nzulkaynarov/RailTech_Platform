@@ -15006,6 +15006,36 @@ paths:
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '503': {$ref: '#/components/responses/BackendUnavailable'}
 
+  /erp/calc/{number}/contact:
+    post:
+      tags: [calc]
+      operationId: setCalcRequestContact
+      summary: 'Расчёт · «Сменить контакт заявки»'
+      description: >-
+        ERP `POST /calc/{deal_id}/contact/` (REQ-CONTACT). Контакт — только активный человек компании заявки: чужой —
+        409 `contact_not_of_company`, удалённый — 409 `contact_archived`. Право — ответственный заявки или держатель
+        `deal.manage`, иначе 403. Смена пишется в журнал заявки (кто, с кого, на кого). Раздел `erp.calc` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/CalcNumberPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CalcContactIn'}
+      responses:
+        '200':
+          description: Контакт заявки изменён
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CalcRequestCard'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CalcConflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
   /erp/calc/{number}/parse:
     post:
       tags: [calc]
@@ -34354,12 +34384,36 @@ components:
             - {type: 'null'}
           description: 'IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора или задание есть'
         close: {$ref: '#/components/schemas/CalcClose'}
+        contact:
+          oneOf:
+            - {$ref: '#/components/schemas/CalcRequestContact'}
+            - {type: 'null'}
+          description: 'REQ-CONTACT: контакт заявки; null — у заявки нет компании'
         executor:
           oneOf:
             - {$ref: '#/components/schemas/CalcExecutor'}
             - {type: 'null'}
           description: 'Исполнитель заявки — наш человек, чьи имя, телефон и почта печатаются в документах; null — не назначен'
         can_hand_over: {type: boolean, description: 'Заявку можно передать коллеге: она открыта, сотрудник — ответственный или держатель зоны продаж'}
+
+    CalcRequestContact:
+      type: object
+      additionalProperties: false
+      required: [id, name, is_archived, company_id, can_change]
+      description: 'Контакт заявки (REQ-CONTACT): удалён ли, компания для выбора из её людей, можно ли менять'
+      properties:
+        id: {type: [string, 'null'], description: 'Человек из «Людей»; null — контакт не задан'}
+        name: {type: [string, 'null']}
+        is_archived: {type: boolean, description: 'Контакт удалён: КП ему не уходит, нужен другой'}
+        company_id: {type: [string, 'null'], description: 'Компания заявки'}
+        can_change: {type: boolean, description: 'Ответственный заявки или держатель `deal.manage`'}
+
+    CalcContactIn:
+      type: object
+      additionalProperties: false
+      required: [contact_id]
+      properties:
+        contact_id: {type: string, minLength: 1, maxLength: 20, pattern: '^\d+$', description: 'Активный человек компании заявки'}
 
     CalcExecutor:
       type: object
