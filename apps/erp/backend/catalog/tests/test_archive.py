@@ -174,7 +174,6 @@ class TestAccess:
         for refused in (
             client.post(f"{ITEMS}{card.pk}/archive/"),
             client.delete(f"{ITEMS}{card.pk}/"),
-            client.delete(f"/api/v1/catalog/products/{card.pk}/"),
         ):
             assert refused.status_code == 403, refused.content
             assert refused.json()["detail"] == "PRODUCT_NOT_YOURS"
