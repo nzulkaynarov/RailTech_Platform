@@ -143,3 +143,57 @@ def test_without_a_manager_the_card_shows_who_the_quote_prints(world, colleague)
     assert _handover(world, world["supply"], colleague.pk).json()["executor"]["id"] == colleague.pk
     deal.refresh_from_db()
     assert _quote_manager(SimpleNamespace(deal=deal)) == colleague
+
+
+def test_after_handover_mine_queue_and_bell_follow_the_new_executor(world, colleague):  # noqa: F811
+    from crm.models import CalcTaskAssignee as CalcAssignee
+    from notifications.models import Notification
+
+    CalcAssignee.objects.filter(task__deal=world["deal"]).delete()  # ход не за исполнителями зон: остаётся «владелец»
+    tasks = "/api/v1/calc/tasks/"
+
+    def mine(user):
+        return len(_api(user).get(tasks, {"mine": "1"}).json()["results"])
+
+    assert (mine(world["supply"]), mine(colleague)) == (1, 0)
+    assert _handover(world, world["supply"], colleague.pk).status_code == 200
+    assert (mine(world["supply"]), mine(colleague)) == (0, 1)
+    bell = Notification.objects.filter(user=colleague, event_code="calc.request_handed_over", deal=world["deal"])
+    assert bell.count() == 1
+    assert not Notification.objects.filter(user=world["supply"], event_code="calc.request_handed_over").exists()
+
+
+def _mine(user) -> int:
+    return len(_api(user).get("/api/v1/calc/tasks/", {"mine": "1"}).json()["results"])
+
+
+def test_request_without_a_task_is_mine_only_for_its_executor_and_follows_the_handover(world, colleague):  # noqa: F811
+    """Заявка без задания расчёта (ждёт резолюции) — в «Мои» исполнителя заявки, чужим не попадает, после передачи
+    переходит к новому; прежний держатель её теряет."""
+    from portal.models import PortalRequestLine
+
+    from crm.models import CalcTask
+
+    CalcTask.objects.filter(deal=world["deal"]).delete()
+    PortalRequestLine.objects.create(deal=world["deal"], text="Накладка", quantity=2, unit="ШТ", sort_order=1)
+
+    assert (_mine(world["supply"]), _mine(colleague)) == (1, 0)
+    assert _handover(world, world["supply"], colleague.pk).status_code == 200
+    assert (_mine(world["supply"]), _mine(colleague)) == (0, 1)
+
+
+def test_a_stale_assigned_to_does_not_keep_the_request_with_the_previous_holder(world, colleague):  # noqa: F811
+    """Старые записи прежнего фронта несут `assigned_to`; исполнитель — `manager`, как в `executor_of()`: после передачи
+    запись прежнего держателя заявку не удерживает ни с заданием, ни без него."""
+    from portal.models import PortalRequestLine
+
+    from crm.models import CalcTask, CalcTaskAssignee
+
+    Deal.objects.filter(pk=world["deal"].pk).update(assigned_to=world["supply"])
+    CalcTaskAssignee.objects.filter(task__deal=world["deal"]).delete()
+    assert _handover(world, world["supply"], colleague.pk).status_code == 200
+    assert (_mine(world["supply"]), _mine(colleague)) == (0, 1)
+
+    CalcTask.objects.filter(deal=world["deal"]).delete()
+    PortalRequestLine.objects.create(deal=world["deal"], text="Накладка", quantity=2, unit="ШТ", sort_order=1)
+    assert (_mine(world["supply"]), _mine(colleague)) == (0, 1)

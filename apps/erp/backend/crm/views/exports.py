@@ -70,12 +70,14 @@ def _pdf_export_or_generating(quote):
     from crm.views._pdf import pdf_generating_response
 
     if quote.pdf_file:
-        return FileResponse(
-            quote.pdf_file.open("rb"),
-            content_type="application/pdf",
-            as_attachment=True,
-            filename=quote.pdf_file.name.split("/")[-1],
-        )
+        from core.file_streaming import attachment_disposition
+        from crm.services.documents import quote_pdf_filename
+        from crm.services.quotes._shared import quote_recipient_language
+
+        name = quote_pdf_filename(quote, quote_recipient_language(quote))
+        response = FileResponse(quote.pdf_file.open("rb"), content_type="application/pdf", as_attachment=True)
+        response["Content-Disposition"] = attachment_disposition(name)
+        return response
     # Only the cheap guards run synchronously (QUOTE_NOT_CLAIMED / FX_RATE_MISSING /
     # QUOTE_BELOW_COST) so a broken КП still 409s; the heavy render goes off-thread.
     QuoteLifecycleService.assert_pdf_renderable(quote.pk)

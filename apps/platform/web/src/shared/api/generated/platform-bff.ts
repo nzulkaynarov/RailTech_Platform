@@ -57142,6 +57142,116 @@ export const useReviseCalcQuote = <
   return useMutation(getReviseCalcQuoteMutationOptions(options), queryClient);
 };
 
+export const getRemindCalcWaitingUrl = (number: string) => {
+  return `/api/v1/erp/calc/${number}/remind`;
+};
+
+/**
+ * ERP `POST /calc/{deal_id}/remind/` (REQ-WAITING), блок «Сейчас ждём» в карточке заявки. Только ответственному заявки; раздел `erp.calc` — чтение. Колокольчик уходит исполнителям зон без виз; не чаще раза в час на шаг: иначе 429 `TOO_MANY_REQUESTS` с `details.reason = remind_rate_limited` и `details.retry_after_seconds`. Некому напоминать — 409 `details.reason = no_one_to_remind`.
+ * @summary Расчёт · «Напомнить» тем, кого ждёт расчёт заявки
+ */
+export const remindCalcWaiting = async (
+  number: string,
+  options?: Parameters<typeof http>[1],
+): Promise<Reminded> => {
+  return http<Reminded>(getRemindCalcWaitingUrl(number), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRemindCalcWaitingMutationKey = () => ["remindCalcWaiting"] as const;
+
+export const getRemindCalcWaitingMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | TooManyRequestsResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof remindCalcWaiting>>,
+    TError,
+    RemindCalcWaitingMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof remindCalcWaiting>>,
+  TError,
+  RemindCalcWaitingMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRemindCalcWaitingMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof remindCalcWaiting>>,
+    RemindCalcWaitingMutationVariables
+  > = (props) => {
+    const { number } = props ?? {};
+
+    return remindCalcWaiting(number, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemindCalcWaitingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof remindCalcWaiting>>
+>;
+
+export type RemindCalcWaitingMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | CalcConflictResponse
+  | TooManyRequestsResponse
+  | BackendUnavailableResponse
+>;
+export type RemindCalcWaitingMutationVariables = { number: string };
+
+/**
+ * @summary Расчёт · «Напомнить» тем, кого ждёт расчёт заявки
+ */
+export const useRemindCalcWaiting = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | TooManyRequestsResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof remindCalcWaiting>>,
+      TError,
+      RemindCalcWaitingMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof remindCalcWaiting>>,
+  TError,
+  RemindCalcWaitingMutationVariables,
+  TContext
+> => {
+  return useMutation(getRemindCalcWaitingMutationOptions(options), queryClient);
+};
+
 export const getListCalcCloseReasonsUrl = () => {
   return `/api/v1/erp/calc-close-reasons`;
 };

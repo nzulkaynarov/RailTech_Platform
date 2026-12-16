@@ -46,16 +46,36 @@ def storage_file_response(storage, name, *, content_type, as_attachment=False, f
     return response
 
 
-def stream_file_field(file_field, *, content_type="application/pdf", filename: str | None = None):
+def attachment_disposition(filename: str) -> str:
+    """`Content-Disposition` для скачивания (стандарт документов §13 п. 6): `filename*` в UTF-8 и запасное ASCII-имя `filename=`
+    рядом — Django при не-ASCII имени отдаёт только `filename*`, а часть клиентов его не читает."""
+    import unicodedata
+    from urllib.parse import quote
+
+    stem, dot, ext = filename.rpartition(".")
+    if not dot:
+        stem, ext = filename, ""
+    ascii_stem = unicodedata.normalize("NFKD", stem).encode("ascii", "ignore").decode()
+    ascii_stem = " ".join("".join(c if c.isalnum() or c in " -_." else " " for c in ascii_stem).split()) or "document"
+    fallback = f"{ascii_stem}.{ext}" if ext else ascii_stem
+    return f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename, safe='')}"
+
+
+def stream_file_field(
+    file_field, *, content_type="application/pdf", filename: str | None = None, ascii_fallback: bool = False
+):
     """Return a response streaming `file_field` (attachment), or raise Http404 if empty or gone from the storage.
 
     The calling view must have already authorized access (e.g. via get_object()
     on a tenant-scoped queryset), so this only handles the byte streaming.
+
+    `ascii_fallback` — только для документов, которые формирует система (стандарт §13 п. 6): рядом с `filename*` кладётся
+    ASCII-имя. Загруженный файл клиента скачивается по своему имени, как отдаёт Django.
     """
     if not file_field:
         raise Http404("File not generated yet")
     try:
-        return storage_file_response(
+        response = storage_file_response(
             file_field.storage,
             file_field.name,
             content_type=content_type,
@@ -63,6 +83,9 @@ def stream_file_field(file_field, *, content_type="application/pdf", filename: s
             # The storage key is a random uuid; a human file name comes from the caller (СЦ-10, ДОК-12).
             filename=filename or file_field.name.split("/")[-1],
         )
+        if filename and ascii_fallback:
+            response["Content-Disposition"] = attachment_disposition(filename)
+        return response
     except FileNotFoundError as exc:
         raise Http404("File is missing in the storage") from exc
 

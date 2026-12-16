@@ -41,6 +41,7 @@ import { RequestFiles } from "./RequestFiles";
 import { ClientRejection } from "./Rejection";
 import { CloseRequestButton, ClosedNote } from "./CloseRequest";
 import { Executor } from "./Executor";
+import { WaitingNow } from "./WaitingNow";
 import { TaskSlot } from "./TaskPanel";
 import { TermsCard, TermsForm } from "./Terms";
 import { PageFrame } from "../../../shared/ui/PageFrame";
@@ -422,6 +423,7 @@ function Content({ sheet }: { sheet: CalcSheet }) {
         </section>
         <ClosedNote close={sheet.close} />
         <Banner sheet={sheet} />
+        <WaitingNow number={sheet.number} waiting={sheet.waiting} />
         {sheet.quote === null ? (
           <NotStarted sheet={sheet} />
         ) : (

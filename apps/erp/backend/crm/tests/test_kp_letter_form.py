@@ -67,12 +67,21 @@ def test_kp_addressee_absent_for_companyless_draft():
     assert "addressee-wrap" not in body  # калькулятор без клиента — письмо без адресата, не «—»
 
 
-def test_quote_pdf_filename_uses_numbering_scheme():
-    quote = SimpleNamespace(number="КП-2026-00042", deal_id=9, version=2)
-    assert quote_pdf_filename(quote) == "КП-2026-00042_v2.pdf"
-    # Unsafe characters collapse; the number stays recognizable.
-    quote_slash = SimpleNamespace(number="RFQ/0726 RT №1", deal_id=9, version=1)
-    assert quote_pdf_filename(quote_slash) == "RFQ_0726_RT_1_v1.pdf"
-    # A draft with no number degrades to the legacy deal-scoped name.
-    draft = SimpleNamespace(number="", deal_id=9, version=3)
-    assert quote_pdf_filename(draft) == "KP_9_v3.pdf"
+def test_quote_pdf_filename_follows_documents_standard_13():
+    """§13: `<Название вида> <Номер> v<версия>.pdf`, «/» в номере — «-», черновик без номера — «(черновик) — <тема>»."""
+    quote = SimpleNamespace(number="КП-2026-00042", deal_id=9, version=2, deal=SimpleNamespace(title="Рельсы"))
+    assert quote_pdf_filename(quote) == "Коммерческое предложение КП-2026-00042 v2.pdf"
+    quote_slash = SimpleNamespace(number="RFQ/0726 RT №1", deal_id=9, version=1, deal=None)
+    assert quote_pdf_filename(quote_slash) == "Коммерческое предложение RFQ-0726 RT №1 v1.pdf"
+    draft = SimpleNamespace(number="", deal_id=9, version=3, deal=SimpleNamespace(title="Рельсы"))
+    assert quote_pdf_filename(draft) == "Коммерческое предложение (черновик) — Рельсы.pdf"
+    no_topic = SimpleNamespace(number="", deal_id=9, version=3, deal=None)
+    assert quote_pdf_filename(no_topic) == "Коммерческое предложение (черновик).pdf"
+
+
+def test_quote_pdf_filename_drops_forbidden_characters_and_is_short():
+    quote = SimpleNamespace(number='A:B*C?"D<E>F|G\\H', deal_id=1, version=1, deal=None)
+    name = quote_pdf_filename(quote)
+    assert not set(name) & set(':*?"<>|\\/')
+    long_topic = SimpleNamespace(number="", deal_id=1, version=1, deal=SimpleNamespace(title="т" * 300))
+    assert len(quote_pdf_filename(long_topic)) <= 120
