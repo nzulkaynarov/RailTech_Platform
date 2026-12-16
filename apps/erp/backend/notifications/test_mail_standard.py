@@ -16,6 +16,7 @@ QUOTE = {
     "valid_until": "01.01.2027",
     "public_link": "https://cabinet.example/d/token",
     "platform_name": "RailTech Platform",
+    "signed": True,
 }
 EXECUTOR = {
     "executor_name": "Иван Петров",
@@ -75,7 +76,7 @@ def test_document_mail_without_executor_is_signed_by_the_company():
     ],
 )
 def test_other_document_mails_use_the_same_signature_and_shell(template, context):
-    _s, text, html = _render_bodies(template, {**context, **EXECUTOR, "platform_name": "RailTech Platform"})
+    _s, text, html = _render_bodies(template, {**context, **EXECUTOR, "platform_name": "RailTech Platform", "signed": True})
     assert "Иван Петров" in text and "Иван Петров" in html
     assert "RailTech Platform" not in text
     assert "#2563eb" not in html and "background-color:#F8FAFC" in html

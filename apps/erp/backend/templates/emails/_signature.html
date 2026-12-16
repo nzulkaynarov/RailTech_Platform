@@ -1,9 +1,0 @@
-{% load i18n %}{% comment %}Подпись документного письма по стандарту §9: имя, должность · компания, телефон и почта исполнителя; нет исполнителя — название компании. Имя платформы не подписывает.{% endcomment %}
-<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:24px 0 0 0; border-top:1px solid #E2E8F0;">
-  <tr><td style="padding-top:12px; font-size:14px; line-height:1.5; color:#0F172A;">
-    {% if executor_name %}<strong>{{ executor_name }}</strong><br>
-    <span style="font-size:12px; color:#475569;">{% if executor_position %}{{ executor_position }}{% if seller_name %} · {% endif %}{% endif %}{{ seller_name }}</span>
-    {% if executor_phone or executor_email %}<br><span style="font-size:12px; color:#475569;">{% if executor_phone %}{% translate "Т:" %} {{ executor_phone }}{% endif %}{% if executor_phone and executor_email %} &nbsp;·&nbsp; {% endif %}{% if executor_email %}{% translate "E:" %} {{ executor_email }}{% endif %}</span>{% endif %}
-    {% else %}<strong>{% firstof seller_name company_name brand_name %}</strong>{% endif %}
-  </td></tr>
-</table>

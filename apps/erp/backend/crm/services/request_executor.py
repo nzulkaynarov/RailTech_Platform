@@ -27,13 +27,14 @@ def executor_of(deal):
 
 def signature_of(deal, fallback=None) -> dict[str, str]:
     """Подпись документного письма контрагенту (стандарт документов §9): исполнитель заявки — имя, должность, телефон, почта.
-    Нет исполнителя — `fallback` (автор документа); нет и его — пусто, письмо подпишет название компании, не платформы.
+    Нет исполнителя — `fallback` (автор документа); нет и его — подпишет название компании, не платформы. `signed` включает подпись в оболочке письма.
     """
     person = (executor_of(deal) if deal is not None else None) or fallback
     name = (person.get_full_name() or "").strip() if person is not None else ""
     if not name:
-        return {}
+        return {"signed": True}
     return {
+        "signed": True,
         "executor_name": name,
         "executor_position": (getattr(person, "position", "") or "").strip(),
         "executor_phone": (getattr(person, "phone", "") or "").strip(),

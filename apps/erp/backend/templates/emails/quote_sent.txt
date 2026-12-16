@@ -10,5 +10,8 @@
 {% translate "Открыть предложение онлайн (без регистрации) — там же его можно принять:" %}
 {{ public_link }}
 {% endif %}
-{% include "emails/_signature.txt" %}
+{% translate "С уважением," %}
+{% if executor_name %}{{ executor_name }}
+{% if executor_position %}{{ executor_position }}{% if seller_name %} · {% endif %}{% endif %}{{ seller_name }}
+{% if executor_phone %}{% translate "Т:" %} {{ executor_phone }}{% endif %}{% if executor_phone and executor_email %}   ·   {% endif %}{% if executor_email %}{% translate "E:" %} {{ executor_email }}{% endif %}{% else %}{% firstof seller_name company_name brand_name %}{% endif %}
 {% include "emails/_telegram_footer.txt" %}
