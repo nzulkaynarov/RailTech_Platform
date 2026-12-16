@@ -236,7 +236,9 @@ def contract_world(db, client_company, other_company, client_contact, other_cont
     # QUOTE-V2-CLIENT: «Отозвать и исправить». Версия 1 сделки «в работе» заменена версией 2 (`superseded`), версия 13 — ещё
     # нет новой (`withdrawn`). В списке клиента обе остаются, открываются только на чтение. Отдельный ключ: это не документы.
     # Заменяющая версия — обычное отправленное КП (документ клиента), поэтому лежит среди `quotes`
-    quotes["replacement"] = make_quote(in_progress, 2, QuoteStatusCode.SENT, uzs=uzs, valid_until=future, product=product)
+    quotes["replacement"] = make_quote(
+        in_progress, 2, QuoteStatusCode.SENT, uzs=uzs, valid_until=future, product=product
+    )
     world["withdrawn_quotes"] = {
         "superseded": make_quote(in_progress, 1, QuoteStatusCode.WITHDRAWN, uzs=uzs, product=product),
         "withdrawn": make_quote(main, 13, QuoteStatusCode.WITHDRAWN, uzs=uzs, product=product),

@@ -44,7 +44,6 @@ from portal.projections import (
     client_contracts_q,
     client_invoices_q,
     client_quotes_listed_q,
-    client_quotes_q,
 )
 from portal.serializers import (
     AcceptanceCodeSentSerializer,

@@ -269,7 +269,9 @@ def quote_lines(quote) -> list[dict]:
             "item": None,
         }
         if kind == "item":
-            line["lead_time_days"] = row.get("lead_time_days") or None  # тот же срок, что в PDF (`quote_line_lead_time`)
+            line["lead_time_days"] = (
+                row.get("lead_time_days") or None
+            )  # тот же срок, что в PDF (`quote_line_lead_time`)
             product = row.get("product")
             line["item"] = item_ref(product, photos)
             # Название — как в PDF КП: карточка каталога, иначе строка клиента.
@@ -396,7 +398,9 @@ def client_quotes_listed_q() -> Q:
     «не найдена»; теперь это строка «Отозвано — готовится новая версия», а после отправки новой — «Версия N — заменена».
     Остальные места портала (документы, сообщения, суммы сделки) по-прежнему берут `client_quotes_q`: отозванное
     предложение документом клиента и суммой сделки не считается."""
-    withdrawn = Q(status__code=QuoteStatusCode.WITHDRAWN) & ~Q(public_access_token__isnull=True) & ~Q(public_access_token="")
+    withdrawn = (
+        Q(status__code=QuoteStatusCode.WITHDRAWN) & ~Q(public_access_token__isnull=True) & ~Q(public_access_token="")
+    )
     return client_quotes_q() | withdrawn
 
 

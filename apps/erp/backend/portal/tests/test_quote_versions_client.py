@@ -6,12 +6,12 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
-from core.models import Currency
+from portal.tests.contract_world import _stage, make_quote
 
+from core.models import Currency
 from crm.constants import QuoteStatusCode
 from crm.models import Deal, Quote, QuoteItem
 from crm.services.documents.projection import client_projection_items
-from portal.tests.contract_world import make_quote, _stage
 
 pytestmark = pytest.mark.django_db
 
@@ -50,9 +50,7 @@ def test_withdrawn_version_stays_in_the_list_and_opens_read_only(portal_client, 
 
 def test_after_v2_is_sent_v1_is_superseded_and_links_both_ways(portal_client, versions):
     v1 = versions["v1"]
-    v2 = make_quote(
-        versions["deal"], 2, QuoteStatusCode.SENT, uzs=versions["uzs"], seller_company=versions["seller"]
-    )
+    v2 = make_quote(versions["deal"], 2, QuoteStatusCode.SENT, uzs=versions["uzs"], seller_company=versions["seller"])
     row1 = _row(portal_client.get(f"{API}/quotes").json(), v1)
     assert row1["status"] == "superseded"
     assert row1["replaced_by"] == {"id": v2.pk, "version": 2}
@@ -104,7 +102,11 @@ def test_cabinet_line_term_and_header_equal_the_pdf_rows(portal_client, versions
     pdf_rows = [row for row in client_projection_items(quote) if row["display_type"] == "ITEM"]
     cabinet = _lines(portal_client, quote)
     assert [row["lead_time_days"] for row in pdf_rows] == [line["lead_time_days"] for line in cabinet] == [12, 12]
-    assert portal_client.get(f"{API}/quotes/{quote.pk}").json()["delivery_days"] == quote.effective_delivery_lead_time_days == 12
+    assert (
+        portal_client.get(f"{API}/quotes/{quote.pk}").json()["delivery_days"]
+        == quote.effective_delivery_lead_time_days
+        == 12
+    )
 
 
 def test_line_designation_is_the_manufacturer_article_in_pdf_and_cabinet(portal_client, versions, client_company):
@@ -117,8 +119,13 @@ def test_line_designation_is_the_manufacturer_article_in_pdf_and_cabinet(portal_
         versions["deal"], 2, QuoteStatusCode.SENT, uzs=versions["uzs"], seller_company=versions["seller"], items=False
     )
     QuoteItem.objects.create(
-        quote=quote, display_type="ITEM", product=product, quantity=1, unit="шт",
-        frozen_base_price=Decimal("100"), position=1,
+        quote=quote,
+        display_type="ITEM",
+        product=product,
+        quantity=1,
+        unit="шт",
+        frozen_base_price=Decimal("100"),
+        position=1,
     )
     from crm.services.documents.projection import quote_line_designation
 
