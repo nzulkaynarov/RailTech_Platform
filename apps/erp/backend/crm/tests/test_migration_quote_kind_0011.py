@@ -39,7 +39,9 @@ def test_text_moves_to_the_template_and_returns_to_the_profile_on_rollback():
     own = _company(old, "Со своим текстом", "300200101")
     off = _company(old, "Выключено", "300200102")
     plain = _company(old, "По умолчанию", "300200103")
-    Profile.objects.create(company_id=own, cover_letter_text="Первая строка\nВторая <b>строка</b>", show_cover_letter=True)
+    Profile.objects.create(
+        company_id=own, cover_letter_text="Первая строка\nВторая <b>строка</b>", show_cover_letter=True
+    )
     Profile.objects.create(company_id=off, cover_letter_text="", show_cover_letter=False)
     Profile.objects.create(company_id=plain, cover_letter_text="", show_cover_letter=True)
 
