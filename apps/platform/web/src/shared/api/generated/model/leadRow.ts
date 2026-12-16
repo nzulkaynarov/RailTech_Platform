@@ -32,6 +32,11 @@ export interface LeadRow {
   handoff_open: boolean;
   /** RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает */
   take?: boolean;
+  /**
+   * RESP-1: что получит клиент после «Взять» этой строки; нет — ничего
+   * @nullable
+   */
+  take_notice?: string | null;
   /** Истёк срок ответа по передаче */
   overdue: boolean;
   /**

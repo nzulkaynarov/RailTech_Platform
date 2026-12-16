@@ -2567,6 +2567,10 @@ export const getGetQueueResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
     ]),
+    take_notice: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   })),
   sources: {
     crm: faker.helpers.arrayElement(Object.values(SourceState)),
@@ -53788,6 +53792,10 @@ export const getListCrmLeadsResponseMock = (
     unread: faker.datatype.boolean(),
     handoff_open: faker.datatype.boolean(),
     take: faker.datatype.boolean(),
+    take_notice: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     overdue: faker.datatype.boolean(),
     client_id: faker.helpers.arrayElement([faker.number.int(), null]),
     company: faker.helpers.arrayElement([

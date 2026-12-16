@@ -73,6 +73,8 @@ class Facts:
     claimable: bool = False
     # The lead is led by a person.
     human_led: bool = False
+    # A closed lead in bot mode is nobody's: anyone who works leads may close or discard it.
+    closed_unowned: bool = False
     extra: dict[str, object] = field(default_factory=dict)
 
 
@@ -90,10 +92,26 @@ class Decision:
 
 DENIED: Final = Decision(False, reason="not_lead_owner")
 
+# Reopening spam, a test or a duplicate must not write «менеджер подключился» to its sender.
+SILENT_REOPEN: Final = frozenset({"spam", "test", "duplicate"})
+
+
+def manager_joined_goes(owner_mode: str, channel: str | None, discarded_kind: str | None) -> bool:
+    """OUT-A1: the client hears «менеджер подключился» only when a person first takes a CHAT lead
+    (Telegram, cabinet) from the bot; a mail lead, a colleague taking over and spam never do.
+    One rule for the take and for the line shown before it."""
+    return (
+        owner_mode != "human"
+        and channel in ("telegram", "cabinet")
+        and discarded_kind not in SILENT_REOPEN
+    )
+
 
 def decide(facts: Facts, action: Action) -> Decision:
     """The one answer to «may `facts.user_id` do `action` to this lead»."""
     f = facts
+    if action is Action.ASSIST:
+        action = Action.REPLY  # drafting a reply is allowed to whoever may send it
     if action is Action.HAND_OVER:
         # First line (narrower on purpose): only a lead nobody leads is handed to a colleague.
         return Decision(True, via="free") if not f.human_led or f.owner_free else DENIED
@@ -106,6 +124,8 @@ def decide(facts: Facts, action: Action) -> Decision:
             return Decision(True, led_by=f.owner_id, via="override")
         return Decision(True, on_behalf_of=f.owner_id, via="override")
     if f.owner_id is None and action in UNOWNED_FOR_ALL:
+        return Decision(True, via="free")
+    if f.closed_unowned and action in CLOSING and f.works_leads:
         return Decision(True, via="free")
     if action in (Action.TAKE, Action.REPLY) and f.claimable and f.works_leads:
         return Decision(True, via="claim")

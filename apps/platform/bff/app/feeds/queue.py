@@ -235,6 +235,7 @@ def _lead_row(
         due_label=due_label(due_at, now),
         due_at=due_at,
         object=lead_ref(lead_id, name, conversation=True, is_test=bool(lead.get("is_test"))),
+        take_notice=(lead.get("take_notice") or None) if kind == "take_lead" else None,
     )
     return Row(item, waiting)
 
@@ -286,6 +287,8 @@ def lead_rows(snap: Snapshot, me: int, now: datetime, view: View) -> list[Row]:
         if taker is not None and taker != me:
             continue
         kind: QueueItemKind = "take_lead" if taker is None else "answer_lead"
+        if kind == "take_lead" and lead.get("can_take") is False:
+            kind = "answer_lead"  # CRM says «Взять» is not for this person: the row opens the lead
         handed = _handed_over(lead)
         if handed and lead.get("assigned_user_id") != me:
             continue  # передана другому менеджеру: строка только у него
@@ -319,6 +322,8 @@ def lead_rows(snap: Snapshot, me: int, now: datetime, view: View) -> list[Row]:
     if free is not None:
         role = _role_id(view, free)
         for lead in snap.inbox["unassigned"]:
+            if free == "take_lead" and lead.get("can_take") is False:
+                continue  # not takeable by this person: no «Взять» row
             row = _lead_row(lead, free, role_id=role, why=None, due_at=None, now=now)
             add(row, int(lead["id"]))
     return out

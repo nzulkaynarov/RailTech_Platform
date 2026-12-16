@@ -27,9 +27,17 @@ OVERRIDE: tuple[str, team_service.Level] = ("crm.leads.override", "full")
 WHO_CAN_LIMIT = 4
 
 
+async def owner_works(session: AsyncSession, user_id: int) -> bool:
+    """An owner who can act as one: works leads, or holds the «other people's leads» capability
+    (the Director reads leads but leads some himself — his lead is not free for everybody)."""
+    return await team_service.works_leads(session, user_id) or await team_service.holds(
+        session, user_id, *OVERRIDE
+    )
+
+
 async def facts_for(session: AsyncSession, lead: Lead, who: Principal) -> Facts:
     owner_id = lead.assigned_user_id
-    owner_free = owner_id is None or not await team_service.works_leads(session, owner_id)
+    owner_free = owner_id is None or not await owner_works(session, owner_id)
     is_deputy = owner_id is not None and await staff_deputy.acts_for(
         session, who.user_id, owner_id, owner_may_be_inactive=True
     )
@@ -54,6 +62,7 @@ async def facts_for(session: AsyncSession, lead: Lead, who: Principal) -> Facts:
         works_leads=await team_service.works_leads(session, who.user_id),
         claimable=claimable,
         human_led=human and owner_id is not None,
+        closed_unowned=lead_close_access.current_owner(lead) is None,
     )
 
 
@@ -73,7 +82,7 @@ async def takeable(
     for lead in leads:
         owner = lead.assigned_user_id
         if owner not in owner_free:
-            owner_free[owner] = not await team_service.works_leads(session, owner)  # type: ignore[arg-type]
+            owner_free[owner] = not await owner_works(session, owner)  # type: ignore[arg-type]
         if owner is not None and owner not in deputy:
             deputy[owner] = await staff_deputy.acts_for(
                 session, who.user_id, owner, owner_may_be_inactive=True
@@ -157,6 +166,13 @@ async def person_or_none(session: AsyncSession, user_id: int | None) -> int | No
     return None if user is None or user.is_service else user_id
 
 
+def assign_needs_take(lead: Lead, team_hand_over: bool) -> bool:
+    """«Передать коллеге» needs a lead a person leads; a zone holder may also hand a paused one."""
+    return lead.owner_mode != OwnerMode.HUMAN and not (
+        team_hand_over and lead.owner_mode == OwnerMode.PAUSED
+    )
+
+
 def closer_of(decision: Decision) -> CloserAccess:
     return CloserAccess(decision.allowed, on_behalf=decision.on_behalf_of, led_by=decision.led_by)
 
@@ -181,7 +197,8 @@ async def my_access(session: AsyncSession, lead: Lead, who: Principal) -> LeadMy
         discard=allowed[Action.DISCARD].allowed and lead.discarded_kind is None,
         take=take,
         reply=reply,
-        reassign=allowed[Action.ASSIGN].allowed,
+        reassign=allowed[Action.ASSIGN].allowed
+        and not assign_needs_take(lead, facts.owner_in_zone),
         create_request=allowed[Action.CREATE_REQUEST].allowed,
         edit=allowed[Action.EDIT].allowed,
         led_by_user_id=led_by,

@@ -1,4 +1,4 @@
-import { Button, Card, Input, Select } from "antd";
+import { Button, Card, Input, Select, Tooltip } from "antd";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -162,7 +162,7 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
   }
   if (!canReply) return null;
   if (canTakeRow(me, row)) {
-    return (
+    const button = (
       <Button
         size="small"
         loading={take.isPending}
@@ -185,6 +185,17 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
       >
         {t("leads:actions.take")}
       </Button>
+    );
+    // OUT-A1: что получит клиент — тем же текстом, что считает сервер; подсказка при наведении и строка под кнопкой
+    return row.take_notice ? (
+      <span className="pf-row-take">
+        <Tooltip title={t("leads:actions.clientGets", { text: row.take_notice })}>{button}</Tooltip>
+        <span className="pf-hint pf-row-take-hint">
+          {t("leads:actions.clientGets", { text: row.take_notice })}
+        </span>
+      </span>
+    ) : (
+      button
     );
   }
   return (

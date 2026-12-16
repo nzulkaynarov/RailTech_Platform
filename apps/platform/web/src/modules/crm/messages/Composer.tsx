@@ -57,7 +57,7 @@ function blockedReason(t: TFunction, card: ConversationCard): string {
 }
 
 export function Composer({ card }: { card: ConversationCard }) {
-  const { t } = useTranslation("messages");
+  const { t } = useTranslation(["messages", "leads"]);
   const { me } = useAuth();
   const { message } = App.useApp();
   const refresh = useRefreshMessages();
@@ -283,6 +283,11 @@ export function Composer({ card }: { card: ConversationCard }) {
           }}
         />
       )}
+      {mode === "self" && !blocked && card.my?.take_notice ? (
+        <p className="pf-hint" data-testid="client-gets-reply">
+          {t("leads:actions.clientGets", { text: card.my.take_notice })}
+        </p>
+      ) : null}
       <div className="pf-msg-composer-foot">
         <span
           id={hintId}

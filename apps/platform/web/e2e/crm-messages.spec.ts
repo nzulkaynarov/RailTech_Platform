@@ -129,13 +129,13 @@ test.describe("Переписка лида: менеджер", () => {
     ).toBeVisible();
   });
 
-  test("директор видит переписку только для чтения", async ({ page }) => {
+  test("директор («Чужие лиды»): видит переписку и может взять лид (RESP-1)", async ({ page }) => {
     await loginAndWait(page, "director@demo.example");
     await openLead(page, "L-2041");
     await expect(page.getByRole("heading", { level: 3, name: "Азиз Демо" })).toBeVisible();
-    await expect(page.getByText("Только просмотр.")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Взять/ })).toHaveCount(0);
-    await expect(page.getByLabel("Сообщение клиенту")).toHaveCount(0);
+    await expect(page.getByText("Только просмотр.")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Взять/ }).first()).toBeVisible();
+    await expect(page.getByLabel("Сообщение клиенту")).toBeVisible();
     await expectNoViolations(page, "директор");
   });
 

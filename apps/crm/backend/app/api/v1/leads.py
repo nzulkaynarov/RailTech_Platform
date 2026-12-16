@@ -23,6 +23,7 @@ from app.domain.client_requests import platform_status
 from app.domain.close_reasons import CloseReason, LostReason, find_by_code, lead_choices
 from app.domain.company_conversation import is_company_conversation
 from app.domain.errors import NotFoundError
+from app.domain.lead_acting import manager_joined_goes
 from app.domain.reply_channel import ReplyVia
 from app.domain.stages import lead_number
 from app.domain.text import staff_name
@@ -194,6 +195,7 @@ def lead_out(
     lost_reason: LostReason | None = None,
     reasons: Sequence[CloseReason] = (),
     can_take: bool = False,
+    take_notice: str | None = None,
 ) -> LeadOut:
     owner = lead.assigned_user_id
     tg = identities or crm.IdentityFlags()
@@ -231,7 +233,31 @@ def lead_out(
         has_email=bool(lead.email),
         has_telegram=tg.telegram,
         can_take=can_take,
+        take_notice=take_notice,
     )
+
+
+async def _take_notices(
+    container: ContainerDep,
+    session: AsyncSession,
+    rows: Sequence[Lead],
+    can_take: set[int],
+    who: Principal,
+) -> dict[int, str]:
+    """OUT-A1: the line «Клиенту уйдёт: …» of a row's «Взять», by the rule of the take itself."""
+    takeable = [lead for lead in rows if lead.id in can_take]
+    if not takeable:
+        return {}
+    cfg = await container.settings_service.get()
+    vias = await cabinet_repo.reply_vias(session, takeable)
+    notices: dict[int, str] = {}
+    for lead in takeable:
+        if manager_joined_goes(lead.owner_mode, vias[lead.id].channel, lead.discarded_kind):
+            language = LANGUAGES.get(lead.language, "ru")
+            notices[lead.id] = cfg.texts.manager_joined.get(
+                language, manager=staff_name(who.full_name, language)
+            )
+    return notices
 
 
 async def _existing_lead(session: AsyncSession, lead_id: int) -> Lead:
@@ -360,6 +386,7 @@ async def list_leads(
         tests = await crm.test_client_ids(session, rows)
         lost = await deals_service.lead_lost_reasons(session, rows)
         can_take = await lead_acting.takeable(session, rows, who, escalations)
+        notices = await _take_notices(container, session, rows, can_take, who)
     reasons = await container.close_reasons.get() if lost else []
     return LeadPage(
         items=[
@@ -373,6 +400,7 @@ async def list_leads(
                 lost_reason=lost.get(r.id),
                 reasons=reasons,
                 can_take=r.id in can_take,
+                take_notice=notices.get(r.id),
             )
             for r in rows
         ],
@@ -441,6 +469,9 @@ async def inbox(
         can_take = await lead_acting.takeable(
             session, [*escalated, *mine, *unassigned], who, escalations
         )
+        notices = await _take_notices(
+            container, session, [*escalated, *mine, *unassigned], can_take, who
+        )
 
     def out(rows: list[Lead]) -> list[LeadOut]:
         return [
@@ -454,6 +485,7 @@ async def inbox(
                 r.id in bot_leads,
                 tests,
                 can_take=r.id in can_take,
+                take_notice=notices.get(r.id),
             ).model_copy(update={"handoff_note": notes.get(r.id)})
             for r in rows
         ]
@@ -498,13 +530,14 @@ async def _client_notices(
     cfg = await container.settings_service.get()
     language = LANGUAGES.get(lead.language, "ru")
     chat = via.channel in ("telegram", "cabinet")
-    if access.take and lead.owner_mode != "human" and chat and lead.discarded_kind is None:
+    # The same rule as the take itself; the first reply takes a free lead too, so it shows the line.
+    if (access.take or access.reply) and manager_joined_goes(
+        lead.owner_mode, via.channel, lead.discarded_kind
+    ):
         name = staff_name(who.full_name, language)
         access.take_notice = cfg.texts.manager_joined.get(language, manager=name)
-    if (
-        access.take
-        and via.channel == "telegram"
-        and not await phone_request.phone_known(session, lead)
+    if access.take and await phone_request.auto_ask_expected(
+        session, lead, via.channel, cfg.bot.phone_auto_requests
     ):
         access.take_asks_phone = True
     if lead.owner_mode == "human" and chat:

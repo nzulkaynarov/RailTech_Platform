@@ -229,3 +229,171 @@ async def test_lead_made_by_a_service_account_stays_without_manager(
     assert lead is not None
     assert lead.assigned_user_id is None
     assert lead.owner_mode == "paused"
+
+
+# --- RESP-1 review round: leaks, ordering, one source for the buttons -------------------------
+
+
+async def late_staff(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], email: str, codes: list[str]
+) -> Any:
+    """A person created while the app runs: its rules are reloaded as after an admin edit."""
+    user_id = await staff(sessions, email, email.split("@")[0], codes)
+    rbac = getattr(client.app.state, "rbac", None)  # type: ignore[attr-defined]
+    if rbac is not None:
+        await rbac.safe_reload()
+    return _Acc(user_id, email)
+
+
+async def set_lead(sessions: async_sessionmaker[AsyncSession], lead_id: int, **fields: Any) -> None:
+    async with sessions() as session, session.begin():
+        lead = await session.get(Lead, lead_id)
+        assert lead is not None
+        for name, value in fields.items():
+            setattr(lead, name, value)
+
+
+async def test_lead_of_an_override_holder_is_not_free_for_everybody(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], setup: Setup
+) -> None:
+    """The Director reads leads (`crm.leads: read`) but may lead some: his lead is not «free»."""
+    director = await late_staff(client, sessions, "dir2@railtech.uz", ["DIRECTOR"])
+    await set_lead(sessions, setup.lead_id, assigned_user_id=director.id, owner_mode="human")
+    assert act(client, setup, "actions/take").status_code == 409
+    refused = act(client, setup, "actions/assign", {"user_id": setup.colleague})
+    assert refused.status_code == 403
+    card = client.get(
+        f"/api/v1/leads/{setup.lead_id}", headers=login(client, setup.manager.email, PASSWORD)
+    ).json()["my_access"]
+    assert (card["take"], card["reassign"], card["reply"]) == (False, False, False)
+
+
+async def test_owner_who_lost_the_work_role_leaves_a_free_lead(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], setup: Setup
+) -> None:
+    """S5: an owner with no lead roles any more cannot work it — the lead is free."""
+    gone, _ = await make_user(sessions, "gone@railtech.uz", ["viewer"])
+    await set_lead(sessions, setup.lead_id, assigned_user_id=gone.id, owner_mode="human")
+    assert act(client, setup, "actions/take").status_code == 200
+
+
+async def test_refusal_names_people_without_contact_data(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], setup: Setup
+) -> None:
+    """S6: `who_can` carries id and name only — never an e-mail address."""
+    await set_lead(sessions, setup.lead_id, assigned_user_id=setup.colleague, owner_mode="human")
+    refused = act(client, setup, "actions/assign", {"user_id": setup.manager.id})
+    people = refused.json()["details"]["who_can"]
+    assert people
+    assert all(set(p) == {"id", "name"} for p in people)
+    assert "@" not in refused.text
+
+
+async def test_first_reply_to_a_free_human_lead_takes_it(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], setup: Setup
+) -> None:
+    """LIST 237: the owner is a service account (mode «human»): the reply takes the lead."""
+    sent = act(client, setup, "messages", {"text": "Здравствуйте"})
+    assert sent.status_code in (200, 201, 202), sent.text
+    async with sessions() as session:
+        lead = await session.get(Lead, setup.lead_id)
+    assert lead is not None
+    assert lead.assigned_user_id == setup.manager.id
+
+
+async def test_refused_reply_does_not_move_the_lead(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], setup: Setup
+) -> None:
+    """The channel is checked before the take: no way to answer — the lead stays where it was."""
+    await set_lead(sessions, setup.lead_id, owner_mode="paused", assigned_user_id=None)
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(Conversation).where(Conversation.lead_id == setup.lead_id).values(is_open=False)
+        )
+    refused = act(client, setup, "messages", {"text": "Здравствуйте"})
+    assert refused.status_code == 409, refused.text
+    async with sessions() as session:
+        lead = await session.get(Lead, setup.lead_id)
+    assert lead is not None
+    assert (lead.assigned_user_id, lead.owner_mode) == (None, "paused")
+
+
+async def test_new_deal_follows_the_rule_and_never_makes_a_service_owner(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], setup: Setup
+) -> None:
+    from app.domain.errors import ForbiddenError
+    from app.security.principal import Principal
+
+    await set_lead(sessions, setup.lead_id, stage="customer")
+    # A working colleague's customer is not for a stranger.
+    await set_lead(sessions, setup.lead_id, assigned_user_id=setup.colleague, owner_mode="human")
+    assert act(client, setup, "actions/new_deal").status_code == 403
+    # A service account never becomes the owner.
+    container = client.app.state.container  # type: ignore[attr-defined]
+    robot = Principal(setup.robot, "Robot", ("admin",))
+    await set_lead(sessions, setup.lead_id, assigned_user_id=None, owner_mode="paused")
+    with pytest.raises(ForbiddenError):
+        await container.lead_service.new_deal(robot, setup.lead_id)
+
+
+async def test_closed_bot_lead_without_an_owner_is_closed_by_anyone_who_works_leads(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], setup: Setup
+) -> None:
+    """Old rule kept: a closed lead in bot mode is nobody's, even with a stale assignee."""
+    await set_lead(
+        sessions, setup.lead_id, stage="lost", owner_mode="bot", assigned_user_id=setup.colleague
+    )
+    done = act(client, setup, "actions/discard", {"kind": "spam"})
+    assert done.status_code == 200, done.text
+
+
+def test_assign_needs_a_lead_a_person_leads() -> None:
+    from app.services.lead_acting import assign_needs_take
+
+    human, paused, bot = (Lead(owner_mode=m) for m in ("human", "paused", "bot"))
+    assert not assign_needs_take(human, False)
+    assert assign_needs_take(paused, False)
+    assert not assign_needs_take(paused, True)  # a zone holder (also as deputy) hands a paused lead
+    assert assign_needs_take(bot, True)
+
+
+@pytest.mark.parametrize("who", ["owner", "stranger", "override"])
+@pytest.mark.parametrize("state", ["colleague_human", "free_robot", "paused_nobody", "bot_owned"])
+async def test_every_button_flag_equals_the_outcome_of_its_action(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    setup: Setup,
+    who: str,
+    state: str,
+) -> None:
+    """One source: each `my_access` flag is the answer of the action its button calls."""
+    colleague = _Acc(setup.colleague, "col@railtech.uz")
+    people = {
+        "owner": colleague,
+        "stranger": setup.manager,
+        "override": await late_staff(client, sessions, "dir3@railtech.uz", ["DIRECTOR"]),
+    }
+    acting = people[who]
+    headers = login(client, acting.email, PASSWORD)
+    fields: dict[str, dict[str, Any]] = {
+        "colleague_human": {"assigned_user_id": setup.colleague, "owner_mode": "human"},
+        "free_robot": {"assigned_user_id": setup.robot, "owner_mode": "human"},
+        "paused_nobody": {"assigned_user_id": None, "owner_mode": "paused"},
+        "bot_owned": {"assigned_user_id": setup.colleague, "owner_mode": "bot"},
+    }
+    actions: dict[str, tuple[str, str, dict[str, Any] | None]] = {
+        "take": ("actions/take", "take", None),
+        "reassign": ("actions/assign", "reassign", {"user_id": setup.colleague}),
+        "reply": ("messages", "reply", {"text": "Здравствуйте"}),
+    }
+    for name, (path, flag, body) in actions.items():
+        if (name, who, state) == ("take", "owner", "colleague_human"):
+            continue  # the owner "taking" his own lead is a no-op the card never offers
+        lead_id = await escalated_lead(sessions, 7000 + len(name) * 10 + len(state))
+        await set_lead(sessions, lead_id, **fields[state])
+        card = client.get(f"/api/v1/leads/{lead_id}", headers=headers).json()
+        offered = card["my_access"][flag]
+        answer = client.post(f"/api/v1/leads/{lead_id}/{path}", json=body, headers=headers)
+        ok = answer.status_code < 400
+        # A refusal by the action's own precondition (the owner takes his own lead: 409) is no.
+        assert ok == offered, (who, state, name, answer.status_code, answer.text)

@@ -1799,6 +1799,7 @@ schemas:
       "snoozed_until": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "source": {"default": "telegram", "required": false, "type": "string"}
       "stage": {"required": true, "type": "string"}
+      "take_notice": {"nullable": true, "required": false, "type": "string"}
       "tg_username": {"nullable": true, "required": true, "type": "string"}
       "unread": {"default": false, "required": false, "type": "boolean"}
   "LeadLetterOut":
@@ -1868,6 +1869,7 @@ schemas:
       "score": {"required": true, "type": "integer"}
       "source": {"default": "telegram", "required": false, "type": "string"}
       "stage": {"required": true, "type": "string"}
+      "take_notice": {"nullable": true, "required": false, "type": "string"}
       "unread": {"default": false, "required": false, "type": "boolean"}
   "LeadPage":
     used_by: {"request": [], "response": ["list_leads"]}

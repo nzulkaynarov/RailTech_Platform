@@ -1609,6 +1609,7 @@ class LeadDetail(BaseModel):
     snoozed_until: Annotated[AwareDatetime | None, Field(title="Snoozed Until")]
     source: Annotated[str | None, Field(title="Source")] = "telegram"
     stage: Annotated[str, Field(title="Stage")]
+    take_notice: Annotated[str | None, Field(title="Take Notice")] = None
     tg_username: Annotated[str | None, Field(title="Tg Username")]
     unread: Annotated[bool | None, Field(title="Unread")] = False
 
@@ -1692,6 +1693,7 @@ class LeadOut(BaseModel):
     score: Annotated[int, Field(title="Score")]
     source: Annotated[str | None, Field(title="Source")] = "telegram"
     stage: Annotated[str, Field(title="Stage")]
+    take_notice: Annotated[str | None, Field(title="Take Notice")] = None
     unread: Annotated[bool | None, Field(title="Unread")] = False
 
 

@@ -97,12 +97,11 @@ async def test_without_the_leads_section_the_inbox_is_forbidden_before_crm(
     assert crm.calls == []
 
 
-async def test_director_reads_but_does_not_take_reply_or_use_templates(
+async def test_reader_role_does_not_take_reply_or_use_templates(
     web: Web, crm: CrmMessagesFake
 ) -> None:
-    await web.login(["DIRECTOR"])
+    await web.login(["REGISTRAR"])  # лиды — только чтение, «Чужих лидов» нет
     assert (await web.client.get(BASE)).status_code == 200
-    assert (await web.client.get(f"{BASE}/L-2041/thread")).status_code == 200
     for path, body in (
         ("take", None),
         ("reply", {"text": "Добрый день", "client_message_id": "draft-0001"}),
@@ -115,6 +114,23 @@ async def test_director_reads_but_does_not_take_reply_or_use_templates(
         assert response.json()["details"]["need"] == "full"
     assert (await web.client.get("/api/v1/crm/reply-templates")).status_code == 403
     assert not [c for c in crm.calls if c.method == "POST"]
+
+
+async def test_director_with_the_override_capability_reaches_crm_for_every_action(
+    web: Web, crm: CrmMessagesFake
+) -> None:
+    """RESP-1: «Чужие лиды» пускает к действиям лида; что можно в самом лиде, решает CRM."""
+    await web.login(["DIRECTOR"])
+    for path, body in (
+        ("take", None),
+        ("reply", {"text": "Добрый день", "client_message_id": "draft-0001"}),
+        ("note", {"text": "x"}),
+        ("assist", {"mode": "draft"}),
+        ("return-to-bot", None),
+    ):
+        response = await web.send("POST", f"{BASE}/L-2041/{path}", json=body)
+        assert response.status_code != 403, path
+    assert [c for c in crm.calls if c.method == "POST"]
 
 
 async def test_crm_down_is_backend_unavailable(web: Web, crm: CrmMessagesFake) -> None:

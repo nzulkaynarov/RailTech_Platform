@@ -73,6 +73,11 @@ function me() {
  * Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH): лид без ведущего или свой — всё; чужой — только администратору
  * (в жизни ещё держателю зоны «Первый контакт»/«Продажи»), и тогда в ответе названо, кто ведёт.
  */
+/** Текст «менеджер подключился» из настроек бота по умолчанию (ru). */
+export function joinedNotice(manager: string): string {
+  return `Здравствуйте! Вашим вопросом занимается ${manager}, ответ придёт в этот чат.`;
+}
+
 export function leadAccessFor(assigned: PersonRef | null, ownerMode = "manager"): LeadAccess {
   const session = readSession();
   const admin = (session && buildMe(session)?.resources["admin"]) === "full";
@@ -89,9 +94,13 @@ export function leadAccessFor(assigned: PersonRef | null, ownerMode = "manager")
     // ЛИД-4: «Передать коллеге» — лид человека из зоны, которую держит сотрудник
     reassign: mine || (teamOf(currentActor()?.id)?.has(assigned.id) ?? false),
     reply: (mine && !bot) || claim || override,
-    create_request: mine,
+    create_request: mine || override,
     edit: mine || override,
     who_can: assigned !== null && !mine ? [assigned] : [],
+    // OUT-A1: чат-лид у бота — клиент получит «менеджер подключился» (то же, что считает CRM)
+    ...(bot && (claim || (override && !mine))
+      ? { take_notice: joinedNotice(currentActor()?.name ?? "") }
+      : {}),
     led_by: !mine && strong ? assigned : null,
   };
 }

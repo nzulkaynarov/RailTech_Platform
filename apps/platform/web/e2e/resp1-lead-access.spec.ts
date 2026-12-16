@@ -16,6 +16,7 @@ const STATES = [
   ["mine", "manager@demo.example", "L-2050"],
   ["free", "manager@demo.example", "L-2041"],
   ["colleague", "universal@demo.example", "L-2050"],
+  ["director", "director@demo.example", "L-2050"], // «Чужие лиды»: лид коллеги — взять и ответить за него
 ] as const;
 
 for (const [state, email, lead] of STATES) {
@@ -27,6 +28,9 @@ for (const [state, email, lead] of STATES) {
       if (state === "colleague") {
         await expect(page.getByRole("button", { name: "Взять", exact: true })).toHaveCount(0);
         await expect(page.getByLabel("Сообщение клиенту")).toBeDisabled();
+      } else if (state === "director") {
+        await expect(page.getByRole("button", { name: "Взять", exact: true })).toBeVisible();
+        await expect(page.getByLabel("Сообщение клиенту")).toBeEnabled();
       } else {
         await expect(page.getByLabel("Сообщение клиенту")).toBeEnabled();
       }
@@ -35,3 +39,19 @@ for (const [state, email, lead] of STATES) {
     }
   });
 }
+
+// OUT-A1: «Взять» в списке и «Отправить» в карточке называют, что получит клиент (строка видна, не только подсказка)
+test("«Клиенту уйдёт» в строке списка и над «Отправить»", async ({ page }) => {
+  await loginAndWait(page, "manager@demo.example");
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await spaGoto(page, "/crm/leads?view=all");
+    await expect(page.getByText(/^Клиенту уйдёт: «/).first()).toBeVisible();
+    await expectNoViolations(page, `resp1 list notice ${String(width)}`);
+    await settledScreenshot(page, "list-take-notice");
+    await openLead(page, "L-2041");
+    await expect(page.getByTestId("client-gets-reply")).toBeVisible();
+    await expectNoViolations(page, `resp1 composer notice ${String(width)}`);
+    await settledScreenshot(page, "composer-take-notice");
+  }
+});

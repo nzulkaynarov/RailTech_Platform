@@ -28,4 +28,9 @@ export interface QueueItem {
   category?: QueueCategory;
   /** ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть» */
   action_label?: string;
+  /**
+   * RESP-1: что получит клиент после «Взять» этой строки (ответ CRM по правилу самого «Взять»); нет — ничего
+   * @nullable
+   */
+  take_notice?: string | null;
 }

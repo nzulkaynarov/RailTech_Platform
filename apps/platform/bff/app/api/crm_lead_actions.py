@@ -17,7 +17,7 @@ from app.clients import crm_models as crm
 from app.clients.crm_proxy import CrmProxy
 from app.clients.erp_company import ErpCompany
 from app.crm_messages_view import person
-from app.deps import Authed, require
+from app.deps import Authed, require, require_any
 from app.errors import PlatformError
 from app.feeds.numbers import lead_id_of, lead_number
 from app.rbac import allows
@@ -43,7 +43,10 @@ from app.schemas_integrations import ActionOk
 
 router = APIRouter(tags=["messages"])
 
-Editor = Annotated[Authed, Depends(require("crm.leads", "full"))]
+# RESP-1: «Чужие лиды» работает с лидами так же; что можно в самом лиде, решает CRM
+Editor = Annotated[
+    Authed, Depends(require_any(("crm.leads", "full"), ("crm.leads.override", "full")))
+]
 LeadsReader = Annotated[Authed, Depends(require("crm.leads", "read"))]
 _SNOOZE: dict[SnoozePeriod, timedelta] = {
     "hour": timedelta(hours=1),

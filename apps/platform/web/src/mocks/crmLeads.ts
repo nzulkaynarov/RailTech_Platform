@@ -28,7 +28,7 @@ import type {
   RequestRetriedView,
 } from "../shared/api/generated/model";
 import { failure } from "./adminUsers";
-import { leadAccessFor } from "./crmLeadActions";
+import { joinedNotice, leadAccessFor } from "./crmLeadActions";
 import { teamOf } from "./leadTeam";
 import { parseUploadedFile } from "./edsDocuments";
 import { readCompanyMock } from "./fixtures/company";
@@ -199,6 +199,13 @@ function rowTake(row: LeadRow): boolean {
   return row.assigned === null || (mine && row.handoff_open) || override;
 }
 
+function withTake(row: LeadRow): LeadRow {
+  const take = rowTake(row);
+  const notice =
+    take && row.channel === "telegram" ? joinedNotice(currentActor()?.name ?? "") : null;
+  return { ...row, take, take_notice: notice };
+}
+
 export const crmLeadsHandlers = [
   // «Люди» (PL-1): лиды, ещё не ставшие клиентами; проигранные — только с `closed=true`; значения контактов — по «Показать»
   http.get("*/api/v1/people/leads", ({ request }) => {
@@ -300,7 +307,7 @@ export const crmLeadsHandlers = [
       rows.splice(0, rows.length, ...withTime, ...without);
     }
     const page: LeadPage = {
-      items: rows.slice(offset, offset + limit).map((row) => ({ ...row, take: rowTake(row) })),
+      items: rows.slice(offset, offset + limit).map((row) => withTake(row)),
       total: rows.length,
     };
     return HttpResponse.json(page);

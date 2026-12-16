@@ -14,7 +14,7 @@ import type {
 import { bodyText } from "../shared/ui/BodyEditor/bodyModel";
 import { failure } from "./adminUsers";
 import { emitMockHint } from "./eventStream";
-import { leadAccessFor } from "./crmLeadActions";
+import { joinedNotice, leadAccessFor } from "./crmLeadActions";
 import { readKb } from "./fixtures/kb";
 import { readLeads, writeLeads } from "./fixtures/leads";
 import {
@@ -444,6 +444,7 @@ export function handOverQueueItems(
           .join(" · "),
         due_label: "today",
         ...(item.handoff?.sla_due_at ? { due_at: item.handoff.sla_due_at } : {}),
+        take_notice: joinedNotice(taker.name),
         object,
       });
     } else if (!taker && triager && !item.assigned && item.group !== "mine") {

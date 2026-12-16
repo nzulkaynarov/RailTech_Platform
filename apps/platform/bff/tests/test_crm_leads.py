@@ -54,6 +54,8 @@ async def test_list_maps_rows_and_keeps_the_total_of_crm(
         "last_message_at": "2026-10-27T08:48:00Z",
         "unread": False,
         "handoff_open": True,
+        "take": False,
+        "take_notice": None,
         "overdue": True,  # срок передачи 2026-10-27 09:03 уже прошёл
         "client_id": None,
         "company": None,

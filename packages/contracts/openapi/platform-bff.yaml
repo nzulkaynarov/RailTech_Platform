@@ -25243,6 +25243,9 @@ components:
         action_label:
           type: string
           description: 'ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть»'
+        take_notice:
+          type: [string, 'null']
+          description: 'RESP-1: что получит клиент после «Взять» этой строки (ответ CRM по правилу самого «Взять»); нет — ничего'
 
     QueueGroup:
       type: string
@@ -36117,6 +36120,7 @@ components:
         unread: {type: boolean, description: 'Лид написал после последнего ответа менеджера'}
         handoff_open: {type: boolean, description: 'Открытая передача от бота ждёт «Забрать»'}
         take: {type: boolean, default: false, description: 'RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает'}
+        take_notice: {type: [string, 'null'], description: 'RESP-1: что получит клиент после «Взять» этой строки; нет — ничего'}
         overdue: {type: boolean, description: 'Истёк срок ответа по передаче'}
         client_id: {type: [integer, 'null'], description: 'Клиент, если лид уже стал клиентом'}
         company: {type: [string, 'null'], description: 'Компания лида (контрагент): известный контакт или привязанный клиент; в строке — рядом с именем'}

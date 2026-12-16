@@ -50,8 +50,9 @@ system_roles:
       company.settings: full
       admin: read
     restricted_fields: [cost_margin, supplier_prices]
-    # R-1b (уточнение ADR-0012 п. 2): директор видит воронку и переписку (`crm.leads`, `chats.external` — read), но не
-    # берёт лиды и не отвечает клиентам; директору, который сам ведёт лиды, администратор выдаёт вторую роль (объединение).
+    # R-1b (ADR-0012 п. 2, изменено 2026-12-16, RESP-1): директор видит воронку и переписку (`crm.leads`,
+    # `chats.external` — read) и по умолчанию держит `crm.leads.override`: берёт лиды коллег и отвечает за владельца.
+    # «Руководитель направления» (то же над лидами своего направления) — этап 1.
 
 # Шаблоны — строки матрицы SPEC-v3 §4.2 (колонки MANAGER, SUPPLY, ENGINEER, ACCOUNTANT) + два новых раздела расчёта;
 # с P8 (DECISIONS 2026-10-29 W-2, SPEC-v3 §4.1) — два шаблона пилота: REGISTRAR и MANAGER_ALL.

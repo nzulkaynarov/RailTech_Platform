@@ -83,6 +83,31 @@ async def phone_known(session: AsyncSession, lead: Lead) -> bool:
     return bool(await crm_repo.client_primary_phone(session, lead.client_id))
 
 
+async def auto_ask_expected(
+    session: AsyncSession, lead: Lead, channel: str | None, limit: int
+) -> bool:
+    """«Взять» попросит номер само — те же условия, что у `request_phone(automatic=True)`: канал —
+    Telegram (по почте автоматически не просят), номера нет, не просили недавно (пауза), лимит
+    автоматических просьб не выбран, у клиента есть живой чат."""
+    if channel != "telegram" or await phone_known(session, lead):
+        return False
+    last = await requested_at(session, lead.id)
+    if last is not None and datetime.now(UTC) - last < COOLDOWN:
+        return False
+    if not asks_left(lead.qualification, limit):
+        return False
+    identity = await session.scalar(
+        select(TelegramIdentity.id)
+        .where(
+            TelegramIdentity.lead_id == lead.id,
+            TelegramIdentity.is_blocked.is_(False),
+            TelegramIdentity.notifications_off_at.is_(None),
+        )
+        .limit(1)
+    )
+    return identity is not None
+
+
 class PhoneRequestService:
     def __init__(
         self,

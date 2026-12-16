@@ -107,6 +107,8 @@ class LeadOut(BaseModel):
     has_telegram: bool = False
     # RESP-1: «Взять» в строке — ответ того же правила, что и само действие (`lead_acting`).
     can_take: bool = False
+    # OUT-A1: what the client receives when this row's «Взять» is pressed (null — nothing).
+    take_notice: str | None = None
     # Куда уйдёт ответ менеджера на самом деле (CH-1, `domain/reply_channel.py`): `telegram` |
     # `cabinet` | `email`; null — отвечать некуда, причина в `reply_blocked`: `no_consent` |
     # `no_email_consent` | `email_undeliverable` | `phone_only` | `no_contact`. Только в

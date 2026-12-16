@@ -388,6 +388,15 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     expect(screen.getByRole("button", { name: "Взять Ждёт ответа Демо" })).toBeVisible();
   });
 
+  it("OUT-A1: «Взять» в строке показывает, что получит клиент (тот же текст, что считает сервер)", async () => {
+    await open("manager@demo.example", "/crm/leads?view=all");
+    await screen.findByRole("table", { name: "Лиды" });
+    expect(screen.getAllByRole("button", { name: /^Взять/ }).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/^Клиенту уйдёт: «Здравствуйте! Вашим вопросом занимается/).length,
+    ).toBeGreaterThan(0);
+  });
+
   it("директор: «Чужие лиды» — «Взять» в строках есть, как и ответил CRM (RESP-1)", async () => {
     await open("director@demo.example");
     await screen.findByRole("table", { name: "Лиды" });

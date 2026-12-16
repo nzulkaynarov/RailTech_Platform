@@ -20,6 +20,7 @@ from app.domain.business_hours import add_business_minutes
 from app.domain.contacts import contact_email
 from app.domain.errors import (
     ConflictError,
+    ForbiddenError,
     InvalidTransitionError,
     NotFoundError,
     Reason,
@@ -27,7 +28,7 @@ from app.domain.errors import (
 )
 from app.domain.escalation import HANDED_OVER, HANDOFF_FROM
 from app.domain.lead_access import may_acknowledge
-from app.domain.lead_acting import Action, Decision
+from app.domain.lead_acting import Action, Decision, manager_joined_goes
 from app.domain.lead_sources import normalize_phone_e164
 from app.domain.mail_body import MailBodyError, render_mail_body
 from app.domain.stage_machine import stage_before_handoff
@@ -154,7 +155,7 @@ class LeadService:
             # lead (Telegram, cabinet) from the bot; a colleague, deputy or override taker, a mail
             # lead and a hand-over are internal decisions.
             via = (await cabinet_repo.reply_vias(session, [lead]))[lead_id]
-            from_bot = lead.owner_mode != OwnerMode.HUMAN and via.channel in ("telegram", "cabinet")
+            say_joined = manager_joined_goes(lead.owner_mode, via.channel, lead.discarded_kind)
             # Из «Отказа» — снова в работу (ADR-0015); клиента и «Сделку» берут без смены стадии.
             if lead.stage not in (Stage.IN_PROGRESS, Stage.WON, Stage.CUSTOMER):
                 await _move(session, lead, Stage.IN_PROGRESS, who, "taken by manager")
@@ -164,8 +165,6 @@ class LeadService:
             # The manager answered the web request: the first-response deadline is met and must not
             # come back as «overdue / no manager» when the lead is returned to the bot.
             lead.first_response_due_at = None
-            # Спаму, тесту и дублю «менеджер подключился» не пишут: это сообщение отправителю спама.
-            silent_reopen = lead.discarded_kind in ("spam", "test", "duplicate")
             # Забрав отброшенный лид, сотрудник возвращает его в списки (LH-1).
             lead.discarded_kind = lead.duplicate_of_lead_id = lead.partner_application_id = None
             lead.handed_partner_company_id = lead.handed_partner_name = None
@@ -178,7 +177,7 @@ class LeadService:
                 session, who, lead, "lead.take", before, escalation, on_behalf_of=on_behalf
             )
             language = LANGUAGES.get(lead.language, "ru")
-        if from_bot and not silent_reopen:
+        if say_joined:
             text = cfg.texts.manager_joined.get(
                 language, manager=staff_name(who.full_name, language)
             )
@@ -330,12 +329,26 @@ class LeadService:
             lead = await _lead(session, lead_id)
             if lead.stage != Stage.CUSTOMER:
                 raise InvalidTransitionError("new deal is opened for a customer only")
+            decision = await lead_acting.require(session, lead, who, Action.TAKE)
+            owner = await lead_acting.creator_as_owner(session, who)
+            if owner is None:  # a service account never leads a lead
+                raise ForbiddenError(
+                    "a service account cannot lead a lead", reason=Reason.NOT_LEAD_OWNER
+                )
             before = lead_parts.snapshot(lead)
             await _move(session, lead, Stage.IN_PROGRESS, who, "new deal")
             lead.owner_mode = OwnerMode.HUMAN.value
-            lead.assigned_user_id = who.user_id
+            lead.assigned_user_id = owner
             await deals.ensure_open_deal(session, lead, actor=who)  # Q-021
-            changed = await self._finish(session, who, lead, "lead.new_deal", before, None)
+            changed = await self._finish(
+                session,
+                who,
+                lead,
+                "lead.new_deal",
+                before,
+                None,
+                on_behalf_of=decision.on_behalf_of,
+            )
         await self._notify(changed)
 
     async def assign(self, who: Principal, lead_id: int, user_id: int) -> None:
@@ -347,10 +360,8 @@ class LeadService:
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
             decision = await lead_acting.require(session, lead, who, Action.ASSIGN)
-            team_hand_over = decision.via == "zone"
-            if lead.owner_mode != OwnerMode.HUMAN and not (
-                team_hand_over and lead.owner_mode == OwnerMode.PAUSED
-            ):
+            team_hand_over = await lead_close_access.holds_owner_zone(session, lead, who)
+            if lead_acting.assign_needs_take(lead, team_hand_over):
                 raise ConflictError(
                     "take the lead before handing it over", reason=Reason.TAKE_FIRST
                 )
@@ -471,7 +482,10 @@ class LeadService:
                 if lead.stage != Stage.IN_PROGRESS:
                     await _move(session, lead, Stage.IN_PROGRESS, who, "taken to close")
                 lead.owner_mode = OwnerMode.HUMAN.value
-                lead.assigned_user_id = who.user_id
+                # Only a person leads: a service account closing it leaves the owner as it was.
+                lead.assigned_user_id = (
+                    await lead_acting.creator_as_owner(session, who) or lead.assigned_user_id
+                )
             target = Stage.WON if outcome == "won" else Stage.LOST
             await _move(session, lead, target, who, reason or outcome)
             # Сделка лида закрывается в той же транзакции (ADR-0019).
@@ -748,8 +762,17 @@ class LeadService:
                 return done.id, False, None  # уже доставлен раньше: «лид отвечен» не сдвигаем
         async with self._sessions() as session:
             lead = await _lead(session, lead_id)
-            await lead_acting.require(session, lead, who, Action.REPLY)
-            needs_take = lead.owner_mode != OwnerMode.HUMAN
+            decision = await lead_acting.require(session, lead, who, Action.REPLY)
+            # Channel first: a refusal must not move the lead to the clicker.
+            first_via = (await cabinet_repo.reply_vias(session, [lead]))[lead_id]
+            if first_via.channel is None:
+                raise ConflictError(
+                    "no channel to reply to the lead",
+                    reason=_no_channel_reason(first_via.blocked),
+                    blocked=first_via.blocked,
+                )
+            # A free lead (no owner, or a service/inactive one) is taken by the reply too.
+            needs_take = lead.owner_mode != OwnerMode.HUMAN or decision.via == "free"
         if needs_take:
             await self.take(who, lead_id)  # RESP-1: the first reply takes a free or paused lead
         async with self._sessions() as session, session.begin():

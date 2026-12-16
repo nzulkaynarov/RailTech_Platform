@@ -41,7 +41,7 @@ function useRefreshQueue(): () => void {
  * Быстрое действие в самой строке — только простое («Ознакомлен», «Взять»); остальное открывает объект, где решение.
  */
 export function QueueRow({ item, primary = false }: { item: QueueItem; primary?: boolean }) {
-  const { t } = useTranslation(["modules", "ui"]);
+  const { t } = useTranslation(["modules", "ui", "leads"]);
   const format = useFormat();
   const { message } = App.useApp();
   const refresh = useRefreshQueue();
@@ -94,6 +94,11 @@ export function QueueRow({ item, primary = false }: { item: QueueItem; primary?:
           </div>
         ) : null}
         {caption ? <div className="pf-hint">{caption}</div> : null}
+        {quick === "take" && item.take_notice ? (
+          <div className="pf-hint" data-testid="client-gets-queue">
+            {t("leads:actions.clientGets", { text: item.take_notice })}
+          </div>
+        ) : null}
       </div>
       {quick === "acknowledge" ? (
         <Button

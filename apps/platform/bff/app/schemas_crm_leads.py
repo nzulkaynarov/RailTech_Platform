@@ -86,6 +86,7 @@ class LeadRow(TestTagged):
     handoff_open: bool
     # RESP-1: «Взять» в строке — ответ CRM (одно правило `lead_acting`), экран сам не решает.
     take: bool = False
+    take_notice: str | None = None
     overdue: bool
     client_id: int | None
     # Компания, к которой относится лид (КОНТР-1а): известный контакт или привязанный клиент.

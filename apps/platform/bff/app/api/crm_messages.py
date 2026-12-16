@@ -61,7 +61,10 @@ Reader = Annotated[
 DialogReader = Annotated[
     Authed, Depends(require_any(("crm.leads", "read"), ("chats.external", "read")))
 ]
-Worker = Annotated[Authed, Depends(require("crm.leads", "full"))]
+# RESP-1: «Чужие лиды» работает с лидами так же; что можно в самом лиде, решает CRM
+Worker = Annotated[
+    Authed, Depends(require_any(("crm.leads", "full"), ("crm.leads.override", "full")))
+]
 # «Передать менеджеру» с запиской — первая линия (D17G-1, DECISIONS 2026-11-01 п. 1).
 Triager = Annotated[Authed, Depends(require("crm.leads.triage", "full"))]
 LeadParam = Annotated[str, Path(pattern=r"^[Ll]-?\d{1,9}$")]
