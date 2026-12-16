@@ -21497,6 +21497,36 @@ paths:
       summary: Holders
       tags:
       - leads
+  /api/v1/team/service-ids:
+    get:
+      description: 'Id служебных учётных записей (ДОСТ-1п) — только числа: ни имён, ни почты.
+
+
+        Любому сотруднику, без права на раздел «Пользователи»: ERP и Платформе нужно знать, кого нельзя
+
+        назначать ответственным. Включая отключённые записи: их можно включить обратно.'
+      operationId: service_account_ids
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  type: integer
+                title: Response Service Account Ids
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Service Account Ids
+      tags:
+      - staff
   /api/v1/telegram-groups:
     get:
       description: 'Группы, где бот администратор: ждущие код первыми, с просроченным кодом — последними.'
