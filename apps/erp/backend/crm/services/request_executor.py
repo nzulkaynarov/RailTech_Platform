@@ -103,5 +103,26 @@ def hand_over(deal_id: int, user, executor_id: int) -> dict:
                 "to": calc.person_name(target),
             },
         )
+        if target.pk != user.pk:
+            _notify_new_executor(deal, target, user)
     deal.refresh_from_db()
     return calc._request_card(deal, calc.latest_task(deal.id), user)
+
+
+def _notify_new_executor(deal, target, by) -> None:
+    """Колокольчик новому исполнителю: заявка теперь у него (REQ-WAITING)."""
+    from notifications.models import Notification, NotificationType
+    from notifications.services import push_notification_ws
+    from notifications.text_format import request_ref
+
+    notification = Notification.objects.create(
+        user_id=target.pk,
+        type=NotificationType.objects.filter(code="INFO").first(),
+        title="Вам передали заявку",
+        message=f"Заявка {request_ref(deal)} теперь у вас. Передал(а) {calc.person_name(by)}.",
+        link=f"#deal/{deal.id}",
+        deal=deal,
+        event_code="calc.request_handed_over",
+        event_params={"deal_id": deal.id},
+    )
+    push_notification_ws(notification)

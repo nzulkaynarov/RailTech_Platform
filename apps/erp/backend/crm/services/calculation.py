@@ -864,7 +864,7 @@ def _is_record(deal: Deal) -> bool:
     return deal.origin_kind == "import" and (deal.origin_ref or {}).get("historical") is True
 
 
-def _waiting_deals(*, mine: bool, state: str, needle: str):
+def _waiting_deals(*, mine: bool, state: str, needle: str, user=None):
     """Заявки без задания расчёта, которые видны в реестре: клиентские заявки со строками (Кабинет, бот, «Создать заявку» из
     импорта). Черновик передачи лида без строк в реестр не входит — у него своя карточка «Закрыть заявку». Заявка прошлых дат
     из импорта и закрытая — вкладка «Закрытые»; остальные — «В работе»."""
@@ -884,7 +884,8 @@ def _waiting_deals(*, mine: bool, state: str, needle: str):
     elif state == "closed":
         deals = deals.filter(closed)
     if mine:
-        return deals.none()  # «Мои расчёты» — исполнители резолюции; у заявки без задания их нет
+        # исполнитель заявки без расчёта: после «Передать коллеге» заявка у него (REQ-WAITING)
+        deals = deals.filter(Q(manager=user) | Q(assigned_to=user))
     if needle:
         cond = (
             Q(number__icontains=needle)
@@ -929,7 +930,13 @@ def list_tasks_page(
             tasks = tasks.filter(deal__stage__code__in=CLOSED_STAGES)
     if mine:
         crm_ids = _mapped_crm_ids(user)
-        tasks = tasks.filter(Q(assignees__user=user) | Q(assignees__crm_user_id__in=crm_ids)).distinct()
+        # REQ-WAITING: «Мои» — текущий исполнитель заявки (ответственный) и те, кому сейчас ход по шагу (исполнители зон)
+        tasks = tasks.filter(
+            Q(deal__manager=user)
+            | Q(deal__assigned_to=user)
+            | Q(assignees__user=user)
+            | Q(assignees__crm_user_id__in=crm_ids)
+        ).distinct()
     needle = (q or "").strip()
     if needle:
         cond = (
@@ -945,7 +952,7 @@ def list_tasks_page(
         if parsed is not None:
             cond |= Q(deal__number_year=parsed[0], deal__number_seq=parsed[1])
         tasks = tasks.filter(cond)
-    waiting = _waiting_deals(mine=mine, state=state, needle=needle)
+    waiting = _waiting_deals(mine=mine, state=state, needle=needle, user=user)
     # Порядок: «В работе» — сначала заявки без расчёта (им нужно действие), затем по сроку; прочие вкладки — свежие сверху.
     # Две выборки разных моделей сводятся по ключу порядка, страница режется по общему порядку.
     keyed: list[tuple[tuple, str, int]] = []
