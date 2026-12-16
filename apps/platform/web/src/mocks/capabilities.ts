@@ -695,6 +695,36 @@ export const capabilitiesHandlers = [
     );
   }),
 
+  // ACCESS-HINT: как на сервере — по матрице разделов ролей; отказ только тому, у кого раздела нет (держателю и
+  // владельцу — 403); в списке нет вызывающего и владельца, выдающие (admin: full) в конце
+  http.get("*/me/capability-holders", ({ request }) => {
+    const denied = guard();
+    if (denied) return denied;
+    const url = new URL(request.url);
+    const resource = url.searchParams.get("resource") ?? "";
+    const need = url.searchParams.get("need") === "read" ? "read" : "full";
+    const rank = (level: string | undefined) => (level === "full" ? 2 : level === "read" ? 1 : 0);
+    const holds = (employee: MockEmployee, section: string, level: "read" | "full") =>
+      rolesOfEmployee(employee).some((role) => rank(role.access[section]) >= rank(level));
+    const session = readSession();
+    const me = session ? buildMe(session) : undefined;
+    const caller = readEmployees().find((e) => e.id === me?.id);
+    if (!caller || caller.is_owner === true || holds(caller, resource, need)) return forbidden();
+    const rows = readEmployees().filter(
+      (e) =>
+        e.status !== "disabled" &&
+        !e.is_service &&
+        e.is_owner !== true &&
+        e.id !== caller.id &&
+        holds(e, resource, need),
+    );
+    const wide = (e: MockEmployee) => holds(e, "admin", "full");
+    const sorted = [...rows].sort(
+      (a, b) => Number(wide(a)) - Number(wide(b)) || a.name.localeCompare(b.name, "ru"),
+    );
+    return HttpResponse.json({ known: true, items: sorted.map((e) => personOf(e)) });
+  }),
+
   http.get("*/me/capabilities", () => {
     const denied = guard();
     if (denied) return denied;

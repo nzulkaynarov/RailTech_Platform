@@ -153,6 +153,7 @@ import type {
   CalcPreviousPage,
   CalcQuote,
   CalcRequestCard,
+  CalcRequestContact,
   CalcRequestList,
   CalcSheet,
   CalcSupplier,
@@ -160,6 +161,7 @@ import type {
   CalendarLinkIssued,
   CallNoteView,
   CapabilityChangePreview,
+  CapabilityHolders,
   CapabilityMatrix,
   CardProvenance,
   CatalogCategory,
@@ -28560,6 +28562,26 @@ export const getGetMyCapabilitiesResponseMock = (
   ...overrideResponse,
 });
 
+export const getGetCapabilityHoldersResponseMock = (
+  overrideResponse: Partial<Extract<CapabilityHolders, object>> = {},
+): CapabilityHolders => ({
+  known: faker.datatype.boolean(),
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+    avatar_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+  })),
+  ...overrideResponse,
+});
+
 export const getGetResponsibilityZonesSummaryResponseMock = (
   overrideResponse: Partial<Extract<ZoneSummary, object>> = {},
 ): ZoneSummary => ({
@@ -46177,6 +46199,22 @@ export const getListCalcCloseReasonsResponseMock = (
   ...overrideResponse,
 });
 
+export const getGetCalcRequestCardResponseCalcRequestContactMock = (
+  overrideResponse: Partial<CalcRequestContact> = {},
+): CalcRequestContact => ({
+  ...{
+    id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    is_archived: faker.datatype.boolean(),
+    company_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    can_change: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getGetCalcRequestCardResponseCalcExecutorMock = (
   overrideResponse: Partial<CalcExecutor> = {},
 ): CalcExecutor => ({
@@ -46235,6 +46273,10 @@ export const getGetCalcRequestCardResponseMock = (
       null,
     ]),
   },
+  contact: faker.helpers.arrayElement([
+    { ...getGetCalcRequestCardResponseCalcRequestContactMock() },
+    null,
+  ]),
   executor: faker.helpers.arrayElement([
     { ...getGetCalcRequestCardResponseCalcExecutorMock() },
     null,
@@ -46255,6 +46297,22 @@ export const getListCalcExecutorsResponseMock = (
     ]),
     current: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
+  ...overrideResponse,
+});
+
+export const getSetCalcRequestExecutorResponseCalcRequestContactMock = (
+  overrideResponse: Partial<CalcRequestContact> = {},
+): CalcRequestContact => ({
+  ...{
+    id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    is_archived: faker.datatype.boolean(),
+    company_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    can_change: faker.datatype.boolean(),
+  },
   ...overrideResponse,
 });
 
@@ -46316,11 +46374,31 @@ export const getSetCalcRequestExecutorResponseMock = (
       null,
     ]),
   },
+  contact: faker.helpers.arrayElement([
+    { ...getSetCalcRequestExecutorResponseCalcRequestContactMock() },
+    null,
+  ]),
   executor: faker.helpers.arrayElement([
     { ...getSetCalcRequestExecutorResponseCalcExecutorMock() },
     null,
   ]),
   can_hand_over: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  ...overrideResponse,
+});
+
+export const getCloseCalcRequestResponseCalcRequestContactMock = (
+  overrideResponse: Partial<CalcRequestContact> = {},
+): CalcRequestContact => ({
+  ...{
+    id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    is_archived: faker.datatype.boolean(),
+    company_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    can_change: faker.datatype.boolean(),
+  },
   ...overrideResponse,
 });
 
@@ -46382,8 +46460,98 @@ export const getCloseCalcRequestResponseMock = (
       null,
     ]),
   },
+  contact: faker.helpers.arrayElement([
+    { ...getCloseCalcRequestResponseCalcRequestContactMock() },
+    null,
+  ]),
   executor: faker.helpers.arrayElement([
     { ...getCloseCalcRequestResponseCalcExecutorMock() },
+    null,
+  ]),
+  can_hand_over: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  ...overrideResponse,
+});
+
+export const getSetCalcRequestContactResponseCalcRequestContactMock = (
+  overrideResponse: Partial<CalcRequestContact> = {},
+): CalcRequestContact => ({
+  ...{
+    id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    is_archived: faker.datatype.boolean(),
+    company_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    can_change: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getSetCalcRequestContactResponseCalcExecutorMock = (
+  overrideResponse: Partial<CalcExecutor> = {},
+): CalcExecutor => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
+export const getSetCalcRequestContactResponseMock = (
+  overrideResponse: Partial<Extract<CalcRequestCard, object>> = {},
+): CalcRequestCard => ({
+  number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  step: faker.helpers.arrayElement(Object.values(StepCode)),
+  path: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  has_task: faker.datatype.boolean(),
+  request: {
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
+    files: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int({ min: 1 }),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        uploaded_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      })),
+      undefined,
+    ]),
+    files_pending: faker.datatype.boolean(),
+    crm_client_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  },
+  crm_wait: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(CalcCrmWait)),
+    null,
+  ]),
+  close: {
+    allowed: faker.datatype.boolean(),
+    quote_sent: faker.datatype.boolean(),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  contact: faker.helpers.arrayElement([
+    { ...getSetCalcRequestContactResponseCalcRequestContactMock() },
+    null,
+  ]),
+  executor: faker.helpers.arrayElement([
+    { ...getSetCalcRequestContactResponseCalcExecutorMock() },
     null,
   ]),
   can_hand_over: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
@@ -69994,6 +70162,30 @@ export const getGetMyCapabilitiesMockHandler = (
   );
 };
 
+export const getGetCapabilityHoldersMockHandler = (
+  overrideResponse?:
+    | CapabilityHolders
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<CapabilityHolders> | CapabilityHolders),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/me/capability-holders",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetCapabilityHoldersResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetResponsibilityZonesSummaryMockHandler = (
   overrideResponse?:
     | ZoneSummary
@@ -74466,6 +74658,30 @@ export const getCloseCalcRequestMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCloseCalcRequestResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getSetCalcRequestContactMockHandler = (
+  overrideResponse?:
+    | CalcRequestCard
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<CalcRequestCard> | CalcRequestCard),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/calc/:number/contact",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getSetCalcRequestContactResponseMock(),
         { status: 200 },
       );
     },
@@ -78990,6 +79206,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getSetEmployeeCapabilitiesMockHandler(),
   getPreviewEmployeeCapabilitiesMockHandler(),
   getGetMyCapabilitiesMockHandler(),
+  getGetCapabilityHoldersMockHandler(),
   getGetResponsibilityZonesSummaryMockHandler(),
   getGetResponsibilityZoneMockHandler(),
   getUpdateResponsibilityZoneMockHandler(),
@@ -79186,6 +79403,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getListCalcExecutorsMockHandler(),
   getSetCalcRequestExecutorMockHandler(),
   getCloseCalcRequestMockHandler(),
+  getSetCalcRequestContactMockHandler(),
   getParseCalcTextMockHandler(),
   getParseCalcFileMockHandler(),
   getParseCalcRequestFileMockHandler(),

@@ -169,6 +169,24 @@ COMPANIES.push(
 );
 
 const PEOPLE: Record<string, CounterpartyPersonPick[]> = {
+  // Клиент заявок демо-мира (КП, карточка заявки): REQ-CONTACT выбирает контакт заявки из его людей
+  "1003": [
+    {
+      id: "31",
+      name: "Алия Демо",
+      position: "Снабжение",
+      email: "aliya@demo.example",
+      is_primary: false,
+    },
+    {
+      id: "32",
+      name: "Игорь Демо",
+      position: "Инженер",
+      email: "igor@demo.example",
+      is_primary: true,
+    },
+    { id: "33", name: "Мария Тестова", position: "Бухгалтер", email: null, is_primary: false },
+  ],
   "7": [
     {
       id: "41",
@@ -279,13 +297,19 @@ export const counterpartyPickHandlers = [
   }),
   http.get("*/people/counterparties/:id/people", ({ params }) => {
     const id = String(params["id"]);
-    if (!COMPANIES.some((row) => row.id === id)) {
+    if (!COMPANIES.some((row) => row.id === id) && !(id in PEOPLE)) {
       return HttpResponse.json(
         { code: "NOT_FOUND", message: "Не найдено.", source: "erp" },
         { status: 404 },
       );
     }
-    return HttpResponse.json({ items: PEOPLE[id] ?? [] });
+    // Удалённый контакт заявки (`rt.mock.recipient-archived`) в выбор не попадает, как и в ERP
+    const archived =
+      typeof sessionStorage !== "undefined" &&
+      (sessionStorage.getItem("rt.mock.recipient-archived") ?? "") !== "";
+    return HttpResponse.json({
+      items: (PEOPLE[id] ?? []).filter((row) => !(archived && id === "1003" && row.id === "31")),
+    });
   }),
 ];
 

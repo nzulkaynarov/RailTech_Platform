@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AccessRule } from "../../modules/types";
+import { holdersSentence, useHolders } from "../../features/capabilities/holders";
 import { findMissing } from "../../features/capabilities/model";
 import { WriteToAdminModal } from "../../features/tickets/WriteToAdminModal";
 import { useGetMyCapabilities } from "../api/generated/platform-bff";
@@ -46,12 +47,21 @@ export function Forbidden({ roles, embedded = false, rule }: ForbiddenProps) {
     missing !== null && missing.current !== "none" && missing.current !== missing.needed;
   useDocumentTitle(embedded ? undefined : t("forbidden.heading"));
   const grantors = mine.data?.grantors;
+  // ACCESS-HINT: называем тех, кто может это сделать; нет списка — прежние слова про тех, кто выдаёт
+  const holders = useHolders(
+    rule === undefined ? undefined : "resource" in rule ? rule.resource : rule.anyOf,
+    rule?.level ?? "read",
+    rule !== undefined,
+  );
+  const holdersLine = holdersSentence(t, holders.data);
   const who =
-    grantors === undefined
-      ? t("capabilities:denied.who")
-      : grantors.length === 0
-        ? t("capabilities:denied.nobody")
-        : t("capabilities:denied.grantors", { names: grantors.map((p) => p.name).join(", ") });
+    holdersLine !== null
+      ? holdersLine
+      : grantors === undefined
+        ? t("capabilities:denied.who")
+        : grantors.length === 0
+          ? t("capabilities:denied.nobody")
+          : t("capabilities:denied.grantors", { names: grantors.map((p) => p.name).join(", ") });
   const text = missing
     ? `${t(partial ? "capabilities:denied.needPartial" : "capabilities:denied.need", { name, needed: level, current })} ${who}`
     : roles && roles.length > 0
