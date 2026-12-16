@@ -418,10 +418,12 @@ class CalcWithdrawView(RoleGatedViewMixin, APIView):
             return _fail(exc)
 
 
-class CalcRemindView(APIView):
+class CalcRemindView(RoleGatedViewMixin, APIView):
     """POST /api/v1/calc/<deal_id>/remind/ — «Напомнить» тем, кого ждёт расчёт (REQ-WAITING)."""
 
     permission_classes = [IsAuthenticated]
+    # Напоминает ответственный за заявку — решает сервис (`calc_waiting.remind`), как у «Передать коллеге».
+    required_permissions = {"POST": SELF_SERVICE}
 
     @extend_schema(
         operation_id="calc_remind",

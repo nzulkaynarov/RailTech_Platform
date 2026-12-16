@@ -1,4 +1,5 @@
 import { App, Button } from "antd";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../../shared/api/errors";
@@ -18,6 +19,7 @@ export function WaitingNow({ number, waiting }: { number: string; waiting: CalcW
   const { message } = App.useApp();
   const format = useFormat();
   const refresh = useRefreshCalc();
+  const [now] = useState(() => Date.now());
   const remind = useRemindCalcWaiting({
     mutation: {
       onSuccess: () => {
@@ -34,7 +36,6 @@ export function WaitingNow({ number, waiting }: { number: string; waiting: CalcW
     },
   });
   if (!waiting) return null;
-  const now = Date.now();
   const age = waiting.since ? ageOf(waiting.since, now) : null;
   const zones = waiting.missing_zones.map((zone) => t(`waiting.zone.${zone}`)).join(", ");
   const names = waiting.holders.map((h) => `${h.name ?? "—"} · ${t(`waiting.zone.${h.zone}`)}`);
