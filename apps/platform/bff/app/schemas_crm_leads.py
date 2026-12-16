@@ -461,6 +461,31 @@ class RequestFormIn(BaseModel):
     consent: RequestConsentIn | None = None
     # PARTNER-GUARD: «Пригласить в кабинет»; false — заявка идёт, приглашение не уходит
     invite: bool = True
+    # OUTBOX-INVITE-2: канал, подтверждённый на «Проверке»; CRM отвечает 409, если он изменился
+    invite_channel: Literal["email", "telegram", "both"] | None = None
+
+
+class InviteTargetIn(BaseModel):
+    """Поля формы «Создать заявку» без текста и письма: по ним CRM считает получателя."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lead: str | None = Field(default=None, pattern=LEAD_PATTERN)
+    client_id: int | None = None
+    company: RequestCompanyIn | None = None
+    contact: RequestContactFormIn
+    consent: RequestConsentIn | None = None
+
+
+class InviteTargetView(BaseModel):
+    """Кому и каким каналом уйдёт приглашение (считает CRM тем же кодом, что создание заявки)."""
+
+    applies: bool
+    name: str | None
+    email: str | None
+    # «@имя»; null — аккаунт известен боту, имени нет
+    telegram: str | None
+    channel: Literal["email", "telegram", "both"] | None
 
 
 class PartnerHandoffIn(BaseModel):

@@ -18,7 +18,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response, status
 
 from app.api.deps import ContainerDep, require
-from app.schemas.client_requests import RequestCreate, RequestCreated, RequestRetried
+from app.schemas.client_requests import (
+    InviteTargetIn,
+    InviteTargetOut,
+    RequestCreate,
+    RequestCreated,
+    RequestRetried,
+)
 from app.schemas.partner_handoff import PartnerHandoffIn, PartnerHandoffOut
 from app.security.principal import Principal
 
@@ -99,6 +105,15 @@ async def create_request_for_company(
     а лида с согласием у компании ещё нет."""
     created = await container.client_request_service.create_for_company(who, body)
     return _answer(created, response)
+
+
+@router.post("/requests/invite-target", response_model=InviteTargetOut)
+async def request_invite_target(
+    body: InviteTargetIn, who: ClientWriter, container: ContainerDep
+) -> InviteTargetOut:
+    """Кому и каким каналом уйдёт приглашение при создании заявки с этими данными формы (шаг
+    «Проверка»). Считает тот же код, что создание заявки, и ничего не сохраняет."""
+    return await container.client_request_service.invite_target(who, body)
 
 
 @router.post("/deals/{deal_id}/actions/retry_request", response_model=RequestRetried)

@@ -37,6 +37,8 @@ from app.errors import PlatformError, backend_unavailable
 from app.feeds.numbers import lead_number
 from app.schemas_crm_leads import (
     CallNoteView,
+    InviteTargetIn,
+    InviteTargetView,
     PartnerHandoffIn,
     PartnerHandoffView,
     RequestCallNoteIn,
@@ -102,6 +104,28 @@ async def create_request(
         created=out.created and upstream.status_code == 201,
         transfer=out.erp_request_status,
     )
+
+
+@router.post(
+    "/crm/requests/invite-target",
+    response_model=InviteTargetView,
+    operation_id="getCrmRequestInviteTarget",
+)
+async def request_invite_target(body: InviteTargetIn, authed: Writer) -> InviteTargetView:
+    """Шаг «Проверка»: кому и каким каналом уйдёт приглашение при создании заявки с этими данными.
+    Считает CRM тем же кодом, что создание; ничего не сохраняется, окно не пересчитывает само."""
+    payload = body.model_dump(exclude={"lead"})
+    if body.lead is not None:
+        payload["lead_id"] = _lead_id(body.lead)
+    upstream = await CrmProxy(authed.call).raw(
+        "POST", f"{API}/requests/invite-target", json=payload
+    )
+    if upstream.status_code != 200:
+        raise crm_error(upstream)
+    try:
+        return InviteTargetView.model_validate(upstream.json())
+    except ValueError as exc:
+        raise backend_unavailable("crm", "bad_response") from exc
 
 
 @router.get(

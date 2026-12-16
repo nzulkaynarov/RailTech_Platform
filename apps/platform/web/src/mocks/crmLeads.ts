@@ -8,6 +8,8 @@ import type {
   ClientRequestRow,
   EdsFile,
   InvitationResendIn,
+  InviteTargetIn,
+  InviteTargetView,
   LeadCard,
   LeadCreated,
   LeadFileAttached,
@@ -666,6 +668,53 @@ export const crmLeadsHandlers = [
       ready: !notReady,
       reason: notReady ? "no_crm_mapping" : null,
     });
+  }),
+
+  // OUTBOX-INVITE-2: получатель приглашения так, как его считает CRM — основной контакт клиента; Telegram у него есть,
+  // если он привязан к контакту или его лид пишет из Telegram (аккаунт лида, даже без @имени)
+  http.post("*/api/v1/crm/requests/invite-target", async ({ request }) => {
+    const denied = guard("crm.clients", "full");
+    if (denied) return denied;
+    const body = (await request.json()) as InviteTargetIn;
+    const state = readLeads();
+    const lead = findLead(state, body.lead);
+    if (body.lead && !lead) return leadNotFound();
+    const clientId = body.client_id ?? lead?.row.client_id;
+    const client = clientId ? state.clients.find((c) => c.id === clientId) : undefined;
+    if (client?.in_erp) {
+      const none: InviteTargetView = {
+        applies: false,
+        name: null,
+        email: null,
+        telegram: null,
+        channel: null,
+      };
+      return HttpResponse.json(none);
+    }
+    const primary = client?.contacts.find((c) => c.is_primary) ?? client?.contacts[0];
+    const leadWrites = lead?.row.channel === "telegram";
+    const email = (primary ? primary.email : body.contact.email)?.trim() || null;
+    const hasTelegram = (primary?.channels.includes("telegram") ?? false) || leadWrites;
+    const handle = lead?.card.contacts.telegram?.replace(/^@/, "") || null;
+    const preferred = primary?.preferred_channel;
+    const channel: InviteTargetView["channel"] =
+      email === null && !hasTelegram
+        ? null
+        : preferred === "email" || preferred === "telegram" || preferred === "both"
+          ? preferred
+          : email !== null && hasTelegram
+            ? "both"
+            : email !== null
+              ? "email"
+              : "telegram";
+    const view: InviteTargetView = {
+      applies: true,
+      name: primary?.name ?? body.contact.full_name ?? null,
+      email,
+      telegram: hasTelegram && handle ? `@${handle}` : null,
+      channel,
+    };
+    return HttpResponse.json(view);
   }),
 
   http.post("*/api/v1/crm/requests", async ({ request }) => {

@@ -18,7 +18,10 @@ from tests.consts import CRM_URL
 from tests.messages_support import DISPOSITION, EARLIER, NOW, lead, lead_detail, message
 
 Handler = Callable[[httpx.Request], httpx.Response]
-_PATHS = re.escape(CRM_URL) + r"/api/v1/(leads|team|kb/products|clients|deals|documents)"
+_PATHS = (
+    re.escape(CRM_URL)
+    + r"/api/v1/(leads|team|kb/products|clients|deals|documents|requests/invite-target)"
+)
 REQUEST_KEY = "40000000-0000-4000-8000-000000000001"
 LETTER_ID = "30000000-0000-4000-8000-000000000001"
 FUTURE = "2099-01-01T09:00:00Z"
@@ -336,6 +339,13 @@ class CrmLeadsFake:
                 sent_at=NOW,
                 revoked_at=NOW,
             ),
+            ("POST", "requests/invite-target"): {
+                "applies": True,
+                "name": "Азиз Демо",
+                "email": None,
+                "telegram": None,
+                "channel": "telegram",
+            },
             ("POST", "deals/78/actions/retry_request"): {
                 "deal_id": 78,
                 "client_id": 12,

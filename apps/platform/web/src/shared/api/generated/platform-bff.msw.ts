@@ -317,6 +317,7 @@ import type {
   InboundMailResult,
   InboundMailType,
   IntegrationsOverview,
+  InviteTargetView,
   ItemRef,
   KbChunkList,
   KbDocument,
@@ -54701,6 +54702,23 @@ export const getCreateCrmRequestResponseMock = (
     },
   ]);
 
+export const getGetCrmRequestInviteTargetResponseMock = (
+  overrideResponse: Partial<Extract<InviteTargetView, object>> = {},
+): InviteTargetView => ({
+  applies: faker.datatype.boolean(),
+  name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  telegram: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  channel: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["email", "telegram", "both"] as const),
+    null,
+  ]),
+  ...overrideResponse,
+});
+
 export const getGetCrmRequestResolutionResponseMock = (
   overrideResponse: Partial<Extract<RequestResolutionView, object>> = {},
 ): RequestResolutionView => ({
@@ -77122,6 +77140,30 @@ export const getCreateCrmRequestMockHandler = (
   );
 };
 
+export const getGetCrmRequestInviteTargetMockHandler = (
+  overrideResponse?:
+    | InviteTargetView
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<InviteTargetView> | InviteTargetView),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/crm/requests/invite-target",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetCrmRequestInviteTargetResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetCrmRequestResolutionMockHandler = (
   overrideResponse?:
     | RequestResolutionView
@@ -80544,6 +80586,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getUnbindCrmTelegramGroupMockHandler(),
   getGetCrmClientTelegramGroupMockHandler(),
   getCreateCrmRequestMockHandler(),
+  getGetCrmRequestInviteTargetMockHandler(),
   getGetCrmRequestResolutionMockHandler(),
   getHandOverCrmLeadAsPartnerMockHandler(),
   getRetryCrmRequestMockHandler(),

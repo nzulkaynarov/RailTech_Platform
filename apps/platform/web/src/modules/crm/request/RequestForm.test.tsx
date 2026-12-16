@@ -17,7 +17,7 @@ import {
 } from "../../../test/fields";
 import { server } from "../../../test/server";
 import { setViewportWidth } from "../../../test/viewport";
-import type { Me, RequestFormIn } from "../../../shared/api/generated/model";
+import type { InviteTargetView, Me, RequestFormIn } from "../../../shared/api/generated/model";
 import { canCreateFromLead } from "../common/access";
 import { requestDraftScope } from "./draft";
 import {
@@ -67,8 +67,12 @@ function open(panel: HTMLElement, title: string): void {
 }
 
 /** «Создать заявку» — в последней секции «Проверка и отправка». */
-function submitButton(panel: HTMLElement): HTMLElement {
+async function submitButton(panel: HTMLElement): Promise<HTMLElement> {
   open(panel, "Проверка и отправка");
+  // кнопка с приглашением ждёт ответа CRM «кому уйдёт» (OUTBOX-INVITE-2)
+  await waitFor(() => {
+    expect(within(panel).queryByText(/Проверяем, куда уйдёт/)).toBeNull();
+  });
   return within(panel).getByRole("button", { name: /Создать заявку/ });
 }
 
@@ -255,7 +259,7 @@ describe("«Создать заявку» из лида и из клиента (
     await attach(panel);
     fireEvent.click(within(panel).getByRole("radio", { name: "Срочная" }));
 
-    const submit = submitButton(panel);
+    const submit = await submitButton(panel);
     // Двойной клик — одна заявка: кнопка занята, а ключ формы тот же
     fireEvent.click(submit);
     fireEvent.click(submit);
@@ -321,7 +325,7 @@ describe("«Создать заявку» из лида и из клиента (
     const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
     open(panel, "Запрос");
     await attach(panel);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     expect(within(panel).getByText(/Не передана в учёт/)).toBeVisible();
     expect(within(panel).queryByText("Ждёт резолюции.")).toBeNull();
@@ -347,7 +351,7 @@ describe("«Создать заявку» из лида и из клиента (
     const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
     open(panel, "Запрос");
     await attach(panel);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     expect(within(panel).queryByText("Ждёт резолюции.")).toBeNull();
     expect(within(panel).queryByText(/Не передана в учёт/)).toBeNull();
@@ -384,7 +388,7 @@ describe("«Создать заявку» из лида и из клиента (
       target: { value: "Задвижки, 300 шт, до конца месяца" },
     });
     await attach(panel);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(
       await within(panel).findByText(
         "Не удалось создать заявку. Данные формы сохранены — повторите",
@@ -396,7 +400,7 @@ describe("«Создать заявку» из лида и из клиента (
 
     // Текст ошибки появляется раньше, чем AntD снимает с кнопки «загрузку» (отдельная перерисовка после ответа),
     // а клик по кнопке в загрузке AntD игнорирует: на загруженном раннере CI повтор терялся.
-    const submit = submitButton(panel);
+    const submit = await submitButton(panel);
     await waitFor(() => {
       expect(submit).not.toHaveClass("ant-btn-loading");
     });
@@ -428,7 +432,7 @@ describe("«Создать заявку» из лида и из клиента (
     // шаг «Запрос» открыт впервые: его требования не показаны, галочки у него нет
     expect(within(panel).queryByText("Опишите суть запроса")).toBeNull();
 
-    const submit = submitButton(panel);
+    const submit = await submitButton(panel);
     expect(submit).toBeDisabled();
     const list = remainingList(panel);
     expect(within(list).getByText(/Выберите компанию/)).toBeVisible();
@@ -449,7 +453,7 @@ describe("«Создать заявку» из лида и из клиента (
     expect(stepHead(panel, "Запрос")).toHaveTextContent(/нужно исправить/i);
     // согласия нет — то же у «Контакта»
     expect(stepHead(panel, "Контакт")).toHaveTextContent(/нужно исправить/i);
-    expect(within(panel).getByRole("button", { name: "Создать заявку" })).toBeDisabled();
+    expect(within(panel).getByRole("button", { name: /^Создать заявку/ })).toBeDisabled();
   });
 
   it("лид без согласия (звонок): согласие — на шаге «Контакт»; без отметки кнопка недоступна, с отметкой «по телефону» — заявка", async () => {
@@ -461,7 +465,7 @@ describe("«Создать заявку» из лида и из клиента (
     open(panel, "Запрос");
     expect(within(panel).queryByText("Основания обработки данных ещё нет.")).not.toBeVisible();
 
-    const blocked = submitButton(panel);
+    const blocked = await submitButton(panel);
     expect(blocked).toBeDisabled();
     expect(
       within(remainingList(panel)).getByText(/Без основания обработки данных заявку не создать/),
@@ -469,7 +473,7 @@ describe("«Создать заявку» из лида и из клиента (
 
     open(panel, "Контакт");
     fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
-    const submit = submitButton(panel);
+    const submit = await submitButton(panel);
     expect(submit).toBeEnabled();
     fireEvent.click(submit);
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
@@ -492,7 +496,7 @@ describe("«Создать заявку» из лида и из клиента (
       target: { value: "Накладки профильные" },
     });
     await attach(panel);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     expect(requestsOf("ООО Ровно-Сервис Демо")).toBe(before + 1);
   });
@@ -530,7 +534,7 @@ describe("выбор компании в мастере не подменяет 
 
     await attach(panel);
     open(panel, "Запрос");
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     expect(sent[0]?.client_id).toBe(3);
     expect(sent[0]?.contact).toMatchObject({
@@ -599,16 +603,16 @@ describe("выбор компании в мастере не подменяет 
     expect(within(panel).queryByText(/Это он же/)).toBeNull();
     fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     await attach(panel);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText(/Это он же — Звонок Знакомый/)).toBeVisible();
     expect(sent).toHaveLength(1);
     expect(sent[0]?.contact).not.toHaveProperty("contact_id");
     // выбор не сделан — заявка не уходит, причина названа
-    expect(submitButton(panel)).toBeDisabled();
+    expect(await submitButton(panel)).toBeDisabled();
 
     open(panel, "Контакт");
     fireEvent.click(within(panel).getByRole("radio", { name: /Это он же/ }));
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     expect(sent[1]?.contact).toEqual({ contact_id: 33 });
     expect(sent[1]?.consent).toBeDefined();
@@ -648,11 +652,11 @@ describe("выбор компании в мастере не подменяет 
     await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
     fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     await attach(panel);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     await within(panel).findByText(/Лола Бухгалтерова/);
     open(panel, "Контакт");
     fireEvent.click(await within(panel).findByRole("radio", { name: "Это другой человек" }));
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     expect(sent[1]?.contact).toMatchObject({ full_name: "Звонок Демо", new_person: true });
     expect(sent[1]?.contact).not.toHaveProperty("contact_id");
@@ -697,13 +701,13 @@ describe("выбор компании в мастере не подменяет 
     await attach(panel);
 
     const chooseOther = async () => {
-      fireEvent.click(submitButton(panel));
+      fireEvent.click(await submitButton(panel));
       open(panel, "Контакт");
       fireEvent.click(await within(panel).findByRole("radio", { name: "Это другой человек" }));
     };
     const expectDropped = async (count: number) => {
       expect(within(panel).queryByRole("radio", { name: "Это другой человек" })).toBeNull();
-      fireEvent.click(submitButton(panel));
+      fireEvent.click(await submitButton(panel));
       await waitFor(() => {
         expect(sent).toHaveLength(count);
       });
@@ -751,11 +755,11 @@ describe("выбор компании в мастере не подменяет 
     expect(within(panel).queryByLabelText("Контакт клиента")).toBeNull();
     fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     await attach(panel);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     open(panel, "Контакт");
     fireEvent.click(await within(panel).findByRole("radio", { name: /Это он же — Сервер Назвал/ }));
     // имя и канал берутся из ответа сервера, ошибки «Выберите контакт» нет
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     expect(sent[1]?.contact).toEqual({ contact_id: 99 });
   });
@@ -771,7 +775,7 @@ describe("выбор компании в мастере не подменяет 
     open(panel, "Контакт");
     fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     await attach(panel);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     open(panel, "Контакт");
     fireEvent.click(await within(panel).findByRole("radio", { name: "Это другой человек" }));
     open(panel, "Проверка и отправка");
@@ -794,7 +798,7 @@ describe("выбор компании в мастере не подменяет 
     });
     expect(selectedLabel(pick)).not.toContain("Бобур");
     await attach(panel);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     expect(sent[0]?.contact).toEqual({ contact_id: 33 });
   });
@@ -814,7 +818,7 @@ describe("выбор компании в мастере не подменяет 
     expect(within(panel).getByLabelText("Имя")).toHaveValue("Новый Человек");
     expect(within(panel).getByLabelText("Телефон")).toHaveValue("+998909990000");
     await attach(panel);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     expect(sent[0]?.contact).toMatchObject({ full_name: "Новый Человек", phone: "+998909990000" });
     expect(sent[0]?.contact).not.toHaveProperty("contact_id");
@@ -840,7 +844,7 @@ describe("выбор компании в мастере не подменяет 
     expect(within(panel).queryByLabelText("Имя")).toBeNull();
     fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     await attach(panel);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     expect(sent[0]?.contact).toEqual({ contact_id: 32 });
   });
@@ -943,7 +947,7 @@ describe("компания и человек выбираются, а не вп�
       target: { value: "Задвижки" },
     });
     await attach(panel);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     expect(sent).toHaveLength(1);
     expect(sent[0]?.client_id).toBeUndefined();
@@ -992,7 +996,7 @@ describe("письмо директору: из переписки и при с�
     await addCompany(within(panel).getByLabelText("Название компании"), "ООО Демо-Логистик");
     open(panel, "Запрос");
     expect(await within(panel).findByText("Загружено: письмо-директору.pdf")).toBeVisible();
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     const created = readLeads().clients.find((c) => c.name === "ООО Демо-Логистик");
     expect(created?.requests[0]?.letter_file_id).toBeTruthy();
@@ -1007,7 +1011,7 @@ describe("письмо директору: из переписки и при с�
     open(panel, "Запрос");
     expect(await within(panel).findByText("Загружено: письмо-директору.pdf")).toBeVisible();
     expect(copies).toBe(1);
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     const created = readLeads().clients.find((c) => c.name === "ООО Демо-Логистик");
     expect(created?.requests[0]?.letter_file_id).toBeTruthy();
@@ -1082,7 +1086,7 @@ describe("письмо директору: из переписки и при с�
       if (request.url.includes("/crm/request-files/from-message")) copies += 1;
     });
     const panel = await openForm("/crm/leads?lead=L-2044&create=1&panel=open&tab=card");
-    expect(submitButton(panel)).toBeDisabled();
+    expect(await submitButton(panel)).toBeDisabled();
     expect(copies).toBe(0);
     server.events.removeAllListeners();
   });
@@ -1110,7 +1114,7 @@ describe("письмо директору: из переписки и при с�
 
   it("без основания и со сбоем загрузки заявка не уходит (план 0.4, FR-9)", async () => {
     const panel = await openForm("/crm/leads?lead=L-2044&create=1&panel=open&tab=card");
-    expect(submitButton(panel)).toBeDisabled();
+    expect(await submitButton(panel)).toBeDisabled();
     expect(
       within(remainingList(panel)).getByText(/Приложите письмо клиента или файл запроса/),
     ).toBeVisible();
@@ -1125,14 +1129,14 @@ describe("письмо директору: из переписки и при с�
         "Подходит PDF, изображение или файл Word, Excel или PowerPoint",
       ),
     ).toBeVisible();
-    expect(submitButton(panel)).toBeDisabled();
+    expect(await submitButton(panel)).toBeDisabled();
     expect(within(remainingList(panel)).getByText(/Файл не загрузился — выберите/)).toBeVisible();
     expect(requestsOf("ООО Демо-Строй")).toBe(0);
 
     open(panel, "Запрос");
     fireEvent.click(within(panel).getByRole("button", { name: "Убрать файл" }));
     await attach(panel, "zapros.pdf");
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
   });
 });
@@ -1167,7 +1171,7 @@ describe("черновик заявки и лид из Telegram без согл�
       "Задвижки, 300 шт, до конца месяца",
     );
     expect(within(again).getByText("Загружено: zapros.pdf")).toBeVisible();
-    fireEvent.click(submitButton(again));
+    fireEvent.click(await submitButton(again));
     expect(await within(again).findByText("Заявка создана")).toBeVisible();
     // ключ из черновика: повтор после потерянного ответа вернёт ту же заявку; созданная заявка стирает черновик
     expect(Object.keys(readLeads().keys)).toContain(draftKey);
@@ -1289,7 +1293,7 @@ describe("записка о звонке как основание заявки 
     });
     expect(notes.bodies[0]).toMatchObject({ lead: "L-2077", consent: true, lang: "ru" });
 
-    const submit = submitButton(panel);
+    const submit = await submitButton(panel);
     expect(submit).toBeEnabled();
     fireEvent.click(submit);
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
@@ -1359,7 +1363,7 @@ describe("записка о звонке как основание заявки 
       need: "Повторный заказ накладок",
     });
     expect(notes.bodies[0]).not.toHaveProperty("lead");
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
     server.events.removeAllListeners();
   });
@@ -1386,10 +1390,10 @@ describe("записка о звонке как основание заявки 
         "Записку о звонке не собрать: в компании не настроен бланк. Приложите файл.",
       ),
     ).toBeVisible();
-    expect(submitButton(panel)).toBeDisabled();
+    expect(await submitButton(panel)).toBeDisabled();
     await attach(panel, "zapros.pdf");
     expect(within(panel).queryByText("Записка о звонке приложена")).toBeNull();
-    fireEvent.click(submitButton(panel));
+    fireEvent.click(await submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
   });
 
@@ -1415,7 +1419,7 @@ describe("записка о звонке как основание заявки 
     markConsent(panel);
     open(panel, "Запрос");
     expect(await within(panel).findByText("Собираем записку о звонке…")).toBeVisible();
-    expect(submitButton(panel)).toBeDisabled();
+    expect(await submitButton(panel)).toBeDisabled();
     // шаг ушёл с ожиданием, а не с ошибкой: «Нужно исправить» нет (CONFIRM-TRIM)
     expect(stepHead(panel, "Запрос")).not.toHaveTextContent(/нужно исправить/i);
     open(panel, "Запрос");
@@ -1424,7 +1428,7 @@ describe("записка о звонке как основание заявки 
     ).toBeVisible();
     expect(polls).toBe(1);
     open(panel, "Проверка и отправка");
-    expect(submitButton(panel)).toBeEnabled();
+    expect(await submitButton(panel)).toBeEnabled();
   });
 
   it("«Убрать файл» не пускает автосборку второй раз: записку можно вернуть кнопкой", async () => {
@@ -1548,5 +1552,325 @@ describe("форма «Создать заявку»: по образцу", () =
       expect((summary as HTMLTextAreaElement).value).toContain("По образцу заявки RQ-2026-079.");
     });
     expect((summary as HTMLTextAreaElement).value).not.toContain("ЗВ-2026-079");
+  });
+});
+
+describe("OUTBOX-INVITE-2: шаг «Проверка» — окно приглашения (получателя считает CRM)", () => {
+  const LEAD = "/crm/leads?lead=L-2041&create=1&panel=open&tab=card";
+  const SEND = "Создать заявку и отправить приглашение";
+  const target = (over: Partial<InviteTargetView> = {}): InviteTargetView => ({
+    applies: true,
+    name: "Демо Контакт",
+    email: null,
+    telegram: null,
+    channel: "telegram",
+    ...over,
+  });
+
+  /** Что CRM ответит на «кому уйдёт приглашение»; вызывается при каждом открытии и обновлении окна. */
+  function crmAnswers(next: () => InviteTargetView): { asked: number } {
+    const seen = { asked: 0 };
+    server.use(
+      http.post("*/api/v1/crm/requests/invite-target", () => {
+        seen.asked += 1;
+        return HttpResponse.json(next());
+      }),
+    );
+    return seen;
+  }
+
+  function captureRequests(): RequestFormIn[] {
+    const sent: RequestFormIn[] = [];
+    server.use(
+      http.post("*/api/v1/crm/requests", async ({ request }) => {
+        sent.push((await request.json()) as RequestFormIn);
+        return HttpResponse.json(
+          { client_id: 9, deal: 1, lead: "L-2041", created: true, transfer: "pending" },
+          { status: 201 },
+        );
+      }),
+    );
+    return sent;
+  }
+
+  it("включено: строки «Кому · Как · Что уйдёт» из ответа CRM; заявка уходит только по кнопке, в теле канал из ответа", async () => {
+    crmAnswers(() => target({ channel: "telegram" }));
+    const sent = captureRequests();
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    expect(await within(panel).findByText("Демо Контакт")).toBeVisible();
+    expect(within(panel).getByRole("switch", { name: "Пригласить в кабинет" })).toBeChecked();
+    expect(within(panel).getByText("Кому")).toBeVisible();
+    expect(within(panel).getByText("Как")).toBeVisible();
+    expect(within(panel).getByText("Что уйдёт")).toBeVisible();
+    expect(sent).toHaveLength(0);
+
+    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]?.invite_channel).toBe("telegram");
+    expect(sent[0]?.invite).not.toBe(false);
+  });
+
+  it("лид из Telegram без @имени и с почтой: окно говорит «оба канала», в теле `both` — форма канал не пересчитывает", async () => {
+    crmAnswers(() => target({ email: "contact@demo.example", telegram: null, channel: "both" }));
+    const sent = captureRequests();
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    expect(await within(panel).findByText(/contact@demo\.example, Мессенджер/)).toBeVisible();
+
+    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]?.invite_channel).toBe("both");
+  });
+
+  it("только телефон, но лид пишет из Telegram: приглашение предлагается в Telegram и уходит (`invite` не выключается)", async () => {
+    crmAnswers(() => target({ email: null, telegram: "@demo_user", channel: "telegram" }));
+    const sent = captureRequests();
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    expect(await within(panel).findByText("@demo_user")).toBeVisible();
+    expect(within(panel).getByRole("switch", { name: "Пригласить в кабинет" })).toBeEnabled();
+
+    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]?.invite).not.toBe(false);
+    expect(sent[0]?.invite_channel).toBe("telegram");
+  });
+
+  it("выключено: кнопка «Создать заявку», строк отправки нет, в теле `invite: false` и без канала", async () => {
+    crmAnswers(() => target());
+    const sent = captureRequests();
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    expect(await within(panel).findByText("Демо Контакт")).toBeVisible();
+    fireEvent.click(within(panel).getByRole("switch", { name: "Пригласить в кабинет" }));
+    expect(within(panel).queryByText("Что уйдёт")).toBeNull();
+    const submit = within(panel).getByRole("button", { name: /^Создать заявку$/ });
+
+    fireEvent.click(submit);
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]?.invite).toBe(false);
+    expect(sent[0]?.invite_channel).toBeUndefined();
+  });
+
+  it("пока CRM не ответила: «Проверяем, куда уйдёт приглашение…», кнопка с приглашением недоступна; ответ — кнопка оживает", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.post("*/api/v1/crm/requests/invite-target", async () => {
+        await gate;
+        return HttpResponse.json(target());
+      }),
+    );
+    const sent = captureRequests();
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+
+    expect(await within(panel).findByText("Проверяем, куда уйдёт приглашение…")).toBeVisible();
+    const submit = within(panel).getByRole("button", { name: SEND });
+    expect(submit).toBeDisabled();
+    fireEvent.submit(submit.closest("form") as HTMLFormElement);
+    expect(sent).toHaveLength(0);
+
+    release();
+    expect(await within(panel).findByText("Демо Контакт")).toBeVisible();
+    expect(within(panel).getByRole("button", { name: SEND })).toBeEnabled();
+  });
+
+  it("пока CRM не ответила, приглашение можно выключить: «Создать заявку» доступна, в теле `invite: false`", async () => {
+    server.use(
+      http.post("*/api/v1/crm/requests/invite-target", async () => {
+        await new Promise<void>(() => undefined);
+        return HttpResponse.json(target());
+      }),
+    );
+    const sent = captureRequests();
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    expect(await within(panel).findByText("Проверяем, куда уйдёт приглашение…")).toBeVisible();
+
+    fireEvent.click(within(panel).getByRole("switch", { name: "Пригласить в кабинет" }));
+    fireEvent.click(await within(panel).findByRole("button", { name: /^Создать заявку$/ }));
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]?.invite).toBe(false);
+    expect(sent[0]?.invite_channel).toBeUndefined();
+  });
+
+  it("CRM не ответила: «не удалось проверить» и «Повторить»; приглашения нет — заявка без него, в теле `invite: false`", async () => {
+    server.use(
+      http.post("*/api/v1/crm/requests/invite-target", () =>
+        HttpResponse.json(
+          { code: "BACKEND_UNAVAILABLE", message: "crm down", details: {} },
+          { status: 503 },
+        ),
+      ),
+    );
+    const sent = captureRequests();
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+
+    expect(
+      await within(panel).findByText(/Не удалось проверить, куда уйдёт приглашение/),
+    ).toBeVisible();
+    expect(within(panel).getByRole("button", { name: "Повторить" })).toBeVisible();
+    expect(within(panel).queryByText("Что уйдёт")).toBeNull();
+    expect(within(panel).getByRole("switch", { name: "Пригласить в кабинет" })).not.toBeChecked();
+    expect(within(panel).queryByRole("button", { name: SEND })).toBeNull();
+
+    fireEvent.click(within(panel).getByRole("button", { name: /^Создать заявку$/ }));
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]?.invite).toBe(false);
+    expect(sent[0]?.invite_channel).toBeUndefined();
+  });
+
+  it("«Повторить» после сбоя спрашивает CRM снова: пришёл ответ — строки и кнопка с приглашением", async () => {
+    let up = false;
+    server.use(
+      http.post("*/api/v1/crm/requests/invite-target", () =>
+        up
+          ? HttpResponse.json(target({ channel: "telegram" }))
+          : HttpResponse.json(
+              { code: "BACKEND_UNAVAILABLE", message: "crm down", details: {} },
+              { status: 503 },
+            ),
+      ),
+    );
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    fireEvent.click(await within(panel).findByRole("button", { name: "Повторить" }));
+    expect(await within(panel).findByRole("button", { name: "Повторить" })).toBeVisible();
+
+    up = true;
+    fireEvent.click(within(panel).getByRole("button", { name: "Повторить" }));
+
+    expect(await within(panel).findByText("Демо Контакт")).toBeVisible();
+    expect(within(panel).getByRole("button", { name: SEND })).toBeEnabled();
+    expect(within(panel).queryByRole("button", { name: "Повторить" })).toBeNull();
+  });
+
+  it("после 409 окно спрашивает CRM заново: строки показывают канал сейчас, второе нажатие уходит с ним", async () => {
+    let channel: InviteTargetView["channel"] = "telegram";
+    const seen = crmAnswers(() =>
+      target(
+        channel === "email"
+          ? { email: "new@demo.example", telegram: null, channel }
+          : { telegram: "@demo_user", channel },
+      ),
+    );
+    const sent: RequestFormIn[] = [];
+    server.use(
+      http.post("*/api/v1/crm/requests", async ({ request }) => {
+        const body = (await request.json()) as RequestFormIn;
+        sent.push(body);
+        if (body.invite_channel !== "email") {
+          channel = "email"; // у контакта поменялся канал, пока форма была открыта
+          return HttpResponse.json(
+            {
+              code: "CONFLICT",
+              message: "conflict",
+              details: { reason: "contact_channel_required", current_channel: "email" },
+            },
+            { status: 409 },
+          );
+        }
+        return HttpResponse.json(
+          { client_id: 9, deal: 1, lead: "L-2041", created: true, transfer: "pending" },
+          { status: 201 },
+        );
+      }),
+    );
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    expect(await within(panel).findByText("@demo_user")).toBeVisible();
+
+    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
+
+    expect(await within(panel).findByText(/Канал приглашения изменился/)).toBeVisible();
+    expect(await within(panel).findByText("new@demo.example")).toBeVisible();
+    expect(seen.asked).toBeGreaterThanOrEqual(2);
+    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    expect(sent[0]?.invite_channel).toBe("telegram");
+    expect(sent[1]?.invite_channel).toBe("email");
+  });
+
+  it("409 без current_channel: адреса не стало — прежнее сообщение, после обновления переключатель недоступен", async () => {
+    let channel: InviteTargetView["channel"] = "telegram";
+    crmAnswers(() => target({ channel }));
+    server.use(
+      http.post("*/api/v1/crm/requests", () => {
+        channel = null;
+        return HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "conflict",
+            details: { reason: "contact_channel_required" },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    expect(await within(panel).findByText("Демо Контакт")).toBeVisible();
+
+    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
+
+    expect(
+      await within(panel).findByText(/У контакта нет ни Telegram, ни телефона, ни почты/),
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(within(panel).getByRole("switch", { name: "Пригласить в кабинет" })).toBeDisabled();
+    });
+  });
+
+  it("нет ни почты, ни мессенджера: переключатель выключен и недоступен, причина названа, приглашения в теле нет", async () => {
+    crmAnswers(() => target({ name: null, channel: null }));
+    const sent = captureRequests();
+    const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card");
+    open(panel, "Контакт");
+    open(panel, "Проверка");
+    await waitFor(() => {
+      expect(within(panel).getByRole("switch", { name: "Пригласить в кабинет" })).toBeDisabled();
+    });
+    expect(within(panel).getByRole("switch", { name: "Пригласить в кабинет" })).not.toBeChecked();
+    expect(
+      within(panel).getByText(/Приглашения не будет: у контакта нет почты и мессенджера\./),
+    ).toBeVisible();
+    expect(within(panel).queryByText("Что уйдёт")).toBeNull();
+    expect(within(panel).getByRole("button", { name: /^Создать заявку$/ })).toBeVisible();
+    expect(sent).toHaveLength(0);
   });
 });

@@ -92,7 +92,12 @@
   "clientGetsNothing": "Nothing is sent to the client: the contact has no email or messenger.",
   "clientGetsNoInvite": "The client gets: “Request № … accepted, we are calculating”. No portal invitation is sent.",
   "invite": {
-    "label": "Invite to the portal"
+    "label": "Invite to the portal",
+    "noAddress": "No invitation: the contact has no email or messenger.",
+    "rows": "The invitation goes out after “Create request and send the invitation”",
+    "checking": "Checking where the invitation will go…",
+    "checkFailed": "Could not check where the invitation will go. No invitation is sent until it is checked; the request can be created without it.",
+    "retry": "Retry"
   },
   "partnerHint": {
     "application": "The company has an open partner application",
@@ -100,6 +105,7 @@
     "partner": "The company is our partner"
   },
   "submit": "Create request",
+  "submitInvite": "Create request and send the invitation",
   "submitting": "Creating the request…",
   "cancel": "Cancel",
   "done": {
@@ -136,7 +142,8 @@
     "enqueue_failed": "Could not queue the sending — try again a bit later",
     "generic": "Could not create the request. The form data is kept — try again",
     "letter_uploading": "Wait for the file to upload",
-    "do_not_work": "We do not work with this company: a request cannot be created"
+    "do_not_work": "We do not work with this company: a request cannot be created",
+    "invite_channel_changed": "The invitation channel has changed — check the review step and create the request again"
   },
   "sections": {
     "request": "Request",

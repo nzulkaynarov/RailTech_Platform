@@ -1,5 +1,8 @@
+import { ApiError } from "../../../shared/api/errors";
 import type {
   ClientContactView,
+  InviteTargetIn,
+  InviteTargetView,
   PartnerHint,
   RequestFormIn,
   RequestFormInConsentMethod,
@@ -62,6 +65,55 @@ export interface RequestContext {
   doNotWork?: boolean;
   /** Итог переключателя «Пригласить в кабинет»; нет — как включено */
   invite?: boolean;
+  /** Канал, который сотрудник видел на шаге «Проверка» (OUTBOX-INVITE-2); уходит в теле как подтверждённый */
+  inviteChannel?: InviteChannel | null;
+}
+
+/**
+ * 409 `contact_channel_required` с `details.current_channel`: канал контакта сейчас. Отличается от
+ * подтверждённого на «Проверке» — канал сменился; `null` — адреса нет (прежнее сообщение).
+ */
+export function inviteChannelChanged(error: unknown, sent: InviteChannel | null): boolean {
+  if (!(error instanceof ApiError) || error.details["reason"] !== "contact_channel_required") {
+    return false;
+  }
+  const current = error.details["current_channel"];
+  return typeof current === "string" && current !== sent;
+}
+
+export type InviteChannel = "email" | "telegram" | "both";
+
+/** Кому и куда уйдёт приглашение в кабинет — то, что показывает шаг «Проверка» (ответ CRM, форма его не пересчитывает). */
+export interface InviteTarget {
+  name: string;
+  email: string | null;
+  /** «@имя» аккаунта; `null` — канал есть, имени нет */
+  telegram: string | null;
+  /** `null` — адреса нет: приглашение отправить некуда */
+  via: InviteChannel | null;
+}
+
+/** Получатель из ответа CRM `POST /crm/requests/invite-target` — без своих догадок о каналах. */
+export function toInviteTarget(view: InviteTargetView): InviteTarget {
+  return { name: view.name ?? "", email: view.email, telegram: view.telegram, via: view.channel };
+}
+
+/**
+ * Тело `POST /crm/requests/invite-target`: те же лид, клиент или компания, контакт и согласие, что уйдут в заявке, —
+ * получателя считает CRM тем же кодом, что создание.
+ */
+export function toInvitePreviewPayload(
+  state: RequestFormState,
+  ctx: RequestContext,
+): InviteTargetIn {
+  const { contact, lead, client_id, company, consent } = toRequestPayload(state, ctx, "");
+  return {
+    contact,
+    ...(lead ? { lead } : {}),
+    ...(client_id != null ? { client_id } : {}),
+    ...(company ? { company } : {}),
+    ...(consent ? { consent } : {}),
+  };
 }
 
 export type RequestField =
@@ -179,6 +231,7 @@ export function toRequestPayload(
     letter_file_id: state.letter?.status === "done" && state.letter.id ? state.letter.id : "",
   };
   if (ctx.invite === false) payload.invite = false;
+  else if (ctx.inviteChannel) payload.invite_channel = ctx.inviteChannel;
   if (ctx.lead) payload.lead = ctx.lead;
   if (state.clientId !== null) payload.client_id = state.clientId;
   else if (state.company) payload.company = { name: state.company.name, inn: state.company.inn };

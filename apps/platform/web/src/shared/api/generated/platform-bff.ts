@@ -323,6 +323,8 @@ import type {
   IntegrationInvalidResponse,
   IntegrationsOverview,
   InvitationResendIn,
+  InviteTargetIn,
+  InviteTargetView,
   KbChunkList,
   KbDocument,
   KbDocumentList,
@@ -65869,6 +65871,137 @@ export const useCreateCrmRequest = <
   TContext
 > => {
   return useMutation(getCreateCrmRequestMutationOptions(options), queryClient);
+};
+
+export const getGetCrmRequestInviteTargetUrl = () => {
+  return `/api/v1/crm/requests/invite-target`;
+};
+
+/**
+ * CRM `POST /requests/invite-target`. Раздел `crm.clients` полный. Поля формы без текста заявки и письма (`lead`, `client_id` или `company`, `contact`, `consent`). CRM считает получателя тем же кодом, что создание заявки, и ничего не сохраняет; окно «Проверка» показывает ровно этот ответ, а выбранный `channel` отправляет в `invite_channel` создания заявки.
+ * @summary Шаг «Проверка»: кому и каким каналом уйдёт приглашение при создании заявки
+ */
+export const getCrmRequestInviteTarget = async (
+  inviteTargetIn: InviteTargetIn,
+  options?: Parameters<typeof http>[1],
+): Promise<InviteTargetView> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<InviteTargetView>(getGetCrmRequestInviteTargetUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(inviteTargetIn),
+  });
+};
+
+export const getGetCrmRequestInviteTargetMutationKey = () => ["getCrmRequestInviteTarget"] as const;
+
+export const getGetCrmRequestInviteTargetMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof getCrmRequestInviteTarget>>,
+    TError,
+    GetCrmRequestInviteTargetMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof getCrmRequestInviteTarget>>,
+  TError,
+  GetCrmRequestInviteTargetMutationVariables,
+  TContext
+> => {
+  const mutationKey = getGetCrmRequestInviteTargetMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof getCrmRequestInviteTarget>>,
+    GetCrmRequestInviteTargetMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return getCrmRequestInviteTarget(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GetCrmRequestInviteTargetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof getCrmRequestInviteTarget>>
+>;
+export type GetCrmRequestInviteTargetMutationBody = InviteTargetIn;
+export type GetCrmRequestInviteTargetMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | RequestConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type GetCrmRequestInviteTargetMutationVariables = { data: InviteTargetIn };
+
+/**
+ * @summary Шаг «Проверка»: кому и каким каналом уйдёт приглашение при создании заявки
+ */
+export const useGetCrmRequestInviteTarget = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof getCrmRequestInviteTarget>>,
+      TError,
+      GetCrmRequestInviteTargetMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof getCrmRequestInviteTarget>>,
+  TError,
+  GetCrmRequestInviteTargetMutationVariables,
+  TContext
+> => {
+  return useMutation(getGetCrmRequestInviteTargetMutationOptions(options), queryClient);
 };
 
 export const getGetCrmRequestResolutionUrl = () => {

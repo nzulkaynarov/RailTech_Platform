@@ -5,6 +5,29 @@ import { DefinitionList } from "./DefinitionList";
 import { Dialog } from "./Dialog";
 import { ErrorNote } from "./FormParts";
 
+export interface SendRowsProps {
+  recipient: ReactNode;
+  channel: ReactNode;
+  summary: ReactNode;
+  /** Выбор, который делается тут же (например, право контакта), — отдельной строкой после «Что уйдёт» */
+  extraRows?: { label: ReactNode; value: ReactNode }[];
+}
+
+/** Строки отправки «Кому» → «Как» → «Что уйдёт» — одни в окне подтверждения и на шаге «Проверка» формы заявки. */
+export function SendRows({ recipient, channel, summary, extraRows = [] }: SendRowsProps) {
+  const { t } = useTranslation("ui");
+  return (
+    <DefinitionList
+      items={[
+        { label: t("inviteConfirm.to"), value: recipient },
+        { label: t("inviteConfirm.how"), value: channel },
+        { label: t("inviteConfirm.what"), value: summary },
+        ...extraRows,
+      ]}
+    />
+  );
+}
+
 /**
  * Подтверждение исходящей отправки (приглашение в Кабинет): те же строки, что в окне отправки КП, — «Кому» → «Как» → что
  * уйдёт, «Отправить» / «Отмена». Свойства нейтральные (получатель, канал, суть), чтобы позже влиться в общее окно «Отправка».
@@ -19,13 +42,8 @@ export function SendConfirm({
   error = null,
   onOk,
   onCancel,
-}: {
+}: SendRowsProps & {
   title: string;
-  recipient: ReactNode;
-  channel: ReactNode;
-  summary: ReactNode;
-  /** Выбор, который делается тут же, в этом окне (например, право контакта), — отдельной строкой после «Что уйдёт» */
-  extraRows?: { label: ReactNode; value: ReactNode }[];
   loading?: boolean;
   error?: string | null;
   onOk: () => void;
@@ -40,20 +58,45 @@ export function SendConfirm({
       onOk={onOk}
       onCancel={onCancel}
     >
-      <DefinitionList
-        items={[
-          { label: t("inviteConfirm.to"), value: recipient },
-          { label: t("inviteConfirm.how"), value: channel },
-          { label: t("inviteConfirm.what"), value: summary },
-          ...extraRows,
-        ]}
-      />
+      <SendRows recipient={recipient} channel={channel} summary={summary} extraRows={extraRows} />
       <ErrorNote message={error} />
     </Dialog>
   );
 }
 
 export type InviteVia = "email" | "telegram" | "both";
+
+/** «Как» и «Что уйдёт» для приглашения: адрес и/или мессенджер и текст о том, что получит человек. */
+export function useInviteParts(
+  via: InviteVia,
+  email?: string | null,
+  telegram?: string | null,
+): { channel: string; summary: string } {
+  const { t } = useTranslation("ui");
+  const channel = [
+    via !== "telegram" ? email : null,
+    via !== "email" ? (telegram ?? t("inviteConfirm.telegram")) : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return { channel, summary: t(`inviteConfirm.gets.${via}`) };
+}
+
+/** Строки приглашения без рамки окна: шаг «Проверка» формы заявки показывает то же, что окно. */
+export function InviteRows({
+  name,
+  email,
+  telegram,
+  via,
+}: {
+  name: string;
+  email?: string | null;
+  telegram?: string | null;
+  via: InviteVia;
+}) {
+  const parts = useInviteParts(via, email, telegram);
+  return <SendRows recipient={name} channel={parts.channel} summary={parts.summary} />;
+}
 
 /** Приглашение в Кабинет: получатель, куда (адрес или Telegram) и что получит человек — одной строкой. */
 export function InviteConfirm({
@@ -78,18 +121,13 @@ export function InviteConfirm({
   onCancel: () => void;
 }) {
   const { t } = useTranslation("ui");
-  const channel = [
-    via !== "telegram" ? email : null,
-    via !== "email" ? (telegram ?? t("inviteConfirm.telegram")) : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const parts = useInviteParts(via, email, telegram);
   return (
     <SendConfirm
       title={t("inviteConfirm.title")}
       recipient={name}
-      channel={channel}
-      summary={t(`inviteConfirm.gets.${via}`)}
+      channel={parts.channel}
+      summary={parts.summary}
       extraRows={extraRows ?? []}
       loading={loading ?? false}
       error={error ?? null}

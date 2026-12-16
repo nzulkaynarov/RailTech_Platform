@@ -19,8 +19,10 @@ import {
   useGetCrmRequestResolution,
   downloadCalcRequestFile,
   getCalcRequestCard,
+  useGetCrmRequestInviteTarget,
   useUploadCrmRequestFile,
 } from "../../../shared/api/generated/platform-bff";
+import { ApiError } from "../../../shared/api/errors";
 import { useDebounced } from "../../../shared/lib/useDebounced";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
@@ -35,6 +37,7 @@ import {
 } from "../../../shared/ui/StepSections/StepSections";
 import { useLeftSteps } from "../../../shared/ui/StepSections/useLeftSteps";
 import { LetterRef } from "../leads/LetterRef";
+import { InviteRows } from "../../../shared/ui/InviteConfirm";
 import { matchedContactOf, reasonError } from "../common/errors";
 import { calcPath } from "../../erp/calc/api";
 import { clientPath, useRefreshCrm } from "../common/params";
@@ -52,8 +55,11 @@ import {
   type RequestErrors,
   type RequestFormState,
   emptyRequestForm,
+  inviteChannelChanged,
   inviteDefault,
   noteConsentBlock,
+  toInvitePreviewPayload,
+  toInviteTarget,
   toRequestPayload,
   validateRequest,
 } from "./formModel";
@@ -395,7 +401,10 @@ export function RequestForm({
     requestKey,
   ]);
 
-  const ctx: RequestContext = {
+  // OUTBOX-INVITE-2: приглашение уходит при создании заявки, пока клиента нет в ERP. Шаг «Проверка» показывает ответ CRM —
+  // кому и по какому каналу (получателя считает сервер тем же кодом, что создание, форма его не пересчитывает), и без
+  // адреса переключатель не включается. Пока ответа нет или он не пришёл — заявка уходит как до этого окна.
+  const baseCtx: RequestContext = {
     lead: lead?.lead ?? null,
     leadChannel: lead?.channel ?? null,
     leadTelegram: lead?.channel === "telegram" ? (lead.contacts.telegram ?? null) : null,
@@ -403,7 +412,38 @@ export function RequestForm({
     consentGiven: lead === null ? state.clientId !== null : lead.consent.given_at !== null,
     contacts,
     doNotWork: Boolean(client.data?.do_not_work),
-    invite: inviteOn,
+  };
+  const previewPayload = toInvitePreviewPayload(form, baseCtx);
+  const previewAsked =
+    active === "review" &&
+    !client.data?.in_erp &&
+    (previewPayload.lead != null ||
+      previewPayload.client_id != null ||
+      previewPayload.company != null);
+  // POST без побочных эффектов: спрашиваем при входе на «Проверку» и при каждой правке формы; ответ — только последнего вопроса
+  const preview = useGetCrmRequestInviteTarget();
+  const askPreview = preview.mutate;
+  const previewKey = JSON.stringify(previewPayload);
+  useEffect(() => {
+    if (previewAsked) askPreview({ data: JSON.parse(previewKey) as typeof previewPayload });
+  }, [previewAsked, previewKey, askPreview]);
+  const inviteApplies = !client.data?.in_erp && preview.data?.applies !== false;
+  const target = preview.data ? toInviteTarget(preview.data) : null;
+  const inviteEffective = inviteOn && target?.via !== null;
+  // Приглашение не уходит, пока сотрудник не увидел, кому оно уйдёт: ответа ещё нет — кнопка ждёт, ответ не пришёл —
+  // заявку можно создать без приглашения (в теле `invite: false`), повтор — по «Повторить».
+  const inviteWanted = inviteOn && !client.data?.in_erp;
+  const targetChecking = inviteWanted && !preview.data && !preview.isError;
+  const targetFailed = inviteWanted && !preview.data && preview.isError;
+  const ctx: RequestContext = {
+    ...baseCtx,
+    invite:
+      inviteWanted && !preview.data
+        ? false
+        : target !== null && inviteApplies
+          ? inviteEffective
+          : inviteOn,
+    inviteChannel: inviteApplies && target?.via && inviteEffective ? target.via : null,
   };
   // Основание по звонку (СЦ-6): лид со звонка — записка собирается сама при входе на шаг «Запрос», когда согласие уже есть
   // (дано в CRM или отмечено на «Контакте»); без лида (повторный звонок клиента) — по кнопке «Основание — звонок».
@@ -566,6 +606,10 @@ export function RequestForm({
   const submit = () => {
     if (create.isPending) return;
     setServerError(null);
+    if (targetChecking) {
+      setActive("review");
+      return;
+    }
     // Главная кнопка при незаполненном недоступна; Enter в поле ведёт на «Проверку» со списком «Осталось», а не на пройденный шаг
     if (remaining.length > 0) {
       setActive("review");
@@ -588,7 +632,15 @@ export function RequestForm({
             setActive("contact");
             return;
           }
-          setServerError(reasonError(t, "request:errors", error));
+          if (error instanceof ApiError && error.details["reason"] === "contact_channel_required") {
+            // Канал контакта сменился или адреса не стало: окно спрашивает CRM заново, повтор уйдёт с новым каналом
+            askPreview({ data: previewPayload });
+          }
+          setServerError(
+            inviteChannelChanged(error, ctx.inviteChannel ?? null)
+              ? t("request:errors.invite_channel_changed")
+              : reasonError(t, "request:errors", error),
+          );
         },
       },
     );
@@ -1040,16 +1092,51 @@ export function RequestForm({
                     ? t(inviteOn ? "request:clientGets" : "request:clientGetsNoInvite")
                     : t("request:clientGetsNothing")}
                 </p>
-                {clientReachable && !client.data?.in_erp ? (
-                  <div className="pf-fp-row" style={{ alignItems: "center" }}>
-                    <Switch
-                      id={id("invite")}
-                      checked={inviteOn}
-                      onChange={(on) => {
-                        set({ invite: on });
-                      }}
-                    />
-                    <label htmlFor={id("invite")}>{t("request:invite.label")}</label>
+                {inviteApplies ? (
+                  <div className="pf-fp-stack">
+                    <div className="pf-fp-row" style={{ alignItems: "center" }}>
+                      <Switch
+                        id={id("invite")}
+                        checked={targetFailed ? false : inviteEffective}
+                        disabled={targetFailed || target?.via === null}
+                        onChange={(on) => {
+                          set({ invite: on });
+                        }}
+                      />
+                      <label htmlFor={id("invite")}>{t("request:invite.label")}</label>
+                    </div>
+                    {targetChecking ? (
+                      <p className="pf-fp-sub" role="status">
+                        {t("request:invite.checking")}
+                      </p>
+                    ) : targetFailed ? (
+                      <div className="pf-fp-stack">
+                        <p className="pf-fp-sub" role="alert">
+                          {t("request:invite.checkFailed")}
+                        </p>
+                        <div>
+                          <Button
+                            onClick={() => {
+                              askPreview({ data: previewPayload });
+                            }}
+                          >
+                            {t("request:invite.retry")}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : target?.via === null ? (
+                      <p className="pf-fp-sub">{t("request:invite.noAddress")}</p>
+                    ) : target?.via && inviteEffective ? (
+                      <>
+                        <p className="pf-fp-sub">{t("request:invite.rows")}</p>
+                        <InviteRows
+                          name={target.name}
+                          email={target.email}
+                          telegram={target.telegram}
+                          via={target.via}
+                        />
+                      </>
+                    ) : null}
                   </div>
                 ) : null}
 
@@ -1067,10 +1154,19 @@ export function RequestForm({
                     type="primary"
                     htmlType="submit"
                     loading={create.isPending}
-                    disabled={remaining.length > 0}
+                    disabled={remaining.length > 0 || targetChecking}
                     aria-describedby={remaining.length > 0 ? id("remaining") : undefined}
                   >
-                    {create.isPending ? t("request:submitting") : t("request:submit")}
+                    {create.isPending
+                      ? t("request:submitting")
+                      : t(
+                          inviteApplies &&
+                            !targetFailed &&
+                            inviteEffective &&
+                            (targetChecking || target?.via)
+                            ? "request:submitInvite"
+                            : "request:submit",
+                        )}
                   </Button>
                   <Button onClick={cancel}>{t("request:cancel")}</Button>
                 </div>
