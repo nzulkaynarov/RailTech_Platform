@@ -485,7 +485,7 @@ export const edsApprovalsHandlers = [
     }
     updateQuote(card.id, (current) => ({
       ...current,
-      quote_state: null, // как у BFF: у заменённой версии состояния нет, «Отозвано нами» — в client_decision
+      quote_state: "withdrawn", // как у сервера: отозванное КП остаётся «отозвано», версии-замены в КП нет (она — черновик в расчёте)
       client_decision: {
         state: "withdrawn",
         decided_at: new Date().toISOString(),
@@ -496,8 +496,8 @@ export const edsApprovalsHandlers = [
         can_withdraw: false,
       },
       delivery: null, // BFF: у отозванного КП отчёта об отправке нет
-      superseded_by: current.version + 1, // как у BFF: после отзыва открыт черновик версии +1
-      superseded_in_calc: true,
+      superseded_by: null, // как у сервера: `superseded_by` только у закрытого КП, у отозванного его нет
+      superseded_in_calc: false,
       client_link: current.client_link
         ? { ...current.client_link, state: "revoked", expires_at: null, can_revoke: false }
         : null,
