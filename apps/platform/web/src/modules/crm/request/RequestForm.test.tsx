@@ -998,6 +998,33 @@ describe("письмо директору: из переписки и при с�
     expect(created?.requests[0]?.letter_file_id).toBeTruthy();
   });
 
+  it("лид с файлом клиента: форма сама берёт его как письмо директору, без «В заявку» (ЛИД-ФАЙЛ-1)", async () => {
+    let copies = 0;
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/crm/request-files/from-message")) copies += 1;
+    });
+    const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
+    open(panel, "Запрос");
+    expect(await within(panel).findByText("Загружено: письмо-директору.pdf")).toBeVisible();
+    expect(copies).toBe(1);
+    fireEvent.click(submitButton(panel));
+    expect(await within(panel).findByText("Заявка создана")).toBeVisible();
+    const created = readLeads().clients.find((c) => c.name === "ООО Демо-Логистик");
+    expect(created?.requests[0]?.letter_file_id).toBeTruthy();
+    server.events.removeAllListeners();
+  });
+
+  it("лид без файлов клиента: основание не подставляется, файл просят приложить", async () => {
+    let copies = 0;
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/crm/request-files/from-message")) copies += 1;
+    });
+    const panel = await openForm("/crm/leads?lead=L-2044&create=1&panel=open&tab=card");
+    expect(submitButton(panel)).toBeDisabled();
+    expect(copies).toBe(0);
+    server.events.removeAllListeners();
+  });
+
   it("чужой лид по адресу `create=1`: формы нет, вложение в EDS не копируется", async () => {
     const state = readLeads();
     const other = { id: "u-other", name: "Другой Менеджер", initials: "ДМ" };

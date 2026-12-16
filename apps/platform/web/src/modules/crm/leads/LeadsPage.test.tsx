@@ -14,7 +14,9 @@ import {
 } from "../../../mocks/fixtures/leads";
 import { resetMessages } from "../../../mocks/fixtures/messages";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
+import { server } from "../../../test/server";
 import { setViewportWidth } from "../../../test/viewport";
+import { MOCK_LEAD_FILE_DOWN_KEY } from "../../../mocks/crmLeads";
 
 setupBotTests();
 
@@ -63,6 +65,48 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     await waitFor(() => {
       expect(screen.getByLabelText("Имя")).toHaveValue("");
     });
+  });
+
+  it("«Создать · Лид» с файлом клиента: лид создан, файл уходит к нему, карточка открывается (ЛИД-ФАЙЛ-1)", async () => {
+    const { router } = await open("manager@demo.example", "/crm/leads?new=1&panel=open&tab=card");
+    fireEvent.change(await screen.findByLabelText("Имя"), { target: { value: "Файл Клиентов" } });
+    fireEvent.change(screen.getByLabelText("Телефон"), { target: { value: "+998 90 555 01 01" } });
+    const sent: string[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.method === "POST" && /\/crm\/leads(\/[^/]+\/files)?$/.test(request.url))
+        sent.push(new URL(request.url).pathname);
+    });
+    fireEvent.change(screen.getByLabelText("Файл клиента"), {
+      target: { files: [new File(["%PDF"], "запрос.pdf", { type: "application/pdf" })] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Создать лид" }));
+    await waitFor(() => {
+      expect(router.state.location.search).toContain("lead=L-");
+    });
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toMatch(/\/crm\/leads$/);
+    expect(sent[1]).toMatch(/\/crm\/leads\/L-\d+\/files$/);
+    server.events.removeAllListeners();
+  });
+
+  it("файл не принят CRM: лид остаётся, форма говорит об этом и повторяет только файл", async () => {
+    window.localStorage.setItem(MOCK_LEAD_FILE_DOWN_KEY, "1");
+    await open("manager@demo.example", "/crm/leads?new=1&panel=open&tab=card");
+    fireEvent.change(await screen.findByLabelText("Имя"), { target: { value: "Файл Сбойный" } });
+    fireEvent.change(screen.getByLabelText("Телефон"), { target: { value: "+998 90 555 02 02" } });
+    fireEvent.change(screen.getByLabelText("Файл клиента"), {
+      target: { files: [new File(["%PDF"], "запрос.pdf", { type: "application/pdf" })] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Создать лид" }));
+    expect(await screen.findByText(/Лид создан, но файл не приложился/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Открыть лид" })).toBeVisible();
+    // повтор — только файл: второй лид не заводится (дубль по телефону вернул бы 409)
+    window.localStorage.removeItem(MOCK_LEAD_FILE_DOWN_KEY);
+    fireEvent.click(await screen.findByRole("button", { name: /Приложить ещё раз/ }));
+    await waitFor(() => {
+      expect(screen.queryByText(/Лид создан, но файл не приложился/)).toBeNull();
+    });
+    expect(screen.queryByText("Лид с этим контактом уже есть:")).toBeNull();
   });
 
   it("в строке рядом с именем — компания, а не «клиент» (КОНТР-1а)", async () => {

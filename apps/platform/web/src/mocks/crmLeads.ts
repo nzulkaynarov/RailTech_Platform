@@ -9,6 +9,7 @@ import type {
   InvitationResendIn,
   LeadCard,
   LeadCreated,
+  LeadFileAttached,
   LeadIn,
   LeadPage,
   LeadViewCounts,
@@ -56,6 +57,8 @@ type Level = "read" | "full";
 type Resource = "crm.leads" | "crm.clients";
 
 const MAX_UPLOAD = 25 * 1024 * 1024;
+/** Флаг мока: CRM не принимает файл к лиду (503) — форма «Создать · Лид» оставляет лид и просит повторить */
+export const MOCK_LEAD_FILE_DOWN_KEY = "rt-pf-mock-lead-file-down";
 const ALLOWED_TYPES =
   /^(application\/pdf|image\/|application\/(msword|vnd\.ms-|vnd\.openxmlformats-officedocument\.))/;
 const ALLOWED_EXTENSIONS = /\.(pdf|png|jpe?g|gif|webp|tiff?|docx?|xlsx?|pptx?)$/i;
@@ -344,6 +347,23 @@ export const crmLeadsHandlers = [
     state.leads.unshift(created);
     writeLeads(state);
     const out: LeadCreated = { lead: created.row.lead };
+    return HttpResponse.json(out, { status: 201 });
+  }),
+
+  // ЛИД-ФАЙЛ-1: файл клиента к только что заведённому лиду; флаг `rt-pf-mock-lead-file-down` — CRM не приняла файл (503)
+  http.post("*/api/v1/crm/leads/:lead/files", async ({ request, params }) => {
+    const denied = guard("crm.leads", "full");
+    if (denied) return denied;
+    if (mockFlag(MOCK_LEAD_FILE_DOWN_KEY)) {
+      return failure(503, "BACKEND_UNAVAILABLE", "CRM не ответила.", "crm", { reason: "timeout" });
+    }
+    const file = await parseUploadedFile(request);
+    if (file === null) {
+      return failure(422, "VALIDATION_FAILED", "Файл нужно передать формой multipart.", "bff", {
+        fields: ["file"],
+      });
+    }
+    const out: LeadFileAttached = { lead: String(params["lead"]).toUpperCase(), message: 9001 };
     return HttpResponse.json(out, { status: 201 });
   }),
 

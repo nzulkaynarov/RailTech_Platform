@@ -3,10 +3,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../../../app/auth/useAuth";
-import { useGetCrmLead } from "../../../shared/api/generated/platform-bff";
+import { useGetCrmLead, useGetCrmThread } from "../../../shared/api/generated/platform-bff";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { canCreateFromLead } from "../common/access";
 import { PartnerHandoff } from "./PartnerHandoff";
+import { firstClientFile, THREAD_LOOKUP } from "./clientFile";
 import { type LetterSource, RequestForm } from "./RequestForm";
 import type { LeadCard } from "../../../shared/api/generated/model";
 
@@ -35,10 +36,22 @@ export function CreateRequest({
   const { t } = useTranslation(["leads", "request"]);
   const { me } = useAuth();
   const card = useGetCrmLead(lead ?? "", { query: { enabled: lead !== null } });
+  // Файл клиента из переписки: без него форма не открывается, иначе основание подставилось бы уже после первого рендера
+  const thread = useGetCrmThread(
+    lead ?? "",
+    { limit: THREAD_LOOKUP },
+    { query: { enabled: lead !== null && letterFrom === null } },
+  );
+  // Решение берётся один раз, когда переписка прочитана (или не прочиталась): позже обновление кеша не должно ни
+  // заменять файл под рукой, ни прятать форму за «загрузкой» — на экране «готово» это стёрло бы результат.
+  const [found, setFound] = useState<{ file: LetterSource | null } | null>(null);
+  if (found === null && !thread.isPending) setFound({ file: firstClientFile(thread.data) });
   if (lead === null) {
     return <RequestForm lead={null} clientId={clientId} template={template} onCancel={onCancel} />;
   }
-  if (card.isPending) return <Skeleton active paragraph={{ rows: 6 }} title={false} />;
+  if (card.isPending || (letterFrom === null && found === null)) {
+    return <Skeleton active paragraph={{ rows: 6 }} title={false} />;
+  }
   if (card.isError) {
     return (
       <EmptyState
@@ -67,7 +80,13 @@ export function CreateRequest({
     );
   }
   return (
-    <LeadStep card={card.data} clientId={clientId} letterFrom={letterFrom} onCancel={onCancel} />
+    <LeadStep
+      card={card.data}
+      clientId={clientId}
+      letterFrom={letterFrom}
+      clientFile={found?.file ?? null}
+      onCancel={onCancel}
+    />
   );
 }
 
@@ -79,11 +98,14 @@ function LeadStep({
   card,
   clientId,
   letterFrom,
+  clientFile,
   onCancel,
 }: {
   card: LeadCard;
   clientId: number | null;
   letterFrom: LetterSource | null;
+  /** Файл клиента из переписки, найденный самой формой: основание заявки, но не повод пропускать «Кто это?» */
+  clientFile: LetterSource | null;
   onCancel: () => void;
 }) {
   const { t } = useTranslation("request");
@@ -126,7 +148,7 @@ function LeadStep({
       <RequestForm
         lead={card}
         clientId={clientId}
-        letterFrom={letterFrom}
+        letterFrom={letterFrom ?? clientFile}
         hintShown={opened.asks && opened.hint !== null}
         onCreated={() => {
           setFinished(true);

@@ -708,6 +708,11 @@ def _finish(deal_id: int, *, attached: bool, reason: str = "") -> None:
     )
 
 
+def finish_request_letter_file(deal_id: int, *, attached: bool, reason: str = "") -> None:
+    """Итог без похода в EDS (брать файл не от чьего имени): снять ожидание и записать в журнал заявки."""
+    _finish(deal_id, attached=attached, reason=reason)
+
+
 def enqueue_request_letter_file(deal_id: int, file_id: str, created_by: int) -> None:
     """Поставить задачу после коммита. Не поставилась (брокер недоступен) — расчёт не ждёт файл вечно: флаг снят, запись в
     журнале заявки."""

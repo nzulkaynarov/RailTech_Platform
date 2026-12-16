@@ -176,16 +176,29 @@ def publish_request_created(
     if direct_to is not None and event is not None:
         # Файл письма клиента берёт задача после коммита: сеть не держит транзакцию заявки; пока файла нет — расчёт
         # показывает «файл заявки загружается»
-        wants_file = bool(letter_file_id)
-        request_resolution.start_direct_calculation(deal, direct_to, file_pending=wants_file)
-        if wants_file:
-            from django.db import transaction as _tx
-
-            from crm.tasks import enqueue_request_letter_file
-
-            args = (deal.pk, str(letter_file_id), direct_to)
-            _tx.on_commit(lambda: enqueue_request_letter_file(*args), robust=True)
+        request_resolution.start_direct_calculation(deal, direct_to, file_pending=bool(letter_file_id))
+    if letter_file_id and event is not None and not isinstance(deal, dict):
+        # Файл основания попадает в исходники заявки при любой настройке резолюции (ЛИД-ФАЙЛ-1): расчёт после резолюции
+        # открывает «Разобрать заявку» с файлом клиента, а не с пустым выбором. Файл ещё не привязан к письму EDS и
+        # принадлежит тому, кто завёл заявку; без такого сотрудника ERP файл взять не может — запись в журнале заявки.
+        uploader = direct_to or request_resolution.responsible_crm_user_id(deal, payload.get("manager_crm_user_id"))
+        _schedule_letter_file(deal.pk, str(letter_file_id), uploader)
     return event
+
+
+def _schedule_letter_file(deal_id: int, file_id: str, uploader: Optional[int]) -> None:
+    """Задача «файл письма → исходники заявки» после коммита заявки; нет сотрудника, от чьего имени EDS отдаст файл, —
+    запись в журнале заявки, а не молчание."""
+    from django.db import transaction as _tx
+
+    from crm import tasks as crm_tasks
+
+    if uploader is None:
+        _tx.on_commit(
+            lambda: crm_tasks.finish_request_letter_file(deal_id, attached=False, reason="no_uploader"), robust=True
+        )
+        return
+    _tx.on_commit(lambda: crm_tasks.enqueue_request_letter_file(deal_id, file_id, uploader), robust=True)
 
 
 def _held_for_verification(company_id: int) -> bool:
