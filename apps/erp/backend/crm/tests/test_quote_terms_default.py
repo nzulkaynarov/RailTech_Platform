@@ -108,7 +108,7 @@ def test_manual_line_lead_time_is_in_the_client_rows_and_the_pdf(world):  # noqa
     )
     from crm.services.documents.rt_documents import quote_pdf
 
-    goods_id = _manual_lead_equal_to_own_stock_lead(world)
+    _manual_lead_equal_to_own_stock_lead(world)
     quote = Quote.objects.get(deal=world["deal"])
     rows = [row for row in client_projection_items(quote) if row["display_type"] == "ITEM"]
     assert any(row["lead_time_days"] == 7 for row in rows)
