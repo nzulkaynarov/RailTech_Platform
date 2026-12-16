@@ -1054,7 +1054,16 @@ def _terms(quote: Quote, items: list[QuoteItem]) -> dict:
         "delivery_days": quote.delivery_lead_time_days,
         "delivery_days_lines": max(lines, default=0),
         "delivery_note": quote.delivery_note or None,
+        **_cover_terms(quote),
     }
+
+
+def _cover_terms(quote: Quote) -> dict:
+    """Сопроводительный текст КП на трёх языках (вид «КП» службы шаблонов) и языки, где его правили в этом КП."""
+    from .documents.blank import quote_cover_view
+
+    view = quote_cover_view(quote)
+    return {"cover_text": view["texts"], "cover_text_edited": view["edited"]}
 
 
 def sheet(deal_id: int, user) -> dict:
@@ -2023,13 +2032,36 @@ def delete_line(deal_id: int, item_id: int, user) -> dict:
 
 # ── условия КП ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
+#: Предел сопроводительного текста одного языка (знаков): абзац-два, не документ.
+MAX_COVER_TEXT_CHARS = 2000
+
 #: Поле запроса → поле КП. Пустая строка и null очищают значение: срок поставки — снова максимум по строкам.
 _TERMS = {
     "payment_terms": "payment_terms",
     "valid_until": "valid_until",
     "delivery_days": "delivery_lead_time_days",
     "delivery_note": "delivery_note",
+    "cover_text": "cover_text",
 }
+
+
+def _merged_cover_text(quote: Quote, given) -> dict:
+    """Правка сопроводительного текста этого КП: {язык: текст}; пустой текст возвращает язык к шаблону вида «КП»; чужой
+    язык или не строка — `COVER_TEXT_INVALID`. Тексты уходят в КП только этого КП, шаблон не меняется."""
+    from .documents.quote_kind import LANGUAGES
+
+    if not isinstance(given, dict) or any(k not in LANGUAGES or not isinstance(v, str) for k, v in given.items()):
+        raise CalcError("COVER_TEXT_INVALID", 400)
+    merged = dict(quote.cover_text or {})
+    for lang, text in given.items():
+        text = text.strip()
+        if len(text) > MAX_COVER_TEXT_CHARS:
+            raise CalcError("COVER_TEXT_INVALID", 400)
+        if text:
+            merged[lang] = text
+        else:
+            merged.pop(lang, None)
+    return merged
 
 
 @transaction.atomic
@@ -2048,6 +2080,8 @@ def update_terms(deal_id: int, user, data: dict) -> dict:
     for field_name in ("payment_terms", "delivery_note"):
         if field_name in changes:
             changes[field_name] = (changes[field_name] or "").strip()
+    if "cover_text" in changes:
+        changes["cover_text"] = _merged_cover_text(quote, changes["cover_text"])
     changed = [name for name, value in changes.items() if getattr(quote, name) != value]
     if changed:
         for name in changed:

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.148.0
+  version: 0.149.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -28206,14 +28206,12 @@ components:
         - footer_text
         - accent_color
         - secondary_color
-        - cover_letter_text
         - contract_acceptance_text
         - contract_liability_text
         - contract_extra_terms_text
         - act_closing_text
         - layout_preset
         - font_family
-        - show_cover_letter
         - show_bank_in_header
         - use_company_defaults
         - show_logo
@@ -28244,8 +28242,6 @@ components:
         secondary_color:
           type: string
           description: 'Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается'
-        cover_letter_text:
-          type: string
         contract_acceptance_text:
           type: string
         contract_liability_text:
@@ -28268,8 +28264,6 @@ components:
             - sans
             - serif
           description: 'Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается'
-        show_cover_letter:
-          type: boolean
         show_bank_in_header:
           type: boolean
         use_company_defaults:
@@ -28320,8 +28314,6 @@ components:
         secondary_color:
           type: string
           description: 'Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается'
-        cover_letter_text:
-          type: string
         contract_acceptance_text:
           type: string
         contract_liability_text:
@@ -28344,8 +28336,6 @@ components:
             - sans
             - serif
           description: 'Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается'
-        show_cover_letter:
-          type: boolean
         show_bank_in_header:
           type: boolean
         use_company_defaults:
@@ -28523,6 +28513,23 @@ components:
         draft:
           $ref: '#/components/schemas/BrandProfileUpdate'
           description: Несохранённые правки бланка — предпросмотр накладывает их в памяти, ничего не сохраняя
+    QuoteTemplateParams:
+      type: object
+      additionalProperties: false
+      description: 'Параметры вида «КП»: что печатает лист КП; значения по умолчанию подставляет ERP'
+      properties:
+        show_cover:
+          type: boolean
+          default: true
+          description: Печатать сопроводительный текст
+        print_own_article:
+          type: boolean
+          default: false
+          description: Печатать внутренний артикул рядом с обозначением товара
+        sign_place:
+          type: boolean
+          default: false
+          description: Печатать строку подписи и места печати
     DocumentSampleIn:
       type: object
       additionalProperties: false
@@ -28544,6 +28551,9 @@ components:
           type: string
           enum: [ru, en, uz]
           description: Язык печати; по умолчанию — язык платформы
+        quote_params:
+          $ref: '#/components/schemas/QuoteTemplateParams'
+          description: 'Несохранённые параметры вида «КП» из редактора: образец покажет их как есть'
     DocumentSample:
       type: object
       additionalProperties: false
@@ -29371,9 +29381,9 @@ components:
           type: boolean
     DocumentTemplateKind:
       type: string
-      enum: [letter, report, custom, contract, invoice, act, receipt, delivery_note]
+      enum: [letter, report, custom, contract, invoice, act, receipt, delivery_note, quote]
       description: >-
-        Вид шаблона документа. `letter`, `report` и `custom` устарели (ДОК-13): новые шаблоны таких видов не создаются
+        Вид шаблона документа. `quote` — «КП»: сопроводительный текст на трёх языках и параметры листа (TEMPLATES-QUOTE-KIND). `letter`, `report` и `custom` устарели (ДОК-13): новые шаблоны таких видов не создаются
         (ответ 400 `TEMPLATE_KIND_INVALID`), значения остаются только у ранее созданных шаблонов компании.
     TemplateWordUpload:
       type: object
@@ -29502,6 +29512,11 @@ components:
         body_html_en:
           type: string
           description: Текст на английском; пусто — в документе печатается русский
+        params:
+          anyOf:
+            - $ref: '#/components/schemas/QuoteTemplateParams'
+            - type: 'null'
+          description: Параметры вида; только у вида «КП», у остальных — null
         edition:
           type: integer
           description: Номер редакции (у шаблонов договоров растёт, у прочих — 1); в имени скачанного файла
@@ -29554,6 +29569,14 @@ components:
             Вид обязателен для нового шаблона: без него (или с устаревшим видом) ERP отвечает 400 `TEMPLATE_KIND_INVALID`.
         body_html:
           type: string
+        body_html_uz:
+          type: string
+          description: Текст на узбекском; только у вида «КП»
+        body_html_en:
+          type: string
+          description: Текст на английском; только у вида «КП»
+        params:
+          $ref: '#/components/schemas/QuoteTemplateParams'
         is_active:
           type: boolean
     DocumentTemplateUpdate:
@@ -29567,6 +29590,14 @@ components:
           maxLength: 255
         body_html:
           type: string
+        body_html_uz:
+          type: string
+          description: Текст на узбекском; только у вида «КП»
+        body_html_en:
+          type: string
+          description: Текст на английском; только у вида «КП»
+        params:
+          $ref: '#/components/schemas/QuoteTemplateParams'
         is_active:
           type: boolean
     DocumentTemplateCopyIn:
@@ -34129,6 +34160,18 @@ components:
           description: 'Срок поставки КП, дней; null — максимум по строкам (`delivery_days_lines`)'
         delivery_days_lines: {type: integer, minimum: 0, description: 'Максимальный срок строк-товаров, дней'}
         delivery_note: {type: [string, 'null'], description: 'Уточнение по срокам («в наличии», «под заказ»)'}
+        cover_text:
+          type: object
+          additionalProperties: false
+          properties:
+            ru: {type: string}
+            uz: {type: string}
+            en: {type: string}
+          description: 'Сопроводительный текст КП по языкам: что напечатается (вид «КП» службы шаблонов или правка этого КП)'
+        cover_text_edited:
+          type: array
+          items: {type: string, enum: [ru, uz, en]}
+          description: 'Языки, где текст правили в этом КП; для остальных берётся шаблон вида «КП»'
 
     CalcTermsPatch:
       type: object
@@ -34139,6 +34182,14 @@ components:
         valid_until: {type: [string, 'null'], format: date}
         delivery_days: {type: [integer, 'null'], minimum: 0, maximum: 3650}
         delivery_note: {type: [string, 'null'], maxLength: 255}
+        cover_text:
+          type: [object, 'null']
+          additionalProperties: false
+          properties:
+            ru: {type: string, maxLength: 2000}
+            uz: {type: string, maxLength: 2000}
+            en: {type: string, maxLength: 2000}
+          description: 'Правка текста этого КП по языкам; пустой текст возвращает язык к шаблону вида «КП»'
 
     CalcLineKind:
       type: string

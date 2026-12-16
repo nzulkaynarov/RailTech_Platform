@@ -21,6 +21,7 @@ from django.db.models import Max
 
 from crm.constants import QuoteStatusCode
 from crm.models import Quote, QuoteCharge, QuoteItem, QuoteStatus
+from crm.services.documents.blank import carried_cover_text
 
 from ._shared import _log_quote
 from .pricing import QuoteCalculationService
@@ -48,6 +49,10 @@ _COPIED_QUOTE_FIELDS = (
 #: Договорный курс переходит в новую версию только по пути «исправить» (`carry_calc`): M1-ERP-08 — смена договорного
 #: курса идёт через возврат в черновик и новое согласование, а не молча при замене версии. Курс ЦБ перечитывается.
 _CARRIED_FX_FIELDS = ("fx_manual", "fx_manual_meta")
+
+#: Сопроводительный текст КП идёт в новую версию тем же путём «исправить», но только настоящие правки (отличные от шаблона
+#: вида «КП», `carried_cover_text`); закреплённый при отправке текст без правки не переносится. Обычная копия «по образцу»
+#: берёт текст из шаблона.
 
 # Content fields cloned onto each new QuoteItem. `margin_percent` is copied BY VALUE, so the DT1
 # semantics survive intact: NULL («inherit the КП margin») stays NULL, an explicit 0 («sell at
@@ -162,7 +167,14 @@ def duplicate_quote(quote_id: int, actor, *, carry_calc: bool = False) -> Quote:
         # recalculate_quote below re-freezes today's rates. Inheriting the source snapshot
         # would silently price the copy at a stale FX rate.
         **{field: getattr(source, field) for field in _COPIED_QUOTE_FIELDS},
-        **({field: getattr(source, field) for field in _CARRIED_FX_FIELDS} if carry_calc else {}),
+        **(
+            {
+                **{field: getattr(source, field) for field in _CARRIED_FX_FIELDS},
+                "cover_text": carried_cover_text(source),
+            }
+            if carry_calc
+            else {}
+        ),
     )
 
     # Условия новой версии: введённые человеком остаются; пустые берутся из настроек компании, а истёкший срок

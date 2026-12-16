@@ -844,6 +844,8 @@ schemas:
       "delivery_days": {"description": "Срок поставки КП, дней; null — максимум по строкам (`delivery_days_lines`)", "nullable": true, "required": true, "type": "integer"}
       "delivery_days_lines": {"description": "Максимальный срок строк-товаров, дней", "required": true, "type": "integer"}
       "delivery_note": {"description": "Уточнение по срокам («в наличии», «под заказ»)", "nullable": true, "required": true, "type": "string"}
+      "cover_text": {"additionalProperties": {"type": "string"}, "description": "Сопроводительный текст КП по языкам {ru, uz, en}: что напечатается (текст вида «КП» или правка этого КП)", "required": true, "type": "object"}
+      "cover_text_edited": {"description": "Языки, где текст этого КП правили; для остальных берётся шаблон вида «КП»", "items": {"type": "string"}, "required": true, "type": "array"}
   "CalcTotals":
     used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_terms_update", "calc_withdraw"]}
     meta: {"type": "object"}
@@ -1180,8 +1182,6 @@ schemas:
       "secondary_color": {"description": "HEX-цвет подложек и полос таблиц (напр. #f6f8fb); пусто — нейтральный", "max_length": 20, "required": false, "type": "string"}
       "layout_preset": {"allOf": [{"ref": "LayoutPresetEnum"}], "description": "Именованный макет оформления всех PDF компании (как в Odoo Document Layout)", "required": false}
       "font_family": {"allOf": [{"ref": "FontFamilyEnum"}], "description": "Гарнитура всех PDF компании (кириллица поддерживается обеими)", "required": false}
-      "cover_letter_text": {"description": "Вступительный абзац перед таблицей. Токены: {{buyer}}, {{deal}}, {{seller}}.", "required": false, "type": "string"}
-      "show_cover_letter": {"description": "Добавлять вступительный абзац в начало КП", "required": false, "type": "boolean"}
       "contract_acceptance_text": {"description": "Пункт «Качество, комплектность и приёмка». Пусто — печатается стандартная формулировка.", "required": false, "type": "string"}
       "contract_liability_text": {"description": "Пункт «Ответственность сторон» — здесь компании чаще всего меняют ставку неустойки.", "required": false, "type": "string"}
       "contract_extra_terms_text": {"description": "Дополнительный пункт договора. Печатается, ТОЛЬКО если заполнен.", "required": false, "type": "string"}
@@ -3442,6 +3442,7 @@ schemas:
       "renewal_notice": {"description": "{ru, uz, en}: строка к уведомлению контрагента в Кабинете; пусто — стандартный текст.", "readOnly": true, "required": true}
       "is_locked": {"readOnly": true, "required": true, "type": "boolean"}
       "languages": {"description": "Языки, на которых текст заполнен (ДОК-16 дозаполняет uz и en; пустой — русский с пометкой).", "items": {}, "readOnly": true, "required": true, "type": "array"}
+      "params": {"additionalProperties": {}, "description": "Параметры вида: у «КП» — включения листа (значения по умолчанию подставлены), у остальных видов пусто.", "readOnly": true, "required": true, "type": "object"}
       "unknown_placeholders": {"description": "Неизвестные поля трёх текстов (коды и обрывки): заметка «исправить», работу не останавливает.", "items": {}, "readOnly": true, "required": true, "type": "array"}
       "created_at": {"format": "date-time", "readOnly": true, "required": true, "type": "string"}
       "updated_at": {"format": "date-time", "readOnly": true, "required": true, "type": "string"}
@@ -3458,8 +3459,11 @@ schemas:
     meta: {"description": "Тело `POST crm/document-templates/`; без `is_active` шаблон активен, `false` — черновик (блоки не проверяются).", "type": "object"}
     properties:
       "name": {"max_length": 255, "min_length": 1, "required": true, "type": "string"}
-      "kind": {"description": "Код вида шаблона: CONTRACT, INVOICE, ACT, RECEIPT, DELIVERY_NOTE; без вида — 400 TEMPLATE_KIND_INVALID", "min_length": 1, "required": false, "type": "string"}
+      "kind": {"description": "Код вида шаблона: CONTRACT, INVOICE, ACT, RECEIPT, DELIVERY_NOTE, QUOTE; без вида — 400 TEMPLATE_KIND_INVALID", "min_length": 1, "required": false, "type": "string"}
       "body_html": {"max_length": 100000, "required": false, "type": "string"}
+      "body_html_uz": {"max_length": 100000, "required": false, "type": "string"}
+      "body_html_en": {"max_length": 100000, "required": false, "type": "string"}
+      "params": {"additionalProperties": {"type": "boolean"}, "required": false, "type": "object"}
       "is_active": {"default": true, "required": false, "type": "boolean"}
   "DocumentTemplateError":
     used_by: {"request": [], "response": ["crm_document_templates_approve_create", "crm_document_templates_copy_create", "crm_document_templates_create", "crm_document_templates_create_contract_create", "crm_document_templates_destroy", "crm_document_templates_new_edition_create", "crm_document_templates_partial_update", "crm_document_templates_return_to_draft_create", "crm_document_templates_submit_create", "crm_document_templates_update", "crm_document_templates_word_create", "crm_document_templates_word_retrieve"]}
@@ -3499,6 +3503,9 @@ schemas:
       "name": {"max_length": 255, "min_length": 1, "required": false, "type": "string"}
       "kind": {"description": "Код вида шаблона (CUSTOM, CONTRACT, …)", "min_length": 1, "required": false, "type": "string"}
       "body_html": {"max_length": 100000, "required": false, "type": "string"}
+      "body_html_uz": {"description": "Текст на узбекском — только у вида «КП»", "max_length": 100000, "required": false, "type": "string"}
+      "body_html_en": {"description": "Текст на английском — только у вида «КП»", "max_length": 100000, "required": false, "type": "string"}
+      "params": {"additionalProperties": {"type": "boolean"}, "description": "Параметры вида «КП»: show_cover, print_own_article, sign_place", "required": false, "type": "object"}
       "is_active": {"required": false, "type": "boolean"}
   "DomainType":
     used_by: {"request": [], "response": ["catalog_domain_types_list", "catalog_domain_types_retrieve"]}
@@ -4908,6 +4915,7 @@ schemas:
       "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "delivery_days": {"maximum": 3650, "minimum": 0, "nullable": true, "required": false, "type": "integer"}
       "delivery_note": {"max_length": 255, "required": false, "type": "string"}
+      "cover_text": {"additionalProperties": {"max_length": 2000, "type": "string"}, "description": "Правка сопроводительного текста этого КП по языкам; пустой текст возвращает язык к шаблону вида «КП»", "required": false, "type": "object"}
   "PatchedCategoryRequest":
     used_by: {"request": ["catalog_categories_partial_update"], "response": []}
     meta: {"type": "object"}
@@ -4964,8 +4972,6 @@ schemas:
       "secondary_color": {"description": "HEX-цвет подложек и полос таблиц (напр. #f6f8fb); пусто — нейтральный", "max_length": 20, "required": false, "type": "string"}
       "layout_preset": {"allOf": [{"ref": "LayoutPresetEnum"}], "description": "Именованный макет оформления всех PDF компании (как в Odoo Document Layout)", "required": false}
       "font_family": {"allOf": [{"ref": "FontFamilyEnum"}], "description": "Гарнитура всех PDF компании (кириллица поддерживается обеими)", "required": false}
-      "cover_letter_text": {"description": "Вступительный абзац перед таблицей. Токены: {{buyer}}, {{deal}}, {{seller}}.", "required": false, "type": "string"}
-      "show_cover_letter": {"description": "Добавлять вступительный абзац в начало КП", "required": false, "type": "boolean"}
       "contract_acceptance_text": {"description": "Пункт «Качество, комплектность и приёмка». Пусто — печатается стандартная формулировка.", "required": false, "type": "string"}
       "contract_liability_text": {"description": "Пункт «Ответственность сторон» — здесь компании чаще всего меняют ставку неустойки.", "required": false, "type": "string"}
       "contract_extra_terms_text": {"description": "Дополнительный пункт договора. Печатается, ТОЛЬКО если заполнен.", "required": false, "type": "string"}
@@ -5274,6 +5280,9 @@ schemas:
       "name": {"max_length": 255, "min_length": 1, "required": false, "type": "string"}
       "kind": {"description": "Код вида шаблона (CUSTOM, CONTRACT, …)", "min_length": 1, "required": false, "type": "string"}
       "body_html": {"max_length": 100000, "required": false, "type": "string"}
+      "body_html_uz": {"description": "Текст на узбекском — только у вида «КП»", "max_length": 100000, "required": false, "type": "string"}
+      "body_html_en": {"description": "Текст на английском — только у вида «КП»", "max_length": 100000, "required": false, "type": "string"}
+      "params": {"additionalProperties": {"type": "boolean"}, "description": "Параметры вида «КП»: show_cover, print_own_article, sign_place", "required": false, "type": "object"}
       "is_active": {"required": false, "type": "boolean"}
   "PatchedEmailTemplateRequest":
     used_by: {"request": ["admin_email_templates_partial_update", "settings_email_templates_partial_update"], "response": []}

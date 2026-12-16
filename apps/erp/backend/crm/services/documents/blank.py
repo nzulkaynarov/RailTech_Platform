@@ -30,7 +30,7 @@ def _tidy_empty_substitutions(text: str) -> str:
 def substitute_tokens(text: str, **tokens) -> str:
     """Плоская подстановка `{{имя}}` → значение, с уборкой пунктуации после пустых токенов.
 
-    Выделено из `resolve_cover_letter`, потому что тем же способом подставляются формулировки
+    Выделено из сопроводительного текста КП, потому что тем же способом подставляются формулировки
     договора и акта (`crm.document_wording`): один механизм — одно место, где он может сломаться.
     Текст НЕ рендерится как Django-шаблон: подстановка строковая (нет SSTI), а вывод экранирует
     вызывающий шаблон через `|linebreaks` (нет XSS).
@@ -42,24 +42,6 @@ def substitute_tokens(text: str, **tokens) -> str:
     for token, value in values.items():
         text = text.replace(token, value)
     return _tidy_empty_substitutions(text) if had_empty else text
-
-
-def resolve_cover_letter(profile, *, buyer_name: str = "", deal_ref: str = "", seller_name: str = "") -> str:
-    """Resolved cover-letter paragraph, or "" when disabled/empty.
-
-    FLAT token substitution ({{buyer}}/{{deal}}/{{seller}}) — the stored text is NEVER rendered
-    as a Django template (no SSTI). Values are inserted raw; the caller's template prints it via
-    `|linebreaks`, which auto-escapes, so an injected value can't become markup (no XSS).
-
-    `deal_ref` fills {{deal}} — the buyer's REQUEST reference. A заявка has no formal number
-    (owner decision 27-07), so callers pass its date («на Ваш запрос от 24.07.2026»).
-    """
-    if not profile or not getattr(profile, "show_cover_letter", False):
-        return ""
-    text = (getattr(profile, "cover_letter_text", "") or "").strip()
-    if not text:
-        return ""
-    return substitute_tokens(text, buyer=buyer_name or "", deal=deal_ref or "", seller=seller_name or "")
 
 
 def basis_text(incoterm: str | None, place: str | None, lang: str = "ru") -> str:
@@ -132,16 +114,35 @@ def build_quote_terms(data: dict, lang: str = "ru") -> list:
 
 
 def quote_cover_text(
-    doc_profile, *, lang: str, seller_name: str, buyer_name: str, deal_ref: str = "", request_text: str = ""
+    *,
+    edited: dict | None,
+    template,
+    lang: str,
+    seller_name: str,
+    buyer_name: str,
+    deal_ref: str = "",
+    request_text: str = "",
 ) -> str:
-    """Вводный текст КП (стандарт §4 зона 6) — один для листа и онлайн-страницы. Галочка «Печатать сопроводительный
-    текст» в профиле выключена — текста нет (даже при пустом поле). Включена: свой текст профиля, пустой — текст по
-    умолчанию на языке документа (`defaults`). Профиля нет — текст по умолчанию."""
-    from .defaults import COVER_REQUEST_FORMAT, DEFAULT_COVER_TEXT
+    """Вводный текст КП (стандарт §4 зона 6) — один для листа и онлайн-страницы.
 
-    if doc_profile is not None and not getattr(doc_profile, "show_cover_letter", False):
+    Текст этого КП (`Quote.cover_text`: правка сотрудника до отправки или закреплённый при отправке, в том числе пустой)
+    на языке документа важнее всего и печатается как есть. Иначе — текст вида «КП» (`quote_kind`): шаблон компании или образец платформы на
+    этом языке; выключенный параметр «Печатать сопроводительный текст» и пустой текст дают пустую строку. Подстановки —
+    {{seller}}, {{buyer}}, {{deal}}, {{request}}."""
+    from . import quote_kind
+    from .defaults import COVER_REQUEST_FORMAT
+
+    if lang in (edited or {}):
+        # Язык закреплён при отправке: пустой текст — тоже закреплённое состояние («выключено» на момент отправки), позже
+        # включённый шаблон отправленному КП текст не добавляет. В черновике пустых значений нет (правка пустым стирает язык).
+        return ((edited or {}).get(lang) or "").strip()
+    if not quote_kind.params_of(template)["show_cover"]:
         return ""
-    text = (getattr(doc_profile, "cover_letter_text", "") or "").strip() or DEFAULT_COVER_TEXT[lang]
+    text = quote_kind.template_text(template, lang)
+    if not text:  # на этом языке у шаблона компании текста нет — берётся образец платформы
+        text = quote_kind.template_text(quote_kind.sample_template(), lang)
+    if not text:
+        return ""
     request = COVER_REQUEST_FORMAT[lang].format(date=request_text) if request_text else ""
     return substitute_tokens(text, seller=seller_name, buyer=buyer_name, deal=deal_ref, request=request)
 
@@ -170,14 +171,17 @@ def quote_pdf_filename(quote, lang: str | None = None) -> str:
     return f"{stem[: MAX_FILE_NAME - 4].rstrip()}.pdf"
 
 
-def quote_document_extras(quote, seller_company, *, profile_row=None, lang: str = "ru") -> dict:
+def quote_document_extras(quote, seller_company, *, profile_row=None, lang: str = "ru", template=None) -> dict:
     """The «фирменный бланк» extras shared by the КП PDF *and* its online twin (D1c): the cover text, the structured
     «Условия поставки», the numbered notes and the unified 3-line VAT totals. ONE builder so the PDF and the public page —
     the «оригинал» a client reaches by scanning the QR — can never diverge. Read-only (never creates a profile/settings
     row). `profile_row` — an in-memory profile with unsaved blank settings (sample document); without it the saved
-    profile is read."""
+    profile is read. `template` — шаблон вида «КП» (образец с несохранённым текстом редактора); без него — действующий.
+    """
     from accounts.models import CompanyDocumentProfile, CompanySettings
     from crm.services.document_blocks import format_document_date
+
+    from . import quote_kind
 
     doc_profile = profile_row
     if doc_profile is None and seller_company:
@@ -188,19 +192,85 @@ def quote_document_extras(quote, seller_company, *, profile_row=None, lang: str 
     request_date = getattr(quote.deal, "requested_on", None)
     seller_name = getattr(doc_profile, "legal_name", "") or getattr(seller_company, "name", "") or ""
     terms_data = quote_terms_data(quote, seller_settings)
+    quote_template = template if template is not None else quote_kind.template_for(seller_company)
     return {
         "cover_text": quote_cover_text(
-            doc_profile,
+            edited=getattr(quote, "cover_text", None),
+            template=quote_template,
             lang=lang,
             seller_name=seller_name,
             buyer_name=getattr(buyer, "name", "") or "",
             deal_ref=format_document_date(deal_created),
             request_text=format_document_date(request_date) if request_date else "",
         ),
+        "quote_template": quote_template,
+        "quote_params": quote_kind.params_of(quote_template),
         "quote_terms": build_quote_terms(terms_data, lang),
         "quote_notes": terms_data["notes"],
         "totals": quote_document_totals(quote),
         "terms_data": terms_data,
+    }
+
+
+def quote_cover_view(quote, *, template_only: bool = False) -> dict:
+    """Сопроводительный текст КП на трёх языках для экрана расчёта: `texts` — что напечатается (правка сотрудника или
+    текст вида «КП» с подставленными именами), `edited` — языки, где текст правили (или он закреплён при отправке).
+    `template_only` — что дал бы шаблон вида без правок и закрепления этого КП."""
+    from accounts.models import Company, CompanyDocumentProfile
+    from crm.services.document_blocks import format_document_date
+
+    from . import quote_kind
+
+    company = Company.objects.filter(pk=quote.seller_company_id).first() if quote.seller_company_id else None
+    profile = CompanyDocumentProfile.objects.filter(company=company).first() if company else None
+    template = quote_kind.template_for(company)
+    buyer = quote.deal.company
+    request_date = getattr(quote.deal, "requested_on", None)
+    seller_name = getattr(profile, "legal_name", "") or getattr(company, "name", "") or ""
+    texts = {
+        lang: quote_cover_text(
+            edited=None if template_only else quote.cover_text,
+            template=template,
+            lang=lang,
+            seller_name=seller_name,
+            buyer_name=getattr(buyer, "name", "") or "",
+            deal_ref=format_document_date(getattr(quote.deal, "created_at", None)),
+            request_text=format_document_date(request_date) if request_date else "",
+        )
+        for lang in quote_kind.LANGUAGES
+    }
+    edited = [lang for lang in quote_kind.LANGUAGES if ((quote.cover_text or {}).get(lang) or "").strip()]
+    return {"texts": texts, "edited": edited}
+
+
+def freeze_quote_cover(quote) -> list[str]:
+    """Закрепить сопроводительный текст КП при отправке: каждый язык, где текст не правили, получает то, что печатается на
+    этот момент, — текст шаблона вида или пустую строку, если печать текста выключена. Отправленное КП не меняется, что бы
+    ни сделали с шаблоном потом (в том числе не получает текст, если его включили позже). Возвращает закреплённые языки.
+    """
+    from . import quote_kind
+
+    view = quote_cover_view(quote)
+    frozen = dict(quote.cover_text or {})
+    added = [lang for lang in quote_kind.LANGUAGES if lang not in frozen]
+    for lang in added:
+        frozen[lang] = view["texts"][lang]
+    if added:
+        quote.cover_text = frozen
+        quote.save(update_fields=["cover_text", "updated_at"])
+    return added
+
+
+def carried_cover_text(source) -> dict:
+    """Текст для новой версии КП («исправить»): только настоящие правки — тексты, которые отличаются от того, что даёт
+    шаблон вида сейчас. Закреплённое при отправке без правки в новую версию не уходит: она следует шаблону."""
+    from . import quote_kind
+
+    template_texts = quote_cover_view(source, template_only=True)["texts"]
+    return {
+        lang: text
+        for lang in quote_kind.LANGUAGES
+        if (text := ((source.cover_text or {}).get(lang) or "").strip()) and text != template_texts[lang]
     }
 
 

@@ -53,7 +53,7 @@ ResetPeriod = Literal["never", "yearly", "monthly"]
 ReferenceKind = Literal["countries", "currencies", "units", "delivery-basis"]
 RequestStatus = Literal["pending", "approved", "rejected"]
 TemplateKind = Literal[
-    "letter", "report", "custom", "contract", "invoice", "act", "receipt", "delivery_note"
+    "letter", "report", "custom", "contract", "invoice", "act", "receipt", "delivery_note", "quote"
 ]
 
 # Вид шаблона документа контракта <-> код вида ERP (`DocumentTemplateKind.code`).
@@ -66,6 +66,7 @@ TEMPLATE_KIND_TO_ERP: dict[str, str] = {
     "act": "ACT",
     "receipt": "RECEIPT",
     "delivery_note": "DELIVERY_NOTE",
+    "quote": "QUOTE",
 }
 TEMPLATE_KIND_FROM_ERP: dict[str, TemplateKind] = {
     "LETTER": "letter",
@@ -76,6 +77,7 @@ TEMPLATE_KIND_FROM_ERP: dict[str, TemplateKind] = {
     "ACT": "act",
     "RECEIPT": "receipt",
     "DELIVERY_NOTE": "delivery_note",
+    "QUOTE": "quote",
 }
 
 # Вид номера контракта <-> код ERP (все виды номеров ERP, задача «Н»).
@@ -238,14 +240,12 @@ BRAND_TEXT = (
     "footer_text",
     "accent_color",
     "secondary_color",
-    "cover_letter_text",
     "contract_acceptance_text",
     "contract_liability_text",
     "contract_extra_terms_text",
     "act_closing_text",
 )
 BRAND_FLAGS = (
-    "show_cover_letter",
     "show_bank_in_header",
     "use_company_defaults",
     "show_logo",
@@ -284,14 +284,12 @@ class BrandProfile(BaseModel):
     footer_text: str
     accent_color: str
     secondary_color: str
-    cover_letter_text: str
     contract_acceptance_text: str
     contract_liability_text: str
     contract_extra_terms_text: str
     act_closing_text: str
     layout_preset: Literal["light", "boxed", "bold", "striped"]
     font_family: Literal["sans", "serif"]
-    show_cover_letter: bool
     show_bank_in_header: bool
     use_company_defaults: bool
     show_logo: bool
@@ -312,14 +310,12 @@ class BrandProfileUpdate(Patch):
     footer_text: str | None = None
     accent_color: str | None = None
     secondary_color: str | None = None
-    cover_letter_text: str | None = None
     contract_acceptance_text: str | None = None
     contract_liability_text: str | None = None
     contract_extra_terms_text: str | None = None
     act_closing_text: str | None = None
     layout_preset: Literal["light", "boxed", "bold", "striped"] | None = None
     font_family: Literal["sans", "serif"] | None = None
-    show_cover_letter: bool | None = None
     show_bank_in_header: bool | None = None
     use_company_defaults: bool | None = None
     show_logo: bool | None = None
@@ -340,6 +336,18 @@ class DocumentPreview(BaseModel):
     warnings: list[str] | None = None
 
 
+class QuoteTemplateParams(BaseModel):
+    """Параметры вида «КП»: что печатает лист КП (TEMPLATES-QUOTE-KIND); умолчания ставит ERP."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    show_cover: bool = Field(default=True, description="Печатать сопроводительный текст")
+    print_own_article: bool = Field(
+        default=False, description="Печатать внутренний артикул рядом с обозначением товара"
+    )
+    sign_place: bool = Field(default=False, description="Печатать строку подписи и места печати")
+
+
 class DocumentSampleIn(Body):
     """Образец настоящим генератором (ДОК-14): `kind` — вид бланка («Реквизиты и бланк») либо
     `template_kind` + `body_html` — текст из редактора шаблонов."""
@@ -358,6 +366,10 @@ class DocumentSampleIn(Body):
     )
     draft: BrandProfileUpdate | None = None
     language: Literal["ru", "en", "uz"] | None = None
+    quote_params: QuoteTemplateParams | None = Field(
+        default=None,
+        description="Несохранённые параметры вида «КП» из редактора: образец покажет их как есть",
+    )
 
 
 class DocumentSample(BaseModel):
@@ -865,6 +877,9 @@ class DocumentTemplate(BaseModel):
     body_html_en: str = Field(
         description="Текст на английском; пусто — в документе печатается русский"
     )
+    params: QuoteTemplateParams | None = Field(
+        default=None, description="Параметры вида; только у вида «КП», у остальных — null"
+    )
     edition: int
     unknown_placeholders: list[str] = Field(
         description="Неизвестные поля текстов (коды и обрывки): заметка, ничего не блокирует"
@@ -887,6 +902,13 @@ class DocumentTemplateIn(Body):
     name: str = Field(min_length=1, max_length=255)
     kind: TemplateKind | None = None
     body_html: str | None = None
+    body_html_uz: str | None = Field(
+        default=None, description="Текст на узбекском; только у вида «КП»"
+    )
+    body_html_en: str | None = Field(
+        default=None, description="Текст на английском; только у вида «КП»"
+    )
+    params: QuoteTemplateParams | None = None
     is_active: bool | None = None
 
     def sent(self) -> dict[str, Any]:
@@ -903,6 +925,13 @@ class DocumentTemplateIn(Body):
 class DocumentTemplateUpdate(Patch):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     body_html: str | None = None
+    body_html_uz: str | None = Field(
+        default=None, description="Текст на узбекском; только у вида «КП»"
+    )
+    body_html_en: str | None = Field(
+        default=None, description="Текст на английском; только у вида «КП»"
+    )
+    params: QuoteTemplateParams | None = None
     is_active: bool | None = None
 
 
@@ -944,6 +973,9 @@ def to_document_template(raw: Mapping[str, Any]) -> DocumentTemplate:
         body_html=text(raw.get("body_html")),
         body_html_uz=text(raw.get("body_html_uz")),
         body_html_en=text(raw.get("body_html_en")),
+        params=QuoteTemplateParams(**{k: bool(v) for k, v in raw["params"].items()})
+        if raw.get("kind_code") == "QUOTE" and isinstance(raw.get("params"), dict)
+        else None,
         edition=raw.get("edition") if isinstance(raw.get("edition"), int) else 1,
         is_locked=flag(raw.get("is_locked")),
         unknown_placeholders=[str(c) for c in raw.get("unknown_placeholders") or []],
