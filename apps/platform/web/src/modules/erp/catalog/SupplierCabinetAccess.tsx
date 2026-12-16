@@ -575,7 +575,8 @@ function ResponsibleSelect({
   const id = useId();
   const options = useListSupplierResponsibleOptions(supplierId);
   const items = options.data?.items ?? [];
-  const shown = current && !items.some((item) => item.id === current.id) ? [current, ...items] : items;
+  const shown =
+    current && !items.some((item) => item.id === current.id) ? [current, ...items] : items;
   return (
     <FormField
       id={id}

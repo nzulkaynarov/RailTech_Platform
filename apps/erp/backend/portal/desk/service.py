@@ -124,9 +124,7 @@ def clean_kind(kind) -> str:
 def responsible_people() -> list[dict]:
     """Список для выбора: `[{id, name}]`."""
     users = responsible_options()
-    mapped = dict(
-        CrmUserMapping.objects.filter(user__in=users).values_list("user_id", "crm_user_id")
-    )
+    mapped = dict(CrmUserMapping.objects.filter(user__in=users).values_list("user_id", "crm_user_id"))
     return [{**_person(user), "crm_user_id": mapped.get(user.pk)} for user in users]
 
 
