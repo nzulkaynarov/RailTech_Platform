@@ -259,7 +259,7 @@ test.describe("Проекты: чтение и доступ", () => {
       await expect(reason).toHaveAttribute("aria-label", /возможност/i);
       await reason.focus();
       await expect(page.getByRole("tooltip")).toContainText(
-        "У вас нет возможности работать с договорами. Её выдают:",
+        "У вас нет возможности работать с договорами. Это могут:",
       );
       await settledScreenshot(page, "project-read-only");
       await expectNoViolations(page, `менеджер: «На подпись» закрыта ${String(width)}`);

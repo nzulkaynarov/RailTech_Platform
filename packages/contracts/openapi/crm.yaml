@@ -21491,6 +21491,89 @@ paths:
       summary: Granters
       tags:
       - leads
+  /api/v1/team/holders:
+    get:
+      description: 'Кто может это сделать (ACCESS-HINT): тому, у кого раздела на уровне нет.
+
+
+        Имя и должность тех, к кому идти после отказа; ролей, почты и телефона нет. Раздел у
+
+        вызывающего есть — 403; раздела нет в каталоге — 422; никто не держит — пустой список.
+
+        Вызывающего, владельца и служебных в списке нет.'
+      operationId: holders
+      parameters:
+      - description: Раздел каталога (`eds.payments`, …).
+        in: query
+        name: section
+        required: true
+        schema:
+          description: Раздел каталога (`eds.payments`, …).
+          maxLength: 64
+          title: Section
+          type: string
+      - description: 'Уровень раздела не ниже: `full` или `read`.'
+        in: query
+        name: level
+        required: true
+        schema:
+          description: 'Уровень раздела не ниже: `full` или `read`.'
+          enum:
+          - full
+          - read
+          title: Level
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TeamMember'
+                title: Response Holders
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Holders
+      tags:
+      - leads
+  /api/v1/team/service-ids:
+    get:
+      description: 'Id служебных учётных записей (ДОСТ-1п) — только числа: ни имён, ни почты.
+
+
+        Любому сотруднику, без права на раздел «Пользователи»: ERP и Платформе нужно знать, кого нельзя
+
+        назначать ответственным. Включая отключённые записи: их можно включить обратно.'
+      operationId: service_account_ids
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  type: integer
+                title: Response Service Account Ids
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Service Account Ids
+      tags:
+      - staff
   /api/v1/telegram-groups:
     get:
       description: 'Группы, где бот администратор: ждущие код первыми, с просроченным кодом — последними.'
