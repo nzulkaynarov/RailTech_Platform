@@ -158,6 +158,29 @@ def compute_default_valid_until(company: Optional[Company]):
     return timezone.localdate() + timedelta(days=settings_row.default_offer_validity_days)
 
 
+def fill_revision_terms(quote: Quote, company: Optional[Company]) -> list[str]:
+    """Новая редакция КП (копия после «Отозвать и исправить», повторная отправка после возврата директора): условия
+    оплаты и «действует до» — из настроек компании. ТОЛЬКО эти два поля: цены, НДС, наценка, базис и валюта остаются как у
+    прежней редакции (инвариант QUOTE-REVISE-PRICE: версия 2 начинается с тех же цен). Условия оплаты, введённые вручную,
+    остаются; пустые берутся из настроек; срок «действует до» пустой или в прошлом заменяется сроком по умолчанию.
+    Нет настройки — поле не трогается (ничего не выдумываем). Возвращает имена изменённых полей; сохраняет вызывающий.
+    """
+    from django.utils import timezone
+
+    settings_row = company.settings if company is not None else None
+    if settings_row is None:
+        return []
+    changed: list[str] = []
+    if settings_row.default_payment_terms and not (quote.payment_terms or "").strip():
+        quote.payment_terms = settings_row.default_payment_terms
+        changed.append("payment_terms")
+    default_until = compute_default_valid_until(company)
+    if default_until is not None and (quote.valid_until is None or quote.valid_until < timezone.localdate()):
+        quote.valid_until = default_until
+        changed.append("valid_until")
+    return changed
+
+
 def can_send_quote_to_client(actor, quote) -> bool:
     """Who may push an internally-approved КП out to the client.
 

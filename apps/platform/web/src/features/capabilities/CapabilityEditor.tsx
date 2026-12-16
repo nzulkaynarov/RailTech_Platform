@@ -2,6 +2,7 @@ import { Alert, Button } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import { employeeErrorText, grantDeniedText } from "../../entities/employee/errors";
 import type {
@@ -148,11 +149,18 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
     return t(`capabilities:warnings.${w.code}`, { capability, person: w.person?.name ?? "" });
   });
 
+  // Строки нет, и права задаёт набор ролей: ни строк, ни сводки — только объяснение и переход к ролям
+  if (data.access_refusal && !above) return <RefusalNote />;
+
+  const adds = data.version === 0 ? (data.access_adds ?? []) : [];
+
   return (
     <div data-testid="cap-rows" className={count > 0 ? "pf-cap-has-bar" : undefined}>
       {above ? <p className="pf-hint pf-above-note">{t("modules:admin.org.card.above")}</p> : null}
       {!above && data.version === undefined ? (
-        <p className="pf-hint">{t("capabilities:edit.notReady")}</p>
+        <p className="pf-hint" role="note" data-testid="cap-not-editable">
+          {t("capabilities:edit.notReady")}
+        </p>
       ) : null}
       {data.groups.map((group) => (
         <section key={group.key} className="pf-cap-group" aria-label={pickText(group.name, lang)}>
@@ -179,6 +187,13 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
       {count > 0 || put.isError ? (
         <div className="pf-cap-savebar" role="region" aria-label={t("capabilities:edit.barLabel")}>
           {errorBlock}
+          {adds.length > 0 ? (
+            <p className="pf-hint" data-testid="cap-adds">
+              {t("capabilities:edit.adds", {
+                list: adds.map((key) => t(`capabilities:edit.addsWord.${key}`)).join(", "),
+              })}
+            </p>
+          ) : null}
           <div className="pf-cap-savebar-main">
             <div className="pf-cap-savebar-what" aria-live="polite">
               <p className="pf-cap-savebar-count">
@@ -235,6 +250,19 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
       ) : null}
       {stepUp.dialog}
     </div>
+  );
+}
+
+/** Права задаёт набор ролей: ни строк, ни сводки — объяснение и переход к ролям (редактор и чтение без права правки) */
+export function RefusalNote() {
+  const { t } = useTranslation("capabilities");
+  return (
+    <p className="pf-hint" role="note" data-testid="cap-not-editable">
+      {t("edit.refusal.text")}{" "}
+      <Link to="/admin/roles" className="pf-cap-note-link">
+        {t("edit.refusal.link")}
+      </Link>
+    </p>
   );
 }
 
