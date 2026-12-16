@@ -123,6 +123,9 @@
     "actionGrantors": "Imkoniyatni beradiganlar: {{names}}.",
     "cant": "Sizda {{what}} imkoniyati yöq.",
     "cantGrantors": "Uni beradiganlar: {{names}}.",
+    "holders": "Buni qila oladiganlar: {{names}}.",
+    "holdersMore": "va yana {{count}} kişi",
+    "nobodyHolds": "Hozir buni hech kim qila olmaydi. Administrator imkoniyatni kerakli odamning sahifasida beradi («Sozlamalar · Xodimlar»).",
     "can": {
       "contract": {
         "work": "şartnomalar bilan işlaş"

@@ -267,3 +267,60 @@ async def test_a_service_account_does_not_count_as_a_second_decider(
 
     only = {(w["capability"], w["person"]["name"]) for w in body["warnings"] if "person" in w}
     assert ("payments", "Вера Бухгалтерова") in only
+
+
+async def test_capability_holders_name_who_can_do_it_and_say_when_it_is_unknown(
+    web: Web, be: Backends, check: ContractChecker
+) -> None:
+    """ACCESS-HINT: отказ называет тех, у кого раздел есть, а не тех, кто выдаёт возможности."""
+    route = be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {
+                    "id": 5,
+                    "full_name": "Вера Бухгалтерова",
+                    "initials": "ВБ",
+                    "position": "Бухгалтер",
+                },
+                {"id": 6, "full_name": "Олег Счётов", "initials": "ОС", "position": None},
+            ],
+        )
+    )
+    await web.login(["MANAGER"])
+
+    response = await web.client.get(
+        "/api/v1/me/capability-holders", params={"resource": "eds.payments", "need": "full"}
+    )
+
+    assert response.status_code == 200, response.text
+    check(response, "/me/capability-holders", "get")
+    body = response.json()
+    assert body["known"] is True
+    assert [(p["name"], p.get("position")) for p in body["items"]] == [
+        ("Вера Бухгалтерова", "Бухгалтер"),
+        ("Олег Счётов", None),
+    ]
+    assert dict(route.calls[0].request.url.params) == {"section": "eds.payments", "level": "full"}
+
+    route.mock(return_value=httpx.Response(200, json=[]))
+    nobody = (
+        await web.client.get("/api/v1/me/capability-holders", params={"resource": "eds.payments"})
+    ).json()
+    assert nobody == {"known": True, "items": []}  # «никого нет» — не то же, что «не известно»
+
+    route.mock(return_value=httpx.Response(500))
+    unknown = (
+        await web.client.get("/api/v1/me/capability-holders", params={"resource": "eds.payments"})
+    ).json()
+    assert unknown == {"known": False, "items": []}
+
+
+async def test_capability_holders_refuse_an_unknown_section_and_a_bad_level(web: Web) -> None:
+    await web.login(["MANAGER"])
+    typo = await web.client.get("/api/v1/me/capability-holders", params={"resource": "eds.nothing"})
+    assert typo.status_code == 422
+    level = await web.client.get(
+        "/api/v1/me/capability-holders", params={"resource": "eds.payments", "need": "all"}
+    )
+    assert level.status_code == 422

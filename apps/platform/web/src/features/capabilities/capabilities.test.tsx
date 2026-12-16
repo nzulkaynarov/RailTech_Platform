@@ -144,8 +144,9 @@ describe("Нет возможности", () => {
     expect(
       screen.getByText(/Чтобы здесь смотреть, нужна возможность «Сотрудники и возможности»\./),
     ).toBeVisible();
-    // кто выдаёт: в демо-данных «Сотрудники и возможности — работать» держит администратор
-    expect(screen.getByText(/Выдают возможности: .*Демо Админов/)).toBeVisible();
+    // ACCESS-HINT: называем тех, кто может (держатели раздела), три имени и «и ещё N»; выдающий администратор — в конце списка
+    expect(await screen.findByText(/Это могут: .+, .+, .+ и ещё \d+\./)).toBeVisible();
+    expect(screen.queryByText(/Выдают возможности/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Попросить возможность" }));
     expect(
       await screen.findByDisplayValue(

@@ -92,3 +92,23 @@ async def granters(_: Settled, container: ContainerDep) -> list[TeamMember]:
     """
     async with container.session_factory() as session:
         return await team_service.by_section(session, "admin", "full", skip_service=True)
+
+
+@router.get("/team/holders", response_model=list[TeamMember])
+async def holders(
+    _: Settled,
+    container: ContainerDep,
+    section: Annotated[
+        str, Query(max_length=64, description="Раздел каталога (`eds.payments`, …).")
+    ],
+    level: Annotated[
+        Literal["full", "read"], Query(description="Уровень раздела не ниже: `full` или `read`.")
+    ],
+) -> list[TeamMember]:
+    """Кто может это сделать (ACCESS-HINT): активные сотрудники с разделом на уровне, без служебных.
+
+    Любому сотруднику: имя и должность тех, к кому идти после отказа; ролей, почты и телефона нет.
+    Раздела нет в каталоге — 422; никто не держит — пустой список.
+    """
+    async with container.session_factory() as session:
+        return await team_service.holders(session, section, level)

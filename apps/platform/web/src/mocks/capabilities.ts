@@ -635,6 +635,35 @@ export const capabilitiesHandlers = [
     );
   }),
 
+  // ACCESS-HINT: кто может это сделать — сотрудники, у кого включено действие, которое открывает раздел на уровне; выдающие в конце
+  http.get("*/me/capability-holders", ({ request }) => {
+    const denied = guard();
+    if (denied) return denied;
+    const url = new URL(request.url);
+    const resource = url.searchParams.get("resource") ?? "";
+    const need = url.searchParams.get("need") === "read" ? "read" : "full";
+    const opens = CATALOG.capabilities.flatMap((cap) =>
+      cap.levels.flatMap((level) =>
+        level.actions
+          .filter((action) =>
+            action.gates.some((gate) =>
+              gate.split("|").some((alt) => {
+                const [res = "", lvl = ""] = alt.split(":");
+                return res === resource && (need === "read" || lvl === "full");
+              }),
+            ),
+          )
+          .map((action) => ({ cap: cap.key, action: action.key })),
+      ),
+    );
+    const rows = company().filter((row) =>
+      opens.some((o) => row.states[o.cap]?.on[o.action] === true),
+    );
+    const wide = (row: Row) => row.states["staff"]?.on["manage"] === true;
+    const sorted = [...rows].sort((a, b) => Number(wide(a)) - Number(wide(b)));
+    return HttpResponse.json({ known: true, items: sorted.map((row) => personOf(row.employee)) });
+  }),
+
   http.get("*/me/capabilities", () => {
     const denied = guard();
     if (denied) return denied;

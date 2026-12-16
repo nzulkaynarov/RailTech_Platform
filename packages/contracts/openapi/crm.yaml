@@ -21397,6 +21397,57 @@ paths:
       summary: Granters
       tags:
       - leads
+  /api/v1/team/holders:
+    get:
+      description: 'Кто может это сделать (ACCESS-HINT): активные сотрудники с разделом на уровне, без служебных.
+
+
+        Любому сотруднику: имя и должность тех, к кому идти после отказа; ролей, почты и телефона нет.
+
+        Раздела нет в каталоге — 422; никто не держит — пустой список.'
+      operationId: holders
+      parameters:
+      - description: Раздел каталога (`eds.payments`, …).
+        in: query
+        name: section
+        required: true
+        schema:
+          description: Раздел каталога (`eds.payments`, …).
+          maxLength: 64
+          title: Section
+          type: string
+      - description: 'Уровень раздела не ниже: `full` или `read`.'
+        in: query
+        name: level
+        required: true
+        schema:
+          description: 'Уровень раздела не ниже: `full` или `read`.'
+          enum:
+          - full
+          - read
+          title: Level
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TeamMember'
+                title: Response Holders
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Holders
+      tags:
+      - leads
   /api/v1/telegram-groups:
     get:
       description: 'Группы, где бот администратор: ждущие код первыми, с просроченным кодом — последними.'

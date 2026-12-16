@@ -5,14 +5,19 @@ import { useTranslation } from "react-i18next";
 
 import { grantorNames } from "../../features/capabilities/useDeniedReason";
 import { useNotify } from "../notify/NotifyProvider";
-import { getGetMyCapabilitiesQueryOptions } from "./generated/platform-bff";
+import { holdersSentence } from "../../features/capabilities/holders";
+import {
+  getGetCapabilityHoldersQueryOptions,
+  getGetMyCapabilitiesQueryOptions,
+} from "./generated/platform-bff";
 import { ApiError } from "./errors";
 
 /** Как модуль говорит об отказах: подкод общего 409 и называть ли тех, кто выдаёт возможность, при 403. */
 export interface ActionErrorOptions {
   /** Подкод модуля «уже в другом статусе» для общего 409 */
   conflict?: string;
-  /** 403 говорит «у вас нет такой возможности. Её выдают: …» (кэш «Мои возможности» или один запрос) */
+  /** 403 говорит «у вас нет такой возможности. Это могут: …» (ACCESS-HINT: держатели раздела из `details` отказа; нет их —
+   *  те, кто выдаёт возможность; кэш «Мои возможности» или один запрос) */
   grantors?: boolean;
 }
 
@@ -87,11 +92,23 @@ export function useDescribeAction(
         .concat(`common:actionError.${inSentence ? "forbiddenPart" : "forbidden"}`)
         .find((candidate) => t(candidate, { defaultValue: "" }) !== "");
       const first = key ? t(key) : t("common:actionError.unknown");
+      const head = inSentence ? `${first}.` : first;
+      const resource = error.details["resource"];
+      if (typeof resource === "string") {
+        const need = error.details["need"] === "read" ? "read" : "full";
+        const who = await client
+          .fetchQuery({
+            ...getGetCapabilityHoldersQueryOptions({ resource, need }),
+            staleTime: 60_000,
+          })
+          .then((holders) => holdersSentence(tc, holders))
+          .catch(() => null);
+        if (who !== null) return `${head} ${who}`;
+      }
       const names = await client
-        .query({ ...getGetMyCapabilitiesQueryOptions(), staleTime: 60_000 })
+        .fetchQuery({ ...getGetMyCapabilitiesQueryOptions(), staleTime: 60_000 })
         .then((mine) => grantorNames(mine.grantors))
         .catch(() => "");
-      const head = inSentence ? `${first}.` : first;
       return names === "" ? head : `${head} ${tc("denied.cantGrantors", { names })}`;
     },
     [t, tc, client, ns, conflict, grantors],
