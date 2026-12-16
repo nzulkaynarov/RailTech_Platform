@@ -178,6 +178,13 @@ class DocumentTemplate(models.Model):
         verbose_name=_("Текст уведомления о продлении"),
         help_text=_("{ru, uz, en}: строка к уведомлению контрагента в Кабинете; пусто — стандартный текст."),
     )
+    # TEMPLATES-QUOTE-KIND: параметры вида шаблона (для «КП»: печатать ли текст, внутренний артикул, место подписи).
+    params = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name=_("Параметры вида"),
+        help_text=_("Включения листа документа этого вида; пусто — значения по умолчанию вида."),
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

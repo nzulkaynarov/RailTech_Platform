@@ -124,6 +124,8 @@ class DocumentTemplateKindCode(models.TextChoices):
     CONTRACT = "CONTRACT", "Договор"
     INVOICE = "INVOICE", "Счёт"
     ACT = "ACT", "Акт"
+    # TEMPLATES-QUOTE-KIND: лист КП — сопроводительный текст на трёх языках и включения листа (решение владельца 2026-12-14).
+    QUOTE = "QUOTE", "КП"
 
 
 #: Виды, у которых документ юридический: для них шаблон обязан содержать реквизиты (E2), а
