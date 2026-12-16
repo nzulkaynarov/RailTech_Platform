@@ -1,7 +1,7 @@
 import logging
 from typing import Optional
 
-from ..constants import ALL_PERMISSIONS
+from ..constants import ALL_PERMISSIONS, GRANTING_PERMISSIONS
 from ..models import CustomUser
 
 logger = logging.getLogger(__name__)
@@ -53,7 +53,7 @@ def staff_permissions(user: "CustomUser") -> frozenset:
     if not user or not user.is_authenticated:
         return frozenset()
     if getattr(user, "is_superuser", False):
-        return frozenset(ALL_PERMISSIONS)
+        return frozenset(GRANTING_PERMISSIONS)
     from core.tenant import own_company_id
 
     company_id = own_company_id()

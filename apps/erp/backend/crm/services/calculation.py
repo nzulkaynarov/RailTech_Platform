@@ -1277,12 +1277,14 @@ def _unit(code: str) -> tuple[str, str]:
     return unit.code, unit.name[:32]
 
 
-def _product(product_id: Optional[int]):
+def _product(product_id: Optional[int], user=None):
+    """Карточка для строки расчёта; вне области сотрудника («свои карточки и назначенные поставщики») — как несуществующая."""
     from catalog.models import Product
+    from catalog.scope import scope_products
 
     if not product_id:
         return None
-    product = Product.objects.select_related("domain_type", "uom").filter(pk=product_id).first()
+    product = scope_products(Product.objects.select_related("domain_type", "uom"), user).filter(pk=product_id).first()
     if product is None:
         raise CalcError("PRODUCT_NOT_FOUND", 400)
     return product
@@ -1546,7 +1548,7 @@ def add_lines(deal_id: int, user, rows: list[LineInput], import_id=None) -> dict
     quote = _draft_or_409(deal)
     prepared = []
     for row in rows:
-        product = _product(row.product_id)
+        product = _product(row.product_id, user)
         zone = (
             (Zone.SERVICES if product.is_service else Zone.GOODS)
             if product is not None
@@ -1771,7 +1773,7 @@ def update_line(deal_id: int, item_id: int, user, data: dict) -> dict:
             # «Новая позиция» у строки, у которой уже свой черновик, — ничего не меняется (без второго спроса).
             changes.pop("product_id")
     if "product_id" in changes:
-        product = _product(changes["product_id"])
+        product = _product(changes["product_id"], user)
         new_zone = (Zone.SERVICES if product.is_service else Zone.GOODS) if product is not None else zone
         _require_zone(user, new_zone)
         if item.offer_id and (product is None or item.offer.product_id != product.id):
@@ -2694,7 +2696,9 @@ def catalog_search(user, q: str, *, limit: int = 20, asked: str = "") -> list[di
     words = [w for w in (q or "").split() if w][:6]
     if not words:
         return []
-    base = Product.objects.select_related("domain_type").exclude(status__code="ARCHIVED")
+    from catalog.scope import scope_products
+
+    base = scope_products(Product.objects.select_related("domain_type").exclude(status__code="ARCHIVED"), user)
     qs = base
     for word in words:
         qs = qs.filter(

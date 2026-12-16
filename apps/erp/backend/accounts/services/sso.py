@@ -21,7 +21,7 @@ from integration.models import CrmUserMapping
 from integration.services.provision import split_full_name
 from sales.models import ActivityLog
 
-from accounts.constants import Permission
+from accounts.constants import GRANTING_PERMISSIONS
 from accounts.models import CompanyMember, CustomUser
 from core.cache import UNAVAILABLE_MESSAGE, CacheUnavailable, fail_closed
 from core.tenant import own_company
@@ -85,7 +85,7 @@ def build_staff_user_payload(user: CustomUser, crm_user_id: int) -> Dict[str, An
 
     if user.is_superuser:
         roles.append({"code": "admin", "name": "Администратор"})
-        permissions = [p.value for p in Permission]
+        permissions = list(GRANTING_PERMISSIONS)
     elif member:
         for r in member.company_roles.all():
             code = (r.code or "calculation").lower()

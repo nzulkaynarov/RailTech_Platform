@@ -13,7 +13,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from accounts.constants import ALL_PERMISSIONS
+from accounts.constants import ALL_PERMISSIONS, GRANTING_PERMISSIONS
 from accounts.models import Company, CompanyMember, CompanyRole, CustomUser, WorkspaceRole
 from accounts.testing import make_own_company
 from catalog.models import Category, DomainType, Product, StockStatus, SupplierOffer
@@ -33,7 +33,7 @@ ROLE_SETS = {
     # ENGINEER: erp.calc.services + erp.stock, закрытых полей нет (кроме зоны услуг)
     "engineer": STOCK_FULL + CALC_FULL + SERVICES_ZONE,
     # DIRECTOR: все права
-    "director": sorted(ALL_PERMISSIONS),
+    "director": sorted(GRANTING_PERMISSIONS),
     # MANAGER: erp.stock — только чтение, прав действий нет
     "manager": READ_AREAS,
     # ACCOUNTANT: erp.stock — чтение, финансы

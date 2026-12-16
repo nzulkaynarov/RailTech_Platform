@@ -34,6 +34,7 @@ from catalog.desk.serializers import (
 )
 from catalog.desk.views_base import FORBIDDEN, NOT_FOUND, PAGE, PAGE_SIZE, REFUSED, SEARCH, DeskViewSet, refuse
 from catalog.item_ref import main_photos
+from catalog.scope import scope_products
 from catalog.models import Product, ProductFieldProposal, SupplierOffer
 
 _KIND = OpenApiParameter("kind", str, enum=list(items.ALL_KINDS), description="Тип позиции.")
@@ -81,9 +82,11 @@ class ItemDeskViewSet(DeskViewSet):
     queryset = Product.objects.none()
     serializer_class = DeskItemDetail
 
-    def _product(self, pk) -> Product:
+    def _product(self, pk, user=None) -> Product:
+        """Карточка по id; вне области сотрудника («свои карточки и назначенные поставщики») её нет — 404."""
+        user = user or getattr(getattr(self, "request", None), "user", None)
         product = (
-            Product.objects.exclude(status__code="ARCHIVED")
+            scope_products(Product.objects.exclude(status__code="ARCHIVED"), user)
             .select_related(
                 "domain_type",
                 "uom",
@@ -113,7 +116,7 @@ class ItemDeskViewSet(DeskViewSet):
         tags=["Catalog"],
     )
     def list(self, request):
-        queryset = items.list_queryset(request.query_params)
+        queryset = items.list_queryset(request.query_params, request.user)
         vat_default = items.company_vat_default()
         review = request.query_params.get("review")
 
@@ -368,7 +371,9 @@ class ProposalDeskViewSet(DeskViewSet):
 
     def _decide(self, request, pk, accept: bool):
         proposal = (
-            ProductFieldProposal.objects.select_related("product", "supplier").filter(pk=pk).first()
+            ProductFieldProposal.objects.select_related("product", "supplier")
+            .filter(pk=pk, product__in=scope_products(Product.objects.all(), request.user))
+            .first()
             if str(pk).isdigit()
             else None
         )
@@ -379,7 +384,7 @@ class ProposalDeskViewSet(DeskViewSet):
                 proposals.decide(proposal, accept, request.user)
         except items.ItemError as error:
             return refuse(error)
-        return Response(items.item_detail(ItemDeskViewSet()._product(proposal.product_id), request.user))
+        return Response(items.item_detail(ItemDeskViewSet()._product(proposal.product_id, request.user), request.user))
 
     @extend_schema(
         operation_id="catalog_field_proposals_accept",

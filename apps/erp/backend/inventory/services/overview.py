@@ -16,6 +16,7 @@ from inventory.services import stock, trace
 from parties import test_companies
 
 from catalog.item_ref import item_ref, main_photos
+from catalog.scope import scope_products
 from catalog.models import Product
 from core.person_ref import person_ref
 
@@ -103,7 +104,9 @@ def balances(user, *, q: str = "", only: str = "") -> dict:
         ids = coming
     else:
         ids = live | stocked | coming
-    products = Product.objects.select_related("uom", "domain_type").exclude(domain_type__code="SERVICES")
+    products = scope_products(
+        Product.objects.select_related("uom", "domain_type").exclude(domain_type__code="SERVICES"), user
+    )
     if q:
         # Поиск идёт по всей номенклатуре: товар без остатка находится, чтобы его можно было оприходовать.
         for word in [w for w in q.split() if w][:6]:
@@ -176,7 +179,7 @@ def product_detail(user, product_id: int) -> dict:
     from supply.models import OrderStatus, SupplierOrderLine
 
     require_staff(user)
-    product = Product.objects.select_related("uom").filter(pk=product_id).first()
+    product = scope_products(Product.objects.select_related("uom"), user).filter(pk=product_id).first()
     if product is None:
         raise stock.StockError("PRODUCT_NOT_FOUND", 404)
     state = stock.availability([product.pk])[product.pk]

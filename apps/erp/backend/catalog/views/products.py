@@ -14,6 +14,7 @@ from core.permissions import READ_CATALOG_EXPORT, RoleGatedViewMixin
 
 from ..filters import StableOrderingFilter
 from ..models import Product, ProductDocument, ProductImage
+from ..scope import scope_products
 from ..serializers import ProductDocumentSerializer, ProductImageSerializer, ProductListSerializer, ProductSerializer
 
 
@@ -137,7 +138,7 @@ class ProductViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        base = Product.objects.all().select_related(
+        base = scope_products(Product.objects.all(), user).select_related(
             "category", "owner_company", "domain_type", "status", "uom", "brand", "brand__country"
         )
         if self.action == "list":
