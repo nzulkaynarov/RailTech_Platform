@@ -11,4 +11,9 @@ export type RevokeClientInviteBody = {
    * @maxLength 200
    */
   requested_by?: string;
+  /**
+   * Гасятся только ссылки, выпущенные не позже этого момента (время записи CRM, которую отзывают): приглашение, отправленное параллельно, остаётся
+   * @nullable
+   */
+  issued_before?: string | null;
 };

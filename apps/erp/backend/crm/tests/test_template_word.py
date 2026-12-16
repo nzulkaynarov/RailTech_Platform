@@ -741,7 +741,9 @@ def test_a_long_but_allowed_paragraph_is_processed_linearly(pw):  # noqa: F811
     data = _one_paragraph(text)
     started = time.monotonic()
     blocks, _meta = word.read_upload(data, "a.docx")
-    assert time.monotonic() - started < 1
+    # Порог — защита от квадратичного разбора (на 49 000 знаков это минуты), а не замер скорости:
+    # на загруженном раннере CI линейный разбор занимал чуть больше секунды и тест падал ложно.
+    assert time.monotonic() - started < 5
     assert len(word.paragraphs_of(blocks)[0]) > 40_000
     assert checked(pw, make(pw), data)["can_apply"] is True
 
@@ -752,7 +754,7 @@ def test_many_runs_of_one_format_are_joined_linearly():
     runs = [word.Run("а") for _ in range(100_000)]
     started = time.monotonic()
     assert len(word._squash(runs)[0].text) == 100_000
-    assert time.monotonic() - started < 1
+    assert time.monotonic() - started < 5  # квадратичное склеивание 100 000 кусков — минуты
 
 
 def test_a_file_of_another_template_or_language_is_refused(pw):  # noqa: F811

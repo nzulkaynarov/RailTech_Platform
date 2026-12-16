@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { chooseOption } from "./support/fields";
 import { loginAndWait, settledScreenshot, spaGoto, partnerCard } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
@@ -62,5 +63,28 @@ for (const width of WIDTHS) {
     await confirm.getByRole("button", { name: "Приостановить" }).click();
     await expect(block.getByText("Приостановлен", { exact: true }).first()).toBeVisible();
     await expect(block.getByText("Кабинет закрыт: партнёр войти не может.")).toBeVisible();
+  });
+}
+
+// ACCESS-CATALOG-SCOPE: «Ответственный» поставщика назначается на той же карточке доступа; назначенный менеджер считает
+// такого поставщика своим.
+for (const width of WIDTHS) {
+  test(`карточка партнёра: ответственный назначается и снимается, ${String(width)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await loginAndWait(page, "supply@demo.example");
+    await spaGoto(page, "/erp/catalog?part=suppliers&supplier=2");
+    const drawer = partnerCard(page, "АО «Южный Металл»");
+    const block = drawer.getByRole("region", { name: "Доступ в кабинет" });
+    const hidePanel = page.locator("#pf-context-panel .pf-panel-hide");
+    if (width === 390 && (await hidePanel.isVisible())) await hidePanel.click();
+    const picker = block.getByRole("combobox", { name: "Ответственный" });
+    await expect(picker).toBeVisible();
+    await picker.scrollIntoViewIfNeeded();
+
+    await chooseOption(picker, "Менеджер Демо");
+    await expectNoViolations(page, `Партнёр · ответственный ${String(width)}`);
+    await settledScreenshot(page, "supplier-responsible");
   });
 }

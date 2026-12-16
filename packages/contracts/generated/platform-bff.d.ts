@@ -10354,6 +10354,26 @@ export interface paths {
     patch: operations["updateSupplierCabinetContact"];
     trace?: never;
   };
+  "/erp/catalog/suppliers/{id}/cabinet-access/responsible-options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Расчёт · Поставщик: кого назначить ответственным
+     * @description ERP `GET catalog/supplier-access/{id}/responsible-options/` — активные сотрудники своей компании; из них выбирается «Ответственный» в `PATCH …/relationship`. Раздел `erp.stock` — чтение.
+     */
+    get: operations["listSupplierResponsibleOptions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/catalog/suppliers/{id}/cabinet-access/relationship": {
     parameters: {
       query?: never;
@@ -22060,6 +22080,11 @@ export interface components {
        * @default true
        */
       invite: boolean;
+      /**
+       * @description OUTBOX-INVITE-2: канал приглашения, который сотрудник подтвердил на шаге «Проверка»; если к созданию заявки канал основного контакта другой — 409 `invite_channel_changed`, заявка не создаётся
+       * @enum {string|null}
+       */
+      invite_channel?: "email" | "telegram" | "both" | null;
     };
     /**
      * @description PARTNER-GUARD: компания уже на пути партнёра — заявка на подключение рассматривается, приглашён или действует, наш поставщик
@@ -23111,6 +23136,11 @@ export interface components {
        * @enum {string}
        */
       catalog_price_visibility?: "" | "cabinet" | "on_request";
+      /** @description Ответственный сотрудник поставщика (из responsible-options); null — снять. Не из списка — 422 (fields: [responsible_id]) */
+      responsible_id?: string | null;
+    };
+    SupplierCabinetResponsibleOptions: {
+      items: components["schemas"]["SupplierCabinetPerson"][];
     };
     SupplierCabinetInvite: {
       contact_id: components["schemas"]["CompanyItemRef"];
@@ -23992,7 +24022,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
+    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `invite_channel_changed` (канал приглашения, подтверждённый на шаге «Проверка», изменился), `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
     RequestConflict: {
       headers: {
         [name: string]: unknown;
@@ -42736,6 +42766,32 @@ export interface operations {
       409: components["responses"]["CatalogConflict"];
       422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listSupplierResponsibleOptions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Id поставщика */
+        id: components["schemas"]["CompanyItemRef"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Список */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierCabinetResponsibleOptions"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
     };
   };
   updateSupplierCabinetRights: {

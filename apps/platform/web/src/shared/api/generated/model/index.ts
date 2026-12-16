@@ -1557,6 +1557,7 @@ export * from "./supplierCabinetRelationshipKind";
 export * from "./supplierCabinetRelationshipModulesItem";
 export * from "./supplierCabinetRelationshipRole";
 export * from "./supplierCabinetRelationshipStatus";
+export * from "./supplierCabinetResponsibleOptions";
 export * from "./supplierCabinetRightsUpdate";
 export * from "./supplierCabinetRightsUpdateCatalogPriceVisibility";
 export * from "./supplierCabinetRightsUpdateKind";
