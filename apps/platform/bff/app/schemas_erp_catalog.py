@@ -14,9 +14,9 @@
 import datetime as dt
 import re
 from collections.abc import Mapping
-from typing import Annotated, Any, ClassVar, Literal, Self
+from typing import Annotated, Any, ClassVar, Literal, Self, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.feeds.numbers import deal_number
 from app.schemas_company import Body, Patch, dec, ident, opt_ident, text
@@ -334,6 +334,22 @@ class MxikPage(Out):
     items: list[MxikHit]
 
 
+UsageKind = Literal["quote", "invoice", "supplier_order", "price_request", "warehouse"]
+
+
+class UsageRef(Out):
+    id: str
+    number: str
+
+
+class ItemUsage(Out):
+    """Где карточка используется (КП, счёт, заказ, склад); от этого зависит «Удалить»."""
+
+    kind: UsageKind
+    count: int
+    refs: list[UsageRef]
+
+
 class ItemDetail(Item):
     description: str
     gost_drawing: str
@@ -353,6 +369,7 @@ class ItemDetail(Item):
     proposals: list[Proposal]
     publish: PublishState
     catalog_price: CatalogPrice
+    used_in: list[ItemUsage]
 
 
 def to_proposal(raw: Mapping[str, Any]) -> Proposal | None:
@@ -510,6 +527,21 @@ def to_item_detail(raw: Mapping[str, Any], *, show_prices: bool) -> ItemDetail:
             sale_missing=[str(m) for m in (raw.get("publish") or {}).get("sale_missing") or []],
         ),
         catalog_price=_catalog_price(raw.get("catalog_price")),
+        used_in=[
+            ItemUsage(
+                kind=u["kind"],
+                count=int(u.get("count") or 0),
+                refs=[
+                    UsageRef(id=ident(r["id"]), number=text(r.get("number")))
+                    for r in u.get("refs") or []
+                    if isinstance(r, Mapping) and r.get("id") is not None
+                ],
+            )
+            for u in raw.get("used_in") or []
+            if isinstance(u, Mapping)
+            and u.get("kind")
+            in ("quote", "invoice", "supplier_order", "price_request", "warehouse")
+        ],
     )
 
 
@@ -593,6 +625,52 @@ class ItemMerge(Body):
 
     def sent(self) -> dict[str, Any]:
         return {"into": int(self.into)}
+
+
+class ItemBulkIds(Body):
+    """Пакет карточек для «В архив» и «Вернуть из архива»: до 500 за раз."""
+
+    ids: list[str] = Field(min_length=1, max_length=500)
+
+    @field_validator("ids")
+    @classmethod
+    def _numeric(cls, value: list[str]) -> list[str]:
+        if not all(v.isdigit() and len(v) <= 12 for v in value):
+            raise ValueError("ids: только числа")
+        return value
+
+    def sent(self) -> dict[str, Any]:
+        return {"ids": [int(v) for v in self.ids]}
+
+
+class ItemBulkSkipped(Out):
+    product_id: str
+    error: Literal[
+        "PRODUCT_NOT_YOURS",
+        "PRODUCT_ALREADY_ARCHIVED",
+        "PRODUCT_NOT_ARCHIVED",
+        "PRODUCT_STATUS_MISSING",
+    ]
+
+
+class ItemBulkResult(Out):
+    """Построчный итог: `done` — с чем сделано, `skipped` — остальные с причиной."""
+
+    done: list[str]
+    skipped: list[ItemBulkSkipped]
+
+
+def to_item_bulk(raw: Any) -> ItemBulkResult:
+    data = _mapping(raw)
+    known = get_args(ItemBulkSkipped.model_fields["error"].annotation)
+    return ItemBulkResult(
+        done=[ident(i) for i in data.get("done") or []],
+        skipped=[
+            ItemBulkSkipped(product_id=ident(r.get("product_id")), error=r["error"])
+            for r in data.get("skipped") or []
+            if isinstance(r, Mapping) and r.get("error") in known
+        ],
+    )
 
 
 class ItemReturn(Body):

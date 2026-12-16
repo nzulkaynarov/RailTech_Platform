@@ -4,6 +4,7 @@
  */
 import type { CatalogImage } from "./catalogImage";
 import type { CatalogItemKind } from "./catalogItemKind";
+import type { CatalogItemUsage } from "./catalogItemUsage";
 import type { CatalogMxik } from "./catalogMxik";
 import type { CatalogNamedRef } from "./catalogNamedRef";
 import type { CatalogOffer } from "./catalogOffer";
@@ -84,4 +85,6 @@ export interface CatalogItemDetail {
    */
   completeness?: number | null;
   catalog_price: CatalogPrice;
+  /** Где карточка используется; пусто — её можно удалить */
+  used_in: CatalogItemUsage[];
 }

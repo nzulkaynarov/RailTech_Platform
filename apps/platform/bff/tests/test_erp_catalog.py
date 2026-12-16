@@ -187,6 +187,11 @@ WRITES = (
     ("PATCH", "/erp/catalog/items/4/images/8"),
     ("DELETE", "/erp/catalog/items/4/images/8"),
     ("POST", "/erp/catalog/items/4/merge"),
+    ("POST", "/erp/catalog/items/4/archive"),
+    ("POST", "/erp/catalog/items/4/restore"),
+    ("DELETE", "/erp/catalog/items/4"),
+    ("POST", "/erp/catalog/items/bulk-archive"),
+    ("POST", "/erp/catalog/items/bulk-restore"),
 )
 
 
@@ -329,6 +334,120 @@ async def test_merge_sends_the_target_and_reports_refusals(
     same = await call(web, "POST", "/erp/catalog/items/4/merge", {"into": "4"})
     assert same.status_code == 409
     assert same.json()["details"]["reason"] == "merge_same_product"
+
+
+USED_IN = [
+    {"kind": "quote", "count": 2, "refs": [{"id": 71, "number": "Q-2026-0071"}]},
+    {"kind": "warehouse", "count": 3, "refs": []},
+]
+
+
+async def test_archive_and_restore_forward_and_return_the_card(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    router = mock(be)
+    archived = {**ITEM_DETAIL, "status": "ARCHIVED", "used_in": USED_IN}
+    router.post(f"{API}/catalog/items/4/archive/").mock(
+        return_value=httpx.Response(200, json=archived)
+    )
+    router.post(f"{API}/catalog/items/4/restore/").mock(
+        return_value=httpx.Response(200, json={**ITEM_DETAIL, "status": "DRAFT"})
+    )
+    done = await call(web, "POST", "/erp/catalog/items/4/archive")
+    assert done.status_code == 200
+    check(done, "/erp/catalog/items/{id}/archive", "post")
+    assert done.json()["status"] == "ARCHIVED"
+    assert done.json()["used_in"][0] == {
+        "kind": "quote",
+        "count": 2,
+        "refs": [{"id": "71", "number": "Q-2026-0071"}],
+    }
+    back = await call(web, "POST", "/erp/catalog/items/4/restore")
+    check(back, "/erp/catalog/items/{id}/restore", "post")
+    assert back.json()["status"] == "DRAFT"
+
+    router.post(f"{API}/catalog/items/4/archive/").mock(
+        return_value=httpx.Response(400, json={"detail": "PRODUCT_ALREADY_ARCHIVED"})
+    )
+    again = await call(web, "POST", "/erp/catalog/items/4/archive")
+    assert again.status_code == 422
+    assert again.json()["details"]["reason"] == "product_already_archived"
+
+
+async def test_delete_forwards_and_a_used_card_names_where(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    router = mock(be)
+    router.delete(f"{API}/catalog/items/4/").mock(return_value=httpx.Response(204))
+    done = await call(web, "DELETE", "/erp/catalog/items/4")
+    assert done.status_code == 204
+    check(done, "/erp/catalog/items/{id}", "delete")
+
+    router.delete(f"{API}/catalog/items/4/").mock(
+        return_value=httpx.Response(
+            409, json={"detail": "PRODUCT_IN_DOCUMENTS", "used_in": USED_IN}
+        )
+    )
+    refused = await call(web, "DELETE", "/erp/catalog/items/4")
+    assert refused.status_code == 409
+    check(refused, "/erp/catalog/items/{id}", "delete")
+    assert refused.json()["code"] == "CONFLICT"
+    assert refused.json()["details"]["reason"] == "product_in_documents"
+    assert refused.json()["details"]["used_in"][0]["refs"] == [
+        {"id": "71", "number": "Q-2026-0071"}
+    ]
+    # старый ответ ERP (400) читается так же
+    router.delete(f"{API}/catalog/items/4/").mock(
+        return_value=httpx.Response(400, json={"detail": "PRODUCT_IN_DOCUMENTS"})
+    )
+    legacy = await call(web, "DELETE", "/erp/catalog/items/4")
+    assert (legacy.status_code, legacy.json()["details"]["used_in"]) == (409, [])
+
+
+async def test_bulk_archive_converts_ids_and_reports_line_by_line(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    router = mock(be)
+    post = router.post(f"{API}/catalog/items/bulk-archive/").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "done": [4, 5],
+                "skipped": [{"product_id": 6, "error": "PRODUCT_ALREADY_ARCHIVED"}],
+            },
+        )
+    )
+    done = await call(web, "POST", "/erp/catalog/items/bulk-archive", {"ids": ["4", "5", "6"]})
+    assert done.status_code == 200
+    check(done, "/erp/catalog/items/bulk-archive", "post")
+    assert body_of(post) == {"ids": [4, 5, 6]}
+    assert done.json() == {
+        "done": ["4", "5"],
+        "skipped": [{"product_id": "6", "error": "PRODUCT_ALREADY_ARCHIVED"}],
+    }
+    restored = router.post(f"{API}/catalog/items/bulk-restore/").mock(
+        return_value=httpx.Response(200, json={"done": [4], "skipped": []})
+    )
+    back = await call(web, "POST", "/erp/catalog/items/bulk-restore", {"ids": ["4"]})
+    check(back, "/erp/catalog/items/bulk-restore", "post")
+    assert body_of(restored) == {"ids": [4]}
+    for bad in ({"ids": []}, {"ids": ["x"]}, {"ids": [str(i) for i in range(501)]}):
+        assert (await call(web, "POST", "/erp/catalog/items/bulk-archive", bad)).status_code == 422
+
+
+async def test_items_list_asks_for_the_archive(web: Web, be: Any) -> None:
+    await web.login(["SUPPLY"])
+    route = (
+        mock(be)
+        .get(f"{API}/catalog/items/")
+        .mock(return_value=httpx.Response(200, json={"count": 0, "results": []}))
+    )
+    assert (await call(web, "GET", "/erp/catalog/items?status=archived")).status_code == 200
+    assert route.calls.last.request.url.params["status"] == "archived"
+    assert (await call(web, "GET", "/erp/catalog/items?status=other")).status_code == 422
 
 
 async def test_items_list_forwards_the_allow_listed_order_as_ordering(web: Web, be: Any) -> None:
