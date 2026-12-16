@@ -105,6 +105,8 @@ class LeadOut(BaseModel):
     has_phone: bool = False
     has_email: bool = False
     has_telegram: bool = False
+    # RESP-1: «Взять» в строке — ответ того же правила, что и само действие (`lead_acting`).
+    can_take: bool = False
     # Куда уйдёт ответ менеджера на самом деле (CH-1, `domain/reply_channel.py`): `telegram` |
     # `cabinet` | `email`; null — отвечать некуда, причина в `reply_blocked`: `no_consent` |
     # `no_email_consent` | `email_undeliverable` | `phone_only` | `no_contact`. Только в
@@ -156,6 +158,11 @@ class LeadOriginOut(BaseModel):
     landing_language: str | None = None
 
 
+class PersonRefOut(BaseModel):
+    id: int
+    name: str
+
+
 class LeadMyAccess(BaseModel):
     """Что этому сотруднику разрешено с лидом (LEAD-CLOSE-PATH): решает сервер, окно «Закрыть»
     только показывает. `led_by_name` — кто ведёт лида, когда это другой человек и закрыть может
@@ -164,8 +171,21 @@ class LeadMyAccess(BaseModel):
     close: bool = False
     discard: bool = False
     take: bool = False
-    # «Передать коллеге» держателем зоны владельца (LID-4); владельцу и админу — не нужно.
+    # «Ответить» без отдельного «Взять» (RESP-1): владелец, заместитель, держатель возможности
+    # «распоряжаться чужими лидами» или свободный лид; первый ответ свободному лиду берёт его.
+    reply: bool = False
+    # «Передать коллеге»: владелец, заместитель, держатель возможности, держатель зоны владельца.
     reassign: bool = False
+    create_request: bool = False
+    edit: bool = False
+    # Кто может то, чего нельзя вам (владелец, держатели возможности): имена для подсказки.
+    who_can: list[PersonRefOut] = Field(default_factory=list)
+    # «Клиент получит» (OUT-A1): текст, который уйдёт клиенту после «Взять» (только когда человек
+    # впервые берёт чат-лида у бота) и после «Вернуть боту»; null — клиенту ничего не уйдёт.
+    take_notice: str | None = None
+    # «Взять» сам попросит номер (только через бота, не письмом).
+    take_asks_phone: bool = False
+    return_notice: str | None = None
     led_by_user_id: int | None = None
     led_by_name: str | None = None
 

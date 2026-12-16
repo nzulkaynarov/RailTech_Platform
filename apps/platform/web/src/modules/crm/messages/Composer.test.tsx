@@ -67,6 +67,7 @@ function cardOf(lead: string): ConversationCard {
     ...row.card,
     owner_mode: "manager",
     assigned: { id: STAFF.id, name: STAFF.name },
+    my: { take: false, close: true, discard: true, reassign: false, reply: true },
   } as ConversationCard;
 }
 
@@ -79,6 +80,49 @@ function show(card: ConversationCard) {
     </AppProviders>,
   );
 }
+
+describe("Поле ответа лиду: чужой лид (LEAD-OWNER-1)", () => {
+  const other = { id: 999, name: "Тимур Коллегин" };
+
+  it("«заберите лида» — только там, где «Взять» есть", () => {
+    show({
+      ...cardOf("L-2050"),
+      owner_mode: "manager",
+      assigned: other,
+      my: { take: true, close: true, discard: true, reassign: true, reply: false },
+    } as ConversationCard);
+    expect(screen.getByText("Чтобы ответить, заберите лида")).toBeVisible();
+  });
+
+  it("лид у коллеги и «Взять» нет — подсказка называет, кто ведёт и кто может ответить", () => {
+    show({
+      ...cardOf("L-2050"),
+      owner_mode: "manager",
+      assigned: other,
+      my: {
+        take: false,
+        close: false,
+        discard: false,
+        reassign: false,
+        reply: false,
+        who_can: [other],
+      },
+    } as ConversationCard);
+    expect(screen.queryByText("Чтобы ответить, заберите лида")).toBeNull();
+    expect(screen.getByText("Лида ведёт Тимур Коллегин. Это делает: Тимур Коллегин")).toBeVisible();
+    expect(screen.getByLabelText("Сообщение клиенту")).toBeDisabled();
+  });
+
+  it("свободный лид: ответ открыт по «reply», отдельного «Взять» не требует", () => {
+    show({
+      ...cardOf("L-2050"),
+      owner_mode: "paused",
+      assigned: null,
+      my: { take: true, close: true, discard: true, reassign: false, reply: true },
+    } as ConversationCard);
+    expect(screen.getByLabelText("Сообщение клиенту")).toBeEnabled();
+  });
+});
 
 describe("Поле ответа лиду: один редактор для письма", () => {
   it("по почте — общий редактор и помощник письма, даже без права автора документов; старой подсказки нет", () => {

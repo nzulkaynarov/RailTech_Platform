@@ -1533,6 +1533,7 @@ class LeadDetail(BaseModel):
     assigned_user_name: Annotated[str | None, Field(title="Assigned User Name")] = None
     backoffice_mode: Annotated[str | None, Field(title="Backoffice Mode")] = "local"
     can_return_to_bot: Annotated[bool | None, Field(title="Can Return To Bot")] = None
+    can_take: Annotated[bool | None, Field(title="Can Take")] = False
     client_contact_id: Annotated[int | None, Field(title="Client Contact Id")] = None
     client_handoff_error: Annotated[str | None, Field(title="Client Handoff Error")] = (
         None
@@ -1629,11 +1630,18 @@ class LeadMyAccess(BaseModel):
     """
 
     close: Annotated[bool | None, Field(title="Close")] = False
+    create_request: Annotated[bool | None, Field(title="Create Request")] = False
     discard: Annotated[bool | None, Field(title="Discard")] = False
+    edit: Annotated[bool | None, Field(title="Edit")] = False
     led_by_name: Annotated[str | None, Field(title="Led By Name")] = None
     led_by_user_id: Annotated[int | None, Field(title="Led By User Id")] = None
     reassign: Annotated[bool | None, Field(title="Reassign")] = False
+    reply: Annotated[bool | None, Field(title="Reply")] = False
+    return_notice: Annotated[str | None, Field(title="Return Notice")] = None
     take: Annotated[bool | None, Field(title="Take")] = False
+    take_asks_phone: Annotated[bool | None, Field(title="Take Asks Phone")] = False
+    take_notice: Annotated[str | None, Field(title="Take Notice")] = None
+    who_can: Annotated[list[PersonRefOut] | None, Field(title="Who Can")] = None
 
 
 class LeadOriginOut(BaseModel):
@@ -1652,6 +1660,7 @@ class LeadOut(BaseModel):
     assigned_user_id: Annotated[int | None, Field(title="Assigned User Id")]
     assigned_user_name: Annotated[str | None, Field(title="Assigned User Name")] = None
     can_return_to_bot: Annotated[bool | None, Field(title="Can Return To Bot")] = None
+    can_take: Annotated[bool | None, Field(title="Can Take")] = False
     client_id: Annotated[int | None, Field(title="Client Id")] = None
     company_name: Annotated[str | None, Field(title="Company Name")] = None
     created_at: Annotated[AwareDatetime, Field(title="Created At")]
@@ -1957,6 +1966,11 @@ class PasswordSource(StrEnum):
     db = "db"
     env = "env"
     none = "none"
+
+
+class PersonRefOut(BaseModel):
+    id: Annotated[int, Field(title="Id")]
+    name: Annotated[str, Field(title="Name")]
 
 
 class PhoneRequestOut(BaseModel):

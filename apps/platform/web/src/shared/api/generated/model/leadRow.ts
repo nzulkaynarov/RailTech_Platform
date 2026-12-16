@@ -30,6 +30,8 @@ export interface LeadRow {
   unread: boolean;
   /** Открытая передача от бота ждёт «Забрать» */
   handoff_open: boolean;
+  /** RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает */
+  take?: boolean;
   /** Истёк срок ответа по передаче */
   overdue: boolean;
   /**

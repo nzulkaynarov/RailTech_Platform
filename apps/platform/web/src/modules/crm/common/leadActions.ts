@@ -1,11 +1,9 @@
 import { canEdit } from "../../../app/access";
 import type {
-  ConversationCard,
   LeadAccess,
   LeadPlatformStatus,
   LeadRow,
   Me,
-  PersonRef,
 } from "../../../shared/api/generated/model";
 
 /** Что сотрудник видит в меню лида (LH-1). Право на действие решает CRM; здесь — что не показывать зря. */
@@ -36,26 +34,27 @@ export function isClosedLead(status: LeadPlatformStatus | undefined): boolean {
   return status !== undefined && CLOSED.includes(status);
 }
 
+/** Работает с лидами: `crm.leads: full` либо возможность «распоряжаться чужими лидами» (RESP-1). Остальное решает CRM. */
+export function canWorkLeads(me: Me): boolean {
+  return canEdit(me, "crm.leads") || canEdit(me, "crm.leads.override");
+}
+
 /**
- * Правила для карточки лида «Клиенты · Лиды» по статусу Платформы и ведущему. «Закрыть» и «Спам/Тест/Дубль» показываются
- * ровно как разрешила CRM (`my`: владелец, заместитель, держатель зоны, администратор, лид без владельца); без ответа
- * CRM — прежнее правило «свой лид».
+ * Правила для карточки лида «Клиенты · Лиды» по статусу Платформы и ответу CRM. Экран ничего не решает сам (RESP-1):
+ * «Закрыть», «Спам/Тест/Дубль», «Взять», «Передать» и правка контактов показываются ровно как разрешила CRM (`my`) —
+ * ответ того же правила, что и само действие. Без ответа CRM не предлагается ничего.
  */
 export function leadActionRules(
   me: Me,
-  assigned: PersonRef | null,
   status: LeadPlatformStatus,
   my?: LeadAccess | null,
 ): LeadActionRules {
-  const works = canEdit(me, "crm.leads");
-  const isAdmin = canEdit(me, "admin");
-  const mine = assigned !== null && (assigned.id === me.id || isAdmin);
-  const free = assigned === null || mine;
+  const works = canWorkLeads(me);
   const active = !FINAL.includes(status);
   return {
-    close: works && active && (my ? my.close : mine),
-    discard: works && active && (my ? my.discard : free),
-    edit: works && free,
+    close: works && active && my?.close === true,
+    discard: works && active && my?.discard === true,
+    edit: works && my?.edit === true,
     reopen: works && CLOSED.includes(status),
     take: works && active && my?.take === true,
     reassign: works && active && my?.reassign === true,
@@ -63,57 +62,28 @@ export function leadActionRules(
   };
 }
 
-/** Правила для диалога «Ждут ответа»: режим `manager` — лид взят, `assigned` — кто ведёт; `my` — решение CRM. */
+/** Правила для диалога «Ждут ответа»: то же, что у карточки, — по ответу CRM (`my`). */
 export function dialogActionRules(
   me: Me,
-  mode: "bot" | "waiting" | "manager",
-  assigned: PersonRef | null,
-  my?: LeadAccess | null,
+  my: LeadAccess | null | undefined,
   closed = false,
 ): Pick<LeadActionRules, "close" | "discard" | "ledBy" | "reopen"> & { reassign: boolean } {
-  const works = canEdit(me, "crm.leads");
-  const mine =
-    mode === "manager" && assigned !== null && (assigned.id === me.id || canEdit(me, "admin"));
+  const works = canWorkLeads(me);
   return {
-    close: works && !closed && (my ? my.close : mine),
-    discard: works && !closed && (my ? my.discard : mode !== "manager" || mine),
-    reassign: works && !closed && mine,
+    close: works && !closed && my?.close === true,
+    discard: works && !closed && my?.discard === true,
+    reassign: works && !closed && my?.reassign === true,
     reopen: works && closed,
     ledBy: my?.close === true && my.led_by ? my.led_by.name : null,
   };
 }
 
-/**
- * «Взять» — одно правило для строки списка и карточки (ЛИД-3): CRM разрешила (`my.take`: лид без ведущего) или первая линия
- * передала лид именно этому сотруднику, но он ещё не взят. Без ответа CRM о правах — по режиму диалога. Решает CRM: кнопка
- * лишь не показывается там, где сервер откажет.
- */
-export function canTakeLead(
-  me: Me,
-  my: LeadAccess | null | undefined,
-  conversation: Pick<ConversationCard, "owner_mode" | "assigned"> | undefined,
-  closed: boolean,
-): boolean {
-  if (!canEdit(me, "crm.leads") || closed) return false;
-  const handedToMe =
-    conversation !== undefined &&
-    conversation.owner_mode !== "manager" &&
-    conversation.assigned?.id === me.id;
-  if (my) return my.take || handedToMe;
-  return (
-    conversation !== undefined &&
-    conversation.owner_mode !== "manager" &&
-    (!conversation.assigned || handedToMe)
-  );
+/** «Взять» в карточке — только ответ CRM (`my.take`): первая линия, чужой лид без права и закрытый лид его не видят. */
+export function canTakeLead(me: Me, my: LeadAccess | null | undefined, closed: boolean): boolean {
+  return canWorkLeads(me) && !closed && my?.take === true;
 }
 
-/**
- * «Взять» в строке списка — то же правило, что `canTakeLead` в карточке, на данных строки (ЛИД-3): лид никто не ведёт или
- * передан именно этому сотруднику и передача открыта. Лид, переданный коллеге, и лид у коллеги — «Ответить», не «Взять»
- * (сервер на «Взять» ответил бы 409 `LEAD_TAKEN`).
- */
-export function canTakeRow(me: Me, row: Pick<LeadRow, "assigned" | "handoff_open">): boolean {
-  if (!canEdit(me, "crm.leads")) return false;
-  if (!row.assigned) return true;
-  return row.handoff_open && row.assigned.id === me.id;
+/** «Взять» в строке списка — ответ CRM на тот же вопрос (`row.take`), что и в карточке. */
+export function canTakeRow(me: Me, row: Pick<LeadRow, "take">): boolean {
+  return canWorkLeads(me) && row.take === true;
 }

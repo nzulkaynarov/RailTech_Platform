@@ -137,30 +137,25 @@ async def test_system_admin_permissions_follow_the_catalog_admin_section(
     ]  # базовая роль CRM (старый фронт, «последний админ») — прежняя
 
 
-async def test_admin_and_director_reads_like_a_director_but_does_not_work_the_leads(
+async def test_admin_and_director_reads_like_a_director_but_works_foreign_leads_only_by_override(
     client: TestClient, ids: dict[str, int]
 ) -> None:
     headers = _as(client, "both@railtech.uz")
 
     for path in ("/api/v1/leads", "/api/v1/clients", "/api/v1/deals", "/api/v1/users"):
         assert client.get(path, headers=headers).status_code == 200, path
-    for action in ("take", "note"):
-        response = client.post(
-            f"/api/v1/leads/{ids['lead']}/actions/{action}", json={"text": "x"}, headers=headers
-        )
-        assert response.status_code == 403, action
-    reply = client.post(
-        f"/api/v1/leads/{ids['lead']}/messages", json={"text": "Здравствуйте"}, headers=headers
-    )
-    assert reply.status_code == 403
+    # RESP-1: the Director set holds the override capability: take goes through the one rule
+    response = client.post(f"/api/v1/leads/{ids['lead']}/actions/take", headers=headers)
+    assert response.status_code != 403
     perms = client.get("/api/v1/me/permissions", headers=headers).json()["permissions"]
     assert perms["leads"] == {
         "read": True,
-        "take": False,
-        "work": False,
-        "reply": False,
-        "note": False,
-        "assist": False,
+        "take": True,
+        "work": True,
+        "reply": True,
+        "note": True,
+        "assist": True,
+        "override": True,
         "create": False,
         "triage": False,  # D17G-1: разбор и передача — первая линия, не директор
     }

@@ -141,7 +141,12 @@ class StaffDeputyService:
 
 
 async def acts_for(
-    session: AsyncSession, who_user_id: int, owner_user_id: int, now: datetime | None = None
+    session: AsyncSession,
+    who_user_id: int,
+    owner_user_id: int,
+    now: datetime | None = None,
+    *,
+    owner_may_be_inactive: bool = False,
 ) -> bool:
     """Может ли `who` сейчас действовать за `owner` (СЦ-9, решение владельца 2026-11-21 п. 2):
     он назначен заместителем, период замещения активен по календарю замещаемого, оба активны.
@@ -152,7 +157,7 @@ async def acts_for(
     owner = await repo.get(session, owner_user_id)
     if (
         owner is None
-        or not owner.is_active
+        or not (owner.is_active or owner_may_be_inactive)
         or owner.deputy_user_id != who_user_id
         or owner.deputy_from is None
         or owner.deputy_to is None

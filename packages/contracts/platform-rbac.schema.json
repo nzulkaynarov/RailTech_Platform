@@ -88,6 +88,7 @@
         "leads:assist",
         "leads:create",
         "leads:triage",
+        "leads:override",
         "stream:read",
         "dashboard:read",
         "clients:read",

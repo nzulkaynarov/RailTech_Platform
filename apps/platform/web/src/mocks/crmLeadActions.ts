@@ -73,18 +73,26 @@ function me() {
  * Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH): лид без ведущего или свой — всё; чужой — только администратору
  * (в жизни ещё держателю зоны «Первый контакт»/«Продажи»), и тогда в ответе названо, кто ведёт.
  */
-export function leadAccessFor(assigned: PersonRef | null): LeadAccess {
+export function leadAccessFor(assigned: PersonRef | null, ownerMode = "manager"): LeadAccess {
   const session = readSession();
   const admin = (session && buildMe(session)?.resources["admin"]) === "full";
+  const override = (session && buildMe(session)?.resources["crm.leads.override"]) === "full";
   const mine = assigned === null || assigned.id === currentActor()?.id;
-  const allowed = mine || admin;
+  const bot = ownerMode !== "manager";
+  const strong = admin || override;
+  const allowed = mine || strong;
+  const claim = assigned === null || (mine && bot) || (!mine && bot && !override);
   return {
     close: allowed,
     discard: allowed,
-    take: assigned === null,
+    take: claim || (override && !mine),
     // ЛИД-4: «Передать коллеге» — лид человека из зоны, которую держит сотрудник
-    reassign: assigned !== null && !mine && (teamOf(currentActor()?.id)?.has(assigned.id) ?? false),
-    led_by: !mine && admin ? assigned : null,
+    reassign: mine || (teamOf(currentActor()?.id)?.has(assigned.id) ?? false),
+    reply: (mine && !bot) || claim || override,
+    create_request: mine,
+    edit: mine || override,
+    who_can: assigned !== null && !mine ? [assigned] : [],
+    led_by: !mine && strong ? assigned : null,
   };
 }
 

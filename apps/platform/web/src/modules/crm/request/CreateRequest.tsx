@@ -63,7 +63,7 @@ export function CreateRequest({
     );
   }
   // Чужой лид (адрес `create=1` вручную или устаревшая ссылка): формы нет — и вложение из переписки в EDS не копируется.
-  if (!canCreateFromLead(me, card.data.assigned)) {
+  if (!canCreateFromLead(me, card.data.assigned, card.data.my)) {
     return (
       <EmptyState
         level={3}

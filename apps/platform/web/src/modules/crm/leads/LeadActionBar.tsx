@@ -14,6 +14,7 @@ import { ReopenButton } from "../messages/ReopenButton";
 import { canCreateFromLead } from "../common/access";
 import {
   canTakeLead,
+  canWorkLeads,
   dialogActionRules,
   isClosedLead,
   leadActionRules,
@@ -49,23 +50,21 @@ export function LeadActionBar({
   const phoneLink = useMediaQuery("(max-width: 600px)");
   const [logging, setLogging] = useState(false);
   const closed = isClosedLead(card.status);
-  const my = card.my ?? conversation?.my ?? null;
-  const rules = leadActionRules(me, card.assigned, card.status, my);
-  const take = canTakeLead(me, my, conversation, closed);
+  const my = conversation?.my ?? card.my ?? null;
+  const rules = leadActionRules(me, card.status, my);
+  const take = canTakeLead(me, my, closed);
   const canCreate =
-    canCreateFromLead(me, card.assigned) &&
+    canCreateFromLead(me, card.assigned, my) &&
     card.status !== "lost" &&
     card.status !== "handed_partner";
   // Первая линия (D17G-1): «Передать менеджеру» вместо «Взять» и ответа — пока лида не ведёт сотрудник
-  const triage = !canEdit(me, "crm.leads") && canEdit(me, "crm.leads.triage");
+  const triage = !canWorkLeads(me) && canEdit(me, "crm.leads.triage");
   const handable =
     triage && (!card.assigned || Boolean(card.handoff?.reasons.includes("handed_over")));
   // Отвечать некуда (CH-1): вместо «Ответить» — «Позвонить» (только телефон) или «Открыть переписку»
   const noChannel = card.reply_via === null;
   const callOnly = noChannel ? card.contacts.phone : null;
-  const dialog = conversation
-    ? dialogActionRules(me, conversation.owner_mode, conversation.assigned, my, closed)
-    : null;
+  const dialog = conversation ? dialogActionRules(me, my, closed) : null;
   const mine =
     conversation !== undefined &&
     conversation.owner_mode === "manager" &&
@@ -127,7 +126,11 @@ export function LeadActionBar({
               onTab("dialog");
             }}
           >
-            {t(triage || noChannel || callOnly ? "leads:actions.openChat" : "leads:actions.reply")}
+            {t(
+              triage || noChannel || callOnly || my?.reply !== true
+                ? "leads:actions.openChat"
+                : "leads:actions.reply",
+            )}
           </Button>
         )}
         {rules.reopen ? <ReopenButton lead={card.lead} /> : null}
@@ -141,6 +144,17 @@ export function LeadActionBar({
         />
         {sheet ? <Button onClick={onClose}>{t("leads:card.close")}</Button> : null}
       </div>
+      {take && my?.take_notice ? (
+        <p className="pf-hint" data-testid="client-gets-take">
+          {t("leads:actions.clientGets", { text: my.take_notice })}
+          {my.take_asks_phone ? ` ${t("leads:actions.clientGetsPhone")}` : ""}
+        </p>
+      ) : null}
+      {conversation && mine && conversation.can_return_to_bot && !closed && my?.return_notice ? (
+        <p className="pf-hint" data-testid="client-gets-return">
+          {t("leads:actions.clientGets", { text: my.return_notice })}
+        </p>
+      ) : null}
       {logging ? (
         <CallLogDialog
           lead={card.lead}

@@ -388,11 +388,10 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     expect(screen.getByRole("button", { name: "Взять Ждёт ответа Демо" })).toBeVisible();
   });
 
-  it("директор (лиды — чтение): ни «Взять», ни «Ответить»", async () => {
+  it("директор: «Чужие лиды» — «Взять» в строках есть, как и ответил CRM (RESP-1)", async () => {
     await open("director@demo.example");
     await screen.findByRole("table", { name: "Лиды" });
-    expect(screen.queryByRole("button", { name: /^Взять/ })).toBeNull();
-    expect(screen.queryByRole("link", { name: /^Ответить/ })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^Взять/ }).length).toBeGreaterThan(0);
   });
 });
 

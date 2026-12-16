@@ -21634,6 +21634,11 @@ export interface components {
       unread: boolean;
       /** @description Открытая передача от бота ждёт «Забрать» */
       handoff_open: boolean;
+      /**
+       * @description RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает
+       * @default false
+       */
+      take: boolean;
       /** @description Истёк срок ответа по передаче */
       overdue: boolean;
       /** @description Клиент, если лид уже стал клиентом */
@@ -21861,18 +21866,47 @@ export interface components {
       /** @description Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам. */
       my?: components["schemas"]["LeadAccess"] | null;
     };
-    /** @description Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH; `reassign` — ЛИД-4): закрыть («Отказ», «Заключено»), отбросить («Спам», «Тест», «Дубль», «Тест» ещё и стирает) — владелец, заместитель, держатель зоны «Первый контакт» или «Продажи», администратор, у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего. */
+    /** @description Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH; `reassign` — ЛИД-4): закрыть («Отказ», «Заключено»), отбросить («Спам», «Тест», «Дубль», «Тест» ещё и стирает) — владелец, заместитель, держатель зоны «Первый контакт» или «Продажи», администратор, у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего. С RESP-1 всё решает одно правило CRM (`lead_acting`), а админа Платформы в нём нет. */
     LeadAccess: {
       close: boolean;
       discard: boolean;
       take: boolean;
       /**
-       * @description ЛИД-4: «Передать коллеге» — сотрудник держит зону владельца лида (передаёт людям из своих зон или себе)
+       * @description RESP-1: «Ответить» без отдельного «Взять» — владелец, заместитель, держатель возможности «распоряжаться чужими лидами» или свободный лид; первый ответ свободному лиду берёт его
+       * @default false
+       */
+      reply: boolean;
+      /**
+       * @description ЛИД-4, RESP-1: «Передать коллеге» — владелец, заместитель, держатель возможности или зоны владельца лида
        * @default false
        */
       reassign: boolean;
+      /** @default false */
+      create_request: boolean;
+      /** @default false */
+      edit: boolean;
       /** @description Кто ведёт лида, когда это другой человек; в истории будет «закрыл … (вёл …)» */
       led_by: components["schemas"]["PersonRef"] | null;
+      /**
+       * @description RESP-1: кто может то, чего нельзя вам (владелец лида, держатели возможности) — имена для подсказки
+       * @default []
+       */
+      who_can: components["schemas"]["PersonRef"][];
+      /**
+       * @description OUT-A1 «Клиент получит»: текст, который уйдёт клиенту после «Взять»; null — клиенту ничего не уйдёт
+       * @default null
+       */
+      take_notice: string | null;
+      /**
+       * @description OUT-A1: «Взять» само попросит номер у клиента (только через бота, не письмом)
+       * @default false
+       */
+      take_asks_phone: boolean;
+      /**
+       * @description OUT-A1 «Клиент получит»: текст, который уйдёт клиенту после «Вернуть боту»
+       * @default null
+       */
+      return_notice: string | null;
     };
     LeadRequest: {
       deal: number;

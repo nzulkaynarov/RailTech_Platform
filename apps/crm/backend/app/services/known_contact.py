@@ -154,7 +154,7 @@ async def apply(session: AsyncSession, lead: Lead, actor: Actor | None = None) -
     if not lead.company_name:
         lead.company_name = client.name
     owner = await session.get(User, client.owner_user_id) if client.owner_user_id else None
-    if owner is None or not owner.is_active:
+    if owner is None or not owner.is_active or owner.is_service:
         return await _finish(session, lead, who, before, Outcome.MARKED, ())
     if MARK_KEY in (lead.qualification or {}) and lead.assigned_user_id == owner.id:
         return Outcome.UNCHANGED

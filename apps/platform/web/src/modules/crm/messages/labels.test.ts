@@ -1,7 +1,8 @@
 import i18n from "i18next";
 import { describe, expect, it } from "vitest";
 
-import { noteText } from "./labels";
+import { ApiError } from "../../../shared/api/errors";
+import { actionError, noteText } from "./labels";
 
 const t = i18n.t.bind(i18n);
 
@@ -34,5 +35,25 @@ describe("noteText: коды старых заметок CRM словами", ()
   it("новые заметки словами не меняются", () => {
     const fresh = "прежний лид L-0006 (стадия «Отказ»); (источник: лид)";
     expect(noteText(t, fresh)).toBe(fresh);
+  });
+});
+
+describe("actionError: отказ «лида ведёт другой»", () => {
+  it("называет, кто ведёт и кто может передать или забрать", () => {
+    const error = new ApiError(403, "FORBIDDEN", "x", "crm", {
+      reason: "not_lead_owner",
+      assigned_user_name: "Тимур Коллегин",
+      who_can: [
+        { id: 1, name: "Тимур Коллегин" },
+        { id: 2, name: "Анвар Директоров" },
+      ],
+    });
+    expect(actionError(t, error)).toBe(
+      "Лида ведёт Тимур Коллегин. Это делает: Тимур Коллегин, Анвар Директоров",
+    );
+  });
+  it("без имени — прежний текст", () => {
+    const error = new ApiError(403, "FORBIDDEN", "x", "crm", { reason: "not_lead_owner" });
+    expect(actionError(t, error)).toBe("Диалог ведёт другой сотрудник");
   });
 });

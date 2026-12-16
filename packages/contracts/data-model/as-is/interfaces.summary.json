@@ -346,7 +346,7 @@
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
-      "distinct_names": 9,
+      "distinct_names": 10,
       "names": {
         "client_phone_e164": 1,
         "company_phone": 2,
@@ -356,9 +356,10 @@
         "phone_mask": 1,
         "phone_placeholder": 1,
         "phone_requested_at": 2,
-        "require_phone_for_human_request": 2
+        "require_phone_for_human_request": 2,
+        "take_asks_phone": 2
       },
-      "occurrences": 89,
+      "occurrences": 91,
       "pattern": "(.*_)?(phone|tel|telephone|mobile|msisdn)(_.*)?"
     },
     "product_ref": {
@@ -514,12 +515,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2722,
+    "openapi_schemas": 2723,
     "operations": 1788,
     "operations_with_operation_id": 1788,
-    "properties_all_nested": 15064,
+    "properties_all_nested": 15083,
     "properties_all_nested_events": 783,
-    "properties_with_description": 5017,
+    "properties_with_description": 5023,
     "properties_with_extension": 19,
     "properties_with_max_length": 1476,
     "properties_with_pattern": 423
@@ -752,9 +753,9 @@
       "openapi": "3.1.0",
       "operations": 284,
       "operations_with_operation_id": 284,
-      "properties_all_nested": 1956,
-      "properties_top_level": 1956,
-      "schemas": 354
+      "properties_all_nested": 1967,
+      "properties_top_level": 1967,
+      "schemas": 355
     },
     "eds": {
       "extensions": 108,
@@ -797,8 +798,8 @@
       "openapi": "3.1.0",
       "operations": 651,
       "operations_with_operation_id": 651,
-      "properties_all_nested": 5610,
-      "properties_top_level": 5456,
+      "properties_all_nested": 5618,
+      "properties_top_level": 5464,
       "schemas": 1102
     }
   }

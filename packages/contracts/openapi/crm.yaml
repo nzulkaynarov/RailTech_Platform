@@ -6502,6 +6502,10 @@ components:
           - type: boolean
           - type: 'null'
           title: Can Return To Bot
+        can_take:
+          default: false
+          title: Can Take
+          type: boolean
         client_contact_id:
           anyOf:
           - type: integer
@@ -6831,9 +6835,17 @@ components:
           default: false
           title: Close
           type: boolean
+        create_request:
+          default: false
+          title: Create Request
+          type: boolean
         discard:
           default: false
           title: Discard
+          type: boolean
+        edit:
+          default: false
+          title: Edit
           type: boolean
         led_by_name:
           anyOf:
@@ -6849,10 +6861,33 @@ components:
           default: false
           title: Reassign
           type: boolean
+        reply:
+          default: false
+          title: Reply
+          type: boolean
+        return_notice:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Return Notice
         take:
           default: false
           title: Take
           type: boolean
+        take_asks_phone:
+          default: false
+          title: Take Asks Phone
+          type: boolean
+        take_notice:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Take Notice
+        who_can:
+          items:
+            $ref: '#/components/schemas/PersonRefOut'
+          title: Who Can
+          type: array
       title: LeadMyAccess
       type: object
     LeadOriginOut:
@@ -6904,6 +6939,10 @@ components:
           - type: boolean
           - type: 'null'
           title: Can Return To Bot
+        can_take:
+          default: false
+          title: Can Take
+          type: boolean
         client_id:
           anyOf:
           - type: integer
@@ -8565,6 +8604,19 @@ components:
       - roles
       - permissions
       title: PermissionsResponse
+      type: object
+    PersonRefOut:
+      properties:
+        id:
+          title: Id
+          type: integer
+        name:
+          title: Name
+          type: string
+      required:
+      - id
+      - name
+      title: PersonRefOut
       type: object
     PersonalAccessOut:
       description: Матрица разделов и поля личной строки сотрудника и её версия.

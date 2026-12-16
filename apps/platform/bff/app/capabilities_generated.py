@@ -154,6 +154,36 @@ DATA: Final[dict[str, Any]] = json.loads(
    ]
   },
   {
+   "key": "lead_override",
+   "group": "leads_clients",
+   "name": {
+    "ru": "Чужие лиды",
+    "uz": "Özgalarning lidlari",
+    "en": "Other people's leads"
+   },
+   "levels": [
+    {
+     "level": "work",
+     "actions": [
+      {
+       "key": "override",
+       "text": {
+        "ru": "брать лида любого сотрудника, передавать его коллеге и отвечать клиенту за владельца",
+        "uz": "istalgan xodimning lidini oliş, hamkasbga topşiriş va egasi uçun mijozga javob beriş",
+        "en": "take anyone's lead, hand it to a colleague and reply to the client for the owner"
+       },
+       "gates": [
+        "crm.leads.override:full"
+       ],
+       "crm": [
+        "leads:override"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
    "key": "lead_triage",
    "group": "leads_clients",
    "name": {
@@ -1966,6 +1996,17 @@ DATA: Final[dict[str, Any]] = json.loads(
      }
     }
    },
+   "lead_override": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "work": {
+      "sections": {
+       "crm.leads.override": "full"
+      }
+     }
+    }
+   },
    "lead_triage": {
     "readonly": null,
     "keeps_sections": false,
@@ -2836,6 +2877,29 @@ DATA: Final[dict[str, Any]] = json.loads(
      "kb:read",
      "mail_inbox:read",
      "mail_inbox:work"
+    ]
+   },
+   "erp": {
+    "read": [],
+    "full": [
+     "people.read"
+    ]
+   }
+  },
+  "crm.leads.override": {
+   "crm": {
+    "read": [],
+    "full": [
+     "leads:read",
+     "leads:take",
+     "leads:work",
+     "leads:reply",
+     "leads:note",
+     "leads:assist",
+     "leads:override",
+     "stream:read",
+     "dashboard:read",
+     "kb:read"
     ]
    },
    "erp": {

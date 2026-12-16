@@ -33,7 +33,7 @@ import { durationParts, useNow } from "../messages/sla";
 import { canCreateFromLead, canOpenClient } from "../common/access";
 import { closedOutcome } from "../common/closedOutcome";
 import { useLostReasonText } from "../common/lostReason";
-import { canTakeRow } from "../common/leadActions";
+import { canTakeRow, canWorkLeads } from "../common/leadActions";
 import { Sheet } from "../../../shared/ui/Sheet";
 import {
   clientPath,
@@ -112,7 +112,7 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
   const navigate = useNavigate();
   const refresh = useRefreshCrm();
   const take = useTakeCrmLead();
-  const canReply = canEdit(me, "crm.leads");
+  const canReply = canWorkLeads(me);
   const canCreate = canCreateFromLead(me, row.assigned);
   const [params] = useSearchParams();
   const toDialog = `/crm/leads${withParams(params, { lead: row.lead, create: null, panel: "open", tab: "dialog" })}`;

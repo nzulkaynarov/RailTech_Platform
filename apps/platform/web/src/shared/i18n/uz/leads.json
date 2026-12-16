@@ -53,6 +53,8 @@
   "unread": "Yangi xabar",
   "actions": {
     "take": "Oliş",
+    "clientGets": "Mijozga ketadi: «{{text}}»",
+    "clientGetsPhone": "Bot mijozga telefon raqami haqida ham yozadi.",
     "reply": "Javob beriş",
     "create": "Ariza yaratiş",
     "client": "Mijoz kartasi",

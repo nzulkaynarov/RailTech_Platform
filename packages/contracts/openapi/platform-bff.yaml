@@ -36116,6 +36116,7 @@ components:
         last_message_at: {type: [string, 'null'], format: date-time}
         unread: {type: boolean, description: 'Лид написал после последнего ответа менеджера'}
         handoff_open: {type: boolean, description: 'Открытая передача от бота ждёт «Забрать»'}
+        take: {type: boolean, default: false, description: 'RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает'}
         overdue: {type: boolean, description: 'Истёк срок ответа по передаче'}
         client_id: {type: [integer, 'null'], description: 'Клиент, если лид уже стал клиентом'}
         company: {type: [string, 'null'], description: 'Компания лида (контрагент): известный контакт или привязанный клиент; в строке — рядом с именем'}
@@ -36453,7 +36454,8 @@ components:
       description: >-
         Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH; `reassign` — ЛИД-4): закрыть («Отказ», «Заключено»), отбросить («Спам», «Тест»,
         «Дубль», «Тест» ещё и стирает) — владелец, заместитель, держатель зоны «Первый контакт» или «Продажи», администратор,
-        у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего.
+        у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего. С RESP-1 всё решает одно правило CRM
+        (`lead_acting`), а админа Платформы в нём нет.
       properties:
         close:
           type: boolean
@@ -36461,8 +36463,18 @@ components:
           type: boolean
         take:
           type: boolean
+        reply:
+          description: 'RESP-1: «Ответить» без отдельного «Взять» — владелец, заместитель, держатель возможности «распоряжаться чужими лидами» или свободный лид; первый ответ свободному лиду берёт его'
+          type: boolean
+          default: false
         reassign:
-          description: 'ЛИД-4: «Передать коллеге» — сотрудник держит зону владельца лида (передаёт людям из своих зон или себе)'
+          description: 'ЛИД-4, RESP-1: «Передать коллеге» — владелец, заместитель, держатель возможности или зоны владельца лида'
+          type: boolean
+          default: false
+        create_request:
+          type: boolean
+          default: false
+        edit:
           type: boolean
           default: false
         led_by:
@@ -36470,6 +36482,23 @@ components:
           oneOf:
             - $ref: '#/components/schemas/PersonRef'
             - type: 'null'
+        who_can:
+          description: 'RESP-1: кто может то, чего нельзя вам (владелец лида, держатели возможности) — имена для подсказки'
+          type: array
+          items: {$ref: '#/components/schemas/PersonRef'}
+          default: []
+        take_notice:
+          description: 'OUT-A1 «Клиент получит»: текст, который уйдёт клиенту после «Взять»; null — клиенту ничего не уйдёт'
+          type: [string, 'null']
+          default: null
+        take_asks_phone:
+          description: 'OUT-A1: «Взять» само попросит номер у клиента (только через бота, не письмом)'
+          type: boolean
+          default: false
+        return_notice:
+          description: 'OUT-A1 «Клиент получит»: текст, который уйдёт клиенту после «Вернуть боту»'
+          type: [string, 'null']
+          default: null
 
     LeadRequest:
       type: object

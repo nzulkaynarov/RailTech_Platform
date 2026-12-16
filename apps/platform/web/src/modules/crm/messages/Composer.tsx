@@ -1,6 +1,7 @@
 import { Alert, App, Button, Input, Segmented, Select } from "antd";
 import { useId, useRef, useState } from "react";
 import type { TextAreaRef } from "antd/es/input/TextArea";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../../../app/auth/useAuth";
@@ -44,6 +45,17 @@ export type ComposerMode = "self" | "note";
  * «Перевести на английский»), что исходящее письмо и ответ на входящее: письмо уходит с оформлением, а ссылки не теряют
  * адреса. Telegram, кабинет и «Заметка команде» — простое поле, как раньше.
  */
+/** Почему поле ответа закрыто: «заберите» — только там, где «Взять» есть; иначе называем, кто может ответить (RESP-1) */
+function blockedReason(t: TFunction, card: ConversationCard): string {
+  if (card.my?.take) return t("composer.takeFirst");
+  const names = (card.my?.who_can ?? []).map((person) => person.name);
+  if (card.assigned && names.length > 0) {
+    return t("composer.ledByWho", { name: card.assigned.name, names: names.join(", ") });
+  }
+  if (card.assigned) return t("composer.ledBy", { name: card.assigned.name });
+  return t("composer.readOnly");
+}
+
 export function Composer({ card }: { card: ConversationCard }) {
   const { t } = useTranslation("messages");
   const { me } = useAuth();
@@ -68,7 +80,6 @@ export function Composer({ card }: { card: ConversationCard }) {
   const [key, setKey] = useState(newMessageKey);
   const [failed, setFailed] = useState<SendFailure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const mine = card.owner_mode === "manager" && card.assigned?.id === me.id;
   // Тот же запрос, что у ленты (общий кэш): последнее письмо клиента — контекст помощника ответа по почте
   const thread = useGetCrmThread(card.lead, { limit: PAGE_SIZE }, { query: { enabled: rich } });
   const incoming = thread.data?.items.filter((m) => m.author === "lead").at(-1)?.text ?? "";
@@ -135,7 +146,9 @@ export function Composer({ card }: { card: ConversationCard }) {
     },
   });
 
-  const blocked = mode === "self" && !mine;
+  // Поле ответа открывает ответ CRM (`my.reply`, RESP-1): первый ответ свободному лиду берёт его сам, отдельного «Взять» нет
+  const blocked = mode === "self" && card.my?.reply !== true;
+  const blockedHint = blockedReason(t, card);
   const busy = reply.isPending || note.isPending;
   const send = () => {
     if (!filled || busy) return;
@@ -177,7 +190,7 @@ export function Composer({ card }: { card: ConversationCard }) {
             ]}
           />
         ) : null}
-        {mode === "self" && mine ? (
+        {mode === "self" && !blocked ? (
           <div className="pf-msg-composer-tools">
             <Select
               aria-label={t("composer.templates")}
@@ -237,7 +250,7 @@ export function Composer({ card }: { card: ConversationCard }) {
             describedBy={hintId}
             onChange={editDoc}
           />
-          {mine ? (
+          {!blocked ? (
             <LetterAssist
               value={doc}
               lang={lang}
@@ -276,7 +289,7 @@ export function Composer({ card }: { card: ConversationCard }) {
           className={mode === "note" ? "pf-msg-hint pf-msg-hint--note" : "pf-msg-hint"}
         >
           {blocked
-            ? t("composer.takeFirst")
+            ? blockedHint
             : mode === "self"
               ? via === "email"
                 ? t("composer.selfHintEmail", { email: card.contacts.email ?? "" })

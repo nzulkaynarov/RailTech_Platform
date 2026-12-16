@@ -55,8 +55,9 @@ Skipped = Literal["phone_known", "recent"]
 class PhoneRequestResult:
     sent: bool
     channel: Literal["telegram", "email"] | None = None
-    #: `limit` — только у автоматической просьбы («Взять»); кнопка менеджера его не получает.
-    reason: Skipped | Literal["limit"] | None = None
+    #: `limit`, `automatic_email` — только у автоматической просьбы («Взять»; по почте она сама не
+    #: уходит, OUT-A1); кнопка менеджера их не получает.
+    reason: Skipped | Literal["limit", "automatic_email"] | None = None
 
 
 async def requested_at(session: AsyncSession, lead_id: int) -> datetime | None:
@@ -119,6 +120,8 @@ class PhoneRequestService:
             if automatic and not asks_left(lead.qualification, limit):
                 return PhoneRequestResult(False, reason="limit")
             via = (await cabinet_repo.reply_vias(session, [lead]))[lead_id]
+            if automatic and via.channel == "email":
+                return PhoneRequestResult(False, reason="automatic_email")
             identity = await session.scalar(
                 select(TelegramIdentity)
                 .where(

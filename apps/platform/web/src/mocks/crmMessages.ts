@@ -4,6 +4,8 @@ import { QUEUE, allows } from "../app/rbac.generated";
 import type {
   AssistIn,
   HandOverIn,
+  LeadAccess,
+  PersonRef,
   Notification,
   QueueItem,
   ReplyIn,
@@ -12,6 +14,7 @@ import type {
 import { bodyText } from "../shared/ui/BodyEditor/bodyModel";
 import { failure } from "./adminUsers";
 import { emitMockHint } from "./eventStream";
+import { leadAccessFor } from "./crmLeadActions";
 import { readKb } from "./fixtures/kb";
 import { readLeads, writeLeads } from "./fixtures/leads";
 import {
@@ -110,6 +113,13 @@ if (typeof window !== "undefined") {
     mockClientWrites;
 }
 
+/** `my` карточки — ответ CRM по одному правилу (RESP-1); в моке то же, что у карточки лида, плюс режим бота. */
+function withAccess<T extends { owner_mode: string; assigned: PersonRef | null }>(
+  card: T,
+): T & { my: LeadAccess } {
+  return { ...card, my: leadAccessFor(card.assigned, card.owner_mode) };
+}
+
 export const crmMessagesHandlers = [
   http.get("*/api/v1/crm/messages", () => {
     const denied = guard("read");
@@ -126,7 +136,7 @@ export const crmMessagesHandlers = [
     const denied = guard("read");
     if (denied) return denied;
     const found = find(String(params["lead"]));
-    return found ? HttpResponse.json(found.row.card) : notFound();
+    return found ? HttpResponse.json(withAccess(found.row.card)) : notFound();
   }),
 
   http.get("*/api/v1/crm/messages/:lead/thread", ({ params, request }) => {

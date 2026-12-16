@@ -22,9 +22,12 @@ from fastapi import APIRouter, Depends, Query
 from app.api.deps import ContainerDep, PrincipalDep, get_rbac, require
 from app.api.v1.me import Settled
 from app.domain.errors import ForbiddenError, ValidationFailedError
+from app.domain.lead_acting import Action
+from app.repositories import leads as leads_repo
 from app.schemas.leads import TeamMember
 from app.security.principal import Principal
 from app.security.rbac import Rbac
+from app.services import lead_acting
 from app.services import team as team_service
 
 router = APIRouter(prefix="/api/v1", tags=["leads"])
@@ -84,7 +87,13 @@ async def team(
     async with container.session_factory() as session:
         if section is None or level is None:
             if for_lead is not None:
-                return await team_service.hand_over_candidates(session, principal, for_lead)
+                lead = await leads_repo.get_lead(session, for_lead)
+                zone_only = (
+                    lead is not None
+                    and (await lead_acting.decide_for(session, lead, principal, Action.ASSIGN)).via
+                    == "zone"
+                )
+                return await team_service.hand_over_candidates(session, principal, zone_only)
             return await team_service.workers(session)
         return await team_service.by_section(session, section, level)
 

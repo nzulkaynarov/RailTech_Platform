@@ -41,7 +41,7 @@ from app.models.leads import Conversation, Lead
 from app.repositories import cabinet_chat as repo
 from app.repositories import crm as crm_repo
 from app.security.audit import Actor
-from app.services import escalation, message_log
+from app.services import escalation, lead_acting, message_log
 from app.services.lead_messenger import DeliveryError
 from app.services.settings import SettingsService
 
@@ -123,7 +123,7 @@ class CabinetChatService:
             current = await session.get(Lead, conversation.lead_id, with_for_update=True)
             if current is not None and current.erased_at is None:
                 if client is not None and current.client_id is None:
-                    _adopt(current, client)
+                    await _adopt(session, current, client)
                 return current
         if client is not None:
             found = await repo.anchor_lead(session, client.id)
@@ -162,11 +162,11 @@ def _inbound_meta(data: CabinetMessagePostedV1) -> dict[str, Any]:
     return meta
 
 
-def _adopt(lead: Lead, client: Client) -> None:
+async def _adopt(session: AsyncSession, lead: Lead, client: Client) -> None:
     """Компания стала клиентом: лид беседы (заведённый без клиента) привязывается к нему."""
     lead.client_id = client.id
     if lead.assigned_user_id is None:
-        lead.assigned_user_id = client.owner_user_id
+        lead.assigned_user_id = await lead_acting.person_or_none(session, client.owner_user_id)
 
 
 async def new_lead(session: AsyncSession, client: Client | None, company_name: str) -> Lead:
@@ -177,7 +177,11 @@ async def new_lead(session: AsyncSession, client: Client | None, company_name: s
         source=CABINET_SOURCE,
         stage=Stage.CUSTOMER.value if client is not None else Stage.NEW.value,
         client_id=client.id if client is not None else None,
-        assigned_user_id=client.owner_user_id if client is not None else None,
+        assigned_user_id=(
+            await lead_acting.person_or_none(session, client.owner_user_id)
+            if client is not None
+            else None
+        ),
     )
     session.add(lead)
     await session.flush()

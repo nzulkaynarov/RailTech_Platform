@@ -25,6 +25,7 @@ from app.domain.company_conversation import is_company_conversation
 from app.domain.errors import NotFoundError
 from app.domain.reply_channel import ReplyVia
 from app.domain.stages import lead_number
+from app.domain.text import staff_name
 from app.models.clients import Client
 from app.models.leads import Lead, Message
 from app.models.qualification import Escalation
@@ -61,6 +62,7 @@ from app.schemas.leads import (
     LeadContactsPatch,
     LeadDetail,
     LeadLetterOut,
+    LeadMyAccess,
     LeadOriginOut,
     LeadOut,
     LeadPage,
@@ -80,7 +82,7 @@ from app.security.principal import Principal
 from app.services import (
     bounces,
     handoff_notes,
-    lead_close_access,
+    lead_acting,
     phone_request,
     request_contacts,
     web_lead_sla,
@@ -88,6 +90,7 @@ from app.services import (
 from app.services import deals as deals_service
 from app.services import team as team_service
 from app.services.bounces import undeliverable_out
+from app.services.leads import LANGUAGES
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["leads"])
@@ -190,6 +193,7 @@ def lead_out(
     test_clients: frozenset[int] = frozenset(),
     lost_reason: LostReason | None = None,
     reasons: Sequence[CloseReason] = (),
+    can_take: bool = False,
 ) -> LeadOut:
     owner = lead.assigned_user_id
     tg = identities or crm.IdentityFlags()
@@ -226,6 +230,7 @@ def lead_out(
         has_phone=bool(lead.phone_e164) or tg.phone,
         has_email=bool(lead.email),
         has_telegram=tg.telegram,
+        can_take=can_take,
     )
 
 
@@ -354,6 +359,7 @@ async def list_leads(
         flags = await crm.identity_flags(session, [r.id for r in rows])
         tests = await crm.test_client_ids(session, rows)
         lost = await deals_service.lead_lost_reasons(session, rows)
+        can_take = await lead_acting.takeable(session, rows, who, escalations)
     reasons = await container.close_reasons.get() if lost else []
     return LeadPage(
         items=[
@@ -366,6 +372,7 @@ async def list_leads(
                 test_clients=tests,
                 lost_reason=lost.get(r.id),
                 reasons=reasons,
+                can_take=r.id in can_take,
             )
             for r in rows
         ],
@@ -431,6 +438,9 @@ async def inbox(
         bot_leads = await cabinet_repo.bot_channel_leads(session, ids)
         flags = await crm.identity_flags(session, ids)
         tests = await crm.test_client_ids(session, [*escalated, *mine, *unassigned])
+        can_take = await lead_acting.takeable(
+            session, [*escalated, *mine, *unassigned], who, escalations
+        )
 
     def out(rows: list[Lead]) -> list[LeadOut]:
         return [
@@ -443,6 +453,7 @@ async def inbox(
                 vias.get(r.id),
                 r.id in bot_leads,
                 tests,
+                can_take=r.id in can_take,
             ).model_copy(update={"handoff_note": notes.get(r.id)})
             for r in rows
         ]
@@ -473,6 +484,31 @@ async def close_options(_: Worker, container: ContainerDep) -> CloseOptions:
         lost_reasons=[r.name_ru for r in choices],
         won_by_erp=not may_close_locally(mode, "won"),
     )
+
+
+async def _client_notices(
+    container: ContainerDep,
+    session: AsyncSession,
+    lead: Lead,
+    who: Principal,
+    via: ReplyVia,
+    access: LeadMyAccess,
+) -> None:
+    """OUT-A1: what the client receives after «Взять» and «Вернуть боту», shown before the click."""
+    cfg = await container.settings_service.get()
+    language = LANGUAGES.get(lead.language, "ru")
+    chat = via.channel in ("telegram", "cabinet")
+    if access.take and lead.owner_mode != "human" and chat and lead.discarded_kind is None:
+        name = staff_name(who.full_name, language)
+        access.take_notice = cfg.texts.manager_joined.get(language, manager=name)
+    if (
+        access.take
+        and via.channel == "telegram"
+        and not await phone_request.phone_known(session, lead)
+    ):
+        access.take_asks_phone = True
+    if lead.owner_mode == "human" and chat:
+        access.return_notice = cfg.texts.returned_to_bot.get(language, company=cfg.operator.name)
 
 
 @router.get("/leads/{lead_id}", response_model=LeadDetail)
@@ -512,7 +548,8 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         )
         flags = await crm.identity_flags(session, [lead_id])
         tests = await crm.test_client_ids(session, [lead])
-        access = await lead_close_access.my_access(session, lead, who)
+        access = await lead_acting.my_access(session, lead, who)
+        await _client_notices(container, session, lead, who, via, access)
         lost = (await deals_service.lead_lost_reasons(session, [lead])).get(lead_id)
         letter = await inbound_mail_repo.letter_of_lead(session, lead_id)
         phone_asked_at = await phone_request.requested_at(session, lead_id)
@@ -671,7 +708,9 @@ async def request_phone(lead_id: int, who: Worker, container: ContainerDep) -> P
     """«Запросить номер» (КАН-4): просьба тем каналом, что выбрал клиент (бот или письмо). Номер уже
     есть или просили недавно — `sent=false` с причиной; просить некуда — 409 `no_reply_channel`."""
     result = await container.phone_request_service.request_phone(who, lead_id)
-    reason = None if result.reason == "limit" else result.reason  # лимит — только у «Взять»
+    reason = (
+        None if result.reason in ("limit", "automatic_email") else result.reason
+    )  # только у «Взять»
     return PhoneRequestOut(sent=result.sent, channel=result.channel, reason=reason)
 
 
