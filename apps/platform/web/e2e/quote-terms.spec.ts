@@ -18,7 +18,7 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${dir}/${name}-${String(width)}.png`, fullPage: true });
 }
 
-test.describe("Условия КП и срок строки", () => {
+test.describe("Условия КП", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
   for (const width of WIDTHS) {
@@ -36,11 +36,16 @@ test.describe("Условия КП и срок строки", () => {
       await shot(page, "calc-terms");
     });
 
-    test(`карточка КП: условия и срок строки, ${String(width)} px`, async ({ page }) => {
+    test(`карточка КП: условия оплаты и «действует до», ${String(width)} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await loginAndWait(page, "director@demo.example");
       await spaGoto(page, `/eds/drafts/${encodeURIComponent("КП-2026/115")}`);
       await expect(page.getByRole("heading", { level: 1, name: "КП-2026/115" })).toBeVisible();
+      // условия видны на карточке: оплата и «действует до» не пустые
+      const terms = page.getByText("Условия оплаты", { exact: true });
+      await terms.scrollIntoViewIfNeeded();
+      await expect(page.getByText("100% предоплата").first()).toBeVisible();
+      await expect(page.getByText("КП действует до", { exact: true })).toBeVisible();
       await expectNoViolations(page, `карточка КП ${String(width)}`);
       await shot(page, "quote-card");
     });

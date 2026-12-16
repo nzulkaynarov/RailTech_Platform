@@ -13,7 +13,8 @@ from accounts.models import CompanySettings
 from crm.models import Quote, QuoteItem
 from crm.services.quotes.duplicate import duplicate_quote
 from crm.tests.test_calc import _api, _started, _url, world  # noqa: F401 — фикстура world
-from crm.tests.test_quote_lifecycle_d26g import _ready  # noqa: F401
+from crm.tests.test_quote_lifecycle_d26g import _decide, _ready  # noqa: F401
+from crm.tests.test_quote_withdraw_revise import _sent, _withdraw  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -123,3 +124,69 @@ def test_manual_line_lead_time_is_in_the_client_rows_and_the_pdf(world):  # noqa
     )
     text = " ".join(" ".join(page.extract_text().split()) for page in PdfReader(BytesIO(pdf)).pages)
     assert "до 7 дн" in text, text[-900:]
+
+
+def test_withdraw_and_fix_fills_the_terms_but_keeps_v1_prices_vat_and_margin(world):  # noqa: F811
+    """Версия 2 после «Отозвать и исправить» начинается с тех же цен: НДС и наценка v1 не следуют за сменой настроек
+    (QUOTE-REVISE-PRICE); условия оплаты и «действует до» — из настроек."""
+    from decimal import Decimal
+
+    quote, _goods, _raw = _sent(world)
+    Quote.objects.filter(pk=quote.pk).update(
+        vat_rate=Decimal("12"), margin_percent=Decimal("0"), payment_terms="", valid_until=None
+    )
+    _settings(
+        world,
+        default_payment_terms=TERMS,
+        default_offer_validity_days=14,
+        default_vat_rate=Decimal("15"),
+        default_margin_percent=Decimal("20"),
+    )
+
+    assert _withdraw(world).status_code == 200
+    v2 = Quote.objects.get(deal=world["deal"], version=2)
+
+    assert v2.payment_terms == TERMS and v2.valid_until == _today_plus(14)
+    assert v2.vat_rate == Decimal("12"), "НДС версии 2 ушёл за настройками"
+    assert v2.margin_percent == Decimal("0"), "наценка версии 2 ушла за настройками"
+
+
+def test_resubmit_after_the_director_returned_it_fills_empty_terms_and_an_expired_validity(world):  # noqa: F811
+    """Повторная отправка после возврата — та же строка КП с версией +1, копии нет: условия берутся из настроек, пустые
+    или истёкшие; цены не трогаются."""
+    from decimal import Decimal
+
+    _ready(world)
+    quote = Quote.objects.get(deal=world["deal"])
+    Quote.objects.filter(pk=quote.pk).update(
+        payment_terms="", valid_until=_today_plus(-5), vat_rate=Decimal("12"), margin_percent=Decimal("0")
+    )
+    assert _decide(quote, "return", 1, "Пересчитать") == "applied"
+    _settings(
+        world,
+        default_payment_terms=TERMS,
+        default_offer_validity_days=14,
+        default_vat_rate=Decimal("15"),
+        default_margin_percent=Decimal("20"),
+    )
+
+    response = _api(world["supply"]).post(_url(world, "ready/"))
+    assert response.status_code == 200, response.json()
+    quote.refresh_from_db()
+
+    assert quote.version == 2
+    assert quote.payment_terms == TERMS and quote.valid_until == _today_plus(14)
+    assert quote.vat_rate == Decimal("12") and quote.margin_percent == Decimal("0")
+
+
+def test_resubmit_keeps_manual_terms_and_a_future_validity(world):  # noqa: F811
+    _ready(world)
+    quote = Quote.objects.get(deal=world["deal"])
+    Quote.objects.filter(pk=quote.pk).update(payment_terms="100% предоплата", valid_until=_today_plus(60))
+    assert _decide(quote, "return", 1, "Пересчитать") == "applied"
+    _settings(world, default_payment_terms=TERMS, default_offer_validity_days=14)
+
+    assert _api(world["supply"]).post(_url(world, "ready/")).status_code == 200
+    quote.refresh_from_db()
+
+    assert quote.payment_terms == "100% предоплата" and quote.valid_until == _today_plus(60)

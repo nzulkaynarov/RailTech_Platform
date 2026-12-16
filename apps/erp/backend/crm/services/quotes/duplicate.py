@@ -126,25 +126,16 @@ def _copy_calc_lines(source_items: list, new_items: list) -> None:
 
 
 def _fill_terms_from_company_defaults(quote: Quote) -> None:
-    """Новая версия КП: пустые «Условия оплаты» и «Действует до» — из настроек компании-продавца. Заданные вручную условия не
-    трогаются; срок в прошлом — не выбор человека, а просроченное значение прежней версии: его заменяет срок по умолчанию (нет
-    настройки — остаётся как был). Историю (уже отправленные и импортированные КП) это не меняет: работает только на новой копии.
-    """
-    from datetime import timedelta
-
-    from django.utils import timezone
-
+    """Новая версия КП: условия оплаты и «действует до» из настроек компании-продавца (`fill_revision_terms`); цены, НДС и
+    наценка не трогаются. Историю (отправленные и импортированные КП) это не меняет: работает только на новой копии."""
     from accounts.models import Company
 
-    from .access import apply_company_quote_defaults
+    from .access import fill_revision_terms
 
     company = Company.objects.filter(pk=quote.seller_company_id).first() if quote.seller_company_id else None
-    apply_company_quote_defaults(quote, company)
-    days = company.settings.default_offer_validity_days if company is not None and company.settings else None
-    today = timezone.localdate()
-    if days is not None and quote.valid_until is not None and quote.valid_until < today:
-        quote.valid_until = today + timedelta(days=days)
-        quote.save(update_fields=["valid_until", "updated_at"])
+    changed = fill_revision_terms(quote, company)
+    if changed:
+        quote.save(update_fields=[*changed, "updated_at"])
 
 
 @transaction.atomic
