@@ -12550,7 +12550,7 @@ export const getListEdsProjectContractSignersUrl = (ref: string) => {
 };
 
 /**
- * ERP `GET /crm/contracts/{id}/paper-signers/` → реестр EDS на вид «договор», сумму договора и сегодняшний день. Человек без учётной записи — с `signs_off_system=true` («вне системы»): кликом он подписать не может, но может быть назван подписантом внесённого оригинала. Право `contract.sign`. Реестр не ответил — 503 (`details.reason` `signing_registry`).
+ * ERP `GET /crm/contracts/{id}/paper-signers/` → реестр EDS на вид «договор», сумму договора и сегодняшний день. Человек без учётной записи — с `signs_off_system=true` («вне системы»): кликом он подписать не может, но может быть назван подписантом внесённого оригинала. Право `contract.sign`. Реестр не ответил — 503: `details.reason` `signing_registry` (временный сбой, повтор уместен) или `signing_registry_not_configured` (токен ERP → EDS не задан, повтор не поможет).
  * @summary EDS · Проект: кто вправе подписать договор от нашей стороны (реестр полномочий)
  */
 export const listEdsProjectContractSigners = async (
@@ -12700,7 +12700,7 @@ export const getRecordEdsProjectContractOriginalUrl = (ref: string) => {
 };
 
 /**
- * ERP `POST /crm/contracts/{id}/record-original/` (multipart: `file`, `signed_on`, и ровно одно из `signer_crm_user_id` / `signer_person_id`). Подписант — строго из реестра полномочий EDS (человек с учётной записью или без неё); нажавший пишется «кто внёс», подписантом не становится. Визы не блокируют: если не собирались, в карточке `paper_original.visas_skipped`. Отказы: 422 `signer_required`, `signed_on_invalid`, `signed_on_in_future`, `scan_*`; 409 `signer_not_authorized` (`details.signers`), `contract_transition_not_allowed`; 503 — реестр не ответил. Право `contract.sign`.
+ * ERP `POST /crm/contracts/{id}/record-original/` (multipart: `file`, `signed_on`, и ровно одно из `signer_crm_user_id` / `signer_person_id`). Подписант — строго из реестра полномочий EDS (человек с учётной записью или без неё); нажавший пишется «кто внёс», подписантом не становится. Наша подпись уже стоит (`signed_by_us`) — вносится только скан клиента и дата: подписант не нужен, реестр не спрашивается, наша подпись и подписант не меняются. Визы не блокируют: если не собирались, в карточке `paper_original.visas_skipped`. Отказы: 422 `signer_required`, `signed_on_invalid`, `signed_on_in_future`, `scan_*`; 409 `signer_not_authorized` (`details.signers`), `contract_transition_not_allowed`; 503 — реестр не ответил. Право `contract.sign`.
  * @summary EDS · Проект: внести подписанный на бумаге оригинал договора → «Подписан»
  */
 export const recordEdsProjectContractOriginal = async (

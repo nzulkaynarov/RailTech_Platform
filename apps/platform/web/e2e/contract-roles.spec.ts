@@ -2,10 +2,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, settledScreenshot as shot, spaGoto, waitForMotionEnd } from "./support/app";
+import { enterClientScan } from "./support/clientScan";
 import { chooseOption } from "./support/fields";
 
-// КОНТРАКТ-РОЛИ: пока нашей подписи нет, бухгалтеру нечего отмечать (ни «Отметить: подписан», ни скана); менеджеру без права
-// каждое закрытое действие говорит, кто его делает, а шапка — чего ждёт сделка; заметка при отметке подписи видна в карточке.
+// КОНТРАКТ-РОЛИ: пока нашей подписи нет, бухгалтеру нечего отмечать (ни скана, ни формы со сканом); менеджеру без права
+// каждое закрытое действие говорит, кто его делает, а шапка — чего ждёт сделка; скан клиента вносится одним окном, наша подпись остаётся.
 // Снимки — 1512×982 и 390×844 в `E2E_SCREENSHOT_DIR`, axe на обеих ширинах.
 const DOCS = { role: "region", name: "Документы проекта" } as const;
 const WIDTHS = [
@@ -14,7 +15,6 @@ const WIDTHS = [
 ];
 const PR = (n: number) =>
   `/eds/projects/${encodeURIComponent(`ПР-2026-${String(n).padStart(3, "0")}`)}`;
-const NOTE = "Подписан в офисе, оригинал у юриста";
 
 async function evidence(page: Page, name: string): Promise<void> {
   await expect(page.locator(".ant-message-notice")).toHaveCount(0, { timeout: 15_000 });
@@ -79,14 +79,12 @@ test.describe("Договор: кто что делает", () => {
     await expect(page.getByRole("heading", { level: 1, name: /Проекты/ })).toBeVisible();
     await openProject(page, 111);
     await expect(page.getByTestId("project-awaiting")).toHaveText(
-      "Ждём: отметку о подписи клиента — Демо Бухгалтеров, Демо Директоров",
+      "Ждём: скан, подписанный клиентом — Демо Бухгалтеров, Демо Директоров",
     );
-    await panel.getByLabel("Или заметка").fill(NOTE);
-    await panel.getByRole("button", { name: "Отметить: подписан" }).click();
-    await expect(panel.getByText("Договор подписан.").first()).toBeVisible();
-    await expect(panel.locator("dd", { hasText: "Подписан обеими" })).toHaveCount(0);
-    await expect(panel.locator("dd", { hasText: `заметка: ${NOTE}` })).toBeVisible();
-    await evidence(page, "ctroles-signed-with-note");
+    await enterClientScan(page, panel);
+    await expect(panel.getByText("Подписан", { exact: true }).first()).toBeVisible();
+    await expect(panel.locator("dd", { hasText: "Рахимов А., директор" })).toBeVisible();
+    await evidence(page, "ctroles-signed-with-scan");
   });
 
   test("без права «Проекты · Работать»: закрытые действия называют, кто их делает; указаний и «Ждём» нет", async ({
