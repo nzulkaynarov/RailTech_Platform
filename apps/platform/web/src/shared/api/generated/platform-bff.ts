@@ -115,6 +115,8 @@ import type {
   ChargeTypeList,
   CheckTemplateWordParams,
   ClientCard,
+  ClientContactCreated,
+  ClientContactIn,
   ClientInvitation,
   ClientList,
   ClientTelegramGroup,
@@ -64240,6 +64242,247 @@ export const useDeclineCrmPartnerRequest = <
   TContext
 > => {
   return useMutation(getDeclineCrmPartnerRequestMutationOptions(options), queryClient);
+};
+
+export const getAddCrmClientContactUrl = (id: number) => {
+  return `/api/v1/crm/clients/${id}/contacts`;
+};
+
+/**
+ * CRM `POST /clients/{id}/contacts` (CP-ADD-PERSON). Контакты клиента ведёт CRM, в ERP запись приходит по шине. Раздел `crm.clients` полный. Совпал по телефону или почте с контактом компании — 409 `CONFLICT`, `details.reason = contact_matches_existing`, `details.contact_id`, `contact_name`, `contact_channel`: второго человека не создаём, сотрудник выбирает «Это он» или «Другой человек» (`new_person = true`). Адрес почты уже у другого контакта — 409 `details.reason = email_taken`.
+ * @summary Добавить человека в контакты клиента
+ */
+export const addCrmClientContact = async (
+  id: number,
+  clientContactIn: ClientContactIn,
+  options?: Parameters<typeof http>[1],
+): Promise<ClientContactCreated> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ClientContactCreated>(getAddCrmClientContactUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(clientContactIn),
+  });
+};
+
+export const getAddCrmClientContactMutationKey = () => ["addCrmClientContact"] as const;
+
+export const getAddCrmClientContactMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addCrmClientContact>>,
+    TError,
+    AddCrmClientContactMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addCrmClientContact>>,
+  TError,
+  AddCrmClientContactMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddCrmClientContactMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addCrmClientContact>>,
+    AddCrmClientContactMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return addCrmClientContact(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddCrmClientContactMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addCrmClientContact>>
+>;
+export type AddCrmClientContactMutationBody = ClientContactIn;
+export type AddCrmClientContactMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | RequestConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type AddCrmClientContactMutationVariables = { id: number; data: ClientContactIn };
+
+/**
+ * @summary Добавить человека в контакты клиента
+ */
+export const useAddCrmClientContact = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | RequestConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addCrmClientContact>>,
+      TError,
+      AddCrmClientContactMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addCrmClientContact>>,
+  TError,
+  AddCrmClientContactMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddCrmClientContactMutationOptions(options), queryClient);
+};
+
+export const getAddCrmClientContactFromLeadUrl = (id: number, lead: string) => {
+  return `/api/v1/crm/clients/${id}/contacts/from-lead/${lead}`;
+};
+
+/**
+ * CRM `POST /clients/{id}/contacts/from-lead/{lead_id}` (CP-ADD-PERSON). Имя и каналы берутся из лида, вводить нечего. Человек уже контакт компании — отвечает его номер, второго не создаёт. Лид без телефона, почты и Telegram — 422 `details.reason = contact_channel_required`; лид другого клиента — 404. Раздел `crm.clients` полный.
+ * @summary Добавить в контакты человека из переписки
+ */
+export const addCrmClientContactFromLead = async (
+  id: number,
+  lead: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ClientContactCreated> => {
+  return http<ClientContactCreated>(getAddCrmClientContactFromLeadUrl(id, lead), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAddCrmClientContactFromLeadMutationKey = () =>
+  ["addCrmClientContactFromLead"] as const;
+
+export const getAddCrmClientContactFromLeadMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addCrmClientContactFromLead>>,
+    TError,
+    AddCrmClientContactFromLeadMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addCrmClientContactFromLead>>,
+  TError,
+  AddCrmClientContactFromLeadMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddCrmClientContactFromLeadMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addCrmClientContactFromLead>>,
+    AddCrmClientContactFromLeadMutationVariables
+  > = (props) => {
+    const { id, lead } = props ?? {};
+
+    return addCrmClientContactFromLead(id, lead, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddCrmClientContactFromLeadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addCrmClientContactFromLead>>
+>;
+
+export type AddCrmClientContactFromLeadMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type AddCrmClientContactFromLeadMutationVariables = { id: number; lead: string };
+
+/**
+ * @summary Добавить в контакты человека из переписки
+ */
+export const useAddCrmClientContactFromLead = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addCrmClientContactFromLead>>,
+      TError,
+      AddCrmClientContactFromLeadMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addCrmClientContactFromLead>>,
+  TError,
+  AddCrmClientContactFromLeadMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddCrmClientContactFromLeadMutationOptions(options), queryClient);
 };
 
 export const getResendCrmClientInvitationUrl = (id: number) => {

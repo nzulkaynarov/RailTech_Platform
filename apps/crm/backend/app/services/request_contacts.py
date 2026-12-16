@@ -18,7 +18,7 @@ from app.schemas.client_requests import RequestContactIn
 from app.security.principal import Principal
 
 
-async def _lead_identity(session: AsyncSession, lead: Lead | None) -> TelegramIdentity | None:
+async def lead_identity(session: AsyncSession, lead: Lead | None) -> TelegramIdentity | None:
     if lead is None:
         return None
     return await session.scalar(
@@ -60,7 +60,7 @@ def _email(raw: str | None) -> str | None:
 CONTACT_MATCHES_EXISTING = "contact_matches_existing"
 
 
-async def _same_person(
+async def same_person(
     session: AsyncSession,
     client: Client,
     *,
@@ -112,8 +112,8 @@ async def lead_person_contact(
         email = _email(lead.email)
     except ValidationFailedError:
         email = None
-    identity = await _lead_identity(session, lead)
-    found = await _same_person(
+    identity = await lead_identity(session, lead)
+    found = await same_person(
         session,
         client,
         phone=phone or (identity.phone_e164 if identity else None),
@@ -136,7 +136,7 @@ async def request_contact(
                 "contact does not belong to the client", field="contact.contact_id"
             )
     else:
-        identity = await _lead_identity(session, lead) if data.use_lead_telegram else None
+        identity = await lead_identity(session, lead) if data.use_lead_telegram else None
         has_primary = await session.scalar(
             select(ClientContact.id)
             .where(ClientContact.client_id == client.id, ClientContact.is_primary)
@@ -152,7 +152,7 @@ async def request_contact(
         match = (
             None
             if data.new_person
-            else await _same_person(
+            else await same_person(
                 session,
                 client,
                 phone=phone or (identity.phone_e164 if identity else None),
