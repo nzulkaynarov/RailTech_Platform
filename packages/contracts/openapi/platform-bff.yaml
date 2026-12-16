@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.146.0
+  version: 0.147.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -8995,6 +8995,32 @@ paths:
                 $ref: '#/components/schemas/EmployeeCapabilities'
         '401':
           $ref: '#/components/responses/SessionExpired'
+  /me/capability-holders:
+    get:
+      tags: [admin]
+      operationId: getCapabilityHolders
+      summary: Кто может это сделать — к кому идти после отказа (ACCESS-HINT)
+      description: >-
+        Только тому, кому раздела на уровне `need` не хватает (там, где он получил бы 403): действующие сотрудники с
+        разделом (CRM `/team/holders`); вызывающего, владельца платформы и служебных записей в списке нет, широкая роль
+        выдающих идёт в конце. Только имя и должность (решение лида: отказанный видит, к кому идти). Держатель раздела
+        и владелец получают 403. Раздела нет в каталоге — 422. `known=false` — список не прочитался (это не «никого нет»).
+      parameters:
+        - {name: resource, in: query, required: true, schema: {type: string, maxLength: 64}, description: 'Раздел каталога (`eds.payments`, …)'}
+        - {name: need, in: query, required: false, schema: {type: string, enum: [read, full], default: full}}
+      responses:
+        '200':
+          description: Те, кто может
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CapabilityHolders'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /admin/responsibility-zones/summary:
     get:
       tags: [admin]
@@ -18708,6 +18734,28 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
+  /erp/catalog/suppliers/{id}/cabinet-access/responsible-options:
+    get:
+      tags: [erp-catalog]
+      operationId: listSupplierResponsibleOptions
+      summary: 'Расчёт · Поставщик: кого назначить ответственным'
+      description: >-
+        ERP `GET catalog/supplier-access/{id}/responsible-options/` — активные сотрудники своей компании; из них выбирается «Ответственный» в `PATCH …/relationship`. Раздел `erp.stock` — чтение.
+      parameters:
+        - {name: id, in: path, required: true, description: Id поставщика, schema: {$ref: '#/components/schemas/CompanyItemRef'}}
+      responses:
+        '200':
+          description: Список
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierCabinetResponsibleOptions'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /erp/catalog/suppliers/{id}/cabinet-access/relationship:
     patch:
       tags: [erp-catalog]
@@ -21584,6 +21632,16 @@ components:
     CapabilityActionLevel:
       type: string
       enum: [view, work, decide]
+
+    CapabilityHolders:
+      type: object
+      additionalProperties: false
+      required: [known, items]
+      properties:
+        known: {type: boolean, description: 'false — список не прочитался; это не «никого нет»'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/CapabilityPerson'}
 
     CapabilityPerson:
       type: object
@@ -37688,6 +37746,17 @@ components:
         contract_number: {type: string, maxLength: 64, description: 'Номер партнёрского договора'}
         contract_date: {type: [string, 'null'], format: date, description: 'Дата партнёрского договора'}
         catalog_price_visibility: {type: string, enum: ['', cabinet, on_request], description: 'Цены товаров партнёра в каталоге: пусто — как у компании'}
+        responsible_id:
+          type: [string, 'null']
+          pattern: '^[0-9]+$'
+          description: 'Ответственный сотрудник поставщика (из responsible-options); null — снять. Не из списка — 422 (fields: [responsible_id])'
+    SupplierCabinetResponsibleOptions:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/SupplierCabinetPerson'}
     SupplierCabinetInvite:
       type: object
       additionalProperties: false
