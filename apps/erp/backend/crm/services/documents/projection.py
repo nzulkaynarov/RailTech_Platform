@@ -8,6 +8,8 @@ two surfaces cannot drift apart on this invariant.
 
 from decimal import ROUND_HALF_UP, Decimal
 
+from crm.services.quotes.pricing import quote_line_lead_time
+
 _PENNY = Decimal("0.01")
 
 
@@ -85,6 +87,20 @@ def _note_row(item) -> dict:
     }
 
 
+def quote_line_designation(row: dict, *, own_article: bool = False) -> str:
+    """Обозначение позиции КП — ОДНО для PDF и Cabinet (QUOTE-V2-CLIENT, стандарт документов §6 п. 2, Б2): артикул
+    изготовителя (строка КП, иначе карточка каталога) · чертёжный номер · внутренний артикул компании — последний только
+    если его включил вид «КП» (`print_own_article`). Нет обозначения — пустая строка: внутренний код вместо него не
+    подставляется. `row` — строка клиентской проекции (`client_projection_items`)."""
+    product = row.get("product")
+    parts = (
+        (row.get("mpn") or getattr(product, "manufacturer_part_number", "") or "").strip(),
+        (row.get("gost_drawing") or "").strip(),
+        (getattr(product, "sku", "") or "").strip() if own_article else "",
+    )
+    return " · ".join(dict.fromkeys(part for part in parts if part))
+
+
 def _lead_pending(item, quote) -> bool:
     """Срок строки неизвестен (D26G-8): у строки срока нет, а у КП пометка «срок уточняется» от «Расчёт готов»."""
     from crm.services.calculation import LEAD_PENDING_NOTE
@@ -111,7 +127,7 @@ def _item_row(item, line_no: int, projected_unit: dict, projected_line_total: di
         "gost_drawing": item.gost_drawing,
         "quantity": item.quantity,
         "unit": item.unit,
-        "lead_time_days": item.lead_time_days,
+        "lead_time_days": quote_line_lead_time(item, quote) if quote is not None else item.lead_time_days,
         "lead_pending": quote is not None and _lead_pending(item, quote),
         "final_price_excl_vat": projected_unit.get(item.id, Decimal("0")),
         "line_total": projected_line_total.get(item.id, Decimal("0")),
@@ -135,7 +151,7 @@ def client_projection_items(quote) -> list:
     from crm.models import QuoteItem
 
     # `product__uom`: единицу позиции без своей строки (`unit`) берёт портал из карточки каталога — без N+1.
-    items = list(quote.items.select_related("product__uom", "frozen_currency").all())  # position order
+    items = list(quote.items.select_related("product__uom", "frozen_currency", "calc").all())  # position order
     # Priced lines the charges distribute across = non-optional ITEM rows only. Sections/notes and
     # optional lines carry no share (sections/notes have no price; optional lines are off-total).
     priced = [it for it in items if it.display_type == QuoteItem.DisplayType.ITEM and not it.is_optional]
@@ -202,10 +218,10 @@ def client_optional_items(quote) -> list:
             "gost_drawing": item.gost_drawing,
             "quantity": item.quantity,
             "unit": item.unit,
-            "lead_time_days": item.lead_time_days,
+            "lead_time_days": quote_line_lead_time(item, quote),
             "final_price_excl_vat": item.final_price_excl_vat,
             "line_total": item.line_total,
         }
-        for item in quote.items.select_related("product", "frozen_currency").all()
+        for item in quote.items.select_related("product", "frozen_currency", "calc").all()
         if item.display_type == QuoteItem.DisplayType.ITEM and item.is_optional
     ]

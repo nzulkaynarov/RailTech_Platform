@@ -656,7 +656,17 @@ class TestSummaryFromFacts:
     def test_a_live_pre_transition_quote_is_active_with_the_expiry_date(self, quote):
         summary = doc_links.client_link_summary(quote)
         assert summary["state"] == "active"
-        assert timezone.localtime(summary["expires_at"]).date() == quote.valid_until
+        assert timezone.localtime(summary["expires_at"]).date() == quote.valid_until + datetime.timedelta(days=30)  # срок будущей ссылки, одна цифра
+
+    def test_the_date_is_the_same_before_and_after_the_link_is_minted(self, quote):
+        """QUOTE-V2-CLIENT: карточка называла одну дату сразу после отправки (по `valid_until`) и другую — когда задача письма
+        выпустила ссылку (`valid_until` + льготные дни). Срок один: `_link_expiry`."""
+        before = doc_links.client_link_summary(quote)["expires_at"]
+        doc_links.mint_quote_link(quote)
+        quote.refresh_from_db()
+        after = doc_links.client_link_summary(quote)
+        assert after["state"] == "active"
+        assert timezone.localtime(before).date() == timezone.localtime(after["expires_at"]).date()
 
     def test_a_pre_transition_quote_past_valid_until_is_expired_and_has_no_revoke(self, quote):
         Quote.objects.filter(pk=quote.pk).update(valid_until=timezone.localdate() - datetime.timedelta(days=1))

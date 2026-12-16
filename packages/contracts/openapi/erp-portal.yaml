@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform ERP — Portal API (Cabinet → ERP)
-  version: 0.27.0
+  version: 0.28.0
   summary: Пространство `/api/portal/v1/` — вызывает Cabinet SPA от имени клиента.
   description: |
     Контракт по `docs/architecture/CONTRACTS.md` §4 и ADR-0004 (Cabinet без бэкенда). Версия 0 (M0-INF-02):
@@ -6352,8 +6352,11 @@ components:
 
     QuoteStatus:
       type: string
-      description: '`closed` — КП закрыто вместе с заявкой (сотрудник закрыл заявку, ЛХ-2); клиенту это не отказ'
-      enum: [sent, viewed, accepted, rejected, expired, closed]
+      description: >-
+        `closed` — КП закрыто вместе с заявкой (сотрудник закрыл заявку, ЛХ-2); клиенту это не отказ.
+        `withdrawn` — мы отозвали версию, чтобы исправить; новой версии клиенту ещё нет (только чтение, принять нельзя).
+        `superseded` — версия заменена новой, отправленной клиенту (`replaced_by`); только чтение.
+      enum: [sent, viewed, accepted, rejected, expired, closed, withdrawn, superseded]
 
     QuoteListItem:
       type: object
@@ -6379,6 +6382,19 @@ components:
         sent_at:
           type: string
           format: date-time
+        replaced_by:
+          description: 'Версия, заменившая эту (`status = superseded`); иначе `null`'
+          oneOf:
+            - type: object
+              required: [id, version]
+              properties:
+                id:
+                  type: integer
+                  format: int64
+                version:
+                  type: integer
+                  minimum: 1
+            - type: 'null'
 
     ItemRef:
       type: object
@@ -6633,6 +6649,10 @@ components:
         promised_date:
           type: [string, 'null']
           format: date
+        lead_time_days:
+          type: [integer, 'null']
+          minimum: 1
+          description: 'Срок поставки строки, дней, — ровно тот, что печатает PDF; `null` — у строки срока нет'
 
     Quote:
       allOf:
@@ -6650,6 +6670,19 @@ components:
             delivery_note:
               type: [string, 'null']
               description: Пояснение к сроку поставки; `null`, если его нет
+            previous_version:
+              description: 'Версия, которую мы отозвали и которую заменила эта («Версия N — заменена»), открывается только на чтение; иначе `null`'
+              oneOf:
+                - type: object
+                  required: [id, version]
+                  properties:
+                    id:
+                      type: integer
+                      format: int64
+                    version:
+                      type: integer
+                      minimum: 1
+                - type: 'null'
             subtotal:
               description: Итого без НДС — сумма `total` строк (Q-FIX21-2)
               $ref: '#/components/schemas/Money'

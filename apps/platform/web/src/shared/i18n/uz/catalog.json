@@ -191,6 +191,8 @@
     "table": "Nomenklatura pozitsiyalari",
     "open": "{{name}} pozitsiyasini oçiş",
     "card": "Pozitsiya",
+    "notFound": "Pozitsiya topilmadi yoki sizga mavjud emas",
+    "notFoundText": "Pozitsiyani katalogdan qaytadan oching.",
     "edit": "Pozitsiyani özgartiriş",
     "columns": {
       "name": "Pozitsiya",

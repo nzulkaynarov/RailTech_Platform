@@ -508,6 +508,66 @@ const quote33: Schemas["Quote"] = {
   ],
 };
 
+/**
+ * Версии КП после «Отозвать и исправить» (набор `versions`): проект 48 — версия 1 отозвана и заменена версией 2; проект 57 —
+ * версия 1 отозвана, новой ещё нет. У строк новой версии срок — `lead_time_days` (как в PDF), обозначение — в описании.
+ */
+const quote60v1: Schemas["Quote"] = {
+  ...quote42v1,
+  id: 340,
+  number: "KP-2026-0060",
+  status: "superseded",
+  replaced_by: { id: 341, version: 2 },
+  previous_version: null,
+  rejected_reason: null,
+  sent_at: "2026-12-10T11:00:00+05:00",
+  valid_until: "2026-12-24",
+  public_url: "https://cabinet.example.com/q/kp-2026-0060-v1",
+  comments: [],
+};
+
+const quote60v2: Schemas["Quote"] = {
+  ...quote42,
+  id: 341,
+  number: "KP-2026-0060",
+  version: 2,
+  status: "sent",
+  replaced_by: null,
+  previous_version: { id: 340, version: 1 },
+  sent_at: "2026-12-16T12:00:00+05:00",
+  valid_until: "2027-01-15",
+  public_url: "https://cabinet.example.com/q/kp-2026-0060-v2",
+  delivery_days: 12,
+  delivery_note: null,
+  comments: [],
+  lines: quote42.lines.map((line) =>
+    line.kind === "item"
+      ? {
+          ...line,
+          description: line.line_no === 2 ? "6205-2RS" : "SPZ-1250",
+          promised_date: null,
+          lead_time_days: 12,
+        }
+      : line,
+  ),
+};
+
+const quote61v1: Schemas["Quote"] = {
+  ...quote42v1,
+  id: 342,
+  number: "KP-2026-0061",
+  status: "withdrawn",
+  replaced_by: null,
+  previous_version: null,
+  rejected_reason: null,
+  sent_at: "2026-12-15T10:00:00+05:00",
+  valid_until: "2026-12-29",
+  public_url: "https://cabinet.example.com/q/kp-2026-0061-v1",
+  comments: [],
+};
+
+export const quoteVersions: Schemas["Quote"][] = [quote60v2, quote60v1, quote61v1];
+
 export const quotes: Schemas["Quote"][] = [
   quote42,
   quote57,

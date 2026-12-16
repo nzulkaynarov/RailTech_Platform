@@ -502,12 +502,20 @@ class QuoteListItemSerializer(DealLinkedSerializer):
     total = serializers.SerializerMethodField()
     valid_until = serializers.DateField(read_only=True, allow_null=True)
     sent_at = serializers.SerializerMethodField()
+    replaced_by = serializers.SerializerMethodField()
 
     def get_number(self, quote) -> str:
         return projections.quote_number(quote)
 
     def get_status(self, quote) -> str:
-        return projections.quote_status(quote)
+        return projections.portal_quote_status(quote)
+
+    def get_replaced_by(self, quote) -> Optional[dict]:
+        """Версия, что заменила эту (`superseded`): куда вести клиента со старой страницы."""
+        if projections.portal_quote_status(quote) != "superseded":
+            return None
+        newer = projections.replacement_of(quote)
+        return {"id": newer.pk, "version": newer.version} if newer is not None else None
 
     def get_total(self, quote) -> dict:
         return projections.money(quote.total_incl_vat, projections.currency_code(quote.quote_currency))
@@ -533,6 +541,7 @@ class QuoteLineSerializer(serializers.Serializer):
     unit_price = serializers.DictField(allow_null=True)
     total = serializers.DictField(allow_null=True)
     promised_date = serializers.DateField(allow_null=True)
+    lead_time_days = serializers.IntegerField(allow_null=True, help_text="Срок поставки строки, дней — как в PDF")
     item = ItemRefSerializer(allow_null=True, required=False, help_text="Позиция каталога строки (ЕД-4)")
 
 
@@ -547,6 +556,12 @@ class QuoteSerializer(QuoteListItemSerializer):
     payment_terms = serializers.SerializerMethodField()
     delivery_days = serializers.SerializerMethodField()
     delivery_note = serializers.SerializerMethodField()
+    previous_version = serializers.SerializerMethodField()
+
+    def get_previous_version(self, quote) -> Optional[dict]:
+        """Отозванная нами версия, которую заменила эта: клиент открывает её на чтение («Версия N — заменена»)."""
+        previous = projections.previous_listed_version(quote)
+        return {"id": previous.pk, "version": previous.version} if previous is not None else None
 
     def get_payment_terms(self, quote) -> Optional[str]:
         return quote.payment_terms or None

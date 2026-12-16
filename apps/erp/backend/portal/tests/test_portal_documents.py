@@ -433,7 +433,12 @@ def test_visibility_in_documents_equals_visibility_in_the_entity_lists(
 
     module, name = model_path.rsplit(".", 1)
     model = getattr(importlib.import_module(module), name)
-    visible = {item["id"] for item in portal_client.get(f"{API}/{path}").json()}
+    # QUOTE-V2-CLIENT: отозванная версия остаётся в списке КП строкой «отозвано» только на чтение, документа у неё нет
+    visible = {
+        item["id"]
+        for item in portal_client.get(f"{API}/{path}").json()
+        if item.get("status") not in ("withdrawn", "superseded")
+    }
     in_documents = {
         service.decode_document_id(i["id"])[1]
         for i in listed(portal_client)

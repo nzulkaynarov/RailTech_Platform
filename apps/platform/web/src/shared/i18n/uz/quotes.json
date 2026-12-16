@@ -282,7 +282,7 @@
       }
     },
     "sendDialog": {
-      "title": "{{number}} mijozga yuborilsinmi?",
+      "titleVersion": "{{number}} (versiya {{version}}) mijozga yuborilsinmi?",
       "to": "Kimga",
       "channels": "Kanallar",
       "ok": "Yuboriş",

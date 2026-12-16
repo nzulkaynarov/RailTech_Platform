@@ -691,3 +691,64 @@ msgstr "Bu xatga javob bering — javobni menejeringiz oladi."
 
 msgid "Отправлено из кабинета %(footer_company)s"
 msgstr "Xat %(footer_company)s kabinetidan yuborildi"
+
+msgid "Обновлённое коммерческое предложение"
+msgstr "Yangilangan tijorat taklifi"
+
+#, python-format
+msgid "№ %(quote_number)s (версия %(quote_version)s) — заменяет версию %(previous)s"
+msgstr "№ %(quote_number)s (%(quote_version)s-versiya) — %(previous)s-versiyani almashtiradi"
+
+#, python-format
+msgid "обновлённое коммерческое предложение № %(quote_number)s (версия %(quote_version)s) — оно заменяет версию %(previous)s."
+msgstr "yangilangan tijorat taklifi № %(quote_number)s (%(quote_version)s-versiya) — %(previous)s-versiyani almashtiradi."
+
+#, python-format
+msgid "обновлённое коммерческое предложение <strong>№ %(quote_number)s</strong> (версия %(quote_version)s) — оно заменяет версию %(previous)s."
+msgstr "yangilangan tijorat taklifi <strong>№ %(quote_number)s</strong> (%(quote_version)s-versiya) — %(previous)s-versiyani almashtiradi."
+
+#, python-format
+msgid "Компания %(seller_name)s подготовила"
+msgstr "%(seller_name)s kompaniyasi tayyorladi:"
+
+#, python-format
+msgid "Компания <strong>%(seller_name)s</strong> подготовила"
+msgstr "<strong>%(seller_name)s</strong> kompaniyasi tayyorladi:"
+
+msgid "Для вас подготовлено"
+msgstr "Siz uçun tayyorlandi:"
+
+#, python-format
+msgid "коммерческое предложение № %(quote_number)s (версия %(quote_version)s)."
+msgstr "tijorat taklifi № %(quote_number)s (%(quote_version)s-versiya)."
+
+#, python-format
+msgid ""
+"коммерческое предложение\n"
+"    <strong>№ %(quote_number)s</strong> (версия %(quote_version)s)."
+msgstr ""
+"tijorat taklifi\n"
+"    <strong>№ %(quote_number)s</strong> (%(quote_version)s-versiya)."
+
+#, python-format
+msgid "№ %(quote_number)s (в.%(quote_version)s)"
+msgstr "№ %(quote_number)s (%(quote_version)s-versiya)"
+
+#, python-format
+msgid "№ %(quote_number)s"
+msgstr "№ %(quote_number)s"
+
+msgid "Сумма с НДС:"
+msgstr "QQS bilan summa:"
+
+msgid "Действительно до:"
+msgstr "Amal qiliş muddati:"
+
+msgid "PDF коммерческого предложения приложен к этому письму."
+msgstr "Tijorat taklifining PDF fayli uşbu xatga ilova qilingan."
+
+msgid "Открыть предложение онлайн"
+msgstr "Taklifni onlayn oçiş"
+
+msgid "Открыть предложение онлайн (без регистрации) — там же его можно принять:"
+msgstr "Taklifni onlayn oçing (röyxatdan ötmasdan) — uni şu yerda qabul qiliş mumkin:"

@@ -321,11 +321,19 @@ def test_a6_lead_time_is_one_wording_in_one_place(world):
     _dress(world)
     _items(world["quote"])  # у позиции свой срок → колонка есть
     html = _render(world["quote"])["html"].replace(NBSP, " ")
-    assert "до 30 дн." in html and "до 150 дн." in html, "в колонке одна формулировка"
+    # QUOTE-V2-CLIENT: срок КП, вписанный руками (150), побеждает срок строки из каталога (30) — одно правило
+    # `quote_line_lead_time` для всех строк; в колонке одна формулировка
+    assert "до 150 дн." in html and "до 30 дн." not in html, "в колонке одна формулировка"
     assert html.count("Срок поставки") == 0, "колонка есть — строки срока в условиях нет"
-    QuoteItem.objects.filter(quote=world["quote"]).update(lead_time_days=0)
+    world["quote"].delivery_lead_time_days = None
+    world["quote"].save()
     html = _render(world["quote"])["html"].replace(NBSP, " ")
-    assert html.count("Срок поставки") == 1 and "до 150 дн." in html
+    assert "до 30 дн." in html, "срока КП руками нет — срок строки из каталога"
+    QuoteItem.objects.filter(quote=world["quote"]).update(lead_time_days=0)
+    world["quote"].delivery_lead_time_days = 150
+    world["quote"].save()
+    html = _render(world["quote"])["html"].replace(NBSP, " ")
+    assert "до 150 дн." in html
     assert "Сроки поставки" not in html
 
 
@@ -513,13 +521,15 @@ def test_b3_signed_in_the_system_shows_the_frame_with_moment_and_the_signer_reco
 
 
 @pytest.mark.django_db
-def test_b3_no_signer_means_closing_and_place_only_without_invented_words(world):
+def test_b3_no_signer_means_no_closing_and_no_invented_words(world):
     _dress(world)
     _items(world["quote"])
+    world["deal"].manager = None
+    world["deal"].save()
     html = _render(world["quote"])["html"]
     row = html[html.index("rt-sign-wrap") : html.index("</main>")]
-    assert "С уважением," in row and "<td" not in row and "rt-strong" not in row
-    assert "Директор" not in row and "Подписант" not in row
+    assert "<td" not in row and "rt-strong" not in row
+    assert "Директор" not in row and "Подписант" not in row and "С уважением," not in row
 
 
 @pytest.mark.django_db
@@ -535,20 +545,57 @@ def test_b3_profile_signer_without_a_position_prints_the_name_only(world):
 
 
 @pytest.mark.django_db
-def test_b3_head_role_is_a_set_of_rights_not_a_signer_the_row_stays_empty(world):
+def test_b3_head_role_is_a_set_of_rights_not_a_signer(world):
+    """Роль — набор прав, а не подписант: «Исполнительный директор» как должность печатается, только если она записана у
+    исполнителя заявки; сама по себе роль подписи не даёт."""
     from accounts.services.roles import ensure_default_company_roles
 
     _dress(world)
     _items(world["quote"])
     member = CompanyMember.objects.get(user=world["user"], company=world["seller"])
     member.company_roles.add(ensure_default_company_roles(world["seller"])["HEAD"])
-    world["user"].position = "Исполнительный директор"
-    world["user"].save()
+    world["deal"].manager = None
+    world["deal"].save()
     html = _render(world["quote"])["html"]
     row = _sign_row(html)
     assert "<td" not in row and "rt-strong" not in row
     assert "Менеджеров" not in row and "Исполнительный директор" not in row
+    assert "С уважением," not in row, "нет подписанта — строки-обращения над пустотой нет"
     assert rt_documents.quote_signer(world["quote"], None, "ru") == ("", "")
+
+
+@pytest.mark.django_db
+def test_quote_v2_closing_shows_the_executor_name_and_position(world):
+    """QUOTE-V2-CLIENT: подписи компании нет — под «С уважением,» исполнитель заявки: имя и должность из «Сотрудников»."""
+    _dress(world)
+    _items(world["quote"])
+    world["user"].position = "Менеджер по продажам"
+    world["user"].save()
+    row = _sign_row(_render(world["quote"])["html"])
+    assert row.index("С уважением,") < row.index("Менеджер по продажам") < row.index("Алексей Менеджеров")
+    assert "<td" not in row and "Демо-Поставка" not in row
+
+
+@pytest.mark.django_db
+def test_quote_v2_closing_without_a_position_prints_the_name_only_and_invents_none(world):
+    _dress(world)
+    _items(world["quote"])
+    world["user"].position = ""
+    world["user"].save()
+    row = _sign_row(_render(world["quote"])["html"])
+    assert "Алексей Менеджеров" in row and "Менеджер" not in row.replace("Менеджеров", "")
+
+
+@pytest.mark.django_db
+def test_quote_v2_closing_without_a_signer_has_no_dangling_regards(world):
+    _dress(world)
+    _items(world["quote"])
+    world["deal"].manager = None
+    world["deal"].save()
+    seen = _render(world["quote"])
+    assert seen["meta"].closing is None
+    assert "С уважением," not in _sign_row(seen["html"])
+    assert "С уважением," not in " ".join(_pages(seen["pdf"]))
 
 
 @pytest.mark.django_db
@@ -645,7 +692,10 @@ def test_online_page_and_pdf_show_the_same_terms_notes_and_intro(world):
     QuoteItem.objects.filter(quote=quote).update(lead_time_days=0)  # колонки срока нет → срок в условиях
     extras = quote_document_extras(quote, quote.seller_company)
     html = _render(quote)["html"].replace(NBSP, " ")
+    assert "до 150 дн." in html, "срок КП, вписанный руками, печатается у строк (одно правило срока)"
     for row in extras["quote_terms"]:
+        if row["label"] == "Срок поставки":
+            continue  # у строк срок есть — колонка вместо строки условий
         assert row["label"] in html and row["value"] in html, row
     for note in extras["quote_notes"]:
         assert note in html

@@ -1149,6 +1149,8 @@ def _quote_grid_table(
     from rt_docs.commercial import COLUMNS, STACKED
     from rt_docs.labels import quote_label
 
+    from .projection import quote_line_designation
+
     def money(value) -> str:
         amount = Decimal(value or 0)
         return format_number(amount, lang, decimals=0 if amount == amount.to_integral_value() else 2)
@@ -1203,17 +1205,7 @@ def _quote_grid_table(
             continue
         product = item.get("product")
         name = (getattr(product, "name", "") or item.get("imported_raw_name") or "—").strip() or "—"
-        designation = " · ".join(
-            dict.fromkeys(
-                part
-                for part in (
-                    (item.get("mpn") or getattr(product, "manufacturer_part_number", "") or "").strip(),
-                    (item.get("gost_drawing") or "").strip(),
-                    (getattr(product, "sku", "") or "").strip() if own_article else "",
-                )
-                if part
-            )
-        )
+        designation = quote_line_designation(item, own_article=own_article)
         stack = [
             *(
                 [
@@ -1451,15 +1443,24 @@ def _company_default_signer(profile, lang: str) -> tuple[str, str]:
     return _profile_text(profile, "signatory_position", lang), name
 
 
-def quote_signer(quote, profile, lang: str) -> tuple[str, str]:
-    """Должность и имя в ряду подписи КП — только то, что записано (стандарт §4, Б3). Подписано в системе — запись подписанта
-    КП; иначе — подписант профиля документов (на языке документа); профиль пуст — пусто. Сотрудника по роли и слов по
-    умолчанию не подставляем: роль — набор прав, а не подписант."""
+def quote_signer(quote, profile, lang: str, executor=None) -> tuple[str, str]:
+    """Должность и имя в ряду подписи КП — только то, что записано (стандарт §4 п. 4, Б3; QUOTE-V2-CLIENT). Подписано в
+    системе — запись подписанта КП. Иначе — подписант профиля документов (на языке документа), если он записан. Иначе —
+    исполнитель заявки (та же запись, что подпись письма, `signature_of`): имя и должность, как записаны в «Сотрудниках»;
+    должности нет — печатается имя. Нет никого — пусто (и строки «С уважением,» тогда нет). Слов по умолчанию не
+    подставляем, роль подписантом не становится: роль — набор прав."""
     from crm.services.quotes.verification import quote_is_signed
 
     if quote_is_signed(quote):
         return (quote.signatory_position or "").strip(), (quote.signatory_name or "").strip()
-    return _company_default_signer(profile, lang)
+    position, name = _company_default_signer(profile, lang)
+    if name:
+        return position, name
+    if executor is not None and getattr(executor, "is_active", True):
+        person = (executor.get_full_name() or "").strip()
+        if person:
+            return (getattr(executor, "position", "") or "").strip(), person
+    return "", ""
 
 
 def _profile_row(seller, brand):
@@ -1583,7 +1584,7 @@ def _quote_grid_pdf(
     # без исполнителя «контакты выше» нет — текст без этой ссылки
     content.append(_para(DEFAULT_WHAT_NEXT["quote" if _executor_rows(manager, lang) else "quote_no_executor"][lang]))
 
-    position, signer = quote_signer(quote, _profile_row(seller, brand), lang)
+    position, signer = quote_signer(quote, _profile_row(seller, brand), lang, executor=manager)
     party = {key: value for key, value in (("position", position), ("name", signer)) if value}
     basis = (quote.signatory_basis_text or "").strip()
     # Основание полномочий: доверенность, приказ — печатается (ADR-0024 п. 5); «Устав» по умолчанию не возвращаем.
@@ -1615,7 +1616,8 @@ def _quote_grid_pdf(
             info=tuple(info),
             verification_code=code or None,
             verification_url=verify_url or None,
-            closing=quote_label("regards", lang),
+            # «С уважением,» без подписанта повисает над пустотой: нет ни имени, ни должности — строки нет (стандарт §4 п. 4)
+            closing=quote_label("regards", lang) if (party or signed) else None,
             basis_text=basis_text,
             signed_text=_moment(quote.signed_at) if signed else None,
         ),

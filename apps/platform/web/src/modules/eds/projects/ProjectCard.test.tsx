@@ -1170,6 +1170,10 @@ describe("Проект: отмена договора, счёта и акта (D
     fireEvent.click(await within(panel).findByRole("button", { name: "Выставить счёт…" }));
     const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
     const submit = within(form).getByRole("button", { name: "Выставить счёт" });
+    // QUOTE-V2-CLIENT: сумма уже стоит — это сумма принятого КП без НДС; назначения нет, поэтому отправить нельзя
+    expect(within(form).getByLabelText("Сумма без НДС")).toHaveValue(
+      (Number(project.total.amount) / 1.12).toFixed(2),
+    );
     expect(submit).toBeDisabled();
     fireEvent.change(within(form).getByLabelText("Сумма без НДС"), { target: { value: "0" } });
     fireEvent.change(within(form).getByLabelText("Назначение"), {

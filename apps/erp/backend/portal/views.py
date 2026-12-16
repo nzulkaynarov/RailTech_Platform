@@ -43,6 +43,7 @@ from portal.projections import (
     client_acts_q,
     client_contracts_q,
     client_invoices_q,
+    client_quotes_listed_q,
     client_quotes_q,
 )
 from portal.serializers import (
@@ -707,13 +708,14 @@ class RequestDetailView(BasePortalView):
 
 
 def _client_quotes(company):
-    """КП компании, которые видит клиент: только отправленные и решённые (`CLIENT_QUOTE_STATUSES`) с публичной ссылкой.
+    """КП компании, которые видит клиент: отправленные и решённые (`CLIENT_QUOTE_STATUSES`) и отозванные нами (только чтение,
+    `client_quotes_listed_q`) — с публичной ссылкой.
 
     Всё, что до отправки (черновик, проверка ВЭД, согласование, «готово к отправке»), — 404 (FIX-22, P-3): у такого КП
     нет `public_url`, а контракт требует его для каждого КП. Ссылка рождается вместе со статусом `SENT`
     (`QuoteLifecycleService.send_to_client`); запись без неё — аномалия данных, клиенту её не показываем.
     """
-    return Quote.objects.filter(client_quotes_q(), deal__company=company).select_related(
+    return Quote.objects.filter(client_quotes_listed_q(), deal__company=company).select_related(
         "status", "quote_currency", "deal"
     )
 

@@ -108,7 +108,9 @@ function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }
       <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} />
     </>
   );
-  const create = card.can_create_invoice ? <InvoiceCreateBlock objectId={objectId} /> : null;
+  const create = card.can_create_invoice ? (
+    <InvoiceCreateBlock objectId={objectId} suggestedAmount={card.quote?.total_excl_vat?.amount} />
+  ) : null;
   if (card.invoices.length === 0) {
     return (
       <>

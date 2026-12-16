@@ -27,6 +27,27 @@ def _fits(value) -> bool:
     return value is None or abs(value) < AMOUNT_LIMIT
 
 
+def quote_line_lead_time(item, quote) -> int:
+    """Срок поставки строки КП, который видит клиент (QUOTE-V2-CLIENT) — ОДНО правило для PDF, письма, публичной
+    страницы и портала (Cabinet). Порядок, первое непустое выигрывает:
+
+      1. срок, вписанный в строку расчёта руками (`calc.lead_manual`) — решение снабженца про эту строку;
+      2. срок КП, вписанный в расчёте руками (`Quote.delivery_lead_time_days` > 0) — он важнее срока «по умолчанию»
+         из карточки каталога или ответа поставщика: клиент не должен видеть «до 7 дн.» у строки при сроке КП 12;
+      3. собственный срок строки (`item.lead_time_days`: каталог, склад, поставщик);
+      4. 0 — срока нет («В наличии» или «уточняется» решает показ).
+
+    `delivery_lead_time_days == 0` — метка «срок уточняется» (`LEAD_PENDING_NOTE`), не срок: п. 2 её пропускает.
+    Срок всего КП — `effective_quote_lead_time`; он и срок строк больше не расходятся."""
+    own = item.lead_time_days or 0
+    calc = getattr(item, "calc", None)
+    if own and calc is not None and calc.lead_manual:
+        return own
+    if quote.delivery_lead_time_days:
+        return quote.delivery_lead_time_days
+    return own
+
+
 def effective_quote_lead_time(quote, items=None) -> int:
     """Effective КП delivery lead time (days): the manual override on the КП if set,
     otherwise max(line lead_time_days) — the КП is fully delivered when the slowest
