@@ -59,9 +59,9 @@ from app.repositories import users as users_repo
 from app.schemas import inbound_mail as dto
 from app.security import audit
 from app.security.principal import Principal
+from app.services import inbound_mail_lead, message_log, web_lead_sla
 from app.services import inbound_mail_view as view
 from app.services import inbound_mail_work as work
-from app.services import message_log, web_lead_sla
 from app.services.inbound_mail_assist import record_decision
 from app.services.lead_consent import apply_manual_consent
 from app.services.lead_email_reply import email_conversation
@@ -248,9 +248,13 @@ class InboundMailService:
             await work.claim(session, row, who, now)
             # A letter already joined to a lead (CONV-1) belongs to THAT lead: the address of the
             # sender may match an older one, but the clerk never moves the letter away from it.
-            if row.lead_id is not None:
-                existing = await session.get(Lead, row.lead_id, with_for_update=True)
-            else:
+            # Only while that lead is open: a lost, discarded or erased one takes no letter back.
+            existing = (
+                await session.get(Lead, row.lead_id, with_for_update=True)
+                if row.lead_id is not None
+                else None
+            )
+            if not inbound_mail_lead.is_open(existing):
                 existing = (
                     await leads_repo.lead_by_email(session, row.from_email)
                     if row.from_email

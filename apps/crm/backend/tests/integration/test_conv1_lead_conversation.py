@@ -575,7 +575,7 @@ async def test_open_letter_link_of_a_thread_child_points_to_the_root(
     assert by_id[MAIL_ITEM_BASE + root_id]["meta"]["letter"]["mail_id"] == root_id
 
 
-@pytest.mark.parametrize("how", ["closed", "discarded"])
+@pytest.mark.parametrize("how", ["closed", "discarded", "erased", "erased_flag"])
 async def test_threaded_reply_to_a_letter_of_a_closed_lead_stays_in_the_queue(
     env: Env, sessions: async_sessionmaker[AsyncSession], how: str
 ) -> None:
@@ -585,8 +585,14 @@ async def test_threaded_reply_to_a_letter_of_a_closed_lead_stays_in_the_queue(
         assert lead is not None
         if how == "closed":
             lead.stage = "lost"
-        else:
+        elif how == "discarded":
             lead.discarded_kind = "spam"
+        elif how == "erased":
+            from app.repositories import leads as leads_repo
+
+            await leads_repo.erase_lead(session, lead, datetime.now(UTC))
+        else:  # the flag alone: the letter still points at the record
+            lead.erased_at = datetime.now(UTC)
 
     mail_id = await env.store(
         letter(
@@ -600,6 +606,27 @@ async def test_threaded_reply_to_a_letter_of_a_closed_lead_stays_in_the_queue(
     assert row.lead_id is None
     assert env.told == []
     assert (await env.mail(root_id)).status == "new", "the old way: a reply reopens the root"
+    # The root keeps a dead lead_id (or none once erased): the card must not call it «joined» and
+    # «Создать лид» must make a NEW lead instead of writing the letter into the dead record.
+    assert (await env.mail(root_id)).lead_id == (None if how == "erased" else lead_id)
+    clerk = await _clerk(env, f"clerk-dead-{how}")
+    from app.services.inbound_mail import MailAccess
+
+    card = await env.container.inbound_mail.get(MailAccess(clerk, True), root_id)
+    assert card.lead_joined is False
+    async with sessions() as session:
+        before = (await session.get(Lead, lead_id)).need_summary  # type: ignore[union-attr]
+    created = await env.container.inbound_mail.create_lead(clerk, root_id)
+    if how == "closed":  # as before: the address lookup finds the lost lead (only the flag differs)
+        assert (created.created, created.lead_id) == (False, lead_id)
+    else:
+        assert created.created is True
+        assert created.lead_id != lead_id
+    async with sessions() as session:
+        dead = await session.get(Lead, lead_id)
+        assert dead is not None
+        if how.startswith("erased"):
+            assert dead.need_summary == before, "nothing is written back into an erased lead"
 
 
 async def test_reply_to_an_invoice_letter_does_not_join_the_lead_of_that_number(

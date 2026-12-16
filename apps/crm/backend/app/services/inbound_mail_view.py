@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.inbound_mail_flow import (
@@ -20,6 +21,7 @@ from app.domain.inbound_mail_flow import (
     reply_default,
 )
 from app.models.inbound_mail import InboundMail
+from app.models.leads import Lead
 from app.models.mail_types import MailType
 from app.repositories import inbound_mail as repo
 from app.repositories import inbound_mail_views as views
@@ -27,6 +29,7 @@ from app.repositories import mail_types as types_repo
 from app.schemas import inbound_mail as dto
 from app.schemas.mail_types import InboundMailType
 from app.services.inbound_mail_assist import view as assist_view
+from app.services.inbound_mail_lead import is_open
 from app.services.mail_types import mail_type_out
 
 PREVIEW_CHARS = 200
@@ -37,6 +40,7 @@ class Names:
     clients: dict[int, str] = field(default_factory=dict)
     leads: dict[int, str] = field(default_factory=dict)
     users: dict[int, str] = field(default_factory=dict)
+    open_leads: set[int] = field(default_factory=set)
 
     def person(self, user_id: int | None) -> dto.InboundMailPerson | None:
         if user_id is None:
@@ -61,7 +65,13 @@ async def load_names(
     user_ids = {i for r in rows for i in (r.assignee_id, r.handled_by) if i is not None} | set(
         extra_users
     )
-    return Names(clients, leads, await views.user_names(session, sorted(user_ids)))
+    # Only an OPEN lead has a reply field: a lost, discarded or erased one is not "joined".
+    joined = [r.lead_id for r in rows if r.lead_id is not None]
+    lead_rows = (
+        (await session.scalars(select(Lead).where(Lead.id.in_(joined)))).all() if joined else []
+    )
+    open_leads = {lead.id for lead in lead_rows if is_open(lead)}
+    return Names(clients, leads, await views.user_names(session, sorted(user_ids)), open_leads)
 
 
 def _result(row: InboundMail, names: Names) -> dto.InboundMailResult | None:
@@ -110,8 +120,10 @@ def item_fields(
         else None,
         "client": names.link("client", row.client_id),
         # A letter joined to a lead (CONV-1) shows THAT lead, not the oldest one of the address
-        "lead": names.link("lead", row.lead_id or row.matched_lead_id),
-        "lead_joined": row.lead_id is not None,
+        "lead": names.link(
+            "lead", row.lead_id if row.lead_id in names.open_leads else row.matched_lead_id
+        ),
+        "lead_joined": row.lead_id in names.open_leads,
         "from_history": row.from_history,
         "assignee": names.person(row.assignee_id),
         "assigned_at": row.assigned_at,
