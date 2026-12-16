@@ -11594,7 +11594,7 @@ export interface components {
      * @description Поле с ограничением каталога (`restricted_fields`); роль перечисляет поля, которые она видит
      * @enum {string}
      */
-    RestrictedField: "cost_margin" | "supplier_prices" | "totals_only";
+    RestrictedField: "cost_margin" | "supplier_prices" | "totals_only" | "catalog_own_only";
     Role: {
       id: components["schemas"]["RoleId"];
       name: string;
