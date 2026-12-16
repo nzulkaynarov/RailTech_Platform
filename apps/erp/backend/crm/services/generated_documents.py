@@ -254,7 +254,17 @@ def _assert_legal_template_integrity(kind_code: str, body_html: str, is_active: 
 
 
 @transaction.atomic
-def create_template(company, user: CustomUser, *, name: str, kind_code: str, body_html: str, is_active: bool = True):
+def create_template(
+    company,
+    user: CustomUser,
+    *,
+    name: str,
+    kind_code: str,
+    body_html: str,
+    is_active: bool = True,
+    languages: dict | None = None,
+    params: dict | None = None,
+):
     """Create a company template: sanitise the body, derive its placeholders, save.
 
     Без `is_active` шаблон рождается активным (как раньше). `is_active=False` — черновик: обязательные блоки
@@ -270,6 +280,7 @@ def create_template(company, user: CustomUser, *, name: str, kind_code: str, bod
     clean_html = sanitize_template_html(body_html)
     # Новый шаблон рождается активным (модельный default) — целостность проверяется сразу; черновик — свободно.
     _assert_legal_template_integrity(kind_code, clean_html, is_active)
+    extra = _clean_kind_fields(kind_code, languages, params)
     return DocumentTemplate.objects.create(
         company=company,
         name=name.strip(),
@@ -278,7 +289,28 @@ def create_template(company, user: CustomUser, *, name: str, kind_code: str, bod
         placeholders_used=extract_placeholders(clean_html),
         is_active=is_active,
         created_by=user,
+        **extra,
     )
+
+
+def _clean_kind_fields(kind_code: str, languages: dict | None, params: dict | None) -> dict:
+    """Тексты uz/en и параметры вида «КП»: только у него и только как данные (TEMPLATES-QUOTE-KIND). Тексты проходят
+    тот же санитайзер, что и русский; параметры — только известные булевы ключи (`TEMPLATE_PARAMS_INVALID`)."""
+    from .documents import quote_kind
+
+    out: dict = {}
+    if languages:
+        if kind_code != quote_kind.KIND_CODE or any(key not in ("uz", "en") for key in languages):
+            raise ValidationError("TEMPLATE_LANGUAGES_INVALID")
+        for key, value in languages.items():
+            if not isinstance(value, str) or len(value) > MAX_TEMPLATE_BODY_CHARS:
+                raise ValidationError("TEMPLATE_BODY_TOO_LARGE")
+            out[f"body_html_{key}"] = sanitize_template_html(value)
+    if params is not None:
+        if kind_code != quote_kind.KIND_CODE:
+            raise ValidationError("TEMPLATE_PARAMS_INVALID")
+        out["params"] = quote_kind.clean_params(params)
+    return out
 
 
 def _clean_term_fields(data: dict) -> dict:
@@ -324,7 +356,9 @@ def _clean_term_fields(data: dict) -> dict:
 
 
 @transaction.atomic
-def update_template(template, *, name=None, kind_code=None, body_html=None, is_active=None, term=None):
+def update_template(
+    template, *, name=None, kind_code=None, body_html=None, is_active=None, term=None, languages=None, params=None
+):
     """Update a template. Re-sanitises + re-derives placeholders when the body changes."""
     from .contract_templates import is_locked
 
@@ -365,6 +399,9 @@ def update_template(template, *, name=None, kind_code=None, body_html=None, is_a
     if is_active is not None:
         template.is_active = bool(is_active)
         fields.append("is_active")
+    for key, value in _clean_kind_fields(template.kind.code, languages, params).items():
+        setattr(template, key, value)
+        fields.append(key)
     # E2: проверяем ИТОГОВОЕ состояние — какая пара (вид, тело) станет активной после правки.
     _assert_legal_template_integrity(template.kind.code, template.body_html, template.is_active)
     template.save(update_fields=fields)

@@ -157,7 +157,6 @@
       "use_company_defaults": "Rekvizitlarni kompaniya kartasidan oliş",
       "show_logo": "Logotipni körsatiş",
       "show_bank_in_header": "Sarlavhada bank rekvizitlari",
-      "show_cover_letter": "TT da hamroh xat",
       "show_lead_time": "TT da yetkazib beriş muddati",
       "show_fx_note": "Valyuta kursi haqida izoh"
     },
@@ -170,7 +169,6 @@
     },
     "wordingTitle": "Hujjat matnlari",
     "wording": {
-      "cover_letter_text": "TT hamroh xati",
       "contract_acceptance_text": "Şartnoma: qabul qiliş tartibi",
       "contract_liability_text": "Şartnoma: tomonlar javobgarligi",
       "contract_extra_terms_text": "Şartnoma: qöşimça şartlar",
@@ -457,11 +455,24 @@
         "invoice": "Hisob",
         "act": "Dalolatnoma",
         "receipt": "Tölov kvitansiyasi",
-        "delivery_note": "Yuk xati"
+        "delivery_note": "Yuk xati",
+        "quote": "TT"
       },
       "bodyTitle": "Şablon matni",
       "showMarkup": "Belgilaşni körsatiş",
-      "hideMarkup": "Belgilaşni yaşiriş"
+      "hideMarkup": "Belgilaşni yaşiriş",
+      "quote": {
+        "title": "TT hamroh matni",
+        "hint": "TT boşida hujjat tilida çop etiladi. Xodim yuborişdan oldin matnni TT ning özida tüzatişi mümkin: şablon özgarmaydi.",
+        "text": "Matn, {{lang}}",
+        "tokens": "Almaştirişlar: {{tokens}}",
+        "paramsLegend": "TT varağida nimalar çop etiladi",
+        "params": {
+          "show_cover": "Hamroh matn",
+          "print_own_article": "Mahsulot yonida içki artikul",
+          "sign_place": "Imzo va möhr qatori"
+        }
+      }
     },
     "emails": {
       "key": "Xat kaliti",

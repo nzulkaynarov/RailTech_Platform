@@ -176,15 +176,23 @@ def test_unsaved_blank_draft_is_printed_and_never_saved(seller, engine):
 
 
 def test_cover_letter_of_the_draft_is_printed_in_the_quote(seller, engine):
+    """Образец вида «КП»: несохранённый текст редактора на выбранном языке и несохранённые параметры."""
     company, user = seller
     sample.render_sample(
         company,
         user,
         kind="KP",
-        overrides={"show_cover_letter": True, "cover_letter_text": "Уважаемый {{buyer}}, благодарим."},
+        body_html="<p>Уважаемый {{buyer}}, благодарим.</p>",
+        overrides={"quote_params": {"show_cover": True}},
     )
     texts = str(engine[0].body)
     assert "Уважаемый ООО «Образец-Клиент», благодарим." in texts
+
+
+def test_cover_parameter_of_the_draft_switches_the_intro_off(seller, engine):
+    company, user = seller
+    sample.render_sample(company, user, kind="KP", overrides={"quote_params": {"show_cover": False}})
+    assert "благодарит Вас" not in str(engine[0].body)
 
 
 def test_quote_terms_of_the_sample_follow_the_rule_of_the_working_quote(seller, monkeypatch):

@@ -1025,7 +1025,7 @@ describe("Шаблоны документов и писем", () => {
         "По шаблону уже оформлены документы. Отключите его вместо удаления.",
       ),
     ).toBeInTheDocument();
-    expect(readCompanyMock().docTemplates).toHaveLength(3);
+    expect(readCompanyMock().docTemplates).toHaveLength(4);
   });
 
   it("шаблон письма: образец после сохранения и предупреждение про замену файлового", async () => {

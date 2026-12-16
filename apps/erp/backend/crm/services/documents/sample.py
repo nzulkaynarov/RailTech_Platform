@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 SAMPLE_KINDS = ("KP", "CT", "INV", "ACT", "DOC")
 
 #: Template kind (editor of «Шаблоны») → the sample kind printed by its generator; any other kind prints as a letter.
-TEMPLATE_KIND_SAMPLE = {"CONTRACT": "CT", "INVOICE": "INV", "ACT": "ACT"}
+TEMPLATE_KIND_SAMPLE = {"CONTRACT": "CT", "INVOICE": "INV", "ACT": "ACT", "QUOTE": "KP"}
 
 #: Languages a working document is printed in (platform locales).
 SAMPLE_LANGUAGES = ("ru", "en", "uz")
@@ -55,14 +55,12 @@ _TEXT_OVERRIDES = (
     "signatory_position",
     "footer_text",
     "accent_color",
-    "cover_letter_text",
 )
 _BOOL_OVERRIDES = (
     "use_company_defaults",
     "show_logo",
     "show_lead_time",
     "show_fx_note",
-    "show_cover_letter",
     "show_bank_in_header",
 )
 
@@ -285,8 +283,29 @@ def _contract(company, buyer, rows, totals, now, *, with_quote: bool = True) -> 
 # ── The real generators ───────────────────────────────────────────────────────────────────────────────
 
 
-def _pdf_quote(company, brand, row, now) -> bytes:
+def _quote_template_draft(company, template, body_html, language, params):
+    """Шаблон вида «КП» для образца: сохранённый (тот, что открыт в редакторе) или действующий компании, с несохранённым
+    текстом редактора на выбранном языке и несохранёнными параметрами — как в окне, ничего не записывается."""
+    from . import quote_kind
+
+    base = template if template is not None and template.kind.code == quote_kind.KIND_CODE else None
+    base = base or quote_kind.template_for(company)
+    texts = {
+        "ru": getattr(base, "body_html", ""),
+        "uz": getattr(base, "body_html_uz", ""),
+        "en": getattr(base, "body_html_en", ""),
+    }
+    if body_html is not None:
+        texts[language if language in texts else "ru"] = body_html
+    stored = dict(getattr(base, "params", None) or {})
+    stored.update(params or {})
+    return SimpleNamespace(body_html=texts["ru"], body_html_uz=texts["uz"], body_html_en=texts["en"], params=stored)
+
+
+def _pdf_quote(company, brand, row, now, *, language="ru", template=None, params=None, body_html=None) -> bytes:
     from ..documents import quote_document_extras, rt_documents
+
+    quote_template = _quote_template_draft(company, template, body_html, language, params)
 
     buyer = _buyer()
     rows = _lines()
@@ -316,9 +335,9 @@ def _pdf_quote(company, brand, row, now) -> bytes:
         signed_at=None,
         prepared_by=_SAMPLE_MANAGER,
     )
-    extras = quote_document_extras(quote, company, profile_row=row)
+    extras = quote_document_extras(quote, company, profile_row=row, lang=language, template=quote_template)
     return rt_documents.quote_pdf(
-        quote, items=_quote_rows(rows), optional_items=[], extras=extras, brand=brand, draft=False
+        quote, items=_quote_rows(rows), optional_items=[], extras=extras, brand=brand, draft=False, lang=language
     )
 
 
@@ -442,11 +461,22 @@ def render_sample(
         if len(body_html) > MAX_TEMPLATE_BODY_CHARS:
             raise SampleError("TEMPLATE_BODY_TOO_LARGE")
         body_html = sanitize_template_html(body_html)
-        warnings = template_warnings(company, user, body_html)
+        # Текст КП — абзац с подстановками {{seller}}, {{buyer}}, {{deal}}, {{request}}: каталога полей договора у него нет
+        warnings = [] if kind == "KP" else template_warnings(company, user, body_html)
     with translation.override(language):
+        quote_params = (overrides or {}).get("quote_params") if kind == "KP" else None
         brand, row = _brand(company, overrides)
         if kind == "KP":
-            pdf = _pdf_quote(company, brand, row, now)
+            pdf = _pdf_quote(
+                company,
+                brand,
+                row,
+                now,
+                language=language,
+                template=template,
+                params=quote_params,
+                body_html=body_html,
+            )
         elif kind == "CT":
             pdf = _pdf_contract(company, brand, body_html, now, template)
         elif kind == "INV":
@@ -481,6 +511,13 @@ def clean_draft(draft: Any) -> dict | None:
         if isinstance(value, str):
             limit = CompanyDocumentProfile._meta.get_field(name).max_length or _DEFAULT_TEXT_CAP
             cleaned[name] = value[:limit]
+    params = draft.get("quote_params")
+    if isinstance(params, dict):  # параметры вида «КП» из окна редактора: только известные ключи и булевы значения
+        from . import quote_kind
+
+        cleaned["quote_params"] = {
+            key: value for key, value in params.items() if key in quote_kind.PARAM_DEFAULTS and isinstance(value, bool)
+        }
     for name in _BOOL_OVERRIDES:
         value = draft.get(name)
         if isinstance(value, bool):

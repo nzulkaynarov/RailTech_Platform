@@ -13,7 +13,8 @@ from decimal import Decimal
 
 from core.currency import BASE_CURRENCY
 
-from .blank import build_quote_terms, resolve_cover_letter
+from . import quote_kind
+from .blank import build_quote_terms, quote_cover_text
 from .brand import _brand_context_from_row
 from .sample import _BOOL_OVERRIDES, _TEXT_OVERRIDES
 from .totals import document_totals
@@ -68,9 +69,7 @@ def render_document_profile_preview_html(company, doc_type: str = "KP", override
         return _render_sample_act_html(brand)
     if doc_type == "DOC":
         return _render_sample_letter_html(brand)
-    # `row` (draft profile) is passed so the cover-letter toggle/text preview live, even before
-    # the seller has filled the branding requisites (cover is independent of _profile_has_branding).
-    return _render_sample_quote_html(brand, cover_profile=row)
+    return _render_sample_quote_html(brand)
 
 
 def _sample_invoice_lines():
@@ -166,7 +165,7 @@ def _sample_quote_items() -> list:
     ]
 
 
-def _render_sample_quote_html(brand: dict, cover_profile=None) -> str:
+def _render_sample_quote_html(brand: dict) -> str:
     from datetime import date
 
     from django.template.loader import render_to_string
@@ -185,8 +184,13 @@ def _render_sample_quote_html(brand: dict, cover_profile=None) -> str:
         "items": _sample_quote_items(),
         "optional_items": [],
         "company": _SAMPLE_BUYER,
-        "cover_text": resolve_cover_letter(
-            cover_profile, buyer_name=_SAMPLE_BUYER["name"], deal_ref="08.07.2026", seller_name=seller_name
+        "cover_text": quote_cover_text(
+            edited=None,
+            template=quote_kind.template_for(brand.get("seller")),
+            lang="ru",
+            seller_name=seller_name,
+            buyer_name=_SAMPLE_BUYER["name"],
+            deal_ref="08.07.2026",
         ),
         "quote_terms": build_quote_terms(
             {

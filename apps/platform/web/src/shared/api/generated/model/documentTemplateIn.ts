@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { DocumentTemplateKind } from "./documentTemplateKind";
+import type { QuoteTemplateParams } from "./quoteTemplateParams";
 
 export interface DocumentTemplateIn {
   /**
@@ -13,5 +14,10 @@ export interface DocumentTemplateIn {
   /** Вид обязателен для нового шаблона: без него (или с устаревшим видом) ERP отвечает 400 `TEMPLATE_KIND_INVALID`. */
   kind?: DocumentTemplateKind;
   body_html?: string;
+  /** Текст на узбекском; только у вида «КП» */
+  body_html_uz?: string;
+  /** Текст на английском; только у вида «КП» */
+  body_html_en?: string;
+  params?: QuoteTemplateParams;
   is_active?: boolean;
 }

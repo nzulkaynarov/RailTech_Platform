@@ -209,6 +209,15 @@ class Quote(models.Model):
         verbose_name=_("Условия оплаты"),
         help_text=_("Условия оплаты этого КП; новый КП получает их из настроек компании"),
     )
+    cover_text = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name=_("Сопроводительный текст КП"),
+        help_text=_(
+            "{ru, uz, en}: текст этого КП, который сотрудник правил до отправки, или текст, закреплённый при отправке; "
+            "нет языка — текст берётся из шаблона вида «КП»."
+        ),
+    )
     notes = models.TextField(
         blank=True,
         verbose_name=_("Примечания"),

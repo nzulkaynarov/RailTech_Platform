@@ -47,7 +47,10 @@ def test_terms_are_set_in_the_draft_and_keep_line_visas(world):  # noqa: F811
         "delivery_days": 60,
         "delivery_days_lines": terms["delivery_days_lines"],
         "delivery_note": "под заказ",
+        "cover_text": terms["cover_text"],
+        "cover_text_edited": [],
     }
+    assert set(terms["cover_text"]) == {"ru", "uz", "en"}  # текст вида «КП» по трём языкам, правок нет
     goods = next(line for line in response.json()["lines"] if line["id"] == goods_id)
     assert goods["visa"] is not None
     assert ActivityLog.objects.filter(event_code="calc.terms_updated").count() == 1
@@ -101,3 +104,59 @@ def test_terms_endpoint_conforms_to_the_v1_schema(world):  # noqa: F811
     sends(path, "patch", body)
     conforms(_api(world["supply"]).patch(_url(world, TERMS), body, format="json"), path, "patch", status=200)
     conforms(_api(world["supply"]).patch(_url(world, TERMS), {}, format="json"), path, "patch", status=400)
+
+
+def test_cover_text_of_this_quote_is_edited_in_the_draft_only_and_returns_to_the_template(world):  # noqa: F811
+    """TEMPLATES-QUOTE-KIND: правка текста КП по языку остаётся в этом КП; пустой текст возвращает шаблон вида."""
+    _started(world)
+    supply = _api(world["supply"])
+    template_ru = supply.get(_url(world)).json()["quote"]["terms"]["cover_text"]["ru"]
+    edited = supply.patch(_url(world, TERMS), {"cover_text": {"ru": "Только для этого КП"}}, format="json")
+    assert edited.status_code == 200, edited.json()
+    terms = edited.json()["quote"]["terms"]
+    assert terms["cover_text"]["ru"] == "Только для этого КП" and terms["cover_text_edited"] == ["ru"]
+    assert terms["cover_text"]["en"] != "Только для этого КП"
+    bad = supply.patch(_url(world, TERMS), {"cover_text": {"de": "x"}}, format="json")
+    assert bad.status_code == 400
+    back = supply.patch(_url(world, TERMS), {"cover_text": {"ru": ""}}, format="json").json()["quote"]["terms"]
+    assert back["cover_text"]["ru"] == template_ru and back["cover_text_edited"] == []
+
+
+def test_cover_text_is_locked_once_the_quote_is_with_the_director(world):  # noqa: F811
+    """Правка текста КП — только в черновике: у директора тот же 409, что у остальных условий."""
+    goods_id, service_id = _priced(world)
+    assert _api(world["supply"]).post(_url(world, f"lines/{goods_id}/visa/")).status_code == 200
+    assert _api(world["engineer"]).post(_url(world, f"lines/{service_id}/visa/")).status_code == 200
+    assert _api(world["engineer"]).post(_url(world, "ready/")).status_code == 200
+    locked = _api(world["supply"]).patch(_url(world, TERMS), {"cover_text": {"ru": "Поздно"}}, format="json")
+    assert locked.status_code == 409 and locked.json()["detail"] == "QUOTE_NOT_DRAFT"
+    assert not (Quote.objects.get(deal=world["deal"]).cover_text or {}).get("ru")
+
+
+def test_cover_text_of_a_sent_quote_is_refused(world):  # noqa: F811
+    """Отправленное КП не принимает правку текста (закреплённый текст не меняется)."""
+    from crm.services.quotes._shared import _set_quote_status
+
+    _started(world)
+    quote = Quote.objects.get(deal=world["deal"])
+    _set_quote_status(quote, "SENT")
+    locked = _api(world["supply"]).patch(_url(world, TERMS), {"cover_text": {"ru": "Поздно"}}, format="json")
+    assert locked.status_code == 409, locked.json()
+    assert locked.json()["detail"] == "QUOTE_NOT_DRAFT"
+    assert not (Quote.objects.get(deal=world["deal"]).cover_text or {}).get("ru")
+
+
+def test_revise_carries_only_real_edits_not_the_frozen_template_text(world):  # noqa: F811
+    """«Исправить»: в новую версию уходит текст, отличный от шаблона; закреплённый при отправке — нет."""
+    from crm.services.documents.blank import freeze_quote_cover
+    from crm.services.quotes.duplicate import duplicate_quote
+
+    _started(world)
+    quote = Quote.objects.get(deal=world["deal"])
+    quote.cover_text = {"ru": "Правка менеджера"}
+    quote.save()
+    freeze_quote_cover(quote)
+    quote.refresh_from_db()
+    assert set(quote.cover_text) == {"ru", "uz", "en"}  # ru — правка, uz/en — закреплённый шаблон
+    copy = duplicate_quote(quote.pk, world["supply"], carry_calc=True)
+    assert copy.cover_text == {"ru": "Правка менеджера"}

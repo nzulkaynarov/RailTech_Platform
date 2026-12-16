@@ -290,12 +290,10 @@ def _article_of(item) -> str:
     return (getattr(product, "sku", "") or "").strip()
 
 
-def _designation_of(item) -> str:
+def _designation_of(item, own_article: bool = False) -> str:
     """Первая строка позиции стопкой (Б2): обозначение изготовителя — артикул изготовителя и чертёжный номер, как записаны
     в строке документа, исходной строке КП или карточке каталога. Внутренний артикул компании печатается только если его
-    включил вид документа (`defaults.PRINT_OWN_ARTICLE`, дальше — шаблон вида)."""
-    from .defaults import PRINT_OWN_ARTICLE
-
+    включил вид документа (параметр `print_own_article` шаблона вида: у КП — вид «КП», у остальных документов — нет)."""
     source = getattr(item, "source_quote_item", None)
     product = getattr(source, "product", None) or getattr(item, "product", None)
 
@@ -309,7 +307,7 @@ def _designation_of(item) -> str:
     parts = [
         first("mpn", item, source) or first("manufacturer_part_number", product),
         first("gost_drawing", item, source, product),
-        _article_of(item) if PRINT_OWN_ARTICLE else "",
+        _article_of(item) if own_article else "",
     ]
     return " · ".join(dict.fromkeys(part for part in parts if part))
 
@@ -1142,6 +1140,7 @@ def _quote_grid_table(
     numbered: bool,
     lang: str,
     ccy: str,
+    own_article: bool = False,
 ) -> dict:
     """Таблица КП в сетке (стандарт §6 п. 2, Б2): позиция стопкой — первой строкой обозначение изготовителя (моно: артикул
     изготовителя и чертёжный номер), затем название; внутренний артикул — только по параметру вида; цена с «/ 1 ед.»;
@@ -1149,8 +1148,6 @@ def _quote_grid_table(
     from rt_docs import currency_label, format_number
     from rt_docs.commercial import COLUMNS, STACKED
     from rt_docs.labels import quote_label
-
-    from .defaults import PRINT_OWN_ARTICLE
 
     def money(value) -> str:
         amount = Decimal(value or 0)
@@ -1212,7 +1209,7 @@ def _quote_grid_table(
                 for part in (
                     (item.get("mpn") or getattr(product, "manufacturer_part_number", "") or "").strip(),
                     (item.get("gost_drawing") or "").strip(),
-                    (getattr(product, "sku", "") or "").strip() if PRINT_OWN_ARTICLE else "",
+                    (getattr(product, "sku", "") or "").strip() if own_article else "",
                 )
                 if part
             )
@@ -1540,8 +1537,10 @@ def _quote_grid_pdf(
     info += _executor_rows(manager, lang)
 
     deal_created = getattr(deal, "created_at", None)
+    kind_params = extras.get("quote_params") or {}
     cover = quote_cover_text(
-        _profile_row(seller, brand),
+        edited=getattr(quote, "cover_text", None),
+        template=extras.get("quote_template"),
         lang=lang,
         seller_name=_seller_name(seller, profile),
         buyer_name=getattr(company, "name", "") or "",
@@ -1549,7 +1548,10 @@ def _quote_grid_pdf(
         request_text=request_text,
     )
     content: list[dict[str, Any]] = [_para(line) for line in _lines(cover)]
-    content.append(_quote_grid_table(items, quote, lead=lead, numbered=False, lang=lang, ccy=ccy))
+    own_article = bool(kind_params.get("print_own_article"))
+    content.append(
+        _quote_grid_table(items, quote, lead=lead, numbered=False, lang=lang, ccy=ccy, own_article=own_article)
+    )
     content += grid_totals_block(_sums(totals), ccy, lang, total_label=TOTALS[lang]["offer_total"])
     if optional_items:
         content += [
@@ -1565,6 +1567,7 @@ def _quote_grid_pdf(
                 numbered=True,
                 lang=lang,
                 ccy=ccy,
+                own_article=own_article,
             ),
         ]
     data = extras.get("terms_data") or {}
@@ -1585,9 +1588,11 @@ def _quote_grid_pdf(
     basis = (quote.signatory_basis_text or "").strip()
     # Основание полномочий: доверенность, приказ — печатается (ADR-0024 п. 5); «Устав» по умолчанию не возвращаем.
     basis_text = basis if quote_is_signed(quote) and quote.signatory_basis != "charter" and basis else None
-    # Место подписи и печати — опция вызывающего, не умолчание: КП законченный документ без пустого места (владелец
-    # 2026-12-15); подлинность — QR и «Проверка:» в подвале. Позже значение задаст шаблон вида.
-    content.append({"type": "signature", "attrs": {"parties": [party], "sign_place": False}})
+    # Место подписи и печати — параметр вида «КП» (`sign_place`): по умолчанию нет, КП законченный документ без пустого
+    # места (владелец 2026-12-15); подлинность — QR и «Проверка:» в подвале.
+    content.append(
+        {"type": "signature", "attrs": {"parties": [party], "sign_place": bool(kind_params.get("sign_place"))}}
+    )
 
     code = "" if draft else ensure_quote_verification(quote)
     signed = quote_is_signed(quote)

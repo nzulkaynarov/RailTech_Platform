@@ -6,6 +6,7 @@ import type { BrandProfileUpdate } from "./brandProfileUpdate";
 import type { DocumentKind } from "./documentKind";
 import type { DocumentSampleInLanguage } from "./documentSampleInLanguage";
 import type { DocumentTemplateKind } from "./documentTemplateKind";
+import type { QuoteTemplateParams } from "./quoteTemplateParams";
 
 /**
  * Либо `kind` (вид бланка), либо `template_kind` + `body_html` (текст из редактора шаблонов)
@@ -20,4 +21,6 @@ export interface DocumentSampleIn {
   draft?: BrandProfileUpdate;
   /** Язык печати; по умолчанию — язык платформы */
   language?: DocumentSampleInLanguage;
+  /** Несохранённые параметры вида «КП» из редактора: образец покажет их как есть */
+  quote_params?: QuoteTemplateParams;
 }
