@@ -154,7 +154,7 @@ export function CapabilityEditor({ id, data, above }: CapabilityEditorProps) {
     return (
       <p className="pf-hint" role="note" data-testid="cap-not-editable">
         {t("capabilities:edit.refusal.text")}{" "}
-        <Link to="/admin/roles" style={{ textDecoration: "underline" }}>
+        <Link to="/admin/roles" className="pf-cap-note-link">
           {t("capabilities:edit.refusal.link")}
         </Link>
       </p>
