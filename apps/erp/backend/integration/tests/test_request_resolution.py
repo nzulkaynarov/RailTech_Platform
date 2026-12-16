@@ -269,6 +269,65 @@ def test_client_letter_file_is_fetched_after_commit_and_shown_in_the_calculation
     assert len(deal_request_files(deal)) == 1
 
 
+def test_client_letter_file_reaches_the_calculation_sources_when_the_resolution_is_required(
+    api, own, eds_file, django_capture_on_commit_callbacks  # noqa: F811
+):
+    """ЛИД-ФАЙЛ-1: режим «always» — письмо директору уходит, а файл клиента всё равно попадает в исходники заявки: тот же
+    сервисный путь и тот же сотрудник, что в «never»; расчёт после резолюции видит файл без повторной загрузки."""
+    mode(own, "always")
+    _handoff(api)
+    _manager()
+
+    with django_capture_on_commit_callbacks(execute=False) as callbacks:
+        deal = new_deal(api, letter_file_id=FILE)
+
+    assert letter_is_created() and not CalcTask.objects.filter(deal=deal).exists()
+    assert request_payload()["letter_file_id"] == FILE  # письмо EDS получает тот же файл
+    assert eds_file == [] and deal_request_files(deal) == []
+    assert len(callbacks) == 1
+    callbacks[0]()
+
+    assert eds_file == [(FILE, 101)]
+    assert [f["name"] for f in deal_request_files(deal)] == ["письмо клиента.pdf"]
+    callbacks[0]()
+    assert len(deal_request_files(deal)) == 1
+
+
+def test_always_without_a_person_to_fetch_for_leaves_a_journal_note(
+    api, own, eds_file, django_capture_on_commit_callbacks  # noqa: F811
+):
+    """Нет сотрудника ERP, от чьего имени EDS отдаст файл: молчания нет — запись в журнале заявки."""
+    from crm.models import ActivityLog
+
+    mode(own, "always")
+    _handoff(api)  # менеджера с пользователем ERP нет
+    with django_capture_on_commit_callbacks(execute=True):
+        deal = new_deal(api, letter_file_id=FILE)
+
+    assert eds_file == [] and deal_request_files(deal) == []
+    entry = ActivityLog.objects.get(deal=deal, event_code="deal.request_file_missing")
+    assert entry.event_params == {"reason": "no_uploader"}
+
+
+def test_always_missing_letter_file_leaves_a_journal_note(api, own, monkeypatch):  # noqa: F811
+    """EDS файл не отдал (404): видно в журнале заявки, а не пропадает тихо — как в «never»."""
+    from integration.services import eds_files
+
+    from crm.models import ActivityLog
+    from crm.tasks import fetch_request_letter_file
+
+    monkeypatch.setattr(eds_files, "fetch_request_file", lambda *a: None)
+    mode(own, "always")
+    _handoff(api)
+    _manager()
+    deal = new_deal(api, letter_file_id=FILE)
+
+    assert fetch_request_letter_file.apply(args=(deal.pk, FILE, 101)).result is False
+    assert ActivityLog.objects.get(deal=deal, event_code="deal.request_file_missing").event_params == {
+        "reason": "not_found"
+    }
+
+
 def _pending_deal(api, own):  # noqa: F811
     mode(own, "never")
     _handoff(api)

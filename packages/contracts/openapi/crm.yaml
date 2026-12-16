@@ -652,6 +652,16 @@ components:
       - items
       title: BackupsOut
       type: object
+    Body_attach_lead_file:
+      properties:
+        file:
+          contentMediaType: application/octet-stream
+          title: File
+          type: string
+      required:
+      - file
+      title: Body_attach_lead_file
+      type: object
     Body_upload_document:
       properties:
         client_id:
@@ -18793,6 +18803,43 @@ paths:
       security:
       - HTTPBearer: []
       summary: Lead Decisions
+      tags:
+      - leads
+  /api/v1/leads/{lead_id}/files:
+    post:
+      description: 'Файл клиента к лиду, заведённому вручную (ЛИД-ФАЙЛ-1): вложение сообщения клиента в
+
+        переписке лида. Только ответственный лида (403), до 20 МБ (413); `id` — сообщение.'
+      operationId: attach_lead_file
+      parameters:
+      - in: path
+        name: lead_id
+        required: true
+        schema:
+          title: Lead Id
+          type: integer
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_attach_lead_file'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Created'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Attach Lead File
       tags:
       - leads
   /api/v1/leads/{lead_id}/messages:

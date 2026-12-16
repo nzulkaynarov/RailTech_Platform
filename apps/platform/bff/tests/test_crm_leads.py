@@ -11,6 +11,7 @@ import httpx
 import pytest
 import respx
 
+from app.cookies import CSRF_HEADER
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
 from tests.crm_leads_support import CrmLeadsFake
@@ -493,6 +494,58 @@ async def test_create_lead_passes_the_form_and_returns_the_lead_number(
     response = check(await web.send("POST", BASE, json=form), BASE.removeprefix("/api/v1"), "post")
     assert (response.status_code, response.json()) == (201, {"lead": "L-0042"})
     assert crm.body("POST", "leads") == {**form, "language": "ru"}
+
+
+# --- файл клиента к лиду (ЛИД-ФАЙЛ-1) ---------------------------------------------------------
+
+
+def _file_body(content: bytes = b"%PDF-1.4 demo") -> tuple[bytes, str]:
+    from tests.test_eds_documents import multipart
+
+    return multipart(content, "запрос.pdf")
+
+
+async def _attach(web: Web, lead: str = "L-0042") -> httpx.Response:
+    body, content_type = _file_body()
+    return await web.client.post(
+        f"{BASE}/{lead}/files",
+        content=body,
+        headers={"content-type": content_type, CSRF_HEADER: web.csrf},
+    )
+
+
+async def test_lead_file_goes_to_crm_as_is_and_returns_the_message(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    await web.login(["MANAGER"])
+    crm.answer("POST", "leads/42/files", 201, {"id": 9001})
+    response = check(await _attach(web), "/crm/leads/{lead}/files", "post")
+    assert (response.status_code, response.json()) == (201, {"lead": "L-0042", "message": 9001})
+    sent = crm.last("POST", "leads/42/files")
+    assert sent.headers["content-type"].startswith("multipart/form-data")
+    assert b"%PDF-1.4 demo" in sent.content, "файл уходит CRM как есть, не теряется по дороге"
+
+
+async def test_lead_file_needs_full_leads_section_before_crm(web: Web, crm: CrmLeadsFake) -> None:
+    await web.login(["DIRECTOR"])  # лиды — только чтение
+    assert (await _attach(web)).status_code == 403
+    assert not [c for c in crm.calls if c.method == "POST"]
+
+
+async def test_lead_file_of_another_owner_is_refused_by_crm(web: Web, crm: CrmLeadsFake) -> None:
+    await web.login(["MANAGER"])
+    crm.error("POST", "leads/42/files", 403, "forbidden")
+    assert (await _attach(web)).status_code == 403
+
+
+async def test_lead_file_without_multipart_is_a_422_before_crm(web: Web, crm: CrmLeadsFake) -> None:
+    await web.login(["MANAGER"])
+    response = await web.send("POST", f"{BASE}/L-0042/files", json={"file": "x"})
+    assert (response.status_code, response.json()["details"]["reason"]) == (
+        422,
+        "multipart_required",
+    )
+    assert not [c for c in crm.calls if c.method == "POST"]
 
 
 async def test_create_lead_needs_full_leads_section_before_crm(web: Web, crm: CrmLeadsFake) -> None:

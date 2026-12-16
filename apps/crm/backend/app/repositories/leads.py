@@ -137,7 +137,8 @@ async def bot_notes(session: AsyncSession, lead_id: int, limit: int = 10) -> Seq
 
 
 async def attachment_keys(session: AsyncSession, lead_id: int) -> list[str]:
-    """Ключи вложений лида в S3 — удаляются вместе с перепиской по /delete."""
+    """Ключи вложений лида в S3 — удаляются вместе с перепиской по /delete. Файлы письма
+    (`mail_ref`) принадлежат письму, а не лиду: их стирание — дело записи почты."""
     conversation_ids = select(Conversation.id).where(Conversation.lead_id == lead_id)
     rows = await session.scalars(
         select(Message.attachments).where(Message.conversation_id.in_(conversation_ids))
@@ -146,7 +147,7 @@ async def attachment_keys(session: AsyncSession, lead_id: int) -> list[str]:
         str(item["storage_key"])
         for attachments in rows
         for item in attachments or []
-        if isinstance(item, dict) and item.get("storage_key")
+        if isinstance(item, dict) and item.get("storage_key") and not item.get("mail_ref")
     ]
 
 
