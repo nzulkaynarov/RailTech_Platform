@@ -1,9 +1,8 @@
-{% load i18n %}<!DOCTYPE html>
-<html lang="ru">
-<body style="margin:0; padding:24px; background-color:#f4f6f8; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; color:#1f2937; font-size:15px; line-height:1.6;">
-  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px; margin:0 auto; background-color:#ffffff; border-radius:12px;">
-    <tr><td style="padding:28px 32px;">
-      <p style="margin:0 0 16px 0;">{% blocktranslate %}Здравствуйте, {{ supplier_name }}!{% endblocktranslate %}</p>
+{% extends "emails/base.html" %}
+{% load i18n %}
+{% block header_number %}{{ number }}{% endblock %}
+{% block content %}
+  <p style="margin:0 0 16px 0;">{% blocktranslate %}Здравствуйте, {{ supplier_name }}!{% endblocktranslate %}</p>
       <p style="margin:0 0 16px 0;">{% blocktranslate %}Направляем заказ <strong>{{ number }}</strong>.{% endblocktranslate %}{% if expected_date %} {% blocktranslate %}Ожидаемая дата поставки: <strong>{{ expected_date }}</strong>.{% endblocktranslate %}{% endif %}</p>
       <table role="presentation" cellpadding="6" cellspacing="0" width="100%" style="border-collapse:collapse; margin:0 0 16px 0;">
         <tr style="background-color:#f3f4f6; text-align:left;">
@@ -26,8 +25,4 @@
       {% if note %}<p style="margin:0 0 16px 0;">{{ note|linebreaksbr }}</p>{% endif %}
       <p style="margin:0 0 16px 0;">{% if confirm_in_cabinet %}{% translate "Заказ подтверждается в личном кабинете партнёра." %}{% else %}{% translate "Просим подтвердить заказ и срок поставки ответом на это письмо." %}{% endif %}</p>
       {% if cabinet_link %}<p style="margin:0 0 16px 0;"><a href="{{ cabinet_link }}" style="display:inline-block; padding:10px 20px; font-size:14px; font-weight:600; color:#ffffff; background-color:#0F172A; text-decoration:none; border-radius:8px;">{% translate "Открыть заказ в личном кабинете" %}</a></p>{% endif %}
-      <p style="margin:0;">{{ sender_name }}</p>
-    </td></tr>
-  </table>
-</body>
-</html>
+{% endblock %}

@@ -1,7 +1,7 @@
 {% extends "emails/base.html" %}
 {% load i18n %}
 {% block subject %}{% if kind == 'contract' %}{% blocktranslate %}Договор № {{ number }} на согласование{% endblocktranslate %}{% elif kind == 'act' %}{% blocktranslate %}Акт № {{ number }} ждёт вашего ответа{% endblocktranslate %}{% elif reminder %}{% blocktranslate %}Напоминание: счёт № {{ number }}{% endblocktranslate %}{% else %}{% blocktranslate %}Счёт № {{ number }} на оплату{% endblocktranslate %}{% endif %}{% endblock %}
-{% block header_hint %}{{ number }}{% endblock %}
+{% block header_number %}{{ number }}{% endblock %}
 {% block content %}
   <h1 style="margin:0 0 16px 0; font-size:22px; line-height:1.3; color:#111827;">
     {% translate "Здравствуйте" %}{% if recipient_name %}, {{ recipient_name }}{% endif %}!

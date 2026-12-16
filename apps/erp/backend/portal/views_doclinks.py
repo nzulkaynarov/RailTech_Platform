@@ -12,7 +12,6 @@ import logging
 from decimal import Decimal
 
 from django.http import Http404, HttpResponse
-from django.utils.http import content_disposition_header
 from portal import projections
 from portal.authentication import PortalAuthentication
 from portal.client_ip import client_ip
@@ -29,7 +28,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.file_streaming import stream_file_field
+from core.file_streaming import attachment_disposition, stream_file_field
 
 logger = logging.getLogger(__name__)
 
@@ -208,7 +207,9 @@ class DocLinkPdfView(_PublicDocLinkView):
         built = spec.pdf_bytes(doc)
         if built is not None:  # ДК-5: PDF партнёрского документа собирается из партнёрской проекции, файла в базе нет
             response = HttpResponse(built, content_type="application/pdf")
-            response["Content-Disposition"] = content_disposition_header(True, f"{spec.number(doc) or doc.pk}.pdf")
+            response["Content-Disposition"] = attachment_disposition(
+                f"{spec.number(doc) or doc.pk}.pdf".replace("/", "-")
+            )
             response["Cache-Control"] = "private, no-store"
             return response
         if not spec.pdf_file(doc):
@@ -218,7 +219,18 @@ class DocLinkPdfView(_PublicDocLinkView):
             response = Response({"detail": "GENERATING"}, status=status.HTTP_202_ACCEPTED)
             response["Retry-After"] = "2"
             return response
-        return stream_file_field(spec.pdf_file(doc))
+        return stream_file_field(spec.pdf_file(doc), filename=_download_name(link, spec, doc))
+
+
+def _download_name(link, spec, doc) -> str:
+    """Имя скачиваемого PDF по стандарту документов §13 (не ключ хранилища): КП — по виду, номеру и версии на языке
+    получателя; остальные виды — по номеру."""
+    if link.kind == "quote":
+        from crm.services.documents import quote_pdf_filename
+
+        language = getattr(link.contact, "language", "") if link.contact is not None else ""
+        return quote_pdf_filename(doc, language or None)
+    return f"{(spec.number(doc) or doc.pk)}.pdf".replace("/", "-")
 
 
 class DocLinkCodeView(_PublicDocLinkView):

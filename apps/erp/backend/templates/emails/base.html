@@ -1,4 +1,4 @@
-{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% firstof brand_name seller_name as signature_company %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
 <meta charset="UTF-8">
@@ -20,8 +20,8 @@
             <td style="padding:24px 32px 0 32px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                 <tr>
-                  <td style="font-size:16px; font-weight:600; color:#0F172A;">{% firstof brand_name platform_name %}</td>
-                  <td align="right" style="font-size:13px; color:#475569; font-family:Consolas,monospace;">{% block header_hint %}{% endblock %}</td>
+                  <td style="font-size:16px; font-weight:600; color:#0F172A;">{% firstof signature_company platform_name %}</td>
+                  <td align="right" style="font-size:13px; color:#475569;">{% block header_hint %}{% endblock %}<span style="font-family:Consolas,monospace;">{% block header_number %}{% endblock %}</span></td>
                 </tr>
               </table>
             </td>
@@ -33,9 +33,9 @@
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:24px 0 0 0; border-top:1px solid #E2E8F0;">
   <tr><td style="padding-top:12px; font-size:14px; line-height:1.5; color:#0F172A;">
     {% if executor_name %}<strong>{{ executor_name }}</strong><br>
-    <span style="font-size:12px; color:#475569;">{% if executor_position %}{{ executor_position }}{% if seller_name %} · {% endif %}{% endif %}{{ seller_name }}</span>
+    <span style="font-size:12px; color:#475569;">{% if executor_position %}{{ executor_position }}{% if signature_company %} · {% endif %}{% endif %}{{ signature_company }}</span>
     {% if executor_phone or executor_email %}<br><span style="font-size:12px; color:#475569;">{% if executor_phone %}{% translate "Т:" %} {{ executor_phone }}{% endif %}{% if executor_phone and executor_email %} &nbsp;·&nbsp; {% endif %}{% if executor_email %}{% translate "E:" %} {{ executor_email }}{% endif %}</span>{% endif %}
-    {% else %}<strong>{% firstof seller_name company_name brand_name %}</strong>{% endif %}
+    {% else %}<strong>{{ signature_company }}</strong>{% endif %}
   </td></tr>
 </table>
               {% endif %}
@@ -44,7 +44,7 @@
           <tr>
             <td style="padding:16px 32px 24px 32px; font-size:12px; line-height:1.5; color:#475569; border-top:1px solid #E2E8F0;">
               <p style="margin:0 0 6px 0;">
-                {% translate "Письмо отправлено автоматически. Ответить можно в кабинете или вашему менеджеру." %}
+                {% if signed %}{% translate "Ответьте на это письмо — ответ получит ваш менеджер." %}{% else %}{% translate "Письмо отправлено автоматически. Ответить можно в кабинете или вашему менеджеру." %}{% endif %}
               </p>
               {% block telegram_footer %}{% if telegram_notifications_url %}
               <p style="margin:0 0 6px 0;">
@@ -58,7 +58,7 @@
                 <a href="mailto:{{ support_email }}" style="color:#0F172A; text-decoration:underline;">{{ support_email }}</a>.
               </p>
               {% endif %}
-              {% if brand_name %}<p style="margin:0;">{% blocktranslate %}Отправлено из кабинета {{ brand_name }}{% endblocktranslate %}</p>{% endif %}
+              {% firstof signature_company platform_name as footer_company %}{% if footer_company %}<p style="margin:0;">{% blocktranslate %}Отправлено из кабинета {{ footer_company }}{% endblocktranslate %}</p>{% endif %}
             </td>
           </tr>
         </table>

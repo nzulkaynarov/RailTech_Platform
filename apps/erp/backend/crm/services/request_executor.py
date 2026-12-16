@@ -25,12 +25,12 @@ def executor_of(deal):
     return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
 
 
-def signature_of(deal, fallback=None) -> dict[str, str]:
+def signature_of(deal) -> dict[str, str | bool]:
     """Подпись документного письма контрагенту (стандарт документов §9): исполнитель заявки — имя, должность, телефон, почта.
-    Нет исполнителя — `fallback` (автор документа); нет и его — подпишет название компании, не платформы. `signed` включает подпись в оболочке письма.
-    """
-    person = (executor_of(deal) if deal is not None else None) or fallback
-    name = (person.get_full_name() or "").strip() if person is not None else ""
+    Нет исполнителя (или он отключён) — подпишет название компании, не платформы и не автор документа (клиенту он не показан,
+    `_quote_manager`). `signed` включает подпись в оболочке письма."""
+    person = executor_of(deal) if deal is not None else None
+    name = (person.get_full_name() or "").strip() if person is not None and person.is_active else ""
     if not name:
         return {"signed": True}
     return {

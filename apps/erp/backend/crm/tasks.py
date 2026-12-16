@@ -389,6 +389,9 @@ def send_quote_email(self, quote_id: int) -> dict:
         logger.warning("Quote %s: no recipient email (client/contact) — email skipped", quote_id)
         return {"quote_id": quote_id, "status": "no_recipient"}
     to_email, to_name = recipient
+    from crm.services.quotes._shared import quote_recipient_language
+
+    language = quote_recipient_language(quote)  # письмо и имя вложения — на языке получателя
 
     attachments = []
     if quote.pdf_file:
@@ -398,7 +401,7 @@ def send_quote_email(self, quote_id: int) -> dict:
             quote.pdf_file.open("rb")
             # Attachment named by the КП number (seller's numbering scheme) — what the client
             # saves must match the document, not an internal deal id (владелец 27-07).
-            attachments = [(quote_pdf_filename(quote), quote.pdf_file.read(), "application/pdf")]
+            attachments = [(quote_pdf_filename(quote, language), quote.pdf_file.read(), "application/pdf")]
         finally:
             quote.pdf_file.close()
 
@@ -460,13 +463,14 @@ def send_quote_email(self, quote_id: int) -> dict:
             "total_incl_vat": money(quote.total_incl_vat, presentation_ccy),
             "public_link": public_link,
             # Подпись письма — исполнитель заявки (стандарт документов §9), не имя платформы
-            **signature_of(quote.deal, quote.prepared_by),
+            **signature_of(quote.deal),
             # D1e white-label: the seller's brand opens the email; platform stays in the footer.
             **email_brand(quote.seller_company),
         },
         to=[to_email],
         channel="transactional",
         user=quote.deal.client if quote.deal.client else None,
+        language=language,
         attachments=attachments,
         fail_silently=True,
         # W18A-P1: письмо уходит через почтовый сервис CRM; итог (отправлено / ошибка) вернётся событием и попадёт в

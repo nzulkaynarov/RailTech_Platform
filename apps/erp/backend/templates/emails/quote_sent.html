@@ -1,7 +1,7 @@
 {% extends "emails/base.html" %}
 {% load i18n %}
 {% block subject %}{% translate "Коммерческое предложение" %}{% if seller_name %} {% blocktranslate %}от {{ seller_name }}{% endblocktranslate %}{% endif %} {% blocktranslate %}№ {{ quote_number }}{% endblocktranslate %}{% endblock %}
-{% block header_hint %}{{ quote_number }}{% endblock %}
+{% block header_number %}{{ quote_number }}{% endblock %}
 {% block content %}
   <h1 style="margin:0 0 16px 0; font-size:22px; line-height:1.3; color:#111827;">
     {% translate "Здравствуйте" %}{% if recipient_name %}, {{ recipient_name }}{% endif %}!

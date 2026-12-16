@@ -180,6 +180,23 @@ def resolve_quote_contact(quote):
     return primaries[0] if len(primaries) == 1 else None
 
 
+def quote_recipient_language(quote) -> Optional[str]:
+    """Язык, на котором КП уходит получателю: язык покупателя-пользователя или контакта (того же, кому письмо), иначе `None` —
+    язык платформы. Им же называется файл КП (стандарт документов §13): одно имя на языке письма везде."""
+    deal = quote.deal
+    client = getattr(deal, "client", None)
+    if client and client.email:
+        from core.i18n import resolve_user_language
+
+        return resolve_user_language(client)
+    contact = getattr(deal, "contact", None)
+    if contact is None:
+        contact = resolve_quote_contact(quote)
+    elif contact.archived_at is not None:
+        return None
+    return (getattr(contact, "language", "") or "").strip() or None
+
+
 def resolve_quote_recipient(quote) -> Optional[Tuple[str, str]]:
     """The КП's outgoing email recipient as ``(email, display_name)``, or ``None``.
 

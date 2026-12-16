@@ -1,14 +1,18 @@
 """DOC-MAIL-STD: письмо с документом — по стандарту документов §8–§9 (docs/architecture/documents-standard.md):
 подложка #F8FAFC, без цветной полосы и тени, одна графитовая кнопка, подпись исполнителя вместо имени платформы."""
 
+import re
+from pathlib import Path
+
 import pytest
+from django.template import Context, Template
 
 from notifications.emails import _render_bodies
 
 QUOTE = {
     "recipient_name": "Алиса",
-    "seller_name": "ООО «Вагонсервис»",
-    "brand_name": "ООО «Вагонсервис»",
+    "seller_name": "ООО «Север-Трейд»",
+    "brand_name": "ООО «Север-Трейд»",
     "brand_accent": "#7a1f1f",
     "quote_number": "RFQ-1126-01",
     "quote_version": 4,
@@ -51,7 +55,7 @@ def test_document_mail_is_signed_by_the_executor_not_the_platform():
 @pytest.mark.django_db
 def test_document_mail_without_executor_is_signed_by_the_company():
     _s, text, html = _render_bodies("quote_sent", QUOTE)
-    assert text.rstrip().endswith("ООО «Вагонсервис»")
+    assert text.rstrip().endswith("ООО «Север-Трейд»")
     assert "RailTech Platform" not in text and "RailTech Platform" not in html
 
 
@@ -82,3 +86,76 @@ def test_other_document_mails_use_the_same_signature_and_shell(template, context
     assert "Иван Петров" in text and "Иван Петров" in html
     assert "RailTech Platform" not in text
     assert "#2563eb" not in html and "background-color:#F8FAFC" in html
+
+
+# ── одна оболочка и одна кнопка у всех писем (стандарт §8) ─────────────────────────────────────────────────────────
+
+EMAILS = Path(__file__).resolve().parent.parent / "templates" / "emails"
+BUTTON_STYLE = "padding:10px 20px; font-size:14px; font-weight:600"
+
+
+def test_every_html_mail_extends_the_shared_shell():
+    outside = [
+        p.name
+        for p in EMAILS.glob("*.html")
+        if p.name != "base.html" and 'extends "emails/base.html"' not in p.read_text()
+    ]
+    assert outside == []
+
+
+def test_every_button_has_the_standard_size_and_colour():
+    for path in EMAILS.glob("*.html"):
+        for anchor in re.findall(r"<a [^>]*display:inline-block[^>]*>", path.read_text()):
+            assert BUTTON_STYLE in anchor, f"{path.name}: {anchor[:120]}"
+        assert "#2563eb" not in path.read_text(), path.name
+
+
+@pytest.mark.django_db
+def test_supplier_mails_use_the_shell_and_are_signed_by_the_sender():
+    context = {
+        "supplier_name": "Поставщик",
+        "reference": "PR-1",
+        "number": "ORD-1",
+        "sender_name": "Мария Тестова",
+        "signed": True,
+        "executor_name": "Мария Тестова",
+        "executor_email": "maria@own.example",
+        "lines": [{"name": "Позиция", "article": "A1", "quantity": "2", "unit": "шт"}],
+        "platform_name": "Платформа",
+    }
+    for template, number in (("price_request", "PR-1"), ("supplier_order", "ORD-1")):
+        _s, text, html = _render_bodies(template, context)
+        assert "background-color:#F8FAFC" in html and number in html.split("Consolas", 1)[1][:200]
+        assert "Мария Тестова" in html and "maria@own.example" in html
+        assert "Ответьте на это письмо" in html
+
+
+@pytest.mark.django_db
+def test_footer_tells_the_truth_about_replying():
+    letter = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR, "signed": True})[2]
+    assert "Ответьте на это письмо — ответ получит ваш менеджер." in letter
+    assert "отправлено автоматически" not in letter
+    automatic = _render_bodies(
+        "setup_password", {"first_name": "А", "setup_url": "https://x/y", "platform_name": "Платформа"}
+    )[2]
+    assert "Письмо отправлено автоматически" in automatic and "Ответьте на это письмо" not in automatic
+
+
+@pytest.mark.django_db
+def test_only_the_document_number_is_monospace_and_the_company_has_one_spelling():
+    shell = Template('{% extends "emails/base.html" %}{% block header_hint %}Личный кабинет клиента{% endblock %}')
+    html = shell.render(Context({"brand_name": "Север-Трейд", "platform_name": "Платформа"}))
+    assert re.search(r"Consolas[^>]*></span>|Consolas,monospace;\"></span>", html)  # подпись шапки — не моно
+    letter = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR, "signed": True})[2]
+    assert letter.count("ООО «Север-Трейд»") >= 4  # шапка, текст, подпись, подвал — одно написание
+
+
+@pytest.mark.django_db
+def test_email_brand_gives_one_company_name_to_the_whole_letter():
+    from accounts.models import Company, CompanyDocumentProfile
+    from notifications.emails import email_brand
+
+    company = Company.objects.create(name="Север-Трейд", inn="1")
+    CompanyDocumentProfile.objects.create(company=company, legal_name="ООО «Север-Трейд»")
+    brand = email_brand(company)
+    assert brand["seller_name"] == brand["brand_name"] == "ООО «Север-Трейд»"
