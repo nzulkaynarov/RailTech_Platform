@@ -195,13 +195,20 @@ def request_director_approval(quote: Quote, actor, *, line_visas: bool = False) 
         # по прежней версии — устаревшее (`apply_director_decision`).
         top = Quote.objects.filter(deal_id=locked.deal_id).aggregate(top=Max("version"))["top"] or 0
         locked.version = max(top, locked.version) + 1
+        # Повторная отправка — та же строка КП с новым номером версии (копии нет): условия оплаты и «действует до» берутся
+        # из настроек, если пусты или срок истёк; цены не трогаются
+        from .quotes.access import fill_revision_terms
+
+        terms_changed = fill_revision_terms(locked, locked.seller_company)
+    else:
+        terms_changed = []
     locked.eds_revision += 1
     locked.director_decision = ""
     locked.director_comment = ""
     locked.director_decided_at = None
     locked.outgoing_number = ""
     locked.send_channels = []
-    changed = ["number", "version", "eds_revision", *_DECISION_FIELDS]
+    changed = ["number", "version", "eds_revision", *_DECISION_FIELDS, *terms_changed]
     locked.save(update_fields=[*changed, "updated_at"])
     for name in [*changed, "updated_at"]:
         setattr(quote, name, getattr(locked, name))

@@ -53,7 +53,8 @@ class Crm:
             return self.put_response
         body = json.loads(request.content)
         user_id = int(request.url.path.split("/")[-2])
-        current = self.users[user_id]["personal_access"]["version"]
+        own = self.users[user_id].get("personal_access")
+        current = own["version"] if own else 0  # строки нет — как CRM: версия 0 заводит её
         if body["version"] != current:  # как CRM: чужая версия — 409 с текущей
             detail = {
                 "code": "access_version_conflict",
@@ -80,7 +81,20 @@ def crm(be: Backends) -> Crm:
                 {**manager["access"], **EXTRA}, list(manager["restricted_fields"])
             ),
         ),
-        12: crm_user(12, "Борис Без Строки", ("MANAGER",)),
+        12: crm_user(
+            12,
+            "Борис Без Строки",
+            ("MANAGER",),
+            derived_access={
+                "access": dict(manager["access"]),
+                "restricted_fields": list(manager["restricted_fields"]),
+                "version": 0,
+            },
+            derived_adds=["files_upload", "people_read"],
+        ),
+        13: crm_user(13, "Вера Без Данных", ("MANAGER",)),
+        14: crm_user(14, "Глеб Админ", ("MANAGER",), derived_access_refusal="admin"),
+        15: crm_user(15, "Дина Роли Эрп", ("MANAGER",), derived_access_refusal="erp_roles"),
     }
     return Crm(be, users)
 
@@ -259,7 +273,7 @@ async def test_write_passes_the_step_up_token_and_translates_crm_refusals(
     assert (await put({"leads": "none"})).json()["code"] == "LAST_ADMIN"
 
 
-async def test_a_level_a_row_cannot_have_and_a_person_without_a_row_are_refused(
+async def test_a_level_a_row_cannot_have_is_refused_and_nothing_derivable_is_a_conflict(
     web: Web,
     crm: Crm,
 ) -> None:
@@ -272,12 +286,39 @@ async def test_a_level_a_row_cannot_have_and_a_person_without_a_row_are_refused(
     assert bad.status_code == 422
     none = await web.send(
         "PUT",
-        "/api/v1/admin/users/12/capabilities",
-        json={"version": 1, "levels": {"leads": "view"}},
+        "/api/v1/admin/users/13/capabilities",
+        json={"version": 0, "levels": {"leads": "view"}},
     )
     assert none.status_code == 409
     assert none.json()["details"]["reason"] == "access_not_materialized"
     assert crm.puts == []
+
+
+async def test_a_person_without_a_row_is_edited_from_the_derived_matrix_at_version_zero(
+    web: Web,
+    crm: Crm,
+    check: ContractChecker,
+) -> None:
+    await web.login(["ADMIN"])
+    card = await web.client.get("/api/v1/admin/users/12/capabilities")
+    assert card.status_code == 200, card.text
+    assert card.json()["version"] == 0
+    assert card.json()["access_adds"] == [
+        "files_upload",
+        "people_read",
+    ]  # что добавит первая запись
+    assert rows(card.json())["leads"]["level"] == "work"  # права по базовой роли видны до записи
+    response = await web.send(
+        "PUT",
+        "/api/v1/admin/users/12/capabilities",
+        json={"version": 0, "levels": {"leads": "view"}},
+    )
+    assert response.status_code == 200, response.text
+    check(response, "/admin/users/{id}/capabilities", "put")
+    (sent,) = crm.puts
+    assert json.loads(sent.content)["version"] == 0
+    assert response.json()["version"] == 1  # строка заведена
+    assert rows(response.json())["leads"]["level"] == "view"
 
 
 async def test_write_needs_csrf_and_the_admin_section(web: Web, crm: Crm) -> None:
@@ -350,3 +391,45 @@ async def test_the_right_is_refused_before_the_stale_version(web: Web, crm: Crm)
         json={"version": 9, "levels": {"leads": "view"}},
     )
     assert response.status_code == 403
+
+
+@pytest.mark.parametrize(("user_id", "kind"), [(14, "admin"), (15, "erp_roles")])
+async def test_a_person_whose_rights_a_row_would_take_away_is_explained_not_edited(
+    web: Web, crm: Crm, check: ContractChecker, user_id: int, kind: str
+) -> None:
+    await web.login(["ADMIN"])
+    card = await web.client.get(f"/api/v1/admin/users/{user_id}/capabilities")
+    assert card.status_code == 200, card.text
+    check(card, "/admin/users/{id}/capabilities", "get")
+    assert card.json()["access_refusal"] == kind
+    assert "version" not in card.json()
+    path = f"/api/v1/admin/users/{user_id}/capabilities"
+    for suffix, body in (
+        ("", {"version": 0, "levels": {"leads": "view"}}),
+        ("/preview", {"levels": {"leads": "view"}}),
+    ):
+        sent = await web.send("PUT" if not suffix else "POST", path + suffix, json=body)
+        assert sent.status_code == 409, sent.text
+        assert sent.json()["details"]["reason"] == "access_not_derivable"
+        assert sent.json()["details"]["kind"] == kind
+    assert crm.puts == []
+
+
+async def test_the_crm_refusal_access_not_derivable_is_passed_on(web: Web, crm: Crm) -> None:
+    await web.login(["ADMIN"])
+    crm.put_response = httpx.Response(
+        409,
+        json={
+            "code": "access_not_derivable",
+            "message": "x",
+            "details": {"reason": "erp_roles"},
+        },
+    )
+    sent = await web.send(
+        "PUT",
+        "/api/v1/admin/users/12/capabilities",
+        json={"version": 0, "levels": {"leads": "view"}},
+    )
+    assert sent.status_code == 409, sent.text
+    assert sent.json()["details"]["reason"] == "access_not_derivable"
+    assert sent.json()["details"]["kind"] == "erp_roles"

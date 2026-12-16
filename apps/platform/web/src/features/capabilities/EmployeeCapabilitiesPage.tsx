@@ -23,7 +23,7 @@ import { EmptyState } from "../../shared/ui/EmptyState";
 import { StatusTag } from "../../shared/ui/StatusTag";
 import { PersonAvatar } from "../../shared/ui/EntityCell";
 import { PageFrame } from "../../shared/ui/PageFrame";
-import { CapabilityEditor } from "./CapabilityEditor";
+import { CapabilityEditor, RefusalNote } from "./CapabilityEditor";
 import { CapabilityRows } from "./CapabilityRows";
 import { DeputyBlock, SigningBlock, ZonesBlock } from "./PersonBlocks";
 import { SummaryBox } from "./SummaryBox";
@@ -96,19 +96,25 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
     const data: EmployeeCapabilities = query.data;
     body = (
       <>
-        <section className="pf-cap-box" aria-label={t("card.heading")}>
-          <SummaryBox data={data} person="third" onMore={openTable} />
-        </section>
+        {data.access_refusal ? null : (
+          <section className="pf-cap-box" aria-label={t("card.heading")}>
+            <SummaryBox data={data} person="third" onMore={openTable} />
+          </section>
+        )}
         <div className="pf-cap-cols">
           <section className="pf-cap-box" id={TABLE_ID} aria-label={t("card.rows")}>
             {employee && canEdit ? (
               <CapabilityEditor id={id} data={data} above={employee.can_manage === false} />
+            ) : data.access_refusal ? (
+              <RefusalNote />
             ) : (
               <CapabilityRows data={data} showOthers />
             )}
-            <p className="pf-hint" style={{ margin: "12px 0 0" }}>
-              {t("card.free", { text: pickText(data.free_for_all, i18n.language) })}
-            </p>
+            {data.access_refusal ? null : (
+              <p className="pf-hint" style={{ margin: "12px 0 0" }}>
+                {t("card.free", { text: pickText(data.free_for_all, i18n.language) })}
+              </p>
+            )}
           </section>
           <div className="pf-cap-side">
             {employee ? (
