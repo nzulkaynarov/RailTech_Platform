@@ -144,7 +144,9 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
       await within(invitation).findByRole("button", { name: "Отозвать приглашение" }),
     );
     const dialog = await screen.findByRole("dialog", { name: "Отозвать приглашение?" });
-    expect(within(dialog).getByText(/Ссылка и код из письма перестанут работать/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/Ссылка и код из письма перестанут работать/),
+    ).toBeInTheDocument();
     expect(within(dialog).queryByText(/Приостановить доступ/)).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Отозвать" }));
     expect(await within(invitation).findByText(/Приглашение отозвано/)).toBeVisible();
@@ -163,7 +165,7 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
         card.invitation = {
           ...card.invitation,
           status: "sent",
-          error: null,
+          error_text: null,
           sent_at: "2026-12-07T09:00:00+00:00",
           sent_via: ["email"],
           can_revoke: true,
@@ -190,7 +192,6 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
       card.invitation = {
         ...card.invitation,
         status: "sent",
-        error: null,
         sent_at: "2026-12-07T09:00:00+00:00",
         sent_via: ["email"],
         can_revoke: true,
