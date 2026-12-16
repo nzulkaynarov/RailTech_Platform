@@ -339,6 +339,7 @@ import type {
   LeadContactsIn,
   LeadContactsSaved,
   LeadCreated,
+  LeadFileAttached,
   LeadIn,
   LeadManagerList,
   LeadPage,
@@ -63603,6 +63604,121 @@ export function useGetCrmLeadViewCounts<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getAttachCrmLeadFileUrl = (lead: string) => {
+  return `/api/v1/crm/leads/${lead}/files`;
+};
+
+/**
+ * «Создать · Лид» принимает файл клиента (ЛИД-ФАЙЛ-1): после создания лида форма отправляет его сюда, CRM `POST /leads/{id}/files` кладёт файл вложением сообщения клиента в переписку лида. Дальше он идёт тем же путём, что файлы письма и бота: «В заявку», форма заявки, исходники расчёта. Тело — multipart, до 25 МБ (CRM принимает до 20 МБ — 413). Файл прикладывает только ответственный лида (иначе 403). Раздел `crm.leads` полный.
+ * @summary Файл клиента к лиду, заведённому вручную
+ */
+export const attachCrmLeadFile = async (
+  lead: string,
+  edsFileUpload: EdsFileUpload,
+  options?: Parameters<typeof http>[1],
+): Promise<LeadFileAttached> => {
+  const formData = new FormData();
+  formData.append(`file`, edsFileUpload.file);
+
+  return http<LeadFileAttached>(getAttachCrmLeadFileUrl(lead), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getAttachCrmLeadFileMutationKey = () => ["attachCrmLeadFile"] as const;
+
+export const getAttachCrmLeadFileMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | EdsPayloadTooLargeResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof attachCrmLeadFile>>,
+    TError,
+    AttachCrmLeadFileMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof attachCrmLeadFile>>,
+  TError,
+  AttachCrmLeadFileMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAttachCrmLeadFileMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof attachCrmLeadFile>>,
+    AttachCrmLeadFileMutationVariables
+  > = (props) => {
+    const { lead, data } = props ?? {};
+
+    return attachCrmLeadFile(lead, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AttachCrmLeadFileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof attachCrmLeadFile>>
+>;
+export type AttachCrmLeadFileMutationBody = EdsFileUpload;
+export type AttachCrmLeadFileMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | EdsPayloadTooLargeResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type AttachCrmLeadFileMutationVariables = { lead: string; data: EdsFileUpload };
+
+/**
+ * @summary Файл клиента к лиду, заведённому вручную
+ */
+export const useAttachCrmLeadFile = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | EdsPayloadTooLargeResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof attachCrmLeadFile>>,
+      TError,
+      AttachCrmLeadFileMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof attachCrmLeadFile>>,
+  TError,
+  AttachCrmLeadFileMutationVariables,
+  TContext
+> => {
+  return useMutation(getAttachCrmLeadFileMutationOptions(options), queryClient);
+};
 
 export const getGetCrmLeadUrl = (lead: string) => {
   return `/api/v1/crm/leads/${lead}`;

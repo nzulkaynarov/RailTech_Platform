@@ -183,7 +183,8 @@
       "phone": "Telefon",
       "email": "Poçta",
       "need": "Nima kerak",
-      "language": "Muloqot tili"
+      "language": "Muloqot tili",
+      "file": "Mijoz fayli"
     },
     "sources": {
       "phone": "Qönğiroq",
@@ -203,8 +204,11 @@
       "clientExists": "Bu telefonli mijoz allaqaçon bor.",
       "openClient": "Mijozni oçiş",
       "generic": "Lid yaratilmadi. Qayta urinib köring.",
-      "emailDomain": "Poçta manzilini tekşiring — bunday poçta domeni yöq"
-    }
+      "emailDomain": "Poçta manzilini tekşiring — bunday poçta domeni yöq",
+      "fileFailed": "Lid yaratildi, lekin fayl biriktirilmadi. Qayta urinib köring yoki lidni oçing."
+    },
+    "retryFile": "Qayta biriktiriş",
+    "openLead": "Lidni oçiş"
   },
   "origin": {
     "forms": {

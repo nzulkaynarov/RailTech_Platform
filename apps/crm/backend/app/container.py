@@ -78,6 +78,7 @@ if TYPE_CHECKING:
     from app.services.kb.markdown_convert import MarkdownConverter
     from app.services.kb.search import KbSearchService
     from app.services.lead_consent import LeadConsentService
+    from app.services.lead_files import LeadFileService
     from app.services.lead_intake import LeadIntakeService, WebLeadFollowUp
     from app.services.lead_messenger import LeadMessenger
     from app.services.leads import LeadService
@@ -451,6 +452,15 @@ class Container:
         from app.services.lead_consent import LeadConsentService
 
         return LeadConsentService(self.session_factory)
+
+    @cached_property
+    def lead_files(self) -> "LeadFileService":
+        """Файл клиента при заведении лида вручную (ЛИД-ФАЙЛ-1)."""
+        from app.services.lead_files import LeadFileService
+
+        return LeadFileService(
+            self.session_factory, self.storage, self.settings.s3_bucket_attachments
+        )
 
     @cached_property
     def lead_intake(self) -> "LeadIntakeService":

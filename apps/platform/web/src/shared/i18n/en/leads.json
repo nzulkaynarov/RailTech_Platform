@@ -183,7 +183,8 @@
       "phone": "Phone",
       "email": "Email",
       "need": "What they need",
-      "language": "Language"
+      "language": "Language",
+      "file": "Client's file"
     },
     "sources": {
       "phone": "Call",
@@ -203,8 +204,11 @@
       "clientExists": "A client with this phone already exists.",
       "openClient": "Open the client",
       "generic": "The lead was not created. Try again.",
-      "emailDomain": "Check the e-mail address — there is no such mail domain"
-    }
+      "emailDomain": "Check the e-mail address — there is no such mail domain",
+      "fileFailed": "The lead was created, but the file was not attached. Try again or open the lead."
+    },
+    "retryFile": "Attach again",
+    "openLead": "Open the lead"
   },
   "origin": {
     "forms": {
