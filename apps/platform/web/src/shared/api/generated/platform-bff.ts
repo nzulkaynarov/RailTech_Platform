@@ -61,6 +61,7 @@ import type {
   CalcCloseIn,
   CalcCloseReasonList,
   CalcConflictResponse,
+  CalcContactIn,
   CalcCopyIn,
   CalcCopyResult,
   CalcExecutorIn,
@@ -57659,6 +57660,138 @@ export const useCloseCalcRequest = <
   TContext
 > => {
   return useMutation(getCloseCalcRequestMutationOptions(options), queryClient);
+};
+
+export const getSetCalcRequestContactUrl = (number: string) => {
+  return `/api/v1/erp/calc/${number}/contact`;
+};
+
+/**
+ * ERP `POST /calc/{deal_id}/contact/` (REQ-CONTACT). Контакт — только активный человек компании заявки: чужой — 409 `contact_not_of_company`, удалённый — 409 `contact_archived`. Право — ответственный заявки или держатель `deal.manage`, иначе 403. Смена пишется в журнал заявки (кто, с кого, на кого). Раздел `erp.calc` — полный.
+ * @summary Расчёт · «Сменить контакт заявки»
+ */
+export const setCalcRequestContact = async (
+  number: string,
+  calcContactIn: CalcContactIn,
+  options?: Parameters<typeof http>[1],
+): Promise<CalcRequestCard> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CalcRequestCard>(getSetCalcRequestContactUrl(number), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(calcContactIn),
+  });
+};
+
+export const getSetCalcRequestContactMutationKey = () => ["setCalcRequestContact"] as const;
+
+export const getSetCalcRequestContactMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setCalcRequestContact>>,
+    TError,
+    SetCalcRequestContactMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setCalcRequestContact>>,
+  TError,
+  SetCalcRequestContactMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetCalcRequestContactMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setCalcRequestContact>>,
+    SetCalcRequestContactMutationVariables
+  > = (props) => {
+    const { number, data } = props ?? {};
+
+    return setCalcRequestContact(number, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetCalcRequestContactMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setCalcRequestContact>>
+>;
+export type SetCalcRequestContactMutationBody = CalcContactIn;
+export type SetCalcRequestContactMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | CalcConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type SetCalcRequestContactMutationVariables = { number: string; data: CalcContactIn };
+
+/**
+ * @summary Расчёт · «Сменить контакт заявки»
+ */
+export const useSetCalcRequestContact = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setCalcRequestContact>>,
+      TError,
+      SetCalcRequestContactMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setCalcRequestContact>>,
+  TError,
+  SetCalcRequestContactMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetCalcRequestContactMutationOptions(options), queryClient);
 };
 
 export const getParseCalcTextUrl = (number: string) => {
