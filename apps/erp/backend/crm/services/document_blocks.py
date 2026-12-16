@@ -89,6 +89,7 @@ def missing_required_blocks(kind_code: str, body_html: str) -> list:
 DOCUMENT_SCALARS = {
     "doc.number": "Номер документа",
     "doc.date": "Дата документа",
+    "doc.place": "Место заключения (город продавца)",
     "doc.total": "Сумма документа",
     "doc.currency": "Валюта документа",
     "doc.vat_rate": "Ставка НДС, %",
@@ -366,6 +367,7 @@ def render_contract_body(
     contract, items, totals, ccy: str, template, *, seller=None, seller_profile=None, body_html=None, draft=False
 ) -> str:
     """Тело договора по шаблону компании либо по платформенному образцу (`body_html` — E3-снапшот)."""
+    from crm.services.documents.blank import place_line
     from crm.templatetags.document_format import money
 
     quote = contract.quote if contract.quote_id else None
@@ -387,6 +389,7 @@ def render_contract_body(
             {
                 "doc.number": contract.number,
                 "doc.date": format_document_date(contract.created_at),
+                "doc.place": place_line(seller, seller_profile),
                 "doc.total": money(contract.total_amount, ccy),
                 "doc.currency": ccy,
                 "doc.vat_rate": f"{int(round(float(vat_rate)))}" if vat_rate is not None else "",

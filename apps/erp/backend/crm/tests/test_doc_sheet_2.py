@@ -97,20 +97,18 @@ def test_without_the_client_request_number_only_the_date_is_printed(seller, engi
 # ── Строка 194: «Что дальше» — текст вида, не повтор вида и номера ────────────────────────────────────────
 
 
-def test_what_next_is_the_text_of_the_kind_in_quote_and_invoice(seller, engine):  # noqa: F811
+def test_what_next_is_the_text_of_the_kind_in_the_quote(seller, engine):  # noqa: F811
     from crm.services.documents.defaults import DEFAULT_WHAT_NEXT
 
     _call, quote = _print("KP", seller, engine)
     assert DEFAULT_WHAT_NEXT["quote"]["ru"] in quote and "не обязывает" in quote
-    _call, invoice = _print("INV", seller, engine)
-    assert DEFAULT_WHAT_NEXT["invoice"]["ru"] in invoice
 
 
 @pytest.mark.parametrize("lang", ["ru", "uz", "en"])
 def test_what_next_exists_in_three_languages_without_old_alphabet(lang):
     from crm.services.documents.defaults import DEFAULT_WHAT_NEXT
 
-    for kind in ("quote", "invoice"):
+    for kind in ("quote", "quote_no_executor"):
         text = DEFAULT_WHAT_NEXT[kind][lang]
         assert text and "oʻ" not in text and "gʻ" not in text
 
@@ -239,3 +237,40 @@ def test_invoice_prints_its_verification_code_like_the_act():
         verification_url="https://k.example/v/ABCD234567",
     )
     assert meta.verification_code == "ABCD234567"
+
+
+# ── Раунд 2 ───────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def test_invoice_has_no_what_next_line_and_defaults_have_no_invoice_text(seller, engine):  # noqa: F811
+    from crm.services.documents.defaults import DEFAULT_WHAT_NEXT
+
+    assert "invoice" not in DEFAULT_WHAT_NEXT
+    _call, text = _print("INV", seller, engine)
+    assert "принятие условий предложения" not in text and "контакты выше" not in text
+
+
+def test_quote_without_an_executor_does_not_point_to_contacts_above():
+    from crm.services.documents.defaults import DEFAULT_WHAT_NEXT
+
+    for lang in ("ru", "uz", "en"):
+        assert DEFAULT_WHAT_NEXT["quote_no_executor"][lang]
+    assert "выше" not in DEFAULT_WHAT_NEXT["quote_no_executor"]["ru"]
+    assert "yuqorida" not in DEFAULT_WHAT_NEXT["quote_no_executor"]["uz"]
+    assert "above" not in DEFAULT_WHAT_NEXT["quote_no_executor"]["en"]
+
+
+def test_executor_rows_use_the_same_rule_as_the_letter_signature():
+    inactive = SimpleNamespace(
+        is_active=False, email="gone@demo.test", phone="", get_full_name=lambda: "Бывший Сотрудник"
+    )
+    assert rt_documents._executor_rows(inactive) == []
+    assert rt_documents._executor_rows(None) == []
+
+
+def test_executor_rows_print_only_what_is_recorded():
+    person = SimpleNamespace(is_active=True, email="", phone="", get_full_name=lambda: "Алексей Менеджеров")
+    labels = [row.label for row in rt_documents._executor_rows(person)]
+    assert labels == ["Исполнитель"], "нет почты и телефона — нет пустых строк"
+    with_mail = SimpleNamespace(is_active=True, email="a@demo.test", phone="", get_full_name=lambda: "Алексей")
+    assert [row.label for row in rt_documents._executor_rows(with_mail)] == ["Исполнитель", "Почта"]

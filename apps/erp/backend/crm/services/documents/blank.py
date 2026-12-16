@@ -88,6 +88,13 @@ def city_of(address: str | None) -> str:
     return ""
 
 
+def place_line(seller, profile=None, lang: str = "ru") -> str:
+    """Место заключения договора: город продавца из его карточки («г. Самарканд»); не записан — пусто, и в преамбуле печатается
+    только дата. Города по умолчанию нет."""
+    city = city_of(getattr(profile, "legal_address", "") or getattr(seller, "legal_address", ""))
+    return f"г. {city}" if city and lang == "ru" else city
+
+
 def quote_place(quote, buyer) -> str:
     """Место поставки КП: записанное у КП, а пока такого поля нет — город из карточки клиента (покупатель принимает поставку у
     себя). Нет ни того, ни другого — пусто."""

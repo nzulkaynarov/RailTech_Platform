@@ -361,8 +361,10 @@ def _executor_rows(person, lang: str = "ru", *, group: int = 2) -> list:
     from rt_docs import InfoRow, format_phone
     from rt_docs.labels import grid_label
 
-    if person is None:
-        return []
+    if person is None or not getattr(person, "is_active", True):
+        return (
+            []
+        )  # то же правило, что у `request_executor.signature_of`: отключённый сотрудник исполнителем не печатается
     rows = [InfoRow(grid_label("executor", lang), person.get_full_name() or person.email, group=group)]
     phone = format_phone(_executor_phone(person))
     if phone:
@@ -419,10 +421,6 @@ def _template_body(body_html: str, *, scalars: dict[str, Any], blocks: dict[str,
 
     from crm.services.document_placeholders import PLACEHOLDER_RE
 
-    # «г. Ташкент<span>дата</span>»: прежняя вёрстка разносила место и дату по краям строки, в теле rt_docs такого
-    # выравнивания нет — печатаем через запятую, а не слитно.
-    body_html = _PLACE_DATE_RE.sub(r"<p>\1, \2</p>", body_html or "")
-
     def sub(match) -> str:
         code = match.group(1).strip()
         if code in blocks:
@@ -431,7 +429,11 @@ def _template_body(body_html: str, *, scalars: dict[str, Any], blocks: dict[str,
             return escape("" if scalars[code] is None else str(scalars[code]))
         return match.group(0)
 
-    return html_to_body(PLACEHOLDER_RE.sub(sub, body_html or ""), lang=lang, catalog=load_catalog()).body
+    filled = PLACEHOLDER_RE.sub(sub, body_html or "")
+    # «Место<span>дата</span>»: прежняя вёрстка разносила место и дату по краям строки, в теле rt_docs такого выравнивания
+    # нет — печатаем через запятую; места нет — только дата (шаблон ничего не подставляет по умолчанию).
+    filled = _PLACE_DATE_RE.sub(r"<p>\1, \2</p>", filled)
+    return html_to_body(filled, lang=lang, catalog=load_catalog()).body
 
 
 def _pdf_bytes(result, kind: str, number: str | None) -> bytes:
@@ -452,8 +454,6 @@ def invoice_pdf(invoice, items, totals: dict[str, Any], brand: dict[str, Any], *
     from rt_docs.pdf import render_pdf
 
     from crm.services.document_blocks import _draft_scalars, format_document_date
-
-    from .defaults import DEFAULT_WHAT_NEXT
 
     lang = "ru"
     seller, profile = brand.get("seller"), brand.get("seller_profile")
@@ -497,14 +497,11 @@ def invoice_pdf(invoice, items, totals: dict[str, Any], brand: dict[str, Any], *
             purpose=purpose,
             due=format_money(Money(Decimal(invoice.total_incl_vat or 0), ccy), lang),
         ),
-        "doc.notes": [
-            *(
-                [_para(_text(_("Примечание:"), bold=True)), *[_para(line) for line in _lines(invoice.notes)]]
-                if (invoice.notes or "").strip()
-                else []
-            ),
-            _para(DEFAULT_WHAT_NEXT["invoice"][lang]),
-        ],
+        "doc.notes": (
+            [_para(_text(_("Примечание:"), bold=True)), *[_para(line) for line in _lines(invoice.notes)]]
+            if (invoice.notes or "").strip()
+            else [_para()]
+        ),
         "doc.signatures": [
             {
                 "type": "signature",
@@ -883,7 +880,7 @@ def contract_pdf(
     from crm.document_wording import resolve_wording_selected
     from crm.services.document_blocks import _contract_delivery_terms, _draft_scalars, format_document_date
 
-    from .blank import city_of
+    from .blank import city_of, place_line
     from .contract_frame import frame_of
 
     lang = "ru"
@@ -947,6 +944,7 @@ def contract_pdf(
         {
             "doc.number": contract.number,
             "doc.date": format_document_date(contract.created_at),
+            "doc.place": place_line(seller, profile, lang),
             "doc.total": format_money(Money(Decimal(contract.total_amount or 0), ccy), lang),
             "doc.currency": ccy,
             "doc.vat_rate": f"{int(round(float(vat_rate)))}" if vat_rate is not None else "",
@@ -1579,7 +1577,8 @@ def _quote_grid_pdf(
             }
         )
 
-    content.append(_para(DEFAULT_WHAT_NEXT["quote"][lang]))
+    # без исполнителя «контакты выше» нет — текст без этой ссылки
+    content.append(_para(DEFAULT_WHAT_NEXT["quote" if _executor_rows(manager, lang) else "quote_no_executor"][lang]))
 
     position, signer = quote_signer(quote, _profile_row(seller, brand), lang)
     party = {key: value for key, value in (("position", position), ("name", signer)) if value}
