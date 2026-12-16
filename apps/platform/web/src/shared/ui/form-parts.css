@@ -14,7 +14,7 @@
 /* Как у обязательных полей antd Form: красная звёздочка перед подписью */
 .pf-fp-field > label[data-required]::before {
   content: "*";
-  margin-inline-end: 4px;
+  margin-inline-end: 0.25em;
   color: var(--rt-color-error-text);
 }
 .pf-fp-form {
