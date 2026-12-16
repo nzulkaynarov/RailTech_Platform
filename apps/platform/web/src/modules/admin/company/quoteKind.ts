@@ -12,23 +12,17 @@ export const QUOTE_PARAM_DEFAULTS: Required<QuoteTemplateParams> = {
 };
 export const QUOTE_PARAM_KEYS = Object.keys(QUOTE_PARAM_DEFAULTS) as (keyof QuoteTemplateParams)[];
 
-const ENTITIES: Record<string, string> = {
-  "&amp;": "&",
-  "&lt;": "<",
-  "&gt;": ">",
-  "&quot;": '"',
-  "&#x27;": "'",
-  "&#39;": "'",
-  "&nbsp;": " ",
-};
-
-/** `<p>a</p><p>b</p>` → «a\nb»: абзацы — строки, прочая разметка отбрасывается. */
+/**
+ * `<p>a</p><p>b</p>` → «a\nb»: абзацы — строки, прочая разметка отбрасывается.
+ * Разбор — браузерным парсером (не регулярками): скрипты в нём не выполняются, а неполные теги
+ * вида `<<script>` не оставляют разметки в тексте.
+ */
 export function htmlToLines(html: string): string {
-  return html
-    .replace(/<\/p>\s*/gi, "\n")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&(?:amp|lt|gt|quot|nbsp|#x27|#39);/g, (entity) => ENTITIES[entity] ?? entity)
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  for (const br of doc.body.querySelectorAll("br")) br.replaceWith("\n");
+  for (const p of doc.body.querySelectorAll("p")) p.append("\n");
+  return doc.body.textContent
+    .replace(/\u00a0/g, " ")
     .replace(/\n{2,}/g, "\n")
     .trim();
 }
