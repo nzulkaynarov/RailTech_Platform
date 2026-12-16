@@ -96,5 +96,4 @@ test.describe("CONFIRM-TRIM, телефон", () => {
     await expect(page.locator(".ant-notification-notice")).toHaveCount(1);
     await settledScreenshot(page, "confirm-trim-toast-390");
   });
-
 });
