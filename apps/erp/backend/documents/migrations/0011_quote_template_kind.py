@@ -64,6 +64,8 @@ def forward(apps, schema_editor):
             body_html=_paragraphs(text),
             params={"show_cover": bool(profile.show_cover_letter)},
         )
+    # отложенные проверки ключей — сейчас, иначе следующий ALTER TABLE этой же транзакции упрётся в «pending trigger events»
+    schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
 
 
 def backward(apps, schema_editor):
@@ -71,6 +73,7 @@ def backward(apps, schema_editor):
     Template = apps.get_model("documents", "DocumentTemplate")
     Template.objects.filter(kind__code="QUOTE").delete()
     Kind.objects.filter(code="QUOTE").delete()
+    schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")  # затем идёт ALTER TABLE (снятие `params`)
 
 
 class Migration(migrations.Migration):
