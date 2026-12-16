@@ -162,6 +162,9 @@ class ThreadLetter(BaseModel):
     from_name: str | None = None
     cc: list[str] = Field(default_factory=list)
     quote: str | None = None
+    # Отправитель не подтверждён (SPF/DKIM/DMARC): `unverified` — проверка не прошла, `unknown` —
+    # проверить нельзя; у подтверждённого — null
+    sender_check: Literal["unverified", "unknown"] | None = None
 
 
 class ThreadMessage(BaseModel):
@@ -200,8 +203,12 @@ class ReplyIn(BaseModel):
     # MAIL-ED2: структурное тело ответа по почте (редактор письма); без него — простой `text`
     body: InboundMailReplyBody | None = None
     client_message_id: str = Field(pattern=CLIENT_MESSAGE_ID)
-    # Копия ответа по почте (CONV-1): не передана — копия последнего письма клиента; `[]` — без неё
+    # Копия ответа по почте (CONV-1): ровно тот список, что экран показал («Копия: …»); без `cc` или
+    # `[]` — без копии
     cc: list[str] | None = Field(default=None, max_length=20)
+    # Канал ответа, который показал экран (`reply_via` карточки): другой при отправке — 409
+    # `reply_channel_changed`, письмо не уходит
+    via: Literal["telegram", "cabinet", "email"] | None = None
 
     @model_validator(mode="after")
     def _has_content(self) -> "ReplyIn":

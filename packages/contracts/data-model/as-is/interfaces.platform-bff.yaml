@@ -6610,6 +6610,7 @@ schemas:
       "from_name": {"nullable": true, "required": false, "type": "string"}
       "cc": {"items": {"type": "string"}, "required": true, "type": "array"}
       "quote": {"description": "Свёрнутая цитата и подпись в конце письма (до 6000 знаков); `null` — нет", "nullable": true, "required": false, "type": "string"}
+      "sender_check": {"description": "Отправитель не подтверждён: `unverified` — SPF/DKIM/DMARC не прошли, `unknown` — проверить нельзя; `null` — подтверждён. Копия такого письма в «Копию» ответа не предлагается", "enum": ["unverified", "unknown", null], "nullable": true, "required": false, "type": "string"}
   "ThreadAttachment":
     used_by: {"request": [], "response": ["getCrmThread"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -6658,7 +6659,8 @@ schemas:
       "text": {"max_length": 4000, "min_length": 1, "required": false, "type": "string"}
       "body": {"nullable": true, "ref": "InboundMailReplyBody", "required": false}
       "client_message_id": {"description": "Ключ повтора черновика — тот же при «Повторить»", "pattern": "^[A-Za-z0-9_-]{8,64}$", "required": true, "type": "string"}
-      "cc": {"description": "CONV-1: копия ответа по почте. Не передана — копия последнего письма клиента (как в `reply_cc` карточки); `[]` — без копии. Адрес не из писем лида — 422 с полем `cc`. Мессенджер и кабинет копии не имеют", "items": {"type": "string"}, "nullable": true, "required": false, "type": "array"}
+      "cc": {"description": "CONV-1: копия ответа по почте — ровно тот список, что экран показал («Копия: …», `reply_cc` карточки без убранных адресов). Не передана или `[]` — без копии. Адрес не из писем лида с подтверждённым отправителем — 422 с полем `cc`. Мессенджер и кабинет копии не имеют", "items": {"type": "string"}, "nullable": true, "required": false, "type": "array"}
+      "via": {"description": "CONV-1: канал ответа, который показал экран (`reply_via` карточки). При отправке канал другой — 409 `CONFLICT` `reply_channel_changed`, ничего не уходит: «Обновите переписку»", "enum": ["telegram", "cabinet", "email", null], "nullable": true, "required": false, "type": "string"}
   "SentMessage":
     used_by: {"request": [], "response": ["replyCrmLead"]}
     meta: {"additionalProperties": false, "type": "object"}

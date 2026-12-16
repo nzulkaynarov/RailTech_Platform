@@ -89,7 +89,7 @@ from app.services import (
 from app.services import deals as deals_service
 from app.services import team as team_service
 from app.services.bounces import undeliverable_out
-from app.services.lead_thread import MAIL_ITEM_BASE, with_letters
+from app.services.lead_thread import page as lead_page
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["leads"])
@@ -591,14 +591,11 @@ async def lead_messages(
     """Переписка лида, старые выше: сообщения каналов и все входящие письма, привязанные к лиду
     (CONV-1). Письмо — элемент `channel=email` с `meta.letter` (тема, отправитель, копия, свёрнутая
     цитата) и номером `2000000000 + id письма`; текст письма берётся из входящей почты, а не
-    копируется в сообщения. Письма идут с первой страницей (без `before_id`)."""
+    копируется в сообщения. Письма и сообщения стоят в одном порядке по дате: страница несёт письма
+    своего окна дат, `before_id` — номер самого раннего сообщения страницы выше."""
     async with container.session_factory() as session:
         await _existing_lead(session, lead_id)
-        if before_id is not None and before_id > MAIL_ITEM_BASE:
-            return []
-        rows = await crm.messages(session, lead_id, limit, before_id)
-        items = [message_out(m) for m in rows]
-        return await with_letters(session, lead_id, items, first_page=before_id is None)
+        return await lead_page(session, lead_id, limit, before_id, message_out)
 
 
 @router.post("/leads/{lead_id}/messages", response_model=ActionResult)
@@ -608,7 +605,8 @@ async def reply(
     """Ответ менеджера: канал выбирает CRM (`reply_via` карточки): Telegram, кабинет или письмо с
     почты компании. Отказы 409 `details.reason`: `no_reply_channel` (отвечать некуда,
     `details.blocked` — причина), `no_consent` (Telegram есть, согласия нет), `smtp_not_configured`
-    (письмо, почта не подключена), `take_first`, `delivery_unconfirmed`."""
+    (письмо, почта не подключена), `take_first`, `delivery_unconfirmed`, `reply_channel_changed`
+    (канал, показанный экраном `via`, уже другой)."""
     message_id = await container.lead_service.reply(
         who,
         lead_id,
@@ -616,6 +614,7 @@ async def reply(
         client_message_id=body.client_message_id,
         body=body.body.model_dump(exclude_none=True) if body.body else None,
         cc=body.cc,
+        via=body.via,
     )
     return ActionResult(id=message_id)
 

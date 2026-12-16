@@ -40479,6 +40479,10 @@ export const getGetCrmThreadResponseThreadLetterMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
     ),
     quote: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    sender_check: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["unverified", "unknown"] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });

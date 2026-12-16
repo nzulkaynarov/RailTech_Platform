@@ -65,6 +65,15 @@ function LetterHead({ letter }: { letter: NonNullable<ThreadMessage["letter"]> }
       <span className="pf-msg-letter-subject">
         {t("thread.letterSubject", { subject: letter.subject || "—" })}
       </span>
+      {letter.sender_check ? (
+        <span className="pf-msg-letter-check">
+          {t(
+            letter.sender_check === "unverified"
+              ? "thread.senderUnverified"
+              : "thread.senderUnknown",
+          )}
+        </span>
+      ) : null}
       {letter.cc.length ? (
         <span className="pf-msg-letter-cc">
           {t("thread.letterCc", { list: letter.cc.join(", ") })}

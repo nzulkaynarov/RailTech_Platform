@@ -1,5 +1,6 @@
 import "../../../shared/ui/leadLetter.css";
 import { Alert, App, Button, Input, Segmented, Select, Tag } from "antd";
+import { ApiError } from "../../../shared/api/errors";
 import { useId, useRef, useState } from "react";
 import type { TextAreaRef } from "antd/es/input/TextArea";
 import { useTranslation } from "react-i18next";
@@ -57,6 +58,8 @@ export function Composer({ card }: { card: ConversationCard }) {
   // CH-1: канал ответа решает CRM; отвечать некуда — поля «От себя» нет, остаётся «Заметка команде».
   const via = card.reply_via ?? null;
   const mode: ComposerMode = via ? chosen : "note";
+  // Канал, который экран показал: CRM откажет, если к отправке он уже другой (409 `reply_channel_changed`)
+  const shownVia = via === "telegram" || via === "cabinet" || via === "email" ? via : undefined;
   const [text, setText] = useState("");
   // Редактор — только для письма клиенту: в мессенджере оформления нет, заметка — простой текст
   const rich = mode === "self" && via === "email";
@@ -110,6 +113,10 @@ export function Composer({ card }: { card: ConversationCard }) {
       },
       onError: (error) => {
         setFailed(sendFailure(t, error, via));
+        // Канал сменился, пока набирали: карточка перечитывается, поле покажет, куда уйдёт ответ теперь
+        if (error instanceof ApiError && error.details["reason"] === "reply_channel_changed") {
+          refresh();
+        }
       },
     },
   });
@@ -145,9 +152,16 @@ export function Composer({ card }: { card: ConversationCard }) {
     if (!filled || busy) return;
     setFailed(null);
     if (rich)
-      reply.mutate({ lead: card.lead, data: { body: letter, client_message_id: key, cc: copy } });
+      reply.mutate({
+        lead: card.lead,
+        data: { body: letter, client_message_id: key, cc: copy, via },
+      });
     else if (mode === "note") note.mutate({ lead: card.lead, data: { text: text.trim() } });
-    else reply.mutate({ lead: card.lead, data: { text: text.trim(), client_message_id: key } });
+    else
+      reply.mutate({
+        lead: card.lead,
+        data: { text: text.trim(), client_message_id: key, via: shownVia },
+      });
   };
 
   return (

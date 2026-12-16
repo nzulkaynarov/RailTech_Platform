@@ -34,6 +34,7 @@ from app.domain.bounce import parse_bounce
 from app.domain.inbound_folders import FolderSetting, is_history
 from app.domain.inbound_mail import ParsedMail, find_inns, parse_message
 from app.domain.inbound_mail_flow import (
+    Recipients,
     chain_addresses,
     classify_recipients,
     is_new_participant,
@@ -319,10 +320,17 @@ class InboundMailIngest:
                 root = await views.thread_root(session, ids, for_update=True)
                 if history_at is None:  # письмо из истории лиду не «пишет»: он его не ждёт
                     link = await lead_link.resolve(
-                        session, parsed.from_email, ids, root, sender_forged=auth == "unverified"
+                        session, parsed.from_email, ids, root, verified=auth == "verified"
                     )
+            recipients: Recipients | None = None
             if link is not None:
-                lead_link.mark(values, link, now)
+                # Письмо «лично» сотруднику лидом не читается: оно идёт прежним личным маршрутом
+                recipients = await _recipients(session, parsed, mailbox_address, rule_on)
+                if recipients.personal:
+                    link = None
+            if link is not None:
+                needs_clerk = _has_files(values) or values.get("type_source") == "rule"
+                lead_link.mark(values, link, now, keep_open=needs_clerk)
             elif root is not None:
                 known = await views.chain_messages(session, root.id)
                 values.update(
@@ -332,8 +340,12 @@ class InboundMailIngest:
                         parsed.from_email, chain_addresses(known, mailbox_address)
                     ),
                 )
+                # «Лично» коллеге: письмо помечено, и читатели лида его в переписке не видят
+                found = recipients or await _recipients(session, parsed, mailbox_address, rule_on)
+                _personal(values, found, now)
             else:
-                await _personal(session, parsed, values, mailbox_address, rule_on, now)
+                found = recipients or await _recipients(session, parsed, mailbox_address, rule_on)
+                _personal(values, found, now)
             mail_id = await repo.insert_new(session, values)
             if mail_id is not None and link is not None:
                 await lead_link.join(session, link, mail_id, now)
@@ -434,17 +446,24 @@ async def _row(
     }
 
 
-async def _personal(
-    session: AsyncSession,
-    parsed: ParsedMail,
-    values: dict[str, object],
-    mailbox_address: str,
-    rule_on: bool,
-    now: datetime,
-) -> None:
-    """Адресаты письма: сотрудники из «Кому» и копии; «лично» — сразу «в работе» у первого."""
+def _has_files(values: dict[str, object]) -> bool:
+    """The letter carries a file of the client (inline pictures of a signature do not count)."""
+    files = values.get("attachments")
+    return isinstance(files, list) and any(
+        isinstance(f, dict) and not f.get("inline") for f in files
+    )
+
+
+async def _recipients(
+    session: AsyncSession, parsed: ParsedMail, mailbox_address: str, rule_on: bool
+) -> Recipients:
+    """Адресаты письма: сотрудники из «Кому» и копии; «лично» — по правилу ящика."""
     staff = await views.staff_by_email(session, [*parsed.to, *parsed.cc])
-    found = classify_recipients(parsed.to, parsed.cc, mailbox_address, staff, rule_on=rule_on)
+    return classify_recipients(parsed.to, parsed.cc, mailbox_address, staff, rule_on=rule_on)
+
+
+def _personal(values: dict[str, object], found: Recipients, now: datetime) -> None:
+    """«Лично» — сразу «в работе» у первого адресата."""
     values.update(
         to_staff_ids=list(found.to_staff),
         cc_staff_ids=list(found.cc_staff),

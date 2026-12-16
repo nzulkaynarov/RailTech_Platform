@@ -4,7 +4,7 @@ Three ways to know the lead, in this order:
 
 * `thread` - the letter answers a letter whose thread root is a lead's letter;
 * `sent` - it answers a letter WE sent to the lead (our Message-ID is only in `email_log`);
-* `address` - it is unthreaded, from the address of EXACTLY ONE open lead.
+* `address` - it is unthreaded, from the VERIFIED address of EXACTLY ONE open lead.
 
 Not sure (two open leads of the address, a closed or erased lead, a letter of the queue that is
 no lead) - nothing is linked and the letter goes the old way: into the queue, a reply reopens its
@@ -65,10 +65,11 @@ async def resolve(
     ids: list[str],
     root: InboundMail | None,
     *,
-    sender_forged: bool = False,
+    verified: bool = False,
 ) -> LetterLink | None:
-    """`sender_forged`: the sender check failed (SPF/DKIM/DMARC) - the bare `From` address proves
-    nothing, so such a letter is never linked by the address alone."""
+    """`verified`: the sender passed SPF/DKIM/DMARC. A bare `From` proves nothing (forged, or no
+    check possible at all), so only a verified letter is linked by the address alone; a threaded
+    answer needs the Message-ID of a letter of the lead and may join without it."""
     if root is not None:
         if root.lead_id is None:
             return None
@@ -79,7 +80,7 @@ async def resolve(
         lead = await _locked(session, sent)
         if lead is not None:
             return LetterLink(lead, await mail_repo.letter_of_lead(session, lead.id), "sent")
-    if not from_email or sender_forged:
+    if not from_email or not verified:
         return None
     found = single(await leads_repo.open_leads_by_email(session, from_email))
     if found is None:
@@ -90,8 +91,16 @@ async def resolve(
     return LetterLink(lead, await mail_repo.letter_of_lead(session, lead.id), "address")
 
 
-def mark(values: dict[str, object], link: LetterLink, now: datetime) -> None:
-    """The row of a linked letter: done with the outcome `lead`, nested under the lead's letter."""
+def mark(
+    values: dict[str, object], link: LetterLink, now: datetime, *, keep_open: bool = False
+) -> None:
+    """The row of a linked letter: done with the outcome `lead`, nested under the lead's letter.
+
+    `keep_open` (files, or a type given by a sender rule): the clerk still has to look at it - the
+    letter belongs to the lead but stays a root of the queue, `new`, to be registered."""
+    if keep_open:
+        values.update(lead_id=link.lead.id)
+        return
     values.update(
         lead_id=link.lead.id,
         status="done",

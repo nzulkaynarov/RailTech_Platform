@@ -69,6 +69,33 @@ describe("Переписка лида: письма клиента и ошибк
     );
   });
 
+  it("письмо неподтверждённого отправителя помечено словами", async () => {
+    server.use(
+      http.get("*/crm/messages/:lead/thread", () =>
+        thread([
+          {
+            ...base,
+            id: MAIL_ID,
+            channel: "email",
+            text: "Письмо",
+            letter: {
+              mail_id: 18,
+              subject: "Тема",
+              from_email: "a@b.example",
+              from_name: null,
+              cc: [],
+              quote: null,
+              sender_check: "unverified",
+            },
+          },
+        ]),
+      ),
+    );
+    showThread();
+
+    expect(await screen.findByText("Отправитель не подтверждён")).toBeVisible();
+  });
+
   it("ошибка загрузки — не «Сообщений пока нет»: сообщение об ошибке и «Повторить», после неё лента", async () => {
     let calls = 0;
     server.use(

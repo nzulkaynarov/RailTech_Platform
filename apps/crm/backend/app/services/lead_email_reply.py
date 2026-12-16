@@ -70,8 +70,10 @@ async def _thread(session: AsyncSession, lead_id: int) -> tuple[str, dict[str, s
 async def copy_of(
     session: AsyncSession, lead_id: int, client: str, own: Sequence[str]
 ) -> tuple[list[str], set[str]]:
-    """(default copy, addresses a copy may go to): Cc of the client's latest letter is kept."""
-    letters = await lead_mail.letters(session, lead_id)
+    """(default copy, addresses a copy may go to): Cc of the client's latest letter is kept, but
+    only letters whose sender is verified (SPF/DKIM/DMARC) name addresses: a forged `From` could
+    otherwise put anybody on the copy of our reply."""
+    letters = [m for m in await lead_mail.letters(session, lead_id) if m.sender_auth == "verified"]
     if not letters:
         return [], set()
     latest = letters[-1]
@@ -85,11 +87,12 @@ async def copy_of(
 async def _copy(
     session: AsyncSession, mail: MailService, lead_id: int, client: str, asked: Sequence[str] | None
 ) -> list[str]:
-    """Copy of the reply: the original participants by default; what the manager left in the field
-    is taken, but only addresses of the lead's own letters (nobody else gets a copy)."""
-    default, allowed = await copy_of(session, lead_id, client, await mail.own_addresses())
-    if asked is None:
-        return default
+    """Copy of the reply: exactly the list the manager saw in the field. No `cc` - no copy (a
+    client that does not show the field, e.g. the screen of another channel, never copies
+    strangers); an address outside the verified letters of the lead is refused."""
+    if not asked:
+        return []
+    _, allowed = await copy_of(session, lead_id, client, await mail.own_addresses())
     chosen = list(dict.fromkeys(a.strip().lower() for a in asked if a.strip()))
     if any(a not in allowed for a in chosen):
         raise ValidationFailedError("copy address is not a participant of the letters", field="cc")

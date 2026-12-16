@@ -7,8 +7,9 @@ existed carry no `lead_id` of their own: no data migration).
 """
 
 from collections.abc import Sequence
+from datetime import datetime
 
-from sqlalchemy import or_, select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.email import EmailLog
@@ -17,26 +18,48 @@ from app.models.inbound_mail import InboundMail
 LEAD_REF = "lead"
 
 
-def _of_lead(lead_id: int) -> object:
+def _of_lead(lead_id: int) -> ColumnElement[bool]:
+    """A letter written «лично» to a colleague is never a letter of the lead, even in its thread."""
     roots = select(InboundMail.id).where(InboundMail.lead_id == lead_id)
-    return or_(InboundMail.lead_id == lead_id, InboundMail.thread_root_id.in_(roots))
-
-
-async def letters(session: AsyncSession, lead_id: int) -> Sequence[InboundMail]:
-    """Every inbound letter of the lead, oldest first. Spam is never a letter of a lead."""
-    stmt = (
-        select(InboundMail)
-        .where(_of_lead(lead_id), InboundMail.status != "spam")  # type: ignore[arg-type]
-        .order_by(InboundMail.received_at, InboundMail.id)
+    return and_(
+        or_(InboundMail.lead_id == lead_id, InboundMail.thread_root_id.in_(roots)),
+        InboundMail.personal.is_(False),
     )
-    return (await session.scalars(stmt)).all()
+
+
+async def letters(
+    session: AsyncSession,
+    lead_id: int,
+    *,
+    since: datetime | None = None,
+    before: datetime | None = None,
+) -> Sequence[InboundMail]:
+    """Inbound letters of the lead, oldest first (`since` inclusive, `before` exclusive).
+    Spam is never a letter of a lead."""
+    stmt = select(InboundMail).where(
+        _of_lead(lead_id),
+        InboundMail.status != "spam",
+    )
+    if since is not None:
+        stmt = stmt.where(InboundMail.received_at >= since)
+    if before is not None:
+        stmt = stmt.where(InboundMail.received_at < before)
+    return (await session.scalars(stmt.order_by(InboundMail.received_at, InboundMail.id))).all()
+
+
+async def letter_ids(session: AsyncSession, lead_id: int) -> list[int]:
+    stmt = select(InboundMail.id).where(
+        _of_lead(lead_id),
+        InboundMail.status != "spam",
+    )
+    return list((await session.scalars(stmt)).all())
 
 
 async def latest_letter(session: AsyncSession, lead_id: int) -> InboundMail | None:
     """The client's latest letter: the one a reply of the manager answers."""
     stmt = (
         select(InboundMail)
-        .where(_of_lead(lead_id), InboundMail.status != "spam")  # type: ignore[arg-type]
+        .where(_of_lead(lead_id), InboundMail.status != "spam")
         .order_by(InboundMail.received_at.desc(), InboundMail.id.desc())
         .limit(1)
     )

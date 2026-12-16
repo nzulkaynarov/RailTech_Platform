@@ -21200,7 +21200,7 @@ components:
     MessagesConflict:
       description: >-
         409 `CONFLICT` — состояние лида не позволяет действие; код CRM — в `details.reason` (`lead_taken` с
-        `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно; КАН-5: бот не настроен, ссылки нет), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_in_progress` — ответ с этим
+        `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно; КАН-5: бот не настроен, ссылки нет), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_channel_changed` (CONV-1: канал, показанный экраном, уже другой — письмо не ушло), `reply_in_progress` — ответ с этим
         `client_message_id` ещё отправляется, повтор безопасен, `assist_disabled`, `assist_budget`,
         `assist_empty`, `assist_no_history`)
       content:
@@ -33896,6 +33896,12 @@ components:
         quote:
           type: [string, 'null']
           description: Свёрнутая цитата и подпись в конце письма (до 6000 знаков); `null` — нет
+        sender_check:
+          type: [string, 'null']
+          enum: [unverified, unknown, null]
+          description: >-
+            Отправитель не подтверждён: `unverified` — SPF/DKIM/DMARC не прошли, `unknown` — проверить нельзя; `null` — подтверждён.
+            Копия такого письма в «Копию» ответа не предлагается
 
     ThreadAttachment:
       type: object
@@ -34011,8 +34017,15 @@ components:
           maxItems: 20
           items: {type: string}
           description: >-
-            CONV-1: копия ответа по почте. Не передана — копия последнего письма клиента (как в `reply_cc` карточки); `[]` — без
-            копии. Адрес не из писем лида — 422 с полем `cc`. Мессенджер и кабинет копии не имеют
+            CONV-1: копия ответа по почте — ровно тот список, что экран показал («Копия: …», `reply_cc` карточки без убранных
+            адресов). Не передана или `[]` — без копии. Адрес не из писем лида с подтверждённым отправителем — 422 с полем `cc`.
+            Мессенджер и кабинет копии не имеют
+        via:
+          type: [string, 'null']
+          enum: [telegram, cabinet, email, null]
+          description: >-
+            CONV-1: канал ответа, который показал экран (`reply_via` карточки). При отправке канал другой — 409 `CONFLICT`
+            `reply_channel_changed`, ничего не уходит: «Обновите переписку»
 
     SentMessage:
       type: object

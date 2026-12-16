@@ -48,3 +48,6 @@
   margin-inline-end: 0;
   overflow-wrap: anywhere;
 }
+.pf-msg-letter-check {
+  font-weight: 600;
+}

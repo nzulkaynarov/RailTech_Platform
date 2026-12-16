@@ -725,9 +725,10 @@ class LeadService:
         client_message_id: str | None = None,
         body: dict[str, Any] | None = None,
         cc: list[str] | None = None,
+        via: str | None = None,
     ) -> int:
         message_id, fresh, on_behalf = await self._reply(
-            who, lead_id, text, client_message_id, body, cc
+            who, lead_id, text, client_message_id, body, cc, via
         )
         if fresh:
             # Аудит — после успешной отправки: отказ канала записью «ответил» не становится.
@@ -750,6 +751,7 @@ class LeadService:
         client_message_id: str | None,
         structured: dict[str, Any] | None = None,
         cc: list[str] | None = None,
+        shown_via: str | None = None,
     ) -> tuple[int, bool, int | None]:
         """Ответ лиду: (id сообщения, отправлено этим вызовом, за кого ответил заместитель).
 
@@ -787,6 +789,13 @@ class LeadService:
                     "no channel to reply to the lead",
                     reason=_no_channel_reason(via.blocked),
                     blocked=via.blocked,
+                )
+            if shown_via is not None and shown_via != channel:
+                # Экран показывал другой канал (и копию к нему): ничего не уходит, пока сотрудник не
+                # увидит, куда пойдёт ответ.
+                raise ConflictError(
+                    "the reply channel changed since the screen was loaded",
+                    reason=Reason.REPLY_CHANNEL_CHANGED,
                 )
         if channel == lead_email_reply.EMAIL:
             if self._mail is None:

@@ -9,13 +9,14 @@ item (same `meta.inbound_mail_id`), so the letter never shows twice. Old leads n
 migration: the items come from `inbound_mail.lead_id` and from the thread roots.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.inbound_mail import InboundMail
-from app.repositories import lead_mail
+from app.models.leads import Message
+from app.repositories import crm, lead_mail
 from app.schemas.leads import MessageOut
 
 #: Real message ids are far below; the item of a letter is `MAIL_ITEM_BASE + inbound_mail.id`.
@@ -65,28 +66,41 @@ def item_of(row: InboundMail) -> MessageOut:
             "channel": "email",
             "inbound_mail_id": row.id,
             "letter": {
-                "mail_id": row.id,
+                "mail_id": row.thread_root_id or row.id,
                 "subject": row.subject or "",
                 "from_email": row.from_email,
                 "from_name": row.from_name or None,
                 "cc": [str(a) for a in row.cc_addrs or []],
                 "quote": (row.text_tail or "")[:QUOTE_MAX] or None,
+                "sender_check": row.sender_auth if row.sender_auth != "verified" else None,
             },
         },
     )
 
 
-async def with_letters(
-    session: AsyncSession, lead_id: int, messages: Sequence[MessageOut], *, first_page: bool
+async def page(
+    session: AsyncSession,
+    lead_id: int,
+    limit: int,
+    before_id: int | None,
+    message_out: Callable[[Message], MessageOut],
 ) -> list[MessageOut]:
-    """The page of messages plus the letters of the lead, oldest first. Letters are few and come
-    with the first page (the newest one); older pages are messages only."""
-    if not first_page:
-        return list(messages)
-    rows = await lead_mail.letters(session, lead_id)
-    if not rows:
-        return list(messages)
-    shown = {row.id for row in rows}
-    kept = [m for m in messages if m.meta.get("inbound_mail_id") not in shown]
-    items = [item_of(row) for row in rows]
-    return sorted([*kept, *items], key=lambda m: (m.created_at, m.id))
+    """One page of the conversation, oldest first: messages and letters in ONE date order.
+
+    The cursor stays a message id (`before_id`: the oldest message of the page above). A page
+    holds `limit` messages and the letters of its time window: from its oldest message (the
+    last page - from the beginning) up to the message of the cursor (the first page - up to now),
+    so «show earlier» never puts a letter above older messages. The subject-only message that
+    «Создать лид» wrote for a letter is dropped on every page: the letter item replaces it."""
+    if before_id is not None and before_id > MAIL_ITEM_BASE:
+        return []
+    letter_ids = await lead_mail.letter_ids(session, lead_id)
+    upper = None
+    if before_id is not None:
+        edge = await crm.lead_message(session, lead_id, before_id)
+        upper = edge.created_at if edge is not None else None
+    rows = await crm.messages(session, lead_id, limit, before_id, skip_mail_ids=letter_ids)
+    lower = rows[0].created_at if len(rows) >= limit else None
+    letters = await lead_mail.letters(session, lead_id, since=lower, before=upper)
+    items = [message_out(m) for m in rows] + [item_of(row) for row in letters]
+    return sorted(items, key=lambda m: (m.created_at, m.id))

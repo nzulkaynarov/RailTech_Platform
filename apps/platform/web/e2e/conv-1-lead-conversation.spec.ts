@@ -35,4 +35,23 @@ test.describe("CONV-1: одна переписка лида", () => {
       await expectNoViolations(page, `переписка ${String(width)}`);
     });
   }
+
+  for (const width of [1440, 390] as const) {
+    test(`${String(width)} px: поле ответа со строкой «Копия»`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await loginAndWait(page, "manager@demo.example");
+
+      await spaGoto(page, "/crm/leads?lead=L-2081&panel=open&tab=dialog");
+      const copy = page.locator(".pf-msg-composer-cc");
+      await copy.scrollIntoViewIfNeeded();
+      await expect(copy).toContainText("Копия:");
+      await expect(copy).toContainText("boss@client.example");
+      const overflow = await page.evaluate(
+        "document.documentElement.scrollWidth - document.documentElement.clientWidth",
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await shot(page, "reply-copy");
+      await expectNoViolations(page, `поле ответа ${String(width)}`);
+    });
+  }
 });

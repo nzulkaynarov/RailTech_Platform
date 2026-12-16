@@ -9285,6 +9285,7 @@ components:
       - reply_in_progress
       - delivery_unknown
       - delivery_unconfirmed
+      - reply_channel_changed
       - litellm_unavailable
       - model_key_required
       - model_in_config
@@ -9436,6 +9437,15 @@ components:
             type: string
           - type: 'null'
           title: Text
+        via:
+          anyOf:
+          - enum:
+            - telegram
+            - cabinet
+            - email
+            type: string
+          - type: 'null'
+          title: Via
       title: Reply
       type: object
     ReplyTemplateIn:
@@ -18930,7 +18940,9 @@ paths:
 
         цитата) и номером `2000000000 + id письма`; текст письма берётся из входящей почты, а не
 
-        копируется в сообщения. Письма идут с первой страницей (без `before_id`).'
+        копируется в сообщения. Письма и сообщения стоят в одном порядке по дате: страница несёт письма
+
+        своего окна дат, `before_id` — номер самого раннего сообщения страницы выше.'
       operationId: lead_messages
       parameters:
       - in: path
@@ -18984,7 +18996,9 @@ paths:
 
         `details.blocked` — причина), `no_consent` (Telegram есть, согласия нет), `smtp_not_configured`
 
-        (письмо, почта не подключена), `take_first`, `delivery_unconfirmed`.'
+        (письмо, почта не подключена), `take_first`, `delivery_unconfirmed`, `reply_channel_changed`
+
+        (канал, показанный экраном `via`, уже другой).'
       operationId: reply
       parameters:
       - in: path

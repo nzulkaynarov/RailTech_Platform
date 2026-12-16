@@ -243,7 +243,7 @@ def thread_letter(meta: Mapping[str, Any]) -> ThreadLetter | None:
     if not isinstance(raw, Mapping) or not isinstance(raw.get("mail_id"), int):
         return None
     cc = raw.get("cc")
-    quote, name = raw.get("quote"), raw.get("from_name")
+    quote, name, check = raw.get("quote"), raw.get("from_name"), raw.get("sender_check")
     return ThreadLetter(
         mail_id=raw["mail_id"],
         subject=str(raw.get("subject") or ""),
@@ -251,6 +251,11 @@ def thread_letter(meta: Mapping[str, Any]) -> ThreadLetter | None:
         from_name=name if isinstance(name, str) and name else None,
         cc=[str(a) for a in cc] if isinstance(cc, list) else [],
         quote=quote if isinstance(quote, str) and quote else None,
+        sender_check="unverified"
+        if check == "unverified"
+        else "unknown"
+        if check == "unknown"
+        else None,
     )
 
 
