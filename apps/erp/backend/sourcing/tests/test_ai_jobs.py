@@ -71,7 +71,7 @@ def test_enqueue_creates_owned_aijob_and_returns_202(settings, stub_apply_async)
     assert job.feature == "match"
     # The clamped payload was published under the SAME pre-generated id the row holds.
     assert stub_apply_async == [
-        (["match", {"lines": [{"name": "Болт М12"}], "domain_code": None, "top_k": 3}], task_id)
+        (["match", {"lines": [{"name": "Болт М12"}], "domain_code": None, "top_k": 3, "user_id": user.id}], task_id)
     ]
 
 
@@ -168,14 +168,14 @@ def test_dispatch_match(monkeypatch):
 
     seen = {}
 
-    def _fake_match(lines, domain_code=None, top_k=3):
-        seen.update(lines=lines, domain_code=domain_code, top_k=top_k)
+    def _fake_match(lines, domain_code=None, top_k=3, user=None):
+        seen.update(lines=lines, domain_code=domain_code, top_k=top_k, user=user)
         return [{"line_index": 0, "candidates": []}]
 
     monkeypatch.setattr("ai.services.matching.match_lines_to_catalog", _fake_match)
     result = run_ai_job("match", {"lines": [{"name": "x"}], "domain_code": "RW", "top_k": 5})
     assert result == {"matches": [{"line_index": 0, "candidates": []}]}
-    assert seen == {"lines": [{"name": "x"}], "domain_code": "RW", "top_k": 5}
+    assert seen == {"lines": [{"name": "x"}], "domain_code": "RW", "top_k": 5, "user": None}
 
 
 @pytest.mark.django_db

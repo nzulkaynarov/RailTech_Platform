@@ -328,6 +328,7 @@ class TestRoundTwo:
     def test_the_staff_user_reaches_the_matcher_from_the_job_and_the_draft(self, world, monkeypatch, settings):
         """Задача подбора и черновик КП передают сотрудника в подбор: без него область не сработает."""
         import ai.services.matching as matching
+
         from crm.services.draft_quote import _resolve_ai_catalog_matches
         from sourcing.tasks_ai import _handle_match
 
