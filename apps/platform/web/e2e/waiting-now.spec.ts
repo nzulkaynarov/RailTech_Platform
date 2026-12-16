@@ -34,7 +34,9 @@ test.describe("Сейчас ждём", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
   for (const width of WIDTHS) {
-    test(`менеджер видит, кто держит расчёт, и напоминает, ${String(width)} px`, async ({ page }) => {
+    test(`менеджер видит, кто держит расчёт, и напоминает, ${String(width)} px`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await loginAndWait(page, "manager@demo.example");
       await spaGoto(page, CALC);

@@ -489,18 +489,18 @@
   "waiting": {
     "title": "Hozir kutilmoqda",
     "step": {
-      "resolution": "Direktor rezolyutsiyasi",
+      "resolution": "Ariza rezolyutsiyasi",
       "calc": "Hisob vizalari",
-      "quote_approval": "Direktorning TT tasdig‘i"
+      "quote_approval": "TT tasdiği"
     },
     "zone": {
       "goods": "tovarlar",
       "services": "xizmatlar"
     },
     "since": "{{age}}, {{date}} dan",
-    "noExecutor": "Ijrochi tayinlanmagan: {{zones}}",
+    "noExecutor": "Ijroçi tayinlanmagan: {{zones}}",
     "lastReminded": "Eslatilgan: {{when}}",
-    "nextAt": "Qayta eslatish mumkin: {{time}} dan",
-    "remindLabel": "Eslatish: {{name}}"
+    "nextAt": "Qayta eslatiş mumkin: {{time}} dan",
+    "remindLabel": "Eslatiş: {{name}}"
   }
 }

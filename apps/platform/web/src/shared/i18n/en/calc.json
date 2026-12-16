@@ -489,9 +489,9 @@
   "waiting": {
     "title": "Waiting on now",
     "step": {
-      "resolution": "Director's resolution",
+      "resolution": "Request resolution",
       "calc": "Calculation sign-offs",
-      "quote_approval": "Director's quote approval"
+      "quote_approval": "Quote approval"
     },
     "zone": {
       "goods": "goods",

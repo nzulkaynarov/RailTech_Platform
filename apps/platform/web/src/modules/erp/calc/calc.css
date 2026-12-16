@@ -651,24 +651,3 @@
   margin: 0;
   padding-inline-start: 1.25em;
 }
-
-/* REQ-WAITING: «Сейчас ждём» — одна компактная карточка над таблицей, кнопка справа, на узком экране под текстом */
-.pf-calc-waiting {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 24px;
-}
-
-.pf-calc-waiting-body {
-  flex: 1 1 16rem;
-  min-width: 0;
-}
-
-.pf-calc-waiting-who {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}

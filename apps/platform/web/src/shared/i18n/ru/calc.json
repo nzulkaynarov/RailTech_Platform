@@ -489,9 +489,9 @@
   "waiting": {
     "title": "Сейчас ждём",
     "step": {
-      "resolution": "Резолюцию директора",
+      "resolution": "Резолюцию по заявке",
       "calc": "Визы расчёта",
-      "quote_approval": "Одобрение КП директором"
+      "quote_approval": "Одобрение КП"
     },
     "zone": {
       "goods": "товары",

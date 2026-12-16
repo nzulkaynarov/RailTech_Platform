@@ -1,4 +1,4 @@
-import { App, Button } from "antd";
+import { Button, Flex } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -6,6 +6,7 @@ import { ApiError } from "../../../shared/api/errors";
 import type { CalcWaiting } from "../../../shared/api/generated/model";
 import { useRemindCalcWaiting } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { ageOf, canRemind } from "../../dashboard/queueModel";
 import { calcRef, useRefreshCalc } from "./api";
 
@@ -13,20 +14,26 @@ import { calcRef, useRefreshCalc } from "./api";
  * «Сейчас ждём» (REQ-WAITING): какой шаг расчёта у других, у кого и с какого времени; «Напомнить» — та же кнопка и тот же
  * предел «раз в час на шаг», что у «Вы ждёте других» на «Главной». Показывается, пока ход не у ответственного заявки.
  */
-export function WaitingNow({ number, waiting }: { number: string; waiting: CalcWaiting | null | undefined }) {
+export function WaitingNow({
+  number,
+  waiting,
+}: {
+  number: string;
+  waiting: CalcWaiting | null | undefined;
+}) {
   const { t } = useTranslation("calc");
   const { t: tm } = useTranslation("modules");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const format = useFormat();
   const refresh = useRefreshCalc();
   const [now] = useState(() => Date.now());
   const remind = useRemindCalcWaiting({
     mutation: {
       onSuccess: () => {
-        void message.success(tm("dashboard.queue.waiting.reminded"));
+        notify.success(tm("dashboard.queue.waiting.reminded"));
       },
       onError: (failure) => {
-        void message.warning(
+        notify.warning(
           failure instanceof ApiError && failure.status === 429
             ? tm("dashboard.queue.waiting.again")
             : tm("dashboard.queue.waiting.failed"),
@@ -40,22 +47,29 @@ export function WaitingNow({ number, waiting }: { number: string; waiting: CalcW
   const zones = waiting.missing_zones.map((zone) => t(`waiting.zone.${zone}`)).join(", ");
   const names = waiting.holders.map((h) => `${h.name ?? "—"} · ${t(`waiting.zone.${h.zone}`)}`);
   const canNudge = canRemind(
-    { remindable: waiting.remindable, remind_available_at: waiting.remind_available_at ?? undefined },
+    {
+      remindable: waiting.remindable,
+      remind_available_at: waiting.remind_available_at ?? undefined,
+    },
     now,
   );
   return (
-    <section className="pf-card pf-calc-waiting" aria-labelledby="pf-calc-waiting-title">
-      <div className="pf-calc-waiting-body">
+    <Flex
+      component="section"
+      className="pf-card"
+      wrap="wrap"
+      align="center"
+      justify="space-between"
+      gap="middle"
+      aria-labelledby="pf-calc-waiting-title"
+    >
+      <Flex vertical flex="1 1 16rem">
         <h2 id="pf-calc-waiting-title" className="pf-card-title">
           {t("waiting.title")}: {t(`waiting.step.${waiting.step}`)}
         </h2>
-        {names.length > 0 ? (
-          <ul className="pf-calc-waiting-who">
-            {names.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        ) : null}
+        {names.map((line) => (
+          <div key={line}>{line}</div>
+        ))}
         {zones ? <p className="pf-hint">{t("waiting.noExecutor", { zones })}</p> : null}
         <p className="pf-hint">
           {[
@@ -75,7 +89,7 @@ export function WaitingNow({ number, waiting }: { number: string; waiting: CalcW
             .filter(Boolean)
             .join(" · ")}
         </p>
-      </div>
+      </Flex>
       {waiting.remindable ? (
         <Button
           disabled={!canNudge}
@@ -87,6 +101,6 @@ export function WaitingNow({ number, waiting }: { number: string; waiting: CalcW
           {tm("dashboard.queue.waiting.remind")}
         </Button>
       ) : null}
-    </section>
+    </Flex>
   );
 }
