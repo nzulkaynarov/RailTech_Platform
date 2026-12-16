@@ -392,3 +392,14 @@ def test_quote_items_refuse_a_foreign_card_and_offer_on_post_and_patch_for_a_lim
     assert client.patch(url, {"offer": offer.pk}, format="json").status_code == 400
     ok = client.patch(url, {"product": mine.pk}, format="json")
     assert ok.status_code == 200, ok.content
+
+
+def test_generate_draft_quote_exact_binding_skips_a_foreign_card_for_a_limited_user(
+    scene, limited, settings, monkeypatch
+):
+    card = _foreign_card_with_gost(scene, "ГОСТ-79")
+    settings.AI_IMPORT_ENABLED = True
+    monkeypatch.setattr("ai.services.matching.match_lines_to_catalog", lambda *a, **k: [])
+    quote, err, _ = generate_draft_quote(scene["deal"].id, limited)
+    assert err is None
+    assert not quote.items.filter(product=card).exists()

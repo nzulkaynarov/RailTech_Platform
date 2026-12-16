@@ -424,25 +424,26 @@ class TestEntryPoints:
 
     def test_every_response_that_returns_the_import_window_hides_foreign_cards(self, world):
         client, foreign = world["limited_client"], world["scope_cards"]["colleague"]
-        import_id, row = self._draft(world, foreign)
-        base = f"/api/v1/ai/imports/{import_id}"
         calls = [
-            ("get", f"{base}/review/", None),
-            ("put", f"{base}/header/", {}),
-            ("post", f"{base}/manual/", {"type_code": "price_list"}),
-            ("put", f"{base}/type/", {"type_code": "price_list"}),
-            ("post", f"{base}/rows/", {"values": {"Наименование": "y"}}),
-            ("patch", f"{base}/rows/{row.id}/", {"values": {"Наименование": "z"}}),
-            ("post", f"{base}/cancel/", {}),
+            ("get", "review/", None),
+            ("put", "header/", {}),
+            ("post", "manual/", {"type_code": "price_list"}),
+            ("put", "type/", {"type_code": "price_list"}),
+            ("post", "rows/", {"values": {"Наименование": "y"}}),
+            ("patch", "rows/{row}/", {"values": {"Наименование": "z"}}),
+            ("post", "cancel/", {}),
         ]
-        for verb, url, body in calls:
+        for number, (verb, path, body) in enumerate(calls, start=1):
+            # у каждого вызова свой импорт: правка строки пересчитывает подбор и стёрла бы сохранённый
+            import_id, row = self._draft(world, foreign, str(number))
+            url = f"/api/v1/ai/imports/{import_id}/" + path.format(row=row.id)
             response = (
                 getattr(client, verb)(url, body, format="json") if body is not None else getattr(client, verb)(url)
             )
             assert response.status_code in (200, 201), (verb, url, response.content[:200])
-            assert foreign.name not in response.content.decode(), (verb, url)
-        whole, other = world["whole_client"], self._draft(world, foreign, "2")[0]
-        assert foreign.name in whole.get(f"/api/v1/ai/imports/{other}/review/").content.decode()
+            assert foreign.name not in response.content.decode(), (verb, path)
+        other = self._draft(world, foreign, "9")[0]
+        assert foreign.name in world["whole_client"].get(f"/api/v1/ai/imports/{other}/review/").content.decode()
 
     def test_attachments_of_a_foreign_card_are_hidden_and_cannot_be_added(self, world):
         from django.core.files.uploadedfile import SimpleUploadedFile
@@ -463,3 +464,10 @@ class TestEntryPoints:
             "/api/v1/sourcing/attachments/", {"product": cards["colleague"].pk, "file": upload}, format="multipart"
         )
         assert created.status_code in (403, 404), created.content[:200]
+
+    def test_a_limited_user_cannot_price_a_foreign_card_through_the_offers_api(self, world):
+        foreign = world["scope_cards"]["colleague"]
+        body = {"product": foreign.pk, "supplier": world["own"].pk, "base_price": "5", "currency": world["usd"].pk}
+        response = world["limited_client"].post("/api/v1/catalog/offers/", body, format="json")
+        assert response.status_code in (400, 403, 404), response.content[:200]
+        assert "PRODUCT_NOT_FOUND" in response.content.decode() or response.status_code in (403, 404)
