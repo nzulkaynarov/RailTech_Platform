@@ -8166,6 +8166,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/calc/{number}/contact": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Расчёт · «Сменить контакт заявки»
+     * @description ERP `POST /calc/{deal_id}/contact/` (REQ-CONTACT). Контакт — только активный человек компании заявки: чужой — 409 `contact_not_of_company`, удалённый — 409 `contact_archived`. Право — ответственный заявки или держатель `deal.manage`, иначе 403. Смена пишется в журнал заявки (кто, с кого, на кого). Раздел `erp.calc` — полный.
+     */
+    post: operations["setCalcRequestContact"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/calc/{number}/parse": {
     parameters: {
       query?: never;
@@ -20280,10 +20300,28 @@ export interface components {
       /** @description IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора или задание есть */
       crm_wait?: components["schemas"]["CalcCrmWait"] | null;
       close: components["schemas"]["CalcClose"];
+      /** @description REQ-CONTACT: контакт заявки; null — у заявки нет компании */
+      contact?: components["schemas"]["CalcRequestContact"] | null;
       /** @description Исполнитель заявки — наш человек, чьи имя, телефон и почта печатаются в документах; null — не назначен */
       executor?: components["schemas"]["CalcExecutor"] | null;
       /** @description Заявку можно передать коллеге: она открыта, сотрудник — ответственный или держатель зоны продаж */
       can_hand_over?: boolean;
+    };
+    /** @description Контакт заявки (REQ-CONTACT): удалён ли, компания для выбора из её людей, можно ли менять */
+    CalcRequestContact: {
+      /** @description Человек из «Людей»; null — контакт не задан */
+      id: string | null;
+      name: string | null;
+      /** @description Контакт удалён: КП ему не уходит, нужен другой */
+      is_archived: boolean;
+      /** @description Компания заявки */
+      company_id: string | null;
+      /** @description Ответственный заявки или держатель `deal.manage` */
+      can_change: boolean;
+    };
+    CalcContactIn: {
+      /** @description Активный человек компании заявки */
+      contact_id: string;
     };
     CalcExecutor: {
       /** @description Сотрудник (код ERP) */
@@ -38642,6 +38680,42 @@ export interface operations {
     };
     responses: {
       /** @description Заявка закрыта */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalcRequestCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CalcConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  setCalcRequestContact: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CalcContactIn"];
+      };
+    };
+    responses: {
+      /** @description Контакт заявки изменён */
       200: {
         headers: {
           [name: string]: unknown;
