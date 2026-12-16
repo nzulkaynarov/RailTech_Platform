@@ -65,6 +65,30 @@
                 }
             }
         },
+        "/api/integration/v1/clients/{crm_client_id}/invite/revoke": {
+            "post": {
+                "operationId": "api_integration_v1_clients_invite_revoke_create",
+                "description": "POST /api/integration/v1/clients/{crm_client_id}/invite/revoke: менеджер CRM отзывает неиспользованное приглашение.\n\nГасятся ссылка и код приглашения контакта. 409 `INVITE_USED` — человек уже вошёл (есть приостановка доступа),\n409 `INVITE_NOT_ACTIVE` — отзывать нечего.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "crm_client_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/integration/v1/clients/{crm_client_id}/requests": {
             "post": {
                 "operationId": "api_integration_v1_clients_requests_create",

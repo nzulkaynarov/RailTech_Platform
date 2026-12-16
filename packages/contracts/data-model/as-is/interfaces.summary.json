@@ -515,11 +515,11 @@
     "openapi_extensions": 133,
     "openapi_files": 6,
     "openapi_schemas": 2706,
-    "operations": 1776,
-    "operations_with_operation_id": 1776,
-    "properties_all_nested": 14967,
+    "operations": 1779,
+    "operations_with_operation_id": 1779,
+    "properties_all_nested": 14971,
     "properties_all_nested_events": 783,
-    "properties_with_description": 4972,
+    "properties_with_description": 4974,
     "properties_with_extension": 19,
     "properties_with_max_length": 1464,
     "properties_with_pattern": 420
@@ -579,9 +579,9 @@
         "ContractConflict": 18,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3785,
+        "Error": 3795,
         "ErrorDetail": 1547,
-        "ErrorOut": 281,
+        "ErrorOut": 282,
         "Health": 2,
         "ImportError": 60,
         "ReadyResponse": 1,
@@ -750,10 +750,10 @@
     "crm": {
       "extensions": 0,
       "openapi": "3.1.0",
-      "operations": 280,
-      "operations_with_operation_id": 280,
-      "properties_all_nested": 1943,
-      "properties_top_level": 1943,
+      "operations": 281,
+      "operations_with_operation_id": 281,
+      "properties_all_nested": 1945,
+      "properties_top_level": 1945,
       "schemas": 351
     },
     "eds": {
@@ -768,8 +768,8 @@
     "erp-integration": {
       "extensions": 0,
       "openapi": "3.1.0",
-      "operations": 20,
-      "operations_with_operation_id": 20,
+      "operations": 21,
+      "operations_with_operation_id": 21,
       "properties_all_nested": 230,
       "properties_top_level": 191,
       "schemas": 56
@@ -795,10 +795,10 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 646,
-      "operations_with_operation_id": 646,
-      "properties_all_nested": 5557,
-      "properties_top_level": 5414,
+      "operations": 647,
+      "operations_with_operation_id": 647,
+      "properties_all_nested": 5559,
+      "properties_top_level": 5416,
       "schemas": 1094
     }
   }

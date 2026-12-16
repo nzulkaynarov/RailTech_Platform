@@ -24,6 +24,13 @@ async function open(email: string, path = "/crm/clients") {
   return view;
 }
 
+/** Окно «Отправить приглашение в Кабинет?»: имя получателя названо, письмо уходит только по «Отправить». */
+async function sendConfirmed(name: string) {
+  const dialog = await screen.findByRole("dialog", { name: "Отправить приглашение в Кабинет?" });
+  expect(within(dialog).getByText(name)).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Отправить" }));
+}
+
 describe("Клиенты · Клиенты (D1-2b)", () => {
   it("список с поиском по названию и ИНН; ошибка заведения клиента — словом", async () => {
     await open("manager@demo.example");
@@ -102,9 +109,133 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     const panel = await panelEl();
     const invitation = await within(panel).findByRole("region", { name: "Приглашение в кабинет" });
     fireEvent.click(within(invitation).getByRole("button", { name: "Отправить ещё раз" }));
+    await sendConfirmed("Бобур Снабженцев");
     expect(
       await within(invitation).findByText("Приглашение передано на отправку — итог появится здесь"),
     ).toBeVisible();
+  });
+
+  it("INVITE-CONFIRM: до «Отправить» приглашение не уходит; «Отмена» закрывает окно", async () => {
+    await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
+    const panel = await panelEl();
+    const invitation = await within(panel).findByRole("region", { name: "Приглашение в кабинет" });
+    fireEvent.click(within(invitation).getByRole("button", { name: "Отправить ещё раз" }));
+    const dialog = await screen.findByRole("dialog", { name: "Отправить приглашение в Кабинет?" });
+    expect(within(dialog).getByText("Бобур Снабженцев")).toBeInTheDocument();
+    expect(within(dialog).getByText("Кому")).toBeInTheDocument();
+    expect(within(dialog).getByText("Как")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отмена" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Отправить приглашение в Кабинет?" })).toBeNull();
+    });
+    expect(
+      within(invitation).queryByText("Приглашение передано на отправку — итог появится здесь"),
+    ).toBeNull();
+  });
+
+  it("INVITE-REVOKE: «Отозвать приглашение» гасит неотправленную ссылку — статус «отозвано», повторная отправка — тем же окном", async () => {
+    await open("manager@demo.example", "/crm/clients/6?panel=open&tab=card");
+    const panel = await panelEl();
+    const invitation = await within(panel).findByRole("region", { name: "Приглашение в кабинет" });
+    expect(within(invitation).queryByRole("button", { name: "Отозвать приглашение" })).toBeNull();
+    fireEvent.click(within(invitation).getByRole("button", { name: "Отправить ещё раз" }));
+    await sendConfirmed("Дилноза Терминалова");
+    fireEvent.click(
+      await within(invitation).findByRole("button", { name: "Отозвать приглашение" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Отозвать приглашение?" });
+    expect(
+      within(dialog).getByText(/Ссылка и код из письма перестанут работать/),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Приостановить доступ/)).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отозвать" }));
+    expect(await within(invitation).findByText(/Приглашение отозвано/)).toBeVisible();
+    expect(within(invitation).queryByRole("button", { name: "Отозвать приглашение" })).toBeNull();
+    fireEvent.click(within(invitation).getByRole("button", { name: "Отправить ещё раз" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Отправить приглашение в Кабинет?" }),
+    ).toBeInTheDocument();
+  });
+
+  it("INVITE-REVOKE: человек уже вошёл после отправки — «Отозвать приглашение» не показывается; вход раньше отправки кнопку не убирает", async () => {
+    const seed = (login: string) => {
+      const state = readLeads();
+      const card = state.clients.find((item) => item.id === 6);
+      if (card?.invitation) {
+        card.invitation = {
+          ...card.invitation,
+          status: "sent",
+          error_text: null,
+          sent_at: "2026-12-07T09:00:00+00:00",
+          sent_via: ["email"],
+          can_revoke: true,
+          revoked_at: null,
+        };
+        card.in_cabinet = true;
+        card.cabinet_last_login_at = login;
+      }
+      writeLeads(state);
+    };
+    seed("2026-12-07T09:30:00+00:00");
+    await open("manager@demo.example", "/crm/clients/6?panel=open&tab=card");
+    const invitation = await within(await panelEl()).findByRole("region", {
+      name: "Приглашение в кабинет",
+    });
+    await within(invitation).findByRole("button", { name: "Отправить ещё раз" });
+    expect(within(invitation).queryByRole("button", { name: "Отозвать приглашение" })).toBeNull();
+  });
+
+  it("INVITE-REVOKE: прежний вход (до отправки) кнопку «Отозвать приглашение» не убирает", async () => {
+    const state = readLeads();
+    const card = state.clients.find((item) => item.id === 6);
+    if (card?.invitation) {
+      card.invitation = {
+        ...card.invitation,
+        status: "sent",
+        sent_at: "2026-12-07T09:00:00+00:00",
+        sent_via: ["email"],
+        can_revoke: true,
+        revoked_at: null,
+      };
+      card.in_cabinet = true;
+      card.cabinet_last_login_at = "2026-12-01T09:30:00+00:00";
+    }
+    writeLeads(state);
+    await open("manager@demo.example", "/crm/clients/6?panel=open&tab=card");
+    const invitation = await within(await panelEl()).findByRole("region", {
+      name: "Приглашение в кабинет",
+    });
+    expect(
+      await within(invitation).findByRole("button", { name: "Отозвать приглашение" }),
+    ).toBeVisible();
+  });
+
+  it("INVITE-REVOKE: использованное приглашение отозвать нельзя — отказ одной строкой в окне", async () => {
+    server.use(
+      http.post("*/api/v1/crm/clients/:id/invitation/revoke", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "used",
+            details: { reason: "invite_used" },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    await open("manager@demo.example", "/crm/clients/6?panel=open&tab=card");
+    const panel = await panelEl();
+    const invitation = await within(panel).findByRole("region", { name: "Приглашение в кабинет" });
+    fireEvent.click(within(invitation).getByRole("button", { name: "Отправить ещё раз" }));
+    await sendConfirmed("Дилноза Терминалова");
+    fireEvent.click(
+      await within(invitation).findByRole("button", { name: "Отозвать приглашение" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Отозвать приглашение?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отозвать" }));
+    expect(
+      await within(dialog).findByText("Человек уже вошёл в Кабинет: приглашение отозвать нельзя."),
+    ).toBeInTheDocument();
   });
 
   it("INVITE-PATH: приглашения не было — «Пригласить» над перепиской, после отправки — «Отправить ещё раз»", async () => {
@@ -118,6 +249,7 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     ).toBeTruthy();
     expect(within(invitation).queryByRole("button", { name: "Отправить ещё раз" })).toBeNull();
     fireEvent.click(within(invitation).getByRole("button", { name: "Пригласить" }));
+    await sendConfirmed("Абдурахмонов Шохжахон Мирзаахмад-оглы");
     expect(
       await within(invitation).findByRole("button", { name: "Отправить ещё раз" }),
     ).toBeVisible();
@@ -189,6 +321,7 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
       ),
     ).toBeVisible();
     fireEvent.click(within(invitation).getByRole("button", { name: "Отправить ещё раз" }));
+    await sendConfirmed("Дилноза Терминалова");
     expect(await within(invitation).findByText("в очереди")).toBeVisible();
   });
 
@@ -257,6 +390,27 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     expect(await within(form).findByText("Совпал телефон")).toBeVisible();
     fireEvent.click(await within(form).findByRole("button", { name: "Другой человек" }));
     expect(await within(contacts).findByText("Директор Демов")).toBeVisible();
+  });
+
+  it("CP-ADD-PERSON: совпали и телефон, и почта — только «Это он», без «Другой человек»", async () => {
+    await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
+    const panel = await panelEl();
+    const contacts = await within(panel).findByRole("region", { name: "Контакты" });
+    fireEvent.click(within(contacts).getByRole("button", { name: "Добавить человека" }));
+    const form = within(contacts).getByRole("form", { name: "Новый человек" });
+    fireEvent.change(within(form).getByLabelText("ФИО"), { target: { value: "Директор Демов" } });
+    fireEvent.change(within(form).getByLabelText("E-mail"), {
+      target: { value: "malika@relservice.example" },
+    });
+    fireEvent.change(within(form).getByLabelText("Телефон"), {
+      target: { value: "+998 90 123 00 99" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Добавить" }));
+    expect(
+      await within(form).findByText("Этот адрес принадлежит Малика Тестова"),
+    ).toBeInTheDocument();
+    expect(within(form).getByRole("button", { name: "Это он" })).toBeInTheDocument();
+    expect(within(form).queryByRole("button", { name: "Другой человек" })).toBeNull();
   });
 
   it("CP-ADD-PERSON: «Добавить в контакты» из переписки переносит человека без ввода", async () => {
