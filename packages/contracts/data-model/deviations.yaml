@@ -401,7 +401,7 @@ D6_contract_forms:
     company_ref: 14
     product_ref: 12
     email: 18
-    phone: 9
+    phone: 10
     inn: 4
     currency: 16
     unit: 15

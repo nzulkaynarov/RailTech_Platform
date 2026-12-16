@@ -90,7 +90,7 @@ describe("Поле ответа лиду: чужой лид (LEAD-OWNER-1)", () 
       owner_mode: "manager",
       assigned: other,
       my: { take: true, close: true, discard: true, reassign: true, reply: false },
-    } as ConversationCard);
+    } as unknown as ConversationCard);
     expect(screen.getByText("Чтобы ответить, заберите лида")).toBeVisible();
   });
 
@@ -107,7 +107,7 @@ describe("Поле ответа лиду: чужой лид (LEAD-OWNER-1)", () 
         reply: false,
         who_can: [other],
       },
-    } as ConversationCard);
+    } as unknown as ConversationCard);
     expect(screen.queryByText("Чтобы ответить, заберите лида")).toBeNull();
     expect(screen.getByText("Лида ведёт Тимур Коллегин. Это делает: Тимур Коллегин")).toBeVisible();
     expect(screen.getByLabelText("Сообщение клиенту")).toBeDisabled();
@@ -119,7 +119,7 @@ describe("Поле ответа лиду: чужой лид (LEAD-OWNER-1)", () 
       owner_mode: "paused",
       assigned: null,
       my: { take: true, close: true, discard: true, reassign: false, reply: true },
-    } as ConversationCard);
+    } as unknown as ConversationCard);
     expect(screen.getByLabelText("Сообщение клиенту")).toBeEnabled();
   });
 });

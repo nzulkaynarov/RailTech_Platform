@@ -167,7 +167,7 @@ async def test_card_of_one_person(
     ]
     assert rows["contract"]["level"] == "work"
     assert body["summary"]["does"]["ru"].startswith("лиды")
-    lacks = body["summary"]["lacks"]["ru"].replace("чужие лиды", "")  # RESP-1: отдельная возможность
+    lacks = body["summary"]["lacks"]["ru"].replace("чужие лиды", "")
     assert "лиды" not in lacks
     contract = {a["key"]: a["on"] for lv in rows["contract"]["levels"] for a in lv["actions"]}
     assert contract["read"] is True
