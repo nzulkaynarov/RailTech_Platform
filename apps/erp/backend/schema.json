@@ -19450,6 +19450,60 @@
                 }
             }
         },
+        "/api/v1/catalog/supplier-access/{id}/responsible-options/": {
+            "get": {
+                "operationId": "catalog_supplier_access_responsible_options",
+                "description": "Активные сотрудники своей компании: из них выбирается «Ответственный» в `PATCH …/relationship/`.",
+                "summary": "Who can be the responsible employee of a supplier",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Catalog"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeskResponsibleOptions"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "description": "Объекта нет.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/catalog/supplier-access/{id}/suspend/": {
             "post": {
                 "operationId": "catalog_supplier_access_suspend",
@@ -57052,6 +57106,42 @@
                     "name"
                 ]
             },
+            "DeskResponsibleOption": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "crm_user_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Id этого сотрудника в CRM (по сопоставлению); `null` — сопоставления нет. Нужен Платформе, чтобы не предлагать служебные записи."
+                    }
+                },
+                "required": [
+                    "crm_user_id",
+                    "id",
+                    "name"
+                ]
+            },
+            "DeskResponsibleOptions": {
+                "type": "object",
+                "properties": {
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DeskResponsibleOption"
+                        },
+                        "description": "Активные сотрудники своей компании."
+                    }
+                },
+                "required": [
+                    "results"
+                ]
+            },
             "DeskReturnInRequest": {
                 "type": "object",
                 "description": "Возврат карточки партнёру: нужна хотя бы одна причина — общий комментарий или замечание по полю.",
@@ -65903,6 +65993,11 @@
                         "type": "string",
                         "description": "Пусто — как у компании; `cabinet` или `on_request`. Другое — 400 `VALIDATION_ERROR`.",
                         "maxLength": 16
+                    },
+                    "responsible_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Ответственный сотрудник поставщика (ACCESS-CATALOG-SCOPE): из `responsible-options/`; `null` — снять. Не из списка — 400 `RESPONSIBLE_NOT_ELIGIBLE`."
                     }
                 }
             },

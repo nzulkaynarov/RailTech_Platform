@@ -146,7 +146,12 @@ def build() -> dict[str, Any]:
         "field_erp": {
             name: list(f["backend"].get("erp", [])) for name, f in rbac["restricted_fields"].items()
         },
-        "erp_all": list(erp_api["components"]["schemas"]["ErpPermission"]["enum"]),
+        # «Все права» — без права-ограничителя (оно сужает, а не даёт): `catalog.own_only`
+        "erp_all": [
+            code
+            for code in erp_api["components"]["schemas"]["ErpPermission"]["enum"]
+            if code != "catalog.own_only"
+        ],
     }
 
 

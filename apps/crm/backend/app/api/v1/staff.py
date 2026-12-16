@@ -13,6 +13,7 @@ from app.schemas.auth import PositionNames
 from app.security import audit
 
 router = APIRouter(prefix="/api/v1/staff", tags=["staff"])
+team_router = APIRouter(prefix="/api/v1/team", tags=["staff"])
 
 
 class StaffCard(BaseModel):
@@ -110,3 +111,13 @@ async def get_avatar(
             "Content-Security-Policy": "default-src 'none'; sandbox",
         },
     )
+
+
+@team_router.get("/service-ids", response_model=list[int])
+async def service_account_ids(_: Settled, container: ContainerDep) -> list[int]:
+    """Id служебных учётных записей (ДОСТ-1п) — только числа: ни имён, ни почты.
+
+    Любому сотруднику, без права на раздел «Пользователи»: ERP и Платформе нужно знать, кого нельзя
+    назначать ответственным. Включая отключённые записи: их можно включить обратно.
+    """
+    return sorted(view.id for view in await container.user_service.list_all() if view.is_service)

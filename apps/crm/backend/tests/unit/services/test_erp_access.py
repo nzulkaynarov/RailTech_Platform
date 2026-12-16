@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from app.domain.erp_permissions import ERP_PERMISSIONS
+from app.domain.erp_permissions import ERP_PERMISSIONS, GRANTING_PERMISSIONS
 from app.domain.errors import ConflictError, Reason, UpstreamUnavailableError
 from app.integrations.erp_users import ProvisionPayload
 from app.models.auth import User
@@ -206,7 +206,7 @@ SUPPLY_PERMISSIONS = (
                 "data.export",
             ),
         ),
-        ("ADMIN", "admin", ERP_PERMISSIONS),
+        ("ADMIN", "admin", GRANTING_PERMISSIONS),
     ],
 )
 async def test_provision_by_platform_role_sends_computed_permissions_and_no_role_codes(

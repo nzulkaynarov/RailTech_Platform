@@ -9,6 +9,7 @@ from drf_spectacular.utils import extend_schema
 from parties.models import Company
 from portal.desk import service
 from portal.desk.serializers import (
+    DeskResponsibleOptions,
     DeskSupplierAccess,
     DeskSupplierAccessContact,
     DeskSupplierAccessContactIn,
@@ -143,6 +144,18 @@ class SupplierAccessViewSet(DeskViewSet):
             return Response(service.update_relationship(company, dict(body.validated_data), request.user))
         except service.AccessError as error:
             return _refused(error)
+
+    @extend_schema(
+        operation_id="catalog_supplier_access_responsible_options",
+        summary="Who can be the responsible employee of a supplier",
+        description="Активные сотрудники своей компании: из них выбирается «Ответственный» в `PATCH …/relationship/`.",
+        responses={200: DeskResponsibleOptions, 404: NOT_FOUND},
+        tags=["Catalog"],
+    )
+    @action(detail=True, methods=["get"], url_path="responsible-options", url_name="responsible-options")
+    def responsible_options(self, request, pk=None):
+        self._supplier(pk)
+        return Response({"results": service.responsible_people()})
 
     @extend_schema(
         operation_id="catalog_supplier_access_invite",

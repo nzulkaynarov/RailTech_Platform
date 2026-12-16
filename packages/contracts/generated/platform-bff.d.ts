@@ -10334,6 +10334,26 @@ export interface paths {
     patch: operations["updateSupplierCabinetContact"];
     trace?: never;
   };
+  "/erp/catalog/suppliers/{id}/cabinet-access/responsible-options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Расчёт · Поставщик: кого назначить ответственным
+     * @description ERP `GET catalog/supplier-access/{id}/responsible-options/` — активные сотрудники своей компании; из них выбирается «Ответственный» в `PATCH …/relationship`. Раздел `erp.stock` — чтение.
+     */
+    get: operations["listSupplierResponsibleOptions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/catalog/suppliers/{id}/cabinet-access/relationship": {
     parameters: {
       query?: never;
@@ -11703,6 +11723,14 @@ export interface components {
       editable?: boolean;
       /** @description Самый высокий уровень, который читающий может выдать этой строке (по его собственной матрице; владелец платформы — любой). Только карточка человека. Отказ при записи всё равно решает CRM */
       max_level?: components["schemas"]["CapabilityLevel"];
+      /** @description Отметки-ограничения этой строки (ACCESS-CATALOG-SCOPE: «Каталог: свои карточки и назначенные поставщики»). Только карточка человека. Включённая отметка сужает права человека в строке; ограничение второго фактора не требует */
+      flags?: components["schemas"]["CapabilityFlag"][];
+    };
+    CapabilityFlag: {
+      /** @enum {string} */
+      field: "catalog_own_only";
+      name: components["schemas"]["CapabilityText"];
+      on: boolean;
     };
     CapabilityGroup: {
       key: string;
@@ -23084,6 +23112,11 @@ export interface components {
        * @enum {string}
        */
       catalog_price_visibility?: "" | "cabinet" | "on_request";
+      /** @description Ответственный сотрудник поставщика (из responsible-options); null — снять. Не из списка — 422 (fields: [responsible_id]) */
+      responsible_id?: string | null;
+    };
+    SupplierCabinetResponsibleOptions: {
+      items: components["schemas"]["SupplierCabinetPerson"][];
     };
     SupplierCabinetInvite: {
       contact_id: components["schemas"]["CompanyItemRef"];
@@ -42678,6 +42711,32 @@ export interface operations {
       409: components["responses"]["CatalogConflict"];
       422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listSupplierResponsibleOptions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Id поставщика */
+        id: components["schemas"]["CompanyItemRef"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Список */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierCabinetResponsibleOptions"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
     };
   };
   updateSupplierCabinetRights: {

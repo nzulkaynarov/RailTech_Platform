@@ -18734,6 +18734,28 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
+  /erp/catalog/suppliers/{id}/cabinet-access/responsible-options:
+    get:
+      tags: [erp-catalog]
+      operationId: listSupplierResponsibleOptions
+      summary: 'Расчёт · Поставщик: кого назначить ответственным'
+      description: >-
+        ERP `GET catalog/supplier-access/{id}/responsible-options/` — активные сотрудники своей компании; из них выбирается «Ответственный» в `PATCH …/relationship`. Раздел `erp.stock` — чтение.
+      parameters:
+        - {name: id, in: path, required: true, description: Id поставщика, schema: {$ref: '#/components/schemas/CompanyItemRef'}}
+      responses:
+        '200':
+          description: Список
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierCabinetResponsibleOptions'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /erp/catalog/suppliers/{id}/cabinet-access/relationship:
     patch:
       tags: [erp-catalog]
@@ -37738,6 +37760,17 @@ components:
         contract_number: {type: string, maxLength: 64, description: 'Номер партнёрского договора'}
         contract_date: {type: [string, 'null'], format: date, description: 'Дата партнёрского договора'}
         catalog_price_visibility: {type: string, enum: ['', cabinet, on_request], description: 'Цены товаров партнёра в каталоге: пусто — как у компании'}
+        responsible_id:
+          type: [string, 'null']
+          pattern: '^[0-9]+$'
+          description: 'Ответственный сотрудник поставщика (из responsible-options); null — снять. Не из списка — 422 (fields: [responsible_id])'
+    SupplierCabinetResponsibleOptions:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/SupplierCabinetPerson'}
     SupplierCabinetInvite:
       type: object
       additionalProperties: false

@@ -123,6 +123,12 @@ let state = seed();
 let nextContact = 600;
 
 /** Договорённость о ценах партнёра в каталоге (PART-3) — читает мок номенклатуры для «Цена в каталоге». */
+/** Кого можно назначить ответственным за поставщика: активные сотрудники своей компании */
+const RESPONSIBLE_OPTIONS = [
+  { id: "7", name: "Снабженец Демо" },
+  { id: "8", name: "Менеджер Демо" },
+];
+
 export function partnerPriceVisibility(
   supplierId: string,
 ): SupplierCabinetRelationship["catalog_price_visibility"] {
@@ -330,6 +336,12 @@ export const erpSupplierAccessHandlers = [
       return HttpResponse.json(contact);
     },
   ),
+  http.get("*/erp/catalog/suppliers/:id/cabinet-access/responsible-options", ({ params }) => {
+    const who = guard("read");
+    if (isResponse(who)) return who;
+    if (!find(params["id"])) return missing();
+    return HttpResponse.json({ items: RESPONSIBLE_OPTIONS });
+  }),
   http.patch(
     "*/erp/catalog/suppliers/:id/cabinet-access/relationship",
     async ({ params, request }) => {
@@ -343,7 +355,23 @@ export const erpSupplierAccessHandlers = [
         contract_number?: string;
         contract_date?: string | null;
         catalog_price_visibility?: SupplierCabinetRelationship["catalog_price_visibility"];
+        responsible_id?: string | null;
       }>(request);
+      if (data.responsible_id !== undefined) {
+        const chosen =
+          data.responsible_id === null
+            ? null
+            : (RESPONSIBLE_OPTIONS.find((o) => o.id === data.responsible_id) ?? undefined);
+        if (chosen === undefined)
+          return failure(
+            422,
+            "VALIDATION_FAILED",
+            "Проверьте заполнение полей.",
+            "validation_error",
+            "responsible_id",
+          );
+        found[1].relationship = { ...found[1].relationship, responsible: chosen };
+      }
       if (
         data.catalog_price_visibility !== undefined &&
         !["", "cabinet", "on_request"].includes(data.catalog_price_visibility)
