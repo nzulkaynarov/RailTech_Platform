@@ -192,13 +192,17 @@ def test_free_zone_is_not_an_open_zone_for_people_without_the_right(world):  # n
     rows = {"lines": [{"product_id": world["rail"].pk, "quantity": 1}]}
     for response in (
         _api(manager).post(_url(world, "lines/"), rows, format="json"),  # строка товара без права зоны товаров
-        _api(world["engineer"]).post(_url(world, f"lines/{goods_id}/visa/")),  # виза товарной строки: право только услуг
+        _api(world["engineer"]).post(
+            _url(world, f"lines/{goods_id}/visa/")
+        ),  # виза товарной строки: право только услуг
     ):
         assert response.status_code == 403, response.json()
         body = response.json()
         assert body["detail"] == "ZONE_NOT_PERMITTED" and body["zone"] == "goods"
         assert [p["name"] for p in body["who_can"]] == ["Supply"]
-    assert _api(manager).post(_url(world, f"lines/{goods_id}/visa/")).status_code == 403  # без права зон — отказ на входе
+    assert (
+        _api(manager).post(_url(world, f"lines/{goods_id}/visa/")).status_code == 403
+    )  # без права зон — отказ на входе
 
 
 def test_all_signed_bell_reaches_the_responsible_when_the_zones_are_free(world):  # noqa: F811
@@ -225,7 +229,9 @@ def test_mine_includes_free_zone_tasks_for_holders_only(world):  # noqa: F811
     assert len(holder["results"]) == 1 and other["results"] == []
     # зону ведёт назначенный, который может действовать — свободных нет, держателю второй зоны в «Мои» её нет
     role_user = world["supply"]
-    CalcTaskAssignee.objects.create(task=calc_tasks.latest_task(world["deal"].pk), crm_user_id=11, zone="goods", user=role_user)
+    CalcTaskAssignee.objects.create(
+        task=calc_tasks.latest_task(world["deal"].pk), crm_user_id=11, zone="goods", user=role_user
+    )
     assert _api(world["engineer"]).get("/api/v1/calc/tasks/", {"mine": "1"}).json()["results"] == []
 
 

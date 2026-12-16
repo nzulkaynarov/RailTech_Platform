@@ -86,7 +86,9 @@ def _named_holders(perm: str) -> list[CustomUser]:
     found = holders_of(perm)
     if found:
         return found
-    return list(CustomUser.objects.filter(is_active=True, is_superuser=True).order_by("first_name", "last_name", "email"))
+    return list(
+        CustomUser.objects.filter(is_active=True, is_superuser=True).order_by("first_name", "last_name", "email")
+    )
 
 
 def who_can(perm: str) -> list[dict[str, Any]]:

@@ -145,7 +145,7 @@ def test_without_a_manager_the_card_shows_who_the_quote_prints(world, colleague)
     assert _quote_manager(SimpleNamespace(deal=deal)) == colleague
 
 
-def _no_zone_work(world) -> None:
+def _no_zone_work(world) -> None:  # noqa: F811
     """Ход не за исполнителями зон и не за держателями их прав (RESP-CALC: свободная зона — «мои» у держателей права)."""
     from accounts.models import CompanyRole
 

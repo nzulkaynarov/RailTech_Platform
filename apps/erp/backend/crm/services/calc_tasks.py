@@ -283,7 +283,9 @@ def apply_resolution(
         for crm_user_id, zone in named
         if crm_user_id not in users or zone not in _VISA_ZONES or holds_zone(users[crm_user_id], zone)
     }
-    free_zones = sorted(zone for zone in {z for _c, z in named} & set(_VISA_ZONES) if zone not in {z for _c, z in wanted})
+    free_zones = sorted(
+        zone for zone in {z for _c, z in named} & set(_VISA_ZONES) if zone not in {z for _c, z in wanted}
+    )
     existing = {(a.crm_user_id, a.zone): a for a in task.assignees.all()}
     task.assignees.exclude(pk__in=[a.pk for key, a in existing.items() if key in wanted]).delete()
     notified: set[int] = set()
@@ -340,7 +342,8 @@ def apply_resolution(
 def apply_without_resolution(deal: Deal, *, crm_user_id: int, due: date, file_pending: bool = False) -> CalcTask:
     """РЕЗ-1: настройка компании «резолюция не нужна» — задание расчёта ответственному без письма директору.
 
-    Одно такое задание на сделку (повтор возвращает его); ответственный — исполнитель тех зон виз, право которых он держит по роли."""
+    Одно такое задание на сделку (повтор возвращает его); ответственный — исполнитель тех зон виз, право которых он держит по роли.
+    """
     deal = Deal.objects.select_for_update(of=("self",)).select_related("stage").get(pk=deal.pk)
     existing = CalcTask.objects.filter(deal=deal, eds_letter_id__isnull=True).first()
     if existing is not None:
