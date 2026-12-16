@@ -21025,7 +21025,7 @@ components:
             $ref: '#/components/schemas/Error'
     RequestConflict:
       description: >-
-        409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`,
+        409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `invite_channel_changed` (канал приглашения, подтверждённый на шаге «Проверка», изменился),
         `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`)
       content:
         application/json:
@@ -36614,6 +36614,10 @@ components:
                 comment: {type: [string, 'null'], maxLength: 500}
             - type: 'null'
         invite: {type: boolean, default: true, description: 'PARTNER-GUARD: «Пригласить в кабинет»; `false` — клиент заведён и заявка идёт, приглашение в кабинет не уходит'}
+        invite_channel:
+          type: [string, 'null']
+          enum: [email, telegram, both, null]
+          description: 'OUTBOX-INVITE-2: канал приглашения, который сотрудник подтвердил на шаге «Проверка»; если к созданию заявки канал основного контакта другой — 409 `invite_channel_changed`, заявка не создаётся'
 
     PartnerHint:
       type: string

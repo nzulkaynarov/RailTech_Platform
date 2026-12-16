@@ -70,6 +70,9 @@ class RequestCreate(BaseModel):
     # PARTNER-GUARD: «Пригласить в кабинет». False — клиент заведён, заявка идёт, приглашение
     # в кабинет не уходит (компания уже подаёт заявку партнёра: «клиентом» её звать нельзя).
     invite: bool = True
+    # OUTBOX-INVITE-2: канал, подтверждённый на шаге «Проверка». Если к созданию заявки
+    # канал основного контакта другой — 409 `invite_channel_changed`, заявка не создаётся.
+    invite_channel: Literal["email", "telegram", "both"] | None = None
 
 
 class RequestCreated(BaseModel):

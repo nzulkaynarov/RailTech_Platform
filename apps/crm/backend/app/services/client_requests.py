@@ -48,6 +48,7 @@ from app.services import lead_parts, stages
 from app.services.clients import _bind_identities, _require_consent
 from app.services.lead_consent import LeadConsentService, apply_manual_consent
 from app.services.leads import ChatsChanged, notify_chats
+from app.services.portal_invites import primary_contact, reach_of, requested_channel
 from app.services.request_contacts import _email, _phone
 from app.services.request_contacts import request_contact as _contact
 
@@ -195,6 +196,7 @@ class ClientRequestService:
                 )
             _require_consent(lead)
         contact = await _contact(session, client, lead, body.contact, who)
+        await _confirmed_invite_channel(session, client, body)
         deal = await _request_row(session, client, lead, contact, body, who)
         await audit.record(
             session,
@@ -273,6 +275,7 @@ class ClientRequestService:
             lead.client_id = client.id
             await bus_events.lead_updated(session, lead, who.actor, ["crm_client_id"])
         await _become_customer(session, lead, who)
+        await _confirmed_invite_channel(session, client, body)
         deal = await _request_row(session, client, lead, contact, body, who)
         await audit.record(
             session, who.actor, "lead.create_request", "lead", lead.id, after=_audit(deal, lead)
@@ -593,6 +596,22 @@ async def _request_row(
     deal.erp_request_status, deal.erp_request_error = PENDING, None
     await session.flush()
     return deal
+
+
+async def _confirmed_invite_channel(
+    session: AsyncSession, client: Client, body: RequestCreate
+) -> None:
+    """Шаг «Проверка» показал, куда уйдёт приглашение (канал основного контакта). Если к созданию
+    канал стал другим — заявка не создаётся: уйти должно то, что подтверждено."""
+    if client.erp_company_id is not None or not body.invite or body.invite_channel is None:
+        return
+    primary = await primary_contact(session, client.id)
+    reach = await reach_of(session, client, primary)
+    actual = requested_channel(primary, reach) if reach.email or reach.telegram else None
+    if actual != body.invite_channel:
+        raise ConflictError(
+            "the invitation channel has changed", reason=Reason.INVITE_CHANNEL_CHANGED
+        )
 
 
 def _audit(deal: Deal, lead: Lead | None) -> dict[str, object]:

@@ -8240,6 +8240,7 @@ schemas:
       "letter_file_id": {"description": "Основание заявки — письмо или файл запроса, загруженный в EDS (`POST /files`); без него заявка не создаётся (план 0.4)", "format": "uuid", "required": true, "type": "string"}
       "consent": {"additionalProperties": false, "nullable": true, "properties": {"comment": {"max_length": 500, "nullable": true, "required": false, "type": "string"}, "method": {"enum": ["phone", "email", "paper"], "required": true, "type": "string"}}, "required": false, "type": "object"}
       "invite": {"default": true, "description": "PARTNER-GUARD: «Пригласить в кабинет»; `false` — клиент заведён и заявка идёт, приглашение в кабинет не уходит", "required": false, "type": "boolean"}
+      "invite_channel": {"description": "OUTBOX-INVITE-2: канал приглашения, который сотрудник подтвердил на шаге «Проверка»; если к созданию заявки канал основного контакта другой — 409 `invite_channel_changed`, заявка не создаётся", "enum": ["email", "telegram", "both", null], "nullable": true, "required": false, "type": "string"}
   "PartnerHint":
     used_by: {"request": [], "response": ["createCounterparty", "getCrmLead", "getPartnerHint", "searchCounterparties"]}
     meta: {"description": "PARTNER-GUARD: компания уже на пути партнёра — заявка на подключение рассматривается, приглашён или действует, наш поставщик", "enum": ["application", "partner", "supplier"], "type": "string"}

@@ -9281,6 +9281,7 @@ components:
       - contact_channel_required
       - request_not_allowed
       - request_key_reused
+      - invite_channel_changed
       - erp_request_conflict
       - request_not_failed
       - request_not_retryable
@@ -9497,6 +9498,15 @@ components:
           default: true
           title: Invite
           type: boolean
+        invite_channel:
+          anyOf:
+          - enum:
+            - email
+            - telegram
+            - both
+            type: string
+          - type: 'null'
+          title: Invite Channel
         letter_file_id:
           format: uuid
           title: Letter File Id

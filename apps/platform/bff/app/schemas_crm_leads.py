@@ -459,6 +459,8 @@ class RequestFormIn(BaseModel):
     consent: RequestConsentIn | None = None
     # PARTNER-GUARD: «Пригласить в кабинет»; false — заявка идёт, приглашение не уходит
     invite: bool = True
+    # OUTBOX-INVITE-2: канал, подтверждённый на шаге «Проверка»; CRM отказывает 409, если он изменился
+    invite_channel: Literal["email", "telegram", "both"] | None = None
 
 
 class PartnerHandoffIn(BaseModel):

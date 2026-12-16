@@ -1336,6 +1336,7 @@ export * from "./requestFormIn";
 export * from "./requestFormInCompany";
 export * from "./requestFormInConsent";
 export * from "./requestFormInConsentMethod";
+export * from "./requestFormInInviteChannel";
 export * from "./requestFormInUrgency";
 export * from "./requestLetterPerson";
 export * from "./requestResolutionView";

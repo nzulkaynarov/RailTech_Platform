@@ -5,6 +5,7 @@
 import type { RequestContactFormIn } from "./requestContactFormIn";
 import type { RequestFormInCompany } from "./requestFormInCompany";
 import type { RequestFormInConsent } from "./requestFormInConsent";
+import type { RequestFormInInviteChannel } from "./requestFormInInviteChannel";
 import type { RequestFormInUrgency } from "./requestFormInUrgency";
 
 export interface RequestFormIn {
@@ -34,4 +35,9 @@ export interface RequestFormIn {
   consent?: RequestFormInConsent;
   /** PARTNER-GUARD: «Пригласить в кабинет»; `false` — клиент заведён и заявка идёт, приглашение в кабинет не уходит */
   invite?: boolean;
+  /**
+   * OUTBOX-INVITE-2: канал приглашения, который сотрудник подтвердил на шаге «Проверка»; если к созданию заявки канал основного контакта другой — 409 `invite_channel_changed`, заявка не создаётся
+   * @nullable
+   */
+  invite_channel?: RequestFormInInviteChannel;
 }

@@ -297,6 +297,55 @@ async def test_without_consent_nothing_is_created(
         assert (await session.scalars(select(Client))).first() is None
 
 
+async def test_confirmed_invite_channel_that_matches_lets_the_request_through(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """OUTBOX-INVITE-2: подтверждён Telegram, у контакта лида только он — заявка создаётся."""
+    who = await _manager(sessions)
+    lead_id = await _lead(sessions)
+    queue = Queue()
+
+    created = await _service(sessions, queue).create_from_lead(
+        who, lead_id, _body(invite_channel="telegram")
+    )
+
+    assert queue.calls == [(created.deal_id, created.client_id, who.user_id)]
+
+
+async def test_confirmed_invite_channel_that_changed_creates_nothing(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """Подтверждены почта и Telegram, а у контакта только Telegram: заявки, клиента и задачи нет."""
+    who = await _manager(sessions)
+    lead_id = await _lead(sessions)
+    queue = Queue()
+
+    with pytest.raises(ConflictError) as caught:
+        await _service(sessions, queue).create_from_lead(who, lead_id, _body(invite_channel="both"))
+
+    assert caught.value.details["reason"] == Reason.INVITE_CHANNEL_CHANGED
+    assert queue.calls == []
+    async with sessions() as session:
+        assert (await session.scalars(select(Client))).first() is None
+        assert (await session.scalars(select(Deal))).first() is None
+
+
+async def test_invite_off_skips_the_channel_check(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    who = await _manager(sessions)
+    lead_id = await _lead(sessions)
+
+    created = await _service(sessions).create_from_lead(
+        who, lead_id, _body(invite=False, invite_channel="both")
+    )
+
+    async with sessions() as session:
+        deal = await session.get(Deal, created.deal_id)
+        assert deal is not None
+        assert deal.request_invite is False
+
+
 async def test_manual_lead_consent_marked_in_the_form_lets_the_request_through(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
