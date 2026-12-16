@@ -132,6 +132,10 @@ def _dispatch(user, request: PriceRequest, supplier, recipient: str, reference: 
         "reference": reference,
         "sender_name": person_name(user),
         "sender_email": getattr(user, "email", "") or "",
+        # Подпись по стандарту §9 — сотрудник, отправивший запрос
+        "signed": True,
+        "executor_name": person_name(user),
+        "executor_email": getattr(user, "email", "") or "",
         "note": request.note,
         "answer_in_cabinet": in_cabinet,
         "lines": [

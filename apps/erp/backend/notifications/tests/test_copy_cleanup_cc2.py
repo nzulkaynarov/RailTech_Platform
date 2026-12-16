@@ -60,7 +60,7 @@ def test_company_name_is_shown_when_known_and_footer_is_plain():
         language="ru",
     )
     html = mail.outbox[0].alternatives[0][0]
-    assert "© Acme Supply" in html and "мгновенно" not in html.lower()
+    assert "Отправлено из кабинета Acme Supply" in html and "©" not in html and "мгновенно" not in html.lower()
     assert mail.outbox[0].body.rstrip().endswith("— Acme Supply")
 
 

@@ -106,7 +106,6 @@ test.describe("Входящие письма: директор", () => {
     await fillDate(form.getByLabel("Срок расчёта"), soon);
     await form.getByLabel("Маржа не ниже, %").fill("15");
     await form.getByRole("button", { name: SUBMIT }).click();
-    await confirmDialog(page);
 
     await expect(page.getByText("Резолюция наложена: задание ушло исполнителям")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Решение по письму" })).toBeVisible();
@@ -134,7 +133,6 @@ test.describe("Входящие письма: директор", () => {
       method: "POST", headers: { "content-type": "application/json", "x-csrf-token": "x" }, body: JSON.stringify({ reason: "дубль" })
     })`);
     await form.getByRole("button", { name: SUBMIT }).click();
-    await confirmDialog(page);
 
     await expect(
       form.getByText("Резолюция не сохранена: письмо уже не ждёт резолюции, обновите карточку."),
@@ -282,7 +280,6 @@ test.describe("Входящие письма на телефоне @mobile", () 
     await sheet.getByLabel("Текст резолюции").fill("Посчитать в первую очередь.");
     await chooseOption(sheet.getByLabel("Сотрудник: Снабжение"), "Демо Снабженцев");
     await sheet.getByRole("button", { name: SUBMIT }).click();
-    await confirmDialog(page);
     await expect(page.getByText("Резолюция наложена: задание ушло исполнителям")).toBeVisible();
     await expect(page.getByRole("dialog", { name: /^Резолюция/ })).toHaveCount(0);
   });

@@ -435,6 +435,40 @@ class CalcExecutorInSerializer(serializers.Serializer):
     executor = serializers.IntegerField(min_value=1, help_text="Сотрудник, на которого оформляется заявка")
 
 
+class CalcWaitingHolderSerializer(serializers.Serializer):
+    crm_user_id = serializers.IntegerField()
+    name = serializers.CharField(allow_null=True)
+    zone = serializers.CharField(help_text="goods | services")
+
+
+class CalcWaitingSerializer(serializers.Serializer):
+    """«Сейчас ждём» (REQ-WAITING): шаг, который держит не ответственный заявки."""
+
+    step = serializers.CharField(
+        help_text="resolution — ждёт резолюции директора; calc — визы строк у исполнителей зон; quote_approval — КП у директора",
+    )
+    holders = CalcWaitingHolderSerializer(
+        many=True,
+        help_text="Исполнители зон, чьих виз нет; на шагах `resolution` и `quote_approval` пусто (человек в EDS)",
+    )
+    missing_zones = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="Зоны со строками без визы, у которых нет исполнителя с учётной записью",
+    )
+    since = serializers.DateTimeField(allow_null=True, help_text="С какого момента шаг у держателя")
+    last_reminded_at = serializers.DateTimeField(allow_null=True)
+    remind_available_at = serializers.DateTimeField(
+        allow_null=True, help_text="Когда можно напомнить снова (не чаще раза в час на шаг); `null` — можно сейчас"
+    )
+    remindable = serializers.BooleanField(
+        help_text="Кнопка «Напомнить» есть: сотрудник — ответственный заявки и есть кому напоминать; час после прошлого — по `remind_available_at`"
+    )
+
+
+class CalcRemindedSerializer(serializers.Serializer):
+    reminded_at = serializers.DateTimeField()
+
+
 class CalcRequestCardSerializer(serializers.Serializer):
     deal = CalcDealSerializer()
     has_task = serializers.BooleanField(help_text="У заявки есть задание расчёта (иначе — черновик из передачи лида)")
@@ -443,6 +477,7 @@ class CalcRequestCardSerializer(serializers.Serializer):
         choices=CRM_WAIT_STATES, required=False, allow_null=True, help_text=CRM_WAIT_HELP
     )
     close = CalcCloseStateSerializer()
+    waiting = CalcWaitingSerializer(allow_null=True)
     contact = CalcRequestContactSerializer(allow_null=True, required=False)
     executor = CalcExecutorSerializer(
         allow_null=True,
@@ -482,6 +517,7 @@ class CalcSheetSerializer(serializers.Serializer):
     visas = CalcVisaGroupsSerializer()
     ready = CalcReadySerializer()
     close = CalcCloseStateSerializer()
+    waiting = CalcWaitingSerializer(allow_null=True)
     rights = CalcRightsSerializer()
 
 
@@ -648,6 +684,8 @@ class CalcErrorSerializer(serializers.Serializer):
     missing = serializers.IntegerField(required=False)
     zone = serializers.CharField(required=False)
     stage = serializers.CharField(required=False)
+    available_at = serializers.DateTimeField(required=False, help_text="429: когда можно напомнить снова")
+    retry_after_seconds = serializers.IntegerField(required=False)
 
 
 class CalcPreviousSerializer(serializers.Serializer):

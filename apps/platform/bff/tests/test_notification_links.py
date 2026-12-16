@@ -193,6 +193,25 @@ async def test_feed_uses_the_session_language(
     assert item["object"]["path"].endswith("?panel=open&tab=approve")
 
 
+@pytest.mark.parametrize(
+    ("lang", "code", "title"),
+    [
+        ("en", "calc.request_handed_over", "A request was handed over to you"),
+        ("uz", "calc.request_handed_over", "Sizga ariza topşirildi"),
+        ("en", "calc.waiting_reminded", "Reminder: the costing is waiting for you"),
+        ("uz", "calc.waiting_reminded", "Eslatma: hisob-kitob sizni kutmoqda"),
+    ],
+)
+async def test_request_handover_and_reminder_bells_are_translated(
+    web: Web, fb: FeedBackends, lang: str, code: str, title: str
+) -> None:
+    fb.state["notifications"]["results"] = [erp_row(code, "Вам передали заявку", number="ЗВ-1")]
+    web.be.profile["language"] = lang
+    await web.login(["DIRECTOR"])
+    (item,) = (await web.client.get("/api/v1/notifications")).json()["items"]
+    assert item["title"] == title
+
+
 def test_needs_action_follows_the_decisions_tab() -> None:
     """УВЕД-1: «требует действия» — от вкладки «Решения»; к сведению — остальное."""
     row = erp_row("quote.submitted_for_review", "КП на согласовании", number="КП-1")

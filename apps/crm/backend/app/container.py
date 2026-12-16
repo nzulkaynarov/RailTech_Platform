@@ -819,6 +819,7 @@ class Container:
             _enqueue_email,
             paused=self._mail_paused,
             fetcher=HttpAttachmentFetcher((str(self.settings.s3_endpoint),)),
+            receiving=self.imap_connector.configured,
         )
 
     async def _mail_paused(self) -> bool:
