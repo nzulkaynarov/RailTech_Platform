@@ -22561,10 +22561,10 @@ export interface components {
       product_id: components["schemas"]["CompanyItemRef"];
       /** @enum {string} */
       error:
-        | "PRODUCT_NOT_YOURS"
-        | "PRODUCT_ALREADY_ARCHIVED"
-        | "PRODUCT_NOT_ARCHIVED"
-        | "PRODUCT_STATUS_MISSING";
+        | "product_not_yours"
+        | "product_already_archived"
+        | "product_not_archived"
+        | "product_status_missing";
     };
     CatalogItemBulkResult: {
       /** @description С чем сделано */
