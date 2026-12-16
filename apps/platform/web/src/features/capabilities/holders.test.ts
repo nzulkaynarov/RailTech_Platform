@@ -5,7 +5,11 @@ import { holderNames, holdersSentence } from "./holders";
 
 // ACCESS-HINT: фраза отказа называет тех, кто может это сделать: до трёх имён, потом «и ещё N»; никого — честно; нет списка — null.
 const people = (n: number) =>
-  Array.from({ length: n }, (_, i) => ({ name: `Человек ${String(i + 1)}` }));
+  Array.from({ length: n }, (_, i) => ({
+    id: String(i + 1),
+    name: `Человек ${String(i + 1)}`,
+    initials: "Ч",
+  }));
 const t = i18n.t.bind(i18n);
 
 beforeEach(async () => {
