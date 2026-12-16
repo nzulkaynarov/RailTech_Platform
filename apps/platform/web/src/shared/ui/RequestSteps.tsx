@@ -12,9 +12,11 @@ export interface RequestStepsProps {
   step?: number;
   /** Номер заявки/проекта для имени шкалы: «Путь заявки ЗВ-2026-104» */
   number?: string;
+  /** RESP-CALC: настройка «Резолюция не нужна» — шаг «Резолюция» не пройден, а не требуется (не заливка с галочкой) */
+  resolutionNotRequired?: boolean;
 }
 
-type StepState = "done" | "current" | "upcoming";
+type StepState = "done" | "current" | "upcoming" | "skipped";
 
 function stateOf(index: number, stage: StageOrLost, step: number | undefined): StepState {
   if (stage === "LOST") return step !== undefined && index + 1 < step ? "done" : "upcoming";
@@ -31,7 +33,7 @@ function stateOf(index: number, stage: StageOrLost, step: number | undefined): S
  * подпись 13 px с многоточием. Состояние дублируется словом для скринридера (`aria-current="step"`), на узкой ширине
  * подпись остаётся только у текущего шага.
  */
-export function RequestSteps({ stage, step, number }: RequestStepsProps) {
+export function RequestSteps({ stage, step, number, resolutionNotRequired }: RequestStepsProps) {
   const { t } = useTranslation(["dictionary", "ui"]);
   const label = number ? t("ui:steps.labelNumber", { number }) : t("ui:steps.label");
   return (
@@ -39,7 +41,10 @@ export function RequestSteps({ stage, step, number }: RequestStepsProps) {
       <div className="pf-steps-box">
         <ol className="pf-steps" aria-label={label}>
           {STAGES.map((code, index) => {
-            const state = stateOf(index, stage, step);
+            const state: StepState =
+              resolutionNotRequired && code === "RESOLUTION"
+                ? "skipped"
+                : stateOf(index, stage, step);
             return (
               <li
                 key={code}
@@ -47,7 +52,7 @@ export function RequestSteps({ stage, step, number }: RequestStepsProps) {
                 aria-current={state === "current" ? "step" : undefined}
               >
                 <span className="pf-step-num" aria-hidden="true">
-                  {state === "done" ? <CheckIcon /> : index + 1}
+                  {state === "done" ? <CheckIcon /> : state === "skipped" ? "–" : index + 1}
                 </span>
                 <span className="pf-step-label">
                   {t(`dictionary:stage.${code}`)}

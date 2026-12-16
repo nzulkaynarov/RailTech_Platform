@@ -123,6 +123,9 @@
     "approved": "TT maʼqullandi. Hisob-kitob özgartiriş uçun yopiq.",
     "approvedAfterSend": "TT: {{word}}. Hisob-kitob özgartiriş uçun yopiq.",
     "readOnly": "Faqat köriş.",
+    "zoneWho": "{{zone}} böyiça qatorlar va vizani qiladi: {{names}}.",
+    "zoneNobody": "{{zone}} böyiça qatorlar va vizani hozir hech kim qila olmaydi.",
+    "zoneName": { "goods": "tovarlar", "services": "xizmatlar" },
     "notStarted": {
       "title": "Hisob-kitob hali boşlanmagan",
       "textLines_one": "Arizada {{count}} ta qator bor. Uni hisob-kitobga ötkazing, keyin qatorlarni qöşing va katalog bilan soliştiring.",
@@ -375,6 +378,7 @@
     "zone_not_permitted": "Ruxsat yetarli emas.",
     "cost_forbidden": "Xarid narxi, ustama va marjani tannarxga ruxsati bor xodim tahrirlaydi.",
     "forbidden": "Bu amal rolingizga ruxsat etilmagan.",
+    "whoCan": "Bajaradi: {{names}}.",
     "unavailable": "Maʼlumotlar yuklanmadi. Keyinroq qayta uriniş.",
     "other": "Saqlanmadi: {{message}}",
     "deal_not_in_calculation": "Ariza yopilgan yoki hisob-kitobdan keyingi bosqiçda.",

@@ -40,6 +40,7 @@ from parties import test_companies
 from sales.services import deal_numbers
 
 from accounts.constants import Permission
+from accounts.models import CustomUser
 from accounts.services.permissions import is_seller, member_has_permission
 from catalog.item_ref import item_ref, main_photos
 from catalog.match_check import mismatches
@@ -51,7 +52,7 @@ from ..constants import DealStageCode, QuoteStatusCode
 from ..models import ActivityLog, CalcLine, CalcLineKind, CalcPriceBasis, CalcTask
 from ..models import CalcZone as Zone
 from ..models import Deal, Quote, QuoteItem
-from . import calc_partner_price
+from . import calc_partner_price, zone_access
 
 logger = logging.getLogger(__name__)
 
@@ -104,12 +105,18 @@ def _require_staff(user) -> None:
 
 def _require_zone(user, zone: str) -> None:
     if not has_perm(user, ZONE_PERMISSION[zone]):
-        raise CalcError("ZONE_NOT_PERMITTED", 403, zone=zone)
+        raise CalcError(
+            "ZONE_NOT_PERMITTED",
+            403,
+            zone=zone,
+            reason="zone_not_permitted",
+            who_can=zone_access.who_can(ZONE_PERMISSION[zone]),
+        )
 
 
 def _require(user, perm: str) -> None:
     if not has_perm(user, perm):
-        raise CalcError("ROLE_NOT_PERMITTED", 403)
+        raise CalcError("ROLE_NOT_PERMITTED", 403, reason="role_not_permitted", who_can=zone_access.who_can(perm))
 
 
 def person_name(user) -> str:
@@ -701,6 +708,13 @@ def _can_revise(deal: Deal, quote: Optional[Quote], user) -> bool:
     return _rejection(quote)[0] == "client" and stage in OPEN_STAGES and has_perm(user, Permission.QUOTE_BUILD.value)
 
 
+def _who_can_revise(deal: Deal, quote: Optional[Quote], user) -> dict:
+    """RESP-CALC: отказ клиента, а права «Новая версия КП» у сотрудника нет — кто может (имя и должность)."""
+    if _rejection(quote)[0] != "client" or _can_revise(deal, quote, user):
+        return {}
+    return {"who_can_revise": zone_access.who_can(Permission.QUOTE_BUILD.value)}
+
+
 def _billable(quote: Optional[Quote]) -> list[QuoteItem]:
     if quote is None:
         return []
@@ -740,16 +754,15 @@ def _groups(items: list[QuoteItem], ctx: _Context) -> dict[str, dict]:
 
 
 def _assignees(task: CalcTask) -> list[dict]:
-    rows = []
-    for assignee in task.assignees.select_related("user").order_by("id"):
-        rows.append(
-            {
-                "crm_user_id": assignee.crm_user_id,
-                "zone": assignee.zone,
-                "name": person_name(assignee.user) if assignee.user_id else None,
-            }
-        )
-    return rows
+    """Исполнители зон, которые могут действовать; назначенный без права, отключённый или не из ERP в списке не называется:
+    его зона свободна (RESP-CALC, `zone_access`)."""
+    from .calc_tasks import visa_assignees
+
+    rows = visa_assignees(task, persist=False, acting_only=True)
+    users = {u.pk: u for u in CustomUser.objects.filter(pk__in=[r[2] for r in rows if r[2]])}
+    return [
+        {"crm_user_id": crm_id, "zone": zone, "name": person_name(users.get(user_id))} for crm_id, zone, user_id in rows
+    ]
 
 
 def _deal_brief(deal: Deal) -> dict:
@@ -1131,6 +1144,7 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
         "task": {
             **_task_brief(task, show_cost=show_cost),
             "assignees": _assignees(task),
+            "zones": zone_access.zone_states(task, user),
         },
         "request": {
             "text": deal_request_text(deal),
@@ -1153,6 +1167,7 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
                 "rejected_by": rejected_by,
                 "reject_reason": reject_reason,
                 "can_revise": _can_revise(deal, quote, user),
+                **_who_can_revise(deal, quote, user),
                 "can_revise_before_send": can_revise_before_send(deal, quote, user),
                 "vat_rate": f"{quote.vat_rate:.2f}",
                 "terms": _terms(quote, items),

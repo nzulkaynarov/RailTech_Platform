@@ -30,8 +30,11 @@ from ..constants import DealStageCode
 from ..models import ActivityLog, CalcTask, CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Deal
+from .zone_access import holds_zone, zone_holders
 
 logger = logging.getLogger(__name__)
+
+_VISA_ZONES = (Zone.GOODS, Zone.SERVICES)
 
 #: Стадии FSM, из которых резолюция переводит сделку в «Расчёт». Дальше сделка уже ушла (КП отправлено, договор) или
 #: закрыта (выиграна, проиграна) — резолюция её не двигает и не переоткрывает: запись WARNING в журнал.
@@ -102,18 +105,31 @@ def visa_zones_of(task: Optional[CalcTask], crm_user_id: Optional[int]) -> list[
     return sorted(set(zones))
 
 
-def visa_assignees(task: Optional[CalcTask], *, persist: bool = True) -> list[tuple[int, str, Optional[int]]]:
+def visa_assignees(
+    task: Optional[CalcTask], *, persist: bool = True, acting_only: bool = False
+) -> list[tuple[int, str, Optional[int]]]:
     """Исполнители зон goods/services задания: (crm_user_id, зона, пользователь ERP | None) по порядку назначения.
 
     Исполнителя, заведённого в ERP после резолюции, находит по `CrmUserMapping`; `persist=True` (отправка КП) записывает
-    привязку в задание, `persist=False` (превью, только чтение) — нет."""
+    привязку в задание, `persist=False` (превью, только чтение) — нет.
+
+    RESP-CALC: `acting_only=True` (экран расчёта, «Сейчас ждём») — только те, кто может действовать; нет учётной записи
+    ERP, отключён, потерял право зоны или администратор платформы — не исполнитель: зона свободна, её ведёт любой держатель
+    права (`zone_access`). Цепочка виз КП и снимок EDS берут всех назначенных, как прежде.
+    """
     if task is None:
         return []
+    from .calculation import ZONE_PERMISSION
+    from .zone_access import holder_ids
+
     rows = list(task.assignees.filter(zone__in=[Zone.GOODS, Zone.SERVICES]).order_by("id"))
     found = _users_by_crm_id({row.crm_user_id for row in rows if row.user_id is None})
+    holders = {zone: holder_ids(perm, admins=True) for zone, perm in ZONE_PERMISSION.items()}
     result = []
     for row in rows:
         user_id = row.user_id or found.get(row.crm_user_id)
+        if acting_only and user_id not in holders[row.zone]:
+            continue
         if persist and row.user_id is None and user_id:
             row.user_id = user_id
             row.save(update_fields=["user"])
@@ -326,20 +342,31 @@ def apply_without_resolution(deal: Deal, *, crm_user_id: int, due: date, file_pe
         decided_at=timezone.now(),
         request_file_pending=file_pending,
     )
-    # Ответственный — сотрудник CRM с действующим пользователем ERP (`responsible_crm_user_id`): без него сюда не попасть
+    # Ответственный — сотрудник CRM с действующим пользователем ERP (`responsible_crm_user_id`). RESP-CALC: зону ему
+    # назначаем, только если он может в ней действовать; иначе зона свободна — её ведёт любой держатель права зоны.
     user_id = _users_by_crm_id({crm_user_id})[crm_user_id]
-    for zone in (Zone.GOODS, Zone.SERVICES):
-        CalcTaskAssignee.objects.create(task=task, crm_user_id=crm_user_id, zone=zone, user_id=user_id)
-    notification_id = _notify_assignee(user_id, deal, task, resolution=False)
+    free_zones: list[str] = []
+    for zone in _VISA_ZONES:
+        if holds_zone(user_id, zone):
+            CalcTaskAssignee.objects.create(task=task, crm_user_id=crm_user_id, zone=zone, user_id=user_id)
+        else:
+            free_zones.append(zone)
+    notification_ids = [_notify_assignee(user_id, deal, task, resolution=False)]
+    notified = {user_id}
+    for zone in free_zones:
+        for holder in zone_holders(zone):
+            if holder.pk not in notified:
+                notified.add(holder.pk)
+                notification_ids.append(_notify_assignee(holder.pk, deal, task, resolution=False))
     deal_log(
         deal,
         "Расчёт без резолюции: задание ответственному",
         f"{number}: по настройке компании резолюция не нужна, расчёт до {text_date(due)}",
         event_code="deal.calc_task_direct",
-        event_params={"due": due.isoformat(), "crm_user_id": crm_user_id},
+        event_params={"due": due.isoformat(), "crm_user_id": crm_user_id, "free_zones": free_zones},
     )
     _move_to_calculation(deal, number, reason=f"Расчёт без резолюции {number}")
-    _stamp_calc_open([notification_id], deal)
+    _stamp_calc_open(notification_ids, deal)
     return task
 
 

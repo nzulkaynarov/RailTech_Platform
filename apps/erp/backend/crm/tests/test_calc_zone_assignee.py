@@ -1,0 +1,176 @@
+"""RESP-CALC: зона расчёта достаётся тому, кто может в ней действовать; иначе зона свободна и её называет экран.
+
+Правило — `crm.services.zone_access` и `calc_tasks.apply_*`: ответственный получает зону, только если держит её право;
+назначенный, потерявший право, отключённый или администратор платформы — не исполнитель (зона свободна).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime, timezone
+
+import pytest
+
+from accounts.models import CompanyMember, CustomUser
+from crm.models import CalcTaskAssignee, Deal, DealStage
+from crm.services import calc_tasks, request_executor, zone_access
+from crm.tests.test_calc import _api, _staff, _url, world  # noqa: F401 — фикстура world
+
+pytestmark = pytest.mark.django_db
+
+MANAGER = ["deal.manage", "quote.send", "quote.build"]
+GOODS_ONLY = ["deal.manage", "quote.send", "quote.build", "quote.visa_goods"]
+
+
+def _direct_deal(world, manager):  # noqa: F811
+    return Deal.objects.create(
+        title="Заявка без резолюции",
+        company=world["deal"].company,
+        manager=manager,
+        stage=DealStage.objects.get(code="RFQ_OPEN"),
+    )
+
+
+def _direct(world, manager, crm_user_id):  # noqa: F811
+    deal = _direct_deal(world, manager)
+    task = calc_tasks.apply_without_resolution(deal, crm_user_id=crm_user_id, due=date(2026, 12, 20))
+    return deal, task
+
+
+def _rows(task):
+    return sorted(task.assignees.values_list("zone", "user__email"))
+
+
+def test_responsible_with_both_rights_gets_both_zones(world):  # noqa: F811
+    boss = _staff(world["seller"], "boss@demo.test", [*MANAGER, "quote.visa_goods", "quote.visa_services"], 21)
+    _, task = _direct(world, boss, 21)
+    assert _rows(task) == [("goods", "boss@demo.test"), ("services", "boss@demo.test")]
+
+
+def test_responsible_without_zone_rights_leaves_zones_free(world):  # noqa: F811
+    manager = _staff(world["seller"], "manager@demo.test", MANAGER, 21)
+    deal, task = _direct(world, manager, 21)
+    assert _rows(task) == []
+    zones = {z["zone"]: z for z in _api(manager).get(_url({"deal": deal}, "")).json()["task"]["zones"]}
+    assert zones["goods"]["free"] is True and zones["goods"]["assignee"] is None and zones["goods"]["can_act"] is False
+    assert [p["name"] for p in zones["goods"]["who_can"]] == ["Supply"]
+    assert [p["name"] for p in zones["services"]["who_can"]] == ["Engineer"]
+    # экран не называет менеджера исполнителем зоны
+    assert _api(manager).get(_url({"deal": deal}, "")).json()["task"]["assignees"] == []
+
+
+def test_responsible_with_one_right_gets_only_that_zone(world):  # noqa: F811
+    buyer = _staff(world["seller"], "buyer@demo.test", GOODS_ONLY, 22)
+    _, task = _direct(world, buyer, 22)
+    assert _rows(task) == [("goods", "buyer@demo.test")]
+
+
+def test_platform_admin_as_responsible_leads_but_is_never_named_as_a_holder(world):  # noqa: F811
+    admin = _staff(world["seller"], "admin@demo.test", MANAGER, 23)
+    admin.is_superuser = True
+    admin.save(update_fields=["is_superuser"])
+    _, task = _direct(world, admin, 23)
+    assert _rows(task) == [("goods", "admin@demo.test"), ("services", "admin@demo.test")]
+    # служебные учётные записи ERP — тоже администраторы: другим людям они не предлагаются
+    assert "admin@demo.test" not in {p["name"] for p in zone_access.who_can("quote.visa_goods")}
+    assert admin.pk not in {o["id"] for o in request_executor.executor_options(world["deal"].pk, world["supply"])}
+
+
+def test_free_zone_holders_are_notified_and_inactive_ones_are_not(world):  # noqa: F811
+    from notifications.models import Notification
+
+    gone = _staff(world["seller"], "gone@demo.test", ["quote.build", "quote.visa_goods"], 24)
+    gone.is_active = False
+    gone.save(update_fields=["is_active"])
+    manager = _staff(world["seller"], "manager@demo.test", MANAGER, 21)
+    deal, _ = _direct(world, manager, 21)
+    recipients = set(
+        Notification.objects.filter(deal=deal, event_code="deal.calc_assigned").values_list("user__email", flat=True)
+    )
+    assert recipients == {"manager@demo.test", "supply@demo.test", "engineer@demo.test"}
+
+
+def test_resolution_naming_a_person_without_the_right_leaves_the_zone_free(world):  # noqa: F811
+    manager = _staff(world["seller"], "manager@demo.test", MANAGER, 21)
+    deal = _direct_deal(world, manager)
+    outcome = calc_tasks.apply_resolution(
+        deal,
+        eds_letter_id=uuid.uuid4(),
+        letter_number="ВХ-1/26",
+        letter_subject="Запрос",
+        text="Считать",
+        due=date(2026, 12, 20),
+        min_margin_pct=None,
+        decided_by_crm_user_id=3,
+        decided_by_name="Директор",
+        decided_at=datetime(2026, 12, 16, 6, 0, tzinfo=timezone.utc),
+        assignees=[calc_tasks.Assignment(21, "goods"), calc_tasks.Assignment(12, "services")],
+    )
+    # названные остаются в задании (цепочка виз и снимок EDS берут их), но действовать может только держатель права
+    assert _rows(outcome.task) == [("goods", "manager@demo.test"), ("services", "engineer@demo.test")]
+    states = {z["zone"]: z for z in zone_access.zone_states(outcome.task, manager)}
+    assert states["goods"]["free"] is True and states["goods"]["assignee"] is None
+    assert [p["name"] for p in states["goods"]["who_can"]] == ["Supply"]
+    assert states["services"]["free"] is False and states["services"]["assignee"] == "Engineer"
+
+
+def test_assignee_who_lost_the_right_or_was_disabled_stops_being_the_executor(world):  # noqa: F811
+    task = calc_tasks.latest_task(world["deal"].pk)
+    assert [(z, u) for _c, z, u in calc_tasks.visa_assignees(task, persist=False, acting_only=True)] == [
+        ("goods", world["supply"].pk),
+        ("services", world["engineer"].pk),
+    ]
+    world["supply"].is_active = False
+    world["supply"].save(update_fields=["is_active"])
+    role = CompanyMember.objects.get(user=world["engineer"]).company_roles.first()
+    role.permissions = ["quote.build"]
+    role.save(update_fields=["permissions"])
+    assert calc_tasks.visa_assignees(task, persist=False, acting_only=True) == []
+    assert len(calc_tasks.visa_assignees(task, persist=False)) == 2  # цепочка виз берёт всех назначенных
+    assert [(z["zone"], z["free"]) for z in _api(world["supply"]).get(_url(world, "")).json()["task"]["zones"]] == [
+        ("goods", True),
+        ("services", True),
+    ]
+
+
+def test_free_zone_waiting_names_the_holders_and_missing_only_when_nobody_holds_it(world):  # noqa: F811
+    from crm.tests.test_calc import _started
+
+    _started(world)
+    CalcTaskAssignee.objects.filter(zone="services").delete()
+    waiting = _api(world["supply"]).get(_url(world, "")).json()["waiting"]
+    assert [(h["name"], h["zone"]) for h in waiting["holders"]] == [("Engineer", "services")]
+    assert waiting["missing_zones"] == [] and waiting["remindable"] is True
+    CompanyMember.objects.get(user=world["engineer"]).company_roles.update(permissions=["quote.build"])
+    waiting = _api(world["supply"]).get(_url(world, "")).json()["waiting"]
+    assert waiting["holders"] == [] and waiting["missing_zones"] == ["services"]
+
+
+def test_refusal_names_who_can_without_contacts(world):  # noqa: F811
+    from crm.tests.test_calc import _started
+
+    _started(world)
+    response = _api(world["engineer"]).post(
+        _url(world, "lines/"), {"lines": [{"product_id": world["rail"].pk, "quantity": 1}]}, format="json"
+    )
+    assert response.status_code == 403
+    body = response.json()
+    assert body["detail"] == "ZONE_NOT_PERMITTED" and body["reason"] == "zone_not_permitted"
+    assert body["who_can"] == [{"name": "Supply", "position": None}]
+
+
+def test_hand_over_candidates_follow_one_rule(world):  # noqa: F811
+    colleague = _staff(world["seller"], "colleague@demo.test", MANAGER, 31)
+    admin = _staff(world["seller"], "service@demo.test", MANAGER, 32)
+    admin.is_superuser = True
+    admin.save(update_fields=["is_superuser"])
+    away = _staff(world["seller"], "away@demo.test", MANAGER, 33)
+    away.is_active = False
+    away.save(update_fields=["is_active"])
+    no_right = _staff(world["seller"], "viewer@demo.test", ["deal.read"], 34)
+    options = request_executor.executor_options(world["deal"].pk, world["supply"])
+    emails = {CustomUser.objects.get(pk=o["id"]).email for o in options}
+    assert "colleague@demo.test" in emails
+    assert not emails & {"service@demo.test", "away@demo.test", "viewer@demo.test"}
+    assert request_executor._eligible(colleague) and not request_executor._eligible(admin)
+    assert not request_executor._eligible(no_right)

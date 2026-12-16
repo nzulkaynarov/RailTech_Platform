@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { CalcAssignee } from "./calcAssignee";
+import type { CalcZoneState } from "./calcZoneState";
 import type { DecimalString } from "./decimalString";
 
 /**
@@ -19,4 +20,6 @@ export interface CalcTask {
   /** Маржа не ниже, % — только группе `cost_margin` */
   min_margin_pct?: DecimalString | null;
   assignees: CalcAssignee[];
+  /** RESP-CALC. По зоне виз: кто ведёт, может ли действовать сотрудник и кто может; свободная зона — без исполнителя */
+  zones?: CalcZoneState[];
 }

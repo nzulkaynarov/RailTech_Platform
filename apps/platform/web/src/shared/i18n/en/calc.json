@@ -123,6 +123,9 @@
     "approved": "The quote was approved. Costing is locked.",
     "approvedAfterSend": "Quote: {{word}}. Costing is locked.",
     "readOnly": "View only.",
+    "zoneWho": "Lines and sign-off for {{zone}}: {{names}}.",
+    "zoneNobody": "Nobody can handle lines and sign-off for {{zone}} right now.",
+    "zoneName": { "goods": "goods", "services": "services" },
     "notStarted": {
       "title": "Costing has not started",
       "textLines_one": "The request has {{count}} line. Move it into costing, then add lines and match them with the catalogue.",
@@ -375,6 +378,7 @@
     "zone_not_permitted": "Insufficient permissions.",
     "cost_forbidden": "Purchase prices, markup and margin are edited by employees with access to cost.",
     "forbidden": "Your role does not allow this action.",
+    "whoCan": "Done by: {{names}}.",
     "unavailable": "Data did not load. Try again later.",
     "other": "Not saved: {{message}}",
     "deal_not_in_calculation": "The request is closed or past costing.",

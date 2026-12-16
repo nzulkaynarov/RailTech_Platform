@@ -1,0 +1,94 @@
+"""RESP-CALC: кто может работать в зоне расчёта и кому её можно назначить — одно правило на всё (программа RESPONSIBLE).
+
+Зона виз расчёта (товары, услуги) принадлежит держателю права `ZONE_PERMISSION[zone]`. Назначенный на зону человек
+считается исполнителем, только пока он может действовать: учётная запись действует, он участник своей компании и право
+зоны у него есть. Иначе зона «свободна»: строки и визу даёт любой действующий держатель права зоны (`holders`), а экран
+называет их. Назначить на зону нельзя и не показывается как держатель администратор платформы (`is_superuser`): он
+проходит любые проверки и служебные учётные записи ERP — тоже он; признака «служебная» в ERP нет (он у CRM), поэтому
+отсекаем по этому основанию.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Iterable, Optional
+
+from accounts.models import CompanyRole, CustomUser
+from core.tenant import own_company_id
+
+from ..models import CalcZone as Zone
+
+
+def _permission(zone: str) -> str:
+    from .calculation import ZONE_PERMISSION
+
+    return ZONE_PERMISSION[zone]
+
+
+def holder_ids(perm: str, *, admins: bool = False) -> set[int]:
+    """Действующие сотрудники своей компании, чьи роли дают право `perm`. Администратор платформы (`is_superuser`) проходит
+    любые проверки и под служебными учётными записями ERP — тоже он: в списки «кто может» он не входит (`admins=False`);
+    `admins=True` — «кто может действовать»: ответственный-администратор ведёт зону сам."""
+    company_id = own_company_id()
+    if not company_id:
+        return set()
+    rows = CompanyRole.objects.filter(
+        company_id=company_id,
+        members__company_id=company_id,
+        members__is_active=True,
+        members__user__is_active=True,
+        members__user__is_superuser=False,
+    ).values_list("permissions", "members__user_id")
+    ids = {user_id for permissions, user_id in rows if perm in (permissions or [])}
+    if admins:
+        ids |= set(CustomUser.objects.filter(is_active=True, is_superuser=True).values_list("pk", flat=True))
+    return ids
+
+
+def holders_of(perm: str) -> list[CustomUser]:
+    ids = holder_ids(perm)
+    if not ids:
+        return []
+    return list(CustomUser.objects.filter(pk__in=ids).order_by("first_name", "last_name", "email"))
+
+
+def zone_holders(zone: str) -> list[CustomUser]:
+    """Кто может работать в зоне: по имени."""
+    return holders_of(_permission(zone))
+
+
+def holds_zone(user_id: Optional[int], zone: str) -> bool:
+    """Может ли этот человек быть исполнителем зоны (назначение и показ): действует и держит право зоны."""
+    return bool(user_id) and user_id in holder_ids(_permission(zone), admins=True)
+
+
+def people(users: Iterable[CustomUser]) -> list[dict[str, Any]]:
+    """Имя и должность — без почты и телефона (правило ACCESS-HINT: отказ называет людей, а не контакты)."""
+    from .calculation import person_name
+
+    return [{"name": person_name(user), "position": (user.position or "").strip() or None} for user in users]
+
+
+def who_can(perm: str) -> list[dict[str, Any]]:
+    return people(holders_of(perm))
+
+
+def zone_states(task, user) -> list[dict[str, Any]]:
+    """По каждой зоне виз: исполнитель (или свободна), может ли действовать `user`, кто может (имена и должности)."""
+    from .calc_tasks import visa_assignees
+    from .calculation import has_perm, person_name
+
+    rows = visa_assignees(task, persist=False, acting_only=True)  # без тех, кто не может: зона без строки свободна
+    users = {u.pk: u for u in CustomUser.objects.filter(pk__in={uid for _c, _z, uid in rows if uid})}
+    out = []
+    for zone in (Zone.GOODS, Zone.SERVICES):
+        named = [users[uid] for _c, z, uid in rows if z == zone and uid in users]
+        out.append(
+            {
+                "zone": zone,
+                "assignee": person_name(named[0]) if named else None,
+                "free": not named,
+                "can_act": has_perm(user, _permission(zone)),
+                "who_can": people(zone_holders(zone)),
+            }
+        )
+    return out

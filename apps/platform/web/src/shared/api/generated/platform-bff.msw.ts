@@ -40859,6 +40859,16 @@ export const getGetCalcSheetResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -41115,6 +41125,27 @@ export const getGetCalcSheetResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -41361,6 +41392,16 @@ export const getStartCalcResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -41614,6 +41655,27 @@ export const getStartCalcResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -41857,6 +41919,16 @@ export const getAddCalcLinesResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -42113,6 +42185,27 @@ export const getAddCalcLinesResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -42356,6 +42449,16 @@ export const getUpdateCalcLineResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -42612,6 +42715,27 @@ export const getUpdateCalcLineResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -42858,6 +42982,16 @@ export const getDeleteCalcLineResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -43114,6 +43248,27 @@ export const getDeleteCalcLineResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -43360,6 +43515,16 @@ export const getSignCalcLineResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -43616,6 +43781,27 @@ export const getSignCalcLineResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -43859,6 +44045,16 @@ export const getUpdateCalcTermsResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -44115,6 +44311,27 @@ export const getUpdateCalcTermsResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -44361,6 +44578,16 @@ export const getMarkCalcReadyResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -44617,6 +44844,27 @@ export const getMarkCalcReadyResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -44860,6 +45108,16 @@ export const getNewCalcQuoteVersionResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -45116,6 +45374,27 @@ export const getNewCalcQuoteVersionResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -45368,6 +45647,16 @@ export const getLoseCalcRequestResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -45624,6 +45913,27 @@ export const getLoseCalcRequestResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -45870,6 +46180,16 @@ export const getWithdrawCalcQuoteResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -46126,6 +46446,27 @@ export const getWithdrawCalcQuoteResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -46372,6 +46713,16 @@ export const getReviseCalcQuoteResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -46628,6 +46979,27 @@ export const getReviseCalcQuoteResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -47447,6 +47819,16 @@ export const getCopyCalcLinesResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -47707,6 +48089,28 @@ export const getCopyCalcLinesResponseMock = (
           ]),
         }),
       ),
+      zones: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          zone: faker.helpers.arrayElement(["goods", "services"] as const),
+          assignee: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          free: faker.datatype.boolean(),
+          can_act: faker.datatype.boolean(),
+          who_can: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          })),
+        })),
+        undefined,
+      ]),
     },
     request: {
       text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -48378,6 +48782,16 @@ export const getReserveCalcLineResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -48634,6 +49048,27 @@ export const getReserveCalcLineResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -48880,6 +49315,16 @@ export const getReleaseCalcLineReservationResponseCalcQuoteMock = (
       null,
     ]),
     can_revise: faker.datatype.boolean(),
+    who_can_revise: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     can_revise_before_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     vat_rate: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     terms: faker.helpers.arrayElement([
@@ -49136,6 +49581,27 @@ export const getReleaseCalcLineReservationResponseMock = (
         ]),
       }),
     ),
+    zones: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        zone: faker.helpers.arrayElement(["goods", "services"] as const),
+        assignee: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        free: faker.datatype.boolean(),
+        can_act: faker.datatype.boolean(),
+        who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+          }),
+        ),
+      })),
+      undefined,
+    ]),
   },
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),

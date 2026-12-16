@@ -147,6 +147,10 @@ tr > td.pf-col-num {
   line-height: 16px;
   color: var(--rt-color-text-default);
 }
+.pf-step--skipped .pf-step-num {
+  border-style: dashed;
+}
+.pf-step--skipped .pf-step-label,
 .pf-step--upcoming .pf-step-label {
   color: var(--rt-color-text-secondary);
 }

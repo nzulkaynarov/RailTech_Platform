@@ -183,6 +183,9 @@ function Created({
   const row = card.data?.requests.find((request) => request.deal === done.deal);
   const transfer = row?.transfer ?? done.transfer;
   const waits = transfer === "done" && Boolean(row?.number);
+  // РЕЗ-1: «Резолюция не нужна» — заявка сразу в расчёте, «Ждёт резолюции» неправда
+  const intake = useGetCrmRequestResolution();
+  const direct = intake.data?.mode === "never" && intake.data.ready;
   return (
     <div className="pf-fp-stack" role="status">
       <h3 className="pf-fp-title">{t("request:done.title")}</h3>
@@ -198,7 +201,9 @@ function Created({
       ) : !row?.number ? (
         <p className="pf-fp-sub">{t("request:done.text")}</p>
       ) : null}
-      {waits ? <p className="pf-fp-sub">{t("request:done.waits")}</p> : null}
+      {waits ? (
+        <p className="pf-fp-sub">{direct ? t("request:done.inCalc") : t("request:done.waits")}</p>
+      ) : null}
       <div className="pf-crm-actions" data-sheet={mobile}>
         {row?.number ? (
           <LinkButton type="primary" to={calcPath(row.number)}>

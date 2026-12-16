@@ -41,6 +41,7 @@ import { RequestFiles } from "./RequestFiles";
 import { ClientRejection } from "./Rejection";
 import { CloseRequestButton, ClosedNote } from "./CloseRequest";
 import { Executor } from "./Executor";
+import { holderNames } from "../../../features/capabilities/holders";
 import { WaitingNow } from "./WaitingNow";
 import { TaskSlot } from "./TaskPanel";
 import { TermsCard, TermsForm } from "./Terms";
@@ -151,9 +152,31 @@ function Banner({ sheet }: { sheet: CalcSheet }) {
     );
   }
   if (!sheet.rights.goods && !sheet.rights.services) {
-    return <Alert type="info" showIcon message={t("sheet.readOnly")} />;
+    return <Alert type="info" showIcon message={<ZoneWho sheet={sheet} />} />;
   }
   return null;
+}
+
+/** RESP-CALC: вместо «Только просмотр.» — кто делает строки и визу по зоне, куда у сотрудника доступа нет. */
+function ZoneWho({ sheet }: { sheet: CalcSheet }) {
+  const { t } = useTranslation("calc");
+  const zones = (sheet.task.zones ?? []).filter((zone) => !zone.can_act);
+  if (!zones.length) return <>{t("sheet.readOnly")}</>;
+  return (
+    <>
+      {zones.map((zone) => {
+        const label = t(`sheet.zoneName.${zone.zone}`);
+        const people = zone.assignee ? [{ name: zone.assignee }] : zone.who_can;
+        return (
+          <div key={zone.zone}>
+            {people.length
+              ? t("sheet.zoneWho", { zone: label, names: holderNames(t, people) })
+              : t("sheet.zoneNobody", { zone: label })}
+          </div>
+        );
+      })}
+    </>
+  );
 }
 
 function NotStarted({ sheet }: { sheet: CalcSheet }) {
@@ -419,7 +442,11 @@ function Content({ sheet }: { sheet: CalcSheet }) {
           }
         />
         <section className="pf-card pf-calc-steps" aria-label={t("sheet.steps")}>
-          <RequestSteps stage={sheet.step} number={sheet.request_number ?? sheet.number} />
+          <RequestSteps
+            stage={sheet.step}
+            number={sheet.request_number ?? sheet.number}
+            resolutionNotRequired={sheet.task.letter_number === ""}
+          />
         </section>
         <ClosedNote close={sheet.close} />
         <Banner sheet={sheet} />
