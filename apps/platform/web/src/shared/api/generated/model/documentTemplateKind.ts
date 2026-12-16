@@ -4,7 +4,7 @@
  */
 
 /**
- * Вид шаблона документа. `letter`, `report` и `custom` устарели (ДОК-13): новые шаблоны таких видов не создаются (ответ 400 `TEMPLATE_KIND_INVALID`), значения остаются только у ранее созданных шаблонов компании.
+ * Вид шаблона документа. `quote` — «КП»: сопроводительный текст на трёх языках и параметры листа (TEMPLATES-QUOTE-KIND). `letter`, `report` и `custom` устарели (ДОК-13): новые шаблоны таких видов не создаются (ответ 400 `TEMPLATE_KIND_INVALID`), значения остаются только у ранее созданных шаблонов компании.
  */
 export type DocumentTemplateKind = (typeof DocumentTemplateKind)[keyof typeof DocumentTemplateKind];
 
@@ -17,4 +17,5 @@ export const DocumentTemplateKind = {
   act: "act",
   receipt: "receipt",
   delivery_note: "delivery_note",
+  quote: "quote",
 } as const;

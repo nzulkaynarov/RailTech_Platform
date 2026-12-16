@@ -1,6 +1,6 @@
-import { App, Button, Card, Form, Input, InputNumber } from "antd";
+import { App, Button, Card, Form, Input, InputNumber, Segmented } from "antd";
 import dayjs from "dayjs";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../../shared/api/errors";
@@ -18,7 +18,13 @@ interface Values {
   valid_until?: string | null;
   delivery_days?: number | null;
   delivery_note?: string;
+  cover_ru?: string;
+  cover_uz?: string;
+  cover_en?: string;
 }
+
+const COVER_LANGUAGES = ["ru", "uz", "en"] as const;
+type CoverLanguage = (typeof COVER_LANGUAGES)[number];
 
 const EMPTY: CalcTerms = {
   payment_terms: null,
@@ -26,6 +32,8 @@ const EMPTY: CalcTerms = {
   delivery_days: null,
   delivery_days_lines: 0,
   delivery_note: null,
+  cover_text: {},
+  cover_text_edited: [],
 };
 
 /**
@@ -71,6 +79,12 @@ export function TermsCard({
             label: t("terms.delivery"),
             value: [delivery, terms.delivery_note].filter(Boolean).join(" · "),
           },
+          {
+            label: t("terms.cover"),
+            value: terms.cover_text_edited?.length
+              ? t("terms.coverEdited", { langs: terms.cover_text_edited.join(", ").toUpperCase() })
+              : t("terms.coverTemplate"),
+          },
         ]}
       />
     </Card>
@@ -85,6 +99,7 @@ export function TermsForm({ sheet, onClose }: { sheet: CalcSheet; onClose: () =>
   const errorText = useErrorText();
   const [form] = Form.useForm<Values>();
   const terms = sheet.quote?.terms ?? EMPTY;
+  const [coverLanguage, setCoverLanguage] = useState<CoverLanguage>("ru");
   const save = useUpdateCalcTerms({
     mutation: {
       onSuccess: (next) => {
@@ -114,6 +129,9 @@ export function TermsForm({ sheet, onClose }: { sheet: CalcSheet; onClose: () =>
           valid_until: terms.valid_until,
           delivery_days: terms.delivery_days,
           delivery_note: terms.delivery_note ?? "",
+          cover_ru: terms.cover_text?.ru ?? "",
+          cover_uz: terms.cover_text?.uz ?? "",
+          cover_en: terms.cover_text?.en ?? "",
         }}
         onFinish={(values) => {
           const data: CalcTermsPatch = {
@@ -122,6 +140,13 @@ export function TermsForm({ sheet, onClose }: { sheet: CalcSheet; onClose: () =>
             delivery_days: values.delivery_days ?? null,
             delivery_note: values.delivery_note?.trim() ?? "",
           };
+          // Уходят только изменённые языки: текст, который не трогали, остаётся таким, какой он (шаблон вида «КП»)
+          const cover: NonNullable<CalcTermsPatch["cover_text"]> = {};
+          for (const lang of COVER_LANGUAGES) {
+            const next = (values[`cover_${lang}`] ?? "").trim();
+            if (next !== (terms.cover_text?.[lang] ?? "").trim()) cover[lang] = next;
+          }
+          if (Object.keys(cover).length > 0) data.cover_text = cover;
           save.mutate({ number: calcRef(sheet.number), data });
         }}
       >
@@ -145,6 +170,23 @@ export function TermsForm({ sheet, onClose }: { sheet: CalcSheet; onClose: () =>
         <Form.Item name="delivery_note" label={t("terms.note")}>
           <Input maxLength={255} />
         </Form.Item>
+        <Segmented<CoverLanguage>
+          aria-label={t("terms.coverLanguage")}
+          value={coverLanguage}
+          onChange={setCoverLanguage}
+          options={COVER_LANGUAGES.map((lang) => ({ value: lang, label: lang.toUpperCase() }))}
+        />
+        {COVER_LANGUAGES.map((lang) => (
+          <Form.Item
+            key={lang}
+            name={`cover_${lang}`}
+            hidden={lang !== coverLanguage}
+            label={t("terms.coverText", { lang: lang.toUpperCase() })}
+            extra={t("terms.coverHint")}
+          >
+            <Input.TextArea rows={5} maxLength={2000} spellCheck />
+          </Form.Item>
+        ))}
         <div className="pf-calc-panel-actions">
           <Button type="primary" htmlType="submit" loading={save.isPending}>
             {t("terms.save")}

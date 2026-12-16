@@ -86,6 +86,35 @@ async def test_template_sample_sends_kind_and_unsaved_text(web: Web, erp: respx.
     }
 
 
+async def test_quote_sample_carries_the_unsaved_params_of_the_kind(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    await web.login(["DIRECTOR"])
+    route = erp.post(f"{SAMPLES}/").mock(
+        return_value=httpx.Response(202, json={"id": ID, "status": "pending"})
+    )
+
+    await web.send(
+        "POST",
+        "/api/v1/admin/company/document-samples",
+        json={
+            "template_kind": "quote",
+            "body_html": "<p>Текст</p>",
+            "language": "uz",
+            "quote_params": {"show_cover": False, "sign_place": True},
+        },
+    )
+
+    assert json.loads(route.calls.last.request.content) == {
+        "template_kind": "QUOTE",
+        "body_html": "<p>Текст</p>",
+        "draft": {
+            "quote_params": {"show_cover": False, "print_own_article": False, "sign_place": True}
+        },
+        "language": "uz",
+    }
+
+
 async def test_state_and_pdf(web: Web, erp: respx.MockRouter, check: ContractChecker) -> None:
     await web.login(["DIRECTOR"])
     erp.get(f"{SAMPLES}/{ID}/").mock(

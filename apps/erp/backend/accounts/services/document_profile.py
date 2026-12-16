@@ -30,7 +30,6 @@ _EDITABLE_FIELDS = (
     "signatory_position",
     "footer_text",
     "accent_color",
-    "cover_letter_text",
     # Формулировки договора и акта (D1). Поля появились миграцией accounts/0043 и объявлены в
     # сериализаторе, но в этот список не попали — и сервис молча их выбрасывал: интерфейс
     # показывал зелёное «сохранено», а текст исчезал из поля НАВСЕГДА. Задать прозу договора
@@ -50,7 +49,6 @@ _EDITABLE_BOOL_FIELDS = (
     "show_logo",
     "show_lead_time",
     "show_fx_note",
-    "show_cover_letter",
     "show_bank_in_header",
 )
 

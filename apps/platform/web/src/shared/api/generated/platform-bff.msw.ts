@@ -2970,6 +2970,14 @@ export const getApplyTemplateWordResponseMock = (
   body_html: faker.string.alpha({ length: { min: 10, max: 20 } }),
   body_html_uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
   body_html_en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  params: faker.helpers.arrayElement([
+    {
+      show_cover: faker.datatype.boolean(),
+      print_own_article: faker.datatype.boolean(),
+      sign_place: faker.datatype.boolean(),
+    },
+    null,
+  ]),
   edition: faker.number.int(),
   is_locked: faker.datatype.boolean(),
   unknown_placeholders: Array.from(
@@ -29027,14 +29035,12 @@ export const getGetBrandProfileResponseMock = (
   footer_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   accent_color: faker.string.alpha({ length: { min: 10, max: 20 } }),
   secondary_color: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  cover_letter_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   contract_acceptance_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   contract_liability_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   contract_extra_terms_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   act_closing_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   layout_preset: faker.helpers.arrayElement(["light", "boxed", "bold", "striped"] as const),
   font_family: faker.helpers.arrayElement(["sans", "serif"] as const),
-  show_cover_letter: faker.datatype.boolean(),
   show_bank_in_header: faker.datatype.boolean(),
   use_company_defaults: faker.datatype.boolean(),
   show_logo: faker.datatype.boolean(),
@@ -29109,14 +29115,12 @@ export const getUpdateBrandProfileResponseMock = (
   footer_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   accent_color: faker.string.alpha({ length: { min: 10, max: 20 } }),
   secondary_color: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  cover_letter_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   contract_acceptance_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   contract_liability_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   contract_extra_terms_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   act_closing_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   layout_preset: faker.helpers.arrayElement(["light", "boxed", "bold", "striped"] as const),
   font_family: faker.helpers.arrayElement(["sans", "serif"] as const),
-  show_cover_letter: faker.datatype.boolean(),
   show_bank_in_header: faker.datatype.boolean(),
   use_company_defaults: faker.datatype.boolean(),
   show_logo: faker.datatype.boolean(),
@@ -29194,14 +29198,12 @@ export const getUploadBrandLogoResponseMock = (
   footer_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   accent_color: faker.string.alpha({ length: { min: 10, max: 20 } }),
   secondary_color: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  cover_letter_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   contract_acceptance_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   contract_liability_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   contract_extra_terms_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   act_closing_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
   layout_preset: faker.helpers.arrayElement(["light", "boxed", "bold", "striped"] as const),
   font_family: faker.helpers.arrayElement(["sans", "serif"] as const),
-  show_cover_letter: faker.datatype.boolean(),
   show_bank_in_header: faker.datatype.boolean(),
   use_company_defaults: faker.datatype.boolean(),
   show_logo: faker.datatype.boolean(),
@@ -29669,6 +29671,14 @@ export const getListDocumentTemplatesResponseMock = (
     body_html: faker.string.alpha({ length: { min: 10, max: 20 } }),
     body_html_uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
     body_html_en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    params: faker.helpers.arrayElement([
+      {
+        show_cover: faker.datatype.boolean(),
+        print_own_article: faker.datatype.boolean(),
+        sign_place: faker.datatype.boolean(),
+      },
+      null,
+    ]),
     edition: faker.number.int(),
     is_locked: faker.datatype.boolean(),
     unknown_placeholders: Array.from(
@@ -29697,6 +29707,14 @@ export const getCreateDocumentTemplateResponseMock = (
   body_html: faker.string.alpha({ length: { min: 10, max: 20 } }),
   body_html_uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
   body_html_en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  params: faker.helpers.arrayElement([
+    {
+      show_cover: faker.datatype.boolean(),
+      print_own_article: faker.datatype.boolean(),
+      sign_place: faker.datatype.boolean(),
+    },
+    null,
+  ]),
   edition: faker.number.int(),
   is_locked: faker.datatype.boolean(),
   unknown_placeholders: Array.from(
@@ -29794,6 +29812,14 @@ export const getUpdateDocumentTemplateResponseMock = (
   body_html: faker.string.alpha({ length: { min: 10, max: 20 } }),
   body_html_uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
   body_html_en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  params: faker.helpers.arrayElement([
+    {
+      show_cover: faker.datatype.boolean(),
+      print_own_article: faker.datatype.boolean(),
+      sign_place: faker.datatype.boolean(),
+    },
+    null,
+  ]),
   edition: faker.number.int(),
   is_locked: faker.datatype.boolean(),
   unknown_placeholders: Array.from(
@@ -29821,6 +29847,14 @@ export const getCopyDocumentTemplateResponseMock = (
   body_html: faker.string.alpha({ length: { min: 10, max: 20 } }),
   body_html_uz: faker.string.alpha({ length: { min: 10, max: 20 } }),
   body_html_en: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  params: faker.helpers.arrayElement([
+    {
+      show_cover: faker.datatype.boolean(),
+      print_own_article: faker.datatype.boolean(),
+      sign_place: faker.datatype.boolean(),
+    },
+    null,
+  ]),
   edition: faker.number.int(),
   is_locked: faker.datatype.boolean(),
   unknown_placeholders: Array.from(
@@ -40801,6 +40835,27 @@ export const getGetCalcSheetResponseCalcQuoteMock = (
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
         ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
+        ]),
       },
       undefined,
     ]),
@@ -41282,6 +41337,27 @@ export const getStartCalcResponseCalcQuoteMock = (
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
         ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
+        ]),
       },
       undefined,
     ]),
@@ -41756,6 +41832,27 @@ export const getAddCalcLinesResponseCalcQuoteMock = (
         delivery_note: faker.helpers.arrayElement([
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
+        ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
         ]),
       },
       undefined,
@@ -42234,6 +42331,27 @@ export const getUpdateCalcLineResponseCalcQuoteMock = (
         delivery_note: faker.helpers.arrayElement([
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
+        ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
         ]),
       },
       undefined,
@@ -42716,6 +42834,27 @@ export const getDeleteCalcLineResponseCalcQuoteMock = (
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
         ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
+        ]),
       },
       undefined,
     ]),
@@ -43197,6 +43336,27 @@ export const getSignCalcLineResponseCalcQuoteMock = (
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
         ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
+        ]),
       },
       undefined,
     ]),
@@ -43674,6 +43834,27 @@ export const getUpdateCalcTermsResponseCalcQuoteMock = (
         delivery_note: faker.helpers.arrayElement([
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
+        ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
         ]),
       },
       undefined,
@@ -44156,6 +44337,27 @@ export const getMarkCalcReadyResponseCalcQuoteMock = (
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
         ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
+        ]),
       },
       undefined,
     ]),
@@ -44633,6 +44835,27 @@ export const getNewCalcQuoteVersionResponseCalcQuoteMock = (
         delivery_note: faker.helpers.arrayElement([
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
+        ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
         ]),
       },
       undefined,
@@ -45121,6 +45344,27 @@ export const getLoseCalcRequestResponseCalcQuoteMock = (
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
         ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
+        ]),
       },
       undefined,
     ]),
@@ -45602,6 +45846,27 @@ export const getWithdrawCalcQuoteResponseCalcQuoteMock = (
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
         ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
+        ]),
       },
       undefined,
     ]),
@@ -46082,6 +46347,27 @@ export const getReviseCalcQuoteResponseCalcQuoteMock = (
         delivery_note: faker.helpers.arrayElement([
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
+        ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
         ]),
       },
       undefined,
@@ -47137,6 +47423,27 @@ export const getCopyCalcLinesResponseCalcQuoteMock = (
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
         ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
+        ]),
       },
       undefined,
     ]),
@@ -48047,6 +48354,27 @@ export const getReserveCalcLineResponseCalcQuoteMock = (
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
         ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
+        ]),
       },
       undefined,
     ]),
@@ -48527,6 +48855,27 @@ export const getReleaseCalcLineReservationResponseCalcQuoteMock = (
         delivery_note: faker.helpers.arrayElement([
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,
+        ]),
+        cover_text: faker.helpers.arrayElement([
+          {
+            ru: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            uz: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+            en: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              undefined,
+            ]),
+          },
+          undefined,
+        ]),
+        cover_text_edited: faker.helpers.arrayElement([
+          faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+          undefined,
         ]),
       },
       undefined,

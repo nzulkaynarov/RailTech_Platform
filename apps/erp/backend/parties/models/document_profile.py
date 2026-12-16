@@ -144,16 +144,6 @@ class CompanyDocumentProfile(models.Model):
         verbose_name=_("Показывать курс ЦБ в КП"),
         help_text=_("Печатать курс ЦБ (FX-базис) на клиентском КП. По умолчанию скрыто — клиент видит цену в сумах."),
     )
-    cover_letter_text = models.TextField(
-        blank=True,
-        verbose_name=_("Сопроводительный текст КП"),
-        help_text=_("Вступительный абзац перед таблицей. Токены: {{buyer}}, {{deal}}, {{seller}}."),
-    )
-    show_cover_letter = models.BooleanField(
-        default=False,
-        verbose_name=_("Печатать сопроводительный текст"),
-        help_text=_("Добавлять вступительный абзац в начало КП"),
-    )
     contract_acceptance_text = models.TextField(
         blank=True,
         verbose_name=_("Договор: качество и приёмка"),

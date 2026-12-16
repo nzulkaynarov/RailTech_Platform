@@ -23,7 +23,6 @@ export interface BrandProfile {
   accent_color: string;
   /** Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается */
   secondary_color: string;
-  cover_letter_text: string;
   contract_acceptance_text: string;
   contract_liability_text: string;
   contract_extra_terms_text: string;
@@ -32,7 +31,6 @@ export interface BrandProfile {
   layout_preset: BrandProfileLayoutPreset;
   /** Устарело (ДОК-13): ничего не меняет и не показывается, значение не принимается и не читается */
   font_family: BrandProfileFontFamily;
-  show_cover_letter: boolean;
   show_bank_in_header: boolean;
   use_company_defaults: boolean;
   show_logo: boolean;

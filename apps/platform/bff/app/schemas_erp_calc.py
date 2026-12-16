@@ -121,6 +121,9 @@ class CalcTerms(BaseModel):
     delivery_days: int | None
     delivery_days_lines: int
     delivery_note: str | None
+    #: Сопроводительный текст КП по языкам (вид «КП» службы шаблонов) и языки, где его правили
+    cover_text: dict[Literal["ru", "uz", "en"], str] = Field(default_factory=dict)
+    cover_text_edited: list[Literal["ru", "uz", "en"]] = Field(default_factory=list)
 
 
 class CalcQuote(BaseModel):
@@ -586,6 +589,8 @@ class CalcTermsPatch(BaseModel):
     valid_until: dt.date | None = None
     delivery_days: int | None = Field(default=None, ge=0, le=3650)
     delivery_note: str | None = Field(default=None, max_length=255)
+    #: Правка текста этого КП по языкам; пустой текст возвращает язык к шаблону вида «КП»
+    cover_text: dict[Literal["ru", "uz", "en"], str] | None = None
 
 
 class CalcLostIn(BaseModel):

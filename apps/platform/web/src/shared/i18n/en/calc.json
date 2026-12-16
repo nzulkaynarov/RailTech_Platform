@@ -434,7 +434,13 @@
     "byLines": "By lines: {{count}} d",
     "days": "{{count}} d",
     "save": "Save",
-    "validUntilPast": "The date cannot be in the past."
+    "validUntilPast": "The date cannot be in the past.",
+    "cover": "Cover text",
+    "coverEdited": "edited in this quote: {{langs}}",
+    "coverTemplate": "from the company template",
+    "coverLanguage": "Text language",
+    "coverText": "Cover text, {{lang}}",
+    "coverHint": "The change applies to this quote only. Clear the field to return to the template text."
   },
   "executor": {
     "label": "Executor",
