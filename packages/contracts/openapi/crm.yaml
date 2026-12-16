@@ -1714,6 +1714,67 @@ components:
       - console
       title: ConsoleOpenIn
       type: object
+    ContactCreateIn:
+      description: 'Новый контакт. Человек, уже известный компании (тот же телефон, почта или Telegram), —
+
+        409 `contact_matches_existing`; `new_person` — сотрудник выбрал «другой человек».'
+      properties:
+        email:
+          anyOf:
+          - maxLength: 255
+            type: string
+          - type: 'null'
+          title: Email
+        full_name:
+          maxLength: 255
+          minLength: 1
+          title: Full Name
+          type: string
+        is_primary:
+          default: false
+          title: Is Primary
+          type: boolean
+        new_person:
+          default: false
+          title: New Person
+          type: boolean
+        note:
+          anyOf:
+          - maxLength: 2000
+            type: string
+          - type: 'null'
+          title: Note
+        phone:
+          anyOf:
+          - maxLength: 32
+            type: string
+          - type: 'null'
+          title: Phone
+        position:
+          anyOf:
+          - maxLength: 255
+            type: string
+          - type: 'null'
+          title: Position
+        preferred_channel:
+          anyOf:
+          - enum:
+            - email
+            - telegram
+            - both
+            type: string
+          - type: 'null'
+          title: Preferred Channel
+        telegram_identity_id:
+          anyOf:
+          - exclusiveMinimum: 0.0
+            type: integer
+          - type: 'null'
+          title: Telegram Identity Id
+      required:
+      - full_name
+      title: ContactCreateIn
+      type: object
     ContactDuplicate:
       description: Другой лид или клиент с тем же номером или почтой — предупреждение, не отказ.
       properties:
@@ -6266,6 +6327,15 @@ components:
       type: object
     LeadBrief:
       properties:
+        can_add_contact:
+          default: false
+          title: Can Add Contact
+          type: boolean
+        contact_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Contact Id
         created_at:
           format: date-time
           title: Created At
@@ -13940,7 +14010,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ContactIn'
+              $ref: '#/components/schemas/ContactCreateIn'
         required: true
       responses:
         '201':
@@ -13958,6 +14028,41 @@ paths:
       security:
       - HTTPBearer: []
       summary: Create Client Contact
+      tags:
+      - clients
+  /api/v1/clients/{client_id}/contacts/from-lead/{lead_id}:
+    post:
+      description: 'Человек лида — контакт клиента: имя и каналы из лида; уже контакт — его id.'
+      operationId: add_contact_from_lead
+      parameters:
+      - in: path
+        name: client_id
+        required: true
+        schema:
+          title: Client Id
+          type: integer
+      - in: path
+        name: lead_id
+        required: true
+        schema:
+          title: Lead Id
+          type: integer
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Created'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Add Contact From Lead
       tags:
       - clients
   /api/v1/clients/{client_id}/contacts/{contact_id}:

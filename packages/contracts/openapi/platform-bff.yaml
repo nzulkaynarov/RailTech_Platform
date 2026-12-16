@@ -16353,6 +16353,80 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /crm/clients/{id}/contacts:
+    post:
+      tags: [clients]
+      operationId: addCrmClientContact
+      summary: 'Добавить человека в контакты клиента'
+      description: >-
+        CRM `POST /clients/{id}/contacts` (CP-ADD-PERSON). Контакты клиента ведёт CRM, в ERP запись приходит по шине. Раздел `crm.clients`
+        полный. Совпал по телефону или почте с контактом компании — 409 `CONFLICT`, `details.reason = contact_matches_existing`,
+        `details.contact_id`, `contact_name`, `contact_channel`: второго человека не создаём, сотрудник выбирает «Это он» или
+        «Другой человек» (`new_person = true`). Адрес почты уже у другого контакта — 409 `details.reason = email_taken`.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ClientIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientContactIn'
+      responses:
+        '201':
+          description: Контакт создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientContactCreated'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/RequestConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /crm/clients/{id}/contacts/from-lead/{lead}:
+    post:
+      tags: [clients]
+      operationId: addCrmClientContactFromLead
+      summary: 'Добавить в контакты человека из переписки'
+      description: >-
+        CRM `POST /clients/{id}/contacts/from-lead/{lead_id}` (CP-ADD-PERSON). Имя и каналы берутся из лида, вводить нечего. Человек уже
+        контакт компании — отвечает его номер, второго не создаёт. Лид без телефона, почты и Telegram — 422
+        `details.reason = contact_channel_required`; лид другого клиента — 404. Раздел `crm.clients` полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ClientIdPath'
+        - name: lead
+          in: path
+          required: true
+          description: Номер лида (`L-0029`)
+          schema: {type: string, pattern: '^L-\d{4,}$'}
+      responses:
+        '201':
+          description: Контакт создан или уже был
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientContactCreated'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /crm/clients/{id}/invitation:
     post:
       tags: [clients]
@@ -36275,12 +36349,14 @@ components:
     ClientLeadLink:
       type: object
       additionalProperties: false
-      required: [lead, name, status, last_message_at]
+      required: [lead, name, status, last_message_at, contact, can_add_contact]
       properties:
         lead: {type: string, pattern: '^L-\d{4,}$'}
         name: {type: string}
         status: {$ref: '#/components/schemas/LeadPlatformStatus'}
         last_message_at: {type: [string, 'null'], format: date-time}
+        contact: {type: [integer, 'null'], description: 'Контакт клиента, который и есть человек этого лида (тот же сопоставитель, что у заявки); `null` — человека среди контактов нет'}
+        can_add_contact: {type: boolean, description: '`true` — человека лида можно добавить в контакты без ввода (не контакт, есть канал связи)'}
 
     ClientSees:
       type: string
@@ -36415,6 +36491,24 @@ components:
       required: [client_id]
       properties:
         client_id: {type: integer, description: Клиент партнёра в CRM — подтверждённый найденный или новый}
+    ClientContactIn:
+      type: object
+      additionalProperties: false
+      required: [full_name]
+      properties:
+        full_name: {type: string, minLength: 1, maxLength: 255}
+        position: {type: [string, 'null'], maxLength: 255}
+        email: {type: [string, 'null'], maxLength: 254}
+        phone: {type: [string, 'null'], maxLength: 32, description: 'В любом виде с кодом страны; сервер приводит к E.164'}
+        new_person: {type: boolean, default: false, description: 'Сотрудник выбрал «Другой человек» после совпадения с контактом'}
+
+    ClientContactCreated:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: {type: integer}
+
     InvitationResendIn:
       type: object
       additionalProperties: false

@@ -11,4 +11,11 @@ export interface ClientLeadLink {
   status: LeadPlatformStatus;
   /** @nullable */
   last_message_at: string | null;
+  /**
+   * Контакт клиента, который и есть человек этого лида (тот же сопоставитель, что у заявки); `null` — человека среди контактов нет
+   * @nullable
+   */
+  contact: number | null;
+  /** `true` — человека лида можно добавить в контакты без ввода (не контакт, есть канал связи) */
+  can_add_contact: boolean;
 }

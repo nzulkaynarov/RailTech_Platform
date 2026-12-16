@@ -9074,6 +9074,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/crm/clients/{id}/contacts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Добавить человека в контакты клиента
+     * @description CRM `POST /clients/{id}/contacts` (CP-ADD-PERSON). Контакты клиента ведёт CRM, в ERP запись приходит по шине. Раздел `crm.clients` полный. Совпал по телефону или почте с контактом компании — 409 `CONFLICT`, `details.reason = contact_matches_existing`, `details.contact_id`, `contact_name`, `contact_channel`: второго человека не создаём, сотрудник выбирает «Это он» или «Другой человек» (`new_person = true`). Адрес почты уже у другого контакта — 409 `details.reason = email_taken`.
+     */
+    post: operations["addCrmClientContact"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/crm/clients/{id}/contacts/from-lead/{lead}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Добавить в контакты человека из переписки
+     * @description CRM `POST /clients/{id}/contacts/from-lead/{lead_id}` (CP-ADD-PERSON). Имя и каналы берутся из лида, вводить нечего. Человек уже контакт компании — отвечает его номер, второго не создаёт. Лид без телефона, почты и Telegram — 422 `details.reason = contact_channel_required`; лид другого клиента — 404. Раздел `crm.clients` полный.
+     */
+    post: operations["addCrmClientContactFromLead"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/crm/clients/{id}/invitation": {
     parameters: {
       query?: never;
@@ -21765,6 +21805,10 @@ export interface components {
       status: components["schemas"]["LeadPlatformStatus"];
       /** Format: date-time */
       last_message_at: string | null;
+      /** @description Контакт клиента, который и есть человек этого лида (тот же сопоставитель, что у заявки); `null` — человека среди контактов нет */
+      contact: number | null;
+      /** @description `true` — человека лида можно добавить в контакты без ввода (не контакт, есть канал связи) */
+      can_add_contact: boolean;
     };
     /**
      * @description Ключ статуса для клиента (`packages/contracts/client-statuses.yaml`, SPEC-v3 §2.5); текст — у экрана
@@ -21883,6 +21927,21 @@ export interface components {
     PartnerRequestDecision: {
       /** @description Клиент партнёра в CRM — подтверждённый найденный или новый */
       client_id: number;
+    };
+    ClientContactIn: {
+      full_name: string;
+      position?: string | null;
+      email?: string | null;
+      /** @description В любом виде с кодом страны; сервер приводит к E.164 */
+      phone?: string | null;
+      /**
+       * @description Сотрудник выбрал «Другой человек» после совпадения с контактом
+       * @default false
+       */
+      new_person: boolean;
+    };
+    ClientContactCreated: {
+      id: number;
     };
     InvitationResendIn: {
       /** @enum {string} */
@@ -40187,6 +40246,75 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  addCrmClientContact: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Клиент CRM (id) */
+        id: components["parameters"]["ClientIdPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClientContactIn"];
+      };
+    };
+    responses: {
+      /** @description Контакт создан */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClientContactCreated"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["RequestConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  addCrmClientContactFromLead: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Клиент CRM (id) */
+        id: components["parameters"]["ClientIdPath"];
+        /** @description Номер лида (`L-0029`) */
+        lead: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Контакт создан или уже был */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClientContactCreated"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };
