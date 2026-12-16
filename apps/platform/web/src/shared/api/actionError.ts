@@ -97,7 +97,7 @@ export function useDescribeAction(
       if (typeof resource === "string") {
         const need = error.details["need"] === "read" ? "read" : "full";
         const who = await client
-          .fetchQuery({
+          .query({
             ...getGetCapabilityHoldersQueryOptions({ resource, need }),
             staleTime: 60_000,
           })
@@ -106,7 +106,7 @@ export function useDescribeAction(
         if (who !== null) return `${head} ${who}`;
       }
       const names = await client
-        .fetchQuery({ ...getGetMyCapabilitiesQueryOptions(), staleTime: 60_000 })
+        .query({ ...getGetMyCapabilitiesQueryOptions(), staleTime: 60_000 })
         .then((mine) => grantorNames(mine.grantors))
         .catch(() => "");
       return names === "" ? head : `${head} ${tc("denied.cantGrantors", { names })}`;
