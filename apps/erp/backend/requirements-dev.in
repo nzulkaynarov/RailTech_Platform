@@ -9,10 +9,8 @@
 
 -r requirements.in
 
-# Linters / formatters (make lint-backend, make format; CI installs its own copies)
-flake8>=7.0
-black>=24,<25
-isort>=5,<6
+# Linters / formatters are NOT here: `make -C apps/erp lint-backend` / `format` (and CI) install their own pinned copies
+# into a separate tool venv (apps/erp/Makefile TOOLS_PINS), so a pin here was unused and only raised alerts.
 
 # Test factories / helpers
 factory-boy>=3.3
