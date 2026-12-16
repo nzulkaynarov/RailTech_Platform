@@ -56953,13 +56953,34 @@
                     "name"
                 ]
             },
+            "DeskResponsibleOption": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "crm_user_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Id этого сотрудника в CRM (по сопоставлению); `null` — сопоставления нет. Нужен Платформе, чтобы не предлагать служебные записи."
+                    }
+                },
+                "required": [
+                    "crm_user_id",
+                    "id",
+                    "name"
+                ]
+            },
             "DeskResponsibleOptions": {
                 "type": "object",
                 "properties": {
                     "results": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/DeskRef"
+                            "$ref": "#/components/schemas/DeskResponsibleOption"
                         },
                         "description": "Активные сотрудники своей компании."
                     }

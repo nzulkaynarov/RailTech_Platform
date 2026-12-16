@@ -248,6 +248,7 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
           <ResponsibleSelect
             supplierId={supplierId}
             value={relationship.responsible?.id}
+            current={relationship.responsible ?? undefined}
             disabled={!editable || rights.isPending}
             onChange={(id) => {
               rights.mutate({ id: supplierId, data: { responsible_id: id ?? null } });
@@ -559,17 +560,22 @@ function PriceVisibilitySelect({
 function ResponsibleSelect({
   supplierId,
   value,
+  current,
   disabled,
   onChange,
 }: {
   supplierId: string;
   value: string | undefined;
+  /** Кто назначен сейчас: выбывшего нет в списке, но его имя показываем, а не номер. */
+  current?: { id: string; name: string };
   disabled: boolean;
   onChange: (id: string | undefined) => void;
 }) {
   const { t } = useTranslation("catalog");
   const id = useId();
   const options = useListSupplierResponsibleOptions(supplierId);
+  const items = options.data?.items ?? [];
+  const shown = current && !items.some((item) => item.id === current.id) ? [current, ...items] : items;
   return (
     <FormField
       id={id}
@@ -579,7 +585,7 @@ function ResponsibleSelect({
       <EmployeePicker
         id={id}
         value={value}
-        options={options.data?.items ?? []}
+        options={shown}
         loading={options.isPending}
         disabled={disabled}
         placeholder={t("cabinetAccess.responsibleNone")}

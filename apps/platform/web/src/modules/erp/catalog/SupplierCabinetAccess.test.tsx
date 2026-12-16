@@ -412,6 +412,22 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     });
   });
 
+  it("ответственный выбыл из списка: показано имя, а не номер", async () => {
+    server.use(
+      http.get("*/erp/catalog/suppliers/:id/cabinet-access/responsible-options", () =>
+        HttpResponse.json({ items: [{ id: "8", name: "Менеджер Демо" }] }),
+      ),
+    );
+    const drawer = await openSupplier("supply@demo.example", "2", "АО «Южный Металл»");
+    const section = await block(drawer);
+    const picker = await within(section).findByRole("combobox", { name: "Ответственный" });
+    await waitFor(() => {
+      expect(
+        picker.closest(".ant-select")?.querySelector(".ant-select-selection-item")?.textContent,
+      ).toBe("Снабженец Демо");
+    });
+  });
+
   it("менеджер видит ответственного, но не назначает: поле недоступно", async () => {
     const drawer = await openSupplier("manager@demo.example", "2", "АО «Южный Металл»");
     const section = await block(drawer);

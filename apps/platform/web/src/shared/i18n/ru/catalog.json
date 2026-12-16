@@ -838,7 +838,6 @@
     },
     "responsible": "Ответственный",
     "responsibleNone": "Не назначен",
-    "responsiblePlaceholder": "Выберите сотрудника",
     "responsibleHint": "Кто ведёт этого поставщика"
   },
   "offerCreate": {

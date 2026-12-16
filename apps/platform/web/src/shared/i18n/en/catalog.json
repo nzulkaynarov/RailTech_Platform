@@ -838,7 +838,6 @@
     },
     "responsible": "Responsible",
     "responsibleNone": "Not assigned",
-    "responsiblePlaceholder": "Choose an employee",
     "responsibleHint": "Who looks after this supplier"
   },
   "offerCreate": {
