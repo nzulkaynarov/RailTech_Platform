@@ -33,7 +33,9 @@ for (const width of WIDTHS) {
 }
 
 for (const width of WIDTHS) {
-  test(`«Резолюция не нужна»: шаг помечен «не требуется», ${String(width)} px`, async ({ page }) => {
+  test(`«Резолюция не нужна»: шаг помечен «не требуется», ${String(width)} px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.addInitScript(`window.localStorage.setItem("rt-pf-mock-no-resolution", "1");`);
     await loginAndWait(page, "supply@demo.example");
