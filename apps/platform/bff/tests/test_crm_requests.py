@@ -116,6 +116,25 @@ async def test_switched_off_invitation_reaches_crm_and_the_default_is_on(
     assert crm.body("POST", "leads/2041/actions/create_request")["invite"] is True
 
 
+async def test_confirmed_invite_channel_reaches_crm_and_its_absence_changes_nothing(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """OUTBOX-INVITE-2: подтверждённый канал уходит в CRM как есть; без поля тело прежнее (старые клиенты)."""
+    await web.login(["MANAGER"])
+    check(
+        await web.send("POST", BASE, json=request_form(invite_channel="email")),
+        "/crm/requests",
+        "post",
+    )
+    assert crm.body("POST", "leads/2041/actions/create_request")["invite_channel"] == "email"
+
+    check(await web.send("POST", BASE, json=request_form()), "/crm/requests", "post")
+    assert crm.body("POST", "leads/2041/actions/create_request")["invite_channel"] is None
+
+    wrong = await web.send("POST", BASE, json=request_form(invite_channel="sms"))
+    assert wrong.status_code == 422
+
+
 async def test_request_for_a_client_goes_to_the_client_action_of_crm(
     web: Web, crm: CrmLeadsFake, check: ContractChecker
 ) -> None:

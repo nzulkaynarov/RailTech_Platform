@@ -35,6 +35,7 @@ import {
 } from "../../../shared/ui/StepSections/StepSections";
 import { useLeftSteps } from "../../../shared/ui/StepSections/useLeftSteps";
 import { LetterRef } from "../leads/LetterRef";
+import { InviteRows } from "../../../shared/ui/InviteConfirm";
 import { matchedContactOf, reasonError } from "../common/errors";
 import { calcPath } from "../../erp/calc/api";
 import { clientPath, useRefreshCrm } from "../common/params";
@@ -53,6 +54,7 @@ import {
   type RequestFormState,
   emptyRequestForm,
   inviteDefault,
+  inviteTarget,
   noteConsentBlock,
   toRequestPayload,
   validateRequest,
@@ -395,6 +397,18 @@ export function RequestForm({
     requestKey,
   ]);
 
+  // OUTBOX-INVITE-2: приглашение уходит при создании заявки, пока клиента нет в ERP; шаг «Проверка» показывает сотруднику,
+  // кому и по какому каналу, и без адреса переключатель не включается
+  const inviteApplies = !client.data?.in_erp;
+  const target = inviteTarget({
+    contacts,
+    newName: state.fullName,
+    newEmail: state.email,
+    leadTelegram: lead?.channel === "telegram" ? (lead.contacts.telegram ?? null) : null,
+    useLeadTelegram: state.useLeadTelegram,
+  });
+  const inviteEffective = inviteOn && target.via !== null;
+
   const ctx: RequestContext = {
     lead: lead?.lead ?? null,
     leadChannel: lead?.channel ?? null,
@@ -403,7 +417,8 @@ export function RequestForm({
     consentGiven: lead === null ? state.clientId !== null : lead.consent.given_at !== null,
     contacts,
     doNotWork: Boolean(client.data?.do_not_work),
-    invite: inviteOn,
+    invite: inviteApplies ? inviteEffective : inviteOn,
+    inviteChannel: inviteApplies && inviteEffective ? target.via : null,
   };
   // Основание по звонку (СЦ-6): лид со звонка — записка собирается сама при входе на шаг «Запрос», когда согласие уже есть
   // (дано в CRM или отмечено на «Контакте»); без лида (повторный звонок клиента) — по кнопке «Основание — звонок».
@@ -1038,16 +1053,32 @@ export function RequestForm({
                     ? t(inviteOn ? "request:clientGets" : "request:clientGetsNoInvite")
                     : t("request:clientGetsNothing")}
                 </p>
-                {clientReachable && !client.data?.in_erp ? (
-                  <div className="pf-fp-row" style={{ alignItems: "center" }}>
-                    <Switch
-                      id={id("invite")}
-                      checked={inviteOn}
-                      onChange={(on) => {
-                        set({ invite: on });
-                      }}
-                    />
-                    <label htmlFor={id("invite")}>{t("request:invite.label")}</label>
+                {inviteApplies ? (
+                  <div className="pf-fp-stack">
+                    <div className="pf-fp-row" style={{ alignItems: "center" }}>
+                      <Switch
+                        id={id("invite")}
+                        checked={inviteEffective}
+                        disabled={target.via === null}
+                        onChange={(on) => {
+                          set({ invite: on });
+                        }}
+                      />
+                      <label htmlFor={id("invite")}>{t("request:invite.label")}</label>
+                    </div>
+                    {target.via === null ? (
+                      <p className="pf-fp-sub">{t("request:invite.noAddress")}</p>
+                    ) : inviteEffective ? (
+                      <>
+                        <p className="pf-fp-sub">{t("request:invite.rows")}</p>
+                        <InviteRows
+                          name={target.name}
+                          email={target.email}
+                          telegram={target.telegram}
+                          via={target.via}
+                        />
+                      </>
+                    ) : null}
                   </div>
                 ) : null}
 
@@ -1068,7 +1099,13 @@ export function RequestForm({
                     disabled={remaining.length > 0}
                     aria-describedby={remaining.length > 0 ? id("remaining") : undefined}
                   >
-                    {create.isPending ? t("request:submitting") : t("request:submit")}
+                    {create.isPending
+                      ? t("request:submitting")
+                      : t(
+                          inviteApplies && inviteEffective
+                            ? "request:submitInvite"
+                            : "request:submit",
+                        )}
                   </Button>
                   <Button onClick={cancel}>{t("request:cancel")}</Button>
                 </div>

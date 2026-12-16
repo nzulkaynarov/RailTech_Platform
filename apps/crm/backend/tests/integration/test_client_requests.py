@@ -321,16 +321,19 @@ async def test_confirmed_invite_channel_that_matches_lets_the_request_through(
     assert queue.calls == [(created.deal_id, created.client_id, who.user_id)]
 
 
-async def test_confirmed_invite_channel_that_changed_creates_nothing(
-    sessions: async_sessionmaker[AsyncSession],
+@pytest.mark.parametrize("channel", ["email", "both"])
+async def test_confirmed_invite_channel_without_an_address_creates_nothing(
+    sessions: async_sessionmaker[AsyncSession], channel: str
 ) -> None:
-    """Подтверждены почта и Telegram, а у контакта только Telegram: заявки, клиента и задачи нет."""
+    """Подтверждён канал без адреса у контакта (у него только Telegram): ничего не создано."""
     who = await _manager(sessions)
     lead_id = await _lead(sessions)
     queue = Queue()
 
     with pytest.raises(ConflictError) as caught:
-        await _service(sessions, queue).create_from_lead(who, lead_id, _body(invite_channel="both"))
+        await _service(sessions, queue).create_from_lead(
+            who, lead_id, _body(invite_channel=channel)
+        )
 
     assert caught.value.details["reason"] == Reason.INVITE_CHANNEL_CHANGED
     assert queue.calls == []

@@ -62,6 +62,62 @@ export interface RequestContext {
   doNotWork?: boolean;
   /** Итог переключателя «Пригласить в кабинет»; нет — как включено */
   invite?: boolean;
+  /** Канал, который сотрудник видел на шаге «Проверка» (OUTBOX-INVITE-2); уходит в теле как подтверждённый */
+  inviteChannel?: InviteChannel | null;
+}
+
+export type InviteChannel = "email" | "telegram" | "both";
+
+/** Кому и куда уйдёт приглашение в кабинет — то, что показывает шаг «Проверка». */
+export interface InviteTarget {
+  name: string;
+  email: string | null;
+  /** Подпись Telegram (@имя), если известна; `null` — канал есть, имени нет */
+  telegram: string | null;
+  /** `null` — адреса нет: приглашение отправить некуда */
+  via: InviteChannel | null;
+}
+
+/**
+ * Получатель приглашения. У клиента с контактами приглашение передачи идёт основному контакту, канал — тот, что выбран
+ * на нём, иначе всё, что у него есть (то же правило, что у CRM: `requested_channel`). Новый человек (лид или форма) —
+ * его почта и Telegram лида, если отмечен.
+ */
+export function inviteTarget(input: {
+  contacts: readonly ClientContactView[];
+  newName: string;
+  newEmail: string;
+  leadTelegram: string | null;
+  useLeadTelegram: boolean;
+}): InviteTarget {
+  const primary = input.contacts.find((c) => c.is_primary) ?? input.contacts[0];
+  if (primary) {
+    const email = primary.email?.trim() || null;
+    const hasTelegram = primary.channels.includes("telegram");
+    const preferred = primary.preferred_channel;
+    const reach = email !== null || hasTelegram;
+    const via: InviteChannel | null = !reach
+      ? null
+      : preferred === "email" || preferred === "telegram" || preferred === "both"
+        ? preferred
+        : email !== null && hasTelegram
+          ? "both"
+          : email !== null
+            ? "email"
+            : "telegram";
+    return { name: primary.name, email, telegram: primary.telegram, via };
+  }
+  const email = input.newEmail.trim() || null;
+  const telegram = input.useLeadTelegram && input.leadTelegram ? `@${input.leadTelegram}` : null;
+  const via: InviteChannel | null =
+    email !== null && telegram !== null
+      ? "both"
+      : email !== null
+        ? "email"
+        : telegram !== null
+          ? "telegram"
+          : null;
+  return { name: input.newName.trim(), email, telegram, via };
 }
 
 export type RequestField =
@@ -179,6 +235,7 @@ export function toRequestPayload(
     letter_file_id: state.letter?.status === "done" && state.letter.id ? state.letter.id : "",
   };
   if (ctx.invite === false) payload.invite = false;
+  else if (ctx.inviteChannel) payload.invite_channel = ctx.inviteChannel;
   if (ctx.lead) payload.lead = ctx.lead;
   if (state.clientId !== null) payload.client_id = state.clientId;
   else if (state.company) payload.company = { name: state.company.name, inn: state.company.inn };

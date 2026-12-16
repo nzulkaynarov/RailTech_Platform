@@ -92,7 +92,9 @@
   "clientGetsNothing": "Mijozga xabar bormaydi: kontaktda poçta va messenjer yöq.",
   "clientGetsNoInvite": "Mijoz oladi: «№ … arizasi qabul qilindi, hisoblayapmiz». Kabinetga taklif yuborilmaydi.",
   "invite": {
-    "label": "Kabinetga taklif qiliş"
+    "label": "Kabinetga taklif qiliş",
+    "noAddress": "Taklif yuborilmaydi: kontaktda poçta va messenjer yöq.",
+    "rows": "Taklif «Ariza yaratib, taklifnoma yuboriş» bosilgandan keyin yuboriladi"
   },
   "partnerHint": {
     "application": "Kompaniyaning hamkor sifatida ulaniş arizasi oçiq",
@@ -100,6 +102,7 @@
     "partner": "Kompaniya — bizning hamkorimiz"
   },
   "submit": "Ariza yaratiş",
+  "submitInvite": "Ariza yaratib, taklifnoma yuboriş",
   "submitting": "Ariza yaratilmoqda…",
   "cancel": "Bekor qiliş",
   "done": {
@@ -136,7 +139,8 @@
     "enqueue_failed": "Yuborişni navbatga qöyib bölmadi — birozdan keyin qayta urinib köring",
     "generic": "Ariza yaratib bölmadi. Şakl maʼlumotlari saqlandi — qayta urinib köring",
     "letter_uploading": "Fayl yuklanişini kuting",
-    "do_not_work": "Bu kompaniya bilan işlamaymiz: ariza yaratib bölmaydi"
+    "do_not_work": "Bu kompaniya bilan işlamaymiz: ariza yaratib bölmaydi",
+    "invite_channel_changed": "Taklif kanali özgardi — «Tekşiriş va yuboriş» qadamini tekşirib, arizani qayta yarating"
   },
   "sections": {
     "request": "Sörov",

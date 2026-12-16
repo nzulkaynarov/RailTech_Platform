@@ -1459,3 +1459,78 @@ describe("форма «Создать заявку»: по образцу", () =
     expect((summary as HTMLTextAreaElement).value).not.toContain("ЗВ-2026-079");
   });
 });
+
+describe("OUTBOX-INVITE-2: шаг «Проверка» — окно приглашения", () => {
+  const LEAD = "/crm/leads?lead=L-2041&create=1&panel=open&tab=card";
+
+  function captureRequests(): RequestFormIn[] {
+    const sent: RequestFormIn[] = [];
+    server.use(
+      http.post("*/api/v1/crm/requests", async ({ request }) => {
+        sent.push((await request.json()) as RequestFormIn);
+        return HttpResponse.json(
+          { client_id: 9, deal: 1, lead: "L-2041", created: true, transfer: "pending" },
+          { status: 201 },
+        );
+      }),
+    );
+    return sent;
+  }
+
+  it("включено: строки «Кому · Как · Что уйдёт», кнопка называет отправку; заявка уходит только по ней, в теле подтверждённый канал", async () => {
+    const sent = captureRequests();
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    expect(
+      await within(panel).findByRole("switch", { name: "Пригласить в кабинет" }),
+    ).toBeChecked();
+    expect(within(panel).getByText("Кому")).toBeVisible();
+    expect(within(panel).getByText("Как")).toBeVisible();
+    expect(within(panel).getByText("Что уйдёт")).toBeVisible();
+    const submit = within(panel).getByRole("button", {
+      name: "Создать заявку и отправить приглашение",
+    });
+    expect(sent).toHaveLength(0);
+
+    fireEvent.click(submit);
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]?.invite_channel).toBe("telegram");
+    expect(sent[0]?.invite).not.toBe(false);
+  });
+
+  it("выключено: кнопка «Создать заявку», строк отправки нет, в теле `invite: false` и без канала", async () => {
+    const sent = captureRequests();
+    const panel = await openForm(LEAD);
+    await attach(panel);
+    open(panel, "Проверка");
+    fireEvent.click(await within(panel).findByRole("switch", { name: "Пригласить в кабинет" }));
+    expect(within(panel).queryByText("Что уйдёт")).toBeNull();
+    const submit = within(panel).getByRole("button", { name: /^Создать заявку$/ });
+
+    fireEvent.click(submit);
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]?.invite).toBe(false);
+    expect(sent[0]?.invite_channel).toBeUndefined();
+  });
+
+  it("нет ни почты, ни мессенджера: переключатель выключен и недоступен, причина названа, приглашения в теле нет", async () => {
+    const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card");
+    open(panel, "Контакт");
+    open(panel, "Проверка");
+    const invite = await within(panel).findByRole("switch", { name: "Пригласить в кабинет" });
+    expect(invite).toBeDisabled();
+    expect(invite).not.toBeChecked();
+    expect(
+      within(panel).getByText(/Приглашения не будет: у контакта нет почты и мессенджера\./),
+    ).toBeVisible();
+    expect(within(panel).queryByText("Что уйдёт")).toBeNull();
+    expect(within(panel).getByRole("button", { name: /^Создать заявку$/ })).toBeVisible();
+  });
+});
