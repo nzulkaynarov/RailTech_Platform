@@ -35,7 +35,7 @@ import { RequestFiles } from "./RequestFiles";
 import { ClientRejection } from "./Rejection";
 import { CloseRequestButton, ClosedNote } from "./CloseRequest";
 import { Executor } from "./Executor";
-import { holderNames } from "../../../features/capabilities/holders";
+import { holderNames, useHolders } from "../../../features/capabilities/holders";
 import { WaitingNow } from "./WaitingNow";
 import { TaskSlot } from "./TaskPanel";
 import { TermsCard, TermsForm } from "./Terms";
@@ -151,7 +151,16 @@ function Banner({ sheet }: { sheet: CalcSheet }) {
       <Alert
         type="info"
         showIcon
-        message={sheet.waiting ? <ReadOnlyText /> : <ZoneWho sheet={sheet} />}
+        message={
+          sheet.waiting ? (
+            <>
+              <ReadOnlyText />
+              <GrantWho />
+            </>
+          ) : (
+            <ZoneWho sheet={sheet} />
+          )
+        }
       />
     );
   }
@@ -173,16 +182,50 @@ function ZoneWho({ sheet }: { sheet: CalcSheet }) {
       {zones.map((zone) => {
         const label = t(`sheet.zoneName.${zone.zone}`);
         const people = zone.assignee ? [{ name: zone.assignee }] : zone.who_can;
-        return (
-          <div key={zone.zone}>
-            {people.length
-              ? t("sheet.zoneWho", { zone: label, names: holderNames(t, people) })
-              : t("sheet.zoneNobody", { zone: label })}
-          </div>
-        );
+        return <ZoneLine key={zone.zone} label={label} people={people} />;
       })}
+      <GrantWho />
     </>
   );
+}
+
+/** «Строки и визу по … делает: А, Б, В» с раскрытием «Показать ещё N», если людей больше трёх. */
+function ZoneLine({
+  label,
+  people,
+}: {
+  label: string;
+  people: readonly { name: string; position?: string | null }[];
+}) {
+  const { t } = useTranslation("calc");
+  const [open, setOpen] = useState(false);
+  if (!people.length) return <div>{t("sheet.zoneNobody", { zone: label })}</div>;
+  const rest = people.length - 3;
+  const names = holderNames(t, people, open ? "all" : "shown");
+  return (
+    <div>
+      {t("sheet.zoneWho", { zone: label, names })}
+      {rest > 0 && !open ? (
+        <Button
+          type="link"
+          size="small"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          {t("sheet.zoneMore", { count: rest })}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+/** «Выдать право может: …» — держатели права управлять доступом (WAY-1a). */
+function GrantWho() {
+  const { t } = useTranslation("calc");
+  const holders = useHolders("admin", "full", true);
+  if (!holders.data?.known || holders.data.items.length === 0) return null;
+  return <div>{t("sheet.grantWho", { names: holderNames(t, holders.data.items) })}</div>;
 }
 
 function NotStarted({ sheet }: { sheet: CalcSheet }) {

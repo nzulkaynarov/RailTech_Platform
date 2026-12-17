@@ -307,6 +307,26 @@ describe("Расчёт · файлы заявки клиента (СЦ-10)", () 
     ).toBeVisible();
   });
 
+  it("WAY-1a: больше трёх держателей — «Показать ещё N» раскрывает всех, пустое состояние и «Выдать право»", async () => {
+    patchCalcMock(NUMBER, { lines: [], assignees: [] });
+    await openCalc("accountant@demo.example");
+    expect(screen.getByText(/Строк пока нет\. Их добавляет тот, кто ведёт расчёт\./)).toBeVisible();
+    expect(screen.queryByText(/Добавьте строку/)).toBeNull();
+    expect(screen.queryByText(/Нина Тендерова/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Показать ещё 2" }));
+    expect(screen.getByText(/Нина Тендерова/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Показать ещё/ })).toBeNull();
+    expect(await screen.findByText(/Выдать право может: /)).toBeVisible();
+  });
+
+  it("WAY-1a: кнопок строк у того, кто не держит право зоны, нет", async () => {
+    patchCalcMock(NUMBER, { lines: [] });
+    await openCalc("accountant@demo.example");
+    for (const name of ["Добавить строку", "Разобрать заявку", "Как в прошлой заявке"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+  });
+
   it("RESP-CALC: «Сейчас ждём» уже называет людей — подсказка зон их не повторяет", async () => {
     await openCalc("accountant@demo.example");
     expect(screen.getByText(/Сейчас ждём/)).toBeVisible();

@@ -124,6 +124,8 @@
     "approvedAfterSend": "Quote: {{word}}. Costing is locked.",
     "readOnly": "View only.",
     "zoneWho": "Lines and sign-off for {{zone}}: {{names}}.",
+    "zoneMore": "Show {{count}} more",
+    "grantWho": "Access can be granted by: {{names}}.",
     "zoneNobody": "Nobody can handle lines and sign-off for {{zone}} right now.",
     "zoneName": { "goods": "goods", "services": "services" },
     "notStarted": {
@@ -197,6 +199,7 @@
     "signedGroup": "{{group}} ✓",
     "waits": "{{group}} · waiting",
     "empty": "No lines yet. Add a line or parse the request text.",
+    "emptyReadonly": "No lines yet. They are added by whoever runs the calculation.",
     "dealMargin": "Deal margin",
     "totals": "Total",
     "noVat": "excl. VAT",

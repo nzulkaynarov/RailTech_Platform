@@ -2049,3 +2049,22 @@ async def test_request_waiting_for_resolution_names_who_resolves(
     ]
     assert holders.calls.last.request.url.params["section"] == "eds.inbox"
     assert "d@example.test" not in got.text
+
+
+async def test_line_rights_follow_the_zone_sections_the_server_checks(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """WAY-1a: ERP-флаг зоны у суперпользователя — «да», но без раздела зоны BFF отказал бы:
+    кнопок строк нет. Держателю раздела флаг остаётся."""
+    await web.login(["ENGINEER"])  # раздела `erp.calc.goods` у роли нет
+    raw = sheet()
+    raw["rights"] = {"goods": True, "services": True, "build": True, "cost": True, "stock": True}
+    erp.get(f"{CALC}/104/").mock(return_value=httpx.Response(200, json=raw))
+
+    engineer = (await web.client.get(f"/api/v1/erp/calc/{ENCODED}")).json()["rights"]
+
+    assert engineer["goods"] is False and engineer["services"] is True
+
+    await web.login(["SUPPLY"])  # раздел товаров — есть
+    supply = (await web.client.get(f"/api/v1/erp/calc/{ENCODED}")).json()["rights"]
+    assert supply["goods"] is True and supply["services"] is False

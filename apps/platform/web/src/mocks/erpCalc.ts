@@ -101,7 +101,13 @@ export function setDraftCrmWait(value: CalcRequestRow["crm_wait"]): void {
 /** Для тестов: перевести расчёт в нужное состояние (одобрен, отклонён директором и т. п.). */
 /** Кто может вести зону (имя и должность): моки RESP-CALC, как `who_can` ERP. */
 const ZONE_HOLDERS = {
-  goods: [{ name: "Демо Снабженцев", position: "Снабжение" }],
+  goods: [
+    { name: "Демо Снабженцев", position: "Снабжение" },
+    { name: "Пётр Закупкин", position: "Снабжение" },
+    { name: "Ольга Складова", position: "Склад" },
+    { name: "Игорь Поставкин", position: "Снабжение" },
+    { name: "Нина Тендерова", position: "Снабжение" },
+  ],
   services: [{ name: "Демо Инженеров", position: "Главный инженер" }],
 } as const satisfies Record<"goods" | "services", { name: string; position: string }[]>;
 
@@ -489,7 +495,7 @@ let draftClosed: { reason: string; comment: string } | null = null;
 /** IMP-2E: заявка без расчёта ждёт клиента CRM, а не резолюции (ставит e2e через `__mock/calc-crm-wait`); по умолчанию — резолюции. */
 let draftCrmWait: CalcRequestRow["crm_wait"] = null;
 
-type MockCard = ReturnType<typeof cardOfCalc>;
+type MockCard = ReturnType<typeof cardOfCalc> & { waiting?: CalcWaiting | null };
 
 function cardOfCalc(calc: MockCalc, user: Me) {
   const sheet = present(calc, user);
