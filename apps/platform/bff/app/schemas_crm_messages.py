@@ -137,6 +137,8 @@ class ConversationCard(BaseModel):
     request: str | None
     # Лид из письма: тема и ссылка на письмо вместо копии текста; `None` — лид не из письма
     letter: LeadLetter | None = None
+    # Копия ответа по почте (CONV-1): адреса последнего письма клиента без наших; пусто — копии нет
+    reply_cc: list[str] = Field(default_factory=list)
     handoff: HandoffInfo | None
     client_in_erp: bool
     # LEAD-CLOSE-PATH: права на лида решает CRM; `None` — CRM их не прислала (старый ответ)
@@ -160,6 +162,21 @@ class MessageContext(BaseModel):
     number: str
 
 
+class ThreadLetter(BaseModel):
+    """Письмо клиента в переписке (CONV-1): текст письма — `ThreadMessage.text` без цитаты и
+    подписи, здесь — тема, отправитель, копия и свёрнутая цитата. Из входящей почты, не копия."""
+
+    mail_id: int
+    subject: str
+    from_email: str
+    from_name: str | None = None
+    cc: list[str] = Field(default_factory=list)
+    quote: str | None = None
+    # Отправитель не подтверждён (SPF/DKIM/DMARC): `unverified` — проверка не прошла, `unknown` —
+    # проверить нельзя; у подтверждённого — null
+    sender_check: Literal["unverified", "unknown"] | None = None
+
+
 class ThreadMessage(BaseModel):
     id: int
     author: Author
@@ -173,6 +190,8 @@ class ThreadMessage(BaseModel):
     # Канал сообщения (`telegram` | `cabinet`) и метка документа из кабинета (CHAT-1)
     channel: str = "telegram"
     context: MessageContext | None = None
+    # Письмо клиента (`channel = email`): тема, отправитель, копия, цитата; у прочих — `None`
+    letter: ThreadLetter | None = None
 
 
 class TeamNote(BaseModel):
@@ -194,6 +213,12 @@ class ReplyIn(BaseModel):
     # MAIL-ED2: структурное тело ответа по почте (редактор письма); без него — простой `text`
     body: InboundMailReplyBody | None = None
     client_message_id: str = Field(pattern=CLIENT_MESSAGE_ID)
+    # Копия ответа по почте (CONV-1): ровно тот список, что экран показал («Копия: …»); без `cc` или
+    # `[]` — без копии
+    cc: list[str] | None = Field(default=None, max_length=20)
+    # Канал ответа, который показал экран (`reply_via` карточки): другой при отправке — 409
+    # `reply_channel_changed`, письмо не уходит
+    via: Literal["telegram", "cabinet", "email"] | None = None
 
     @model_validator(mode="after")
     def _has_content(self) -> "ReplyIn":

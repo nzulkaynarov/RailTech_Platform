@@ -475,7 +475,11 @@ async def test_lead_from_letter_has_the_legal_basis_recorded_by_the_system(stand
     assert "обращение клиента: письмо от" in row.after["comment"]
     assert any("обращение клиента: письмо от" in n for n in notes)
 
-    # the second letter does not mark again
+    # the second letter does not mark again (the lead is closed: an open one would take the letter
+    # at ingest, CONV-1; a closed one leaves it in the queue for «Создать лид»)
+    async with stand.sessions() as session, session.begin():
+        lead.stage = "lost"
+        session.add(lead)
     second = await _one_mail(stand, 2)
     await stand.service().create_lead(who, second)
     async with stand.sessions() as session:

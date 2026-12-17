@@ -160,7 +160,18 @@
     },
     "contextLabel": "Wrote from the document page: {{label}}",
     "authorFor": "{{name}} for {{owner}}",
-    "ours": "Our staff"
+    "ours": "Our staff",
+    "letterSubject": "Subject: {{subject}}",
+    "openLetter": "Open the letter",
+    "letterCc": "Cc: {{list}}",
+    "quote": "Quote and signature",
+    "loadFailed": "Could not load the conversation",
+    "retry": "Retry",
+    "noAccess": "No access to the conversation",
+    "noAccessBy": "The conversation is read by {{name}}",
+    "loadFailedHint": "This does not mean there are no messages — try again",
+    "senderUnverified": "Sender not verified",
+    "senderUnknown": "Sender cannot be checked"
   },
   "composer": {
     "mode": "Who we write to",
@@ -202,7 +213,9 @@
     "failedCabinet": "Not sent: the client's account is unavailable.",
     "failedEmail": "Not sent: the e-mail did not go out.",
     "noEmailConsent": "There is an e-mail but no processing basis — record it to reply by letter",
-    "emailUndeliverable": "Letters to this address do not arrive"
+    "emailUndeliverable": "Letters to this address do not arrive",
+    "copy": "Cc:",
+    "copyRemove": "Remove from Cc: {{address}}"
   },
   "card": {
     "title": "Lead card",
@@ -266,7 +279,8 @@
     "contact_required": "A phone or an e-mail is required",
     "field_duplicate_of": "Choose another lead: this one does not fit",
     "field_name": "Enter a name",
-    "request_not_allowed": "The lead is already closed or is a client. Refresh the page"
+    "request_not_allowed": "The lead is already closed or is a client. Refresh the page",
+    "reply_channel_changed": "The client wrote another way, the reply would go elsewhere. Refresh the conversation"
   },
   "triageOnly": "Triage and hand over",
   "requestTypes": {

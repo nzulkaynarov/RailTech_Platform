@@ -6,6 +6,7 @@ import { canCreateFromLead } from "../common/access";
 import { Composer } from "../messages/Composer";
 import { HandoffNoteBox } from "../messages/HandoffNoteBox";
 import { Thread } from "../messages/Thread";
+import { useReplyFocus } from "../messages/useReplyFocus";
 
 function ownerText(
   t: (key: string, values?: Record<string, string>) => string,
@@ -40,6 +41,8 @@ export function LeadDialog({
 }) {
   const { t } = useTranslation("messages");
   const { me } = useAuth();
+  // «Ответить» с карточки письма (`?reply=1`): фокус в поле ответа, одного на лида
+  useReplyFocus(canReply && !closed);
   return (
     <div className="pf-lead-dialog">
       {closed ? null : <p className="pf-hint pf-lead-owner">{ownerText(t, card, me.id)}</p>}

@@ -1096,6 +1096,10 @@ class InboundMailItem(BaseModel):
     """
     Открытый лид с этим адресом (связка) или лид-итог
     """
+    lead_joined: Annotated[bool | None, Field(title="Lead Joined")] = False
+    """
+    Письмо уже присоединено к лиду (`lead` — именно он): «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит
+    """
     messages_count: Annotated[int | None, Field(title="Messages Count")] = 1
     """
     Входящих писем в записи (цепочка)
@@ -1219,6 +1223,10 @@ class InboundMailOut(BaseModel):
     lead: InboundMailLink | None = None
     """
     Открытый лид с этим адресом (связка) или лид-итог
+    """
+    lead_joined: Annotated[bool | None, Field(title="Lead Joined")] = False
+    """
+    Письмо уже присоединено к лиду (`lead` — именно он): «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит
     """
     messages: Annotated[list[InboundMailMessage], Field(title="Messages")]
     """
@@ -1602,6 +1610,7 @@ class LeadDetail(BaseModel):
     product_interest: Annotated[list[str], Field(title="Product Interest")]
     qualification: Annotated[dict[str, Any], Field(title="Qualification")]
     reply_blocked: Annotated[ReplyBlocked | None, Field(title="Reply Blocked")] = None
+    reply_cc: Annotated[list[str] | None, Field(title="Reply Cc")] = None
     reply_channel: Annotated[str | None, Field(title="Reply Channel")] = None
     reply_to: Annotated[ReplyTo | None, Field(title="Reply To")] = None
     reply_via: Annotated[ReplyVia | None, Field(title="Reply Via")] = None

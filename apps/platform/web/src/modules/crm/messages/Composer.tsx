@@ -1,4 +1,6 @@
-import { Alert, App, Button, Input, Segmented, Select } from "antd";
+import "../../../shared/ui/leadLetter.css";
+import { Alert, App, Button, Input, Segmented, Select, Tag } from "antd";
+import { ApiError } from "../../../shared/api/errors";
 import { useId, useRef, useState } from "react";
 import type { TextAreaRef } from "antd/es/input/TextArea";
 import type { TFunction } from "i18next";
@@ -68,6 +70,8 @@ export function Composer({ card }: { card: ConversationCard }) {
   // CH-1: канал ответа решает CRM; отвечать некуда — поля «От себя» нет, остаётся «Заметка команде».
   const via = card.reply_via ?? null;
   const mode: ComposerMode = via ? chosen : "note";
+  // Канал, который экран показал: CRM откажет, если к отправке он уже другой (409 `reply_channel_changed`)
+  const shownVia = via === "telegram" || via === "cabinet" || via === "email" ? via : undefined;
   const [text, setText] = useState("");
   // Редактор — только для письма клиенту: в мессенджере оформления нет, заметка — простой текст
   const rich = mode === "self" && via === "email";
@@ -80,6 +84,9 @@ export function Composer({ card }: { card: ConversationCard }) {
   const [key, setKey] = useState(newMessageKey);
   const [failed, setFailed] = useState<SendFailure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Копия ответа по почте (CONV-1): по умолчанию — адреса последнего письма клиента, каждый можно убрать
+  const [dropped, setDropped] = useState<string[]>([]);
+  const copy = (card.reply_cc ?? []).filter((address) => !dropped.includes(address));
   // Тот же запрос, что у ленты (общий кэш): последнее письмо клиента — контекст помощника ответа по почте
   const thread = useGetCrmThread(card.lead, { limit: PAGE_SIZE }, { query: { enabled: rich } });
   const incoming = thread.data?.items.filter((m) => m.author === "lead").at(-1)?.text ?? "";
@@ -117,6 +124,10 @@ export function Composer({ card }: { card: ConversationCard }) {
       },
       onError: (error) => {
         setFailed(sendFailure(t, error, via));
+        // Канал сменился, пока набирали: карточка перечитывается, поле покажет, куда уйдёт ответ теперь
+        if (error instanceof ApiError && error.details["reason"] === "reply_channel_changed") {
+          refresh();
+        }
       },
     },
   });
@@ -153,9 +164,17 @@ export function Composer({ card }: { card: ConversationCard }) {
   const send = () => {
     if (!filled || busy) return;
     setFailed(null);
-    if (rich) reply.mutate({ lead: card.lead, data: { body: letter, client_message_id: key } });
+    if (rich)
+      reply.mutate({
+        lead: card.lead,
+        data: { body: letter, client_message_id: key, cc: copy, via },
+      });
     else if (mode === "note") note.mutate({ lead: card.lead, data: { text: text.trim() } });
-    else reply.mutate({ lead: card.lead, data: { text: text.trim(), client_message_id: key } });
+    else
+      reply.mutate({
+        lead: card.lead,
+        data: { text: text.trim(), client_message_id: key, via: shownVia },
+      });
   };
 
   return (
@@ -250,6 +269,24 @@ export function Composer({ card }: { card: ConversationCard }) {
             describedBy={hintId}
             onChange={editDoc}
           />
+          {copy.length ? (
+            <div className="pf-msg-composer-cc">
+              <span>{t("composer.copy")}</span>
+              {copy.map((address) => (
+                <Tag
+                  key={address}
+                  closable={!blocked}
+                  closeIcon={<span aria-label={t("composer.copyRemove", { address })}>×</span>}
+                  onClose={() => {
+                    setDropped((prev) => [...prev, address]);
+                    touched();
+                  }}
+                >
+                  {address}
+                </Tag>
+              ))}
+            </div>
+          ) : null}
           {!blocked ? (
             <LetterAssist
               value={doc}

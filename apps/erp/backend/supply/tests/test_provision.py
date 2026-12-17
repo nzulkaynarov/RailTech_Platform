@@ -110,6 +110,22 @@ def test_acceptance_reserves_stock_and_drafts_an_order_for_the_shortage(world):
     assert {"stock.reserved_on_accept", "supply.draft_on_accept", "supply.shortage_without_supplier"} <= events
 
 
+def test_a_card_archived_after_the_quote_still_goes_into_the_accepted_quotes_shortage_order(world):
+    """Принятое КП содержит карточку, которую потом убрали в архив: черновик заказа на дефицит всё равно создаётся."""
+    from catalog.models import ProductStatus
+
+    deal, quote, (rail,) = _sent_quote(world, [(world["rail"], 40)])
+    world["rail"].status = ProductStatus.objects.get_or_create(
+        code="ARCHIVED", defaults={"name": "Архив", "sort_order": 90}
+    )[0]
+    world["rail"].save(update_fields=["status"])
+
+    _accept(quote)
+
+    order = SupplierOrder.objects.get()
+    assert [(line.quote_item_id, line.quantity) for line in order.lines.all()] == [(rail.pk, 40)]
+
+
 def test_provisioning_is_idempotent(world):
     _adjust(world, world["rail"], 15)
     _offer(world, world["rail"])

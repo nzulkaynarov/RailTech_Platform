@@ -7,7 +7,7 @@ import { useGetCrmLead, useGetCrmThread } from "../../../shared/api/generated/pl
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { canCreateFromLead } from "../common/access";
 import { PartnerHandoff } from "./PartnerHandoff";
-import { firstClientFile, THREAD_LOOKUP } from "./clientFile";
+import { firstClientFile, letterBodies, THREAD_LOOKUP } from "./clientFile";
 import { type LetterSource, RequestForm } from "./RequestForm";
 import type { LeadCard } from "../../../shared/api/generated/model";
 
@@ -44,8 +44,13 @@ export function CreateRequest({
   );
   // Решение берётся один раз, когда переписка прочитана (или не прочиталась): позже обновление кеша не должно ни
   // заменять файл под рукой, ни прятать форму за «загрузкой» — на экране «готово» это стёрло бы результат.
-  const [found, setFound] = useState<{ file: LetterSource | null } | null>(null);
-  if (found === null && !thread.isPending) setFound({ file: firstClientFile(thread.data) });
+  const [found, setFound] = useState<{
+    file: LetterSource | null;
+    bodies: Record<number, string>;
+  } | null>(null);
+  if (found === null && !thread.isPending) {
+    setFound({ file: firstClientFile(thread.data), bodies: letterBodies(thread.data) });
+  }
   if (lead === null) {
     return <RequestForm lead={null} clientId={clientId} template={template} onCancel={onCancel} />;
   }
@@ -85,6 +90,7 @@ export function CreateRequest({
       clientId={clientId}
       letterFrom={letterFrom}
       clientFile={found?.file ?? null}
+      letterText={card.data.letter ? (found?.bodies[card.data.letter.id] ?? null) : null}
       onCancel={onCancel}
     />
   );
@@ -99,6 +105,7 @@ function LeadStep({
   clientId,
   letterFrom,
   clientFile,
+  letterText,
   onCancel,
 }: {
   card: LeadCard;
@@ -106,6 +113,8 @@ function LeadStep({
   letterFrom: LetterSource | null;
   /** Файл клиента из переписки, найденный самой формой: основание заявки, но не повод пропускать «Кто это?» */
   clientFile: LetterSource | null;
+  /** Текст письма, из которого заведён лид: запрос в форме — он, а не тема (CONV-1) */
+  letterText: string | null;
   onCancel: () => void;
 }) {
   const { t } = useTranslation("request");
@@ -149,6 +158,7 @@ function LeadStep({
         lead={card}
         clientId={clientId}
         letterFrom={letterFrom ?? clientFile}
+        letterText={letterText}
         hintShown={opened.asks && opened.hint !== null}
         onCreated={() => {
           setFinished(true);

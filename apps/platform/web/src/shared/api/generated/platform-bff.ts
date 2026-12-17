@@ -95,6 +95,8 @@ import type {
   CatalogImage,
   CatalogImageUpdate,
   CatalogImageUpload,
+  CatalogItemBulkIds,
+  CatalogItemBulkResult,
   CatalogItemCreate,
   CatalogItemDetail,
   CatalogItemMerge,
@@ -67759,6 +67761,571 @@ export const useUpdateCatalogItem = <
   TContext
 > => {
   return useMutation(getUpdateCatalogItemMutationOptions(options), queryClient);
+};
+
+export const getDeleteCatalogItemUrl = (id: string) => {
+  return `/api/v1/erp/catalog/items/${id}`;
+};
+
+/**
+ * ERP `DELETE catalog/items/{id}/` — право `catalog.manage`. Необратимо. Карточку, на которую ссылается КП, счёт, заказ поставщику, запрос цен или склад, не удалить: 409 `CONFLICT` с `details.reason = product_in_documents` и `details.used_in` (где используется), остаётся «В архив». Запись остаётся в журнале. Раздел `erp.stock` — полный.
+ * @summary Каталог · Карточка: удалить позицию
+ */
+export const deleteCatalogItem = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteCatalogItemUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteCatalogItemMutationKey = () => ["deleteCatalogItem"] as const;
+
+export const getDeleteCatalogItemMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CatalogConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCatalogItem>>,
+    TError,
+    DeleteCatalogItemMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteCatalogItem>>,
+  TError,
+  DeleteCatalogItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteCatalogItemMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteCatalogItem>>,
+    DeleteCatalogItemMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteCatalogItem(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteCatalogItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteCatalogItem>>
+>;
+
+export type DeleteCatalogItemMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | CatalogConflictResponse
+  | BackendUnavailableResponse
+>;
+export type DeleteCatalogItemMutationVariables = { id: string };
+
+/**
+ * @summary Каталог · Карточка: удалить позицию
+ */
+export const useDeleteCatalogItem = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CatalogConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteCatalogItem>>,
+      TError,
+      DeleteCatalogItemMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteCatalogItem>>,
+  TError,
+  DeleteCatalogItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteCatalogItemMutationOptions(options), queryClient);
+};
+
+export const getArchiveCatalogItemUrl = (id: string) => {
+  return `/api/v1/erp/catalog/items/${id}/archive`;
+};
+
+/**
+ * ERP `POST catalog/items/{id}/archive/` — право `catalog.manage`. Обратимо: карточка скрыта из списка и расчёта, `restore` возвращает её. Уже в архиве — 422 `VALIDATION_FAILED` (`reason = product_already_archived`). Раздел `erp.stock` — полный.
+ * @summary Каталог · Карточка: убрать в архив
+ */
+export const archiveCatalogItem = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<CatalogItemDetail> => {
+  return http<CatalogItemDetail>(getArchiveCatalogItemUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getArchiveCatalogItemMutationKey = () => ["archiveCatalogItem"] as const;
+
+export const getArchiveCatalogItemMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof archiveCatalogItem>>,
+    TError,
+    ArchiveCatalogItemMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof archiveCatalogItem>>,
+  TError,
+  ArchiveCatalogItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getArchiveCatalogItemMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof archiveCatalogItem>>,
+    ArchiveCatalogItemMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return archiveCatalogItem(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ArchiveCatalogItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof archiveCatalogItem>>
+>;
+
+export type ArchiveCatalogItemMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type ArchiveCatalogItemMutationVariables = { id: string };
+
+/**
+ * @summary Каталог · Карточка: убрать в архив
+ */
+export const useArchiveCatalogItem = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof archiveCatalogItem>>,
+      TError,
+      ArchiveCatalogItemMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof archiveCatalogItem>>,
+  TError,
+  ArchiveCatalogItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getArchiveCatalogItemMutationOptions(options), queryClient);
+};
+
+export const getRestoreCatalogItemUrl = (id: string) => {
+  return `/api/v1/erp/catalog/items/${id}/restore`;
+};
+
+/**
+ * ERP `POST catalog/items/{id}/restore/` — право `catalog.manage`. Из архива в черновики. Не в архиве — 422 `VALIDATION_FAILED` (`reason = product_not_archived`). Раздел `erp.stock` — полный.
+ * @summary Каталог · Карточка: вернуть из архива
+ */
+export const restoreCatalogItem = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<CatalogItemDetail> => {
+  return http<CatalogItemDetail>(getRestoreCatalogItemUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRestoreCatalogItemMutationKey = () => ["restoreCatalogItem"] as const;
+
+export const getRestoreCatalogItemMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof restoreCatalogItem>>,
+    TError,
+    RestoreCatalogItemMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof restoreCatalogItem>>,
+  TError,
+  RestoreCatalogItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRestoreCatalogItemMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof restoreCatalogItem>>,
+    RestoreCatalogItemMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return restoreCatalogItem(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RestoreCatalogItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof restoreCatalogItem>>
+>;
+
+export type RestoreCatalogItemMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type RestoreCatalogItemMutationVariables = { id: string };
+
+/**
+ * @summary Каталог · Карточка: вернуть из архива
+ */
+export const useRestoreCatalogItem = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof restoreCatalogItem>>,
+      TError,
+      RestoreCatalogItemMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof restoreCatalogItem>>,
+  TError,
+  RestoreCatalogItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getRestoreCatalogItemMutationOptions(options), queryClient);
+};
+
+export const getBulkArchiveCatalogItemsUrl = () => {
+  return `/api/v1/erp/catalog/items/bulk-archive`;
+};
+
+/**
+ * ERP `POST catalog/items/bulk-archive/` — право `catalog.manage`; до 500 карточек. Частичный успех: `done` — ушли в архив, `skipped` — остальные с причиной; карточки вне области сотрудника (`catalog.own_only`) не упоминаются. Раздел `erp.stock` — полный.
+ * @summary Каталог · Список: убрать в архив несколько позиций
+ */
+export const bulkArchiveCatalogItems = async (
+  catalogItemBulkIds: CatalogItemBulkIds,
+  options?: Parameters<typeof http>[1],
+): Promise<CatalogItemBulkResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CatalogItemBulkResult>(getBulkArchiveCatalogItemsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(catalogItemBulkIds),
+  });
+};
+
+export const getBulkArchiveCatalogItemsMutationKey = () => ["bulkArchiveCatalogItems"] as const;
+
+export const getBulkArchiveCatalogItemsMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkArchiveCatalogItems>>,
+    TError,
+    BulkArchiveCatalogItemsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkArchiveCatalogItems>>,
+  TError,
+  BulkArchiveCatalogItemsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getBulkArchiveCatalogItemsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkArchiveCatalogItems>>,
+    BulkArchiveCatalogItemsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return bulkArchiveCatalogItems(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkArchiveCatalogItemsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkArchiveCatalogItems>>
+>;
+export type BulkArchiveCatalogItemsMutationBody = CatalogItemBulkIds;
+export type BulkArchiveCatalogItemsMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+export type BulkArchiveCatalogItemsMutationVariables = { data: CatalogItemBulkIds };
+
+/**
+ * @summary Каталог · Список: убрать в архив несколько позиций
+ */
+export const useBulkArchiveCatalogItems = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof bulkArchiveCatalogItems>>,
+      TError,
+      BulkArchiveCatalogItemsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof bulkArchiveCatalogItems>>,
+  TError,
+  BulkArchiveCatalogItemsMutationVariables,
+  TContext
+> => {
+  return useMutation(getBulkArchiveCatalogItemsMutationOptions(options), queryClient);
+};
+
+export const getBulkRestoreCatalogItemsUrl = () => {
+  return `/api/v1/erp/catalog/items/bulk-restore`;
+};
+
+/**
+ * ERP `POST catalog/items/bulk-restore/` — право `catalog.manage`; тот же итог, что у `bulk-archive`. Раздел `erp.stock` — полный.
+ * @summary Каталог · Список: вернуть из архива несколько позиций
+ */
+export const bulkRestoreCatalogItems = async (
+  catalogItemBulkIds: CatalogItemBulkIds,
+  options?: Parameters<typeof http>[1],
+): Promise<CatalogItemBulkResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CatalogItemBulkResult>(getBulkRestoreCatalogItemsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(catalogItemBulkIds),
+  });
+};
+
+export const getBulkRestoreCatalogItemsMutationKey = () => ["bulkRestoreCatalogItems"] as const;
+
+export const getBulkRestoreCatalogItemsMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkRestoreCatalogItems>>,
+    TError,
+    BulkRestoreCatalogItemsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkRestoreCatalogItems>>,
+  TError,
+  BulkRestoreCatalogItemsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getBulkRestoreCatalogItemsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkRestoreCatalogItems>>,
+    BulkRestoreCatalogItemsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return bulkRestoreCatalogItems(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkRestoreCatalogItemsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkRestoreCatalogItems>>
+>;
+export type BulkRestoreCatalogItemsMutationBody = CatalogItemBulkIds;
+export type BulkRestoreCatalogItemsMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+export type BulkRestoreCatalogItemsMutationVariables = { data: CatalogItemBulkIds };
+
+/**
+ * @summary Каталог · Список: вернуть из архива несколько позиций
+ */
+export const useBulkRestoreCatalogItems = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof bulkRestoreCatalogItems>>,
+      TError,
+      BulkRestoreCatalogItemsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof bulkRestoreCatalogItems>>,
+  TError,
+  BulkRestoreCatalogItemsMutationVariables,
+  TContext
+> => {
+  return useMutation(getBulkRestoreCatalogItemsMutationOptions(options), queryClient);
 };
 
 export const getUploadCatalogItemImageUrl = (id: string) => {

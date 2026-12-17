@@ -9552,7 +9552,11 @@ export interface paths {
     get: operations["getCatalogItem"];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Каталог · Карточка: удалить позицию
+     * @description ERP `DELETE catalog/items/{id}/` — право `catalog.manage`. Необратимо. Карточку, на которую ссылается КП, счёт, заказ поставщику, запрос цен или склад, не удалить: 409 `CONFLICT` с `details.reason = product_in_documents` и `details.used_in` (где используется), остаётся «В архив». Запись остаётся в журнале. Раздел `erp.stock` — полный.
+     */
+    delete: operations["deleteCatalogItem"];
     options?: never;
     head?: never;
     /**
@@ -9560,6 +9564,86 @@ export interface paths {
      * @description ERP `PATCH catalog/items/{id}/` — право `catalog.manage`. НДС `null` — ставка компании по умолчанию. Раздел `erp.stock` — полный.
      */
     patch: operations["updateCatalogItem"];
+    trace?: never;
+  };
+  "/erp/catalog/items/{id}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Каталог · Карточка: убрать в архив
+     * @description ERP `POST catalog/items/{id}/archive/` — право `catalog.manage`. Обратимо: карточка скрыта из списка и расчёта, `restore` возвращает её. Уже в архиве — 422 `VALIDATION_FAILED` (`reason = product_already_archived`). Раздел `erp.stock` — полный.
+     */
+    post: operations["archiveCatalogItem"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/items/{id}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Каталог · Карточка: вернуть из архива
+     * @description ERP `POST catalog/items/{id}/restore/` — право `catalog.manage`. Из архива в черновики. Не в архиве — 422 `VALIDATION_FAILED` (`reason = product_not_archived`). Раздел `erp.stock` — полный.
+     */
+    post: operations["restoreCatalogItem"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/items/bulk-archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Каталог · Список: убрать в архив несколько позиций
+     * @description ERP `POST catalog/items/bulk-archive/` — право `catalog.manage`; до 500 карточек. Частичный успех: `done` — ушли в архив, `skipped` — остальные с причиной; карточки вне области сотрудника (`catalog.own_only`) не упоминаются. Раздел `erp.stock` — полный.
+     */
+    post: operations["bulkArchiveCatalogItems"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/items/bulk-restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Каталог · Список: вернуть из архива несколько позиций
+     * @description ERP `POST catalog/items/bulk-restore/` — право `catalog.manage`; тот же итог, что у `bulk-archive`. Раздел `erp.stock` — полный.
+     */
+    post: operations["bulkRestoreCatalogItems"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/erp/catalog/items/{id}/images": {
@@ -19306,8 +19390,10 @@ export interface components {
       sender_check: "unverified" | "unknown" | null;
       /** @description Известный клиент — по адресу контакта или ИНН в тексте */
       client: components["schemas"]["InboundMailLink"] | null;
-      /** @description Открытый лид с этим адресом */
+      /** @description Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он */
       lead: components["schemas"]["InboundMailLink"] | null;
+      /** @description CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит. Нет поля — не присоединено */
+      lead_joined?: boolean;
       /** @description Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач» */
       from_history: boolean;
       /** @description «В работе у …»; у Нового с `thread_reply` — прежний исполнитель, справкой */
@@ -19487,8 +19573,10 @@ export interface components {
       sender_check: "unverified" | "unknown" | null;
       /** @description Известный клиент — по адресу контакта или ИНН в тексте */
       client: components["schemas"]["InboundMailLink"] | null;
-      /** @description Открытый лид с этим адресом */
+      /** @description Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он */
       lead: components["schemas"]["InboundMailLink"] | null;
+      /** @description CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит. Нет поля — не присоединено */
+      lead_joined?: boolean;
       /** @description Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач» */
       from_history: boolean;
       assignee: components["schemas"]["InboundMailPerson"] | null;
@@ -19951,11 +20039,29 @@ export interface components {
       request: string | null;
       /** @description Лид из письма: тема и ссылка «Открыть письмо» (`/eds/mail/{id}`) вместо копии текста; `null` или нет поля — лид не из письма */
       letter?: components["schemas"]["LeadLetter"] | null;
+      /** @description CONV-1: копия ответа по почте — «Кому» и «Копия» последнего письма клиента без наших адресов и самого клиента; пусто — ответ уйдёт не письмом или копии нет. Поле ответа показывает «Копия: …», адреса можно убрать */
+      reply_cc?: string[];
       handoff: components["schemas"]["HandoffInfo"] | null;
       /** @description Лид уже стал клиентом (компания в ERP) */
       client_in_erp: boolean;
       /** @description Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам. */
       my?: components["schemas"]["LeadAccess"] | null;
+    };
+    /** @description CONV-1: письмо клиента в переписке лида. Текст письма (без цитаты и подписи) — `ThreadMessage.text`; здесь — откуда оно. Показывается из входящей почты, не копией: правка письма в очереди видна и тут */
+    ThreadLetter: {
+      /** @description Письмо в очереди — «Открыть письмо» (`/eds/mail/{id}`) */
+      mail_id: number;
+      subject: string;
+      from_email: string;
+      from_name?: string | null;
+      cc: string[];
+      /** @description Свёрнутая цитата и подпись в конце письма (до 6000 знаков); `null` — нет */
+      quote?: string | null;
+      /**
+       * @description Отправитель не подтверждён: `unverified` — SPF/DKIM/DMARC не прошли, `unknown` — проверить нельзя; `null` — подтверждён. Копия такого письма в «Копию» ответа не предлагается
+       * @enum {string|null}
+       */
+      sender_check?: "unverified" | "unknown" | null;
     };
     ThreadAttachment: {
       index: number;
@@ -19980,6 +20086,8 @@ export interface components {
       channel: components["schemas"]["MessageChannel"];
       /** @description Метка документа у сообщения из кабинета; `null` — без метки */
       context: components["schemas"]["MessageContext"] | null;
+      /** @description CONV-1: письмо клиента (`channel = email`) — тема, отправитель, копия, свёрнутая цитата; у прочих сообщений нет поля или `null`. `id` такого сообщения — не меньше 2000000000 (номер письма + 2000000000): письма идут с первой страницей, а «Показать раньше» берёт `before` только у обычных сообщений */
+      letter?: components["schemas"]["ThreadLetter"] | null;
       /** Format: date-time */
       created_at: string;
       attachments: components["schemas"]["ThreadAttachment"][];
@@ -20012,6 +20120,13 @@ export interface components {
       body?: components["schemas"]["InboundMailReplyBody"] | null;
       /** @description Ключ повтора черновика — тот же при «Повторить» */
       client_message_id: string;
+      /** @description CONV-1: копия ответа по почте — ровно тот список, что экран показал («Копия: …», `reply_cc` карточки без убранных адресов). Не передана или `[]` — без копии. Адрес не из писем лида с подтверждённым отправителем — 422 с полем `cc`. Мессенджер и кабинет копии не имеют */
+      cc?: string[] | null;
+      /**
+       * @description CONV-1: канал ответа, который показал экран (`reply_via` карточки). При отправке канал другой — 409 `CONFLICT` `reply_channel_changed`, ничего не уходит: «Обновите переписку»
+       * @enum {string|null}
+       */
+      via?: "telegram" | "cabinet" | "email" | null;
     };
     SentMessage: {
       /** @description Id сообщения в переписке */
@@ -22491,6 +22606,39 @@ export interface components {
       /** @enum {string} */
       by: "manufacturer_part_number" | "gost_drawing" | "name";
     };
+    CatalogItemUsageRef: {
+      id: components["schemas"]["CompanyItemRef"];
+      number: string;
+    };
+    /** @description Где карточка используется: КП, счёт, заказ поставщику, запрос цен или склад; от этого зависит «Удалить» */
+    CatalogItemUsage: {
+      /** @enum {string} */
+      kind: "quote" | "invoice" | "supplier_order" | "price_request" | "warehouse";
+      /** @description Документов (для склада — записей учёта) */
+      count: number;
+      /** @description Первые номера документов; у запроса цен и склада пусто */
+      refs: components["schemas"]["CatalogItemUsageRef"][];
+    };
+    CatalogItemBulkIds: {
+      ids: string[];
+    };
+    CatalogItemBulkSkipped: {
+      product_id: components["schemas"]["CompanyItemRef"];
+      /** @enum {string} */
+      error:
+        | "product_not_yours"
+        | "product_already_archived"
+        | "product_not_archived"
+        | "product_status_missing";
+    };
+    CatalogItemBulkResult: {
+      /** @description С чем сделано */
+      done: components["schemas"]["CompanyItemRef"][];
+      /** @description Только при возврате из архива: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации) */
+      drafted: components["schemas"]["CompanyItemRef"][];
+      /** @description Остальные, с причиной */
+      skipped: components["schemas"]["CatalogItemBulkSkipped"][];
+    };
     CatalogItemMerge: {
       /** @description Карточка, в которую сливается эта */
       into: string;
@@ -22676,6 +22824,10 @@ export interface components {
       /** @description Полнота карточки, % — в списке `review=waiting` и в карточке */
       completeness?: number | null;
       catalog_price: components["schemas"]["CatalogPrice"];
+      /** @description Можно ли распоряжаться карточкой («В архив», «Удалить»): право `catalog.manage` у её владельца */
+      can_manage: boolean;
+      /** @description Где карточка используется; пусто — её можно удалить */
+      used_in: components["schemas"]["CatalogItemUsage"][];
     };
     /** @description Карточка ждёт решения (PART-3): кто прислал, когда и до какого срока ответить */
     CatalogReviewInfo: {
@@ -24257,7 +24409,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — состояние лида не позволяет действие; код CRM — в `details.reason` (`lead_taken` с `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно; КАН-5: бот не настроен, ссылки нет), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_in_progress` — ответ с этим `client_message_id` ещё отправляется, повтор безопасен, `assist_disabled`, `assist_budget`, `assist_empty`, `assist_no_history`) */
+    /** @description 409 `CONFLICT` — состояние лида не позволяет действие; код CRM — в `details.reason` (`lead_taken` с `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно; КАН-5: бот не настроен, ссылки нет), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_channel_changed` (CONV-1: канал, показанный экраном, уже другой — письмо не ушло), `reply_in_progress` — ответ с этим `client_message_id` ещё отправляется, повтор безопасен, `assist_disabled`, `assist_budget`, `assist_empty`, `assist_no_history`) */
     MessagesConflict: {
       headers: {
         [name: string]: unknown;
@@ -24293,7 +24445,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — номенклатура и поставщики (CAT-1): `details.reason` — `supplier_exists` (такой ИНН или рег. номер уже есть), `offer_exists` (цена этого поставщика на товар уже есть — правьте её), `proposal_decided` (изменение уже решено), `proposal_stale` (значения справочника больше нет), `product_incomplete` (не хватает полей для публикации) */
+    /** @description 409 `CONFLICT` — номенклатура и поставщики (CAT-1): `details.reason` — `supplier_exists` (такой ИНН или рег. номер уже есть), `offer_exists` (цена этого поставщика на товар уже есть — правьте её), `proposal_decided` (изменение уже решено), `proposal_stale` (значения справочника больше нет), `product_incomplete` (не хватает полей для публикации), `product_in_documents` (карточку не удалить: `details.used_in` — где она используется) */
     CatalogConflict: {
       headers: {
         [name: string]: unknown;
@@ -41261,6 +41413,8 @@ export interface operations {
         proposals?: "pending";
         /** @description `waiting` — очередь проверки партнёров (PART-3): карточки на проверке и с открытыми предложениями партнёров, старые отправки сверху; в строке — `review` (срок) и `completeness`. `requests` — «Новые из заявок» (ADR-0027): черновики из строк расчёта и КП, самые спрашиваемые сверху; в строке — `demand`, `asked_in`, `asked_total`, `duplicate`, `completeness` */
         review?: "waiting" | "requests";
+        /** @description `archived` — только карточки в архиве (CATALOG-ARCHIVE-1); без параметра архив из списка скрыт */
+        status?: "archived";
         /** @description Порядок щелчком по шапке (Х-15): `name`, `sku`, `created_at`, `updated_at`; `-` в начале — по убыванию. Другое поле — 422. Не задан — порядок ERP по умолчанию. */
         sort?: string;
       };
@@ -41344,6 +41498,35 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
+  deleteCatalogItem: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Id объекта ERP (строкой) */
+        id: components["parameters"]["CompanyItemId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Удалена */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CatalogConflict"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
   updateCatalogItem: {
     parameters: {
       query?: never;
@@ -41375,6 +41558,130 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  archiveCatalogItem: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Id объекта ERP (строкой) */
+        id: components["parameters"]["CompanyItemId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Готово */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogItemDetail"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  restoreCatalogItem: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Id объекта ERP (строкой) */
+        id: components["parameters"]["CompanyItemId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Готово */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogItemDetail"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  bulkArchiveCatalogItems: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogItemBulkIds"];
+      };
+    };
+    responses: {
+      /** @description Построчный итог */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogItemBulkResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  bulkRestoreCatalogItems: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogItemBulkIds"];
+      };
+    };
+    responses: {
+      /** @description Построчный итог */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogItemBulkResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
       422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };

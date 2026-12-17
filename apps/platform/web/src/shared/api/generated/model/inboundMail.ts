@@ -54,8 +54,10 @@ export interface InboundMail {
   sender_check: InboundMailSenderCheck;
   /** Известный клиент — по адресу контакта или ИНН в тексте */
   client: InboundMailLink | null;
-  /** Открытый лид с этим адресом */
+  /** Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он */
   lead: InboundMailLink | null;
+  /** CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит. Нет поля — не присоединено */
+  lead_joined?: boolean;
   /** Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач» */
   from_history: boolean;
   assignee: InboundMailPerson | null;

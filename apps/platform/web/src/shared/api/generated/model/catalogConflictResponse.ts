@@ -5,6 +5,6 @@
 import type { Error } from "./error";
 
 /**
- * 409 `CONFLICT` — номенклатура и поставщики (CAT-1): `details.reason` — `supplier_exists` (такой ИНН или рег. номер уже есть), `offer_exists` (цена этого поставщика на товар уже есть — правьте её), `proposal_decided` (изменение уже решено), `proposal_stale` (значения справочника больше нет), `product_incomplete` (не хватает полей для публикации)
+ * 409 `CONFLICT` — номенклатура и поставщики (CAT-1): `details.reason` — `supplier_exists` (такой ИНН или рег. номер уже есть), `offer_exists` (цена этого поставщика на товар уже есть — правьте её), `proposal_decided` (изменение уже решено), `proposal_stale` (значения справочника больше нет), `product_incomplete` (не хватает полей для публикации), `product_in_documents` (карточку не удалить: `details.used_in` — где она используется)
  */
 export type CatalogConflictResponse = Error;

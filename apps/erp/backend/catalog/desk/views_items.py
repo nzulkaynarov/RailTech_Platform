@@ -14,6 +14,8 @@ from rest_framework.response import Response
 
 from catalog.desk import images, items, proposals, suppliers
 from catalog.desk.serializers import (
+    DeskBulkIdsIn,
+    DeskBulkOut,
     DeskImage,
     DeskImageIn,
     DeskImageUpload,
@@ -58,6 +60,12 @@ _REVIEW = OpenApiParameter(
         "`completeness`."
     ),
 )
+_STATUS = OpenApiParameter(
+    "status",
+    str,
+    enum=["archived"],
+    description="`archived` — только карточки в архиве; без параметра архив из списка скрыт.",
+)
 _PROPOSALS = OpenApiParameter(
     "proposals", str, enum=["pending"], description="Только позиции с изменениями от поставщиков на одобрении."
 )
@@ -75,6 +83,11 @@ class ItemDeskViewSet(DeskViewSet):
         "unpublish": "catalog.publish",
         "return_to_partner": "catalog.publish",
         "merge": "catalog.manage",
+        "archive": "catalog.manage",
+        "restore": "catalog.manage",
+        "destroy": "catalog.manage",
+        "bulk_archive": "catalog.manage",
+        "bulk_restore": "catalog.manage",
         "add_image": "catalog.manage",
         "image": "catalog.manage",
     }
@@ -82,11 +95,14 @@ class ItemDeskViewSet(DeskViewSet):
     queryset = Product.objects.none()
     serializer_class = DeskItemDetail
 
-    def _product(self, pk, user=None) -> Product:
-        """Карточка по id; вне области сотрудника («свои карточки и назначенные поставщики») её нет — 404."""
+    def _product(self, pk, user=None, *, archived: bool = False) -> Product:
+        """Карточка по id; вне области сотрудника («свои карточки и назначенные поставщики») её нет — 404.
+
+        Архивная карточка — только с `archived=True` (карточка, возврат, удаление): остальные действия её не видят."""
         user = user or getattr(getattr(self, "request", None), "user", None)
+        base = Product.objects.all() if archived else Product.objects.exclude(status__code="ARCHIVED")
         product = (
-            scope_products(Product.objects.exclude(status__code="ARCHIVED"), user)
+            scope_products(base, user)
             .select_related(
                 "domain_type",
                 "uom",
@@ -111,7 +127,7 @@ class ItemDeskViewSet(DeskViewSet):
             "Позиции номенклатуры с типом, единицей, НДС и числом предложений. Цены поставщиков здесь нет вовсе — они в "
             "карточке и только с правом на `supplier_prices`."
         ),
-        parameters=[SEARCH, _KIND, _CATEGORY, _PROPOSALS, _REVIEW, _ORDERING, PAGE, PAGE_SIZE],
+        parameters=[SEARCH, _KIND, _CATEGORY, _PROPOSALS, _REVIEW, _ORDERING, _STATUS, PAGE, PAGE_SIZE],
         responses={200: DeskItemRow},
         tags=["Catalog"],
     )
@@ -139,7 +155,7 @@ class ItemDeskViewSet(DeskViewSet):
         tags=["Catalog"],
     )
     def retrieve(self, request, pk=None):
-        return Response(items.item_detail(self._product(pk), request.user))
+        return Response(items.item_detail(self._product(pk, archived=True), request.user))
 
     @extend_schema(
         operation_id="catalog_items_create",
@@ -359,6 +375,111 @@ class ItemDeskViewSet(DeskViewSet):
             code = status.HTTP_403_FORBIDDEN if error in ("PRODUCT_NOT_YOURS", "MERGE_CROSS_COMPANY_FORBIDDEN") else 400
             return Response({"detail": error}, status=code)
         return Response(items.item_detail(self._product(merged.pk), request.user))
+
+    def _archive_refusal(self, error: str, extra: dict | None = None) -> Response:
+        code = status.HTTP_403_FORBIDDEN if error == "PRODUCT_NOT_YOURS" else status.HTTP_400_BAD_REQUEST
+        return Response({**(extra or {}), "detail": error}, status=code)
+
+    @extend_schema(
+        operation_id="catalog_items_archive",
+        summary="Move a catalog item to the archive",
+        description=(
+            "Needs `catalog.manage`. Обратимо (`restore`): карточка скрыта из списка и расчёта, остаётся в архиве. Уже в "
+            "архиве — 400 `PRODUCT_ALREADY_ARCHIVED`; чужая карточка — 403 `PRODUCT_NOT_YOURS`."
+        ),
+        request=None,
+        responses={200: DeskItemDetail, 400: REFUSED, 403: FORBIDDEN, 404: NOT_FOUND},
+        tags=["Catalog"],
+    )
+    @action(detail=True, methods=["post"], url_path="archive")
+    def archive(self, request, pk=None):
+        from catalog.publishing import archive_product
+
+        product = self._product(pk, archived=True)
+        archived, error = archive_product(product, request.user)
+        if error:
+            return self._archive_refusal(error)
+        return Response(items.item_detail(self._product(archived.pk, archived=True), request.user))
+
+    @extend_schema(
+        operation_id="catalog_items_restore",
+        summary="Return a catalog item from the archive",
+        description=(
+            "Needs `catalog.manage`. Возвращает в прежний статус: опубликованная — опубликованной, если проходит проверку "
+            "публикации и есть `catalog.publish`; иначе черновиком. Карточка не в архиве — 400 `PRODUCT_NOT_ARCHIVED`."
+        ),
+        request=None,
+        responses={200: DeskItemDetail, 400: REFUSED, 403: FORBIDDEN, 404: NOT_FOUND},
+        tags=["Catalog"],
+    )
+    @action(detail=True, methods=["post"], url_path="restore")
+    def restore(self, request, pk=None):
+        from catalog.publishing import restore_product
+
+        product = self._product(pk, archived=True)
+        restored, error = restore_product(product, request.user)
+        if error:
+            return self._archive_refusal(error)
+        return Response(items.item_detail(self._product(restored.pk, archived=True), request.user))
+
+    @extend_schema(
+        operation_id="catalog_items_destroy",
+        summary="Delete a catalog item",
+        description=(
+            "Needs `catalog.manage`. Необратимо. Карточка, на которую ссылается КП, счёт, заказ поставщику, запрос цен или склад, "
+            "не удаляется: 409 `PRODUCT_IN_DOCUMENTS` и `used_in` — где она используется (остаётся «В архив»). Запись в журнале."
+        ),
+        request=None,
+        responses={204: None, 403: FORBIDDEN, 404: NOT_FOUND, 409: REFUSED},
+        tags=["Catalog"],
+    )
+    def destroy(self, request, pk=None):
+        from catalog.publishing import delete_product
+
+        product = self._product(pk, archived=True)
+        _deleted, error, extra = delete_product(product, request.user)
+        if error == "PRODUCT_IN_DOCUMENTS":
+            return Response({**extra, "detail": error}, status=status.HTTP_409_CONFLICT)
+        if error:
+            return self._archive_refusal(error, extra)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @extend_schema(
+        operation_id="catalog_items_bulk_archive",
+        summary="Archive several catalog items",
+        description=(
+            "Needs `catalog.manage`. До 500 карточек; частичный успех: `done` — ушли в архив, `skipped` — остальные с причиной. "
+            "Карточки вне области сотрудника в ответе не упоминаются."
+        ),
+        request=DeskBulkIdsIn,
+        responses={200: DeskBulkOut, 400: REFUSED, 403: FORBIDDEN},
+        tags=["Catalog"],
+    )
+    @action(detail=False, methods=["post"], url_path="bulk-archive")
+    def bulk_archive(self, request):
+        from catalog.publishing import archive_many
+
+        body = DeskBulkIdsIn(data=request.data)
+        body.is_valid(raise_exception=True)
+        report = archive_many(body.validated_data["ids"], request.user)
+        return Response({"done": report["archived"], "skipped": report["skipped"]})
+
+    @extend_schema(
+        operation_id="catalog_items_bulk_restore",
+        summary="Return several catalog items from the archive",
+        description="Needs `catalog.manage`. Тот же отчёт, что у `bulk-archive`; нужен для «Вернуть» после пакетного архива.",
+        request=DeskBulkIdsIn,
+        responses={200: DeskBulkOut, 400: REFUSED, 403: FORBIDDEN},
+        tags=["Catalog"],
+    )
+    @action(detail=False, methods=["post"], url_path="bulk-restore")
+    def bulk_restore(self, request):
+        from catalog.publishing import restore_many
+
+        body = DeskBulkIdsIn(data=request.data)
+        body.is_valid(raise_exception=True)
+        report = restore_many(body.validated_data["ids"], request.user)
+        return Response({"done": report["restored"], "drafted": report["drafted"], "skipped": report["skipped"]})
 
 
 class ProposalDeskViewSet(DeskViewSet):

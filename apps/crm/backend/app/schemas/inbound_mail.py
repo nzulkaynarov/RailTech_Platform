@@ -98,6 +98,11 @@ class InboundMailItem(BaseModel):
     lead: InboundMailLink | None = Field(
         default=None, description="Открытый лид с этим адресом (связка) или лид-итог"
     )
+    lead_joined: bool = Field(
+        default=False,
+        description="Письмо уже присоединено к лиду (`lead` — именно он): «Ответить» ведёт в "
+        "переписку лида, «Создать лид» письма из лида не уводит",
+    )
     from_history: bool = Field(
         default=False,
         description="Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач»",

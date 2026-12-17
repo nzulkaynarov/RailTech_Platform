@@ -75,7 +75,7 @@ def test_html_only_newsletter_text_has_no_padding_or_hidden_preheader() -> None:
     parsed = im.parse_message(msg.as_bytes())
     assert "Прехедер" not in parsed.text
     assert "\n\n\n" not in parsed.text
-    assert parsed.text == "Шпала 10 шт\n\nКонец"
+    assert parsed.text == "Шпала | 10 шт\n\nКонец"
     assert parsed.html is not None
 
 

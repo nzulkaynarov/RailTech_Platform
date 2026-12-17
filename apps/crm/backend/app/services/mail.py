@@ -82,6 +82,9 @@ def can_resend(row: EmailLog, now: datetime | None = None) -> bool:
 
 
 #: Письма ERP, которые отправляют из карточки документа (запасной признак к `ref_kind`).
+#: Reply of a manager to a lead by e-mail: «Reply-To» is the shared mailbox like in a document
+#: letter, so the client's answer comes back to the lead (CONV-1).
+LEAD_REPLY_TEMPLATE = "lead_reply"
 DOCUMENT_TEMPLATES = frozenset(
     {
         "quote_sent",
@@ -143,12 +146,14 @@ class MailService:
         paused: Paused = _never_paused,
         fetcher: AttachmentFetcher | None = None,
         receiving: Callable[[], Awaitable[bool]] | None = None,
+        mailbox_address: Callable[[], Awaitable[str | None]] | None = None,
     ) -> None:
         self._sessions = sessions
         # Настроен ли приём в общий ящик (IMAP «Подключений»): письма документов просят ответ и на
         # публичный адрес отправителя; приёма нет — ответ в ящик никто не прочтёт, адрес не
         # добавляется
         self._receiving = receiving
+        self._mailbox_address = mailbox_address
         self._store = store
         self._cipher = cipher
         self._config = config
@@ -303,7 +308,7 @@ class MailService:
         if connection is None:
             await self._finish(email_log_id, "failed", "smtp_not_configured", attempts=attempt)
             return False
-        if document:
+        if document or row.template == LEAD_REPLY_TEMPLATE:
             box = await self._reply_mailbox(connection.from_email)
             outgoing = replace(
                 outgoing, reply_to=mail_outgoing.merge_reply_to(outgoing.reply_to, box)
@@ -322,6 +327,20 @@ class MailService:
         await self._finish(email_log_id, "sent", None, attempts=attempt, message_id=message_id)
         logger.info("email_sent", email_log_id=email_log_id)
         return True
+
+    async def own_addresses(self) -> list[str]:
+        """Our own addresses (sender of the company mail, the shared mailbox login): never a
+        recipient of a copy of a reply."""
+        found: list[str] = []
+        connection = (await self.resolution()).connection
+        if connection is not None:
+            found.append(connection.from_email)
+        if self._mailbox_address is not None:
+            try:
+                found.append(await self._mailbox_address() or "")
+            except Exception:  # the settings are unreadable: the copy list is shorter, not broken
+                logger.warning("own_mailbox_unavailable", exc_info=True)
+        return list(dict.fromkeys(a.strip().lower() for a in found if a))
 
     async def _reply_mailbox(self, sender_address: str) -> str | None:
         """Публичный адрес отправителя карточки «Почта» — если приём в общий ящик настроен.

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.149.0
+  version: 0.151.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -17135,6 +17135,11 @@ paths:
           required: false
           description: '`waiting` — очередь проверки партнёров (PART-3): карточки на проверке и с открытыми предложениями партнёров, старые отправки сверху; в строке — `review` (срок) и `completeness`. `requests` — «Новые из заявок» (ADR-0027): черновики из строк расчёта и КП, самые спрашиваемые сверху; в строке — `demand`, `asked_in`, `asked_total`, `duplicate`, `completeness`'
           schema: {type: string, enum: [waiting, requests]}
+        - name: status
+          in: query
+          required: false
+          description: '`archived` — только карточки в архиве (CATALOG-ARCHIVE-1); без параметра архив из списка скрыт'
+          schema: {type: string, enum: [archived]}
         - name: sort
           in: query
           required: false
@@ -17240,6 +17245,142 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+    delete:
+      tags: [erp-catalog]
+      operationId: deleteCatalogItem
+      summary: 'Каталог · Карточка: удалить позицию'
+      description: >-
+        ERP `DELETE catalog/items/{id}/` — право `catalog.manage`. Необратимо. Карточку, на которую ссылается КП, счёт, заказ поставщику, запрос цен или склад, не удалить: 409 `CONFLICT` с `details.reason = product_in_documents` и `details.used_in` (где используется), остаётся «В архив». Запись остаётся в журнале. Раздел `erp.stock` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/CompanyItemId'
+      responses:
+        '204':
+          description: Удалена
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/CatalogConflict'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /erp/catalog/items/{id}/archive:
+    post:
+      tags: [erp-catalog]
+      operationId: archiveCatalogItem
+      summary: 'Каталог · Карточка: убрать в архив'
+      description: >-
+        ERP `POST catalog/items/{id}/archive/` — право `catalog.manage`. Обратимо: карточка скрыта из списка и расчёта, `restore` возвращает её. Уже в архиве — 422 `VALIDATION_FAILED` (`reason = product_already_archived`). Раздел `erp.stock` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/CompanyItemId'
+      responses:
+        '200':
+          description: Готово
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItemDetail'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /erp/catalog/items/{id}/restore:
+    post:
+      tags: [erp-catalog]
+      operationId: restoreCatalogItem
+      summary: 'Каталог · Карточка: вернуть из архива'
+      description: >-
+        ERP `POST catalog/items/{id}/restore/` — право `catalog.manage`. Из архива в черновики. Не в архиве — 422 `VALIDATION_FAILED` (`reason = product_not_archived`). Раздел `erp.stock` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/CompanyItemId'
+      responses:
+        '200':
+          description: Готово
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItemDetail'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /erp/catalog/items/bulk-archive:
+    post:
+      tags: [erp-catalog]
+      operationId: bulkArchiveCatalogItems
+      summary: 'Каталог · Список: убрать в архив несколько позиций'
+      description: >-
+        ERP `POST catalog/items/bulk-archive/` — право `catalog.manage`; до 500 карточек. Частичный успех: `done` — ушли в архив, `skipped` — остальные с причиной; карточки вне области сотрудника (`catalog.own_only`) не упоминаются. Раздел `erp.stock` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemBulkIds'
+      responses:
+        '200':
+          description: Построчный итог
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItemBulkResult'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /erp/catalog/items/bulk-restore:
+    post:
+      tags: [erp-catalog]
+      operationId: bulkRestoreCatalogItems
+      summary: 'Каталог · Список: вернуть из архива несколько позиций'
+      description: >-
+        ERP `POST catalog/items/bulk-restore/` — право `catalog.manage`; тот же итог, что у `bulk-archive`. Раздел `erp.stock` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemBulkIds'
+      responses:
+        '200':
+          description: Построчный итог
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItemBulkResult'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationFailed'
         '503':
@@ -21200,7 +21341,7 @@ components:
     MessagesConflict:
       description: >-
         409 `CONFLICT` — состояние лида не позволяет действие; код CRM — в `details.reason` (`lead_taken` с
-        `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно; КАН-5: бот не настроен, ссылки нет), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_in_progress` — ответ с этим
+        `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно; КАН-5: бот не настроен, ссылки нет), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_channel_changed` (CONV-1: канал, показанный экраном, уже другой — письмо не ушло), `reply_in_progress` — ответ с этим
         `client_message_id` ещё отправляется, повтор безопасен, `assist_disabled`, `assist_budget`,
         `assist_empty`, `assist_no_history`)
       content:
@@ -21235,7 +21376,7 @@ components:
       description: >-
         409 `CONFLICT` — номенклатура и поставщики (CAT-1): `details.reason` — `supplier_exists` (такой ИНН или рег. номер уже
         есть), `offer_exists` (цена этого поставщика на товар уже есть — правьте её), `proposal_decided` (изменение уже
-        решено), `proposal_stale` (значения справочника больше нет), `product_incomplete` (не хватает полей для публикации)
+        решено), `proposal_stale` (значения справочника больше нет), `product_incomplete` (не хватает полей для публикации), `product_in_documents` (карточку не удалить: `details.used_in` — где она используется)
       content:
         application/json:
           schema:
@@ -32921,7 +33062,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/InboundMailLink'
             - type: 'null'
-          description: Открытый лид с этим адресом
+          description: Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он
+        lead_joined:
+          type: boolean
+          description: >-
+            CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит.
+            Нет поля — не присоединено
         from_history: {type: boolean, description: 'Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач»'}
         assignee:
           oneOf:
@@ -33129,7 +33275,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/InboundMailLink'
             - type: 'null'
-          description: Открытый лид с этим адресом
+          description: Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он
+        lead_joined:
+          type: boolean
+          description: >-
+            CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит.
+            Нет поля — не присоединено
         from_history: {type: boolean, description: 'Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач»'}
         assignee:
           oneOf:
@@ -33861,6 +34012,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/LeadLetter'
             - type: 'null'
+        reply_cc:
+          type: array
+          items: {type: string}
+          description: >-
+            CONV-1: копия ответа по почте — «Кому» и «Копия» последнего письма клиента без наших адресов и самого клиента;
+            пусто — ответ уйдёт не письмом или копии нет. Поле ответа показывает «Копия: …», адреса можно убрать
         handoff:
           oneOf:
             - $ref: '#/components/schemas/HandoffInfo'
@@ -33874,6 +34031,31 @@ components:
           oneOf:
             - $ref: '#/components/schemas/LeadAccess'
             - type: 'null'
+
+    ThreadLetter:
+      type: object
+      additionalProperties: false
+      required: [mail_id, subject, from_email, cc]
+      description: >-
+        CONV-1: письмо клиента в переписке лида. Текст письма (без цитаты и подписи) — `ThreadMessage.text`; здесь —
+        откуда оно. Показывается из входящей почты, не копией: правка письма в очереди видна и тут
+      properties:
+        mail_id: {type: integer, description: 'Письмо в очереди — «Открыть письмо» (`/eds/mail/{id}`)'}
+        subject: {type: string}
+        from_email: {type: string}
+        from_name: {type: [string, 'null']}
+        cc:
+          type: array
+          items: {type: string}
+        quote:
+          type: [string, 'null']
+          description: Свёрнутая цитата и подпись в конце письма (до 6000 знаков); `null` — нет
+        sender_check:
+          type: [string, 'null']
+          enum: [unverified, unknown, null]
+          description: >-
+            Отправитель не подтверждён: `unverified` — SPF/DKIM/DMARC не прошли, `unknown` — проверить нельзя; `null` — подтверждён.
+            Копия такого письма в «Копию» ответа не предлагается
 
     ThreadAttachment:
       type: object
@@ -33916,6 +34098,14 @@ components:
           description: Метка документа у сообщения из кабинета; `null` — без метки
           oneOf:
             - $ref: '#/components/schemas/MessageContext'
+            - type: 'null'
+        letter:
+          description: >-
+            CONV-1: письмо клиента (`channel = email`) — тема, отправитель, копия, свёрнутая цитата; у прочих сообщений нет поля или
+            `null`. `id` такого сообщения — не меньше 2000000000 (номер письма + 2000000000): письма идут с первой страницей, а
+            «Показать раньше» берёт `before` только у обычных сообщений
+          oneOf:
+            - $ref: '#/components/schemas/ThreadLetter'
             - type: 'null'
         created_at: {type: string, format: date-time}
         attachments:
@@ -33976,6 +34166,20 @@ components:
           type: string
           pattern: '^[A-Za-z0-9_-]{8,64}$'
           description: Ключ повтора черновика — тот же при «Повторить»
+        cc:
+          type: [array, 'null']
+          maxItems: 20
+          items: {type: string}
+          description: >-
+            CONV-1: копия ответа по почте — ровно тот список, что экран показал («Копия: …», `reply_cc` карточки без убранных
+            адресов). Не передана или `[]` — без копии. Адрес не из писем лида с подтверждённым отправителем — 422 с полем `cc`.
+            Мессенджер и кабинет копии не имеют
+        via:
+          type: [string, 'null']
+          enum: [telegram, cabinet, email, null]
+          description: >-
+            CONV-1: канал ответа, который показал экран (`reply_via` карточки). При отправке канал другой — 409 `CONFLICT`
+            `reply_channel_changed`, ничего не уходит: «Обновите переписку»
 
     SentMessage:
       type: object
@@ -37204,6 +37408,43 @@ components:
         name: {type: string}
         sku: {type: string}
         by: {type: string, enum: [manufacturer_part_number, gost_drawing, name]}
+    CatalogItemUsageRef:
+      type: object
+      additionalProperties: false
+      required: [id, number]
+      properties:
+        id: {$ref: '#/components/schemas/CompanyItemRef'}
+        number: {type: string}
+    CatalogItemUsage:
+      type: object
+      additionalProperties: false
+      description: 'Где карточка используется: КП, счёт, заказ поставщику, запрос цен или склад; от этого зависит «Удалить»'
+      required: [kind, count, refs]
+      properties:
+        kind: {type: string, enum: [quote, invoice, supplier_order, price_request, warehouse]}
+        count: {type: integer, minimum: 0, description: 'Документов (для склада — записей учёта)'}
+        refs: {type: array, items: {$ref: '#/components/schemas/CatalogItemUsageRef'}, description: 'Первые номера документов; у запроса цен и склада пусто'}
+    CatalogItemBulkIds:
+      type: object
+      additionalProperties: false
+      required: [ids]
+      properties:
+        ids: {type: array, minItems: 1, maxItems: 500, items: {type: string, pattern: '^[0-9]+$', maxLength: 12}}
+    CatalogItemBulkSkipped:
+      type: object
+      additionalProperties: false
+      required: [product_id, error]
+      properties:
+        product_id: {$ref: '#/components/schemas/CompanyItemRef'}
+        error: {type: string, enum: [product_not_yours, product_already_archived, product_not_archived, product_status_missing]}
+    CatalogItemBulkResult:
+      type: object
+      additionalProperties: false
+      required: [done, drafted, skipped]
+      properties:
+        done: {type: array, items: {$ref: '#/components/schemas/CompanyItemRef'}, description: 'С чем сделано'}
+        drafted: {type: array, items: {$ref: '#/components/schemas/CompanyItemRef'}, description: 'Только при возврате из архива: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации)'}
+        skipped: {type: array, items: {$ref: '#/components/schemas/CatalogItemBulkSkipped'}, description: 'Остальные, с причиной'}
     CatalogItemMerge:
       type: object
       additionalProperties: false
@@ -37326,7 +37567,7 @@ components:
     CatalogItemDetail:
       type: object
       additionalProperties: false
-      required: [id, sku, name, thumbnail, kind, unit, vat_rate, vat_effective, category, status, offers_count, nearest_valid_until, docs_count, proposals_count, description, gost_drawing, hs_code, manufacturer_part_number, brand, brand_id, source_supplier, offers, prices_visible, tech_docs, images, origin, warranty, proposals, publish, catalog_price, brand_company]
+      required: [id, sku, name, thumbnail, kind, unit, vat_rate, vat_effective, category, status, offers_count, nearest_valid_until, docs_count, proposals_count, description, gost_drawing, hs_code, manufacturer_part_number, brand, brand_id, source_supplier, offers, prices_visible, tech_docs, images, origin, warranty, proposals, publish, catalog_price, brand_company, can_manage, used_in]
       properties:
         id: {$ref: '#/components/schemas/CompanyItemRef'}
         sku: {type: string}
@@ -37376,6 +37617,8 @@ components:
           description: 'Ожидание решения: в списке `review=waiting` и в карточке; `null` — карточка не ждёт проверки'
         completeness: {type: [integer, 'null'], minimum: 0, maximum: 100, description: 'Полнота карточки, % — в списке `review=waiting` и в карточке'}
         catalog_price: {$ref: '#/components/schemas/CatalogPrice'}
+        can_manage: {type: boolean, description: 'Можно ли распоряжаться карточкой («В архив», «Удалить»): право `catalog.manage` у её владельца'}
+        used_in: {type: array, items: {$ref: '#/components/schemas/CatalogItemUsage'}, description: 'Где карточка используется; пусто — её можно удалить'}
     CatalogReviewInfo:
       type: object
       additionalProperties: false

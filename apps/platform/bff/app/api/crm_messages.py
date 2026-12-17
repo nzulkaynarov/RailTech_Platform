@@ -177,7 +177,8 @@ async def get_thread(
     return ConversationThread(
         items=[thread_message(number, m, names, now) for m in rows],
         notes=[team_note(n, names) for n in notes],
-        has_more=len(rows) >= limit,
+        # письма идут сверх `limit` сообщений своего окна дат: «раньше» считаем по сообщениям
+        has_more=sum(1 for m in rows if not isinstance(m.meta.get("letter"), dict)) >= limit,
     )
 
 

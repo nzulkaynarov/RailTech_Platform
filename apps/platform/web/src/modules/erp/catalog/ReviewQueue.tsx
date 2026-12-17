@@ -45,8 +45,14 @@ function useWaitingCount(): number | undefined {
   return query.data?.total;
 }
 
-/** Вид списка позиций: все, очередь проверки партнёров, новые из заявок (ADR-0027). */
-export type QueueView = "all" | "waiting" | "requests";
+/** Сколько карточек в архиве: счётчик у вида «В архиве» (страница размером 1, берётся `total`). */
+function useArchivedCount(): number | undefined {
+  const query = useListCatalogItems({ status: "archived", page: 1, page_size: 1 });
+  return query.data?.total;
+}
+
+/** Вид списка позиций: все, очередь проверки партнёров, новые из заявок (ADR-0027), архив (CATALOG-ARCHIVE-1). */
+export type QueueView = "all" | "waiting" | "requests" | "archived";
 
 /**
  * Выбор вида «Все позиции / Ждут проверки · N / Новые из заявок · N» (одна строка фильтров, polish pw1): адрес хранит
@@ -64,6 +70,7 @@ export function QueueSwitch({
   const { t } = useTranslation("catalog");
   const count = useWaitingCount();
   const requests = useRequestsCount();
+  const archived = useArchivedCount();
   return (
     <FilterField id={id} label={t("queue.view")} width={190}>
       <Select
@@ -84,6 +91,13 @@ export function QueueSwitch({
               requests === undefined
                 ? t("queue.requests")
                 : t("queue.requestsCount", { count: requests }),
+          },
+          {
+            value: "archived",
+            label:
+              archived === undefined
+                ? t("queue.archived")
+                : t("queue.archivedCount", { count: archived }),
           },
         ]}
       />

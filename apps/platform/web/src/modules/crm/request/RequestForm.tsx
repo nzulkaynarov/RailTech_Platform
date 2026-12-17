@@ -68,13 +68,19 @@ import { LetterField } from "./LetterField";
 import "../crm.css";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+/** Предел поля «Суть запроса» (то же число в `maxLength` поля) */
+const SUMMARY_MAX = 5000;
 
 function newKey(): string {
   return crypto.randomUUID();
 }
 
 /** Начальные значения из лида: компания и контакты из переписки, суть — запрос, который собрал бот. */
-function initialState(lead: LeadCard | null, clientId: number | null): RequestFormState {
+function initialState(
+  lead: LeadCard | null,
+  clientId: number | null,
+  letterText: string | null = null,
+): RequestFormState {
   const state = emptyRequestForm();
   const fixed = clientId ?? lead?.client?.id ?? null;
   if (fixed !== null) {
@@ -86,7 +92,8 @@ function initialState(lead: LeadCard | null, clientId: number | null): RequestFo
   state.phone = lead.contacts.phone ?? "";
   state.email = lead.contacts.email ?? "";
   state.useLeadTelegram = lead.channel === "telegram" && Boolean(lead.contacts.telegram);
-  state.summary = lead.need ?? "";
+  // Лид из письма: суть — текст письма (его можно править), тема остаётся лишь в карточке лида
+  state.summary = letterText ? letterText.slice(0, SUMMARY_MAX) : (lead.need ?? "");
   return state;
 }
 
@@ -143,6 +150,8 @@ export interface RequestFormProps {
   letterFrom?: LetterSource | null;
   /** Файл письма уже в EDS («Передать в работу» из входящего, план 1.9): форма получает готовое письмо */
   letterFile?: { id: string; name: string } | null;
+  /** Текст письма, из которого заведён лид: подставляется в запрос вместо темы (CONV-1) */
+  letterText?: string | null;
   /** Что известно из входящего письма (ВХОД-1): название компании ждёт в поле выбора серым, суть и почта подставлены */
   letterHint?: { company: string; summary: string; email: string } | null;
   /** Предупреждение о партнёре уже показано над формой («Кто это?»): второй раз на шаге «Клиент» не повторяется */
@@ -227,6 +236,7 @@ export function RequestForm({
   letterFrom = null,
   letterFile = null,
   letterHint = null,
+  letterText = null,
   template = null,
   hintShown = false,
   onCreated,
@@ -240,7 +250,7 @@ export function RequestForm({
   const id = (name: string) => `${ids}-${name}`;
   const [requestKey, setRequestKey] = useState(newKey);
   const [state, setState] = useState<RequestFormState>(() => ({
-    ...initialState(lead, clientId),
+    ...initialState(lead, clientId, letterText),
     // Заявка из письма без лида: согласие отмечается «письмом» по умолчанию, из «+ Создать» — выбор за сотрудником
     ...(letterFile && !lead ? { consentMethod: "email" as const } : {}),
     ...(letterHint ? { summary: letterHint.summary.slice(0, 5000), email: letterHint.email } : {}),
@@ -375,7 +385,7 @@ export function RequestForm({
   // Черновик: предлагается кнопками, а не подставляется молча; пока выбор не сделан, прежний не перезаписывается.
   const userId = me.id;
   const scope = requestDraftScope(lead?.lead ?? null, clientId, letterFile?.id ?? null);
-  const [baseline] = useState(() => initialState(lead, clientId));
+  const [baseline] = useState(() => initialState(lead, clientId, letterText));
   const [offer, setOffer] = useState<RequestDraft | null>(() =>
     userId ? readRequestDraft(userId, scope) : null,
   );
@@ -1025,7 +1035,7 @@ export function RequestForm({
                   <Input.TextArea
                     id={id("summary")}
                     value={state.summary}
-                    maxLength={5000}
+                    maxLength={SUMMARY_MAX}
                     autoSize={{ minRows: 3, maxRows: 8 }}
                     aria-invalid={errors.summary ? true : undefined}
                     aria-describedby={describedBy("summary", true)}

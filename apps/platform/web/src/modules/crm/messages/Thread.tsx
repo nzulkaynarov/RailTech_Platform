@@ -1,7 +1,9 @@
+import "../../../shared/ui/leadLetter.css";
 import { Button, Spin } from "antd";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ApiError } from "../../../shared/api/errors";
 import type { ThreadAttachment, ThreadMessage } from "../../../shared/api/generated/model";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { getCrmThread, useGetCrmThread } from "../../../shared/api/generated/platform-bff";
@@ -52,6 +54,35 @@ function ToRequest({
     >
       {t("thread.toRequest")}
     </LinkButton>
+  );
+}
+
+/** Письмо клиента: тема, копия, «Открыть письмо»; цитата и подпись свёрнуты — основной текст идёт в пузыре ниже */
+function LetterHead({ letter }: { letter: NonNullable<ThreadMessage["letter"]> }) {
+  const { t } = useTranslation("messages");
+  return (
+    <div className="pf-msg-letter">
+      <span className="pf-msg-letter-subject">
+        {t("thread.letterSubject", { subject: letter.subject || "—" })}
+      </span>
+      {letter.sender_check ? (
+        <span className="pf-msg-letter-check">
+          {t(
+            letter.sender_check === "unverified"
+              ? "thread.senderUnverified"
+              : "thread.senderUnknown",
+          )}
+        </span>
+      ) : null}
+      {letter.cc.length ? (
+        <span className="pf-msg-letter-cc">
+          {t("thread.letterCc", { list: letter.cc.join(", ") })}
+        </span>
+      ) : null}
+      <LinkButton size="small" to={`/eds/mail/${String(letter.mail_id)}`}>
+        {t("thread.openLetter")}
+      </LinkButton>
+    </div>
   );
 }
 
@@ -107,7 +138,14 @@ function Bubble({ entry, lead, canCreate }: { entry: Entry; lead: string; canCre
           {context}
         </span>
       ) : null}
+      {message.letter ? <LetterHead letter={message.letter} /> : null}
       {message.text ? <div className="pf-msg-bubble">{message.text}</div> : null}
+      {message.letter?.quote ? (
+        <details className="pf-msg-quote">
+          <summary>{t("thread.quote")}</summary>
+          <div className="pf-msg-quote-text">{message.letter.quote}</div>
+        </details>
+      ) : null}
       <DeliveryMark message={message} />
       {message.attachments.length ? (
         <div className="pf-msg-files">
@@ -122,6 +160,26 @@ function Bubble({ entry, lead, canCreate }: { entry: Entry; lead: string; canCre
         </div>
       ) : null}
     </li>
+  );
+}
+
+/**
+ * Ленту не прочли: это не «сообщений пока нет». Отказ в доступе (403) называется отдельно — и тем, кто читает переписку,
+ * если CRM его назвала (`details.assigned_user_name`); остальное — «Повторить».
+ */
+function ThreadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const { t } = useTranslation("messages");
+  const denied = error instanceof ApiError && error.status === 403;
+  const holder = error instanceof ApiError ? error.details["assigned_user_name"] : null;
+  return (
+    <div className="pf-msg-center pf-msg-load-error" role="alert">
+      <strong>{denied ? t("thread.noAccess") : t("thread.loadFailed")}</strong>
+      {denied && typeof holder === "string" && holder ? (
+        <span>{t("thread.noAccessBy", { name: holder })}</span>
+      ) : null}
+      {denied ? null : <span>{t("thread.loadFailedHint")}</span>}
+      {denied ? null : <Button onClick={onRetry}>{t("thread.retry")}</Button>}
+    </div>
   );
 }
 
@@ -159,8 +217,9 @@ export function Thread({
   }, [lastId, latest.data?.notes.length]);
 
   const loadOlder = async () => {
+    // Письма клиента идут с первой страницей и свой номер для «раньше» не дают — отсчёт от обычных сообщений
     const first = entries.find(
-      (e): e is Extract<Entry, { kind: "message" }> => e.kind === "message",
+      (e): e is Extract<Entry, { kind: "message" }> => e.kind === "message" && !e.message.letter,
     );
     if (!first) return;
     setLoadingOlder(true);
@@ -188,6 +247,13 @@ export function Thread({
         <div className="pf-msg-center">
           <Spin />
         </div>
+      ) : latest.isError && !latest.data ? (
+        <ThreadError
+          error={latest.error}
+          onRetry={() => {
+            void latest.refetch();
+          }}
+        />
       ) : (
         <>
           {hasMore ? (
