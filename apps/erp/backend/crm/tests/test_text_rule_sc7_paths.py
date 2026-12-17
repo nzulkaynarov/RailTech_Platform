@@ -74,6 +74,48 @@ def test_calc_copy_journal_declines_the_lines_word(world):
     assert "1 строка из " + world["deal"].number in entry.detail, entry.detail
 
 
+def test_copy_from_a_previous_request_keeps_a_card_archived_since(world):
+    """«Как в прошлой заявке»: строка из прошлого расчёта берёт карточку, даже если её с тех пор убрали в архив."""
+    from catalog.models import ProductStatus
+
+    _started(world)
+    world["rail"].status = ProductStatus.objects.get_or_create(
+        code="ARCHIVED", defaults={"name": "Архив", "sort_order": 90}
+    )[0]
+    world["rail"].save(update_fields=["status"])
+    other = Deal.objects.create(
+        title="Новая заявка",
+        company=world["deal"].company,
+        manager=world["supply"],
+        stage=DealStage.objects.get(code="RFQ_OPEN"),
+    )
+    import uuid
+    from datetime import datetime, timezone
+    from decimal import Decimal
+
+    from crm.services import calc_tasks
+
+    calc_tasks.apply_resolution(
+        other,
+        eds_letter_id=uuid.uuid4(),
+        letter_number="ВХ-105/26",
+        letter_subject="Запрос КП",
+        text="Рассчитать",
+        due=date(2026, 11, 20),
+        min_margin_pct=Decimal("15"),
+        decided_by_crm_user_id=3,
+        decided_by_name="Директор",
+        decided_at=datetime(2026, 11, 1, 6, 30, tzinfo=timezone.utc),
+        assignees=[calc_tasks.Assignment(11, "goods"), calc_tasks.Assignment(12, "services")],
+    )
+    response = _api(world["supply"]).post(
+        f"/api/v1/calc/{other.pk}/copy/", {"from_deal_id": world["deal"].pk}, format="json"
+    )
+    assert response.status_code == 201, response.json()
+    copied = Deal.objects.get(pk=other.pk).quotes.first().items.get()
+    assert copied.product_id == world["rail"].pk
+
+
 def test_contract_signed_bell_names_the_deal_by_number(contract_world):
     from crm.services.contracts import _notify_contract_signed
 

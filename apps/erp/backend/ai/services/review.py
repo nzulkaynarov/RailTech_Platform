@@ -197,6 +197,7 @@ def match_of(kind: str | None, values: dict) -> dict:
     if brand and mpn:
         exact = (
             Product.objects.filter(brand__name__iexact=brand, manufacturer_part_number__iexact=mpn)
+            .exclude(status__code="ARCHIVED")  # архивную карточку не предлагают
             .select_related("brand")
             .first()
         )
@@ -230,6 +231,7 @@ class _Matcher:
             found = (
                 Product.objects.annotate(_mpn=Lower("manufacturer_part_number"))
                 .filter(_mpn__in=mpns, brand__isnull=False)
+                .exclude(status__code="ARCHIVED")
                 .select_related("brand")
                 .order_by("-pk")
             )
@@ -302,7 +304,7 @@ def similar_to(name: str, *, exclude: int | None = None) -> list[dict]:
     from catalog.fuzzy import fuzzy_products
     from catalog.models import Product
 
-    query = Product.objects.select_related("brand")
+    query = Product.objects.exclude(status__code="ARCHIVED").select_related("brand")
     if exclude is not None:
         query = query.exclude(pk=exclude)
     return [_product_ref(product) for product in fuzzy_products(query, name, limit=SIMILAR_LIMIT)]

@@ -1276,6 +1276,8 @@ class LineInput:
     product_id: Optional[int] = None
     article: str = ""
     note: str = ""
+    #: строка взята из существующего документа (прошлый расчёт): карточка в архиве не отказывает, связь сохраняется
+    from_document: bool = False
 
 
 def _quantity(value) -> Decimal:
@@ -1294,7 +1296,7 @@ def _unit(code: str) -> tuple[str, str]:
     return unit.code, unit.name[:32]
 
 
-def _product(product_id: Optional[int], user=None, current_id: Optional[int] = None):
+def _product(product_id: Optional[int], user=None, current_id: Optional[int] = None, allow_archived: bool = False):
     """Карточка для строки расчёта; вне области сотрудника («свои карточки и назначенные поставщики») — как несуществующая.
 
     Карточка в архиве к новой строке не прикрепляется (`PRODUCT_ARCHIVED`); та, что уже стоит в строке (`current_id`), проходит.
@@ -1311,7 +1313,7 @@ def _product(product_id: Optional[int], user=None, current_id: Optional[int] = N
     )
     if product is None:
         raise CalcError("PRODUCT_NOT_FOUND", 400)
-    if product.status.code == "ARCHIVED" and product.pk != current_id:
+    if product.status.code == "ARCHIVED" and product.pk != current_id and not allow_archived:
         raise CalcError("PRODUCT_ARCHIVED", 400)
     return product
 
@@ -1574,7 +1576,7 @@ def add_lines(deal_id: int, user, rows: list[LineInput], import_id=None) -> dict
     quote = _draft_or_409(deal)
     prepared = []
     for row in rows:
-        product = _product(row.product_id, user)
+        product = _product(row.product_id, user, allow_archived=row.from_document)
         zone = (
             (Zone.SERVICES if product.is_service else Zone.GOODS)
             if product is not None
@@ -1723,6 +1725,7 @@ def copy_lines(deal_id: int, user, from_deal_id: int) -> dict:
             product_id=item.product_id,
             article=item.mpn or "",
             note=item.note or "",
+            from_document=True,
         )
         for item in mine
     ]
