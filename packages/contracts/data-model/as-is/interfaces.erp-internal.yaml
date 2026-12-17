@@ -484,12 +484,14 @@ schemas:
     properties:
       "results": {"items": {"ref": "CalcDealRef"}, "required": true, "type": "array"}
   "CalcError":
-    used_by: {"request": [], "response": ["calc_catalog_search", "calc_close", "calc_close_reasons", "calc_contact", "calc_copy", "calc_deal_refs", "calc_executor_options", "calc_executor_set", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_parse", "calc_parse_request_file", "calc_parse_request_file_retrieve", "calc_previous_list", "calc_ready", "calc_remind", "calc_request_card", "calc_request_intake", "calc_revise", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "calc_withdraw"]}
+    used_by: {"request": [], "response": ["calc_catalog_search", "calc_close", "calc_close_reasons", "calc_contact", "calc_copy", "calc_deal_refs", "calc_executor_options", "calc_executor_set", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_parse", "calc_parse_request_file", "calc_parse_request_file_retrieve", "calc_previous_list", "calc_ready", "calc_remind", "calc_request_card", "calc_request_intake", "calc_revise", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "calc_withdraw", "crm_quotes_submit_for_review_create"]}
     meta: {"type": "object"}
     properties:
       "detail": {"required": true, "type": "string"}
       "missing": {"required": false, "type": "integer"}
       "zone": {"required": false, "type": "string"}
+      "reason": {"description": "RESP-CALC: код отказа словами для экрана (нижний регистр)", "required": false, "type": "string"}
+      "who_can": {"description": "403: кто может это сделать — имя и должность", "items": {"ref": "CalcPerson"}, "required": false, "type": "array"}
       "stage": {"required": false, "type": "string"}
       "available_at": {"description": "429: когда можно напомнить снова", "format": "date-time", "required": false, "type": "string"}
       "retry_after_seconds": {"required": false, "type": "integer"}
@@ -668,6 +670,12 @@ schemas:
       "options": {"description": "Короткий список действующих цен, от дешёвой", "items": {"ref": "CalcPartnerOption"}, "required": true, "type": "array"}
       "expired": {"allOf": [{"ref": "CalcPartnerExpired"}], "description": "Последняя истёкшая цена, когда действующих нет (молча не берётся)", "nullable": true, "required": true}
       "can_request": {"description": "Действующей цены нет — предложить «Запросить цену»", "required": true, "type": "boolean"}
+  "CalcPerson":
+    used_by: {"request": [], "response": ["calc_catalog_search", "calc_close", "calc_close_reasons", "calc_contact", "calc_copy", "calc_deal_refs", "calc_executor_options", "calc_executor_set", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_parse", "calc_parse_request_file", "calc_parse_request_file_retrieve", "calc_previous_list", "calc_ready", "calc_remind", "calc_request_card", "calc_request_intake", "calc_revise", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "calc_withdraw", "crm_quotes_submit_for_review_create"]}
+    meta: {"description": "Кто может: имя и должность, без почты и телефона (правило ACCESS-HINT).", "type": "object"}
+    properties:
+      "name": {"required": true, "type": "string"}
+      "position": {"nullable": true, "required": true, "type": "string"}
   "CalcPrevious":
     used_by: {"request": [], "response": ["calc_previous_list"]}
     meta: {"description": "План 1.5: прошлый расчёт того же клиента — основа «Как в прошлой заявке».", "type": "object"}
@@ -696,6 +704,7 @@ schemas:
       "rejected_by": {"description": "Кто отклонил КП при `state = rejected`; иначе null", "nullable": true, "oneOf": [{"ref": "RejectedByEnum"}, {"ref": "NullEnum"}], "required": true}
       "reject_reason": {"description": "Причина клиента или комментарий директора при `state = rejected`", "nullable": true, "required": true, "type": "string"}
       "can_revise": {"description": "Клиент отклонил КП, заявка в расчёте и у сотрудника право `quote.build`: доступны «Новая версия КП» (`POST /calc/<deal_id>/new-version/`) и «Отказ по заявке» (`POST /calc/<deal_id>/lost/`)", "required": true, "type": "boolean"}
+      "who_can_revise": {"description": "RESP-CALC: права `quote.build` нет — кто может «Новая версия КП»", "items": {"ref": "CalcPerson"}, "required": false, "type": "array"}
       "can_revise_before_send": {"description": "КП одобрено, клиенту не уходило, заявка в расчёте, у сотрудника право `quote.build`: доступно «Исправить» (`POST /calc/<deal_id>/revise/`)", "required": true, "type": "boolean"}
       "vat_rate": {"format": "decimal", "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$", "required": true, "type": "string"}
       "terms": {"ref": "CalcTerms", "required": true}
@@ -813,6 +822,7 @@ schemas:
       "due": {"format": "date", "required": true, "type": "string"}
       "min_margin_pct": {"format": "decimal", "nullable": true, "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$", "required": true, "type": "string"}
       "assignees": {"items": {"ref": "CalcAssignee"}, "required": true, "type": "array"}
+      "zones": {"items": {"ref": "CalcZoneState"}, "required": false, "type": "array"}
   "CalcTaskList":
     used_by: {"request": [], "response": ["calc_tasks_list"]}
     meta: {"type": "object"}
@@ -915,6 +925,15 @@ schemas:
     properties:
       "reason": {"description": "Причина отзыва КП (обязательна)", "max_length": 2000, "min_length": 1, "required": true, "type": "string"}
       "quote_id": {"description": "КП, которое отзывают (обязательно): сверка с последней версией заявки, устаревшая карточка — 409", "required": true, "type": "integer"}
+  "CalcZoneState":
+    used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_terms_update", "calc_withdraw"]}
+    meta: {"description": "RESP-CALC: зона виз расчёта — кто её ведёт, может ли действовать сотрудник и кто может.", "type": "object"}
+    properties:
+      "zone": {"description": "goods | services", "required": true, "type": "string"}
+      "assignee": {"description": "Назначенный, который может действовать; null — зона свободна", "nullable": true, "required": true, "type": "string"}
+      "free": {"description": "Зона без исполнителя: строки и визу даёт любой держатель права зоны", "required": true, "type": "boolean"}
+      "can_act": {"description": "Сотрудник может править строки и ставить визу в зоне", "required": true, "type": "boolean"}
+      "who_can": {"items": {"ref": "CalcPerson"}, "required": true, "type": "array"}
   "CancelActRequest":
     used_by: {"request": ["crm_acts_cancel_create"], "response": []}
     meta: {"type": "object"}

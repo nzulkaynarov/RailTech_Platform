@@ -320,6 +320,20 @@ describe("«Создать заявку» из лида и из клиента (
     expect(within(panel).queryByText(/^Клиент получит:/)).toBeNull();
   });
 
+  it("RESP-CALC: резолюция не нужна — после создания «В расчёте», а не «Ждёт резолюции»", async () => {
+    updateCompanyMock((state) => {
+      state.quote.request_resolution = "never";
+    });
+    const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
+    open(panel, "Запрос");
+    await attach(panel);
+    fireEvent.click(await submitButton(panel));
+    expect(await within(panel).findByText("Заявка создана")).toBeVisible();
+    expect(await within(panel).findByText("В расчёте: резолюция не нужна.")).toBeVisible();
+    expect(within(panel).queryByText("Ждёт резолюции.")).toBeNull();
+    resetCompanyMock();
+  });
+
   it("учёт недоступен: номера нет, вместо «Ждёт резолюции» — «Не передана в учёт» (Б-7)", async () => {
     window.localStorage.setItem(MOCK_ERP_DOWN_KEY, "1");
     const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");

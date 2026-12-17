@@ -34398,6 +34398,32 @@ components:
         assignees:
           type: array
           items: {$ref: '#/components/schemas/CalcAssignee'}
+        zones:
+          type: array
+          description: 'RESP-CALC. По зоне виз: кто ведёт, может ли действовать сотрудник и кто может; свободная зона — без исполнителя'
+          items: {$ref: '#/components/schemas/CalcZoneState'}
+
+    CalcPerson:
+      type: object
+      additionalProperties: false
+      required: [name, position]
+      description: Человек в ответе «кто может» — имя и должность, без почты и телефона
+      properties:
+        name: {type: string}
+        position: {type: [string, 'null']}
+
+    CalcZoneState:
+      type: object
+      additionalProperties: false
+      required: [zone, assignee, free, can_act, who_can]
+      properties:
+        zone: {type: string, enum: [goods, services]}
+        assignee: {type: [string, 'null'], description: 'Назначенный, который может действовать; null — зона свободна'}
+        free: {type: boolean, description: 'Зона без исполнителя: строки и визу даёт любой держатель права зоны'}
+        can_act: {type: boolean, description: Сотрудник может править строки и ставить визу в зоне}
+        who_can:
+          type: array
+          items: {$ref: '#/components/schemas/CalcPerson'}
 
     CalcRequestItem:
       type: object
@@ -34456,6 +34482,10 @@ components:
           description: >-
             Клиент отклонил КП, заявка в расчёте и у сотрудника право `quote.build`: доступны «Новая версия КП»
             (`newCalcQuoteVersion`) и «Отказ по заявке» (`loseCalcRequest`)
+        who_can_revise:
+          type: array
+          description: 'RESP-CALC. Клиент отклонил КП, а у сотрудника права нет: кто может сделать «Новую версию КП» (имя и должность); иначе поля нет'
+          items: {$ref: '#/components/schemas/CalcPerson'}
         can_revise_before_send:
           type: boolean
           description: >-

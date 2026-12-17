@@ -15,6 +15,7 @@
     "done": "ötilgan",
     "current": "joriy qadam",
     "upcoming": "oldinda",
+    "skipped": "talab qilinmaydi",
     "lostAt": "{{step}}-qadamda töxtatilgan"
   },
   "consequence": {

@@ -40,7 +40,7 @@ def _calc_done(row: Notification) -> bool:
     """Задание на расчёт выполнено по факту, а не по стадии сделки: расчёт сдан директору (КП вышло из черновика) или
     визы зон исполнителя на месте. Сделка, что при назначении стояла не в «Расчёте», стадией не закрывается."""
     from crm.constants import DealStageCode, QuoteStatusCode
-    from crm.services import calc_tasks
+    from crm.services import calc_tasks, zone_access
     from crm.services.calculation import calc_of, calc_quote, is_signed, zone_of
 
     deal = row.deal
@@ -58,6 +58,7 @@ def _calc_done(row: Notification) -> bool:
     zones = set(
         task.assignees.filter(user_id=row.user_id, zone__in=["goods", "services"]).values_list("zone", flat=True)
     )
+    zones |= set(zone_access.free_zones_held(task, row.user_id))  # RESP-CALC: держатель свободной зоны
     items = [item for item in quote.items.billable().select_related("product", "calc") if zone_of(item) in zones]
     return bool(items) and all(
         is_signed(item) and calc_of(item).visa_at >= row.created_at for item in items  # type: ignore[union-attr]

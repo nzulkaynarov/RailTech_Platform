@@ -15,6 +15,7 @@
     "done": "completed",
     "current": "current step",
     "upcoming": "upcoming",
+    "skipped": "not required",
     "lostAt": "stopped at step {{step}}"
   },
   "consequence": {

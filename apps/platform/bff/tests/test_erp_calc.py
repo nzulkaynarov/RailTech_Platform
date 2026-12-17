@@ -595,6 +595,31 @@ async def test_sign_is_proxied_and_zone_refusal_of_erp_keeps_its_reason(
     assert denied.json()["details"]["reason"] == "zone_not_permitted"
 
 
+async def test_zone_refusal_carries_who_can_without_contacts(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """RESP-CALC: отказ называет, кто может, — имя и должность; почта и телефон наружу не идут."""
+    await web.login(["SUPPLY"])
+    erp.post(f"{CALC}/104/lines/8/visa/").mock(
+        return_value=httpx.Response(
+            403,
+            json={
+                "detail": "ZONE_NOT_PERMITTED",
+                "zone": "services",
+                "reason": "zone_not_permitted",
+                "who_can": [
+                    {"name": "Демо Инженеров", "position": "Главный инженер", "email": "x@y.test"}
+                ],
+            },
+        )
+    )
+    denied = await call(web, "POST", f"/erp/calc/{ENCODED}/lines/8/visa")
+    assert denied.status_code == 403
+    details = denied.json()["details"]
+    assert details["reason"] == "zone_not_permitted"
+    assert details["who_can"] == [{"name": "Демо Инженеров", "position": "Главный инженер"}]
+
+
 async def test_ready_without_all_visas_is_409_from_erp(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:
@@ -639,6 +664,7 @@ async def test_ready_sends_the_quote_to_the_director(
         "reject_reason": None,
         "can_revise": False,
         "can_revise_before_send": False,
+        "who_can_revise": [],
         "vat_rate": "12.00",
     }
 

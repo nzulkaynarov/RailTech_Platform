@@ -145,11 +145,21 @@ def test_without_a_manager_the_card_shows_who_the_quote_prints(world, colleague)
     assert _quote_manager(SimpleNamespace(deal=deal)) == colleague
 
 
+def _no_zone_work(world) -> None:  # noqa: F811
+    """Ход не за исполнителями зон и не за держателями их прав (RESP-CALC: свободная зона — «мои» у держателей права)."""
+    from accounts.models import CompanyRole
+
+    for role in CompanyRole.objects.all():
+        role.permissions = [p for p in role.permissions if not p.startswith("quote.visa_")]
+        role.save(update_fields=["permissions"])
+
+
 def test_after_handover_mine_queue_and_bell_follow_the_new_executor(world, colleague):  # noqa: F811
     from crm.models import CalcTaskAssignee as CalcAssignee
     from notifications.models import Notification
 
     CalcAssignee.objects.filter(task__deal=world["deal"]).delete()  # ход не за исполнителями зон: остаётся «владелец»
+    _no_zone_work(world)
     tasks = "/api/v1/calc/tasks/"
 
     def mine(user):
@@ -191,6 +201,7 @@ def test_a_stale_assigned_to_does_not_keep_the_request_with_the_previous_holder(
 
     Deal.objects.filter(pk=world["deal"].pk).update(assigned_to=world["supply"])
     CalcTaskAssignee.objects.filter(task__deal=world["deal"]).delete()
+    _no_zone_work(world)
     assert _handover(world, world["supply"], colleague.pk).status_code == 200
     assert (_mine(world["supply"]), _mine(colleague)) == (0, 1)
 
