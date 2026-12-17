@@ -45,9 +45,7 @@ def test_provisioning_stores_the_flag_and_keeps_it_when_the_field_is_absent():
     assert CustomUser.objects.get(pk=result["erp_user_id"]).is_service is False
 
 
-def test_a_service_account_with_the_right_is_not_offered_as_executor_and_cannot_receive_the_request(
-    world,
-):  # noqa: F811
+def test_a_service_account_is_not_offered_as_executor_and_cannot_receive_the_request(world):  # noqa: F811
     service = _service(world)
     rows = _api(world["supply"]).get(_url(world, "executors/")).json()["results"]
     assert service.pk not in {row["id"] for row in rows}
