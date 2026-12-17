@@ -121,3 +121,22 @@ def test_position_of_a_crm_employee_is_not_edited_in_erp(client, positions):
 def test_own_erp_user_without_crm_mapping_keeps_the_text(positions):
     user = CustomUser.objects.create_user(email="solo@own.test", username="solo", password="x", position="Директор")
     assert position_of(user, "uz") == "Директор"
+
+
+def test_superuser_cannot_rewrite_the_position_of_a_crm_employee_through_the_admin_api(client, positions):
+    employee = _provision(client, position_code="sales_manager", position="Менеджер по продажам")
+    admin = CustomUser.objects.create_superuser(email="root@own.test", username="root", password="x")
+    api = APIClient()
+    api.force_authenticate(user=admin)
+    response = api.patch(f"/api/v1/accounts/users/{employee.pk}/", {"position": "Директор"}, format="json")
+    assert response.status_code == 200, response.content
+    employee.refresh_from_db()
+    assert employee.position == "Менеджер по продажам"
+    assert response.data["position"] == "Менеджер по продажам"
+
+
+def test_people_in_the_access_hint_are_named_by_position_of(client, positions):
+    from crm.services import zone_access
+
+    user = _provision(client, position_code="sales_manager", position="Менеджер по продажам")
+    assert zone_access.people([user])[0]["position"] == "Менеджер по продажам"
