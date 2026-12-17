@@ -322,6 +322,14 @@ export function mailText(id: number): string | null {
 }
 
 /** С адреса письма уже есть открытый лид — как CRM, которая находит его по адресу отправителя. */
+/** Письмо с файлом уже присоединено к открытому лиду, но остаётся в очереди (CONV-1). */
+export function markMailJoinedToLead(
+  id: number,
+  lead: { id: number; number: string; name: string },
+): void {
+  update(id, (mail) => ({ ...mail, lead, lead_joined: true }));
+}
+
 export function markMailKnownLead(
   id: number,
   lead: { id: number; number: string; name: string },

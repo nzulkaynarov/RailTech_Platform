@@ -2,7 +2,7 @@
 schema_version: 1
 system: crm
 source: "apps/crm/backend/app/models (SQLAlchemy metadata)"
-counts: {"tables": 66, "views": 0, "columns": 795, "foreign_keys": 92, "constraints": 86, "indexes": 87, "soft_delete_tables": 7, "text_record_columns": 2}
+counts: {"tables": 66, "views": 0, "columns": 795, "foreign_keys": 92, "constraints": 86, "indexes": 88, "soft_delete_tables": 7, "text_record_columns": 2}
 tables:
   - name: "audit_log"
     kind: "history"
@@ -553,6 +553,7 @@ tables:
       - {"kind": "check", "name": "ck_inbound_mail_type_source", "condition": "type_source IS NULL OR type_source IN ('rule', 'ai', 'manual')"}
     indexes:
       - {"name": "ix_inbound_mail_assignee_status", "columns": ["assignee_id", "status"]}
+      - {"name": "ix_inbound_mail_lead_id", "columns": ["lead_id"], "condition": "lead_id IS NOT NULL"}
       - {"name": "ix_inbound_mail_status_activity", "columns": ["status", "activity_at"]}
       - {"name": "ix_inbound_mail_thread_root", "columns": ["thread_root_id"]}
       - {"name": "ix_inbound_mail_type_code", "columns": ["type_code"]}

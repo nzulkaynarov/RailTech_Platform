@@ -143,7 +143,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # («Передан партнёру») — oasdiff считает новое значение enum ответа ломающим.
         # 0.36.0 (DM-POSITIONS-1): новый подкод `details.reason = position_unknown`
         # (должность не из справочника) — новое значение enum ответа, ломающее для oasdiff.
-        version="0.36.0",
+        # 0.37.0 (CONV-1): новый подкод `details.reason = reply_channel_changed` (канал ответа,
+        # показанный экраном, уже другой) — новое значение enum ответа, ломающее для oasdiff.
+        version="0.37.0",
         lifespan=lifespan,
         # operationId = имя функции роута → читаемые имена в клиенте orval.
         generate_unique_id_function=lambda route: route.name,

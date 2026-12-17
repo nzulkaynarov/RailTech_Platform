@@ -214,6 +214,10 @@ class LeadDetail(LeadOut):
     duplicate_of_lead_id: int | None = None
     # Письмо, из которого заведён лид (последнее по лиду): тема и ссылка; тела письма в лиде нет.
     letter: "LeadLetterOut | None" = None
+    # Копия ответа по почте (CONV-1): «Кому» и «Копия» последнего письма клиента без наших адресов
+    # и самого клиента; пусто — ответ уйдёт не письмом или копии нет. Композитор показывает
+    # «Копия: …», адреса можно убрать.
+    reply_cc: list[str] = Field(default_factory=list)
     # «Передан как партнёр» (ЛП-1): заявка кандидата в ERP; `discarded_kind` у такого лида пуст.
     partner_application_id: int | None = None
     # «Передан партнёру» (LEAD-CLOSE-2): партнёр ERP, которому отдан лид; `discarded_kind` пуст.
@@ -343,6 +347,13 @@ class Reply(BaseModel):
     body: InboundMailReplyBody | None = None
     # Ключ повтора от экрана (D1-1): тот же ключ — тот же ответ, второго сообщения клиенту нет.
     client_message_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
+    # Копия ответа по почте (CONV-1): ровно тот список, что экран показал в «Копия: …»; не передан
+    # или пустой — без копии (сотрудник не видел других адресов). Адрес не из писем лида с
+    # подтверждённым отправителем — 422 `cc`. Мессенджер и кабинет без копии.
+    cc: list[str] | None = Field(default=None, max_length=20)
+    # Канал, который экран показал сотруднику (`reply_via` карточки). Канал при отправке другой
+    # (клиент написал иначе, пока сотрудник набирал) — 409 `reply_channel_changed`, ничего не шлём.
+    via: Literal["telegram", "cabinet", "email"] | None = None
 
     @model_validator(mode="after")
     def _has_content(self) -> "Reply":

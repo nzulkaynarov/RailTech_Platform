@@ -53,6 +53,32 @@ def facts(**kw: object) -> ReplyFacts:
             },
             ReplyVia("telegram"),
         ),
+        # Last wrote by e-mail while Telegram is alive: the answer is a letter (ADR-0023 §1)
+        (
+            {
+                "has_telegram": True,
+                "has_consent": True,
+                "email": "a@b.uz",
+                "source": "telegram",
+                "last_inbound": "email",
+            },
+            ReplyVia("email"),
+        ),
+        # ...also without consent: he wrote first
+        (
+            {"email": "a@b.uz", "source": "email", "last_inbound": "email"},
+            ReplyVia("email"),
+        ),
+        # ...but a dead address is not answered by a letter
+        (
+            {
+                "has_cabinet": True,
+                "email": "a@b.uz",
+                "email_blocked": True,
+                "last_inbound": "email",
+            },
+            ReplyVia("cabinet"),
+        ),
         # Last inbound channel is gone: any other available one
         ({"has_cabinet": True, "last_inbound": "telegram"}, ReplyVia("cabinet")),
         # Web lead with e-mail: letter, no consent needed

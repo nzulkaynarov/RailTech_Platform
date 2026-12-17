@@ -160,7 +160,18 @@
     },
     "contextLabel": "Hujjat sahifasidan yozdi: {{label}}",
     "authorFor": "{{name}}, {{owner}} uçun",
-    "ours": "Bizning xodim"
+    "ours": "Bizning xodim",
+    "letterSubject": "Mavzu: {{subject}}",
+    "openLetter": "Xatni oçiş",
+    "letterCc": "Nusxa: {{list}}",
+    "quote": "Iqtibos va imzo",
+    "loadFailed": "Yozişmani yuklab bölmadi",
+    "retry": "Qayta uriniş",
+    "noAccess": "Yozişmaga kiriş yöq",
+    "noAccessBy": "Yozişmani {{name}} öqiydi",
+    "loadFailedHint": "Bu xabarlar yöq degani emas — qayta urinib köring",
+    "senderUnverified": "Yuboruvçi tasdiqlanmagan",
+    "senderUnknown": "Yuboruvçini tekşirib bölmaydi"
   },
   "composer": {
     "mode": "Kimga yozamiz",
@@ -200,7 +211,9 @@
     "failedCabinet": "Yuborilmadi: mijoz kabineti mavjud emas.",
     "failedEmail": "Yuborilmadi: xat jönatilmadi.",
     "noEmailConsent": "Poçta bor, lekin qayta işlaş asosi yöq — xat bilan javob berişuçun belgilang",
-    "emailUndeliverable": "Bu manzilga xatlar yetib bormaydi"
+    "emailUndeliverable": "Bu manzilga xatlar yetib bormaydi",
+    "copy": "Nusxa:",
+    "copyRemove": "Nusxadan olib taşlaş: {{address}}"
   },
   "card": {
     "title": "Lid kartasi",
@@ -261,7 +274,8 @@
     "contact_required": "Telefon yoki poçta kerak",
     "field_duplicate_of": "Boşqa lidni tanlang: bu mos emas",
     "field_name": "Ismni kiriting",
-    "request_not_allowed": "Lid allaqaçon yopilgan yoki mijoz sifatida yuritiladi. Sahifani yangilang"
+    "request_not_allowed": "Lid allaqaçon yopilgan yoki mijoz sifatida yuritiladi. Sahifani yangilang",
+    "reply_channel_changed": "Mijoz boşqaça yozdi, javob boşqa yerga ketadi. Yozişmani yangilang"
   },
   "triageOnly": "Saralaş va topşiriş",
   "requestTypes": {

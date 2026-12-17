@@ -40,6 +40,7 @@ from app.domain.staff_notify import (
 from app.domain.stages import lead_number
 from app.models.auth import Role, User, UserRole
 from app.models.leads import Conversation, Lead, Message
+from app.repositories import lead_mail
 from app.repositories import platform_roles as platform_roles_repo
 from app.services import channel_texts as tx
 from app.services.user_platform import leads_handled
@@ -470,11 +471,19 @@ async def _web_request(
 
 
 async def _last_lead_text(session: AsyncSession, lead_id: int) -> str:
-    text = await session.scalar(
-        select(Message.text)
-        .join(Conversation, Conversation.id == Message.conversation_id)
-        .where(Conversation.lead_id == lead_id, Message.role == "lead")
-        .order_by(Message.id.desc())
-        .limit(1)
-    )
-    return text or ""
+    """The client's latest words: a lead message or a linked letter, whichever is later."""
+    row = (
+        await session.execute(
+            select(Message.text, Message.created_at)
+            .join(Conversation, Conversation.id == Message.conversation_id)
+            .where(Conversation.lead_id == lead_id, Message.role == "lead")
+            .order_by(Message.id.desc())
+            .limit(1)
+        )
+    ).first()
+    letter = await lead_mail.latest_letter(session, lead_id)
+    if letter is not None and (row is None or letter.received_at > row.created_at):
+        text = (letter.text or "").strip() or letter.subject
+        # The sender of an unchecked letter may be anyone: the manager reads it with that mark
+        return text if letter.sender_auth == "verified" else f"{tx.SENDER_UNVERIFIED}: {text}"
+    return (row.text if row else "") or ""

@@ -124,6 +124,24 @@ def reply_all_copy(
     return [a for a in _addrs([*to, *cc]) if a not in skip][:MAX_COPY]
 
 
+def lead_reply_copy(
+    to: Sequence[str], cc: Sequence[str], own: Iterable[str], client: str
+) -> list[str]:
+    """Копия ответа лиду письмом (CONV-1): адреса «Кому» и «Копия» его последнего письма, кроме
+    наших (общий ящик, адрес отправки) и самого клиента, — он в «Кому» ответа."""
+    skip = {a.strip().lower() for a in own if a} | {client.strip().lower()}
+    return [a for a in _addrs([*to, *cc]) if a not in skip][:MAX_COPY]
+
+
+def lead_reply_allowed(
+    messages: Iterable[tuple[str, Sequence[str], Sequence[str]]], own: Iterable[str], client: str
+) -> set[str]:
+    """Кого можно поставить в копию ответа лиду: только адреса его писем (отправители, «Кому» и
+    копии), без наших и клиента. Чужой адрес из тела запроса письма не получит."""
+    skip = {a.strip().lower() for a in own if a} | {client.strip().lower()}
+    return {a for a in chain_addresses(messages, None) if a not in skip}
+
+
 def can_see(
     full: bool, user_id: int, assignee_id: int | None, personal: bool, staff: Iterable[int]
 ) -> bool:

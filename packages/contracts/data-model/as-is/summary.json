@@ -7,7 +7,7 @@
       "columns": 795,
       "foreign_keys": 92,
       "constraints": 86,
-      "indexes": 87,
+      "indexes": 88,
       "soft_delete_tables": 7,
       "text_record_columns": 2
     },
@@ -38,7 +38,7 @@
     "columns": 3578,
     "foreign_keys": 553,
     "constraints": 305,
-    "indexes": 174,
+    "indexes": 175,
     "soft_delete_tables": 50,
     "text_record_columns": 55
   }

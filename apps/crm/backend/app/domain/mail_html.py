@@ -306,6 +306,8 @@ _BREAK_TAGS: Final = frozenset(
     {"br", "p", "div", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table", "blockquote", "hr"}
 )
 _CELL_TAGS: Final = frozenset({"td", "th"})
+#: Столбцы таблицы в тексте письма: пробел теряет границу ячеек («Шпала 10 шт»).
+_COLUMN_SEPARATOR: Final = " | "
 _QUOTE_IDS: Final = frozenset({"divrplyfwdmsg", "appendonsend"})
 _HIDDEN_STYLE: Final = re.compile(
     r"display\s*:\s*none|visibility\s*:\s*hidden|mso-hide\s*:\s*all|font-size\s*:\s*0(px|pt)?\s*(;|$)"
@@ -323,7 +325,7 @@ def _blank(text: str) -> bool:
 
 class _TextExtractor(HTMLParser):
     """HTML → (основной текст, цитата): скрытое и служебное пропускается, блоки — переводами строк,
-    ячейки таблицы — пробелом; `blockquote`, `gmail_quote`, `yahoo_quoted` и т.п. — цитата.
+    ячейки строки таблицы — « | »; `blockquote`, `gmail_quote`, `yahoo_quoted` и т.п. — цитата.
 
     Цитатой (хвостом) считается только то, что идёт после всего основного текста: ответ под
     цитатой и цитата между абзацами остаются в основном тексте; тело, целиком состоящее из цитаты,
@@ -337,6 +339,8 @@ class _TextExtractor(HTMLParser):
         self._open: dict[str, int] = {}
         self._skip = 0
         self._quoted = 0
+        self._row_text = False  # в текущей строке таблицы уже есть текст ячейки
+        self._sep_due = False  # перед текстом этой ячейки — разделитель столбцов
 
     @staticmethod
     def _mode(tag: str, attrs: list[tuple[str, str | None]]) -> str:
@@ -370,6 +374,10 @@ class _TextExtractor(HTMLParser):
         self._open[tag] = self._open.get(tag, 0) + 1
         self._skip += mode == "skip"
         self._quoted += mode == "quote"
+        if tag == "tr":
+            self._row_text = self._sep_due = False
+        elif tag in _CELL_TAGS:
+            self._sep_due = self._row_text
         if tag in _BREAK_TAGS:
             self._emit("\n")
 
@@ -389,10 +397,13 @@ class _TextExtractor(HTMLParser):
                 break
         if tag in _BREAK_TAGS:
             self._emit("\n")
-        elif tag in _CELL_TAGS:
-            self._emit(" ")
 
     def handle_data(self, data: str) -> None:
+        if self._skip == 0 and not _blank(data):  # пустые ячейки столбцов не рисуют
+            if self._sep_due:
+                self._emit(_COLUMN_SEPARATOR)
+                self._sep_due = False
+            self._row_text = True
         self._emit(data)
 
     def parts(self) -> tuple[str, str]:

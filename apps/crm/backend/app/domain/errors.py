@@ -75,6 +75,7 @@ class Reason(StrEnum):
     # подтвердил доставку (409).
     DELIVERY_UNKNOWN = "delivery_unknown"
     DELIVERY_UNCONFIRMED = "delivery_unconfirmed"
+    REPLY_CHANNEL_CHANGED = "reply_channel_changed"
     LITELLM_UNAVAILABLE = "litellm_unavailable"
     MODEL_KEY_REQUIRED = "model_key_required"
     MODEL_IN_CONFIG = "model_in_config"

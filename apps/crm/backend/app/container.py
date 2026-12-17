@@ -118,6 +118,13 @@ if TYPE_CHECKING:
     from app.services.web_lead_fallback import WebLeadFallback
 
 
+async def _tell_lead_manager(lead_id: int) -> None:
+    """A letter joined an open lead: the lead's manager is told like after any client message."""
+    from app.tasks.notify import enqueue_lead_message
+
+    await enqueue_lead_message(lead_id)
+
+
 @dataclass
 class Container:
     settings: Settings
@@ -820,6 +827,7 @@ class Container:
             paused=self._mail_paused,
             fetcher=HttpAttachmentFetcher((str(self.settings.s3_endpoint),)),
             receiving=self.imap_connector.configured,
+            mailbox_address=self.imap_connector.address,
         )
 
     async def _mail_paused(self) -> bool:
@@ -871,6 +879,7 @@ class Container:
             self.storage,
             self.settings.s3_bucket_attachments,
             retry_pause_s=self.settings.imap_retry_pause_s,
+            on_lead_message=_tell_lead_manager,
         )
 
     @cached_property
