@@ -46636,7 +46636,7 @@
                         "type": "integer"
                     },
                     "zone": {
-                        "$ref": "#/components/schemas/CalcAssigneeZoneEnum"
+                        "$ref": "#/components/schemas/CalcZoneEnum"
                     },
                     "name": {
                         "type": "string",
@@ -46648,15 +46648,6 @@
                     "name",
                     "zone"
                 ]
-            },
-            "CalcAssigneeZoneEnum": {
-                "enum": [
-                    "goods",
-                    "services",
-                    "payment_terms"
-                ],
-                "type": "string",
-                "description": "* `goods` - goods\n* `services` - services\n* `payment_terms` - payment_terms"
             },
             "CalcCatalog": {
                 "type": "object",
@@ -47590,6 +47581,34 @@
                     "unit"
                 ]
             },
+            "CalcMyZone": {
+                "type": "object",
+                "properties": {
+                    "zone": {
+                        "$ref": "#/components/schemas/CalcZoneEnum"
+                    },
+                    "kind": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CalcMyZoneKindEnum"
+                            }
+                        ],
+                        "description": "assigned — зона поручена сотруднику, и он может в ней действовать; free — заявка в расчёте, зона нужна и свободна, право зоны у него по роли\n\n* `assigned` - assigned\n* `free` - free"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "zone"
+                ]
+            },
+            "CalcMyZoneKindEnum": {
+                "enum": [
+                    "assigned",
+                    "free"
+                ],
+                "type": "string",
+                "description": "* `assigned` - assigned\n* `free` - free"
+            },
             "CalcParseInRequest": {
                 "type": "object",
                 "properties": {
@@ -48449,6 +48468,13 @@
                             "$ref": "#/components/schemas/CalcAssignee"
                         }
                     },
+                    "my_zones": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcMyZone"
+                        },
+                        "description": "RESP-CALC-HOME: зоны, которые ведёт сам сотрудник (исполнитель, который может действовать, или держатель права свободной нужной зоны); только при `mine=1`. Пусто — заявка «моя» только как ответственного"
+                    },
                     "crm_client_id": {
                         "type": "integer",
                         "nullable": true,
@@ -48776,6 +48802,15 @@
                     "quote_id",
                     "reason"
                 ]
+            },
+            "CalcZoneEnum": {
+                "enum": [
+                    "goods",
+                    "services",
+                    "payment_terms"
+                ],
+                "type": "string",
+                "description": "* `goods` - goods\n* `services` - services\n* `payment_terms` - payment_terms"
             },
             "CalcZoneState": {
                 "type": "object",

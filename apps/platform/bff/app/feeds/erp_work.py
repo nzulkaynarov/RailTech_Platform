@@ -1,15 +1,17 @@
 """Работа ERP в «Моих задачах» (D2-8, SPEC-v3 §1.2 п. 3, §4.1): расчёт, счета и платёжки, договор и
 акт проекта.
 
-BFF не решает, чья это работа и что ждёт: задания на расчёт «мои» по резолюции, состояние расчёта и
-виз — ERP `GET /calc/tasks/?mine=1`; счета с платёжкой клиента и черновики к выставлению — доска ERP
+BFF не решает, чья это работа и что ждёт: задания на расчёт «мои» и зоны сотрудника в них
+(`my_zones`: исполнитель зоны или держатель права свободной нужной зоны), состояние расчёта и виз —
+ERP `GET /calc/tasks/?mine=1`; счета с платёжкой клиента и черновики к выставлению — доска ERP
 `GET /finance/receivables/?tab=proofs|to_issue`; шаг договора и акта — проекты ERP
 `GET /crm/projects/?step=CONTRACT|PAYMENT`. Вид строки попадает к сотруднику по секции `queue`
 каталога (`calc_task` — `erp.calc`, `confirm_payment` и `issue_invoice` — `eds.payments`,
 `issue_contract`, `attach_scan` и `issue_act` — `eds.projects`, все — полный). Одна строка — одно
 действие над одним объектом: у роли, которая совмещает несколько видов, дублей нет. Каждая строка
 ведёт на экран, где это действие делается. Системному директору исполнения нет — только решения
-(`feeds/work_roles.py`, решение архитектора 2026-11-02).
+(`feeds/work_roles.py`, решение архитектора 2026-11-02), кроме задания расчёта: его он получает,
+если ERP назвал ему зону (держит право зоны по роли, DECISIONS 2026-12-17).
 """
 
 from collections.abc import Callable
@@ -31,7 +33,7 @@ from app.feeds.numbers import (
 )
 from app.feeds.snapshot import Snapshot
 from app.feeds.text import ago, due_label, join, money, parse_deadline, parse_dt, short
-from app.feeds.work_roles import executor_access, wants_work
+from app.feeds.work_roles import executor_access, executor_roles, wants_work
 from app.rbac import View, allows
 from app.schemas_eds_projects import RawRow
 
@@ -39,16 +41,36 @@ RoleOf = Callable[[QueueItemKind], str]
 Work = tuple[QueueItem, datetime | None]
 
 # Группы виз расчёта по зоне строки: товары — склад и снабжение, услуги — гл. инженер (D2-1).
-_ZONE_GROUPS = {"erp.calc.goods": ("stock", "supply"), "erp.calc.services": ("engineer",)}
+_ZONES = {"goods": ("stock", "supply"), "services": ("engineer",)}
 
 
-def _my_groups(view: View) -> set[str]:
-    return {
-        group
-        for section, groups in _ZONE_GROUPS.items()
-        if allows(executor_access(view), section, "full")
-        for group in groups
-    }
+def _my_groups(task: dict[str, Any]) -> set[str]:
+    """Группы виз, которые ведёт сам сотрудник: ERP отдаёт зоны строки (`my_zones`: он исполнитель
+    или держатель права свободной нужной зоны) — «Мои» и «Главная» отбирают по одному правилу."""
+    zones = task.get("my_zones")
+    names = (
+        {z.get("zone") for z in zones if isinstance(z, dict)} if isinstance(zones, list) else set()
+    )
+    return {group for zone, groups in _ZONES.items() if zone in names for group in groups}
+
+
+def _zone_reason(task: dict[str, Any]) -> str:
+    """«Почему это у вас»: зона поручена или свободна, а право у сотрудника."""
+    zones = task.get("my_zones")
+    kinds = (
+        {z.get("kind") for z in zones if isinstance(z, dict)} if isinstance(zones, list) else set()
+    )
+    if "assigned" in kinds:
+        return tr(
+            "расчёт поручен вам", "hisob-kitob sizga topşirilgan", "the costing is assigned to you"
+        )
+    if "free" in kinds:
+        return tr(
+            "зона свободна — право у вас",
+            "zona boş — huquq sizda",
+            "the zone is free — you hold the right",
+        )
+    return tr("заявка у вас", "ariza sizda", "the request is yours")
 
 
 def _calc_action(task: dict[str, Any], mine: set[str]) -> str | None:
@@ -102,7 +124,9 @@ def calc_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> lis
     которую даёт роль. Строка открывает расчёт заявки."""
     if not wants_work(view, "calc_task") or not snap.calc_tasks:
         return []
-    mine = _my_groups(view)
+    # «Решающий» (директор) исполнения не ведёт, пока ERP не назвал его зону
+    # (строка без `my_zones` ему не приходит)
+    decider = not executor_roles(view)
     # Решение после отказа клиента («Новая версия КП» или «Отказ по заявке», D26G-3) — менеджеру
     # заявки: роли с клиентами на полном доступе, а не снабженцу и гл. инженеру.
     decides = allows(executor_access(view), "crm.clients", "full")
@@ -111,6 +135,9 @@ def calc_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> lis
     for task in snap.calc_tasks:
         deal = task.get("deal")
         if not isinstance(deal, dict) or not isinstance(deal.get("id"), int):
+            continue
+        mine = _my_groups(task)
+        if decider and not task.get("my_zones"):
             continue
         rejected = _client_rejected(task)
         if rejected and not decides:
@@ -153,6 +180,7 @@ def calc_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> lis
             due_label=due_label(due_at, now),
             due_at=due_at,
             object=calc_ref(number, title, is_test=bool(deal.get("is_test"))),
+            reason=None if rejected else _zone_reason(task),
         )
         out.append((item, None))
     return out

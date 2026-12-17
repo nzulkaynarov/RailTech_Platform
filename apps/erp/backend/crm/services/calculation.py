@@ -837,14 +837,16 @@ def _crm_client_id(deal: Deal) -> Optional[int]:
     return CrmClientMapping.objects.filter(company_id=deal.company_id).values_list("crm_client_id", flat=True).first()
 
 
-def _task_row(task: CalcTask, assignees: Optional[list[dict]] = None) -> dict:
+def _task_row(
+    task: CalcTask, assignees: Optional[list[dict]] = None, my_zones: Optional[dict[str, str]] = None
+) -> dict:
     deal = task.deal
     quote = calc_quote(deal)
     items = _billable(quote)
     ctx = _context(items)
     groups = _groups(items, ctx)
     rejected_by, reject_reason = _rejection(quote)
-    return {
+    row = {
         "deal": _deal_brief(deal),
         "letter_number": task.letter_number,
         "due": task.due.isoformat(),
@@ -855,6 +857,10 @@ def _task_row(task: CalcTask, assignees: Optional[list[dict]] = None) -> dict:
         "visas": {name: groups[name]["state"] for name in VISA_GROUPS},
         "assignees": _assignees(task) if assignees is None else assignees,
     }
+    if my_zones is not None:
+        # RESP-CALC-HOME: зоны сотрудника — то же правило, что отбирает «Мои»; «Главная» берёт их отсюда, а не по роли
+        row["my_zones"] = [{"zone": zone, "kind": kind} for zone, kind in sorted(my_zones.items())]
+    return row
 
 
 def _crm_wait(deal: Deal) -> Optional[str]:
@@ -972,6 +978,7 @@ def list_tasks_page(
         tasks = tasks.filter(deal__hidden_in_lists=False)
         if state == "closed":
             tasks = tasks.filter(deal__stage__code__in=CLOSED_STAGES)
+    zones_cache: dict[int, dict[str, str]] = {}  # зоны сотрудника по заданиям — считаются один раз (отбор и страница)
     if mine:
         crm_ids = _mapped_crm_ids(user)
         # REQ-WAITING: «Мои» — текущий исполнитель заявки (ответственный) и те, кому сейчас ход по шагу (исполнители зон)
@@ -981,9 +988,15 @@ def list_tasks_page(
             | Q(assignees__user=user)
             | Q(assignees__crm_user_id__in=crm_ids)
         )
-        if state != "closed":
-            cond |= _free_zone_cond(user)  # RESP-CALC: свободная зона — «моё» у держателей её права
-        tasks = tasks.filter(cond).distinct()
+        free = _free_zone_cond(user) if state != "closed" else None
+        tasks = tasks.filter(cond | free if free is not None else cond).distinct()
+        # Ответственный заявки остаётся в «Мои» всегда; остальные — только если `zone_access.my_zones` назвал им зону:
+        # исполнитель, который не может действовать, и свободная зона, которая не нужна, «моими» не делают.
+        others = list(tasks.exclude(Q(deal__manager=user) | Q(deal__manager__isnull=True, deal__assigned_to=user)))
+        zones_cache.update(zone_access.my_zones_many(others, user.pk))
+        skip = [pk for pk, zones in zones_cache.items() if not zones]
+        if skip:
+            tasks = tasks.exclude(pk__in=skip)
     needle = (q or "").strip()
     if needle:
         cond = (
@@ -1036,10 +1049,14 @@ def list_tasks_page(
 
     crm_waits = partner_client.deferred_crm_states(deal_by_id)
     acting = _assignees_many([task_by_id[pk] for _, kind, pk in page if kind == "task"])
+    zones_by_task = dict(zones_cache)
+    if mine:
+        rest = [t for pk, t in task_by_id.items() if pk not in zones_by_task]
+        zones_by_task.update(zone_access.my_zones_many(rest, user.pk))
     rows = []
     for _, kind, pk in page:
         if kind == "task":
-            row = _task_row(task_by_id[pk], acting[pk])
+            row = _task_row(task_by_id[pk], acting[pk], zones_by_task.get(pk) if mine else None)
             company_id = task_by_id[pk].deal.company_id
         else:
             row = _waiting_row(deal_by_id[pk], crm_waits.get(pk))
