@@ -765,6 +765,23 @@ def resolve_document_recipient(document, override_email=None):
     return None
 
 
+def document_recipient_language(document) -> Optional[str]:
+    """Язык письма с документом — контакта-получателя (та же очерёдность, что у `resolve_document_recipient`; как у КП,
+    `quote_recipient_language`); получателя без языка нет — `None`, язык платформы."""
+    contact = getattr(document, "contact", None)
+    deal = document.deal
+    if not (contact is not None and contact.archived_at is None and contact.email) and deal is not None:
+        contact = getattr(deal, "contact", None)
+        if contact is None or contact.archived_at is not None or not contact.email:
+            client = getattr(deal, "client", None)
+            if client and client.email:
+                from core.i18n import resolve_user_language
+
+                return resolve_user_language(client)
+            return None
+    return (getattr(contact, "language", "") or "").strip() or None
+
+
 def send_document_email(document, user: CustomUser, *, to=None) -> Tuple[Optional[object], Optional[str]]:
     """Email an ISSUED document (public link in the body) to its recipient. Thin: gate → resolve
     recipient → enqueue the off-thread task (ARCH-03). Returns (recipient_email, None) or (None, CODE)."""

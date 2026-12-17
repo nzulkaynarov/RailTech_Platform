@@ -110,9 +110,11 @@ def step_zones(task, quote, user_id: Optional[int]) -> set[str]:
 
 def people(users: Iterable[CustomUser]) -> list[dict[str, Any]]:
     """Имя и должность — без почты и телефона (правило ACCESS-HINT: отказ называет людей, а не контакты)."""
+    from accounts.services.staff_position import position_of
+
     from .calculation import person_name
 
-    return [{"name": person_name(user), "position": (user.position or "").strip() or None} for user in users]
+    return [{"name": person_name(user), "position": position_of(user) or None} for user in users]
 
 
 def _named_holders(perm: str) -> list[CustomUser]:

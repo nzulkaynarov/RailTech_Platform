@@ -479,6 +479,15 @@ class PrimaryCompanyLightSerializer(CompanyLogoPathMixin, serializers.ModelSeria
         return [t.code for t in obj.types.all()]
 
 
+def _keep_crm_position(serializer, value):
+    """Должность сотрудника из CRM ведёт CRM (программа RESPONSIBLE): в ERP она не правится, значение из запроса
+    отбрасывается. Своя запись ERP (без сопоставления с CRM) правит её сама."""
+    instance = getattr(serializer, "instance", None)
+    if getattr(instance, "crm_user_mapping", None) is not None:
+        return instance.position
+    return value
+
+
 class UserSerializer(serializers.ModelSerializer):
     memberships = CompanyMemberSerializer(many=True, read_only=True)
     primary_company = PrimaryCompanyLightSerializer(read_only=True)
@@ -512,6 +521,9 @@ class UserSerializer(serializers.ModelSerializer):
             "date_joined",
         ]
         read_only_fields = ["id", "role", "is_2fa_enabled", "last_login", "date_joined"]
+
+    def validate_position(self, value):
+        return _keep_crm_position(self, value)
 
     def get_role_data(self, obj) -> dict | None:
         if obj.role:
@@ -567,6 +579,9 @@ class SelfUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomUser
         fields = ["first_name", "last_name", "phone", "position", "avatar", "preferences"]
+
+    def validate_position(self, value):
+        return _keep_crm_position(self, value)
 
     def validate_preferences(self, value):
         if value in (None, ""):
