@@ -52,6 +52,7 @@ import { KINDS } from "./kinds";
 import { localName } from "../../eds/dictionaries";
 import { ItemDocs } from "./ItemDocs";
 import { ItemPhotos } from "./ItemPhotos";
+import { ArchiveControls, CatalogBulkBar } from "./ArchiveActions";
 import { ProvenanceTab } from "./ProvenanceTab";
 import { queryLabels } from "./labels";
 import {
@@ -87,6 +88,9 @@ export function KindTag({ kind }: { kind: CatalogItemKind }) {
 export function ItemsPanel() {
   const { t } = useTranslation("catalog");
   const { date, number } = useFormat();
+  const { me: staff } = useAuth();
+  // Выбранные строки для «В архив» / «Вернуть»: сбрасываются со сменой страницы, фильтра и вида
+  const [picked, setPicked] = useState<string[]>([]);
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState("");
   const [kind, setKind] = useState<CatalogItemKind | undefined>(undefined);
@@ -100,6 +104,7 @@ export function ItemsPanel() {
   const page = pageAt.sort === sort ? pageAt.page : 1;
   const setPage = (next: number) => {
     setPageAt({ page: next, sort });
+    setPicked([]);
   };
   // «Добавить позицию» живёт в шапке экрана (одна главная кнопка), форма открывается адресом `?new=item`
   const creating = params.get("new") === "item";
@@ -120,7 +125,16 @@ export function ItemsPanel() {
   const pending = params.get("proposals") === "pending";
   // PART-3: очередь проверки партнёров — «Ждут проверки» (старые отправки сверху, срок и полнота в строке)
   const review = params.get("review");
-  const view: QueueView = review === "waiting" || review === "requests" ? review : "all";
+  // CATALOG-ARCHIVE-1: «В архиве» — тот же список с `status=archived`, адрес `?status=archived`
+  const archived = params.get("status") === "archived";
+  const view: QueueView = archived
+    ? "archived"
+    : review === "waiting" || review === "requests"
+      ? review
+      : "all";
+  // Общий список и архив: одни фильтры и порядок; очереди проверки и заявок — свои
+  const plain = view === "all" || view === "archived";
+  const canPick = plain && canEdit(staff, "erp.stock");
   const waiting = view === "waiting";
   // ADR-0027: «Новые из заявок» — черновики из строк расчёта и КП, самые спрашиваемые сверху
   const requests = view === "requests";
@@ -130,8 +144,9 @@ export function ItemsPanel() {
     ...(kind ? { kind } : {}),
     ...(category ? { category_id: category } : {}),
     ...(pending ? { proposals: "pending" as const } : {}),
-    ...(view !== "all" ? { review: view } : {}),
-    ...(sort && view === "all" ? { sort } : {}),
+    ...(view === "waiting" || view === "requests" ? { review: view } : {}),
+    ...(archived ? { status: "archived" as const } : {}),
+    ...(sort && plain ? { sort } : {}),
     page,
     page_size: PAGE_SIZE,
   } satisfies ListCatalogItemsParams);
@@ -156,7 +171,7 @@ export function ItemsPanel() {
     key: "name",
     title: t("items.columns.name"),
     // порядок щелчком — только в общем списке: очередям ERP задаёт свой (старые отправки, самые спрашиваемые)
-    ...(view === "all" ? { sortKey: "name" } : {}),
+    ...(plain ? { sortKey: "name" } : {}),
     // ЕД-4: миниатюра 32 px слева от названия — колонке позиции нужна своя ширина, иначе название ломается по буквам
     width: 300,
     render: (row) => (
@@ -298,13 +313,16 @@ export function ItemsPanel() {
     setParams(
       (prev) => {
         const params = new URLSearchParams(prev);
-        if (next === "all") params.delete("review");
-        else params.set("review", next);
+        params.delete("review");
+        params.delete("status");
+        if (next === "archived") params.set("status", "archived");
+        else if (next !== "all") params.set("review", next);
         return params;
       },
       { replace: true },
     );
     setPage(1);
+    setPicked([]);
   };
 
   return (
@@ -324,7 +342,7 @@ export function ItemsPanel() {
             }}
           />
         </FilterField>
-        {view !== "all" ? null : (
+        {!plain ? null : (
           <>
             <FilterField id={kindId} label={t("items.filterKind")} width={150}>
               <Select
@@ -357,24 +375,26 @@ export function ItemsPanel() {
                 }))}
               />
             </FilterField>
-            <Checkbox
-              id={pendingId}
-              checked={pending}
-              onChange={(event) => {
-                setParams(
-                  (prev) => {
-                    const next = new URLSearchParams(prev);
-                    if (event.target.checked) next.set("proposals", "pending");
-                    else next.delete("proposals");
-                    return next;
-                  },
-                  { replace: true },
-                );
-                setPage(1);
-              }}
-            >
-              {t("proposals.filter")}
-            </Checkbox>
+            {archived ? null : (
+              <Checkbox
+                id={pendingId}
+                checked={pending}
+                onChange={(event) => {
+                  setParams(
+                    (prev) => {
+                      const next = new URLSearchParams(prev);
+                      if (event.target.checked) next.set("proposals", "pending");
+                      else next.delete("proposals");
+                      return next;
+                    },
+                    { replace: true },
+                  );
+                  setPage(1);
+                }}
+              >
+                {t("proposals.filter")}
+              </Checkbox>
+            )}
           </>
         )}
       </FilterBar>
@@ -387,16 +407,20 @@ export function ItemsPanel() {
                   ? t("queue.empty.title")
                   : requests
                     ? t("queue.emptyRequests.title")
-                    : t("items.empty.title")
+                    : archived
+                      ? t("archive.empty.title")
+                      : t("items.empty.title")
               }
               text={
-                view !== "all"
-                  ? q
-                    ? t("items.empty.filtered")
-                    : t(waiting ? "queue.empty.text" : "queue.emptyRequests.text")
-                  : q || kind || category || pending
-                    ? t("items.empty.filtered")
-                    : t("items.empty.text")
+                archived && !q && !kind && !category
+                  ? t("archive.empty.text")
+                  : !plain
+                    ? q
+                      ? t("items.empty.filtered")
+                      : t(waiting ? "queue.empty.text" : "queue.emptyRequests.text")
+                    : q || kind || category || pending
+                      ? t("items.empty.filtered")
+                      : t("items.empty.text")
               }
             />
           ) : (
@@ -415,12 +439,38 @@ export function ItemsPanel() {
                 rowKey={(row) => row.id}
                 selectedKey={selected}
                 sortMode="server"
+                {...(canPick
+                  ? {
+                      picker: {
+                        picked,
+                        onToggle: (key: string, on: boolean) => {
+                          setPicked((prev) =>
+                            on ? [...new Set([...prev, key])] : prev.filter((id) => id !== key),
+                          );
+                        },
+                        onToggleAll: (on: boolean) => {
+                          setPicked(on ? data.items.map((row) => row.id) : []);
+                        },
+                        label: (row: CatalogItem) => t("archive.pick", { name: row.name }),
+                        allLabel: t("archive.pickAll"),
+                      },
+                    }
+                  : {})}
               />
               <Pager total={data.total} page={page} onChange={setPage} />
             </>
           )
         }
       </QueryState>
+      {canPick && picked.length > 0 ? (
+        <CatalogBulkBar
+          ids={picked}
+          archived={archived}
+          onClear={() => {
+            setPicked([]);
+          }}
+        />
+      ) : null}
       {selected ? (
         <ItemDrawer
           id={selected}
@@ -581,20 +631,25 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                 />
                 <ReviewBlock card={card} />
                 {canEdit(me, "erp.stock") ? (
-                  <div className="pf-cat-actions">
-                    <Button
-                      onClick={() => {
-                        setFocusField(null);
-                        setEditing(true);
-                      }}
-                    >
-                      {t("items.edit")}
-                    </Button>
-                    <PublishButton card={card} />
-                    <ReturnButton card={card} />
-                  </div>
+                  <>
+                    {card.status === "ARCHIVED" ? null : (
+                      <div className="pf-cat-actions">
+                        <Button
+                          onClick={() => {
+                            setFocusField(null);
+                            setEditing(true);
+                          }}
+                        >
+                          {t("items.edit")}
+                        </Button>
+                        <PublishButton card={card} />
+                        <ReturnButton card={card} />
+                      </div>
+                    )}
+                    <ArchiveControls card={card} onGone={onClose} />
+                  </>
                 ) : null}
-                {card.status !== "PUBLISHED" ? (
+                {card.status !== "PUBLISHED" && card.status !== "ARCHIVED" ? (
                   <MissingNote
                     kind="missing"
                     codes={card.publish.missing}

@@ -14617,6 +14617,17 @@
                             ]
                         },
                         "description": "`waiting` — очередь проверки партнёров (PART-3): карточки на проверке и с открытыми предложениями партнёров, старые сверху; в строке — `review` (срок) и `completeness`. `requests` — «Новые из заявок» (ADR-0027): черновики из строк расчёта и КП, самые спрашиваемые сверху; в строке — `demand`, `asked_in`, `asked_total`, `duplicate`, `completeness`."
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "archived"
+                            ]
+                        },
+                        "description": "`archived` — только карточки в архиве; без параметра архив из списка скрыт."
                     }
                 ],
                 "tags": [
@@ -14804,6 +14815,139 @@
                         }
                     }
                 },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeskItemDetail"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "Отказ проверки: код в `detail` или ошибки полей.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequest"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Объекта нет.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "catalog_items_destroy",
+                "description": "Needs `catalog.manage`. Необратимо. Карточка, на которую ссылается КП, счёт, заказ поставщику, запрос цен или склад, не удаляется: 409 `PRODUCT_IN_DOCUMENTS` и `used_in` — где она используется (остаётся «В архив»). Запись в журнале.",
+                "summary": "Delete a catalog item",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Catalog"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "403": {
+                        "description": "Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Объекта нет.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Отказ проверки: код в `detail` или ошибки полей.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/catalog/items/{id}/archive/": {
+            "post": {
+                "operationId": "catalog_items_archive",
+                "description": "Needs `catalog.manage`. Обратимо (`restore`): карточка скрыта из списка и расчёта, остаётся в архиве. Уже в архиве — 400 `PRODUCT_ALREADY_ARCHIVED`; чужая карточка — 403 `PRODUCT_NOT_YOURS`.",
+                "summary": "Move a catalog item to the archive",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Catalog"
+                ],
                 "security": [
                     {
                         "jwtAuth": []
@@ -15249,6 +15393,77 @@
                 }
             }
         },
+        "/api/v1/catalog/items/{id}/restore/": {
+            "post": {
+                "operationId": "catalog_items_restore",
+                "description": "Needs `catalog.manage`. Возвращает в прежний статус: опубликованная — опубликованной, если проходит проверку публикации и есть `catalog.publish`; иначе черновиком. Карточка не в архиве — 400 `PRODUCT_NOT_ARCHIVED`.",
+                "summary": "Return a catalog item from the archive",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Catalog"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeskItemDetail"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "Отказ проверки: код в `detail` или ошибки полей.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequest"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Объекта нет.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/catalog/items/{id}/return/": {
             "post": {
                 "operationId": "catalog_items_return",
@@ -15461,6 +15676,146 @@
                     },
                     "404": {
                         "description": "Объекта нет.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/catalog/items/bulk-archive/": {
+            "post": {
+                "operationId": "catalog_items_bulk_archive",
+                "description": "Needs `catalog.manage`. До 500 карточек; частичный успех: `done` — ушли в архив, `skipped` — остальные с причиной. Карточки вне области сотрудника в ответе не упоминаются.",
+                "summary": "Archive several catalog items",
+                "tags": [
+                    "Catalog"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskBulkIdsInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskBulkIdsInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskBulkIdsInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeskBulkOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "Отказ проверки: код в `detail` или ошибки полей.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequest"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/catalog/items/bulk-restore/": {
+            "post": {
+                "operationId": "catalog_items_bulk_restore",
+                "description": "Needs `catalog.manage`. Тот же отчёт, что у `bulk-archive`; нужен для «Вернуть» после пакетного архива.",
+                "summary": "Return several catalog items from the archive",
+                "tags": [
+                    "Catalog"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskBulkIdsInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskBulkIdsInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskBulkIdsInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeskBulkOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "Отказ проверки: код в `detail` или ошибки полей.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequest"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -53358,6 +53713,68 @@
                     }
                 }
             },
+            "DeskBulkIdsInRequest": {
+                "type": "object",
+                "properties": {
+                    "ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 500,
+                        "minItems": 1
+                    }
+                },
+                "required": [
+                    "ids"
+                ]
+            },
+            "DeskBulkOut": {
+                "type": "object",
+                "properties": {
+                    "done": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "description": "Id карточек, с которыми сделано."
+                    },
+                    "drafted": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "description": "Только у `bulk-restore`: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации)."
+                    },
+                    "skipped": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DeskBulkSkipped"
+                        },
+                        "description": "Остальные, с причиной."
+                    }
+                },
+                "required": [
+                    "done",
+                    "skipped"
+                ]
+            },
+            "DeskBulkSkipped": {
+                "type": "object",
+                "properties": {
+                    "product_id": {
+                        "type": "integer"
+                    },
+                    "error": {
+                        "type": "string",
+                        "description": "Код отказа: PRODUCT_NOT_YOURS, PRODUCT_ALREADY_ARCHIVED, PRODUCT_NOT_ARCHIVED."
+                    }
+                },
+                "required": [
+                    "error",
+                    "product_id"
+                ]
+            },
             "DeskCabinetTruth": {
                 "type": "object",
                 "description": "Что с кабинетом компании на самом деле (КОНТР-1б).",
@@ -54314,12 +54731,24 @@
                             }
                         ],
                         "description": "Что покажет каталог клиенту."
+                    },
+                    "can_manage": {
+                        "type": "boolean",
+                        "description": "Может ли пользователь распоряжаться этой карточкой (`catalog.manage` у владельца): «В архив» и «Удалить» — только при true."
+                    },
+                    "used_in": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DeskUsage"
+                        },
+                        "description": "Где карточка используется в документах и на складе; пусто — её можно удалить."
                     }
                 },
                 "required": [
                     "brand",
                     "brand_company",
                     "brand_id",
+                    "can_manage",
                     "catalog_price",
                     "category",
                     "description",
@@ -54347,6 +54776,7 @@
                     "status",
                     "tech_docs",
                     "unit",
+                    "used_in",
                     "vat_effective",
                     "vat_rate",
                     "warranty"
@@ -58504,6 +58934,61 @@
                     "code",
                     "id",
                     "name"
+                ]
+            },
+            "DeskUsage": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeskUsageKindEnum"
+                            }
+                        ],
+                        "description": "Где используется: КП, счёт, заказ поставщику, запрос цен, склад.\n\n* `quote` - quote\n* `invoice` - invoice\n* `supplier_order` - supplier_order\n* `price_request` - price_request\n* `warehouse` - warehouse"
+                    },
+                    "count": {
+                        "type": "integer",
+                        "description": "Сколько документов (для склада — записей учёта)."
+                    },
+                    "refs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DeskUsageRef"
+                        },
+                        "description": "Первые номера документов; у запроса цен и склада пусто."
+                    }
+                },
+                "required": [
+                    "count",
+                    "kind",
+                    "refs"
+                ]
+            },
+            "DeskUsageKindEnum": {
+                "enum": [
+                    "quote",
+                    "invoice",
+                    "supplier_order",
+                    "price_request",
+                    "warehouse"
+                ],
+                "type": "string",
+                "description": "* `quote` - quote\n* `invoice` - invoice\n* `supplier_order` - supplier_order\n* `price_request` - price_request\n* `warehouse` - warehouse"
+            },
+            "DeskUsageRef": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "number": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "number"
                 ]
             },
             "DeskWarranty": {

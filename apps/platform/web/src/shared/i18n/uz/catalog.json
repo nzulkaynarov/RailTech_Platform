@@ -22,7 +22,8 @@
     "DRAFT": "Qoralama",
     "REVIEW": "Tekşiruvda",
     "RETURNED": "Qaytarilgan",
-    "PUBLISHED": "Eʼlon qilingan"
+    "PUBLISHED": "Eʼlon qilingan",
+    "ARCHIVED": "Arxivda"
   },
   "brigadeKinds": {
     "brigade": "Brigada",
@@ -178,7 +179,9 @@
       "self_decision_confirmation_required": "Özboşimça qarorni tasdiqlang: boşqa egalar yöqligini belgilang.",
       "no_approved_base_template": "Asosiy hujjatning tasdiqlangan şabloni yöq. Uni şartnoma şablonlarida tasdiqlang.",
       "no_package_roles": "Kompaniya sozlamalarida hamkorlar uçun hujjatlar tanlanmagan.",
-      "package_no_deviation": "Asosiy hujjatlar paketi çetga çiqişsiz va öz faylisiz beriladi."
+      "package_no_deviation": "Asosiy hujjatlar paketi çetga çiqişsiz va öz faylisiz beriladi.",
+      "product_already_archived": "Kartoçka allaqaçon arxivda. Sahifani yangilang.",
+      "product_not_archived": "Kartoçka endi arxivda emas. Sahifani yangilang."
     }
   },
   "items": {
@@ -1004,7 +1007,9 @@
     "emptyRequests": {
       "title": "Yangi pozitsiyalar yöq",
       "text": "Katalogda yöq pozitsiyalar hisob-kitobga qöşilganda şu yerda paydo böladi."
-    }
+    },
+    "archived": "Arxivda",
+    "archivedCount": "Arxivda · {{count}}"
   },
   "review": {
     "title": "Kartoçkani tekşiriş",
@@ -1380,5 +1385,46 @@
   "importNoAccess": {
     "title": "Prays yuklaş mavjud emas",
     "text": "Ruxsat yetarli emas."
+  },
+  "archive": {
+    "toArchive": "Arxivga",
+    "restore": "Arxivdan qaytariş",
+    "delete": "Öçiriş",
+    "archivedNote": "Kartoçka arxivda: röyxatda va hisob-kitobda körinmaydi.",
+    "done": "Arxivda: {{count}}",
+    "undo": "Qaytariş",
+    "restored": "Arxivdan qaytarildi: {{count}}",
+    "restoredDrafts": "Arxivdan qaytarildi: {{count}}. Qoralama sifatida: {{drafted}} — naşr uçun maydonlar yetişmaydi.",
+    "skipped": "Ötkazib yuborildi: {{count}} — {{reasons}}.",
+    "deleted": "Kartoçka öçirildi",
+    "confirm": {
+      "title": "«{{name}}» kartoçkasini öçirasizmi?",
+      "text": "Birga öçadi, qaytarib bölmaydi: suratlar, yetkazib beruvçi narxlari, taklif qilingan tuzatişlar, tovar hujjatlari, biriktirmalar va hamkor takliflari; texnik hujjatlar alohida qoladi.",
+      "ok": "Öçiriş"
+    },
+    "usage": {
+      "title": "Kartoçkani öçirib bölmaydi: u işlatilmoqda.",
+      "hint": "Uni arxivga oling: röyxat va hisob-kitobdan yöqoladi, hujjatlar qoladi.",
+      "quote": "TT",
+      "invoice": "Hisob",
+      "supplier_order": "Yetkazib beruvçiga buyurtma",
+      "price_request": "Narx sörovi",
+      "warehouse": "Ombor",
+      "more": "va yana {{count}}",
+      "records": "{{count}} yozuv"
+    },
+    "skip": {
+      "product_not_yours": "kartoçka sizniki emas",
+      "product_already_archived": "allaqaçon arxivda",
+      "product_not_archived": "arxivda emas",
+      "product_status_missing": "spravoçnikda holat yöq"
+    },
+    "empty": {
+      "title": "Arxiv böş",
+      "text": "Kartoçkalar «Arxivga» dan keyin şu yerga tüşadi."
+    },
+    "pickAll": "Sahifadagi barçasini tanlaş",
+    "pick": "Tanlaş: {{name}}",
+    "bar": "Tanlangan pozitsiyalar"
   }
 }

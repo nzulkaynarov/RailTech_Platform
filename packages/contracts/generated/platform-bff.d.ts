@@ -9552,7 +9552,11 @@ export interface paths {
     get: operations["getCatalogItem"];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Каталог · Карточка: удалить позицию
+     * @description ERP `DELETE catalog/items/{id}/` — право `catalog.manage`. Необратимо. Карточку, на которую ссылается КП, счёт, заказ поставщику, запрос цен или склад, не удалить: 409 `CONFLICT` с `details.reason = product_in_documents` и `details.used_in` (где используется), остаётся «В архив». Запись остаётся в журнале. Раздел `erp.stock` — полный.
+     */
+    delete: operations["deleteCatalogItem"];
     options?: never;
     head?: never;
     /**
@@ -9560,6 +9564,86 @@ export interface paths {
      * @description ERP `PATCH catalog/items/{id}/` — право `catalog.manage`. НДС `null` — ставка компании по умолчанию. Раздел `erp.stock` — полный.
      */
     patch: operations["updateCatalogItem"];
+    trace?: never;
+  };
+  "/erp/catalog/items/{id}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Каталог · Карточка: убрать в архив
+     * @description ERP `POST catalog/items/{id}/archive/` — право `catalog.manage`. Обратимо: карточка скрыта из списка и расчёта, `restore` возвращает её. Уже в архиве — 422 `VALIDATION_FAILED` (`reason = product_already_archived`). Раздел `erp.stock` — полный.
+     */
+    post: operations["archiveCatalogItem"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/items/{id}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Каталог · Карточка: вернуть из архива
+     * @description ERP `POST catalog/items/{id}/restore/` — право `catalog.manage`. Из архива в черновики. Не в архиве — 422 `VALIDATION_FAILED` (`reason = product_not_archived`). Раздел `erp.stock` — полный.
+     */
+    post: operations["restoreCatalogItem"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/items/bulk-archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Каталог · Список: убрать в архив несколько позиций
+     * @description ERP `POST catalog/items/bulk-archive/` — право `catalog.manage`; до 500 карточек. Частичный успех: `done` — ушли в архив, `skipped` — остальные с причиной; карточки вне области сотрудника (`catalog.own_only`) не упоминаются. Раздел `erp.stock` — полный.
+     */
+    post: operations["bulkArchiveCatalogItems"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/items/bulk-restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Каталог · Список: вернуть из архива несколько позиций
+     * @description ERP `POST catalog/items/bulk-restore/` — право `catalog.manage`; тот же итог, что у `bulk-archive`. Раздел `erp.stock` — полный.
+     */
+    post: operations["bulkRestoreCatalogItems"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/erp/catalog/items/{id}/images": {
@@ -22459,6 +22543,39 @@ export interface components {
       /** @enum {string} */
       by: "manufacturer_part_number" | "gost_drawing" | "name";
     };
+    CatalogItemUsageRef: {
+      id: components["schemas"]["CompanyItemRef"];
+      number: string;
+    };
+    /** @description Где карточка используется: КП, счёт, заказ поставщику, запрос цен или склад; от этого зависит «Удалить» */
+    CatalogItemUsage: {
+      /** @enum {string} */
+      kind: "quote" | "invoice" | "supplier_order" | "price_request" | "warehouse";
+      /** @description Документов (для склада — записей учёта) */
+      count: number;
+      /** @description Первые номера документов; у запроса цен и склада пусто */
+      refs: components["schemas"]["CatalogItemUsageRef"][];
+    };
+    CatalogItemBulkIds: {
+      ids: string[];
+    };
+    CatalogItemBulkSkipped: {
+      product_id: components["schemas"]["CompanyItemRef"];
+      /** @enum {string} */
+      error:
+        | "product_not_yours"
+        | "product_already_archived"
+        | "product_not_archived"
+        | "product_status_missing";
+    };
+    CatalogItemBulkResult: {
+      /** @description С чем сделано */
+      done: components["schemas"]["CompanyItemRef"][];
+      /** @description Только при возврате из архива: из `done` те, что были опубликованы, но вернулись черновиками (не проходят проверку публикации) */
+      drafted: components["schemas"]["CompanyItemRef"][];
+      /** @description Остальные, с причиной */
+      skipped: components["schemas"]["CatalogItemBulkSkipped"][];
+    };
     CatalogItemMerge: {
       /** @description Карточка, в которую сливается эта */
       into: string;
@@ -22644,6 +22761,10 @@ export interface components {
       /** @description Полнота карточки, % — в списке `review=waiting` и в карточке */
       completeness?: number | null;
       catalog_price: components["schemas"]["CatalogPrice"];
+      /** @description Можно ли распоряжаться карточкой («В архив», «Удалить»): право `catalog.manage` у её владельца */
+      can_manage: boolean;
+      /** @description Где карточка используется; пусто — её можно удалить */
+      used_in: components["schemas"]["CatalogItemUsage"][];
     };
     /** @description Карточка ждёт решения (PART-3): кто прислал, когда и до какого срока ответить */
     CatalogReviewInfo: {
@@ -24261,7 +24382,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — номенклатура и поставщики (CAT-1): `details.reason` — `supplier_exists` (такой ИНН или рег. номер уже есть), `offer_exists` (цена этого поставщика на товар уже есть — правьте её), `proposal_decided` (изменение уже решено), `proposal_stale` (значения справочника больше нет), `product_incomplete` (не хватает полей для публикации) */
+    /** @description 409 `CONFLICT` — номенклатура и поставщики (CAT-1): `details.reason` — `supplier_exists` (такой ИНН или рег. номер уже есть), `offer_exists` (цена этого поставщика на товар уже есть — правьте её), `proposal_decided` (изменение уже решено), `proposal_stale` (значения справочника больше нет), `product_incomplete` (не хватает полей для публикации), `product_in_documents` (карточку не удалить: `details.used_in` — где она используется) */
     CatalogConflict: {
       headers: {
         [name: string]: unknown;
@@ -41229,6 +41350,8 @@ export interface operations {
         proposals?: "pending";
         /** @description `waiting` — очередь проверки партнёров (PART-3): карточки на проверке и с открытыми предложениями партнёров, старые отправки сверху; в строке — `review` (срок) и `completeness`. `requests` — «Новые из заявок» (ADR-0027): черновики из строк расчёта и КП, самые спрашиваемые сверху; в строке — `demand`, `asked_in`, `asked_total`, `duplicate`, `completeness` */
         review?: "waiting" | "requests";
+        /** @description `archived` — только карточки в архиве (CATALOG-ARCHIVE-1); без параметра архив из списка скрыт */
+        status?: "archived";
         /** @description Порядок щелчком по шапке (Х-15): `name`, `sku`, `created_at`, `updated_at`; `-` в начале — по убыванию. Другое поле — 422. Не задан — порядок ERP по умолчанию. */
         sort?: string;
       };
@@ -41312,6 +41435,35 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
+  deleteCatalogItem: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Id объекта ERP (строкой) */
+        id: components["parameters"]["CompanyItemId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Удалена */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CatalogConflict"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
   updateCatalogItem: {
     parameters: {
       query?: never;
@@ -41343,6 +41495,130 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  archiveCatalogItem: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Id объекта ERP (строкой) */
+        id: components["parameters"]["CompanyItemId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Готово */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogItemDetail"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  restoreCatalogItem: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Id объекта ERP (строкой) */
+        id: components["parameters"]["CompanyItemId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Готово */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogItemDetail"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  bulkArchiveCatalogItems: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogItemBulkIds"];
+      };
+    };
+    responses: {
+      /** @description Построчный итог */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogItemBulkResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  bulkRestoreCatalogItems: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogItemBulkIds"];
+      };
+    };
+    responses: {
+      /** @description Построчный итог */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogItemBulkResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
       422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
