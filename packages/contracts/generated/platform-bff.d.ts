@@ -16060,10 +16060,10 @@ export interface components {
       client_receives?: components["schemas"]["ClientReceives"] | null;
     };
     /**
-     * @description Как получатель узнает: письмо, бот Telegram, колокольчик Кабинета
+     * @description Как получатель узнает: письмо, бот (мессенджер), мессенджер «если клиент подключён» (ERP не знает связи), колокольчик Кабинета
      * @enum {string}
      */
-    ClientChannel: "email" | "telegram" | "cabinet";
+    ClientChannel: "email" | "telegram" | "telegram_if_connected" | "cabinet";
     ClientReceivesPerson: {
       name: string;
       /** @description Адрес письма; пусто — только Кабинет или бот */
@@ -16086,7 +16086,9 @@ export interface components {
       send_contract?: components["schemas"]["ClientReceives"] | null;
       sign_contract?: components["schemas"]["ClientReceives"] | null;
       decline_renewal?: components["schemas"]["ClientReceives"] | null;
+      renew_by_agreement?: components["schemas"]["ClientReceives"] | null;
       remark_accept?: components["schemas"]["ClientReceives"] | null;
+      remark_vote?: components["schemas"]["ClientReceives"] | null;
       remark_answer?: components["schemas"]["ClientReceives"] | null;
       issue_act?: components["schemas"]["ClientReceives"] | null;
       mark_delivery?: components["schemas"]["ClientReceives"] | null;
