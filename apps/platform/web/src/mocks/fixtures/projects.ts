@@ -1334,7 +1334,9 @@ export function receives(code: string, title: string, pdf: boolean): ClientRecei
         address: "azamat@client.example",
         // как отдаёт ERP: письмо с документом и та же ссылка в мессенджер, если контакт подключён; событие поставки — Кабинет
         // и бот CRM «если клиент подключён» (ERP не знает связи)
-        channels: pdf ? ["email", "cabinet", "telegram_if_connected"] : ["cabinet", "telegram_if_connected"],
+        channels: pdf
+          ? ["email", "cabinet", "telegram_if_connected"]
+          : ["cabinet", "telegram_if_connected"],
       },
     ],
     reaches_nobody: false,
