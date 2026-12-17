@@ -837,7 +837,9 @@ def _crm_client_id(deal: Deal) -> Optional[int]:
     return CrmClientMapping.objects.filter(company_id=deal.company_id).values_list("crm_client_id", flat=True).first()
 
 
-def _task_row(task: CalcTask, assignees: Optional[list[dict]] = None, my_zones: Optional[dict[str, str]] = None) -> dict:
+def _task_row(
+    task: CalcTask, assignees: Optional[list[dict]] = None, my_zones: Optional[dict[str, str]] = None
+) -> dict:
     deal = task.deal
     quote = calc_quote(deal)
     items = _billable(quote)
