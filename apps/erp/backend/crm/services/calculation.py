@@ -837,14 +837,14 @@ def _crm_client_id(deal: Deal) -> Optional[int]:
     return CrmClientMapping.objects.filter(company_id=deal.company_id).values_list("crm_client_id", flat=True).first()
 
 
-def _task_row(task: CalcTask, assignees: Optional[list[dict]] = None) -> dict:
+def _task_row(task: CalcTask, assignees: Optional[list[dict]] = None, user=None) -> dict:
     deal = task.deal
     quote = calc_quote(deal)
     items = _billable(quote)
     ctx = _context(items)
     groups = _groups(items, ctx)
     rejected_by, reject_reason = _rejection(quote)
-    return {
+    row = {
         "deal": _deal_brief(deal),
         "letter_number": task.letter_number,
         "due": task.due.isoformat(),
@@ -855,6 +855,12 @@ def _task_row(task: CalcTask, assignees: Optional[list[dict]] = None) -> dict:
         "visas": {name: groups[name]["state"] for name in VISA_GROUPS},
         "assignees": _assignees(task) if assignees is None else assignees,
     }
+    if user is not None:
+        # RESP-CALC-HOME: зоны сотрудника — то же правило, что отбирает «Мои»; «Главная» берёт их отсюда, а не по роли
+        row["my_zones"] = [
+            {"zone": zone, "kind": kind} for zone, kind in sorted(zone_access.my_zones(task, quote, user.pk).items())
+        ]
+    return row
 
 
 def _crm_wait(deal: Deal) -> Optional[str]:
@@ -981,9 +987,15 @@ def list_tasks_page(
             | Q(assignees__user=user)
             | Q(assignees__crm_user_id__in=crm_ids)
         )
-        if state != "closed":
-            cond |= _free_zone_cond(user)  # RESP-CALC: свободная зона — «моё» у держателей её права
-        tasks = tasks.filter(cond).distinct()
+        free = _free_zone_cond(user) if state != "closed" else None
+        tasks = tasks.filter(cond | free if free is not None else cond).distinct()
+        if free is not None:
+            # свободная зона — «моё», только если она нужна (в ней строки или она не разобрана): то же правило, что у
+            # `zone_access.my_zones`, по которому «Главная» решает, есть ли у человека расчёт
+            only_free = tasks.exclude(cond).select_related("deal")
+            skip = [t.pk for t in only_free if not zone_access.my_zones(t, calc_quote(t.deal), user.pk)]
+            if skip:
+                tasks = tasks.exclude(pk__in=skip)
     needle = (q or "").strip()
     if needle:
         cond = (
@@ -1039,7 +1051,7 @@ def list_tasks_page(
     rows = []
     for _, kind, pk in page:
         if kind == "task":
-            row = _task_row(task_by_id[pk], acting[pk])
+            row = _task_row(task_by_id[pk], acting[pk], user if mine else None)
             company_id = task_by_id[pk].deal.company_id
         else:
             row = _waiting_row(deal_by_id[pk], crm_waits.get(pk))

@@ -96,6 +96,29 @@ def free_line_zones(task, quote) -> set[str]:
     return line_zones(quote) - acting
 
 
+def needed_zones(quote) -> set[str]:
+    """Зоны, в которых расчёту есть что делать: зоны со строками КП; пока строк нет, зона ещё не разобрана — нужны обе."""
+    return line_zones(quote) or {Zone.GOODS, Zone.SERVICES}
+
+
+def my_zones(task, quote, user_id: Optional[int]) -> dict[str, str]:
+    """Зоны задания, которые ведёт этот человек, — одно правило для «Мои» и «Главной» (RESP-CALC-HOME): `assigned` — он
+    исполнитель зоны и может действовать; `free` — зона нужна (`needed_zones`), исполнителя нет, а право зоны у него по
+    роли. Суперпользователь без роли в списке не появляется (`holds_zone`); зона, которая не нужна, свободной не
+    считается."""
+    from .calc_tasks import visa_assignees
+
+    if task is None or not user_id:
+        return {}
+    acting = visa_assignees(task, persist=False, acting_only=True)
+    out = {zone: "assigned" for _c, zone, uid in acting if uid == user_id}
+    taken = {zone for _c, zone, _u in acting}
+    for zone in needed_zones(quote):
+        if zone not in taken and zone not in out and holds_zone(user_id, zone):
+            out[zone] = "free"
+    return out
+
+
 def step_zones(task, quote, user_id: Optional[int]) -> set[str]:
     """Зоны, которые закрывает шаг визы этого человека: зоны, где он исполнитель и может действовать, и свободные зоны со
     строками, право которых он держит. Шаг зоны, у которой есть свой исполнитель, чужим держателям права не отдаётся."""

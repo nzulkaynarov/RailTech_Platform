@@ -598,12 +598,13 @@ async def test_system_director_gets_no_execution_rows_and_erp_is_not_asked(
     items = await queue_of(web, check)
 
     assert not {i["kind"] for i in items} & (EXECUTION | {"issue_act"})
-    assert fb.calls(fb.erp["calc_tasks"]) == 0
+    assert (
+        fb.calls(fb.erp["calc_tasks"]) == 1
+    )  # чьё задание, решает ERP (RESP-CALC-HOME); без его зон строки нет
     assert fb.calls(fb.erp["projects"]) == 0
     assert fb.calls(fb.erp["receivables"]) == 0
     counters = (await web.client.get("/api/v1/menu-counters")).json()["items"]
     sections = {(c["module"], c["section"]) for c in counters}
-    assert ("erp", "calc") not in sections
     assert ("eds", "payments") not in sections
 
 
@@ -633,7 +634,9 @@ async def test_a_created_role_with_the_director_approval_sections_gets_only_deci
     items = await queue_of(web, check)
 
     assert not {i["kind"] for i in items} & (EXECUTION | {"issue_act"})
-    assert fb.calls(fb.erp["calc_tasks"]) == 0
+    assert (
+        fb.calls(fb.erp["calc_tasks"]) == 1
+    )  # чьё задание, решает ERP (RESP-CALC-HOME); без его зон строки нет
     assert fb.calls(fb.erp["projects"]) == 0
     assert fb.calls(fb.erp["receivables"]) == 0
 
@@ -665,3 +668,64 @@ async def test_a_created_role_with_approval_sections_and_a_second_role_executes_
 
     assert {i["kind"] for i in rows} == EXECUTION
     assert {i["role_id"] for i in rows} == {rid("MANAGER_ALL")}
+
+
+# --- RESP-CALC-HOME: «Главная» берёт зоны сотрудника у ERP, а не по роли шаблона ---
+
+
+def with_zones(*zones: tuple[str, str], **over: Any) -> dict[str, Any]:
+    return {
+        **task(state="not_started", **over),
+        "my_zones": [{"zone": z, "kind": k} for z, k in zones],
+    }
+
+
+async def calc_items(web: Web) -> list[dict[str, Any]]:
+    return [i for i in await queue_of(web) if i["kind"] == "calc_task"]
+
+
+async def test_director_holding_the_zone_rights_gets_the_costing_with_the_free_zone_reason(
+    web: Web, fb: FeedBackends
+) -> None:
+    fb.state["calc_tasks"] = {"results": [with_zones(("goods", "free"), ("services", "free"))]}
+    await web.login(["DIRECTOR"])
+
+    [item] = await calc_items(web)
+
+    assert item["title"] == f"Начать расчёт по заявке {NUMBER}"
+    assert item["reason"] == "зона свободна — право у вас"
+
+
+async def test_director_without_zones_in_the_erp_row_gets_no_costing(
+    web: Web, fb: FeedBackends
+) -> None:
+    fb.state["calc_tasks"] = {"results": [with_zones()]}
+    await web.login(["DIRECTOR"])
+    assert await calc_items(web) == []
+
+
+@pytest.mark.parametrize(
+    ("kind", "reason"),
+    [("assigned", "расчёт поручен вам"), ("free", "зона свободна — право у вас")],
+)
+async def test_reason_tells_assigned_from_free_zone(
+    web: Web, fb: FeedBackends, kind: str, reason: str
+) -> None:
+    fb.state["calc_tasks"] = {"results": [with_zones(("services", kind))]}
+    await web.login(["ENGINEER"])
+    [item] = await calc_items(web)
+    assert item["reason"] == reason
+
+
+async def test_visa_row_follows_the_erp_zones_not_the_role_sections(
+    web: Web, fb: FeedBackends
+) -> None:
+    """Инженер по шаблону держит услуги, но ERP не назвал ему зон: визу товаров он не получает."""
+    raw = {
+        **with_zones(),
+        "state": "in_progress",
+        "visas": {"stock": "waiting", "supply": "none", "engineer": "none"},
+    }
+    fb.state["calc_tasks"] = {"results": [raw]}
+    await web.login(["ENGINEER"])
+    assert [i["title"] for i in await calc_items(web)] == []
