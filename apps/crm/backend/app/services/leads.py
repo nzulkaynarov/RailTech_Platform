@@ -715,9 +715,12 @@ class LeadService:
         body: dict[str, Any] | None = None,
         cc: list[str] | None = None,
         via: str | None = None,
+        on_taken: Callable[[], None] | None = None,
     ) -> int:
+        """`on_taken` — вызывается сразу после того, как этот ответ взял свободного лида (RESP-1):
+        «взял лида — бот просит номер» одно правило и для «Взять», и для первого ответа."""
         message_id, fresh, on_behalf = await self._reply(
-            who, lead_id, text, client_message_id, body, cc, via
+            who, lead_id, text, client_message_id, body, cc, via, on_taken
         )
         if fresh:
             # Аудит — после успешной отправки: отказ канала записью «ответил» не становится.
@@ -741,6 +744,7 @@ class LeadService:
         structured: dict[str, Any] | None = None,
         cc: list[str] | None = None,
         shown_via: str | None = None,
+        on_taken: Callable[[], None] | None = None,
     ) -> tuple[int, bool, int | None]:
         """Ответ лиду: (id сообщения, отправлено этим вызовом, за кого ответил заместитель).
 
@@ -791,6 +795,8 @@ class LeadService:
             needs_take = lead.owner_mode != OwnerMode.HUMAN or decision.via == "free"
         if needs_take:
             await self.take(who, lead_id)  # RESP-1: the first reply takes a free or paused lead
+            if on_taken is not None:
+                on_taken()
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
             if lead.owner_mode != OwnerMode.HUMAN:

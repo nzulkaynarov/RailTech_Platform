@@ -72,6 +72,16 @@ export function LeadActionBar({
   return (
     <>
       <div className="pf-crm-actions" data-sheet={sheet} data-testid="lead-actions">
+        {take && takeLine ? (
+          <p className="pf-hint pf-crm-actions-note" data-testid="client-gets-take">
+            {takeLine}
+          </p>
+        ) : null}
+        {conversation && returnable && !closed && my.return_notice ? (
+          <p className="pf-hint pf-crm-actions-note" data-testid="client-gets-return">
+            {t("leads:actions.clientGets", { text: my.return_notice })}
+          </p>
+        ) : null}
         {canCreate ? (
           <LinkButton
             // одна главная кнопка: пока лида можно взять — главная «Взять»
@@ -144,16 +154,6 @@ export function LeadActionBar({
         />
         {sheet ? <Button onClick={onClose}>{t("leads:card.close")}</Button> : null}
       </div>
-      {take && takeLine ? (
-        <p className="pf-hint" data-testid="client-gets-take">
-          {takeLine}
-        </p>
-      ) : null}
-      {conversation && returnable && !closed && my.return_notice ? (
-        <p className="pf-hint" data-testid="client-gets-return">
-          {t("leads:actions.clientGets", { text: my.return_notice })}
-        </p>
-      ) : null}
       {logging ? (
         <CallLogDialog
           lead={card.lead}

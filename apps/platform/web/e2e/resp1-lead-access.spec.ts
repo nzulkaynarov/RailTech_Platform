@@ -53,6 +53,7 @@ test("«Клиенту уйдёт» в строке списка и над «О�
     await openLead(page, "L-2041");
     await expect(page.getByTestId("client-gets-reply")).toBeVisible();
     await expect(page.getByTestId("client-gets-reply")).toContainText("номер телефона");
+    await page.getByTestId("client-gets-reply").scrollIntoViewIfNeeded(); // кадр — строка рядом с «Отправить»
     await expectNoViolations(page, `resp1 composer notice ${String(width)}`);
     await settledScreenshot(page, "composer-take-notice");
   }

@@ -499,3 +499,47 @@ async def test_rows_and_card_offer_hand_over_and_create_request_of_the_same_rule
     row = next(r for r in rows if r["id"] == setup.lead_id)
     assert card["hand_over"] is False
     assert (row["can_hand_over"], row["can_create_request"]) == (False, False)
+
+
+@pytest.mark.parametrize("case", ["ok", "no_bot"])
+async def test_the_reply_that_takes_a_free_lead_asks_the_phone_like_take_does(
+    client: TestClient,
+    setup: Setup,
+    monkeypatch: pytest.MonkeyPatch,
+    case: str,
+) -> None:
+    """One rule «took the lead — the bot asks for the number»: the first reply to a free chat lead
+    starts the same automatic request (background, same predicate) as «Взять»; no bot — none."""
+    import asyncio
+
+    from app.models.leads import TelegramIdentity
+    from app.services.phone_request import PhoneRequestService
+
+    asked: list[int] = []
+
+    async def fake(self: PhoneRequestService, lead: Lead, identity: TelegramIdentity) -> bool:
+        if await self._bot_provider() is None:
+            return False
+        asked.append(lead.id)
+        return True
+
+    monkeypatch.setattr(PhoneRequestService, "_via_telegram", fake)
+
+    async def bot() -> object | None:
+        return None if case == "no_bot" else object()
+
+    container = cast(Any, client.app).state.container
+    container.__dict__["telegram_bot"] = bot
+    container.__dict__.pop("phone_request_service", None)
+    container.__dict__.pop("lead_service", None)
+    headers = login(client, setup.manager.email, PASSWORD)
+
+    sent = client.post(
+        f"/api/v1/leads/{setup.lead_id}/messages", json={"text": "Здравствуйте"}, headers=headers
+    )
+    assert sent.status_code == 200, sent.text
+    for _ in range(40):  # the request runs in the background of the route
+        if asked:
+            break
+        await asyncio.sleep(0.1)
+    assert bool(asked) is (case == "ok")
