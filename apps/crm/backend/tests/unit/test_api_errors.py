@@ -148,6 +148,7 @@ def test_reason_values_are_a_stable_contract() -> None:
         "invalid_email",
         "invalid_phone",
         "telegram_taken",
+        "reply_channel_changed",
         "telegram_linked_elsewhere",
         "telegram_unknown",
         "telegram_not_linked",
