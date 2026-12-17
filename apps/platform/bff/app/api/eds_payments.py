@@ -98,12 +98,12 @@ async def get_memo(id: MemoId, authed: Reader) -> PaymentMemoCard:
     return await load_memo(_proxy(authed), str(id), authed)
 
 
-async def _memo_route(proxy: EdsProxy, document_id: str) -> tuple[Any, Any]:
-    """Маршрут служебки (шаги и права) и адресат: по ним отказ «не ваш шаг» называет решающего."""
+async def _memo_route(proxy: EdsProxy, document_id: str) -> tuple[Any, None]:
+    """Маршрут служебки оплаты (шаги по праву, адресата нет): по нему отказ называет решающего."""
     doc = await proxy.request("GET", f"{API}/documents/{document_id}")
     approval_id = doc.get("approval_id") if isinstance(doc, dict) else None
     route = await proxy.request("GET", f"{API}/approvals/{approval_id}") if approval_id else None
-    return route, doc.get("addressee") if isinstance(doc, dict) else None
+    return route, None
 
 
 @router.post(

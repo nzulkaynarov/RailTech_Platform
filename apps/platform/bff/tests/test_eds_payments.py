@@ -836,15 +836,6 @@ async def _pay(web: Web) -> Any:
     )
 
 
-def _director_step(**assignee: Any) -> list[dict[str, Any]]:
-    return [
-        step(
-            1, "Директор", "current", assignee={"crm_user_id": None, "permission": None, **assignee}
-        ),
-        step(2, "Бухгалтер", "pending"),
-    ]
-
-
 def _pay_step() -> list[dict[str, Any]]:
     """Реальная форма EDS: `/pay` отказывает `not_your_step` на шаге по праву `payments.confirm`."""
     return [
