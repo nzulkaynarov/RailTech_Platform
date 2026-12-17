@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.clients import ServiceRequest
 from app.models.deals import Deal
 from app.models.email import EmailLog
+from app.models.inbound_mail import InboundMail
 from app.models.leads import Conversation, Lead, LeadNote, Message, TelegramIdentity
 from app.models.notices import ClientNotice
 from app.models.qualification import Escalation
@@ -188,6 +189,10 @@ async def erase_lead(session: AsyncSession, lead: Lead, now: datetime) -> int:
         update(LeadNote).where(LeadNote.lead_id == lead.id).values(text=ERASED_TEXT)
     )
     await _erase_related(session, lead, now)
+    # A letter joined to the lead no longer points at the anonymised record.
+    await session.execute(
+        update(InboundMail).where(InboundMail.lead_id == lead.id).values(lead_id=None)
+    )
     lead.display_name = ""
     # Контакты и откуда пришёл лид тоже ПДн (LH-1): без них карточка не находится по номеру и почте.
     lead.phone_e164 = lead.email = lead.company_name = None

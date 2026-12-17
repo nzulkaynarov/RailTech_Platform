@@ -19390,8 +19390,10 @@ export interface components {
       sender_check: "unverified" | "unknown" | null;
       /** @description Известный клиент — по адресу контакта или ИНН в тексте */
       client: components["schemas"]["InboundMailLink"] | null;
-      /** @description Открытый лид с этим адресом */
+      /** @description Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он */
       lead: components["schemas"]["InboundMailLink"] | null;
+      /** @description CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит. Нет поля — не присоединено */
+      lead_joined?: boolean;
       /** @description Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач» */
       from_history: boolean;
       /** @description «В работе у …»; у Нового с `thread_reply` — прежний исполнитель, справкой */
@@ -19571,8 +19573,10 @@ export interface components {
       sender_check: "unverified" | "unknown" | null;
       /** @description Известный клиент — по адресу контакта или ИНН в тексте */
       client: components["schemas"]["InboundMailLink"] | null;
-      /** @description Открытый лид с этим адресом */
+      /** @description Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он */
       lead: components["schemas"]["InboundMailLink"] | null;
+      /** @description CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит. Нет поля — не присоединено */
+      lead_joined?: boolean;
       /** @description Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач» */
       from_history: boolean;
       assignee: components["schemas"]["InboundMailPerson"] | null;
@@ -20035,11 +20039,29 @@ export interface components {
       request: string | null;
       /** @description Лид из письма: тема и ссылка «Открыть письмо» (`/eds/mail/{id}`) вместо копии текста; `null` или нет поля — лид не из письма */
       letter?: components["schemas"]["LeadLetter"] | null;
+      /** @description CONV-1: копия ответа по почте — «Кому» и «Копия» последнего письма клиента без наших адресов и самого клиента; пусто — ответ уйдёт не письмом или копии нет. Поле ответа показывает «Копия: …», адреса можно убрать */
+      reply_cc?: string[];
       handoff: components["schemas"]["HandoffInfo"] | null;
       /** @description Лид уже стал клиентом (компания в ERP) */
       client_in_erp: boolean;
       /** @description Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам. */
       my?: components["schemas"]["LeadAccess"] | null;
+    };
+    /** @description CONV-1: письмо клиента в переписке лида. Текст письма (без цитаты и подписи) — `ThreadMessage.text`; здесь — откуда оно. Показывается из входящей почты, не копией: правка письма в очереди видна и тут */
+    ThreadLetter: {
+      /** @description Письмо в очереди — «Открыть письмо» (`/eds/mail/{id}`) */
+      mail_id: number;
+      subject: string;
+      from_email: string;
+      from_name?: string | null;
+      cc: string[];
+      /** @description Свёрнутая цитата и подпись в конце письма (до 6000 знаков); `null` — нет */
+      quote?: string | null;
+      /**
+       * @description Отправитель не подтверждён: `unverified` — SPF/DKIM/DMARC не прошли, `unknown` — проверить нельзя; `null` — подтверждён. Копия такого письма в «Копию» ответа не предлагается
+       * @enum {string|null}
+       */
+      sender_check?: "unverified" | "unknown" | null;
     };
     ThreadAttachment: {
       index: number;
@@ -20064,6 +20086,8 @@ export interface components {
       channel: components["schemas"]["MessageChannel"];
       /** @description Метка документа у сообщения из кабинета; `null` — без метки */
       context: components["schemas"]["MessageContext"] | null;
+      /** @description CONV-1: письмо клиента (`channel = email`) — тема, отправитель, копия, свёрнутая цитата; у прочих сообщений нет поля или `null`. `id` такого сообщения — не меньше 2000000000 (номер письма + 2000000000): письма идут с первой страницей, а «Показать раньше» берёт `before` только у обычных сообщений */
+      letter?: components["schemas"]["ThreadLetter"] | null;
       /** Format: date-time */
       created_at: string;
       attachments: components["schemas"]["ThreadAttachment"][];
@@ -20096,6 +20120,13 @@ export interface components {
       body?: components["schemas"]["InboundMailReplyBody"] | null;
       /** @description Ключ повтора черновика — тот же при «Повторить» */
       client_message_id: string;
+      /** @description CONV-1: копия ответа по почте — ровно тот список, что экран показал («Копия: …», `reply_cc` карточки без убранных адресов). Не передана или `[]` — без копии. Адрес не из писем лида с подтверждённым отправителем — 422 с полем `cc`. Мессенджер и кабинет копии не имеют */
+      cc?: string[] | null;
+      /**
+       * @description CONV-1: канал ответа, который показал экран (`reply_via` карточки). При отправке канал другой — 409 `CONFLICT` `reply_channel_changed`, ничего не уходит: «Обновите переписку»
+       * @enum {string|null}
+       */
+      via?: "telegram" | "cabinet" | "email" | null;
     };
     SentMessage: {
       /** @description Id сообщения в переписке */
@@ -24364,7 +24395,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — состояние лида не позволяет действие; код CRM — в `details.reason` (`lead_taken` с `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно; КАН-5: бот не настроен, ссылки нет), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_in_progress` — ответ с этим `client_message_id` ещё отправляется, повтор безопасен, `assist_disabled`, `assist_budget`, `assist_empty`, `assist_no_history`) */
+    /** @description 409 `CONFLICT` — состояние лида не позволяет действие; код CRM — в `details.reason` (`lead_taken` с `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно; КАН-5: бот не настроен, ссылки нет), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_channel_changed` (CONV-1: канал, показанный экраном, уже другой — письмо не ушло), `reply_in_progress` — ответ с этим `client_message_id` ещё отправляется, повтор безопасен, `assist_disabled`, `assist_budget`, `assist_empty`, `assist_no_history`) */
     MessagesConflict: {
       headers: {
         [name: string]: unknown;

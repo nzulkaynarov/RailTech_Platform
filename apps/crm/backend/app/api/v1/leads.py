@@ -81,6 +81,7 @@ from app.services import (
     bounces,
     handoff_notes,
     lead_close_access,
+    lead_email_reply,
     phone_request,
     request_contacts,
     web_lead_sla,
@@ -88,6 +89,7 @@ from app.services import (
 from app.services import deals as deals_service
 from app.services import team as team_service
 from app.services.bounces import undeliverable_out
+from app.services.lead_thread import page as lead_page
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["leads"])
@@ -507,6 +509,10 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         reply_channel = await cabinet_repo.last_inbound_channel(session, lead_id)
         via = (await cabinet_repo.reply_vias(session, [lead]))[lead_id]
         bot_channel = lead_id in await cabinet_repo.bot_channel_leads(session, [lead_id])
+        reply_cc: list[str] = []
+        if via.channel == "email":
+            own = await container.mail_service.own_addresses()
+            reply_cc = (await lead_email_reply.copy_of(session, lead_id, lead.email or "", own))[0]
         undeliverable = undeliverable_out(
             (await bounces.states(session, [lead.email])).get((lead.email or "").lower())
         )
@@ -561,6 +567,7 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         partner_application_id=lead.partner_application_id,
         handed_to_partner=handed_partner_out(lead),
         duplicate_of_lead_id=lead.duplicate_of_lead_id,
+        reply_cc=reply_cc,
         letter=LeadLetterOut(inbound_mail_id=letter.id, subject=letter.subject)
         if letter is not None
         else None,
@@ -581,10 +588,14 @@ async def lead_messages(
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
     before_id: int | None = None,
 ) -> list[MessageOut]:
+    """Переписка лида, старые выше: сообщения каналов и все входящие письма, привязанные к лиду
+    (CONV-1). Письмо — элемент `channel=email` с `meta.letter` (тема, отправитель, копия, свёрнутая
+    цитата) и номером `2000000000 + id письма`; текст письма берётся из входящей почты, а не
+    копируется в сообщения. Письма и сообщения стоят в одном порядке по дате: страница несёт письма
+    своего окна дат, `before_id` — номер самого раннего сообщения страницы выше."""
     async with container.session_factory() as session:
         await _existing_lead(session, lead_id)
-        rows = await crm.messages(session, lead_id, limit, before_id)
-    return [message_out(m) for m in rows]
+        return await lead_page(session, lead_id, limit, before_id, message_out)
 
 
 @router.post("/leads/{lead_id}/messages", response_model=ActionResult)
@@ -594,13 +605,16 @@ async def reply(
     """Ответ менеджера: канал выбирает CRM (`reply_via` карточки): Telegram, кабинет или письмо с
     почты компании. Отказы 409 `details.reason`: `no_reply_channel` (отвечать некуда,
     `details.blocked` — причина), `no_consent` (Telegram есть, согласия нет), `smtp_not_configured`
-    (письмо, почта не подключена), `take_first`, `delivery_unconfirmed`."""
+    (письмо, почта не подключена), `take_first`, `delivery_unconfirmed`, `reply_channel_changed`
+    (канал, показанный экраном `via`, уже другой)."""
     message_id = await container.lead_service.reply(
         who,
         lead_id,
         body.text or "",
         client_message_id=body.client_message_id,
         body=body.body.model_dump(exclude_none=True) if body.body else None,
+        cc=body.cc,
+        via=body.via,
     )
     return ActionResult(id=message_id)
 

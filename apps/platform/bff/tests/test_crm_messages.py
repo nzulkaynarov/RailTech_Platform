@@ -225,12 +225,76 @@ async def test_cabinet_channel_is_kept_with_the_reply_channel_and_the_document_l
     card = check(await web.client.get(f"{BASE}/L-2041"), "/crm/messages/{lead}", "get").json()
     assert (card["channel"], card["reply_channel"]) == ("telegram", "cabinet")
     thread = check(
-        await web.client.get(f"{BASE}/L-2041/thread"), "/crm/messages/{lead}/thread", "get"
+        await web.client.get(f"{BASE}/L-2041/thread?limit=2"),
+        "/crm/messages/{lead}/thread",
+        "get",
     ).json()
     first, second = thread["items"]
     assert (first["channel"], first["author_name"]) == ("cabinet", "Анна Петрова")
     assert first["context"] == {"kind": "quote", "number": "KP-2026-0042"}
     assert (second["channel"], second["context"]) == ("cabinet", None)
+
+
+async def test_thread_carries_the_letter_of_the_client_and_the_card_the_reply_copy(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    """CONV-1: a letter in the conversation shows its subject, sender, copy and collapsed quote;
+    the card tells who stays in the copy of the reply; a broken `meta.letter` is no letter."""
+    letter = {
+        "mail_id": 18,
+        "subject": "Запрос КП",
+        "from_email": "buyer@client.test",
+        "from_name": "Покупатель",
+        "cc": ["boss@client.test"],
+        "quote": "> прошлое письмо",
+        "sender_check": "unverified",
+    }
+    crm.answer(
+        "GET",
+        "leads/2041/messages",
+        body=[
+            message(2_000_000_018, channel="email", meta={"letter": letter}),
+            message(97, meta={"letter": {"subject": "без номера"}}),
+        ],
+    )
+    crm.answer(
+        "GET",
+        "leads/2041",
+        body=lead_detail(2041, reply_via="email", reply_cc=["boss@client.test"]),
+    )
+    await web.login(["MANAGER"])
+
+    thread = check(
+        await web.client.get(f"{BASE}/L-2041/thread"), "/crm/messages/{lead}/thread", "get"
+    ).json()
+    first, second = thread["items"]
+    assert (first["channel"], first["letter"]) == ("email", letter)
+    assert second["letter"] is None
+    assert thread["has_more"] is False, (
+        "a letter is not a message of the page: `limit` counts messages"
+    )
+    card = check(await web.client.get(f"{BASE}/L-2041"), "/crm/messages/{lead}", "get").json()
+    assert card["reply_cc"] == ["boss@client.test"]
+
+
+async def test_reply_passes_the_copy_as_chosen_and_keeps_it_out_when_not_given(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    await web.login(["MANAGER"])
+    body = {"text": "Ответ", "client_message_id": "draft-2041-cc1234"}
+
+    check(
+        await web.send("POST", f"{BASE}/L-2041/reply", json={**body, "cc": []}),
+        "/crm/messages/{lead}/reply",
+        "post",
+    )
+    assert crm.body("POST", "leads/2041/messages")["cc"] == []
+    await web.send("POST", f"{BASE}/L-2041/reply", json=body)
+    assert "cc" not in crm.body("POST", "leads/2041/messages")
+    await web.send("POST", f"{BASE}/L-2041/reply", json={**body, "via": "email"})
+    assert crm.body("POST", "leads/2041/messages")["via"] == "email", "the shown channel goes on"
+    too_many = {**body, "cc": [f"a{n}@client.test" for n in range(21)]}
+    assert (await web.send("POST", f"{BASE}/L-2041/reply", json=too_many)).status_code == 422
 
 
 async def test_card_of_a_lead_from_a_letter_carries_the_letter_reference(

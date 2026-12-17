@@ -5,10 +5,12 @@
 """
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Final
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.domain.reply_channel import ReplyFacts, ReplyVia, reply_via
 from app.models.clients import Client, ClientContact
@@ -161,21 +163,58 @@ async def inbound_by_key(
 
 
 async def last_inbound_channels(session: AsyncSession, lead_ids: Sequence[int]) -> dict[int, str]:
-    """Канал последнего сообщения клиента по каждому лиду — туда уйдёт ответ менеджера."""
+    """Канал последнего сообщения клиента по каждому лиду — туда уйдёт ответ менеджера.
+
+    Письмо, привязанное к лиду (оно есть в переписке, но не в `messages`), — тоже сообщение клиента:
+    если оно позже последнего сообщения мессенджера или кабинета, канал — `email` (ADR-0023 §1)."""
     if not lead_ids:
         return {}
+    ids = set(lead_ids)
     latest = (
         select(func.max(Message.id))
         .join(Conversation, Conversation.id == Message.conversation_id)
-        .where(Conversation.lead_id.in_(set(lead_ids)), Message.role == "lead")
+        .where(Conversation.lead_id.in_(ids), Message.role == "lead")
         .group_by(Conversation.lead_id)
     )
     stmt = (
-        select(Conversation.lead_id, Conversation.channel)
+        select(Conversation.lead_id, Conversation.channel, Message.created_at)
         .join(Message, Message.conversation_id == Conversation.id)
         .where(Message.id.in_(latest))
     )
-    return {row.lead_id: row.channel for row in (await session.execute(stmt)).all()}
+    found = {
+        row.lead_id: (row.channel, row.created_at) for row in (await session.execute(stmt)).all()
+    }
+    for lead_id, received in (await _last_letters(session, ids)).items():
+        at = found[lead_id][1] if lead_id in found else None
+        if at is None or received > at:
+            found[lead_id] = ("email", received)
+    return {lead_id: channel for lead_id, (channel, _) in found.items()}
+
+
+async def _last_letters(session: AsyncSession, ids: set[int]) -> dict[int, datetime]:
+    """Когда пришло последнее письмо привязанного к лиду (само письмо или ответ в его цепочке)."""
+    root = aliased(InboundMail)
+    # A letter written «лично» to a colleague is not part of the conversation: no channel switch
+    direct = select(InboundMail.lead_id, func.max(InboundMail.received_at)).where(
+        InboundMail.lead_id.in_(ids),
+        InboundMail.status != "spam",
+        InboundMail.personal.is_(False),
+    )
+    nested = (
+        select(root.lead_id, func.max(InboundMail.received_at))
+        .join(root, InboundMail.thread_root_id == root.id)
+        .where(
+            root.lead_id.in_(ids),
+            InboundMail.status != "spam",
+            InboundMail.personal.is_(False),
+        )
+    )
+    out: dict[int, datetime] = {}
+    for query, column in ((direct, InboundMail.lead_id), (nested, root.lead_id)):
+        for lead_id, moment in (await session.execute(query.group_by(column))).all():
+            if lead_id is not None and moment is not None:
+                out[int(lead_id)] = max(moment, out.get(int(lead_id), moment))
+    return out
 
 
 async def last_inbound_channel(session: AsyncSession, lead_id: int) -> str | None:

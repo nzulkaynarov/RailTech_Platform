@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../../shared/api/errors";
+import { LinkButton } from "../../../shared/ui/LinkButton";
 import type { InboundMail } from "../../../shared/api/generated/model";
 import { replyInboundMail } from "../../../shared/api/generated/platform-bff";
 import { BodyEditor } from "../../../shared/ui/BodyEditor/BodyEditor";
@@ -63,6 +64,25 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
       setPending(null);
     }
   };
+  // Письмо, из которого заведён лид (или которое к нему присоединилось), отвечается в переписке лида: одно поле ответа
+  // (в очереди остаётся и присоединённое письмо с файлами: его лид — `mail.lead`, не итог «Разобрано»)
+  const lead = mail.lead_joined
+    ? mail.lead
+    : mail.status === "done"
+      ? (mail.result?.lead ?? null)
+      : null;
+  if (lead) {
+    return (
+      <Card size="small">
+        <LinkButton
+          type="primary"
+          to={`/crm/leads?lead=${lead.number}&panel=open&tab=dialog&reply=1`}
+        >
+          {t("mail.reply.inLead")}
+        </LinkButton>
+      </Card>
+    );
+  }
   if (closed) return null;
   return (
     <Card size="small" title={<h2 className="pf-letters-title">{t("mail.reply.title")}</h2>}>

@@ -241,7 +241,7 @@
         "email_signature": 5,
         "email_undeliverable": 2,
         "entered_by_email": 1,
-        "from_email": 11,
+        "from_email": 12,
         "recipient_email": 4,
         "requested_by_email": 3,
         "support_email": 5,
@@ -250,7 +250,7 @@
         "uploaded_by_email": 1,
         "user_email": 1
       },
-      "occurrences": 178,
+      "occurrences": 179,
       "pattern": "(.*_)?(e_?mail)(_.*)?"
     },
     "inn": {
@@ -514,12 +514,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2737,
+    "openapi_schemas": 2738,
     "operations": 1798,
     "operations_with_operation_id": 1798,
-    "properties_all_nested": 15110,
+    "properties_all_nested": 15128,
     "properties_all_nested_events": 783,
-    "properties_with_description": 5045,
+    "properties_with_description": 5056,
     "properties_with_extension": 19,
     "properties_with_max_length": 1476,
     "properties_with_pattern": 423
@@ -527,13 +527,13 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 945,
+      "lower": 948,
       "mixed": 10,
       "other": 5
     },
     "enums_by_family_per_source": {
       "crm": {
-        "lower": 157
+        "lower": 158
       },
       "eds": {
         "lower": 59,
@@ -559,7 +559,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 427,
+        "lower": 429,
         "mixed": 10,
         "other": 1
       }
@@ -567,7 +567,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3618,
+      "lower": 3627,
       "other": 60
     }
   },
@@ -752,8 +752,8 @@
       "openapi": "3.1.0",
       "operations": 284,
       "operations_with_operation_id": 284,
-      "properties_all_nested": 1956,
-      "properties_top_level": 1956,
+      "properties_all_nested": 1961,
+      "properties_top_level": 1961,
       "schemas": 354
     },
     "eds": {
@@ -797,9 +797,9 @@
       "openapi": "3.1.0",
       "operations": 656,
       "operations_with_operation_id": 656,
-      "properties_all_nested": 5632,
-      "properties_top_level": 5478,
-      "schemas": 1109
+      "properties_all_nested": 5645,
+      "properties_top_level": 5491,
+      "schemas": 1110
     }
   }
 }

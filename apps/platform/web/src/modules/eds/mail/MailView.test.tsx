@@ -2,7 +2,11 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { markMailKnownLead, resetInboundMailMock } from "../../../mocks/inboundMail";
+import {
+  markMailJoinedToLead,
+  markMailKnownLead,
+  resetInboundMailMock,
+} from "../../../mocks/inboundMail";
 import { renderAt, setupLetterTests, signIn } from "../../../test/lettersKit";
 import { server } from "../../../test/server";
 import { reveal } from "../../../test/steps";
@@ -93,6 +97,32 @@ describe("Карточка письма: подсказка и действия 
     await waitFor(() => {
       expect(within(list).getAllByRole("listitem")).toHaveLength(5);
     });
+  });
+
+  it("письмо стало лидом (или присоединилось к нему): «Ответить» ведёт в переписку лида, второго редактора нет", async () => {
+    signIn(REGISTRAR);
+    renderAt("/eds/mail/18");
+    expect(await heading("Запрос КП на насосные агрегаты")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Создать лид" }));
+    const [, confirm] = screen.getAllByRole("button", { name: "Создать лид" });
+    if (!confirm) throw new Error("нет кнопки подтверждения");
+    fireEvent.click(confirm);
+    expect(await screen.findByText(/Лид L-2068 создан/)).toBeVisible();
+
+    const reply = await screen.findByRole("link", { name: "Ответить" });
+    expect(reply).toHaveAttribute("href", "/crm/leads?lead=L-2068&panel=open&tab=dialog&reply=1");
+    expect(screen.queryByLabelText("Текст ответа")).toBeNull();
+  });
+
+  it("письмо с файлом присоединено к лиду, но осталось в очереди: «Ответить» ведёт в переписку этого лида", async () => {
+    markMailJoinedToLead(18, { id: 2075, number: "L-2075", name: "Покупатель Демо" });
+    signIn(REGISTRAR);
+    renderAt("/eds/mail/18");
+    expect(await heading("Запрос КП на насосные агрегаты")).toBeVisible();
+
+    const reply = await screen.findByRole("link", { name: "Ответить" });
+    expect(reply).toHaveAttribute("href", "/crm/leads?lead=L-2075&panel=open&tab=dialog&reply=1");
+    expect(screen.queryByLabelText("Текст ответа")).toBeNull();
   });
 
   it("отправитель уже известен (открытый лид): вместо «Создать лид» — «Открыть лид», письмо ложится в этот лид и лид открывается", async () => {

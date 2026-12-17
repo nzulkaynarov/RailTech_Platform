@@ -5,6 +5,7 @@
 import type { MessageChannel } from "./messageChannel";
 import type { MessageContext } from "./messageContext";
 import type { ThreadAttachment } from "./threadAttachment";
+import type { ThreadLetter } from "./threadLetter";
 import type { ThreadMessageAuthor } from "./threadMessageAuthor";
 import type { ThreadMessageDelivery } from "./threadMessageDelivery";
 
@@ -26,6 +27,8 @@ export interface ThreadMessage {
   channel: MessageChannel;
   /** Метка документа у сообщения из кабинета; `null` — без метки */
   context: MessageContext | null;
+  /** CONV-1: письмо клиента (`channel = email`) — тема, отправитель, копия, свёрнутая цитата; у прочих сообщений нет поля или `null`. `id` такого сообщения — не меньше 2000000000 (номер письма + 2000000000): письма идут с первой страницей, а «Показать раньше» берёт `before` только у обычных сообщений */
+  letter?: ThreadLetter | null;
   created_at: string;
   attachments: ThreadAttachment[];
   /**

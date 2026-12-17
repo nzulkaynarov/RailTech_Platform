@@ -44,6 +44,7 @@ from sqlalchemy import (
     Uuid,
     false,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -77,6 +78,11 @@ class InboundMail(TimestampMixin, Base):
         Index("ix_inbound_mail_status_activity", "status", "activity_at"),
         Index("ix_inbound_mail_assignee_status", "assignee_id", "status"),
         Index("ix_inbound_mail_thread_root", "thread_root_id"),
+        Index(
+            "ix_inbound_mail_lead_id",
+            "lead_id",
+            postgresql_where=text("lead_id IS NOT NULL"),
+        ),
         Index("uq_inbound_mail_import_id", "import_id", unique=True),
     )
 
