@@ -781,6 +781,12 @@ class LeadService:
                     "the reply channel changed since the screen was loaded",
                     reason=Reason.REPLY_CHANNEL_CHANGED,
                 )
+            if first_via.channel == lead_email_reply.EMAIL:
+                # No mail, no take: a refusal after the take would give the lead to the clicker
+                # although nothing went to the client.
+                if self._mail is None:
+                    raise ConflictError("mail is not available", reason=Reason.SMTP_NOT_CONFIGURED)
+                await self._mail.ensure_configured()
             # A free lead (no owner, or a service/inactive one) is taken by the reply too.
             needs_take = lead.owner_mode != OwnerMode.HUMAN or decision.via == "free"
         if needs_take:

@@ -161,6 +161,7 @@ class QueueItem(BaseModel):
     action_label: str | None = None
     # RESP-1: что получит клиент после «Взять» строки (ответ CRM по правилу самого «Взять»)
     take_notice: str | None = None
+    take_asks_phone: bool = False
 
 
 class Queue(BaseModel):

@@ -1618,6 +1618,7 @@ class LeadDetail(BaseModel):
     snoozed_until: Annotated[AwareDatetime | None, Field(title="Snoozed Until")]
     source: Annotated[str | None, Field(title="Source")] = "telegram"
     stage: Annotated[str, Field(title="Stage")]
+    take_asks_phone: Annotated[bool | None, Field(title="Take Asks Phone")] = False
     take_notice: Annotated[str | None, Field(title="Take Notice")] = None
     tg_username: Annotated[str | None, Field(title="Tg Username")]
     unread: Annotated[bool | None, Field(title="Unread")] = False
@@ -1648,6 +1649,8 @@ class LeadMyAccess(BaseModel):
     reassign: Annotated[bool | None, Field(title="Reassign")] = False
     reply: Annotated[bool | None, Field(title="Reply")] = False
     return_notice: Annotated[str | None, Field(title="Return Notice")] = None
+    return_to_bot: Annotated[bool | None, Field(title="Return To Bot")] = False
+    snooze: Annotated[bool | None, Field(title="Snooze")] = False
     take: Annotated[bool | None, Field(title="Take")] = False
     take_asks_phone: Annotated[bool | None, Field(title="Take Asks Phone")] = False
     take_notice: Annotated[str | None, Field(title="Take Notice")] = None
@@ -1702,6 +1705,7 @@ class LeadOut(BaseModel):
     score: Annotated[int, Field(title="Score")]
     source: Annotated[str | None, Field(title="Source")] = "telegram"
     stage: Annotated[str, Field(title="Stage")]
+    take_asks_phone: Annotated[bool | None, Field(title="Take Asks Phone")] = False
     take_notice: Annotated[str | None, Field(title="Take Notice")] = None
     unread: Annotated[bool | None, Field(title="Unread")] = False
 

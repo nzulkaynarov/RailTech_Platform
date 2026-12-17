@@ -203,7 +203,7 @@ function withTake(row: LeadRow): LeadRow {
   const take = rowTake(row);
   const notice =
     take && row.channel === "telegram" ? joinedNotice(currentActor()?.name ?? "") : null;
-  return { ...row, take, take_notice: notice };
+  return { ...row, take, take_notice: notice, take_asks_phone: take && row.channel === "telegram" };
 }
 
 export const crmLeadsHandlers = [

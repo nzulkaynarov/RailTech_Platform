@@ -2098,6 +2098,7 @@ schemas:
       "category": {"ref": "QueueCategory", "required": false}
       "action_label": {"description": "ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть»", "required": false, "type": "string"}
       "take_notice": {"description": "RESP-1: что получит клиент после «Взять» этой строки (ответ CRM по правилу самого «Взять»); нет — ничего", "nullable": true, "required": false, "type": "string"}
+      "take_asks_phone": {"default": false, "description": "RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM, то же правило, что у просьбы)", "required": false, "type": "boolean"}
   "QueueGroup":
     used_by: {"request": [], "response": ["getQueue"]}
     meta: {"description": "ГЛ-1: группа списка «Что ждёт вас» — только из срока строки: просрочено, сегодня, «позже» (всё остальное, в том числе строки без срока: «сегодня» без срока не выдумывается)", "enum": ["overdue", "today", "later"], "type": "string"}
@@ -7902,6 +7903,7 @@ schemas:
       "handoff_open": {"description": "Открытая передача от бота ждёт «Забрать»", "required": true, "type": "boolean"}
       "take": {"default": false, "description": "RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает", "required": false, "type": "boolean"}
       "take_notice": {"description": "RESP-1: что получит клиент после «Взять» этой строки; нет — ничего", "nullable": true, "required": false, "type": "string"}
+      "take_asks_phone": {"default": false, "description": "RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM)", "required": false, "type": "boolean"}
       "overdue": {"description": "Истёк срок ответа по передаче", "required": true, "type": "boolean"}
       "client_id": {"description": "Клиент, если лид уже стал клиентом", "nullable": true, "required": true, "type": "integer"}
       "company": {"description": "Компания лида (контрагент): известный контакт или привязанный клиент; в строке — рядом с именем", "nullable": true, "required": false, "type": "string"}
@@ -8070,6 +8072,8 @@ schemas:
       "reassign": {"default": false, "description": "ЛИД-4, RESP-1: «Передать коллеге» — владелец, заместитель, держатель возможности или зоны владельца лида", "required": false, "type": "boolean"}
       "create_request": {"default": false, "required": false, "type": "boolean"}
       "edit": {"default": false, "required": false, "type": "boolean"}
+      "snooze": {"default": false, "description": "RESP-1: «Отложить» / «Вернуть из отложенных» — то же решение CRM, что у самих действий", "required": false, "type": "boolean"}
+      "return_to_bot": {"default": false, "description": "RESP-1: «Вернуть боту» — то же решение CRM, что у самого действия", "required": false, "type": "boolean"}
       "led_by": {"description": "Кто ведёт лида, когда это другой человек; в истории будет «закрыл … (вёл …)»", "nullable": true, "ref": "PersonRef", "required": true}
       "who_can": {"default": [], "description": "RESP-1: кто может то, чего нельзя вам (владелец лида, держатели возможности) — имена для подсказки", "items": {"ref": "PersonRef"}, "required": false, "type": "array"}
       "take_notice": {"default": null, "description": "OUT-A1 «Клиент получит»: текст, который уйдёт клиенту после «Взять»; null — клиенту ничего не уйдёт", "nullable": true, "required": false, "type": "string"}

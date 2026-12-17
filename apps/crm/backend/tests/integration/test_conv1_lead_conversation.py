@@ -1093,3 +1093,25 @@ async def test_first_reply_that_takes_the_lead_keeps_the_copy_and_the_shown_chan
     assert lead.assigned_user_id == manager.id
     assert log.thread_headers is not None
     assert log.thread_headers["Cc"] == "boss@client.test"
+
+
+async def test_reply_to_a_free_lead_without_mail_refuses_before_the_take(
+    env: Env, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """No SMTP: nothing goes to the client, so the lead must not go to the clicker either."""
+    from tests.integration.crm_helpers import login
+    from tests.integration.test_lead_intake import web_body
+
+    created = env.http.post("/api/v1/leads/web", json=web_body(live_settings))
+    assert created.status_code == 202, created.text
+    lead_id = int(created.json()["lead_id"])
+    manager, password = await make_user(sessions, "nosmtp@railtech.uz", ["manager"])
+    me = login(env.http, manager.email, password)
+
+    sent = env.http.post(f"/api/v1/leads/{lead_id}/messages", json={"text": "Ответ"}, headers=me)
+    assert sent.status_code == 409, sent.text
+    assert sent.json()["details"]["reason"] == "smtp_not_configured"
+    async with sessions() as session:
+        lead = await session.get(Lead, lead_id)
+    assert lead is not None
+    assert lead.assigned_user_id is None

@@ -358,9 +358,9 @@
         "phone_placeholder": 1,
         "phone_requested_at": 2,
         "require_phone_for_human_request": 2,
-        "take_asks_phone": 2
+        "take_asks_phone": 6
       },
-      "occurrences": 91,
+      "occurrences": 95,
       "pattern": "(.*_)?(phone|tel|telephone|mobile|msisdn)(_.*)?"
     },
     "product_ref": {
@@ -519,9 +519,9 @@
     "openapi_schemas": 2739,
     "operations": 1798,
     "operations_with_operation_id": 1798,
-    "properties_all_nested": 15161,
+    "properties_all_nested": 15169,
     "properties_all_nested_events": 783,
-    "properties_with_description": 5070,
+    "properties_with_description": 5074,
     "properties_with_extension": 19,
     "properties_with_max_length": 1476,
     "properties_with_pattern": 423
@@ -754,8 +754,8 @@
       "openapi": "3.1.0",
       "operations": 284,
       "operations_with_operation_id": 284,
-      "properties_all_nested": 1974,
-      "properties_top_level": 1974,
+      "properties_all_nested": 1978,
+      "properties_top_level": 1978,
       "schemas": 355
     },
     "eds": {
@@ -799,8 +799,8 @@
       "openapi": "3.1.0",
       "operations": 656,
       "operations_with_operation_id": 656,
-      "properties_all_nested": 5656,
-      "properties_top_level": 5502,
+      "properties_all_nested": 5660,
+      "properties_top_level": 5506,
       "schemas": 1110
     }
   }

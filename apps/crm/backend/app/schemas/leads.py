@@ -109,6 +109,8 @@ class LeadOut(BaseModel):
     can_take: bool = False
     # OUT-A1: what the client receives when this row's «Взять» is pressed (null — nothing).
     take_notice: str | None = None
+    # OUT-A1: this row's «Взять» also asks the client for a phone (the take does it by itself).
+    take_asks_phone: bool = False
     # Куда уйдёт ответ менеджера на самом деле (CH-1, `domain/reply_channel.py`): `telegram` |
     # `cabinet` | `email`; null — отвечать некуда, причина в `reply_blocked`: `no_consent` |
     # `no_email_consent` | `email_undeliverable` | `phone_only` | `no_contact`. Только в
@@ -180,6 +182,9 @@ class LeadMyAccess(BaseModel):
     reassign: bool = False
     create_request: bool = False
     edit: bool = False
+    # «Отложить» / «Вернуть из отложенных» и «Вернуть боту»: то же решение, что у самих действий.
+    snooze: bool = False
+    return_to_bot: bool = False
     # Кто может то, чего нельзя вам (владелец, держатели возможности): имена для подсказки.
     who_can: list[PersonRefOut] = Field(default_factory=list)
     # «Клиент получит» (OUT-A1): текст, который уйдёт клиенту после «Взять» (только когда человек

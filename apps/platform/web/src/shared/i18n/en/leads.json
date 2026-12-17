@@ -55,6 +55,7 @@
     "take": "Take",
     "clientGets": "The client gets: “{{text}}”",
     "clientGetsPhone": "The bot will also ask the client for a phone number.",
+    "clientAsksPhone": "The client will be asked for a phone number.",
     "reply": "Reply",
     "create": "Create request",
     "client": "Client card",

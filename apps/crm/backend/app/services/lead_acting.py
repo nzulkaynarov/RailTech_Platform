@@ -201,6 +201,8 @@ async def my_access(session: AsyncSession, lead: Lead, who: Principal) -> LeadMy
         and not assign_needs_take(lead, facts.owner_in_zone),
         create_request=allowed[Action.CREATE_REQUEST].allowed,
         edit=allowed[Action.EDIT].allowed,
+        snooze=allowed[Action.SNOOZE].allowed,
+        return_to_bot=allowed[Action.RETURN_TO_BOT].allowed,
         led_by_user_id=led_by,
         led_by_name=await lead_parts.user_name(session, led_by) if led_by is not None else None,
         who_can=[] if reply else await who_can(session, lead, who),

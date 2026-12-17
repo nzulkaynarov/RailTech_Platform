@@ -138,3 +138,32 @@ async def test_hostile_file_types_are_refused_before_storage(
     async with sessions() as session:
         assert (await session.scalars(select(Message))).all() == []
     assert _upload(http, lead_id, auth).status_code == 201, "PDF по-прежнему принимается"
+
+
+async def test_lead_made_by_a_service_account_takes_files_from_anyone_who_works_leads(
+    client: tuple[TestClient, Storage], sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """RESP-1: no owner, no dead end — the same rule as every other action on the lead."""
+    from sqlalchemy import update
+
+    from app.models.auth import User
+    from app.models.leads import Lead
+
+    http, _ = client
+    robot, _ = await make_user(sessions, "files-robot@railtech.uz", ["admin"])
+    manager, password = await make_user(sessions, "files-free@railtech.uz", ["manager"])
+    viewer, viewer_password = await make_user(sessions, "files-v2@railtech.uz", ["viewer"])
+    mine = login(http, manager.email, password)
+    lead_id = http.post(
+        "/api/v1/leads",
+        json={"source": "phone", "name": "Робот", "phone": "+998901112255"},
+        headers=mine,
+    ).json()["id"]
+    async with sessions() as session, session.begin():
+        await session.execute(update(User).where(User.id == robot.id).values(is_service=True))
+        lead = await session.get(Lead, lead_id)
+        assert lead is not None
+        lead.assigned_user_id = robot.id
+
+    assert _upload(http, lead_id, mine).status_code == 201
+    assert _upload(http, lead_id, login(http, viewer.email, viewer_password)).status_code == 403

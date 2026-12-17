@@ -6799,6 +6799,10 @@ components:
         stage:
           title: Stage
           type: string
+        take_asks_phone:
+          default: false
+          title: Take Asks Phone
+          type: boolean
         take_notice:
           anyOf:
           - type: string
@@ -6892,6 +6896,14 @@ components:
           - type: string
           - type: 'null'
           title: Return Notice
+        return_to_bot:
+          default: false
+          title: Return To Bot
+          type: boolean
+        snooze:
+          default: false
+          title: Snooze
+          type: boolean
         take:
           default: false
           title: Take
@@ -7102,6 +7114,10 @@ components:
         stage:
           title: Stage
           type: string
+        take_asks_phone:
+          default: false
+          title: Take Asks Phone
+          type: boolean
         take_notice:
           anyOf:
           - type: string

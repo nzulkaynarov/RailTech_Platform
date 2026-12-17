@@ -31,6 +31,7 @@ import { TabsBar } from "../../../shared/ui/TabsBar";
 import { actionError, channelLabel } from "../messages/labels";
 import { durationParts, useNow } from "../messages/sla";
 import { canCreateFromLead, canOpenClient } from "../common/access";
+import { takeLineText } from "../common/TakeLine";
 import { closedOutcome } from "../common/closedOutcome";
 import { useLostReasonText } from "../common/lostReason";
 import { canTakeRow, canWorkLeads } from "../common/leadActions";
@@ -187,12 +188,11 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
       </Button>
     );
     // OUT-A1: что получит клиент — тем же текстом, что считает сервер; подсказка при наведении и строка под кнопкой
-    return row.take_notice ? (
+    const line = takeLineText(t, row.take_notice, row.take_asks_phone);
+    return line ? (
       <span className="pf-row-take">
-        <Tooltip title={t("leads:actions.clientGets", { text: row.take_notice })}>{button}</Tooltip>
-        <span className="pf-hint pf-row-take-hint">
-          {t("leads:actions.clientGets", { text: row.take_notice })}
-        </span>
+        <Tooltip title={line}>{button}</Tooltip>
+        <span className="pf-hint pf-row-take-hint">{line}</span>
       </span>
     ) : (
       button

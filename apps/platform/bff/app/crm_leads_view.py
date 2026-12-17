@@ -122,6 +122,7 @@ def lead_row(
         handoff_open=_handoff_open(lead.escalation),
         take=bool(lead.can_take),
         take_notice=lead.take_notice,
+        take_asks_phone=bool(lead.take_asks_phone),
         overdue=_overdue(lead.escalation, now) or (late is not None and lead.id in late),
         client_id=lead.client_id,
         company=lead.company_name if lead.client_id is not None else None,

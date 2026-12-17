@@ -17,6 +17,10 @@ export interface LeadAccess {
   reassign?: boolean;
   create_request?: boolean;
   edit?: boolean;
+  /** RESP-1: «Отложить» / «Вернуть из отложенных» — то же решение CRM, что у самих действий */
+  snooze?: boolean;
+  /** RESP-1: «Вернуть боту» — то же решение CRM, что у самого действия */
+  return_to_bot?: boolean;
   /** Кто ведёт лида, когда это другой человек; в истории будет «закрыл … (вёл …)» */
   led_by: PersonRef | null;
   /** RESP-1: кто может то, чего нельзя вам (владелец лида, держатели возможности) — имена для подсказки */

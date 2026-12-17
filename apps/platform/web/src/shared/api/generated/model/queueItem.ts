@@ -33,4 +33,6 @@ export interface QueueItem {
    * @nullable
    */
   take_notice?: string | null;
+  /** RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM, то же правило, что у просьбы) */
+  take_asks_phone?: boolean;
 }

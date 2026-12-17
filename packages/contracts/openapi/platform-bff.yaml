@@ -25387,6 +25387,10 @@ components:
         take_notice:
           type: [string, 'null']
           description: 'RESP-1: что получит клиент после «Взять» этой строки (ответ CRM по правилу самого «Взять»); нет — ничего'
+        take_asks_phone:
+          type: boolean
+          default: false
+          description: 'RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM, то же правило, что у просьбы)'
 
     QueueGroup:
       type: string
@@ -36360,6 +36364,7 @@ components:
         handoff_open: {type: boolean, description: 'Открытая передача от бота ждёт «Забрать»'}
         take: {type: boolean, default: false, description: 'RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает'}
         take_notice: {type: [string, 'null'], description: 'RESP-1: что получит клиент после «Взять» этой строки; нет — ничего'}
+        take_asks_phone: {type: boolean, default: false, description: 'RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM)'}
         overdue: {type: boolean, description: 'Истёк срок ответа по передаче'}
         client_id: {type: [integer, 'null'], description: 'Клиент, если лид уже стал клиентом'}
         company: {type: [string, 'null'], description: 'Компания лида (контрагент): известный контакт или привязанный клиент; в строке — рядом с именем'}
@@ -36718,6 +36723,14 @@ components:
           type: boolean
           default: false
         edit:
+          type: boolean
+          default: false
+        snooze:
+          description: 'RESP-1: «Отложить» / «Вернуть из отложенных» — то же решение CRM, что у самих действий'
+          type: boolean
+          default: false
+        return_to_bot:
+          description: 'RESP-1: «Вернуть боту» — то же решение CRM, что у самого действия'
           type: boolean
           default: false
         led_by:

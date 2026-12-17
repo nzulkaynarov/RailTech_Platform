@@ -96,6 +96,9 @@ export function leadAccessFor(assigned: PersonRef | null, ownerMode = "manager")
     reply: (mine && !bot) || claim || override,
     create_request: mine || override,
     edit: mine || override,
+    snooze: mine || override,
+    return_to_bot: (mine && !bot) || override,
+    take_asks_phone: bot && (claim || (override && !mine)),
     who_can: assigned !== null && !mine ? [assigned] : [],
     // OUT-A1: чат-лид у бота — клиент получит «менеджер подключился» (то же, что считает CRM)
     ...(bot && (claim || (override && !mine))

@@ -445,6 +445,7 @@ export function handOverQueueItems(
         due_label: "today",
         ...(item.handoff?.sla_due_at ? { due_at: item.handoff.sla_due_at } : {}),
         take_notice: joinedNotice(taker.name),
+        take_asks_phone: true,
         object,
       });
     } else if (!taker && triager && !item.assigned && item.group !== "mine") {

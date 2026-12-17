@@ -51,7 +51,7 @@ export function LeadDialog({
           note={item.note}
           handoff={item.handoff}
           lead={card.lead}
-          canAct={canReply && (!card.assigned || card.assigned.id === me.id)}
+          canAct={canReply && card.my?.snooze === true}
         />
       ) : null}
       <Thread

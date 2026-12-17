@@ -37,6 +37,8 @@ export interface LeadRow {
    * @nullable
    */
   take_notice?: string | null;
+  /** RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM) */
+  take_asks_phone?: boolean;
   /** Истёк срок ответа по передаче */
   overdue: boolean;
   /**

@@ -14030,6 +14030,11 @@ export interface components {
       action_label?: string;
       /** @description RESP-1: что получит клиент после «Взять» этой строки (ответ CRM по правилу самого «Взять»); нет — ничего */
       take_notice?: string | null;
+      /**
+       * @description RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM, то же правило, что у просьбы)
+       * @default false
+       */
+      take_asks_phone: boolean;
     };
     /**
      * @description ГЛ-1: группа списка «Что ждёт вас» — только из срока строки: просрочено, сегодня, «позже» (всё остальное, в том числе строки без срока: «сегодня» без срока не выдумывается)
@@ -21780,6 +21785,11 @@ export interface components {
       take: boolean;
       /** @description RESP-1: что получит клиент после «Взять» этой строки; нет — ничего */
       take_notice?: string | null;
+      /**
+       * @description RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM)
+       * @default false
+       */
+      take_asks_phone: boolean;
       /** @description Истёк срок ответа по передаче */
       overdue: boolean;
       /** @description Клиент, если лид уже стал клиентом */
@@ -22026,6 +22036,16 @@ export interface components {
       create_request: boolean;
       /** @default false */
       edit: boolean;
+      /**
+       * @description RESP-1: «Отложить» / «Вернуть из отложенных» — то же решение CRM, что у самих действий
+       * @default false
+       */
+      snooze: boolean;
+      /**
+       * @description RESP-1: «Вернуть боту» — то же решение CRM, что у самого действия
+       * @default false
+       */
+      return_to_bot: boolean;
       /** @description Кто ведёт лида, когда это другой человек; в истории будет «закрыл … (вёл …)» */
       led_by: components["schemas"]["PersonRef"] | null;
       /**

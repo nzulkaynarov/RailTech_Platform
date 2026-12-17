@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { canEdit } from "../../../app/access";
+import { takeLineText } from "../common/TakeLine";
 import { useAuth } from "../../../app/auth/useAuth";
 import { useMediaQuery } from "../../../app/shell/useViewport";
 import type { ConversationCard, LeadCard } from "../../../shared/api/generated/model";
@@ -65,10 +66,10 @@ export function LeadActionBar({
   const noChannel = card.reply_via === null;
   const callOnly = noChannel ? card.contacts.phone : null;
   const dialog = conversation ? dialogActionRules(me, my, closed) : null;
-  const mine =
-    conversation !== undefined &&
-    conversation.owner_mode === "manager" &&
-    conversation.assigned?.id === me.id;
+  // «Вернуть боту»: решает CRM (`my.return_to_bot`, то же правило, что у самого действия), экран не сравнивает ведущего
+  const returnable =
+    conversation !== undefined && conversation.can_return_to_bot && my?.return_to_bot === true;
+  const takeLine = takeLineText(t, my?.take_notice, my?.take_asks_phone);
   return (
     <>
       <div className="pf-crm-actions" data-sheet={sheet} data-testid="lead-actions">
@@ -87,7 +88,7 @@ export function LeadActionBar({
             {t("leads:actions.take")}
           </Button>
         ) : null}
-        {conversation && mine && conversation.can_return_to_bot && !closed ? (
+        {conversation && returnable && !closed ? (
           <Button loading={actions.returning} onClick={actions.returnToBot}>
             {t("messages:actions.returnToBot")}
           </Button>
@@ -144,13 +145,12 @@ export function LeadActionBar({
         />
         {sheet ? <Button onClick={onClose}>{t("leads:card.close")}</Button> : null}
       </div>
-      {take && my?.take_notice ? (
+      {take && takeLine ? (
         <p className="pf-hint" data-testid="client-gets-take">
-          {t("leads:actions.clientGets", { text: my.take_notice })}
-          {my.take_asks_phone ? ` ${t("leads:actions.clientGetsPhone")}` : ""}
+          {takeLine}
         </p>
       ) : null}
-      {conversation && mine && conversation.can_return_to_bot && !closed && my?.return_notice ? (
+      {conversation && returnable && !closed && my.return_notice ? (
         <p className="pf-hint" data-testid="client-gets-return">
           {t("leads:actions.clientGets", { text: my.return_notice })}
         </p>

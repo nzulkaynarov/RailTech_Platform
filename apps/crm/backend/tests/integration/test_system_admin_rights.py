@@ -146,7 +146,7 @@ async def test_admin_and_director_reads_like_a_director_but_works_foreign_leads_
         assert client.get(path, headers=headers).status_code == 200, path
     # RESP-1: the Director set holds the override capability: take goes through the one rule
     response = client.post(f"/api/v1/leads/{ids['lead']}/actions/take", headers=headers)
-    assert response.status_code != 403
+    assert response.status_code == 200, response.text
     perms = client.get("/api/v1/me/permissions", headers=headers).json()["permissions"]
     assert perms["leads"] == {
         "read": True,

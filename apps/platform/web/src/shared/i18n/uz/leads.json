@@ -55,6 +55,7 @@
     "take": "Oliş",
     "clientGets": "Mijozga ketadi: «{{text}}»",
     "clientGetsPhone": "Bot mijozga telefon raqami haqida ham yozadi.",
+    "clientAsksPhone": "Mijozdan telefon raqami so'raladi.",
     "reply": "Javob beriş",
     "create": "Ariza yaratiş",
     "client": "Mijoz kartasi",

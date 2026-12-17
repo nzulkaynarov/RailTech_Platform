@@ -72,9 +72,10 @@ async def by_section(
 
 
 async def holds(session: AsyncSession, user_id: int, section: str, level: Level) -> bool:
-    """Держит ли сотрудник раздел на уровне (объединение матриц ролей); владелец платформы — всё."""
+    """Держит ли сотрудник раздел на уровне (объединение матриц ролей); владелец платформы — всё.
+    Служебная учётная запись прав не держит: набор ролей на ней ничего не открывает (RESP-1)."""
     user = await users_repo.get(session, user_id)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.is_service:
         return False
     if user.is_platform_owner:
         return True

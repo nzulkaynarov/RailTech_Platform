@@ -78,6 +78,8 @@ def lead_access(lead: crm.LeadDetail, names: Names) -> LeadAccess:
         reassign=bool(mine.reassign),
         create_request=bool(mine.create_request),
         edit=bool(mine.edit),
+        snooze=bool(mine.snooze),
+        return_to_bot=bool(mine.return_to_bot),
         led_by=person(mine.led_by_user_id, names, mine.led_by_name),
         who_can=[
             p for p in (person(w.id, names, w.name) for w in mine.who_can or []) if p is not None

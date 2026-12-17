@@ -397,3 +397,72 @@ async def test_every_button_flag_equals_the_outcome_of_its_action(
         ok = answer.status_code < 400
         # A refusal by the action's own precondition (the owner takes his own lead: 409) is no.
         assert ok == offered, (who, state, name, answer.status_code, answer.text)
+
+
+# --- the automatic phone request is shown wherever «Взять» is pressed -------------------------
+
+
+@pytest.mark.parametrize("blocked", [False, True])
+async def test_take_asks_the_phone_exactly_when_the_card_and_the_rows_say_so(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    setup: Setup,
+    monkeypatch: pytest.MonkeyPatch,
+    blocked: bool,
+) -> None:
+    """One rule from the server: card flag == row flag == the background request after «Взять»,
+    also when there is no «manager joined» line (a free lead of a service account)."""
+    import asyncio
+
+    from app.models.leads import TelegramIdentity
+    from app.services.phone_request import PhoneRequestService
+
+    asked: list[int] = []
+
+    async def fake(self: PhoneRequestService, lead: Lead, identity: TelegramIdentity) -> bool:
+        asked.append(lead.id)
+        return True
+
+    monkeypatch.setattr(PhoneRequestService, "_via_telegram", fake)
+    if blocked:
+        async with sessions() as session, session.begin():
+            await session.execute(
+                update(TelegramIdentity)
+                .where(TelegramIdentity.lead_id == setup.lead_id)
+                .values(is_blocked=True)
+            )
+    headers = login(client, setup.manager.email, PASSWORD)
+    card = client.get(f"/api/v1/leads/{setup.lead_id}", headers=headers).json()["my_access"]
+    rows = client.get("/api/v1/leads?limit=100", headers=headers).json()["items"]
+    row = next(r for r in rows if r["id"] == setup.lead_id)
+    expected = not blocked
+    assert card["take"] is True
+    assert card["take_notice"] is None, "a free lead of a service account: no «manager joined» line"
+    assert card["take_asks_phone"] is expected
+    assert (row["can_take"], row["take_asks_phone"]) == (True, expected)
+
+    assert act(client, setup, "actions/take").status_code == 200
+    for _ in range(40):  # the request runs in the background of the route
+        if asked:
+            break
+        await asyncio.sleep(0.1)
+    assert bool(asked) is expected
+
+
+async def test_service_account_holds_no_rights_whatever_its_roles(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], setup: Setup
+) -> None:
+    """The card never offers «Взять» to a service account (the action refuses it)."""
+    from app.security.principal import Principal
+    from app.services import lead_acting as acting
+    from app.services import team as team_service
+
+    robot = await staff(sessions, "robot2@railtech.uz", "Робот", ["DIRECTOR", "tpl:MANAGER"])
+    async with sessions() as session, session.begin():
+        await session.execute(update(User).where(User.id == robot).values(is_service=True))
+    async with sessions() as session:
+        assert not await team_service.holds(session, robot, "crm.leads.override", "full")
+        lead = await session.get(Lead, setup.lead_id)
+        assert lead is not None
+        mine = await acting.my_access(session, lead, Principal(robot, "Робот", ("manager",)))
+    assert (mine.take, mine.reply, mine.close) == (False, False, False)
