@@ -206,6 +206,8 @@ def access_state_of(view: UserView) -> AccessState:
         full_name=view.full_name,
         erp_role_codes=tuple(view.erp_role_codes),
         platform_role_ids=tuple(view.platform_role_ids),
+        position_code=view.position_code,
+        position=view.position,
     )
 
 

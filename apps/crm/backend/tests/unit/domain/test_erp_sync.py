@@ -78,6 +78,27 @@ WITH_ERP = replace(CRM_ONLY, platform_access=("crm", "erp"))
             id="erp-roles-without-erp-access-wait",
         ),
         pytest.param(
+            replace(WITH_ERP, position="Менеджер"),
+            replace(WITH_ERP, position="Менеджер", position_code="sales"),
+            "provision",
+            None,
+            id="position-code-chosen-goes-to-erp",
+        ),
+        pytest.param(
+            replace(WITH_ERP, position="Менеджер", position_code="sales"),
+            replace(WITH_ERP, position=None, position_code=None),
+            "provision",
+            None,
+            id="position-cleared-goes-to-erp",
+        ),
+        pytest.param(
+            replace(WITH_ERP, position=" Менеджер "),
+            replace(WITH_ERP, position="Менеджер"),
+            None,
+            None,
+            id="position-edge-spaces-are-not-a-change",
+        ),
+        pytest.param(
             replace(WITH_ERP, erp_role_codes=("HEAD",)),
             replace(CRM_ONLY, erp_role_codes=("HEAD",)),
             "revoke",

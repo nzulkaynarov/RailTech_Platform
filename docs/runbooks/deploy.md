@@ -773,6 +773,14 @@ EDS) — резерв: `docker compose … exec crm-api python -m app republish-
 повторов задачи (≈10 мин, задачи провижининга ушли в сбой) или в карточках сотрудников остались ошибки синхронизации ERP
 (`erp_sync`); повтор безопасен.
 
+**Должность сотрудника в ERP (SIGN-POS).** Провижининг ERP теперь несёт должность (`position_code`, `position`); отпечаток ERP-части
+каталога поднят (`v`), поэтому `crm-worker` при первом старте после выкладки сам переотправляет провижининг всем активным
+сотрудникам с доступом к ERP (лог `erp_rights_reprovisioned`). Проверка в базе ERP:
+`SELECT count(*) FROM accounts_customuser u JOIN integration_crmusermapping m ON m.user_id = u.id WHERE u.is_active AND u.position = ''`
+— у тех, чья должность в CRM «Сотрудники» задана, должно быть 0; `> 0` у такого сотрудника — резерв
+`docker compose … exec crm-api python -m app reprovision-erp` (повтор безопасен). КП с подписью без должности после этого перерисовывать не нужно:
+новые документы берут должность сразу, отправленные ранее не меняются.
+
 **Откат.** `rollback.sh` на тег до EDS убирает его контейнеры (`--remove-orphans`) и не проверяет здоровье; на тег с EDS тянет `eds-api` и ждёт `healthy`.
 Миграции Alembic EDS не откатываются (как у CRM и ERP). Сброс `reset-prod.sh` (S0-8) включает базу `eds` и бакет `eds-private`: список — `crm,erp,eds`, дамп `eds` обязателен, подтверждение на VPS 2 — ввод `crm,erp,eds`.
 

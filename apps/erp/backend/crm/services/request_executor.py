@@ -12,6 +12,7 @@ from typing import Any
 from django.db import transaction
 
 from accounts.models import CustomUser
+from accounts.services.staff_position import position_of
 from crm.services import calculation as calc
 from crm.services import zone_access
 from notifications.mail_address import clean_address
@@ -25,9 +26,9 @@ def executor_of(deal):
     return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
 
 
-def signature_of(deal) -> dict[str, str | bool]:
+def signature_of(deal, lang: str = "ru") -> dict[str, str | bool]:
     """Подпись документного письма контрагенту (стандарт документов §9): исполнитель заявки — имя, должность, телефон, почта.
-    Нет исполнителя (или он отключён) — подпишет название компании, не платформы и не автор документа (клиенту он не показан,
+    Должность — на языке письма (`lang`) из справочника по коду от CRM (`accounts.services.staff_position`). Нет исполнителя (или он отключён) — подпишет название компании, не платформы и не автор документа (клиенту он не показан,
     `_quote_manager`). `signed` включает подпись в оболочке письма."""
     person = executor_of(deal) if deal is not None else None
     name = (person.get_full_name() or "").strip() if person is not None and person.is_active else ""
@@ -36,7 +37,7 @@ def signature_of(deal) -> dict[str, str | bool]:
     return {
         "signed": True,
         "executor_name": name,
-        "executor_position": (getattr(person, "position", "") or "").strip(),
+        "executor_position": position_of(person, lang),
         "executor_phone": (getattr(person, "phone", "") or "").strip(),
         "executor_email": (getattr(person, "email", "") or "").strip(),
     }
@@ -80,7 +81,7 @@ def executor_options(deal_id: int, user) -> list[dict[str, Any]]:
         {
             "id": person.pk,
             "name": calc.person_name(person),
-            "position": person.position or None,
+            "position": position_of(person) or None,
             "current": current is not None and person.pk == current.pk,
         }
         for person in zone_access.holders_of(SEND_PERMISSION)
