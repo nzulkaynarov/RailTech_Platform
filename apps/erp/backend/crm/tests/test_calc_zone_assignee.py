@@ -254,13 +254,18 @@ def test_superuser_acts_through_has_perm_but_is_not_assigned_or_called(world):  
     assert _api(admin).post(_url({"deal": task.deal}, "start/")).status_code in (200, 201)
 
 
-def test_who_can_falls_back_to_superusers_only_when_no_role_holds_the_right(world):  # noqa: F811
+def test_who_can_names_those_who_can_give_the_right_when_no_role_holds_it(world):  # noqa: F811
+    """Нет держателей права по ролям: называем тех, кто может его выдать (`team.manage`), а не суперпользователей."""
     admin = _staff(world["seller"], "admin@demo.test", [], 52)
     admin.is_superuser = True
     admin.save(update_fields=["is_superuser"])
+    head = _staff(world["seller"], "head@demo.test", ["team.manage"], 53)
     assert [p["name"] for p in zone_access.who_can("quote.visa_goods")] == ["Supply"]
     CompanyMember.objects.get(user=world["supply"]).company_roles.update(permissions=["quote.build"])
-    assert [p["name"] for p in zone_access.who_can("quote.visa_goods")] == ["Admin"]
+    assert [p["name"] for p in zone_access.who_can("quote.visa_goods")] == ["Head"]
+    assert head.pk and "Admin" not in {p["name"] for p in zone_access.who_can("quote.visa_goods")}
+    CompanyMember.objects.get(user=head).company_roles.update(permissions=[])
+    assert zone_access.who_can("quote.visa_goods") == []
 
 
 def test_mine_mixed_case_goods_assigned_services_free(world):  # noqa: F811
@@ -296,3 +301,31 @@ def test_free_zone_condition_is_one_query_without_loading_task_ids(world):  # no
     with CaptureQueriesContext(connection) as queries:
         found = list(CalcTask.objects.filter(cond).values_list("pk", flat=True))
     assert found and len(queries) == 1
+
+
+def test_list_rows_assignees_cost_the_same_number_of_queries_for_5_and_50_tasks(world):  # noqa: F811
+    """Исполнители строк реестра считаются одним набором запросов: держатели прав не пересчитываются на каждой строке."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from crm.models import CalcTask
+    from crm.services.calculation import _assignees_many
+
+    _free_world(world)
+    base = calc_tasks.latest_task(world["deal"].pk)
+
+    def make(count):
+        tasks = [base]
+        for number in range(count - 1):
+            deal = _direct_deal(world, world["supply"])
+            tasks.append(calc_tasks.apply_without_resolution(deal, crm_user_id=11 + number * 0, due=date(2026, 12, 20)))
+        return tasks
+
+    def queries(tasks):
+        with CaptureQueriesContext(connection) as ctx:
+            _assignees_many(list(CalcTask.objects.filter(pk__in=[t.pk for t in tasks])))
+        return len(ctx)
+
+    few = queries(make(5))
+    many = queries(make(50))
+    assert few == many, (few, many)

@@ -96,6 +96,17 @@ def free_line_zones(task, quote) -> set[str]:
     return line_zones(quote) - acting
 
 
+def step_zones(task, quote, user_id: Optional[int]) -> set[str]:
+    """Зоны, которые закрывает шаг визы этого человека: зоны, где он исполнитель и может действовать, и свободные зоны со
+    строками, право которых он держит. Шаг зоны, у которой есть свой исполнитель, чужим держателям права не отдаётся."""
+    from .calc_tasks import visa_assignees
+
+    if task is None or not user_id:
+        return set()
+    own = {zone for _c, zone, uid in visa_assignees(task, persist=False, acting_only=True) if uid == user_id}
+    return own | {zone for zone in free_line_zones(task, quote) if holds_zone(user_id, zone)}
+
+
 def people(users: Iterable[CustomUser]) -> list[dict[str, Any]]:
     """Имя и должность — без почты и телефона (правило ACCESS-HINT: отказ называет людей, а не контакты)."""
     from .calculation import person_name
@@ -104,14 +115,14 @@ def people(users: Iterable[CustomUser]) -> list[dict[str, Any]]:
 
 
 def _named_holders(perm: str) -> list[CustomUser]:
-    """Держатели права по ролям; только если их нет — действующие суперпользователи, чтобы экран не говорил
-    «вести некому», когда действовать кто-то может."""
-    found = holders_of(perm)
-    if found:
-        return found
-    return list(
-        CustomUser.objects.filter(is_active=True, is_superuser=True).order_by("first_name", "last_name", "email")
-    )
+    """Держатели права по ролям; если их нет — те, кто может это право выдать (`team.manage` по роли), чтобы экран не
+    говорил «вести некому», пока есть кому исправить. Суперпользователи (в том числе служебные записи) не называются."""
+    return holders_of(perm) or holders_of("team.manage")
+
+
+def who_can_grant() -> list[dict[str, Any]]:
+    """Кто может выдать права сотрудникам («Настройки · Сотрудники»): имя и должность."""
+    return people(holders_of("team.manage"))
 
 
 def who_can(perm: str) -> list[dict[str, Any]]:

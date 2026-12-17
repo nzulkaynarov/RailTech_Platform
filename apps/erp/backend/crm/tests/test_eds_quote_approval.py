@@ -68,7 +68,14 @@ def world(db):
     seller = Company.objects.create(name="ООО РельсТех Демо", inn="7700000101")
     seller.types.add(supplier_type)
     build = CompanyRole.objects.create(
-        company=seller, name="Расчёт КП", permissions=[Permission.QUOTE_BUILD.value, Permission.QUOTE_SEND.value]
+        company=seller,
+        name="Расчёт КП",
+        permissions=[
+            Permission.QUOTE_BUILD.value,
+            Permission.QUOTE_SEND.value,
+            Permission.QUOTE_VISA_GOODS.value,
+            Permission.QUOTE_VISA_SERVICES.value,
+        ],
     )
     calc = _user("calc@railtech.test", crm_user_id=21)
     _member(seller, calc, [build])
@@ -121,7 +128,9 @@ def _resolution(deal, assignees=((11, "goods"), (12, "services"))):
 
 def _staff(world, email, crm_user_id, permissions=()):
     """Сотрудник своей компании с сопоставлением CRM; права роли — только перечисленные (для визы не нужны)."""
-    role = CompanyRole.objects.create(company=world["seller"], name=f"Роль {email}", permissions=list(permissions))
+    # исполнитель зоны — держатель её права по роли (RESP-CALC): сотрудник получает права обеих зон
+    zones = [Permission.QUOTE_VISA_GOODS.value, Permission.QUOTE_VISA_SERVICES.value]
+    role = CompanyRole.objects.create(company=world["seller"], name=f"Роль {email}", permissions=[*permissions, *zones])
     user = _user(email, crm_user_id=crm_user_id)
     _member(world["seller"], user, [role])
     return user
@@ -199,6 +208,8 @@ def test_zone_without_an_erp_assignee_blocks_the_submit(world):
     assert err == "VISA_ASSIGNEE_NOT_IN_ERP" and _status(quote) == "DRAFT"
     response = _api(world["calc"]).post(f"/api/v1/crm/quotes/{quote.id}/submit-for-review/")
     assert response.status_code == 409 and response.data["detail"] == "VISA_ASSIGNEE_NOT_IN_ERP"
+    # WAY-OUT: отказ несёт причину и тех, кто может выдать право (имя и должность, без контактов)
+    assert response.data["reason"] == "visa_assignee_not_in_erp" and isinstance(response.data["who_can"], list)
     assert bus_support.published("quote.ready_for_approval") == []
 
 
@@ -207,7 +218,11 @@ def test_assignee_outside_the_owner_company_blocks_the_submit(world):
     outsider = _user("outsider@railtech.test", crm_user_id=12)
     other = Company.objects.create(name="ООО Другая", inn="7700000202")
     _member(other, outsider, [])
-    _resolution(world["deal"], assignees=((12, "services"),))
+    from crm.models import CalcTaskAssignee
+
+    task = _resolution(world["deal"], assignees=())
+    # строка исполнителя, оставшаяся с прежних данных (по новому правилу такого исполнителя не назначают)
+    CalcTaskAssignee.objects.create(task=task, crm_user_id=12, zone="services", user=outsider)
     _, err = QLS.submit_for_review(_quote(world).id, world["calc"])
     assert err == "VISA_ASSIGNEE_NOT_IN_ERP"
 

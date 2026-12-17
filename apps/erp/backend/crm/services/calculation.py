@@ -753,16 +753,25 @@ def _groups(items: list[QuoteItem], ctx: _Context) -> dict[str, dict]:
     return out
 
 
-def _assignees(task: CalcTask) -> list[dict]:
-    """Исполнители зон, которые могут действовать; назначенный без права, отключённый или не из ERP в списке не называется:
-    его зона свободна (RESP-CALC, `zone_access`)."""
-    from .calc_tasks import visa_assignees
+def _assignees_many(tasks: list[CalcTask]) -> dict[int, list[dict]]:
+    """Исполнители зон, которые могут действовать, по каждому заданию; назначенный без права, отключённый или не из ERP в
+    списке не называется: его зона свободна (RESP-CALC, `zone_access`). Один набор запросов на любое число заданий."""
+    from .calc_tasks import acting_assignees_many
 
-    rows = visa_assignees(task, persist=False, acting_only=True)
-    users = {u.pk: u for u in CustomUser.objects.filter(pk__in=[r[2] for r in rows if r[2]])}
-    return [
-        {"crm_user_id": crm_id, "zone": zone, "name": person_name(users.get(user_id))} for crm_id, zone, user_id in rows
-    ]
+    by_task = acting_assignees_many(tasks)
+    user_ids = {r[2] for rows in by_task.values() for r in rows if r[2]}
+    users = {u.pk: u for u in CustomUser.objects.filter(pk__in=user_ids)}
+    return {
+        pk: [
+            {"crm_user_id": crm_id, "zone": zone, "name": person_name(users.get(user_id))}
+            for crm_id, zone, user_id in rows
+        ]
+        for pk, rows in by_task.items()
+    }
+
+
+def _assignees(task: CalcTask) -> list[dict]:
+    return _assignees_many([task])[task.pk]
 
 
 def _deal_brief(deal: Deal) -> dict:
@@ -828,7 +837,7 @@ def _crm_client_id(deal: Deal) -> Optional[int]:
     return CrmClientMapping.objects.filter(company_id=deal.company_id).values_list("crm_client_id", flat=True).first()
 
 
-def _task_row(task: CalcTask) -> dict:
+def _task_row(task: CalcTask, assignees: Optional[list[dict]] = None) -> dict:
     deal = task.deal
     quote = calc_quote(deal)
     items = _billable(quote)
@@ -844,7 +853,7 @@ def _task_row(task: CalcTask) -> dict:
         "reject_reason": reject_reason,
         "lines": len(items),
         "visas": {name: groups[name]["state"] for name in VISA_GROUPS},
-        "assignees": _assignees(task),
+        "assignees": _assignees(task) if assignees is None else assignees,
     }
 
 
@@ -1026,10 +1035,11 @@ def list_tasks_page(
     from integration.services import partner_client
 
     crm_waits = partner_client.deferred_crm_states(deal_by_id)
+    acting = _assignees_many([task_by_id[pk] for _, kind, pk in page if kind == "task"])
     rows = []
     for _, kind, pk in page:
         if kind == "task":
-            row = _task_row(task_by_id[pk])
+            row = _task_row(task_by_id[pk], acting[pk])
             company_id = task_by_id[pk].deal.company_id
         else:
             row = _waiting_row(deal_by_id[pk], crm_waits.get(pk))

@@ -137,6 +137,24 @@ def visa_assignees(
     return result
 
 
+def acting_assignees_many(tasks: Iterable[CalcTask]) -> dict[int, list[tuple[int, str, Optional[int]]]]:
+    """`visa_assignees(acting_only=True, persist=False)` сразу для многих заданий — запросов столько же, сколько у одного
+    (реестр заявок: без N+1)."""
+    from .calculation import ZONE_PERMISSION
+    from .zone_access import holder_ids
+
+    ids = [task.pk for task in tasks]
+    out: dict[int, list[tuple[int, str, Optional[int]]]] = {pk: [] for pk in ids}
+    rows = list(CalcTaskAssignee.objects.filter(task_id__in=ids, zone__in=[Zone.GOODS, Zone.SERVICES]).order_by("id"))
+    found = _users_by_crm_id({row.crm_user_id for row in rows if row.user_id is None})
+    holders = {zone: holder_ids(perm) for zone, perm in ZONE_PERMISSION.items()}
+    for row in rows:
+        user_id = row.user_id or found.get(row.crm_user_id)
+        if user_id in holders[row.zone]:
+            out[row.task_id].append((row.crm_user_id, row.zone, user_id))
+    return out
+
+
 def required_visa_zones(task: Optional[CalcTask]) -> list[str]:
     """Чьи визы нужны расчёту: зоны goods/services исполнителей резолюции."""
     if task is None:
