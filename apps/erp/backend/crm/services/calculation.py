@@ -918,22 +918,22 @@ def _waiting_deals(*, mine: bool, state: str, needle: str, user=None):
     return deals.distinct()
 
 
-def _free_zone_task_ids(user) -> list[int]:
-    """Задания, у которых хотя бы одна зона виз свободна (нет исполнителя, который может в ней действовать), а право этой
-    зоны `user` держит по роли: расчёт ведут держатели права, и такое задание им «моё» наравне с назначенными."""
+def _free_zone_cond(user) -> Q:
+    """Условие «у задания свободна зона, право которой `user` держит по роли»: открытая заявка, а в зоне нет исполнителя,
+    который может в ней действовать. Подзапросы без выгрузки id в Python — запросов столько же, сколько зон."""
     from integration.models import CrmUserMapping
 
-    ids: set[int] = set()
+    cond = Q(pk__in=[])
     for zone, perm in ZONE_PERMISSION.items():
         holders = zone_access.holder_ids(perm)
         if user.pk not in holders:
             continue
-        crm_of_holders = list(CrmUserMapping.objects.filter(user_id__in=holders).values_list("crm_user_id", flat=True))
+        crm_of_holders = CrmUserMapping.objects.filter(user_id__in=holders).values("crm_user_id")
         acting = CalcTaskAssignee.objects.filter(zone=zone).filter(
             Q(user_id__in=holders) | Q(crm_user_id__in=crm_of_holders)
         )
-        ids |= set(CalcTask.objects.exclude(pk__in=acting.values("task_id")).values_list("pk", flat=True))
-    return list(ids)
+        cond |= ~Q(pk__in=acting.values("task_id"))
+    return cond & Q(deal__stage__code__in=OPEN_STAGES)
 
 
 def list_tasks_page(
@@ -973,7 +973,7 @@ def list_tasks_page(
             | Q(assignees__crm_user_id__in=crm_ids)
         )
         if state != "closed":
-            cond |= Q(pk__in=_free_zone_task_ids(user))  # RESP-CALC: зона без исполнителя — у держателей её права
+            cond |= _free_zone_cond(user)  # RESP-CALC: свободная зона — «моё» у держателей её права
         tasks = tasks.filter(cond).distinct()
     needle = (q or "").strip()
     if needle:

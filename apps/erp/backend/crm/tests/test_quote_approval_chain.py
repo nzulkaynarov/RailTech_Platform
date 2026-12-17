@@ -337,3 +337,53 @@ def test_my_approval_queue_endpoint(seller, deal):
         resp = _api(other).get("/api/v1/crm/quotes/my-approval-queue/")
         ids = [q["id"] for q in (resp.data["results"] if isinstance(resp.data, dict) else resp.data)]
         assert quote.id not in ids
+
+
+def _goods_deal_without_assignees(seller, client_co):
+    """RESP-CALC: задание расчёта есть, исполнителей зон нет — зоны свободны; в КП строка товара."""
+    from crm.models import QuoteItem
+
+    free_deal = Deal.objects.create(
+        title="Free zone deal", company=client_co, manager=seller["sales"], stage=DealStage.objects.get(code="DRAFT")
+    )
+    assign_calc(free_deal)
+    quote = _quote(free_deal, prepared_by=seller["sales"])
+    QuoteItem.objects.create(
+        quote=quote,
+        quantity=1,
+        imported_raw_name="Рельс",
+        frozen_base_price=Decimal("100"),
+        margin_percent=Decimal("10"),
+    )
+    return quote
+
+
+def test_free_zone_with_lines_still_needs_a_visa_that_any_holder_can_sign(seller, client_co):
+    """Свободная зона — не «визы не нужно»: у зоны со строками есть шаг визы, закрыть его может любой держатель права."""
+    role = CompanyRole.objects.create(
+        company=seller["company"], name="Закупка", permissions=[Permission.QUOTE_VISA_GOODS.value]
+    )
+    buyer = _user("buyer@seller.test")
+    _member(seller["company"], buyer, workspace_role="MEMBER", company_roles=[role])
+    quote = _goods_deal_without_assignees(seller, client_co)
+
+    _, err = QLS.submit_for_review(quote.id, seller["sales"])
+    assert err is None and _status(quote) == "PENDING_APPROVAL"
+    (step,) = quote.approval_steps.filter(participation=StepParticipation.APPROVER)
+    assert step.status == StepStatus.PENDING and step.trigger_reason == StepTrigger.CALC_VISA
+    assert _ready_events() == [], "до визы зоны КП директору не уходит"
+
+    # шаг назначен одному держателю, а закрыть его может любой другой держатель права зоны; не держатель — нет
+    _, err = act_on_step(step.id, seller["engineer"], "APPROVE")
+    assert err == "ROLE_NOT_PERMITTED"
+    other = buyer if step.approver.user_id != buyer.id else seller["head"]
+    _, err = act_on_step(step.id, other, "APPROVE")
+    assert err is None and len(_ready_events()) == 1
+
+
+def test_free_zone_with_lines_and_nobody_holding_the_right_blocks_the_submit(seller, client_co):
+    """Зона со строками и без исполнителя, и без единого держателя права — «визировать некому», а не «визы не нужно»."""
+    CompanyRole.objects.filter(company=seller["company"]).update(permissions=[Permission.QUOTE_BUILD.value])
+    quote = _goods_deal_without_assignees(seller, client_co)
+    _, err = QLS.submit_for_review(quote.id, seller["sales"])
+    assert err == "VISA_ASSIGNEE_NOT_IN_ERP" and _status(quote) == "DRAFT"

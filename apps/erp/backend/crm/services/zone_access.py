@@ -24,6 +24,10 @@ def _permission(zone: str) -> str:
     return ZONE_PERMISSION[zone]
 
 
+def zone_permission(zone: str) -> str:
+    return _permission(zone)
+
+
 def holder_ids(perm: str, *, admins: bool = False) -> set[int]:
     """Действующие сотрудники своей компании, чьи роли дают право `perm`. Администратор платформы (`is_superuser`) проходит
     любые проверки и под служебными учётными записями ERP — тоже он: по умолчанию в список он не входит; `admins=True` —
@@ -71,6 +75,25 @@ def free_zones_held(task, user_id: Optional[int]) -> list[str]:
         return []
     taken = {zone for _c, zone, _u in visa_assignees(task, persist=False, acting_only=True)}
     return [zone for zone in (Zone.GOODS, Zone.SERVICES) if zone not in taken and holds_zone(user_id, zone)]
+
+
+def line_zones(quote) -> set[str]:
+    """Зоны виз, в которых у КП есть строки: визы этих зон нужны, кто бы ни был их исполнителем (RESP-CALC)."""
+    from .calculation import zone_of
+
+    if quote is None:
+        return set()
+    items = quote.items.billable().select_related("product", "calc")
+    return {zone for zone in (zone_of(item) for item in items) if zone in (Zone.GOODS, Zone.SERVICES)}
+
+
+def free_line_zones(task, quote) -> set[str]:
+    """Зоны со строками, у которых нет исполнителя, способного действовать: свободная зона виз не отменяет — их визирует
+    любой держатель права зоны (`approvals.visa_plan`, `eds_quote_approval`)."""
+    from .calc_tasks import visa_assignees
+
+    acting = {zone for _c, zone, _u in visa_assignees(task, persist=False, acting_only=True)}
+    return line_zones(quote) - acting
 
 
 def people(users: Iterable[CustomUser]) -> list[dict[str, Any]]:

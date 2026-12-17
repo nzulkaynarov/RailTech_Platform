@@ -272,3 +272,27 @@ def test_mine_mixed_case_goods_assigned_services_free(world):  # noqa: F811
     mine = lambda user: _api(user).get("/api/v1/calc/tasks/", {"mine": "1"}).json()["results"]  # noqa: E731
     assert len(mine(world["engineer"])) == 1  # держатель свободной зоны услуг
     assert mine(other_goods) == []  # зону товаров ведёт назначенный
+
+
+def test_zone_assigned_to_a_manager_without_the_right_is_still_free_for_the_holder(world):  # noqa: F811
+    """Данные прода: зона закреплена за менеджером БЕЗ права зоны — строка исполнителя есть, но действовать он не может."""
+    _free_world(world)
+    manager = _staff(world["seller"], "manager@demo.test", MANAGER, 21)
+    task = calc_tasks.latest_task(world["deal"].pk)
+    CalcTaskAssignee.objects.create(task=task, crm_user_id=21, zone="services", user=manager)
+    results = _api(world["engineer"]).get("/api/v1/calc/tasks/", {"mine": "1"}).json()["results"]
+    assert len(results) == 1, "строка исполнителя без права зоны не делает зону занятой"
+
+
+def test_free_zone_condition_is_one_query_without_loading_task_ids(world):  # noqa: F811
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from crm.models import CalcTask
+    from crm.services.calculation import _free_zone_cond
+
+    _free_world(world)
+    cond = _free_zone_cond(world["engineer"])
+    with CaptureQueriesContext(connection) as queries:
+        found = list(CalcTask.objects.filter(cond).values_list("pk", flat=True))
+    assert found and len(queries) == 1

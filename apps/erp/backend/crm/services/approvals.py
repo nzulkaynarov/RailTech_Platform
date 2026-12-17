@@ -75,14 +75,30 @@ def may_act_on_step(step: QuoteApprovalStep, actor, company_id: Optional[int]) -
         return True
     if step.trigger_reason == StepTrigger.CALC_VISA:
         approver = step.approver
-        return (
+        if (
             approver is not None
             and approver.user_id == getattr(actor, "id", None)
             and approver.is_active
             and bool(company_id)
             and approver.company_id == company_id
-        )
+        ):
+            return True
+        # RESP-CALC: шаг свободной зоны закрывает любой держатель права этой зоны, не только названный на шаг
+        return approver is not None and _free_zone_peer(step, actor)
     return bool(company_id) and member_has_permission(actor, company_id, Permission.QUOTE_REVIEW.value)
+
+
+def _free_zone_peer(step: QuoteApprovalStep, actor) -> bool:
+    from . import zone_access
+    from .calc_tasks import latest_task
+
+    quote = step.quote
+    free = zone_access.free_line_zones(latest_task(quote.deal_id), quote)
+    actor_id = getattr(actor, "id", None)
+    return any(
+        step.approver.user_id in holders and actor_id in holders
+        for holders in (zone_access.holder_ids(zone_access.zone_permission(zone)) for zone in free)
+    )
 
 
 def _set_status(quote: Quote, code: str) -> None:
@@ -130,10 +146,13 @@ def visa_plan(quote: Quote, company_id: int, author_id: Optional[int], *, persis
     ни автора, ни такого исполнителя, — «визировать некому» (`VISA_ASSIGNEE_NOT_IN_ERP` при отправке)."""
     from integration.models import CrmUserMapping
 
+    from . import zone_access
     from .calc_tasks import latest_task, visa_assignees
 
-    rows = visa_assignees(latest_task(quote.deal_id), persist=persist)
-    if not rows:
+    task = latest_task(quote.deal_id)
+    rows = visa_assignees(task, persist=persist)
+    free_zones = sorted(zone_access.free_line_zones(task, quote)) if task is not None else []
+    if not rows and not free_zones:
         return [], []
     author_crm = (
         CrmUserMapping.objects.filter(user_id=author_id).values_list("crm_user_id", flat=True).first()
@@ -159,7 +178,24 @@ def visa_plan(quote: Quote, company_id: int, author_id: Optional[int], *, persis
         if member not in members:
             members.append(member)
     missing = sorted({zone for _c, zone, _u in rows} - covered)
-    return members, missing
+    # RESP-CALC: свободная зона со строками визу не отменяет: автор, если держит право зоны, визирует отправкой, иначе
+    # шаг получает держатель права (закрыть его может любой держатель права этой зоны — `may_act_on_step`); никого нет —
+    # «визировать некому».
+    for zone in free_zones:
+        holders = zone_access.holder_ids(zone_access.zone_permission(zone))
+        if author_id and author_id in holders:
+            continue
+        member = (
+            CompanyMember.objects.filter(company_id=company_id, is_active=True, user_id__in=holders)
+            .select_related("user")
+            .order_by("user__first_name", "user__last_name", "user__email")
+            .first()
+        )
+        if member is None:
+            missing.append(zone)
+        elif member not in members:
+            members.append(member)
+    return members, sorted(set(missing))
 
 
 def _visa_members(quote: Quote, company_id: int, *, persist: bool = True) -> list:
