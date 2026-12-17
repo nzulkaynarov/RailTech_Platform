@@ -345,7 +345,9 @@ class Container:
         """Очередь «не из справочника» и привязка должностей (DM-POSITIONS-1)."""
         from app.services.user_positions import UserPositionService
 
-        return UserPositionService(self.session_factory, self.staff_positions)
+        return UserPositionService(
+            self.session_factory, self.staff_positions, erp_sync=_enqueue_erp_sync
+        )
 
     @cached_property
     def user_service(self) -> "UserService":

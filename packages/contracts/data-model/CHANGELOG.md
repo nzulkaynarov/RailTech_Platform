@@ -4,6 +4,12 @@
 Правило утверждения — `docs/architecture/data-standard.md` §2.3 и ADR-0036: «да» владельца нужно только на новую сущность, смену системы-источника или ключа, удаление и отмену прежнего решения владельца;
 добавочные атрибуты — обычным ревью и строкой здесь. Вид строки: что изменилось, сущность или атрибут (код), почему (решение), чем доказано.
 
+## 0.3.9 — 2026-12-17 (SIGN-POS, должность в подписи документов — одно место)
+
+- Изменено: владелец сведения «должность сотрудника» — CRM (`crm.users.position_code` + снимок `position`, PTY-01); раньше копия `erp.accounts_customuser.position` не заполнялась ничем и подпись КП и письма с документом шла без должности. Теперь провижининг ERP (`erp-integration:ProvisionUserRequest`) несёт необязательные `position_code` и `position`; ERP хранит код в `erp.integration_crmusermapping.provision_snapshot` (поле JSON, колонок не добавлено) и русский снимок в `erp.accounts_customuser.position`, а документы и письма переводят код на язык документа по справочнику PTY-15 (`erp.core_staffposition`: ru/uz/en, нет перевода — русское название; нет кода — текст снимка; нет ничего — одно имя, слов по умолчанию нет). Копия `position` у сотрудника из CRM в ERP не правится.
+- Новой сущности, нового источника, ключа и удаления колонок нет; Таблиц: 281 (без изменений). Служебных таблиц: 39 (список не менялся). Миграций ERP нет.
+- Чем доказано: `make -C packages/contracts data-model-check`, тесты ERP `integration/tests/test_provision_position.py`, тесты CRM `tests/unit/domain/test_erp_sync.py`, `tests/unit/services/test_erp_access.py`.
+
 ## 0.3.8 — 2026-12-16 (TEMPLATES-QUOTE-KIND, вид шаблона «КП» в службе шаблонов)
 
 - Добавлено: `erp.documents_documenttemplate.params` (параметры вида: у «КП» — `show_cover`, `print_own_article`, `sign_place`; у прочих видов пусто). Сущность DOC-07 «Шаблон»: ключ и система-источник не менялись; новый вид `QUOTE` в справочнике видов `erp.documents_documenttemplatekind` (значение справочника, не таблица).
