@@ -159,3 +159,54 @@ def test_email_brand_gives_one_company_name_to_the_whole_letter():
     CompanyDocumentProfile.objects.create(company=company, legal_name="ООО «Север-Трейд»")
     brand = email_brand(company)
     assert brand["seller_name"] == brand["brand_name"] == "ООО «Север-Трейд»"
+
+
+@pytest.mark.django_db
+def test_quote_mail_version_two_says_it_replaces_version_one():
+    """QUOTE-V2-CLIENT: тема и тело письма с версией > 1 называют её обновлённой и говорят, какую версию она заменяет."""
+    subject, text, html = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR, "quote_version": 2, "replaces_version": 1})
+    assert "Обновлённое коммерческое предложение" in subject
+    assert "№ RFQ-1126-01 (версия 2) — заменяет версию 1" in subject
+    for body in (text, html):
+        assert "обновлённое коммерческое предложение" in body
+        assert "(версия 2) — оно заменяет версию 1." in body
+    assert "в.2" not in subject
+
+
+@pytest.mark.django_db
+def test_quote_mail_version_one_has_no_replacement_words():
+    subject, text, html = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR, "quote_version": 1})
+    assert "Обновлённое" not in subject and "заменяет" not in subject
+    for body in (text, html):
+        assert "заменяет" not in body and "обновлённое" not in body
+
+
+@pytest.mark.django_db
+def test_mail_signature_prints_the_position_only_when_the_employee_has_one():
+    """Должность — из карточки сотрудника; её нет — строки нет и по умолчанию не подставляется."""
+    without = {k: v for k, v in EXECUTOR.items() if k != "executor_position"}
+    _s, text, html = _render_bodies("quote_sent", {**QUOTE, **without})
+    for body in (text, html):
+        assert "Иван Петров" in body and "Менеджер по продажам" not in body
+    _s, text_with, html_with = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR})
+    assert "Менеджер по продажам" in text_with and "Менеджер по продажам" in html_with
+
+
+@pytest.mark.django_db
+def test_quote_mail_names_the_version_the_client_saw_not_version_minus_one():
+    """Версия 3 заменяет версию 1 (v2 клиенту не уходила): письмо называет ту, что он видел."""
+    subject, text, html = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR, "quote_version": 3, "replaces_version": 1})
+    assert "(версия 3) — заменяет версию 1" in subject and "заменяет версию 2" not in subject
+    for body in (text, html):
+        assert "(версия 3) — оно заменяет версию 1." in body
+
+
+@pytest.mark.django_db
+def test_quote_mail_without_a_seen_version_is_the_plain_first_send_text():
+    """Версия 2 после «Исправить» до отправки: клиент прежней не видел — обычный текст, без «заменяет»."""
+    subject, text, html = _render_bodies(
+        "quote_sent", {**QUOTE, **EXECUTOR, "quote_version": 2, "replaces_version": None}
+    )
+    assert "Обновлённое" not in subject and "заменяет" not in subject
+    for body in (text, html):
+        assert "заменяет" not in body and "обновлённое" not in body

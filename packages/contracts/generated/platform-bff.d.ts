@@ -14393,6 +14393,8 @@ export interface components {
       outgoing_number: string | null;
       /** Format: date */
       valid_until: string | null;
+      /** @description Сумма принятого КП без НДС: подставляется в форму «Выставить счёт» */
+      total_excl_vat?: components["schemas"]["ProjectMoney"] | null;
     };
     /**
      * @description visas_not_requested — договор ещё не на визах; visas_declined — EDS не принял договор на визы (причина в remark); visas_pending — не все визы поставлены; visas_returned — виза возвращена с замечанием; no_visa_holder — в компании нет держателя нужного права (ссылка в настройки); CONTRACT_DEVIATION_PENDING — отступление от шаблона ждёт решения (ДОК-10); CONTRACT_NEEDS_OUR_SIGNATURE — нужна наша подпись до отправки (ДОК-10)

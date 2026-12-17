@@ -282,7 +282,7 @@
       }
     },
     "sendDialog": {
-      "title": "Send {{number}} to the client?",
+      "titleVersion": "Send {{number}} (version {{version}}) to the client?",
       "to": "To",
       "channels": "Channels",
       "ok": "Send",

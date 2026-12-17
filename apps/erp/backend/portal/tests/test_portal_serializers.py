@@ -180,7 +180,18 @@ def test_request_list_does_not_query_per_deal(contract_world, django_assert_max_
 def test_quote_list_item_fields(contract_world):
     quote = contract_world["quotes"]["sent"]
     data = QuoteListItemSerializer(quote).data
-    assert set(data) == {"id", "deal", "number", "version", "status", "total", "valid_until", "sent_at"}
+    assert set(data) == {
+        "id",
+        "deal",
+        "number",
+        "version",
+        "status",
+        "total",
+        "valid_until",
+        "sent_at",
+        "replaced_by",
+    }
+    assert data["replaced_by"] is None
     assert data["deal"]["number"] == quote.deal.number
     assert data["total"] == {"amount": str(quote.total_incl_vat), "currency": "UZS"}
     assert_matches_contract(data, "QuoteListItem")

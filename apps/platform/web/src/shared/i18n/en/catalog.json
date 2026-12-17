@@ -194,6 +194,8 @@
     "table": "Catalogue items",
     "open": "Open item {{name}}",
     "card": "Item",
+    "notFound": "The item was not found or is not available to you",
+    "notFoundText": "Open the item from the catalog again.",
     "edit": "Edit item",
     "columns": {
       "name": "Item",

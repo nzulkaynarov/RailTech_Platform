@@ -26001,6 +26001,11 @@ components:
         valid_until:
           format: date
           type: [string, 'null']
+        total_excl_vat:
+          description: 'Сумма принятого КП без НДС: подставляется в форму «Выставить счёт»'
+          oneOf:
+          - $ref: '#/components/schemas/ProjectMoney'
+          - type: 'null'
       required: [id, number, status, version, outgoing_number, valid_until]
       additionalProperties: false
     ProjectContractSendBlockerCode:

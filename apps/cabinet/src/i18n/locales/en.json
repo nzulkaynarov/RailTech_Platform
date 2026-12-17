@@ -126,7 +126,9 @@
       "accepted": "Accepted",
       "rejected": "Rejected",
       "expired": "Expired",
-      "closed": "Request closed"
+      "closed": "Request closed",
+      "withdrawn": "Withdrawn — a new version is being prepared",
+      "superseded": "Replaced by a new version"
     },
     "contract": {
       "sent": "Awaiting your agreement",
@@ -598,6 +600,12 @@
       "rejectedReason": "Reason: {{reason}}",
       "expiredTitle": "The quote has expired",
       "expiredText": "It can no longer be accepted. Ask your manager to update the offer.",
+      "leadPending": "To be confirmed",
+      "withdrawnTitle": "Withdrawn — a new version is being prepared",
+      "withdrawnText": "We withdrew the quote to correct it. It cannot be accepted — we will send a new version.",
+      "supersededTitle": "Version {{version}} — replaced",
+      "openVersion": "Open version {{version}}",
+      "previousVersion": "Previous version",
       "backToList": "Back to quotes",
       "requestCodeText": "Total {{total}}. Press “Get code” — we will send it to your Telegram or e-mail. The contract will appear under Contracts.",
       "requestCode": "Get code",

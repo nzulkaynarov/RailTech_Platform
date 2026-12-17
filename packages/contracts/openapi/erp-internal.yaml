@@ -46324,11 +46324,17 @@ components:
           type: string
           format: date
           nullable: true
+        total_excl_vat:
+          allOf:
+          - $ref: '#/components/schemas/ProjectMoney'
+          nullable: true
+          description: 'Сумма принятого КП без НДС: Платформа подставляет её в «Выставить счёт»'
       required:
       - id
       - number
       - outgoing_number
       - status
+      - total_excl_vat
       - valid_until
       - version
     QuoteChannelAvailability:

@@ -23,7 +23,7 @@ function open(channels: QuoteChannels, selected: ("telegram" | "email" | "cabine
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
         <SendQuoteDialog
-          quote={{ id: "q1", number: "КП-2026/1", channels }}
+          quote={{ id: "q1", number: "КП-2026/1", version: 1, channels }}
           channels={selected}
           open
           onConfirm={onConfirm}

@@ -258,6 +258,7 @@ class ProjectJournalEntry(BaseModel):
 class ProjectQuote(ProjectQuoteRef):
     outgoing_number: str | None
     valid_until: dt.date | None
+    total_excl_vat: ProjectMoney | None = None
 
 
 class ContractPathStep(BaseModel):

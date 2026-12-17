@@ -282,7 +282,7 @@
       }
     },
     "sendDialog": {
-      "title": "Отправить {{number}} клиенту?",
+      "titleVersion": "Отправить {{number}} (версия {{version}}) клиенту?",
       "to": "Кому",
       "channels": "Каналы",
       "ok": "Отправить",

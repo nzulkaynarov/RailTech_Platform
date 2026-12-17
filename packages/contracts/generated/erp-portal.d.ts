@@ -3131,10 +3131,18 @@ export interface components {
       attachments?: components["schemas"]["AttachmentRef"][];
     };
     /**
-     * @description `closed` — КП закрыто вместе с заявкой (сотрудник закрыл заявку, ЛХ-2); клиенту это не отказ
+     * @description `closed` — КП закрыто вместе с заявкой (сотрудник закрыл заявку, ЛХ-2); клиенту это не отказ. `withdrawn` — мы отозвали версию, чтобы исправить; новой версии клиенту ещё нет (только чтение, принять нельзя). `superseded` — версия заменена новой, отправленной клиенту (`replaced_by`); только чтение.
      * @enum {string}
      */
-    QuoteStatus: "sent" | "viewed" | "accepted" | "rejected" | "expired" | "closed";
+    QuoteStatus:
+      | "sent"
+      | "viewed"
+      | "accepted"
+      | "rejected"
+      | "expired"
+      | "closed"
+      | "withdrawn"
+      | "superseded";
     QuoteListItem: {
       /** Format: int64 */
       id: number;
@@ -3147,6 +3155,12 @@ export interface components {
       valid_until?: string | null;
       /** Format: date-time */
       sent_at: string;
+      /** @description Версия, заменившая эту (`status = superseded`); иначе `null` */
+      replaced_by?: {
+        /** Format: int64 */
+        id: number;
+        version: number;
+      } | null;
     };
     /** @description Позиция каталога в строке документа (ЕД-4, `ui-standard.md` §12) — одна форма во всех строках */
     ItemRef: {
@@ -3318,6 +3332,10 @@ export interface components {
       total?: components["schemas"]["Money"] | null;
       /** Format: date */
       promised_date?: string | null;
+      /** @description Срок поставки строки, дней, — ровно тот, что печатает PDF; `null` — у строки срока нет */
+      lead_time_days?: number | null;
+      /** @description Срок строки уточняется — ровно как в PDF («уточняется»); срока в днях тогда нет */
+      lead_pending?: boolean;
     };
     Quote: components["schemas"]["QuoteListItem"] & {
       /** @description Условия оплаты КП (FR-16); `null`, если не заданы */
@@ -3326,6 +3344,12 @@ export interface components {
       delivery_days: number | null;
       /** @description Пояснение к сроку поставки; `null`, если его нет */
       delivery_note: string | null;
+      /** @description Версия, которую мы отозвали и которую заменила эта («Версия N — заменена»), открывается только на чтение; иначе `null` */
+      previous_version?: {
+        /** Format: int64 */
+        id: number;
+        version: number;
+      } | null;
       /** @description Итого без НДС — сумма `total` строк (Q-FIX21-2) */
       subtotal: components["schemas"]["Money"];
       /** @description НДС; `subtotal + vat = total`, как в PDF КП */

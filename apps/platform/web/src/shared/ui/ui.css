@@ -598,6 +598,11 @@ tr > td.pf-col-num {
 .pf-save-dock > .pf-save-bar {
   pointer-events: auto;
 }
+/* Страница с несколькими карточками-формами (Настройки · Продажи): каждый бар стоит под своей карточкой и не липнет к низу
+   окна поверх соседних (QUOTE-V2-CLIENT) */
+.pf-set-page--inline-bars .pf-save-dock {
+  position: static;
+}
 /* Поля формы с баром: прокрутка к полю (Tab, фокус) оставляет его над баром */
 :has(> .pf-save-dock)
   :is(

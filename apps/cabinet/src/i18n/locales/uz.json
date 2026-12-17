@@ -126,7 +126,9 @@
       "accepted": "Qabul qilingan",
       "rejected": "Rad etilgan",
       "expired": "Muddati tugagan",
-      "closed": "Sörov yopildi"
+      "closed": "Sörov yopildi",
+      "withdrawn": "Qaytarib olindi — yangi versiya tayyorlanmoqda",
+      "superseded": "Yangi versiya bilan almaştirildi"
     },
     "contract": {
       "sent": "Kelişişingiz kutilmoqda",
@@ -598,6 +600,12 @@
       "rejectedReason": "Sabab: {{reason}}",
       "expiredTitle": "Taklifning amal qiliş muddati tugagan",
       "expiredText": "Uni endi qabul qilib bölmaydi. Menejerdan taklifni yangilaşni sörang.",
+      "leadPending": "Aniqlanmoqda",
+      "withdrawnTitle": "Qaytarib olindi — yangi versiya tayyorlanmoqda",
+      "withdrawnText": "Taklifni tuzatiş uçun qaytarib oldik. Uni qabul qiliş mumkin emas — yangi versiyani yuboramiz.",
+      "supersededTitle": "{{version}}-versiya — almaştirildi",
+      "openVersion": "{{version}}-versiyani oçiş",
+      "previousVersion": "Oldingi versiya",
       "backToList": "Takliflar röyxatiga",
       "requestCodeText": "Summa {{total}}. «Kod oliş» tugmasini bosing — kodni Telegram yoki e-mail orqali yuboramiz. Şartnoma «Şartnomalar» bölimida paydo böladi.",
       "requestCode": "Kod oliş",

@@ -163,6 +163,8 @@ class TestPortalEndToEndLifecycle:
             "unit_price",
             "total",
             "promised_date",
+            "lead_time_days",  # QUOTE-V2-CLIENT: срок строки — то же число, что в PDF
+            "lead_pending",  # «уточняется» — как в PDF
             "item",  # ЕД-4: ссылка на карточку (id, название, артикул, тип, фото) — без цен и себестоимости
         }
         assert set(item_data["item"] or {}) <= {"id", "name", "sku", "kind", "photo"}
