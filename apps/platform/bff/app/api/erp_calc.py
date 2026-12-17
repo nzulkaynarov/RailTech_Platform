@@ -93,6 +93,7 @@ _FIELD_OF = {
     "GOODS_HAVE_NO_CREW": "crew_rate",
     "NAME_REQUIRED": "name",
     "PRODUCT_NOT_FOUND": "product_id",
+    "PRODUCT_ARCHIVED": "product_id",
     "UNIT_NOT_FOUND": "unit_code",
     "BAD_CURRENCY": "purchase_currency",
     "KIND_FROM_CATALOG": "kind",
@@ -224,7 +225,11 @@ def calc_error(response: Any) -> PlatformError:
             details["fields"] = fields
         return PlatformError(
             "VALIDATION_FAILED",
-            "Проверьте заполнение полей.",
+            (
+                "Карточка в архиве. Верните её из архива в «Товары → Позиции»."
+                if code == "PRODUCT_ARCHIVED"
+                else "Проверьте заполнение полей."
+            ),
             status_code=422,
             source="erp",
             details=details,

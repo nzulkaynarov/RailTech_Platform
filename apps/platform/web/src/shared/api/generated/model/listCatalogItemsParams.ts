@@ -6,6 +6,7 @@ import type { CatalogItemKind } from "./catalogItemKind";
 import type { CompanyItemRef } from "./companyItemRef";
 import type { ListCatalogItemsProposals } from "./listCatalogItemsProposals";
 import type { ListCatalogItemsReview } from "./listCatalogItemsReview";
+import type { ListCatalogItemsStatus } from "./listCatalogItemsStatus";
 
 export type ListCatalogItemsParams = {
   /**
@@ -38,6 +39,10 @@ export type ListCatalogItemsParams = {
    * `waiting` — очередь проверки партнёров (PART-3): карточки на проверке и с открытыми предложениями партнёров, старые отправки сверху; в строке — `review` (срок) и `completeness`. `requests` — «Новые из заявок» (ADR-0027): черновики из строк расчёта и КП, самые спрашиваемые сверху; в строке — `demand`, `asked_in`, `asked_total`, `duplicate`, `completeness`
    */
   review?: ListCatalogItemsReview;
+  /**
+   * `archived` — только карточки в архиве (CATALOG-ARCHIVE-1); без параметра архив из списка скрыт
+   */
+  status?: ListCatalogItemsStatus;
   /**
    * Порядок щелчком по шапке (Х-15): `name`, `sku`, `created_at`, `updated_at`; `-` в начале — по убыванию. Другое поле — 422. Не задан — порядок ERP по умолчанию.
    * @pattern ^-?(name|sku|created_at|updated_at)$

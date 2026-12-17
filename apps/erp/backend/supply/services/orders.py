@@ -233,9 +233,11 @@ def _check_price_rights(user, lines: list[LineInput]) -> None:
         raise StockError("PRICES_FORBIDDEN", 403)
 
 
-def _resolve_lines(lines: list[LineInput], user=None) -> list[dict]:
+def _resolve_lines(lines: list[LineInput], user=None, keep: frozenset = frozenset()) -> list[dict]:
     """Строки заказа: карточка каталога обязательна (на склад заводится только каталожный товар), проект и строка
-    расчёта — согласованы между собой."""
+    расчёта — согласованы между собой. Карточка в архиве в новую ручную строку не берётся; уже стоящая в заказе (`keep`)
+    и взятая из строки КП с той же карточкой проходят.
+    """
     if len(lines) > MAX_LINES:
         raise StockError("TOO_MANY_LINES", 400)
     products = {
@@ -259,6 +261,13 @@ def _resolve_lines(lines: list[LineInput], user=None) -> list[dict]:
         product = products.get(line.product_id)
         if product is None:
             raise StockError("PRODUCT_NOT_FOUND", 400)
+        # Архивная карточка — только для новой ручной строки; строка, взятая из документа (строка КП с той же карточкой),
+        # и уже стоящая в заказе проходят: иначе «Заказ по дефициту» проекта упирается в архив.
+        from_document = (
+            bool(line.quote_item_id) and getattr(items.get(line.quote_item_id), "product_id", None) == product.pk
+        )
+        if product.status.code == "ARCHIVED" and product.pk not in keep and not from_document:
+            raise StockError("PRODUCT_ARCHIVED", 400)
         if product.is_service:
             raise StockError("SERVICE_NOT_STOCKED", 400)
         if line.quantity <= 0:
@@ -561,7 +570,9 @@ def update_order(user, order_id: int, data: OrderInput) -> SupplierOrder:
         if not data.lines:
             raise StockError("LINES_REQUIRED", 400)
         _check_price_rights(user, data.lines)
-        _write_lines(order, _resolve_lines(data.lines, user), user)
+        _write_lines(
+            order, _resolve_lines(data.lines, user, frozenset(order.lines.values_list("product_id", flat=True))), user
+        )
         changed.append("состав")
     if changed:
         order.save()

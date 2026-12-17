@@ -33,6 +33,10 @@ _CONFLICTS: dict[str, tuple[str, str]] = {
         "lookup_in_use",
         "Строка используется в документах и данных. Отключите её вместо удаления.",
     ),
+    "PRODUCT_IN_DOCUMENTS": (
+        "product_in_documents",
+        "Карточка используется в документах. Уберите её в архив вместо удаления.",
+    ),
     "COMPANY_EXISTS": (
         "company_exists",
         "Такая компания уже есть. Найдите её в списке.",
@@ -145,6 +149,8 @@ _CONFLICTS: dict[str, tuple[str, str]] = {
     ),
 }
 # Код ERP -> поле контракта (`details.fields`), когда отказ относится к одному полю.
+ARCHIVED_MESSAGE = "Карточка в архиве. Верните её из архива в «Товары → Позиции»."
+
 _FIELD_OF: dict[str, str] = {
     "INVALID_NUMBERING_PATTERN": "pattern",
     "DOC_PREFIX_TAKEN": "prefix",
@@ -205,6 +211,7 @@ _FIELD_OF: dict[str, str] = {
     "TECH_DOC_LINK_REQUIRED": "product_id",
     "TECH_DOC_KIND_INVALID": "kind",
     "PRODUCT_NOT_FOUND": "product_id",
+    "PRODUCT_ARCHIVED": "product_id",
     "DEAL_NOT_FOUND": "deal_id",
     # PART-3
     "REVIEW_REASON_REQUIRED": "reason",
@@ -301,6 +308,28 @@ def _missing_blocks(body: Any) -> list[dict[str, str]]:
     ]
 
 
+def _used_in(raw: Any) -> list[dict[str, Any]]:
+    """Где используется карточка (`catalog.usage`): вид, число и первые номера документов."""
+    found: list[dict[str, Any]] = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict) or not isinstance(item.get("kind"), str):
+            continue
+        refs = [
+            {"id": str(r["id"]), "number": str(r.get("number") or "")}
+            for r in item.get("refs") or []
+            if isinstance(r, dict) and r.get("id") is not None
+        ]
+        count = item.get("count")
+        found.append(
+            {
+                "kind": item["kind"],
+                "count": count if isinstance(count, int) and not isinstance(count, bool) else 0,
+                "refs": refs,
+            }
+        )
+    return found
+
+
 def erp_error(response: httpx.Response) -> PlatformError:
     """Ответ ERP 4xx -> ошибка контракта (`source = erp`).
 
@@ -329,6 +358,8 @@ def erp_error(response: httpx.Response) -> PlatformError:
         details["reason"] = reason
         if erp_code in _FIELD_OF:
             details["fields"] = [_FIELD_OF[erp_code]]
+        if erp_code == "PRODUCT_IN_DOCUMENTS" and isinstance(body, dict):
+            details["used_in"] = _used_in(body.get("used_in"))
         facts = body.get("do_not_work") if isinstance(body, dict) else None
         if erp_code == "COMPANY_DO_NOT_WORK" and isinstance(facts, dict):
             details["do_not_work"] = facts
@@ -354,7 +385,7 @@ def erp_error(response: httpx.Response) -> PlatformError:
         details["missing_blocks"] = blocks
     return PlatformError(
         "VALIDATION_FAILED",
-        "Проверьте заполнение полей.",
+        ARCHIVED_MESSAGE if erp_code == "PRODUCT_ARCHIVED" else "Проверьте заполнение полей.",
         status_code=422,
         source="erp",
         details=details,
