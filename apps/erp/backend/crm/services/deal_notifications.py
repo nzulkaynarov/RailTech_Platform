@@ -36,6 +36,7 @@ def seller_team_user_ids(deal) -> List[int]:
     return list(
         CustomUser.objects.filter(
             is_active=True,
+            is_service=False,
             memberships__is_active=True,
             memberships__can_sell=True,
             memberships__company_id=company_id,
@@ -55,7 +56,11 @@ def permission_holder_user_ids(permission: str) -> List[int]:
     if not company_id:
         return []
     members = CompanyMember.objects.filter(
-        company_id=company_id, is_active=True, user__is_active=True, user__is_superuser=False
+        company_id=company_id,
+        is_active=True,
+        user__is_active=True,
+        user__is_superuser=False,
+        user__is_service=False,  # RESP-2: служебная запись — не держатель права «для людей»
     ).prefetch_related("company_roles")
     return [m.user_id for m in members if any(permission in (role.permissions or []) for role in m.company_roles.all())]
 

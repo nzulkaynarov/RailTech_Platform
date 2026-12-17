@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Checkbox } from "antd";
+import { Alert, Checkbox, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { employeeErrorText } from "../../entities/employee/errors";
@@ -12,8 +12,9 @@ import {
 import { accountAboveId, isAboveYou } from "./aboveYou";
 
 /**
- * «Служебная учётная запись — не показывать в команде» (ДОСТ-1п): тестовый или технический вход. В списке сотрудников она
- * остаётся с меткой, чтобы ею можно было управлять, а в таблицах «кто что может» и подсчётах команды её нет.
+ * «Служебная учётная запись» (ДОСТ-1п, RESP-2): тестовый или технический вход. В списке сотрудников она остаётся с меткой,
+ * чтобы ею можно было управлять; как человек она не предлагается нигде (выбор, «кто может», уведомления) — признак общий
+ * для CRM, ERP и EDS, ведётся здесь.
  */
 export function ServiceAccountToggle({ employee }: { employee: Employee }) {
   const { t } = useTranslation("modules");
@@ -40,6 +41,7 @@ export function ServiceAccountToggle({ employee }: { employee: Employee }) {
       >
         {t("admin.org.service.label")}
       </Checkbox>
+      <Typography.Text type="secondary">{t("admin.org.service.hint")}</Typography.Text>
       {update.isError ? (
         <Alert type="error" showIcon role="alert" message={employeeErrorText(t, update.error)} />
       ) : null}

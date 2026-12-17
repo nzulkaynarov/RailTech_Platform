@@ -1434,7 +1434,7 @@ def notify_overdue() -> int:
         holders = [
             u
             for u in CustomUser.objects.filter(
-                is_active=True, memberships__is_active=True, memberships__company_id=company_id
+                is_active=True, is_service=False, memberships__is_active=True, memberships__company_id=company_id
             ).distinct()
             if staff_has_permission(u, "supply.manage")
         ]

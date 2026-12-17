@@ -47,7 +47,7 @@ def _holders(permission: str) -> list:
 
     company_id = own_company_id()
     users = User.objects.filter(
-        is_active=True, memberships__company_id=company_id, memberships__is_active=True
+        is_active=True, is_service=False, memberships__company_id=company_id, memberships__is_active=True
     ).distinct()
     return [u for u in users if member_has_permission(u, company_id, permission)]
 
@@ -61,7 +61,7 @@ def reviewers(contract) -> list:
     """Все, кто отвечает за договор: автор КП и держатели прав «Право» и подписи, по одному разу."""
     people, seen = [], set()
     author = getattr(contract.quote, "prepared_by", None) if contract.quote_id else None
-    candidates = ([author] if author is not None and author.is_active else []) + [
+    candidates = ([author] if author is not None and author.is_active and not author.is_service else []) + [
         u for permission in REVIEW_PERMISSIONS for u in _holders(permission)
     ]
     for user in candidates:

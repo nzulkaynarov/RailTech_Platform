@@ -397,9 +397,10 @@ def eds_catalog_fingerprint(
         }
 
     payload = {
+        # 4 — RESP-2: снимок несёт `is_service`, все сотрудники публикуются заново;
         # 3 — D1-8: снимок несёт и `permissions.sections` (опубликованные разделы всех ролей);
         # 2 — B-005: шаблоны `tpl:*` в отпечатке. Номер — версия формата, не содержимое.
-        "v": 3,
+        "v": 4,
         "backend": {r: lv for r, lv in sorted(effective.items()) if lv},
         "system_roles": of_roles(system_codes),
         "role_templates": of_roles(template_codes),
@@ -422,7 +423,7 @@ def erp_catalog_fingerprint() -> str:
     ограничением (`FIELD_ERP_BACKEND`). Смена отпечатка = «провижинить заново всех с доступом к ERP»
     (`services/identity_catalog.py`). `v` растёт и при смене состава провижининга."""
     payload = {
-        "v": 3,  # SIGN-POS: провижининг несёт должность (2 — RESP-2)
+        "v": 4,  # SIGN-POS: должность (3); RESP-2: `is_service` (4) — все с ERP провижинятся заново
         "backend": eds_catalog_fingerprint(ERP_BACKEND),
         "fields": {name: sorted(codes) for name, codes in sorted(FIELD_ERP_BACKEND.items())},
     }

@@ -277,6 +277,7 @@ def user_fields(
         "position": clip(user.position, 120),
         "language": user.language if user.language in _LANGUAGES else "ru",
         "is_active": is_active,
+        "is_service": bool(user.is_service),  # RESP-2
         "platform_roles": codes,
         "systems": access,
         "erp_role_codes": sorted(set(user.erp_role_codes or [])),

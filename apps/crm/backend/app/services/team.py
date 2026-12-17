@@ -45,13 +45,14 @@ async def by_section(
     section: str,
     level: Level,
     *,
-    skip_service: bool = False,
+    skip_service: bool = True,
     skip_owner: bool = False,
     skip_ids: frozenset[int] = frozenset(),
 ) -> list[TeamMember]:
     """Активные сотрудники, у которых раздел на уровне не ниже `level`; по имени.
 
-    `skip_service` — без служебных учётных записей (ДОСТ-1п): так выбирают «к кому идти».
+    `skip_service` — без служебных учётных записей (ДОСТ-1п, RESP-2; по умолчанию): служебная
+    запись не предлагается человеком ни в одном списке; `False` — только если вызывающему нужны все.
     `skip_owner` — без владельца платформы, `skip_ids` — без названных (вызывающий).
     """
     checked_section(section)
@@ -127,7 +128,7 @@ async def lead_workers(session: AsyncSession) -> list[TeamMember]:
 async def works_leads(session: AsyncSession, user_id: int) -> bool:
     """Активный сотрудник с `crm.leads: full` — может «Забрать» и ответить клиенту."""
     user = await users_repo.get(session, user_id)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.is_service:  # RESP-2
         return False
     held = await prepo.roles_by_user(session)
     access = merge_access(RoleGrant(ref.access) for ref in role_refs(held.get(user_id, [])))
@@ -142,7 +143,7 @@ async def workers(session: AsyncSession) -> list[TeamMember]:
     return [
         member_of(u.full_name, u.email, u.id, u.position)
         for u in users
-        if u.is_active and {"manager", "admin"} & set(roles.get(u.id, []))
+        if u.is_active and not u.is_service and {"manager", "admin"} & set(roles.get(u.id, []))
     ]
 
 

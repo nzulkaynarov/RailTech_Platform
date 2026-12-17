@@ -31,7 +31,11 @@ PAYMENT_PERMISSION = "payments.confirm"
 async def _holders(session: AsyncSession, permission: str) -> list[int]:
     found = await session.execute(
         select(Employee.crm_user_id)
-        .where(Employee.is_active.is_(True), literal(permission) == any_(Employee.permissions_eds))
+        .where(
+            Employee.is_active.is_(True),
+            Employee.is_service.is_(False),
+            literal(permission) == any_(Employee.permissions_eds),
+        )
         .order_by(Employee.crm_user_id)
     )
     return [int(i) for i in found.scalars()]
