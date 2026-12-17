@@ -1,6 +1,5 @@
 import mimetypes
 
-from django.db.models import ProtectedError
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view
@@ -98,13 +97,15 @@ class ProductViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
     """
 
     def destroy(self, request, *args, **kwargs):
-        # Строка счёта держит карточку (PROTECT, ADR-0027 п. 1): карточку из документа не удалить, только в архив.
+        # Карточка, на которую ссылается документ или склад, не удаляется — только в архив (ADR-0027 п. 1, `catalog.usage`).
+        from catalog.publishing import delete_product
+
         instance = self.get_object()
-        try:
-            instance.delete()
-        except ProtectedError:
-            return Response({"detail": "PRODUCT_IN_DOCUMENTS"}, status=400)
-        return Response(status=204)
+        deleted, error, extra = delete_product(instance, request.user)
+        if error:
+            code = status.HTTP_403_FORBIDDEN if error == "PRODUCT_NOT_YOURS" else status.HTTP_400_BAD_REQUEST
+            return Response({"detail": error, **extra}, status=code)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     # ACCESS-0: выгрузка каталога несёт внутренний слой (поставщики, себестоимость) — её читает тот, кто ведёт каталог
     required_read_permissions = {"export": READ_CATALOG_EXPORT}

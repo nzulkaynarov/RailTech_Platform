@@ -169,6 +169,7 @@ import type {
   CatalogCategoryList,
   CatalogDuplicateRef,
   CatalogImage,
+  CatalogItemBulkResult,
   CatalogItemDetail,
   CatalogItemPage,
   CatalogLookups,
@@ -55731,6 +55732,25 @@ export const getCreateCatalogItemResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
+  used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      kind: faker.helpers.arrayElement([
+        "quote",
+        "invoice",
+        "supplier_order",
+        "price_request",
+        "warehouse",
+      ] as const),
+      count: faker.number.int({ min: 0 }),
+      refs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          id: faker.helpers.fromRegExp("^[0-9]+$"),
+          number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
+      ),
+    }),
+  ),
   ...overrideResponse,
 });
 
@@ -55958,6 +55978,25 @@ export const getGetCatalogItemResponseMock = (
     source: faker.helpers.arrayElement(["item", "partner", "company"] as const),
     price: faker.helpers.arrayElement([{ ...getGetCatalogItemResponseCatalogMoneyMock() }, null]),
   },
+  can_manage: faker.datatype.boolean(),
+  used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      kind: faker.helpers.arrayElement([
+        "quote",
+        "invoice",
+        "supplier_order",
+        "price_request",
+        "warehouse",
+      ] as const),
+      count: faker.number.int({ min: 0 }),
+      refs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          id: faker.helpers.fromRegExp("^[0-9]+$"),
+          number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
+      ),
+    }),
+  ),
   ...overrideResponse,
 });
 
@@ -56194,6 +56233,581 @@ export const getUpdateCatalogItemResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
+  used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      kind: faker.helpers.arrayElement([
+        "quote",
+        "invoice",
+        "supplier_order",
+        "price_request",
+        "warehouse",
+      ] as const),
+      count: faker.number.int({ min: 0 }),
+      refs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          id: faker.helpers.fromRegExp("^[0-9]+$"),
+          number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
+      ),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getArchiveCatalogItemResponseCatalogUnitMock = (
+  overrideResponse: Partial<CatalogUnit> = {},
+): CatalogUnit => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getArchiveCatalogItemResponseCatalogNamedRefMock = (
+  overrideResponse: Partial<CatalogNamedRef> = {},
+): CatalogNamedRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getArchiveCatalogItemResponseCatalogMxikMock = (
+  overrideResponse: Partial<CatalogMxik> = {},
+): CatalogMxik => ({
+  ...{
+    code: faker.helpers.fromRegExp("^[0-9]{17}$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    package: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getArchiveCatalogItemResponseCatalogMoneyMock = (
+  overrideResponse: Partial<CatalogMoney> = {},
+): CatalogMoney => ({
+  ...{
+    amount: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+    currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
+export const getArchiveCatalogItemResponseCatalogReviewInfoMock = (
+  overrideResponse: Partial<CatalogReviewInfo> = {},
+): CatalogReviewInfo => ({
+  ...{
+    kind: faker.helpers.arrayElement(["card", "changes"] as const),
+    partner: faker.helpers.arrayElement([
+      { ...getArchiveCatalogItemResponseCatalogNamedRefMock() },
+      null,
+    ]),
+    submitted_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    due_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    overdue: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getArchiveCatalogItemResponseMock = (
+  overrideResponse: Partial<Extract<CatalogItemDetail, object>> = {},
+): CatalogItemDetail => ({
+  id: faker.helpers.fromRegExp("^[0-9]+$"),
+  sku: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  thumbnail: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  kind: faker.helpers.arrayElement(Object.values(CatalogItemKind)),
+  unit: faker.helpers.arrayElement([{ ...getArchiveCatalogItemResponseCatalogUnitMock() }, null]),
+  vat_rate: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+  vat_effective: faker.helpers.arrayElement([
+    faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+    null,
+  ]),
+  category: faker.helpers.arrayElement([
+    { ...getArchiveCatalogItemResponseCatalogNamedRefMock() },
+    null,
+  ]),
+  status: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  offers_count: faker.number.int({ min: 0 }),
+  nearest_valid_until: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  docs_count: faker.number.int({ min: 0 }),
+  description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  mxik: faker.helpers.arrayElement([{ ...getArchiveCatalogItemResponseCatalogMxikMock() }, null]),
+  manufacturer_part_number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  brand: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  brand_id: faker.helpers.arrayElement([faker.helpers.fromRegExp("^[0-9]+$"), null]),
+  brand_company: faker.helpers.arrayElement([
+    { ...getArchiveCatalogItemResponseCatalogNamedRefMock() },
+    null,
+  ]),
+  source_supplier: faker.helpers.arrayElement([
+    { ...getArchiveCatalogItemResponseCatalogNamedRefMock() },
+    null,
+  ]),
+  proposals_count: faker.number.int({ min: 0 }),
+  offers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.helpers.fromRegExp("^[0-9]+$"),
+      supplier: {
+        id: faker.helpers.fromRegExp("^[0-9]+$"),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      product: {
+        id: faker.helpers.fromRegExp("^[0-9]+$"),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        sku: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      supplier_sku: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      price: faker.helpers.arrayElement([
+        { ...getArchiveCatalogItemResponseCatalogMoneyMock() },
+        null,
+      ]),
+      quota_qty: faker.number.int({ min: 0 }),
+      min_order_qty: faker.number.int({ min: 1 }),
+      in_stock_lead_days: faker.number.int({ min: 0 }),
+      order_lead_days: faker.number.int({ min: 0 }),
+      stock_status: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      delivery_basis: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      lead_time: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      source: faker.helpers.arrayElement(Object.values(CatalogOfferSource)),
+      updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      is_active: faker.datatype.boolean(),
+      validity: faker.helpers.arrayElement(["ok", "expiring", "expired"] as const),
+    }),
+  ),
+  prices_visible: faker.datatype.boolean(),
+  tech_docs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.helpers.fromRegExp("^[0-9]+$"),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind: faker.helpers.fromRegExp("^[a-z0-9_-]{1,32}$"),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      issued_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      is_expired: faker.datatype.boolean(),
+      client_visible: faker.datatype.boolean(),
+      review_state: faker.helpers.arrayElement(Object.values(TechDocReviewState)),
+      partner: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      original_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+      previewable: faker.datatype.boolean(),
+    }),
+  ),
+  images: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.helpers.fromRegExp("^[0-9]+$"),
+      is_main: faker.datatype.boolean(),
+      sort_order: faker.number.int({ min: 0 }),
+      alt: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }),
+  ),
+  origin: {
+    brand: faker.helpers.arrayElement([
+      { ...getArchiveCatalogItemResponseCatalogNamedRefMock() },
+      null,
+    ]),
+    own: faker.helpers.arrayElement([
+      { ...getArchiveCatalogItemResponseCatalogNamedRefMock() },
+      null,
+    ]),
+    effective: faker.helpers.arrayElement([
+      { ...getArchiveCatalogItemResponseCatalogNamedRefMock() },
+      null,
+    ]),
+    source: faker.helpers.arrayElement(["item", "brand", "none"] as const),
+  },
+  warranty: {
+    company_months: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+    months: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+    terms: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    effective_months: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+    source: faker.helpers.arrayElement(["item", "company", "none"] as const),
+  },
+  proposals: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.helpers.fromRegExp("^[0-9]+$"),
+      field: faker.helpers.arrayElement(Object.values(CatalogProposalField)),
+      current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      proposed: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      supplier: faker.helpers.arrayElement([
+        { ...getArchiveCatalogItemResponseCatalogNamedRefMock() },
+        null,
+      ]),
+      created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    }),
+  ),
+  publish: {
+    publishable: faker.datatype.boolean(),
+    missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    sale_missing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+  },
+  review: faker.helpers.arrayElement([
+    { ...getArchiveCatalogItemResponseCatalogReviewInfoMock() },
+    null,
+  ]),
+  completeness: faker.helpers.arrayElement([faker.number.int({ min: 0, max: 100 }), null]),
+  catalog_price: {
+    visibility: faker.helpers.arrayElement(["cabinet", "on_request"] as const),
+    source: faker.helpers.arrayElement(["item", "partner", "company"] as const),
+    price: faker.helpers.arrayElement([
+      { ...getArchiveCatalogItemResponseCatalogMoneyMock() },
+      null,
+    ]),
+  },
+  can_manage: faker.datatype.boolean(),
+  used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      kind: faker.helpers.arrayElement([
+        "quote",
+        "invoice",
+        "supplier_order",
+        "price_request",
+        "warehouse",
+      ] as const),
+      count: faker.number.int({ min: 0 }),
+      refs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          id: faker.helpers.fromRegExp("^[0-9]+$"),
+          number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
+      ),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getRestoreCatalogItemResponseCatalogUnitMock = (
+  overrideResponse: Partial<CatalogUnit> = {},
+): CatalogUnit => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getRestoreCatalogItemResponseCatalogNamedRefMock = (
+  overrideResponse: Partial<CatalogNamedRef> = {},
+): CatalogNamedRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getRestoreCatalogItemResponseCatalogMxikMock = (
+  overrideResponse: Partial<CatalogMxik> = {},
+): CatalogMxik => ({
+  ...{
+    code: faker.helpers.fromRegExp("^[0-9]{17}$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    package: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getRestoreCatalogItemResponseCatalogMoneyMock = (
+  overrideResponse: Partial<CatalogMoney> = {},
+): CatalogMoney => ({
+  ...{
+    amount: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+    currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
+export const getRestoreCatalogItemResponseCatalogReviewInfoMock = (
+  overrideResponse: Partial<CatalogReviewInfo> = {},
+): CatalogReviewInfo => ({
+  ...{
+    kind: faker.helpers.arrayElement(["card", "changes"] as const),
+    partner: faker.helpers.arrayElement([
+      { ...getRestoreCatalogItemResponseCatalogNamedRefMock() },
+      null,
+    ]),
+    submitted_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    due_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    overdue: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getRestoreCatalogItemResponseMock = (
+  overrideResponse: Partial<Extract<CatalogItemDetail, object>> = {},
+): CatalogItemDetail => ({
+  id: faker.helpers.fromRegExp("^[0-9]+$"),
+  sku: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  thumbnail: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  kind: faker.helpers.arrayElement(Object.values(CatalogItemKind)),
+  unit: faker.helpers.arrayElement([{ ...getRestoreCatalogItemResponseCatalogUnitMock() }, null]),
+  vat_rate: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+  vat_effective: faker.helpers.arrayElement([
+    faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+    null,
+  ]),
+  category: faker.helpers.arrayElement([
+    { ...getRestoreCatalogItemResponseCatalogNamedRefMock() },
+    null,
+  ]),
+  status: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  offers_count: faker.number.int({ min: 0 }),
+  nearest_valid_until: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  docs_count: faker.number.int({ min: 0 }),
+  description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  mxik: faker.helpers.arrayElement([{ ...getRestoreCatalogItemResponseCatalogMxikMock() }, null]),
+  manufacturer_part_number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  brand: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  brand_id: faker.helpers.arrayElement([faker.helpers.fromRegExp("^[0-9]+$"), null]),
+  brand_company: faker.helpers.arrayElement([
+    { ...getRestoreCatalogItemResponseCatalogNamedRefMock() },
+    null,
+  ]),
+  source_supplier: faker.helpers.arrayElement([
+    { ...getRestoreCatalogItemResponseCatalogNamedRefMock() },
+    null,
+  ]),
+  proposals_count: faker.number.int({ min: 0 }),
+  offers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.helpers.fromRegExp("^[0-9]+$"),
+      supplier: {
+        id: faker.helpers.fromRegExp("^[0-9]+$"),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      product: {
+        id: faker.helpers.fromRegExp("^[0-9]+$"),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        sku: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      supplier_sku: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      price: faker.helpers.arrayElement([
+        { ...getRestoreCatalogItemResponseCatalogMoneyMock() },
+        null,
+      ]),
+      quota_qty: faker.number.int({ min: 0 }),
+      min_order_qty: faker.number.int({ min: 1 }),
+      in_stock_lead_days: faker.number.int({ min: 0 }),
+      order_lead_days: faker.number.int({ min: 0 }),
+      stock_status: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      delivery_basis: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      lead_time: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      source: faker.helpers.arrayElement(Object.values(CatalogOfferSource)),
+      updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      is_active: faker.datatype.boolean(),
+      validity: faker.helpers.arrayElement(["ok", "expiring", "expired"] as const),
+    }),
+  ),
+  prices_visible: faker.datatype.boolean(),
+  tech_docs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.helpers.fromRegExp("^[0-9]+$"),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      kind: faker.helpers.fromRegExp("^[a-z0-9_-]{1,32}$"),
+      kind_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      issued_by: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      is_expired: faker.datatype.boolean(),
+      client_visible: faker.datatype.boolean(),
+      review_state: faker.helpers.arrayElement(Object.values(TechDocReviewState)),
+      partner: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      original_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      size_bytes: faker.number.int({ min: 0 }),
+      previewable: faker.datatype.boolean(),
+    }),
+  ),
+  images: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.helpers.fromRegExp("^[0-9]+$"),
+      is_main: faker.datatype.boolean(),
+      sort_order: faker.number.int({ min: 0 }),
+      alt: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }),
+  ),
+  origin: {
+    brand: faker.helpers.arrayElement([
+      { ...getRestoreCatalogItemResponseCatalogNamedRefMock() },
+      null,
+    ]),
+    own: faker.helpers.arrayElement([
+      { ...getRestoreCatalogItemResponseCatalogNamedRefMock() },
+      null,
+    ]),
+    effective: faker.helpers.arrayElement([
+      { ...getRestoreCatalogItemResponseCatalogNamedRefMock() },
+      null,
+    ]),
+    source: faker.helpers.arrayElement(["item", "brand", "none"] as const),
+  },
+  warranty: {
+    company_months: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+    months: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+    terms: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    effective_months: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+    source: faker.helpers.arrayElement(["item", "company", "none"] as const),
+  },
+  proposals: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.helpers.fromRegExp("^[0-9]+$"),
+      field: faker.helpers.arrayElement(Object.values(CatalogProposalField)),
+      current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      proposed: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      supplier: faker.helpers.arrayElement([
+        { ...getRestoreCatalogItemResponseCatalogNamedRefMock() },
+        null,
+      ]),
+      created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    }),
+  ),
+  publish: {
+    publishable: faker.datatype.boolean(),
+    missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    sale_missing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+  },
+  review: faker.helpers.arrayElement([
+    { ...getRestoreCatalogItemResponseCatalogReviewInfoMock() },
+    null,
+  ]),
+  completeness: faker.helpers.arrayElement([faker.number.int({ min: 0, max: 100 }), null]),
+  catalog_price: {
+    visibility: faker.helpers.arrayElement(["cabinet", "on_request"] as const),
+    source: faker.helpers.arrayElement(["item", "partner", "company"] as const),
+    price: faker.helpers.arrayElement([
+      { ...getRestoreCatalogItemResponseCatalogMoneyMock() },
+      null,
+    ]),
+  },
+  can_manage: faker.datatype.boolean(),
+  used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      kind: faker.helpers.arrayElement([
+        "quote",
+        "invoice",
+        "supplier_order",
+        "price_request",
+        "warehouse",
+      ] as const),
+      count: faker.number.int({ min: 0 }),
+      refs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          id: faker.helpers.fromRegExp("^[0-9]+$"),
+          number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
+      ),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getBulkArchiveCatalogItemsResponseMock = (
+  overrideResponse: Partial<Extract<CatalogItemBulkResult, object>> = {},
+): CatalogItemBulkResult => ({
+  done: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.fromRegExp("^[0-9]+$"),
+  ),
+  drafted: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.fromRegExp("^[0-9]+$"),
+  ),
+  skipped: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      product_id: faker.helpers.fromRegExp("^[0-9]+$"),
+      error: faker.helpers.arrayElement([
+        "product_not_yours",
+        "product_already_archived",
+        "product_not_archived",
+        "product_status_missing",
+      ] as const),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getBulkRestoreCatalogItemsResponseMock = (
+  overrideResponse: Partial<Extract<CatalogItemBulkResult, object>> = {},
+): CatalogItemBulkResult => ({
+  done: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.fromRegExp("^[0-9]+$"),
+  ),
+  drafted: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.fromRegExp("^[0-9]+$"),
+  ),
+  skipped: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      product_id: faker.helpers.fromRegExp("^[0-9]+$"),
+      error: faker.helpers.arrayElement([
+        "product_not_yours",
+        "product_already_archived",
+        "product_not_archived",
+        "product_status_missing",
+      ] as const),
+    }),
+  ),
   ...overrideResponse,
 });
 
@@ -56456,6 +57070,25 @@ export const getPublishCatalogItemResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
+  used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      kind: faker.helpers.arrayElement([
+        "quote",
+        "invoice",
+        "supplier_order",
+        "price_request",
+        "warehouse",
+      ] as const),
+      count: faker.number.int({ min: 0 }),
+      refs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          id: faker.helpers.fromRegExp("^[0-9]+$"),
+          number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
+      ),
+    }),
+  ),
   ...overrideResponse,
 });
 
@@ -56689,6 +57322,25 @@ export const getMergeCatalogItemResponseMock = (
     source: faker.helpers.arrayElement(["item", "partner", "company"] as const),
     price: faker.helpers.arrayElement([{ ...getMergeCatalogItemResponseCatalogMoneyMock() }, null]),
   },
+  can_manage: faker.datatype.boolean(),
+  used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      kind: faker.helpers.arrayElement([
+        "quote",
+        "invoice",
+        "supplier_order",
+        "price_request",
+        "warehouse",
+      ] as const),
+      count: faker.number.int({ min: 0 }),
+      refs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          id: faker.helpers.fromRegExp("^[0-9]+$"),
+          number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
+      ),
+    }),
+  ),
   ...overrideResponse,
 });
 
@@ -56925,6 +57577,25 @@ export const getUnpublishCatalogItemResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
+  used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      kind: faker.helpers.arrayElement([
+        "quote",
+        "invoice",
+        "supplier_order",
+        "price_request",
+        "warehouse",
+      ] as const),
+      count: faker.number.int({ min: 0 }),
+      refs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          id: faker.helpers.fromRegExp("^[0-9]+$"),
+          number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
+      ),
+    }),
+  ),
   ...overrideResponse,
 });
 
@@ -57161,6 +57832,25 @@ export const getReturnCatalogItemResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
+  used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      kind: faker.helpers.arrayElement([
+        "quote",
+        "invoice",
+        "supplier_order",
+        "price_request",
+        "warehouse",
+      ] as const),
+      count: faker.number.int({ min: 0 }),
+      refs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          id: faker.helpers.fromRegExp("^[0-9]+$"),
+          number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
+      ),
+    }),
+  ),
   ...overrideResponse,
 });
 
@@ -57403,6 +58093,25 @@ export const getAcceptCatalogProposalResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
+  used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      kind: faker.helpers.arrayElement([
+        "quote",
+        "invoice",
+        "supplier_order",
+        "price_request",
+        "warehouse",
+      ] as const),
+      count: faker.number.int({ min: 0 }),
+      refs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          id: faker.helpers.fromRegExp("^[0-9]+$"),
+          number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
+      ),
+    }),
+  ),
   ...overrideResponse,
 });
 
@@ -57645,6 +58354,25 @@ export const getRejectCatalogProposalResponseMock = (
       null,
     ]),
   },
+  can_manage: faker.datatype.boolean(),
+  used_in: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      kind: faker.helpers.arrayElement([
+        "quote",
+        "invoice",
+        "supplier_order",
+        "price_request",
+        "warehouse",
+      ] as const),
+      count: faker.number.int({ min: 0 }),
+      refs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          id: faker.helpers.fromRegExp("^[0-9]+$"),
+          number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
+      ),
+    }),
+  ),
   ...overrideResponse,
 });
 
@@ -77979,6 +78707,120 @@ export const getUpdateCatalogItemMockHandler = (
   );
 };
 
+export const getDeleteCatalogItemMockHandler = (
+  overrideResponse?:
+    void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+  options?: RequestHandlerOptions,
+) => {
+  return http.delete(
+    "*/erp/catalog/items/:id",
+    async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+      if (typeof overrideResponse === "function") {
+        await overrideResponse(info);
+      }
+
+      return new HttpResponse(null, { status: 204 });
+    },
+    options,
+  );
+};
+
+export const getArchiveCatalogItemMockHandler = (
+  overrideResponse?:
+    | CatalogItemDetail
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<CatalogItemDetail> | CatalogItemDetail),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/catalog/items/:id/archive",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getArchiveCatalogItemResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getRestoreCatalogItemMockHandler = (
+  overrideResponse?:
+    | CatalogItemDetail
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<CatalogItemDetail> | CatalogItemDetail),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/catalog/items/:id/restore",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getRestoreCatalogItemResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getBulkArchiveCatalogItemsMockHandler = (
+  overrideResponse?:
+    | CatalogItemBulkResult
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<CatalogItemBulkResult> | CatalogItemBulkResult),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/catalog/items/bulk-archive",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getBulkArchiveCatalogItemsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getBulkRestoreCatalogItemsMockHandler = (
+  overrideResponse?:
+    | CatalogItemBulkResult
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<CatalogItemBulkResult> | CatalogItemBulkResult),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/catalog/items/bulk-restore",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getBulkRestoreCatalogItemsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getUploadCatalogItemImageMockHandler = (
   overrideResponse?:
     | CatalogImage
@@ -81108,6 +81950,11 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getCreateCatalogItemMockHandler(),
   getGetCatalogItemMockHandler(),
   getUpdateCatalogItemMockHandler(),
+  getDeleteCatalogItemMockHandler(),
+  getArchiveCatalogItemMockHandler(),
+  getRestoreCatalogItemMockHandler(),
+  getBulkArchiveCatalogItemsMockHandler(),
+  getBulkRestoreCatalogItemsMockHandler(),
   getUploadCatalogItemImageMockHandler(),
   getUpdateCatalogItemImageMockHandler(),
   getDeleteCatalogItemImageMockHandler(),

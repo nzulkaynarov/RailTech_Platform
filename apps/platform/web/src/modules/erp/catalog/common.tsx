@@ -1,4 +1,4 @@
-import { Alert, Button, Pagination } from "antd";
+import { Alert, Button, Checkbox, Pagination } from "antd";
 import { Dialog } from "../../../shared/ui/Dialog";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,6 +36,15 @@ function columnWidth<T>(column: Column<T>): number | null {
   return column.width ?? (column.num ? 130 : null);
 }
 
+/** Выбор строк списка: что выбрано, как переключить одну или все строки страницы, подписи для экранного чтеца. */
+export interface RowPicker<T> {
+  picked: readonly string[];
+  onToggle: (key: string, on: boolean) => void;
+  onToggleAll: (on: boolean) => void;
+  label: (row: T) => string;
+  allLabel: string;
+}
+
 /**
  * Список строк: таблица на широком экране (прокручиваемая область доступна с клавиатуры) и карточки на телефоне. Первая
  * колонка — «главная»: в ней находится кнопка открытия строки (название), у карточки это её заголовок.
@@ -48,6 +57,7 @@ export function DataList<T extends object>({
   rowKey,
   selectedKey,
   sortMode,
+  picker,
 }: {
   /** Идентификатор таблицы для настроек столбцов сотрудника, например `erp.catalog.items` */
   tableId: string;
@@ -58,52 +68,104 @@ export function DataList<T extends object>({
   selectedKey?: string | null;
   /** `server` — постраничный список, порядок отдаёт сервер (колонки с `sortKey`) */
   sortMode?: "client" | "server";
+  /** Выбор строк для пакетного действия: флажок в строке и «выбрать все на странице» в шапке */
+  picker?: RowPicker<T>;
 }) {
   const { mobile } = useViewport();
   const [primary, ...rest] = columns;
   if (!primary) return null;
+  const allPicked = rows.length > 0 && rows.every((r) => picker?.picked.includes(rowKey(r)));
+  const somePicked = rows.some((r) => picker?.picked.includes(rowKey(r)));
+  const pickAll = picker ? (
+    <div className="pf-cat-pickall">
+      <Checkbox
+        checked={allPicked}
+        indeterminate={somePicked && !allPicked}
+        onChange={(event) => {
+          picker.onToggleAll(event.target.checked);
+        }}
+      >
+        {picker.allLabel}
+      </Checkbox>
+    </div>
+  ) : null;
+  const pick = (row: T) =>
+    picker ? (
+      <Checkbox
+        checked={picker.picked.includes(rowKey(row))}
+        aria-label={picker.label(row)}
+        onChange={(event) => {
+          picker.onToggle(rowKey(row), event.target.checked);
+        }}
+      />
+    ) : null;
   if (mobile) {
     return (
-      <ul className="pf-cat-cards" aria-label={label}>
-        {rows.map((row) => (
-          <li key={rowKey(row)} className="pf-cat-card" data-selected={selectedKey === rowKey(row)}>
-            <div>{primary.render(row)}</div>
-            <dl>
-              {rest.map((column) => (
-                <div key={column.key} style={{ display: "contents" }}>
-                  <dt>{column.title}</dt>
-                  <dd>{column.render(row)}</dd>
-                </div>
-              ))}
-            </dl>
-          </li>
-        ))}
-      </ul>
+      <>
+        {pickAll}
+        <ul className="pf-cat-cards" aria-label={label}>
+          {rows.map((row) => (
+            <li
+              key={rowKey(row)}
+              className="pf-cat-card"
+              data-selected={selectedKey === rowKey(row)}
+            >
+              {picker ? <div>{pick(row)}</div> : null}
+              <div>{primary.render(row)}</div>
+              <dl>
+                {rest.map((column) => (
+                  <div key={column.key} style={{ display: "contents" }}>
+                    <dt>{column.title}</dt>
+                    <dd>{column.render(row)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ul>
+      </>
     );
   }
   return (
-    <DataTable<T>
-      tableId={tableId}
-      caption={label}
-      scrollLabel={label}
-      className="pf-cat-table"
-      flexMin={160}
-      rows={rows}
-      rowKey={rowKey}
-      {...(sortMode ? { sortMode } : {})}
-      rowAttrs={(row) => ({ "data-selected": selectedKey === rowKey(row) })}
-      columns={columns.map((column, index) => ({
-        id: column.key,
-        header: column.title,
-        ...(column.sortKey ? { sortKey: column.sortKey } : {}),
-        width: columnWidth(column),
-        numeric: column.num,
-        ...(column.priority ? { priority: column.priority } : {}),
-        ...(column.truncate ? { truncate: true } : {}),
-        cellClassName: index === 0 ? "pf-cat-main" : undefined,
-        cell: column.render,
-      }))}
-    />
+    <>
+      {pickAll}
+      <DataTable<T>
+        tableId={tableId}
+        caption={label}
+        scrollLabel={label}
+        className="pf-cat-table"
+        flexMin={160}
+        rows={rows}
+        rowKey={rowKey}
+        {...(sortMode ? { sortMode } : {})}
+        rowAttrs={(row) => ({ "data-selected": selectedKey === rowKey(row) })}
+        columns={[
+          ...(picker
+            ? [
+                {
+                  id: "pick",
+                  header: picker.allLabel,
+                  headerHidden: true,
+                  hideable: false,
+                  width: 44,
+                  cell: pick,
+                },
+              ]
+            : []),
+          ...columns.map((column, index) => ({
+            id: column.key,
+            header: column.title,
+            ...(column.sortKey ? { sortKey: column.sortKey } : {}),
+            width: columnWidth(column),
+            numeric: column.num,
+            ...(column.priority ? { priority: column.priority } : {}),
+            ...(column.truncate ? { truncate: true } : {}),
+            cellClassName: index === 0 ? "pf-cat-main" : undefined,
+            cell: column.render,
+          })),
+        ]}
+      />
+    </>
   );
 }
 

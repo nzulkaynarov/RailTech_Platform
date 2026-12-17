@@ -728,6 +728,14 @@ class CalcErrorSerializer(serializers.Serializer):
     retry_after_seconds = serializers.IntegerField(required=False)
 
 
+class QuoteVisaRefusalSerializer(serializers.Serializer):
+    """409 отправки КП на согласование: визировать некому (WAY-OUT — отказ называет, кто может исправить)."""
+
+    detail = serializers.CharField(help_text="VISA_ASSIGNEE_NOT_IN_ERP")
+    reason = serializers.CharField(help_text="visa_assignee_not_in_erp")
+    who_can = CalcPersonSerializer(many=True, help_text="Кто может выдать право зоны: имя и должность, без контактов")
+
+
 class CalcPreviousSerializer(serializers.Serializer):
     """План 1.5: прошлый расчёт того же клиента — основа «Как в прошлой заявке»."""
 

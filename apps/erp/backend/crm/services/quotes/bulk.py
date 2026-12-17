@@ -402,9 +402,15 @@ def reassign_quote_item_product(
     if product_id:
         from catalog.scope import scope_products
 
-        product = scope_products(Product.objects.filter(pk=product_id), actor).first()
+        product = scope_products(Product.objects.select_related("status").filter(pk=product_id), actor).first()
         if not product:
             return None, "PRODUCT_NOT_FOUND"
+        if product.status.code == "ARCHIVED" and product.pk != item.product_id:
+            return None, "PRODUCT_ARCHIVED"  # в архиве: новой строке не годится, пока не вернули
+        if item.offer_id and item.offer.product_id != product.pk:
+            item.offer = (
+                None  # цена прежней карточки не едет за новой (иначе та карточка «не используется», а её цена в КП)
+            )
         item.product = product
         # Inherit ТНВЭД from the product card unless ВЭД already set it manually
         # (the per-line override wins; we only fill an empty code).
@@ -421,7 +427,7 @@ def reassign_quote_item_product(
         item.product = None
     # Новая карточка — другая строка: версия растёт (визы строк расчёта D2-1 к ней привязаны, оптимистичная блокировка).
     item.version = (item.version or 0) + 1
-    item.save(update_fields=["product", "assigned_at", "hs_code", "lead_time_days", "version"])
+    item.save(update_fields=["product", "offer", "assigned_at", "hs_code", "lead_time_days", "version"])
     # AI-калибровка: an explicit re-match is the seller's verdict on the AI candidate for this line.
     from crm.services.ai_telemetry import resolve_outcome_on_reassign
 
