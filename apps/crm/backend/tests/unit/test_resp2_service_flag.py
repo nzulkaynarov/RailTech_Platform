@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 from app.bus.snapshots import user_fields
 from app.integrations.erp_users import ProvisionPayload
@@ -54,3 +55,28 @@ def test_provisioning_body_carries_the_flag_only_when_known() -> None:
         ]
         is True
     )
+
+
+def test_a_view_flagged_service_makes_the_state_and_a_provision_for_a_user_with_erp() -> None:
+    from types import SimpleNamespace
+
+    from app.domain.erp_sync import sync_action
+    from app.services.user_views import access_state_of
+
+    def view(is_service: bool) -> Any:
+        return SimpleNamespace(
+            platform_access=["erp"],
+            is_active=True,
+            roles=["manager"],
+            full_name="A",
+            erp_role_codes=[],
+            platform_role_ids=[],
+            is_service=is_service,
+            position_code=None,
+            position=None,
+        )
+
+    before, after = access_state_of(view(False)), access_state_of(view(True))
+    assert after.is_service is True
+    assert sync_action(before, after) == "provision"
+    assert sync_action(after, after) is None
