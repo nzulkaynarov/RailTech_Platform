@@ -300,9 +300,9 @@ def test_a_historical_document_publishes_no_request_event(api, client_company):
 def test_without_resolution_setting_the_request_goes_straight_to_the_responsible_calculation(
     api, admin, client_company, settings
 ):
-    """Резолюция не нужна и есть кому считать: заявка из импорта получает задание расчёта, письма директору нет."""
+    """Резолюция не нужна: заявка из импорта получает задание расчёта, письма директору нет. Ответственный — администратор,
+    исполнителем зоны по роли он не становится (RESP-CALC): зоны свободны, их ведут держатели права зоны."""
     from integration.models import CrmClientMapping, CrmUserMapping
-    from integration.tests.eds_support import grant_zone_rights
     from parties.models import CompanySettings
 
     from accounts.models import Company
@@ -312,7 +312,6 @@ def test_without_resolution_setting_the_request_goes_straight_to_the_responsible
     own = Company.objects.create(name="Своя", inn="500000009")
     make_own_company(own)
     settings.OWN_COMPANY_ID = own.pk
-    grant_zone_rights(admin, "goods", "services")
     CompanySettings.objects.update_or_create(company=own, defaults={"request_resolution": "never"})
     DealStage.objects.get_or_create(code="CALCULATING", defaults={"name": "Расчёт"})
     CrmUserMapping.objects.create(crm_user_id=101, user=admin)
@@ -326,7 +325,7 @@ def test_without_resolution_setting_the_request_goes_straight_to_the_responsible
     payload = bus_support.only("request.created")["data"]["payload"]
     assert payload["resolution_required"] is False
     task = CalcTask.objects.get(deal_id=result["request"]["id"])
-    assert task.eds_letter_id is None and {a.user_id for a in task.assignees.all()} == {admin.pk}
+    assert task.eds_letter_id is None and not task.assignees.exists()
 
 
 def test_with_resolution_required_the_request_waits_for_the_letter_not_in_silence(api, client_company):
