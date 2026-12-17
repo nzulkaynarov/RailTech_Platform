@@ -135,6 +135,13 @@ class Backends:
             return_value=httpx.Response(403, json={"detail": "FORBIDDEN"})
         )
 
+        # WAY-OUT: «кто может» к отказу (шов ACCESS-HINT) по умолчанию не прочитался; тест,
+        # которому нужен список, переопределяет этот же маршрут. Подсказка не считается
+        # обращением к CRM у проверок «до CRM не дошло».
+        self.crm_holders = router.get(f"{CRM_URL}/api/v1/team/holders").mock(
+            return_value=httpx.Response(503)
+        )
+
     def set_roles(self, roles: list[Role]) -> None:
         """Роли сотрудника в `/me` CRM (коды предустановок или `custom`)."""
         held = refs(roles)
