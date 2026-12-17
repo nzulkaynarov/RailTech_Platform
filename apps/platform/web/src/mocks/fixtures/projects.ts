@@ -1,4 +1,5 @@
 import type {
+  ClientReceives,
   DocumentClientLink,
   ProjectAct,
   ProjectActActionsItem,
@@ -1321,6 +1322,25 @@ export function actDelivered(p: ProjectState): boolean {
   return ["DELIVERED", "ACCEPTED"].includes(p.fulfillment?.status ?? "");
 }
 
+/** Описание «Клиент получит» — как ERP (`portal.services.auto_messages`): получатель и каналы решает сервер. */
+export function receives(code: string, title: string, pdf: boolean): ClientReceives {
+  return {
+    code,
+    title,
+    attachment_pdf: pdf,
+    recipients: [
+      {
+        name: "Азамат Тестов",
+        address: "azamat@client.example",
+        // как отдаёт ERP: письмо с документом и та же ссылка в мессенджер, если контакт подключён; событие поставки — Кабинет
+        // и бот CRM «если клиент подключён» (ERP не знает связи)
+        channels: pdf ? ["email", "telegram_if_connected"] : ["cabinet", "telegram_if_connected"],
+      },
+    ],
+    reaches_nobody: false,
+  };
+}
+
 export function toCard(
   p: ProjectState,
   writer: boolean,
@@ -1381,6 +1401,36 @@ export function toCard(
       : null,
     awaiting: awaitingOf(c ?? null),
     who_can: MOCK_WHO_CAN,
+    client_receives: {
+      send_contract:
+        c && contractActions(c, writer).includes("send_to_client")
+          ? receives("letter.contract", `Договор № ${c.number} на согласование`, true)
+          : null,
+      sign_contract: null,
+      decline_renewal: null,
+      renew_by_agreement: null,
+      remark_accept: null,
+      remark_vote: null,
+      remark_answer: null,
+      issue_act:
+        writer && !a && issuable && actDelivered(p)
+          ? receives("act_issued", `Акт № ${numberOf(p)}-А ждёт вашего ответа`, true)
+          : null,
+      mark_delivery: p.fulfillment
+        ? receives(
+            "delivery_status_changed",
+            `Изменился статус поставки по проекту ${numberOf(p)}`,
+            false,
+          )
+        : null,
+      change_delivery_term: p.fulfillment
+        ? receives(
+            "delivery_eta_changed",
+            `Изменился срок поставки по проекту ${numberOf(p)}`,
+            false,
+          )
+        : null,
+    },
     can_create_contract: writer && c === null,
     // DOC-CANCEL: счёт без оплат отменяется (ERP: `finance.invoice`); отменённый остаётся строкой «Отменён»
     invoices: p.invoices.map((i) => ({

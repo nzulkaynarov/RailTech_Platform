@@ -32,6 +32,7 @@ import { SigningButton } from "./SigningButton";
 import { fileUrl, projectRef } from "./api";
 import { FileLinks } from "./FileLinks";
 import { DeliveryClientAccept, LineClientActions, LineRecord } from "./ClientRecord";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { DeliveryActions } from "./DeliveryMarks";
 import { MarksHint, MissingItems } from "./SupplyHints";
 import { useStateLabels } from "./labels";
@@ -262,6 +263,11 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
               {actHint(card.act_blocker, t, contract !== null, card.who_can.issue_act)}
             </span>
           }
+          note={
+            canIssueAct ? (
+              <ClientReceives inline info={card.client_receives.issue_act} />
+            ) : undefined
+          }
           action={canIssueAct ? <ActIssueButton objectId={objectId} /> : null}
         />
       )}
@@ -338,12 +344,19 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
           ) : (
             <p className="pf-hint">{t("card.execution.none")}</p>
           )}
+          {f ? <ClientReceives ifChanged info={card.client_receives.change_delivery_term} /> : null}
           <MissingItems card={card} />
           {f?.goods_not_shipped && (card.missing_items ?? []).length === 0 ? (
             <p className="pf-hint">{t("card.execution.awaitingShipment")}</p>
           ) : null}
           <MarksHint card={card} />
-          {f ? <DeliveryActions objectId={objectId} fulfillment={f} /> : null}
+          {f ? (
+            <DeliveryActions
+              objectId={objectId}
+              fulfillment={f}
+              receives={card.client_receives.mark_delivery}
+            />
+          ) : null}
           <DeliveryClientAccept objectId={objectId} lines={card.delivery_lines} />
         </section>
         <section aria-label={t("card.execution.lines")}>

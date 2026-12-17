@@ -221,6 +221,22 @@ function build(seed: Seed): PaymentCard {
     can_request_proof: !seed.draft && paid < total,
     replayed: false,
     bank_details_ready: true,
+    // OUT-A2: у черновика — что клиент получит после «Выставить счёт» (как ERP `client_receives`)
+    client_receives: seed.draft
+      ? {
+          code: "invoice_issued",
+          title: `Счёт № ${seed.number} на оплату`,
+          attachment_pdf: true,
+          recipients: [
+            {
+              name: "Азамат Тестов",
+              address: "azamat@client.example",
+              channels: ["email", "telegram_if_connected"],
+            },
+          ],
+          reaches_nobody: false,
+        }
+      : null,
   };
 }
 

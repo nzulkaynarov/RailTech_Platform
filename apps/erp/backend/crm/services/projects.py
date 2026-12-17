@@ -939,6 +939,71 @@ def _may_create_invoice(deal, user) -> bool:
     )
 
 
+def _client_receives(
+    deal,
+    user,
+    contract_card: Optional[dict],
+    contract,
+    act,
+    fulfillment_card: Optional[dict],
+    can_issue_act: bool,
+    act_actions: list,
+) -> dict:
+    """OUT-A2: «Клиент получит: …» до нажатия — что уйдёт контрагенту после каждого действия карточки, решением сервера
+    (`portal.services.auto_messages`: тот же выбор получателей и каналов, что при отправке). Ключ — действие экрана;
+    `None` — у действия сообщения контрагенту нет или самого действия сейчас нет."""
+    from portal.services import auto_messages as am
+
+    def of(card: Optional[dict], field: str) -> list:
+        part = (card or {}).get(field)
+        return list(part.get("actions", [])) if isinstance(part, dict) else []
+
+    out: dict = {
+        "send_contract": None,
+        "sign_contract": None,
+        "decline_renewal": None,
+        "renew_by_agreement": None,
+        "remark_accept": None,
+        "remark_vote": None,
+        "remark_answer": None,
+        "issue_act": None,
+        "mark_delivery": None,
+        "change_delivery_term": None,
+    }
+    if contract is not None and contract_card is not None:
+        if "send_to_client" in contract_card["actions"] or "send_new_edition" in of(contract_card, "term"):
+            out["send_contract"] = am.describe_send_contract(contract)
+        if "sign_ours" in of(contract_card, "template"):
+            out["sign_contract"] = am.describe_sign_contract(contract)
+        if "decline_renewal" in of(contract_card, "term"):
+            out["decline_renewal"] = am.describe_contract_notice("contract_renewal_declined", contract)
+        if "renew" in of(contract_card, "term"):
+            out["renew_by_agreement"] = am.describe_renew_by_agreement(contract)
+        if of(contract_card, "remark"):
+            out["remark_accept"] = am.describe_contract_notice("contract_awaiting_signature", contract)
+            out["remark_answer"] = am.describe_contract_notice("contract_remark_answered", contract)
+            if "vote" in of(contract_card, "remark") and _vote_completes_consensus(contract, user):
+                # Последний голос «согласен» принимает редакцию: клиенту уйдёт то же, что при решении директора.
+                out["remark_vote"] = out["remark_accept"]
+    if can_issue_act or (act is not None and "reissue" in act_actions):
+        out["issue_act"] = am.describe_issue_act(act if act is not None else am.draft_act(deal))
+    if fulfillment_card is not None:
+        out["mark_delivery"] = am.describe_mark_delivery(deal)
+        out["change_delivery_term"] = am.describe_change_delivery_term(deal)
+    return out
+
+
+def _vote_completes_consensus(contract, user) -> bool:
+    """Голос «Согласен» этого сотрудника — последний недостающий: остальные уже согласны, несогласных нет."""
+    from . import contract_remarks as remarks
+
+    remark = remarks.open_remark(contract)
+    if remark is None or user is None:
+        return False
+    waiting = {u.pk for u in remarks.awaiting(remark, contract)}
+    return remarks.tally(remark)["disagree"] == 0 and waiting == {user.pk}
+
+
 def project_card(deal, user) -> dict:
     """Карточка проекта: строка списка плюс документы с историей и действиями, исполнение с отметками доставки, журнал."""
     from sales.services import delivery_progress
@@ -952,6 +1017,12 @@ def project_card(deal, user) -> dict:
     may_manage = contract_flow.is_staff(user) and contract_flow.may(user, "contract.manage")
     deal_currency = row["total"]["currency"] if row["total"] else BASE_CURRENCY
     cancelled_invoices, cancelled_acts = _cancelled_cards(deal, deal_currency)
+    contract_card = _contract_card(contract, user, journal)
+    fulfillment_card = _fulfillment_card(deal, user)
+    act_blocker = _act_blocker(deal, user, acts)
+    can_issue_act = act_blocker is None and act is None
+    act_card = _act_card(act, user, journal, deal_currency)
+    act_card_actions = act_card["actions"] if act_card else []
     return {
         **row,
         "quote": (
@@ -965,17 +1036,20 @@ def project_card(deal, user) -> dict:
             if quote
             else None
         ),
-        "contract": _contract_card(contract, user, journal),
+        "contract": contract_card,
+        "client_receives": _client_receives(
+            deal, user, contract_card, contract, act, fulfillment_card, can_issue_act, act_card_actions
+        ),
         "awaiting": _awaiting_card(contract),
         "who_can": _who_can_card(),
         "can_create_contract": bool(quote and contract is None and may_manage),
         "invoices": [_invoice_card(i, user) for i in sorted(_live_invoices(deal), key=lambda i: i.id)],
-        "act": _act_card(act, user, journal, deal_currency),
+        "act": act_card,
         "cancelled_invoices": cancelled_invoices,
         "cancelled_acts": cancelled_acts,
         "can_create_invoice": _may_create_invoice(deal, user),
-        "act_blocker": _act_blocker(deal, user, acts),
-        "fulfillment": _fulfillment_card(deal, user),
+        "act_blocker": act_blocker,
+        "fulfillment": fulfillment_card,
         "can_mark_delivery": delivery_progress.may_mark(user),
         "missing_items": _missing_items(deal, user),
         "delivery_lines": _delivery_lines(deal, user),

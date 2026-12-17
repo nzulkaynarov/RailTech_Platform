@@ -3,11 +3,13 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type {
+  ClientReceives as ClientReceivesInfo,
   OnBehalfChannel,
   ProjectContractActionInAction,
   ProjectContractTerm,
 } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { ActionToggle } from "../../../shared/ui/FormParts";
 import { OnBehalfNote } from "../../../shared/ui/OnBehalf";
@@ -38,8 +40,10 @@ export function ContractTermBlock({
   pending,
   error,
   send,
+  renewReceives,
 }: {
   term: ProjectContractTerm;
+  renewReceives?: ClientReceivesInfo | null | undefined;
   busy: boolean;
   pending: string | null;
   error: string | null;
@@ -116,6 +120,7 @@ export function ContractTermBlock({
         </p>
       ) : null}
 
+      {may("renew") ? <ClientReceives info={renewReceives} /> : null}
       {may("renew") ? (
         <form
           className="pf-ctpl-row"

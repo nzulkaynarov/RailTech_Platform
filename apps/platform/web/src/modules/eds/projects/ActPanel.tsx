@@ -19,6 +19,7 @@ import { FileLinks } from "./FileLinks";
 import { ReasonForm, ScanForm } from "./forms";
 import { actAcceptedOnBehalf, actStateKey } from "./model";
 import { SigningButton } from "./SigningButton";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { useApplyCard } from "./useProjectMutations";
 
 function ActBody({
@@ -152,6 +153,7 @@ function ActBody({
 
       {may("reissue") ? (
         <div className="pf-fp-form">
+          <ClientReceives info={card.client_receives.issue_act} />
           {error ? (
             <p className="pf-field-error" role="alert">
               {error}

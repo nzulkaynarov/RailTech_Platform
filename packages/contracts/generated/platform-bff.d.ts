@@ -14833,6 +14833,8 @@ export interface components {
       /** @description КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена по праву роли); null — договор подписан или не создан. Считает ERP */
       awaiting: components["schemas"]["ProjectAwaiting"] | null;
       who_can: components["schemas"]["ProjectWhoCan"];
+      /** @description OUT-A2: «Клиент получит: …» до нажатия — что уйдёт контрагенту после каждого действия карточки; решает ERP (тот же выбор получателей и каналов, что при отправке), у экрана своего правила нет. `null` по ключу — у действия нет сообщения контрагенту или действия сейчас нет */
+      client_receives: components["schemas"]["ProjectClientReceives"];
       documents: components["schemas"]["ProjectDocuments"];
       problems: ("no_contract" | "contract_rejected" | "act_returned" | "invoice_overdue")[];
       /** Format: date-time */
@@ -16054,6 +16056,43 @@ export interface components {
       replayed: boolean;
       /** @description «Выставить счёт» пройдёт гейт реквизитов продавца (ERP `seller_bank_details_ready`, D26G-6); у выставленного счёта — всегда `true` */
       bank_details_ready: boolean;
+      /** @description OUT-A2: что клиент получит после «Выставить счёт» — решение ERP до нажатия; `null` — счёт уже выставлен */
+      client_receives?: components["schemas"]["ClientReceives"] | null;
+    };
+    /**
+     * @description Как получатель узнает: письмо, бот (мессенджер), мессенджер «если клиент подключён» (ERP не знает связи), колокольчик Кабинета
+     * @enum {string}
+     */
+    ClientChannel: "email" | "telegram" | "telegram_if_connected" | "cabinet";
+    ClientReceivesPerson: {
+      name: string;
+      /** @description Адрес письма; пусто — только Кабинет или бот */
+      address: string;
+      channels: components["schemas"]["ClientChannel"][];
+    };
+    ClientReceives: {
+      /** @description Вид сообщения в реестре автосообщений ERP */
+      code: string;
+      /** @description Заголовок письма или уведомления — ровно тот, что увидит клиент */
+      title: string;
+      /** @description К письму приложен PDF документа */
+      attachment_pdf: boolean;
+      recipients: components["schemas"]["ClientReceivesPerson"][];
+      /** @description Получателей нет: клиенту ничего не уйдёт */
+      reaches_nobody: boolean;
+    };
+    /** @description Ключ — действие экрана; `null` — у действия нет сообщения контрагенту или самого действия сейчас нет */
+    ProjectClientReceives: {
+      send_contract?: components["schemas"]["ClientReceives"] | null;
+      sign_contract?: components["schemas"]["ClientReceives"] | null;
+      decline_renewal?: components["schemas"]["ClientReceives"] | null;
+      renew_by_agreement?: components["schemas"]["ClientReceives"] | null;
+      remark_accept?: components["schemas"]["ClientReceives"] | null;
+      remark_vote?: components["schemas"]["ClientReceives"] | null;
+      remark_answer?: components["schemas"]["ClientReceives"] | null;
+      issue_act?: components["schemas"]["ClientReceives"] | null;
+      mark_delivery?: components["schemas"]["ClientReceives"] | null;
+      change_delivery_term?: components["schemas"]["ClientReceives"] | null;
     };
     PaymentConfirmIn: {
       /** @description Сумма по выписке, больше нуля, не больше остатка */

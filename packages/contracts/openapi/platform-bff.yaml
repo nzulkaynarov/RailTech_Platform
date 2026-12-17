@@ -26671,6 +26671,9 @@ components:
             - type: 'null'
         who_can:
           $ref: '#/components/schemas/ProjectWhoCan'
+        client_receives:
+          description: 'OUT-A2: «Клиент получит: …» до нажатия — что уйдёт контрагенту после каждого действия карточки; решает ERP (тот же выбор получателей и каналов, что при отправке), у экрана своего правила нет. `null` по ключу — у действия нет сообщения контрагенту или действия сейчас нет'
+          $ref: '#/components/schemas/ProjectClientReceives'
         documents:
           $ref: '#/components/schemas/ProjectDocuments'
         problems:
@@ -26745,7 +26748,7 @@ components:
           oneOf:
             - $ref: '#/components/schemas/DoNotWork'
             - type: 'null'
-      required: [number, request_number, title, client_name, step, client_status, total, due_date, manager, responsible, documents, problems, created_at, quote, contract, awaiting, who_can, can_create_contract, invoices, cancelled_invoices, cancelled_acts, can_create_invoice, act, act_blocker, fulfillment, delivery_lines, journal]
+      required: [number, request_number, title, client_name, step, client_status, total, due_date, manager, responsible, documents, problems, created_at, quote, contract, awaiting, who_can, client_receives, can_create_contract, invoices, cancelled_invoices, cancelled_acts, can_create_invoice, act, act_blocker, fulfillment, delivery_lines, journal]
       additionalProperties: false
     ProjectContractActionIn:
       type: object
@@ -28034,6 +28037,82 @@ components:
           description: >-
             «Выставить счёт» пройдёт гейт реквизитов продавца (ERP `seller_bank_details_ready`, D26G-6); у выставленного
             счёта — всегда `true`
+        client_receives:
+          description: 'OUT-A2: что клиент получит после «Выставить счёт» — решение ERP до нажатия; `null` — счёт уже выставлен'
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+    ClientChannel:
+      enum: [email, telegram, telegram_if_connected, cabinet]
+      type: string
+      description: 'Как получатель узнает: письмо, бот (мессенджер), мессенджер «если клиент подключён» (ERP не знает связи), колокольчик Кабинета'
+    ClientReceivesPerson:
+      type: object
+      additionalProperties: false
+      required: [name, address, channels]
+      properties:
+        name: {type: string}
+        address: {type: string, description: 'Адрес письма; пусто — только Кабинет или бот'}
+        channels:
+          type: array
+          items: {$ref: '#/components/schemas/ClientChannel'}
+    ClientReceives:
+      type: object
+      additionalProperties: false
+      required: [code, title, attachment_pdf, recipients, reaches_nobody]
+      properties:
+        code: {type: string, description: 'Вид сообщения в реестре автосообщений ERP'}
+        title: {type: string, description: 'Заголовок письма или уведомления — ровно тот, что увидит клиент'}
+        attachment_pdf: {type: boolean, description: 'К письму приложен PDF документа'}
+        recipients:
+          type: array
+          items: {$ref: '#/components/schemas/ClientReceivesPerson'}
+        reaches_nobody: {type: boolean, description: 'Получателей нет: клиенту ничего не уйдёт'}
+    ProjectClientReceives:
+      type: object
+      additionalProperties: false
+      description: 'Ключ — действие экрана; `null` — у действия нет сообщения контрагенту или самого действия сейчас нет'
+      properties:
+        send_contract:
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        sign_contract:
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        decline_renewal:
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        renew_by_agreement:
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        remark_accept:
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        remark_vote:
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        remark_answer:
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        issue_act:
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        mark_delivery:
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        change_delivery_term:
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
     PaymentConfirmIn:
       type: object
       additionalProperties: false

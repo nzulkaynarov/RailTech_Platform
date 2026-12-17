@@ -217,6 +217,32 @@ async def test_card_passes_what_the_deal_waits_for_and_who_can(
     assert body["contract"]["signed_by_us"] is False
 
 
+async def test_card_passes_what_the_client_will_receive_as_the_erp_decided(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    """OUT-A2: «Клиент получит» по действиям карточки — решение ERP; BFF отдаёт его как есть."""
+    await _as(web, "MANAGER")
+    letter = {
+        "code": "letter.contract",
+        "title": "Договор № ДОГ-2026/104 на согласование",
+        "attachment_pdf": True,
+        "recipients": [
+            {"name": "Азамат Тестов", "address": "azamat@client.example", "channels": ["email"]}
+        ],
+        "reaches_nobody": False,
+    }
+    erp.cards[DEAL] = card(client_receives={"send_contract": letter, "issue_act": None})
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+    check(response, "/eds/projects/{ref}", "get")
+    receives = response.json()["client_receives"]
+    assert receives["send_contract"] == letter
+    assert receives["issue_act"] is None
+    assert receives["mark_delivery"] is None
+    erp.cards[DEAL] = card()
+    plain = (await web.client.get(f"{BASE}/{NUMBER}")).json()["client_receives"]
+    assert all(value is None for value in plain.values())
+
+
 async def test_card_with_every_document(
     web: Web, erp: ProjectsFake, check: ContractChecker
 ) -> None:

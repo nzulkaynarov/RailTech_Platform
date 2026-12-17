@@ -347,6 +347,24 @@ class PaymentsFake(ApprovalsFake):
             "can_request_proof": open_invoice,
             "replayed": replayed,
             "seller_bank_details_ready": inv["status"] != "DRAFT" or self.bank_ready,
+            # OUT-A2: ERP говорит до клика, что получит клиент; у выставленного счёта — `null`
+            "client_receives": (
+                {
+                    "code": "invoice_issued",
+                    "title": f"Счёт № {inv['number']} на оплату",
+                    "attachment_pdf": True,
+                    "recipients": [
+                        {
+                            "name": "Азамат Тестов",
+                            "address": "azamat@client.example",
+                            "channels": ["email", "cabinet"],
+                        }
+                    ],
+                    "reaches_nobody": False,
+                }
+                if inv["status"] == "DRAFT"
+                else None
+            ),
         }
 
     def _confirm(self, request: httpx.Request, inv: dict[str, Any]) -> httpx.Response:

@@ -216,6 +216,53 @@ def test_client_is_told_about_acceptance_and_about_our_answer(world):
     assert PortalNotice.objects.filter(kind="contract_awaiting_signature", company=world.client).exists()
 
 
+def test_the_accepted_edition_is_told_to_the_client_on_both_paths_but_never_who_voted(world):
+    """OUT-A2: принятая редакция — итог для клиента. «Договор будет выставлен на подписание» уходит и при последнем голосе
+    единогласия, и при решении держателя права; кто и как голосовал, клиенту не сообщается. У последнего голоса экран
+    показывает «Клиенту уйдёт» ДО нажатия, и описание совпадает с тем, что ушло."""
+    from portal.models import PortalNotice
+
+    from crm.services import projects
+
+    submit(world)
+    contract_remarks.vote(world.contract.id, world.director, agree=True)
+    contract_remarks.vote(world.contract.id, world.accountant, agree=True)
+    before = projects.project_card(world.contract.deal, world.legal)["client_receives"]
+    assert before["remark_vote"] is not None, "последний голос принимает редакцию — строка есть"
+    assert not PortalNotice.objects.filter(kind="contract_awaiting_signature", company=world.client).exists()
+    # не последний голос строки не показывает
+    assert projects.project_card(world.contract.deal, world.director)["client_receives"]["remark_vote"] is None
+
+    contract_remarks.vote(world.contract.id, world.legal, agree=True)
+    assert status(world.contract) == S.PENDING_MANAGER, "редакция принята голосами"
+    sent = PortalNotice.objects.filter(kind="contract_awaiting_signature", company=world.client)
+    assert {n.contact.email for n in sent} == {row["address"] for row in before["remark_vote"]["recipients"]}
+    assert sent.exists(), "голосами принято — клиент узнаёт итог"
+    assert not any("legal@own.test" in str(n.params) or "голос" in str(n.params).lower() for n in sent)
+
+
+def test_the_directors_decision_tells_the_client_the_same_notice(world):
+    from portal.models import PortalNotice
+
+    submit(world)
+    contract_remarks.decide(world.contract.id, world.director, accept=True)
+    assert PortalNotice.objects.filter(kind="contract_awaiting_signature", company=world.client).exists()
+
+
+def test_card_client_receives_for_a_remark_decision_matches_the_notice(world):
+    from portal.models import PortalNotice
+
+    from crm.services import projects
+
+    submit(world)
+    card = projects.project_card(world.contract.deal, world.director)
+    info = card["client_receives"]["remark_accept"]
+    assert info is not None and card["client_receives"]["remark_answer"] is not None
+    contract_remarks.decide(world.contract.id, world.director, accept=True)
+    sent = {n.contact.email for n in PortalNotice.objects.filter(kind="contract_awaiting_signature")}
+    assert {row["address"] for row in info["recipients"]} == sent
+
+
 def test_card_shows_empty_deciders_when_nobody_holds_the_signing_right(world, monkeypatch):
     from crm.services import projects
 

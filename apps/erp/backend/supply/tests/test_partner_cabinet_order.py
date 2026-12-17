@@ -63,7 +63,7 @@ def _letters_about(order) -> list:
 def test_cabinet_partner_gets_one_letter_with_the_link(world):
     contact = _cabinet_partner(world)
     order = _draft(world)
-    assert _act(world, order["id"], "send").status_code == 200
+    assert _act(world, order["id"], "send", {"to_email": "dilshod@vendor.example"}).status_code == 200
 
     letters = _letters_about(order)
     assert len(letters) == 1, "одно письмо на заказ"
@@ -117,7 +117,7 @@ def test_contact_who_turned_order_mail_off_does_not_trigger_the_reply_letter(wor
     contact.notification_settings = {"partner_products": {"email": False}}
     contact.save()
     order = _draft(world)
-    assert _act(world, order["id"], "send").status_code == 200
+    assert _act(world, order["id"], "send", {"to_email": "dilshod@vendor.example"}).status_code == 200
     assert not EmailLog.objects.filter(
         template="supplier_order"
     ).exists(), "письма «ответьте» нет, пока подтверждает Кабинет"
@@ -137,7 +137,7 @@ def test_mail_state_of_a_cabinet_partner_comes_from_the_notice(world):
 
     _cabinet_partner(world)
     order = _draft(world)
-    assert _act(world, order["id"], "send").status_code == 200
+    assert _act(world, order["id"], "send", {"to_email": "dilshod@vendor.example"}).status_code == 200
     url = f"{STOCK}orders/{order['id']}/"
     notice = PortalNotice.objects.get(kind="partner_order_sent", object_id=order["id"])
     for state, expected in (
@@ -158,7 +158,7 @@ def test_handed_to_the_mail_service_is_not_reported_as_sent(world):
 
     _cabinet_partner(world)
     order = _draft(world)
-    assert _act(world, order["id"], "send").status_code == 200
+    assert _act(world, order["id"], "send", {"to_email": "dilshod@vendor.example"}).status_code == 200
     url = f"{STOCK}orders/{order['id']}/"
     notice = PortalNotice.objects.select_related("contact").get(kind="partner_order_sent", object_id=order["id"])
     handed = timezone.now()

@@ -18,6 +18,7 @@ from pydantic import (
 )
 
 from app.errors import backend_unavailable
+from app.schemas_client_receives import ProjectClientReceives
 from app.schemas_do_not_work import DoNotWork
 from app.test_tag import TestTagged
 
@@ -567,6 +568,8 @@ class ProjectCard(ProjectRow):
     contract: ProjectContract | None
     awaiting: ProjectAwaiting | None = None
     who_can: ProjectWhoCan = Field(default_factory=ProjectWhoCan)
+    # OUT-A2: «Клиент получит: …» до нажатия — решение ERP по каждому действию карточки
+    client_receives: ProjectClientReceives = Field(default_factory=ProjectClientReceives)
     can_create_contract: bool
     invoices: list[ProjectInvoice]
     # DOC-CANCEL: отменённые документы остаются строкой «Отменён»; «Выставить счёт» — по праву
@@ -774,6 +777,7 @@ class RawCard(RawRow):
     contract: ProjectContract | None = None
     awaiting: ProjectAwaiting | None = None
     who_can: ProjectWhoCan = Field(default_factory=ProjectWhoCan)
+    client_receives: ProjectClientReceives = Field(default_factory=ProjectClientReceives)
     can_create_contract: bool = False
     invoices: list[ProjectInvoice] = Field(default_factory=list)
     cancelled_invoices: list[ProjectCancelledDocument] = Field(default_factory=list)
