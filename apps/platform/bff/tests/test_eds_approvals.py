@@ -37,6 +37,7 @@ from tests.eds_approvals_support import (
     staff_decision,
     step,
 )
+from tests.eds_letters_support import person
 from tests.roles import Role, custom
 
 BASE = "/api/v1/eds"
@@ -170,8 +171,8 @@ async def test_manager_who_is_not_a_deputy_gets_eds_403_on_a_quote_step(
     assert response.json()["source"] == "eds"
 
 
-def _quote_not_your_step(eds: ApprovalsFake) -> None:
-    eds.overrides[("POST", f"approvals/{QUOTE_ROUTE}/decision")] = lambda _r: httpx.Response(
+def _not_your_step(eds: ApprovalsFake, route: str) -> None:
+    eds.overrides[("POST", f"approvals/{route}/decision")] = lambda _r: httpx.Response(
         403,
         json={
             "code": "FORBIDDEN",
@@ -180,36 +181,6 @@ def _quote_not_your_step(eds: ApprovalsFake) -> None:
             "details": {"reason": "not_your_step"},
         },
     )
-
-
-async def test_quote_not_your_step_names_the_named_executor_of_the_step(
-    web: Web, eds: ApprovalsFake, be: Backends
-) -> None:
-    """WAY-1a: исполнитель текущего шага назван в самом шаге маршрута: CRM не спрашиваем."""
-    crm = be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(403))
-    eds.routes[QUOTE_ROUTE] = quote_route(
-        steps=[
-            step(
-                1,
-                "Директор",
-                "current",
-                assignee={
-                    "crm_user_id": 9,
-                    "permission": None,
-                    "full_name": "Дарья Директорова",
-                    "position": "Директор",
-                },
-            )
-        ]
-    )
-    _quote_not_your_step(eds)
-    assert (await web.login(["MANAGER"])).status_code == 200
-
-    response = await web.send("POST", f"{QUOTE}/decision", json={"decision": "approve"})
-
-    assert response.status_code == 403
-    assert response.json()["who_can"] == [{"name": "Дарья Директорова", "position": "Директор"}]
-    assert not crm.called
 
 
 async def test_quote_not_your_step_names_holders_to_one_who_lacks_the_section(
@@ -224,7 +195,7 @@ async def test_quote_not_your_step_names_holders_to_one_who_lacks_the_section(
         )
 
     be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(side_effect=crm_holders)
-    _quote_not_your_step(eds)
+    _not_your_step(eds, QUOTE_ROUTE)
     assert (await web.login(["MANAGER"])).status_code == 200
 
     response = await web.send("POST", f"{QUOTE}/decision", json={"decision": "approve"})
@@ -233,12 +204,52 @@ async def test_quote_not_your_step_names_holders_to_one_who_lacks_the_section(
     assert asked == ["eds.drafts"]  # право текущего шага `approvals.decide`
 
 
+async def test_memo_not_your_step_names_the_addressee_of_the_step(
+    web: Web, eds: ApprovalsFake, be: Backends
+) -> None:
+    """Реальная форма EDS: шаг 1 служебки назначен адресату (`crm_user_id`, без имени), имя —
+    в `Document.addressee`. CRM не спрашиваем."""
+    crm = be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(403))
+    eds.documents[MEMO_DOC] = memo_doc(addressee=person(9, "Дарья Директорова"))
+    eds.routes[MEMO_ROUTE] = memo_route(
+        steps=[
+            step(1, "Директор", "current", assignee={"crm_user_id": 9, "permission": None}),
+            step(2, "Бухгалтер", "pending"),
+        ]
+    )
+    _not_your_step(eds, MEMO_ROUTE)
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.send(
+        "POST", f"{BASE}/memo-approvals/{MEMO_ROUTE}/decision", json={"decision": "approve"}
+    )
+
+    assert response.status_code == 403
+    assert response.json()["who_can"] == [{"name": "Дарья Директорова"}]
+    assert not crm.called
+
+
+async def test_memo_not_your_step_by_permission_says_so_when_crm_will_not_name_holders(
+    web: Web, eds: ApprovalsFake, be: Backends
+) -> None:
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(403))
+    _not_your_step(eds, MEMO_ROUTE)
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.send(
+        "POST", f"{BASE}/memo-approvals/{MEMO_ROUTE}/decision", json={"decision": "approve"}
+    )
+
+    assert "who_can" not in response.json()
+    assert response.json()["message"] == "Шаг назначен другому сотруднику."
+
+
 async def test_quote_not_your_step_says_so_when_crm_will_not_name_holders(
     web: Web, eds: ApprovalsFake, be: Backends
 ) -> None:
     """Раздел шага у спрашивающего есть: CRM 403, имён нет — «шаг назначен другому сотруднику»."""
     be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(403))
-    _quote_not_your_step(eds)
+    _not_your_step(eds, QUOTE_ROUTE)
     assert (await web.login(["MANAGER"])).status_code == 200
 
     response = await web.send("POST", f"{QUOTE}/decision", json={"decision": "approve"})

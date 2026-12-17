@@ -228,6 +228,18 @@ async def _quote_route(proxy: EdsProxy, route_id: str) -> tuple[Any, Any]:
     return await proxy.request("GET", f"{API}/approvals/{route_id}"), None
 
 
+async def _memo_route(proxy: EdsProxy, route_id: str) -> tuple[Any, Any]:
+    """Маршрут служебки и её адресат: шаг 1 назначен адресату (`crm_user_id`), имя — в документе."""
+    route = await proxy.request("GET", f"{API}/approvals/{route_id}")
+    document_id = (
+        (route.get("object") or {}).get("document_id") if isinstance(route, dict) else None
+    )
+    if not isinstance(document_id, str):
+        return route, None
+    doc = await proxy.request("GET", f"{API}/documents/{document_id}")
+    return route, doc.get("addressee") if isinstance(doc, dict) else None
+
+
 @router.post(
     "/quotes/{id}/decision",
     response_model=QuoteApprovalCard,
@@ -373,7 +385,12 @@ async def decide_memo(
     id: ApprovalId, body: MemoDecisionIn, authed: MemoDecider
 ) -> MemoApprovalCard:
     proxy = _proxy(authed)
-    approval = await _decide(proxy, id, body.for_eds())
+    try:
+        approval = await _decide(proxy, id, body.for_eds())
+    except PlatformError as error:
+        raise await name_current_step_holders(
+            authed.call, error, lambda: _memo_route(proxy, str(id))
+        ) from error
     document_id = (
         (approval.get("object") or {}).get("document_id") if isinstance(approval, dict) else None
     )

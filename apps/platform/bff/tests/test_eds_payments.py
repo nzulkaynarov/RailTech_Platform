@@ -845,29 +845,20 @@ def _director_step(**assignee: Any) -> list[dict[str, Any]]:
     ]
 
 
-async def test_not_your_step_names_the_executor_of_the_current_step(
-    web: Web, fake: PaymentsFake, be: Backends
-) -> None:
-    """WAY-OUT #8, WAY-1a: держателю раздела «Счета и оплаты», которому шаг не назначен, отказ
-    называет исполнителя текущего шага из данных EDS (адресат служебки); CRM не спрашиваем."""
-    crm = be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(403))
-    fake.documents[PAY_DOC] = {
-        **fake.documents[PAY_DOC],
-        "addressee": {"crm_user_id": 7, "full_name": "Дарья Директорова"},
-    }
-    fake.routes[PAY_ROUTE] = pay_route(steps=_director_step(crm_user_id=7))
-    _refuse_not_your_step(fake)
-    await web.login(["ACCOUNTANT"])
-
-    refused = await _pay(web)
-
-    assert refused.status_code == 403
-    assert refused.json()["details"]["reason"] == "not_your_step"
-    assert refused.json()["who_can"] == [{"name": "Дарья Директорова"}]
-    assert not crm.called
+def _pay_step() -> list[dict[str, Any]]:
+    """Реальная форма EDS: `/pay` отказывает `not_your_step` на шаге по праву `payments.confirm`."""
+    return [
+        step(1, "Директор", "done", assignee={"crm_user_id": None, "permission": "memos.approve"}),
+        step(
+            2,
+            "Бухгалтер",
+            "current",
+            assignee={"crm_user_id": None, "permission": "payments.confirm"},
+        ),
+    ]
 
 
-async def test_not_your_step_without_a_named_executor_names_holders_of_the_step_section(
+async def test_not_your_step_names_holders_of_the_step_section(
     web: Web, fake: PaymentsFake, be: Backends
 ) -> None:
     """У шага только право: держатели раздела этого права (правило ACCESS-HINT), если у
@@ -881,14 +872,14 @@ async def test_not_your_step_without_a_named_executor_names_holders_of_the_step_
         )
 
     be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(side_effect=crm_holders)
-    fake.routes[PAY_ROUTE] = pay_route(steps=_director_step(permission="memos.approve"))
+    fake.routes[PAY_ROUTE] = pay_route(steps=_pay_step())
     _refuse_not_your_step(fake)
     await web.login(["ACCOUNTANT"])
 
     refused = await _pay(web)
 
     assert refused.json()["who_can"] == [{"name": "Вера Директорова", "position": "Директор"}]
-    assert asked == ["eds.memo.approve"]
+    assert asked == ["eds.payments"]
 
 
 async def test_not_your_step_says_so_when_crm_will_not_name_holders(
@@ -896,7 +887,7 @@ async def test_not_your_step_says_so_when_crm_will_not_name_holders(
 ) -> None:
     """Раздел шага у спрашивающего есть: CRM молчит (403) — без имён, «шаг назначен другому»."""
     be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(403))
-    fake.routes[PAY_ROUTE] = pay_route(steps=_director_step(permission="memos.approve"))
+    fake.routes[PAY_ROUTE] = pay_route(steps=_pay_step())
     _refuse_not_your_step(fake)
     await web.login(["ACCOUNTANT"])
 

@@ -366,35 +366,57 @@ def _refusal_codes_without_text() -> Result:
     return len(items), items
 
 
-_BFF_OWN_REFUSAL = re.compile(r"(^|/)(refusal|deps|errors|auth)\.py$")
+_BFF_OWN_REFUSAL = re.compile(r"^apps/platform/bff/app/(refusal|deps|errors|auth)\.py$")
+# Веб: любое сравнение с числом 403 вне общего слоя (`=== 403`, `== 403`, `!== 403`, `403 ===`, 403 последним
+# операндом, перенос и скобка — `\s` берёт и перевод строки), `case 403:` и `?? t("…forbidden")`.
+_WEB_403 = re.compile(
+    r"[!=]==?\s*403\b|\b403\s*[!=]==?|\bcase\s+403\s*:|\?\?\s*t\(\s*[\"\'][^\"\']*forbidden", re.IGNORECASE
+)
+# BFF: `HTTPException(403`, `HTTP_403_FORBIDDEN`, `HTTPStatus.FORBIDDEN`, `status_code=403`, `code="FORBIDDEN"`;
+# вызов `PlatformError(…)` с 403 или «FORBIDDEN» внутри — одна копия, а не две.
+_BFF_403 = re.compile(
+    r"HTTPException\(\s*(?:status_code\s*=\s*)?(?:403\b|[\w.]*HTTP_403_FORBIDDEN|HTTPStatus\.FORBIDDEN)"
+    r"|HTTP_403_FORBIDDEN|HTTPStatus\.FORBIDDEN|status_code\s*=\s*403\b|code\s*=\s*[\"\']FORBIDDEN[\"\']"
+)
+_PLATFORM_ERROR = re.compile(r"PlatformError\(")
+_BFF_ERROR_FORBIDDEN = re.compile(r"[\"\']FORBIDDEN[\"\']|\b403\b")
+
+
+def _bff_copies(text: str) -> int:
+    """Копии 403 в BFF: вызов `PlatformError(…)`, в котором есть FORBIDDEN/403, считается один раз."""
+    n, rest, pos = 0, [], 0
+    for m in _PLATFORM_ERROR.finditer(text):
+        if m.start() < pos:
+            continue
+        depth, k = 0, m.end() - 1
+        while k < len(text):
+            depth += (text[k] == "(") - (text[k] == ")")
+            if depth == 0:
+                break
+            k += 1
+        call = text[m.start() : k + 1]
+        rest.append(text[pos : m.start()])
+        pos = k + 1
+        if _BFF_ERROR_FORBIDDEN.search(call):
+            n += 1
+    rest.append(text[pos:])
+    return n + len(_BFF_403.findall("\n".join(rest)))
 
 
 def _refusal_copies() -> Result:
-    """Свои разборы и свои 403 вместо общего переводчика (WAY-OUT): в вебе — лестница «статус 403 → forbidden»
-    вне shared/api, в BFF — 403 «FORBIDDEN», собранный руками мимо `refusal.py` (без `who_can`)."""
+    """Свои разборы и свои 403 вместо общего переводчика (WAY-OUT), одно правило: в вебе — любое сравнение статуса с 403
+    вне shared/api и shared/lib/permissionSection.ts, в BFF — 403 «FORBIDDEN», собранный руками мимо `refusal.py`."""
     items: dict[str, int] = {}
-    # Формы копии лестницы статусов в вебе: `=== 403) return "forbidden"`, тернарник `=== 403 ? …`, `case 403:`,
-    # `=== 403) return t("…forbidden")`, `status === 403 &&`/`||`
-    web_rx = re.compile(
-        r"status\s*===\s*403\)\s*(?:return\s+)?[\"\']?(?:forbidden|t\()"
-        r"|status\s*===\s*403\s*\?"
-        r"|\bcase\s+403\s*:"
-        r"|status\s*===\s*403\s*(?:&&|\|\|)"
-    )
     for p in files(r"^apps/platform/web/src/.*\.(ts|tsx)$"):
-        if "/shared/api/" in p:
+        if "/shared/api/" in p or p.endswith("/shared/lib/permissionSection.ts"):
             continue
-        n = len(web_rx.findall(read(p)))
+        n = len(_WEB_403.findall(read(p)))
         if n:
             items[p] = n
-    # В BFF — любой 403, собранный руками: `PlatformError("FORBIDDEN"…)`, `code="FORBIDDEN"`, `status_code=403`
-    bff_rx = re.compile(
-        r"PlatformError\(\s*(?:code\s*=\s*)?[\"\']FORBIDDEN[\"\']|code\s*=\s*[\"\']FORBIDDEN[\"\']|status_code\s*=\s*403\b"
-    )
     for p in files(r"^apps/platform/bff/app/.*\.py$"):
         if _BFF_OWN_REFUSAL.search(p):
             continue
-        n = len(bff_rx.findall(read(p)))
+        n = _bff_copies(read(p))
         if n:
             items[p] = n
     return sum(items.values()), items

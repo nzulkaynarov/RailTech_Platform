@@ -94,11 +94,20 @@ class GrowthTurnsRed(unittest.TestCase):
                 'export const b = (e: ApiError) => (e.status === 403 ? "forbidden" : "other");\n',
                 "export function c(e: ApiError) { switch (e.status) { case 403: return 1; } }\n",
                 'export const d = (e: ApiError, t: T) => { if (e.status === 403) return t("x.forbidden"); };\n',
+                "export const e = (s: number) => s == 403;\n",
+                "export const f = (s: number) => 403 === s;\n",
+                "export const g = (s: number, ok: boolean) => ok && s === 403;\n",
+                "export const h = (s: number, ok: boolean) => ok || (s\n  === 403);\n",
+                "export const i = (s: number, ok: boolean) => (ok && s !== 403);\n",
+                'export const j = (m: string | undefined, t: T) => m ?? t("errors.FORBIDDEN");\n',
             ],
             bff: [
                 'raise PlatformError("FORBIDDEN", "нет", status_code=403)\n',
                 'raise PlatformError(code="FORBIDDEN", message="нет")\n',
                 "STATUS = dict(status_code=403)\n",
+                'raise HTTPException(403, "нет")\n',
+                'raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)\n',
+                "CODE = HTTPStatus.FORBIDDEN\n",
             ],
         }
         for path, bodies in forms.items():
@@ -107,6 +116,11 @@ class GrowthTurnsRed(unittest.TestCase):
         # общий слой shared/api — не копия
         shared = "apps/platform/web/src/shared/api/zz_probe.ts"
         self.assertEqual(grow("refusal-copies", {shared: "if (e.status === 403) return 1;\n"}), [])
+        perm = "apps/platform/web/src/shared/lib/permissionSection.ts"
+        self.assertEqual(grow("refusal-copies", {perm: "if (s === 403) return 1;\n"}), [])
+        # один `PlatformError(..., status_code=403)` — одна копия, не две
+        one = 'raise PlatformError(\n    "FORBIDDEN", "нет", status_code=403\n)\n'
+        self.assertEqual(C._bff_copies(one), 1)
 
     # DATA-MODEL: расхождения модели (counts.deviations из deviations.yaml)
     DEVIATIONS = "packages/contracts/data-model/deviations.yaml"

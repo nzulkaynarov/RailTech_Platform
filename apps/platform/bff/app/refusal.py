@@ -150,17 +150,19 @@ async def name_current_step_holders(
     error: PlatformError,
     load_route: Callable[[], Awaitable[Any]],
 ) -> PlatformError:
-    """`not_your_step`: шаг ждёт другого — называем исполнителя ТЕКУЩЕГО шага маршрута EDS.
+    """`not_your_step`: шаг ждёт другого — называем решающего ТЕКУЩЕГО шага маршрута EDS.
 
-    Порядок: (1) именованный исполнитель шага (имя в самом шаге или адресат служебки, чей
-    `crm_user_id` назначен на шаг) — данные EDS, CRM не нужен; (2) у шага только право — держатели
-    раздела этого права по правилу ACCESS-HINT, но только тому, у кого раздела нет; (3) раздел у
-    спрашивающего есть (CRM отвечает 403) или данных нет — без имён, текст «шаг назначен другому
-    сотруднику». `load_route` отдаёт `(маршрут, адресат | None)`; не прочиталось — отказ как был.
+    В EDS шаг назначен как `{crm_user_id, permission}` без имени. Порядок: (1) шаг назначен
+    адресату служебки (`crm_user_id` совпал с `Document.addressee`) — называем его по данным
+    EDS, CRM не нужен; (2) шаг по праву — держатели раздела этого права по правилу ACCESS-HINT,
+    но только тому, у кого раздела нет; (3) раздел у спрашивающего есть (CRM отвечает 403) или
+    данных нет — без имён, текст «шаг назначен другому сотруднику». `load_route` отдаёт
+    `(маршрут, адресат | None)`; не прочиталось — тот же текст.
     """
     details = error.body.details or {}
     if details.get("reason") != "not_your_step" or error.body.who_can is not None:
         return error
+    people: list[dict[str, str]] | None = None
     try:
         approval, addressee = await load_route()
         steps = approval.get("steps") if isinstance(approval, dict) else None
@@ -168,16 +170,17 @@ async def name_current_step_holders(
             (s for s in steps or [] if isinstance(s, dict) and s.get("status") == "current"), None
         )
         assignee = (current or {}).get("assignee")
-        if not isinstance(assignee, dict):
-            return error
-        named = _named_assignee(assignee, addressee)
-        if named is not None:
-            error.body.who_can = [named]
-            return error
-        permission = assignee.get("permission")
-        section = _STEP_PERMISSION_SECTION.get(permission) if isinstance(permission, str) else None
-        people = who_can_of(await holder_rows(call, section, "full")) if section else None
-    except Exception:  # noqa: BLE001 — подсказка не должна менять отказ (403 CRM — раздел у спрашивающего есть)
+        if isinstance(assignee, dict):
+            people = _addressee_of(assignee, addressee)
+            if people is None:
+                permission = assignee.get("permission")
+                section = (
+                    _STEP_PERMISSION_SECTION.get(permission)
+                    if isinstance(permission, str)
+                    else None
+                )
+                people = who_can_of(await holder_rows(call, section, "full")) if section else None
+    except Exception:  # noqa: BLE001 — подсказка не меняет отказ (CRM 403: раздел у вас есть)
         people = None
     if people:
         error.body.who_can = people
@@ -186,13 +189,9 @@ async def name_current_step_holders(
     return error
 
 
-def _named_assignee(assignee: dict[str, Any], addressee: Any) -> dict[str, str] | None:
-    """Исполнитель шага по имени: имя в шаге, иначе адресат служебки с тем же `crm_user_id`."""
-    people = who_can_of([assignee])
-    if people:
-        return people[0]
+def _addressee_of(assignee: dict[str, Any], addressee: Any) -> list[dict[str, str]] | None:
+    """Шаг назначен адресату служебки: тот же `crm_user_id`, имя — из `Document.addressee`."""
     uid = assignee.get("crm_user_id")
-    if uid is not None and isinstance(addressee, dict) and addressee.get("crm_user_id") == uid:
-        found = who_can_of([addressee])
-        return found[0] if found else None
-    return None
+    if uid is None or not isinstance(addressee, dict) or addressee.get("crm_user_id") != uid:
+        return None
+    return who_can_of([addressee]) or None
