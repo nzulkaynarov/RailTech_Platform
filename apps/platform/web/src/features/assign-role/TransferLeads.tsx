@@ -23,7 +23,7 @@ export function TransferLeads({
   const id = useId();
   const list = useListEmployees();
   const colleagues = (list.data?.items ?? []).filter(
-    (e) => e.id !== employee.id && e.status === "active",
+    (e) => e.id !== employee.id && e.status === "active" && !e.is_service,
   );
   return (
     <div>

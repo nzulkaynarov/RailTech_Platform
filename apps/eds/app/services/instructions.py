@@ -1093,7 +1093,7 @@ async def active_employees(session: AsyncSession) -> EmployeeList:
     rows = (
         await session.execute(
             select(Employee.crm_user_id, Employee.full_name, Employee.position)
-            .where(Employee.is_active.is_(True), Employee.full_name != "")
+            .where(Employee.is_active.is_(True), Employee.is_service.is_(False), Employee.full_name != "")
             .order_by(Employee.full_name, Employee.crm_user_id)
         )
     ).all()

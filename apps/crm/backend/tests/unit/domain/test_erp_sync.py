@@ -47,6 +47,16 @@ WITH_ERP = replace(CRM_ONLY, platform_access=("crm", "erp"))
             WITH_ERP, replace(WITH_ERP, full_name="Пётр"), "provision", None, id="name-changed"
         ),
         pytest.param(
+            WITH_ERP,
+            replace(WITH_ERP, is_service=True),
+            "provision",
+            None,
+            id="service-flag-set-reprovisions",
+        ),
+        pytest.param(
+            CRM_ONLY, replace(CRM_ONLY, is_service=True), None, None, id="service-flag-crm-only"
+        ),
+        pytest.param(
             CRM_ONLY, replace(CRM_ONLY, roles=("admin",)), None, None, id="role-changed-crm-only"
         ),
         pytest.param(

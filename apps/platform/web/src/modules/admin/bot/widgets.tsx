@@ -95,10 +95,12 @@ function UsersField({ value, onChange, id }: Field<number[]>) {
   const ids = (value ?? []).map(Number);
   // id сотрудника BFF — строка `crm_user_id`; в настройках CRM хранит числа.
   const options = [
-    ...(users.data?.items ?? []).map((u) => ({
-      value: Number(u.id),
-      label: `${u.name} · ${u.email}${u.status === "disabled" ? ` (${t("widgets.inactiveUser")})` : ""}`,
-    })),
+    ...(users.data?.items ?? [])
+      .filter((u) => !u.is_service || ids.includes(Number(u.id)))
+      .map((u) => ({
+        value: Number(u.id),
+        label: `${u.name} · ${u.email}${u.status === "disabled" ? ` (${t("widgets.inactiveUser")})` : ""}`,
+      })),
   ];
   const known = new Set(options.map((o) => o.value));
   const unknown = ids

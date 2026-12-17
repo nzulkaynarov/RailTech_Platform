@@ -67,7 +67,11 @@ async def step_recipients(session: AsyncSession, step: ApprovalStep, *, exclude:
         return [] if step.assignee_crm_user_id == exclude else [step.assignee_crm_user_id]
     found = await session.execute(
         select(Employee.crm_user_id)
-        .where(Employee.is_active.is_(True), literal(step.assignee_permission) == any_(Employee.permissions_eds))
+        .where(
+            Employee.is_active.is_(True),
+            Employee.is_service.is_(False),
+            literal(step.assignee_permission) == any_(Employee.permissions_eds),
+        )
         .order_by(Employee.crm_user_id)
     )
     return [int(i) for i in found.scalars() if int(i) != exclude]

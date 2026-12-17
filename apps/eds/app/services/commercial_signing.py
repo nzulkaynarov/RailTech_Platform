@@ -50,7 +50,11 @@ async def _missing_visa_role(session: AsyncSession, kind: str) -> str | None:
     for _, permission, role in DOCUMENT_VISAS.get(kind, ()):
         holder = await session.scalar(
             select(Employee.crm_user_id)
-            .where(Employee.is_active.is_(True), literal(permission) == any_(Employee.permissions_eds))
+            .where(
+                Employee.is_active.is_(True),
+                Employee.is_service.is_(False),
+                literal(permission) == any_(Employee.permissions_eds),
+            )
             .limit(1)
         )
         if holder is None:
@@ -64,7 +68,11 @@ async def _holders(session: AsyncSession) -> set[str]:
     for permission in VISA_PERMISSIONS:
         holder = await session.scalar(
             select(Employee.crm_user_id)
-            .where(Employee.is_active.is_(True), literal(permission) == any_(Employee.permissions_eds))
+            .where(
+                Employee.is_active.is_(True),
+                Employee.is_service.is_(False),
+                literal(permission) == any_(Employee.permissions_eds),
+            )
             .limit(1)
         )
         if holder is not None:

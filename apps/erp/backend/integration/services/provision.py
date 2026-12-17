@@ -244,6 +244,10 @@ def provision_crm_user(data: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
         user.is_superuser = False
         user.is_staff = False
 
+    if "is_service" in data:  # RESP-2: копия признака CRM; поля нет (старый CRM) — прежнее значение
+        user.is_service = bool(data["is_service"])
+        update_fields.append("is_service")
+
     if "show_test" in data:  # ТЕСТ-2: копия флага CRM — по ней ERP решает, кому слать записи тестовых компаний
         user.preferences = {**(user.preferences or {}), "show_test": bool(data["show_test"])}
         update_fields.append("preferences")

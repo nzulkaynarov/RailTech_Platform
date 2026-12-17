@@ -175,7 +175,11 @@ async def registrar_ids(session: AsyncSession) -> list[int]:
     """Активные держатели `letters.register` — делопроизводители, кому уходят задачи по ИСХ."""
     rows = await session.execute(
         select(Employee.crm_user_id)
-        .where(Employee.is_active.is_(True), literal(P.LETTERS_REGISTER.value) == any_(Employee.permissions_eds))
+        .where(
+            Employee.is_active.is_(True),
+            Employee.is_service.is_(False),
+            literal(P.LETTERS_REGISTER.value) == any_(Employee.permissions_eds),
+        )
         .order_by(Employee.crm_user_id)
     )
     return [int(uid) for uid in rows.scalars()]

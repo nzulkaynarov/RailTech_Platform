@@ -523,6 +523,7 @@ defs:
         "position": {"max_length": 120, "nullable": true, "required": true, "type": "string"}
         "language": {"ref": "Language", "required": true}
         "is_active": {"required": true, "type": "boolean"}
+        "is_service": {"description": "Необязательно (v1, аддитивно, RESP-2): служебная учётная запись (тестовый или технический вход, `users.is_service` CRM). Её нельзя назначить ответственным, исполнителем или подписантом, она не попадает в списки выбора и «кто может», ей не шлются колокольчики. Входить и работать под ней можно. Нет поля — `false` (снимок до RESP-2). Подписчик заменяет признак целиком по снимку", "required": false, "type": "boolean"}
         "platform_roles": {"description": "Роли Платформы; пусто — роли ведутся вручную", "items": {"ref": "PlatformRoleCode"}, "required": true, "type": "array"}
         "systems": {"description": "Куда сотруднику можно (platform_access в CRM)", "items": {"enum": ["crm", "erp"], "type": "string"}, "required": true, "type": "array"}
         "erp_role_codes": {"description": "Системные роли ERP (как role_codes провижининга)", "items": {"ref": "ErpRoleCode"}, "required": false, "type": "array"}

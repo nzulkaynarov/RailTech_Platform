@@ -33,6 +33,14 @@ class CustomUser(AbstractUser):
         verbose_name=_("Должность"),
         help_text=_("Должность сотрудника в компании (свободный текст)"),
     )
+    is_service = models.BooleanField(
+        default=False,
+        verbose_name=_("Служебная учётная запись"),
+        help_text=_(
+            "Копия признака CRM (RESP-2, провижининг): тестовый или технический вход. Её не предлагают человеком "
+            "в списках выбора и «кто может», не назначают ответственным и не оповещают; входить под ней можно"
+        ),
+    )
     avatar = models.ImageField(
         upload_to=user_avatar_path,
         storage=get_public_storage,

@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 176, "views": 1, "columns": 2325, "foreign_keys": 429, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
+counts: {"tables": 176, "views": 1, "columns": 2326, "foreign_keys": 429, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -84,6 +84,7 @@ tables:
       - {"name": "email", "type": "string(254)", "native": "varchar(254)", "null": false}
       - {"name": "phone", "type": "string(20)", "native": "varchar(20)", "null": false}
       - {"name": "position", "type": "string(120)", "native": "varchar(120)", "null": false}
+      - {"name": "is_service", "type": "bool", "native": "boolean", "null": false, "default": false}
       - {"name": "avatar", "type": "file", "native": "varchar(100)", "null": true}
       - {"name": "preferences", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}
       - {"name": "totp_secret", "type": "string(255)", "native": "varchar(255)", "null": true}
