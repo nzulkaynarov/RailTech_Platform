@@ -70,9 +70,9 @@ def _order(world) -> dict:
     return created.json()
 
 
-def _sent_order(world) -> SupplierOrder:
+def _sent_order(world, to: str | None = None) -> SupplierOrder:
     order = _order(world)
-    assert _act(world, order["id"], "send").status_code == 200
+    assert _act(world, order["id"], "send", {"to_email": to} if to else None).status_code == 200
     return SupplierOrder.objects.get(pk=order["id"])
 
 
@@ -88,13 +88,12 @@ def _link_of(mail_message) -> str:
     return re.search(r"/d/([A-Za-z0-9_-]{20,})", mail_message.body).group(1)
 
 
-def _request(world, *, with_deal=True) -> PriceRequest:
+def _request(world, *, with_deal=True, to: str | None = None) -> PriceRequest:
     deal, _quote, items = make_deal(world, [(world["rail"], 5)], approved=True)
-    created = api(world["supply"]).post(
-        f"{STOCK}price-requests/",
-        {"deal_id": deal.pk, "supplier_id": world["vendor"].pk, "line_ids": [items[0].pk]},
-        format="json",
-    )
+    body = {"deal_id": deal.pk, "supplier_id": world["vendor"].pk, "line_ids": [items[0].pk]}
+    if to:
+        body["to_email"] = to  # OUT-A2: письмо уходит выбранному человеку партнёра
+    created = api(world["supply"]).post(f"{STOCK}price-requests/", body, format="json")
     assert created.status_code == 201, created.json()
     return PriceRequest.objects.get(pk=created.json()["id"])
 
@@ -118,7 +117,7 @@ def _mint(kind, doc, contact):
 
 def test_order_goes_out_as_one_letter_with_the_pdf_and_the_contact_link(world):
     contact = _partner(world)
-    order = _sent_order(world)
+    order = _sent_order(world, to=contact.email)
     rows = _deliver_all("partner_order_sent")
     assert len(rows) == 1 and rows[0].contact_id == contact.pk
     letters = [m for m in mail.outbox if m.to == [contact.email]]
@@ -155,12 +154,54 @@ def test_a_shared_mailbox_gets_the_old_letter_that_never_asks_to_reply(world):
     shared = next(m for m in mail.outbox if m.to == ["sales@vendor.example"])
     assert "ответьте" not in shared.body.lower() and "личном кабинете партнёра" in shared.body
     assert not shared.attachments and "/d/" not in shared.body, "ссылка — только контакту, на чей адрес она выпущена"
-    assert len([m for m in mail.outbox if m.to == [contact.email]]) == 1
+    # OUT-A2: контакт, которого сотрудник не выбирал, ничего не получает
+    assert not [m for m in mail.outbox if m.to == [contact.email]]
+
+
+# ── OUT-A2: уходит только выбранному человеку партнёра, не всем контактам ───────────────────────────────────────────────
+
+
+def _two_partners(world):
+    picked = _partner(world)
+    other = Contact.objects.create(
+        company=world["vendor"],
+        name="Other",
+        email="other@vendor.example",
+        language="ru",
+        can_act=True,
+        invited_at=timezone.now(),
+    )
+    return picked, other
+
+
+def test_an_order_goes_only_to_the_picked_partner_person(world):
+    picked, other = _two_partners(world)
+    _sent_order(world, to=picked.email)
+    rows = PortalNotice.objects.filter(kind="partner_order_sent")
+    assert [r.contact_id for r in rows] == [picked.pk], "второй контакт с правом отвечать ничего не получает"
+    _deliver_all("partner_order_sent")
+    assert [m.to for m in mail.outbox if "vendor.example" in m.to[0]] == [[picked.email]]
+
+
+def test_a_price_request_goes_only_to_the_picked_partner_person(world):
+    picked, other = _two_partners(world)
+    _request(world, to=picked.email)
+    rows = PortalNotice.objects.filter(kind="partner_rfq_sent")
+    assert [r.contact_id for r in rows] == [picked.pk]
+    _deliver_all("partner_rfq_sent")
+    assert not [m for m in mail.outbox if m.to == [other.email]]
+
+
+def test_an_order_to_a_typed_address_reaches_nobody_else(world):
+    _two_partners(world)
+    _sent_order(world, to="typed@vendor.example")
+    assert not PortalNotice.objects.filter(kind="partner_order_sent").exists()
+    assert [m.to for m in mail.outbox if "vendor.example" in m.to[0]] == [["typed@vendor.example"]]
 
 
 def test_a_failed_letter_leaves_no_live_link(world, monkeypatch):
-    _partner(world)
-    _sent_order(world)
+    contact = _partner(world)
+    _sent_order(world, to=contact.email)
     from notifications import emails
 
     monkeypatch.setattr(

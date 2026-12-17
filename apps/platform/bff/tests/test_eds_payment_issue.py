@@ -135,6 +135,25 @@ async def test_missing_bank_details_are_known_before_the_click(
     assert (await web.client.get(f"{BASE}/payments/143")).json()["bank_details_ready"] is True
 
 
+@pytest.mark.parametrize("role", ["ACCOUNTANT", "MANAGER_ALL"])
+async def test_what_the_client_will_receive_is_the_erp_decision_before_the_click(
+    web: Web, fake: IssueFake, check: ContractChecker, role: str
+) -> None:
+    """OUT-A2: «Клиент получит» в карточке черновика приходит как есть; у выставленного — `null`."""
+    await web.login([role])
+
+    draft = await web.client.get(f"{BASE}/payments/143")
+    issued = await web.client.get(f"{BASE}/payments/142")
+
+    check(draft, "/eds/payments/{id}", "get")
+    receives = draft.json()["client_receives"]
+    assert receives["code"] == "invoice_issued"
+    assert receives["attachment_pdf"] is True
+    assert receives["recipients"][0]["channels"] == ["email", "cabinet"]
+    assert issued.json()["client_receives"] is None
+    assert fake.issue_calls == []
+
+
 async def test_missing_requisites_are_passed_to_the_client(web: Web, fake: IssueFake) -> None:
     """LIST 8: список недостающих реквизитов доходит до экрана; неизвестные коды отбрасываются."""
     fake.issue_reply = (

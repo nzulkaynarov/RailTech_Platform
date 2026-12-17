@@ -8,14 +8,63 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
+from typing import Any, Iterator, Optional
 
 from django.utils import timezone
 from portal import projections
 
 from core.currency import BASE_CURRENCY
 
-from .notices import notify
+from . import notices
+
+_PLAN_KEYS = (
+    "bot_reaches",
+    "already_emailed",
+    "document_contact_ids",
+    "email_skip",
+    "contact_ids",
+    "cabinet_only",
+)
+_preview: ContextVar[Optional[list]] = ContextVar("notice_preview", default=None)
+
+
+@dataclass(frozen=True)
+class PlannedNotice:
+    """Что уйдёт контрагенту, не записанное в базу: вид, параметры события и выбор канала по каждому контакту."""
+
+    kind: str
+    params: dict
+    object_number: str
+    plans: list
+
+
+@contextmanager
+def previewing() -> Iterator[list]:
+    """Вызвать источник уведомления «вхолостую»: те же аргументы и тот же выбор получателей, но строк и писем нет.
+
+    Окно «Клиент получит» (OUT-A2) читает решение сервера из этого же кода, которым событие уходит на самом деле:
+    правила у экрана нет, расхождения между показанным и отправленным не бывает."""
+    sink: list[PlannedNotice] = []
+    token = _preview.set(sink)
+    try:
+        yield sink
+    finally:
+        _preview.reset(token)
+
+
+def notify(kind_code: str, **kwargs: Any) -> list:
+    sink = _preview.get()
+    if sink is None:
+        return notices.notify(kind_code, **kwargs)
+    plans = notices.plan_notices(
+        kind_code, company=kwargs["company"], **{key: kwargs[key] for key in _PLAN_KEYS if key in kwargs}
+    )
+    params = {key: "" if value is None else str(value) for key, value in (kwargs.get("params") or {}).items()}
+    sink.append(PlannedNotice(kind_code, params, kwargs.get("object_number") or "", plans))
+    return []
 
 
 def _deal_ref(deal) -> str:
@@ -279,12 +328,12 @@ def partner_order_sent(order, *, contact_ids=None) -> list:
     return rows
 
 
-def partner_rfq_sent(price_request, *, email_skip=None) -> int:
+def partner_rfq_sent(price_request, *, email_skip=None, contact_ids=None) -> int:
     """Число строк ленты, созданных `partner_rfq_notices`."""
-    return len(partner_rfq_notices(price_request, email_skip=email_skip))
+    return len(partner_rfq_notices(price_request, email_skip=email_skip, contact_ids=contact_ids))
 
 
-def partner_rfq_notices(price_request, *, email_skip=None) -> list:
+def partner_rfq_notices(price_request, *, email_skip=None, contact_ids=None) -> list:
     """Запрос цены направлен поставщику — ждёт ответа (колокольчик и письмо контактам партнёра).
 
     Возвращает созданные уведомления (ДК-5: по каналу видно, кому ушло письмо со ссылкой). `email_skip` — контакты, которым
@@ -311,6 +360,7 @@ def partner_rfq_notices(price_request, *, email_skip=None) -> list:
         dedup=f"{price_request.pk}:sent",
         bot_reaches=False,
         email_skip=email_skip,
+        contact_ids=contact_ids,
     )
     return rows
 

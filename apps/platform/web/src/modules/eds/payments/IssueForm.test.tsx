@@ -29,6 +29,15 @@ describe("«Выставить счёт» из Платформы (B-D24-4)", ()
     expect(within(form).getByRole("button", { name: "Выставить счёт" })).toBeEnabled();
   });
 
+  it("до нажатия видно, что получит клиент: решение сервера, а не правило экрана (OUT-A2)", async () => {
+    const panel = await openDraft("accountant@demo.example");
+
+    const line = await within(panel).findByTestId("client-receives");
+    expect(line).toHaveTextContent(
+      "Клиенту уйдёт: «Счёт № СЧ-2026/143 на оплату» — Азамат Тестов (письмо с PDF, Мессенджер, Кабинет).",
+    );
+  });
+
   it("«Выставить счёт» переводит черновик в «Выставлен» с датой выставления", async () => {
     const panel = await openDraft("universal@demo.example");
 

@@ -698,18 +698,29 @@ def partner_cabinet_link(order: SupplierOrder, email: str, *, created_by=None) -
     return doc_links.build_url(raw)
 
 
-def _notify_partner(order: SupplierOrder) -> list:
-    """Колокольчик и письмо со ссылкой контактам партнёра, которые могут подтвердить заказ; остальным писать незачем."""
+def picked_contact(company, email: str):
+    """Действующий контакт партнёра с этим адресом — тот, кого выбрал сотрудник; `None` — адрес вписан вручную или
+    общая почта (OUT-A2: заказ и запрос цены уходят только выбранному, не всем контактам с правом отвечать)."""
+    from parties.models import Contact, active_contact_q
+
+    address = (email or "").strip()
+    if not address or company is None:
+        return None
+    return (
+        Contact.objects.filter(active_contact_q(), company=company, email__iexact=address)
+        .order_by("-can_act", "pk")
+        .first()
+    )
+
+
+def _notify_partner(order: SupplierOrder, contact) -> list:
+    """Колокольчик и письмо со ссылкой выбранному контакту партнёра, если он может подтвердить заказ; остальным — ничего."""
     try:
-        from parties.models import Contact, active_contact_q
         from portal.services import notice_sources
 
-        ids = list(
-            Contact.objects.filter(active_contact_q(), company=order.supplier, can_act=True).values_list(
-                "pk", flat=True
-            )
-        )
-        return notice_sources.partner_order_sent(order, contact_ids=ids)
+        if contact is None or not contact.can_act:
+            return []
+        return notice_sources.partner_order_sent(order, contact_ids=[contact.pk])
     except Exception:
         logger.exception("Не удалось отправить уведомление о заказе %s", order.pk)
         return []
@@ -750,16 +761,18 @@ def send_order(
     # ДК-5: одно условие на письмо и на право подтверждать. Партнёр подтверждает в Кабинете — ему уходит уведомление со
     # ссылкой (контактам с правом подтверждать), письма «ответьте на это письмо» нет никогда; иначе — прежнее письмо, и
     # подтверждение записывает сотрудник.
+    if not recipient:
+        raise StockError("SUPPLIER_EMAIL_REQUIRED", 409)
     in_cabinet = partner_confirms_in_cabinet(order.supplier)
-    notices = _notify_partner(order) if in_cabinet else []
+    # OUT-A2: уходит только выбранному человеку (адрес из окна или адрес поставщика), а не всем контактам с правом отвечать
+    picked = picked_contact(order.supplier, recipient) if in_cabinet else None
+    notices = _notify_partner(order, picked) if in_cabinet else []
     by_cabinet = [n for n in notices if n.channel == NoticeChannel.EMAIL]
     emailed_addresses = {n.contact.email.strip().lower() for n in by_cabinet}
-    # В Кабинете письмо без ссылки нужно только вписанному адресу, которого нет среди контактов (без просьбы ответить).
-    send_legacy = (not in_cabinet) or (bool(explicit) and explicit.lower() not in emailed_addresses)
-    if not in_cabinet and not recipient:
-        raise StockError("SUPPLIER_EMAIL_REQUIRED", 409)
-    if in_cabinet and not explicit:
-        recipient = by_cabinet[0].contact.email if by_cabinet else ""
+    # Письмо без ссылки нужно адресу, которому письмо со ссылкой из Кабинета не ушло (вписан вручную, общая почта).
+    # Выбранный контакт, отключивший письма, письма «ответьте» тоже не получает (ДК-5).
+    answers_in_cabinet = picked is not None and picked.can_act
+    send_legacy = (not in_cabinet) or (recipient.strip().lower() not in emailed_addresses and not answers_in_cabinet)
     context = {
         "supplier_name": order.supplier.name,
         "number": order.number,

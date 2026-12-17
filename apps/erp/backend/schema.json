@@ -49519,6 +49519,65 @@
                     "occurred_on"
                 ]
             },
+            "ClientReceives": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "Код вида сообщения в реестре автосообщений (`portal.services.auto_messages`)."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Заголовок письма или уведомления — ровно тот, что увидит клиент."
+                    },
+                    "attachment_pdf": {
+                        "type": "boolean",
+                        "description": "К письму приложен PDF документа."
+                    },
+                    "recipients": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ClientReceivesPerson"
+                        }
+                    },
+                    "reaches_nobody": {
+                        "type": "boolean",
+                        "description": "Получателей нет: после действия клиенту ничего не уйдёт."
+                    }
+                },
+                "required": [
+                    "attachment_pdf",
+                    "code",
+                    "reaches_nobody",
+                    "recipients",
+                    "title"
+                ]
+            },
+            "ClientReceivesPerson": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Имя получателя (нет — адрес)."
+                    },
+                    "address": {
+                        "type": "string",
+                        "description": "Адрес письма; пусто — только Кабинет или бот."
+                    },
+                    "channels": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Каналы, которыми получатель узнает: `email` — письмо, `telegram` — бот, `cabinet` — колокольчик Кабинета."
+                    }
+                },
+                "required": [
+                    "address",
+                    "channels",
+                    "name"
+                ]
+            },
             "ClientStatusEnum": {
                 "enum": [
                     "contract_review",
@@ -69933,6 +69992,14 @@
                         ],
                         "nullable": true
                     },
+                    "client_receives": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ProjectClientReceives"
+                            }
+                        ],
+                        "description": "OUT-A2: что клиент получит после действия — «Клиент получит: …» до нажатия, решением сервера"
+                    },
                     "can_create_contract": {
                         "type": "boolean",
                         "description": "КП принято, договора нет, и у сотрудника есть право `contract.manage`: можно сформировать проект"
@@ -70016,6 +70083,7 @@
                     "awaiting",
                     "can_create_contract",
                     "can_mark_delivery",
+                    "client_receives",
                     "client_status",
                     "company_id",
                     "company_name",
@@ -70039,6 +70107,86 @@
                     "title",
                     "total",
                     "who_can"
+                ]
+            },
+            "ProjectClientReceives": {
+                "type": "object",
+                "description": "Ключ — действие экрана; `null` — у действия сообщения контрагенту нет или самого действия сейчас нет.",
+                "properties": {
+                    "send_contract": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "sign_contract": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "decline_renewal": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "remark_accept": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "remark_answer": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "issue_act": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "mark_delivery": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "change_delivery_term": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "change_delivery_term",
+                    "decline_renewal",
+                    "issue_act",
+                    "mark_delivery",
+                    "remark_accept",
+                    "remark_answer",
+                    "send_contract",
+                    "sign_contract"
                 ]
             },
             "ProjectContractStatusEnum": {
@@ -72743,6 +72891,15 @@
                         "type": "boolean",
                         "description": "Повтор подтверждения: платёж уже был записан, ничего не добавлено."
                     },
+                    "client_receives": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "OUT-A2: что клиент получит после «Выставить счёт»; `null` — счёт уже выставлен."
+                    },
                     "seller_bank_details_ready": {
                         "type": "boolean",
                         "description": "Гейт выпуска пропустит этот счёт: ИНН, юридический адрес и расчётный счёт продавца есть (у выставленного счёта — всегда `true`)."
@@ -72756,6 +72913,7 @@
                     "can_request_proof",
                     "client_id",
                     "client_name",
+                    "client_receives",
                     "confirmations",
                     "currency",
                     "days_overdue",

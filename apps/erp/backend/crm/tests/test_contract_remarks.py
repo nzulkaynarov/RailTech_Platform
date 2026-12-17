@@ -216,6 +216,34 @@ def test_client_is_told_about_acceptance_and_about_our_answer(world):
     assert PortalNotice.objects.filter(kind="contract_awaiting_signature", company=world.client).exists()
 
 
+def test_the_last_internal_vote_does_not_tell_the_client_but_the_directors_decision_does(world):
+    """OUT-A2: согласие ответственных голосами — внутреннее решение: клиенту ничего не уходит. «Клиент получит» — после
+    решения держателя права, и описание совпадает с тем, что уходит."""
+    from portal.models import PortalNotice
+    from portal.services import auto_messages
+
+    submit(world)
+    described = auto_messages.describe_contract_notice("contract_awaiting_signature", world.contract)
+    assert not described["reaches_nobody"]
+    vote_all(world, lambda user: True)
+    assert status(world.contract) == S.PENDING_MANAGER, "редакция принята голосами"
+    assert not PortalNotice.objects.filter(kind="contract_awaiting_signature", company=world.client).exists()
+
+
+def test_card_client_receives_for_a_remark_decision_matches_the_notice(world):
+    from portal.models import PortalNotice
+
+    from crm.services import projects
+
+    submit(world)
+    card = projects.project_card(world.contract.deal, world.director)
+    info = card["client_receives"]["remark_accept"]
+    assert info is not None and card["client_receives"]["remark_answer"] is not None
+    contract_remarks.decide(world.contract.id, world.director, accept=True)
+    sent = {n.contact.email for n in PortalNotice.objects.filter(kind="contract_awaiting_signature")}
+    assert {row["address"] for row in info["recipients"]} == sent
+
+
 def test_card_shows_empty_deciders_when_nobody_holds_the_signing_right(world, monkeypatch):
     from crm.services import projects
 

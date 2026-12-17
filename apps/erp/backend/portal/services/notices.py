@@ -197,29 +197,30 @@ def crm_bot_reaches(company_id: int) -> bool:
     return CrmClientMapping.objects.filter(company_id=company_id).exists()
 
 
-def notify(
+@dataclass(frozen=True)
+class NoticePlan:
+    """Решение по одному контакту: канал, причина (почему письма нет) и цель Telegram для вида безопасности."""
+
+    contact: Contact
+    channel: str
+    reason: str
+    wants_email: bool
+    telegram_target: Optional[int]
+
+
+def plan_notices(
     kind_code: str,
     *,
     company,
-    object_id: int,
-    object_number: str = "",
-    params: Optional[dict] = None,
-    link: str,
-    dedup: str,
     bot_reaches: Optional[bool] = None,
     already_emailed: Iterable[str] = (),
     document_contact_ids: Iterable[int] = (),
     email_skip: Optional[dict[int, str]] = None,
     contact_ids: Optional[Iterable[int]] = None,
     cabinet_only: bool = False,
-) -> list[PortalNotice]:
-    """Записать событие в ленту каждого действующего контакта компании и выбрать каждому внешний канал.
-
-    Идемпотентно: повтор того же события (`dedup`) строк и писем не добавляет. Вызывать в транзакции изменения: откат —
-    ни строк, ни писем (письма уходят после коммита). Компании, закрытой для кабинета, уведомлять некуда — пусто.
-    `cabinet_only` — только колокольчик кабинета, без письма и Telegram (передача КП вне системы).
-    `contact_ids` сужает получателей; вид с `all_channels` идёт и письмом, и в Telegram (`_request_security_telegram`).
-    """
+) -> list[NoticePlan]:
+    """Кому и каким каналом уйдёт событие — без записи в базу. Тот же выбор делает `notify`, а окно «Клиент получит» (реестр
+    автосообщений, OUT-A2) показывает его до нажатия: правила экрана нет, он читает решение сервера."""
     kind = KINDS[kind_code]
     if company is None or not company_has_cabinet_access(company.pk):
         return []
@@ -228,13 +229,11 @@ def notify(
     emailed = {_normalized(email) for email in already_emailed if email}
     emailed.discard("")
     document_contacts = {pk for pk in document_contact_ids if pk}
-    text_params = {key: "" if value is None else str(value) for key, value in (params or {}).items()}
-    now = timezone.now()
-    created: list[PortalNotice] = []
     sent_now: set[str] = set()  # адреса, которым это событие уже выбрало письмо
     contacts = Contact.objects.filter(active_contact_q(), company_id=company.pk).order_by("pk")
     if contact_ids is not None:
         contacts = contacts.filter(pk__in=list(contact_ids))
+    plans: list[NoticePlan] = []
     for contact in contacts:
         channel, reason = choose_channel(
             kind, contact, bot_reaches=bot_reaches, already_emailed=emailed, document_contact_ids=document_contacts
@@ -258,6 +257,50 @@ def notify(
         telegram_target = None if cabinet_only else _security_telegram_target(kind, contact)
         if telegram_target is not None and not wants_email:
             channel = NoticeChannel.TELEGRAM
+        plans.append(NoticePlan(contact, channel, reason, wants_email, telegram_target))
+    return plans
+
+
+def notify(
+    kind_code: str,
+    *,
+    company,
+    object_id: int,
+    object_number: str = "",
+    params: Optional[dict] = None,
+    link: str,
+    dedup: str,
+    bot_reaches: Optional[bool] = None,
+    already_emailed: Iterable[str] = (),
+    document_contact_ids: Iterable[int] = (),
+    email_skip: Optional[dict[int, str]] = None,
+    contact_ids: Optional[Iterable[int]] = None,
+    cabinet_only: bool = False,
+) -> list[PortalNotice]:
+    """Записать событие в ленту каждого действующего контакта компании и выбрать каждому внешний канал.
+
+    Идемпотентно: повтор того же события (`dedup`) строк и писем не добавляет. Вызывать в транзакции изменения: откат —
+    ни строк, ни писем (письма уходят после коммита). Компании, закрытой для кабинета, уведомлять некуда — пусто.
+    `cabinet_only` — только колокольчик кабинета, без письма и Telegram (передача КП вне системы).
+    `contact_ids` сужает получателей; вид с `all_channels` идёт и письмом, и в Telegram (`_request_security_telegram`).
+    Выбор получателей и каналов — `plan_notices`, общий с окном «Клиент получит».
+    """
+    kind = KINDS[kind_code]
+    text_params = {key: "" if value is None else str(value) for key, value in (params or {}).items()}
+    now = timezone.now()
+    created: list[PortalNotice] = []
+    plans = plan_notices(
+        kind_code,
+        company=company,
+        bot_reaches=bot_reaches,
+        already_emailed=already_emailed,
+        document_contact_ids=document_contact_ids,
+        email_skip=email_skip,
+        contact_ids=contact_ids,
+        cabinet_only=cabinet_only,
+    )
+    for plan in plans:
+        contact, channel, reason, wants_email = plan.contact, plan.channel, plan.reason, plan.wants_email
         notice, was_created = PortalNotice.objects.get_or_create(
             contact=contact,
             dedup_key=f"{kind.code}:{dedup}"[:200],
@@ -280,8 +323,8 @@ def notify(
         )
         if was_created:
             created.append(notice)
-            if telegram_target is not None:
-                _request_security_telegram(contact, telegram_target, kind.code)
+            if plan.telegram_target is not None:
+                _request_security_telegram(contact, plan.telegram_target, kind.code)
     immediate = [n.pk for n in created if n.channel == NoticeChannel.EMAIL]
     if immediate:
         transaction.on_commit(lambda: _enqueue_emails(immediate))
@@ -508,6 +551,9 @@ def deliver_email(notice_id: int) -> str:
         notice.email_attempts += 1
         notice.email_reason = ""
         notice.save(update_fields=["email_state", "email_sent_at", "email_attempts", "email_reason"])
+    from . import auto_messages
+
+    auto_messages.record_notice_email(notice)  # OUT-A2: исполнитель сделки видит ушедшее письмо в журнале проекта
     return "sent"
 
 

@@ -341,5 +341,14 @@
     },
     "how": "How",
     "what": "What is sent"
+  },
+  "clientReceives": {
+    "lead": "Client gets: “{{title}}” — {{who}}.",
+    "email": "email",
+    "emailPdf": "email with PDF",
+    "telegram": "Messenger",
+    "cabinet": "Account",
+    "nobody": "Nothing will reach the client: no recipient.",
+    "leadIfChanged": "If the delivery term changes, the client gets: “{{title}}” — {{who}}."
   }
 }

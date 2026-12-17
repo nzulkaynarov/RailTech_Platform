@@ -102,6 +102,12 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
         doc_links.send_link_telegram(link, raw)
     except Exception:  # noqa: BLE001
         logger.exception("%s #%s: telegram link event failed for %s", kind, doc_id, email)
+    from portal.services import auto_messages
+
+    # OUT-A2: автоматическое письмо ушло — исполнитель сделки видит его в журнале проекта
+    auto_messages.record_sent(
+        doc.deal, title=" ".join(str(log.subject or "").split()) or spec.number(doc), to=email, name=name, kind=kind
+    )
     return {"kind": kind, "id": doc_id, "status": "sent", "to": email}
 
 

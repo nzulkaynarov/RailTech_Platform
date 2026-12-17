@@ -1,4 +1,5 @@
 import type {
+  ClientReceives,
   DocumentClientLink,
   ProjectAct,
   ProjectActActionsItem,
@@ -1321,6 +1322,23 @@ export function actDelivered(p: ProjectState): boolean {
   return ["DELIVERED", "ACCEPTED"].includes(p.fulfillment?.status ?? "");
 }
 
+/** Описание «Клиент получит» — как ERP (`portal.services.auto_messages`): получатель и каналы решает сервер. */
+export function receives(code: string, title: string, pdf: boolean): ClientReceives {
+  return {
+    code,
+    title,
+    attachment_pdf: pdf,
+    recipients: [
+      {
+        name: "Азамат Тестов",
+        address: "azamat@client.example",
+        channels: pdf ? ["email", "cabinet"] : ["telegram", "cabinet"],
+      },
+    ],
+    reaches_nobody: false,
+  };
+}
+
 export function toCard(
   p: ProjectState,
   writer: boolean,
@@ -1381,6 +1399,34 @@ export function toCard(
       : null,
     awaiting: awaitingOf(c ?? null),
     who_can: MOCK_WHO_CAN,
+    client_receives: {
+      send_contract:
+        c && contractActions(c, writer).includes("send_to_client")
+          ? receives("letter.contract", `Договор № ${c.number} на согласование`, true)
+          : null,
+      sign_contract: null,
+      decline_renewal: null,
+      remark_accept: null,
+      remark_answer: null,
+      issue_act:
+        writer && !a && issuable && actDelivered(p)
+          ? receives("act_issued", `Акт № ${numberOf(p)}-А ждёт вашего ответа`, true)
+          : null,
+      mark_delivery: p.fulfillment
+        ? receives(
+            "delivery_status_changed",
+            `Изменился статус поставки по проекту ${numberOf(p)}`,
+            false,
+          )
+        : null,
+      change_delivery_term: p.fulfillment
+        ? receives(
+            "delivery_eta_changed",
+            `Изменился срок поставки по проекту ${numberOf(p)}`,
+            false,
+          )
+        : null,
+    },
     can_create_contract: writer && c === null,
     // DOC-CANCEL: счёт без оплат отменяется (ERP: `finance.invoice`); отменённый остаётся строкой «Отменён»
     invoices: p.invoices.map((i) => ({
