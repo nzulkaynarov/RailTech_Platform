@@ -17,6 +17,7 @@ from app.cookies import CSRF_HEADER, SESSION_COOKIE
 from app.errors import PlatformError, session_expired
 from app.rbac import Access, Need, View, allows
 from app.rbac_generated import RESOURCE_MODULE
+from app.refusal import forbidden_for
 from app.reset_limit import HourlyLimiter
 from app.session import SessionData, SessionRole
 
@@ -188,12 +189,7 @@ def require(resource: str, need: Need = "read") -> Callable[[Authed], Awaitable[
                 details={"reason": "password_change_required"},
             )
         if not allows(authed.access, resource, need):
-            raise PlatformError(
-                "FORBIDDEN",
-                "Раздел или действие не положены вашей роли.",
-                status_code=403,
-                details={"resource": resource, "need": need},
-            )
+            raise await forbidden_for(authed.call, resource, need)
         return authed
 
     setattr(dependency, GUARD_ATTR, ("all", ((resource, need),)))
@@ -221,13 +217,8 @@ async def _gate(authed: Authed) -> None:
         )
 
 
-def _forbidden(rules: tuple[Rule, ...]) -> PlatformError:
-    return PlatformError(
-        "FORBIDDEN",
-        "Раздел или действие не положены вашей роли.",
-        status_code=403,
-        details={"resource": rules[0][0], "need": rules[0][1]},
-    )
+async def _forbidden(authed: Authed, rules: tuple[Rule, ...]) -> PlatformError:
+    return await forbidden_for(authed.call, rules[0][0], rules[0][1])
 
 
 def require_any(*rules: Rule) -> Callable[[Authed], Awaitable[Authed]]:
@@ -241,7 +232,7 @@ def require_any(*rules: Rule) -> Callable[[Authed], Awaitable[Authed]]:
     async def dependency(authed: AuthedDep) -> Authed:
         await _gate(authed)
         if not any(allows(authed.access, resource, need) for resource, need in rules):
-            raise _forbidden(rules)
+            raise await _forbidden(authed, rules)
         return authed
 
     setattr(dependency, GUARD_ATTR, ("any", rules))
@@ -256,7 +247,7 @@ def require_all(*rules: Rule) -> Callable[[Authed], Awaitable[Authed]]:
         await _gate(authed)
         for resource, need in rules:
             if not allows(authed.access, resource, need):
-                raise _forbidden(((resource, need),))
+                raise await _forbidden(authed, ((resource, need),))
         return authed
 
     setattr(dependency, GUARD_ATTR, ("all", rules))

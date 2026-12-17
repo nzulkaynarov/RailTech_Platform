@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.feeds.models import StepCode
 from app.feeds.numbers import deal_number, deal_step, deal_title
 from app.feeds.text import segment
+from app.refusal import RefusalPerson
 from app.schemas_eds_documents import QuoteLifecycle
 from app.schemas_eds_imports import LegacyImportRef
 from app.schemas_item_ref import ItemRef, item_ref
@@ -322,6 +323,8 @@ class CalcWaiting(BaseModel):
     #: Когда напомнить можно снова (не чаще раза в час на шаг); null — можно сейчас
     remind_available_at: dt.datetime | None
     remindable: bool
+    #: Шаг без человека в ERP (`resolution`, `quote_approval`): кто его решает (WAY-OUT)
+    who_can: list[RefusalPerson] | None = None
 
 
 def to_waiting(raw: Any) -> CalcWaiting | None:

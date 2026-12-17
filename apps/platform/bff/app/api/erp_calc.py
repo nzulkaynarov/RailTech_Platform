@@ -29,6 +29,7 @@ from app.erp_request_files import stream_request_file
 from app.errors import PlatformError
 from app.feeds.models import Reminded
 from app.feeds.numbers import deal_number
+from app.refusal import forbidden_for, name_step_deciders
 from app.schemas_eds_imports import LegacyImportRef
 from app.schemas_erp_calc import (
     CalcCatalogItem,
@@ -268,7 +269,9 @@ async def _sheet(
     erp = _erp(authed)
     deal_id = await erp.deal_id(number)
     raw = await erp.call_calc(method, f"{deal_id}/{suffix}", json=json)
-    return to_sheet(raw, authed.fields, authed.access)
+    sheet = to_sheet(raw, authed.fields, authed.access)
+    await name_step_deciders(authed.call, sheet.waiting)
+    return sheet
 
 
 @router.get(
@@ -409,19 +412,9 @@ async def add_lines(authed: Builder, number: Number, body: CalcLinesIn) -> CalcS
         if line.product_id is None:
             section = ZONE_SECTION[line.kind or "goods"]
             if section not in authed.access or authed.access[section] != "full":
-                raise PlatformError(
-                    "FORBIDDEN",
-                    "Раздел или действие не положены вашей роли.",
-                    status_code=403,
-                    details={"resource": section, "need": "full"},
-                )
+                raise await forbidden_for(authed.call, section, "full")
     if not any(authed.access.get(s) == "full" for s in ZONE_SECTION.values()):
-        raise PlatformError(
-            "FORBIDDEN",
-            "Раздел или действие не положены вашей роли.",
-            status_code=403,
-            details={"resource": "erp.calc.goods", "need": "full"},
-        )
+        raise await forbidden_for(authed.call, "erp.calc.goods", "full")
     rows: list[dict[str, Any]] = []
     for item in body.lines:
         row = item.model_dump(exclude_none=True)
@@ -707,7 +700,9 @@ async def request_card(authed: Reader, number: Number) -> CalcRequestCard:
     """Карточка заявки с заданием расчёта и без: текст, файлы и «Закрыть заявку» (ЛХ-2)."""
     erp = _erp(authed)
     deal_id = await erp.deal_id(number, any_request=True)
-    return to_request_card(await erp.call_calc("GET", f"{deal_id}/request/"))
+    card = to_request_card(await erp.call_calc("GET", f"{deal_id}/request/"))
+    await name_step_deciders(authed.call, card.waiting)
+    return card
 
 
 @router.post(

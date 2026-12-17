@@ -541,6 +541,20 @@ function cardOfDraft(user: Me): MockCard {
       reason: draftClosed?.reason ?? null,
       comment: draftClosed?.comment ?? null,
     },
+    // Резолюция директора: человека в ERP нет, сервер называет тех, кто её накладывает (WAY-OUT)
+    waiting:
+      draftClosed || draftCrmWait
+        ? null
+        : {
+            step: "resolution",
+            holders: [],
+            missing_zones: [],
+            since: "2026-10-20T09:00:00+05:00",
+            last_reminded_at: null,
+            remind_available_at: null,
+            remindable: false,
+            who_can: [{ name: "Дарья Директорова", position: "Директор" }],
+          },
     contact: contactOf(!draftClosed && level(user, "erp.calc") === "full"),
     executor: executorOf(DRAFT.number, "Мария Продавцова"),
     can_hand_over: !draftClosed && level(user, "erp.calc") === "full",

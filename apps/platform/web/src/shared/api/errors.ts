@@ -1,11 +1,27 @@
 /** Ошибка BFF в формате `Error` контракта (platform-bff.yaml): код, текст, источник, детали. */
 export type ErrorSource = "bff" | "crm" | "erp" | "eds";
 
+/** Кто может (WAY-OUT): имя и должность, больше ничего. */
+export interface RefusalPerson {
+  name: string;
+  position?: string;
+}
+
+/** Что сделать после отказа (WAY-OUT): действие рядом с причиной. */
+export interface RefusalNext {
+  action: "remind" | "ask" | "take" | "open";
+  label?: string;
+  target?: string;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly source: ErrorSource;
   readonly details: Record<string, unknown>;
+  /** Кто может это сделать (`who_can` ответа); пусто — сервер не назвал */
+  whoCan: RefusalPerson[] = [];
+  next: RefusalNext | null = null;
 
   constructor(
     status: number,
@@ -46,8 +62,17 @@ function fromBody(status: number, body: unknown): ApiError {
       message: string;
       source?: ErrorSource;
       details?: Record<string, unknown>;
+      reason?: string;
+      who_can?: RefusalPerson[];
+      next?: RefusalNext;
     };
-    return new ApiError(status, b.code, b.message, b.source ?? "bff", b.details ?? {});
+    const error = new ApiError(status, b.code, b.message, b.source ?? "bff", {
+      ...(b.reason !== undefined && !("reason" in (b.details ?? {})) ? { reason: b.reason } : {}),
+      ...b.details,
+    });
+    error.whoCan = Array.isArray(b.who_can) ? b.who_can : [];
+    error.next = b.next ?? null;
+    return error;
   }
   return new ApiError(status, "HTTP_ERROR", `HTTP ${String(status)}`);
 }

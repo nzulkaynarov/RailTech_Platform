@@ -49,6 +49,15 @@ describe("«Выставить счёт» из Платформы (B-D24-4)", ()
     expect(within(panel).queryByRole("button", { name: "Выставить счёт" })).toBeNull();
   });
 
+  it("WAY-OUT #10: нет реквизитов и нет доступа к ним — плашка называет, кто их заполняет", async () => {
+    window.localStorage.setItem(MOCK_NO_BANK_KEY, "1");
+    signIn("accountant@demo.example");
+    renderAt("/eds/payments?show=to_issue");
+
+    const main = await screen.findByRole("main");
+    expect((await within(main).findByTestId("who-can")).textContent).toMatch(/^Это могут: .+\.$/);
+  });
+
   it("нет банковских реквизитов: плашка до клика — на вкладке «К выставлению» и у кнопки, кнопка неактивна; ссылки в закрытые Настройки у менеджера нет (D26G-6)", async () => {
     window.localStorage.setItem(MOCK_NO_BANK_KEY, "1");
     signIn("universal@demo.example");

@@ -9,6 +9,7 @@ import { EmptyState } from "../../../shared/ui/EmptyState";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { calcRef, useStateLabels } from "./api";
 import { ClosedNote, CloseRequestButton } from "./CloseRequest";
+import { WaitingNow } from "./WaitingNow";
 import { RequestContactPicker } from "./RequestContact";
 import { Executor } from "./Executor";
 import { RequestFiles } from "./RequestFiles";
@@ -112,6 +113,9 @@ function Body({ card, titled }: { card: CalcRequestCard; titled: boolean }) {
             ? t(`calc:close.crmWait.${card.crm_wait}`)
             : t("calc:close.awaitingResolution")}
         </p>
+      )}
+      {card.has_task || card.step === "LOST" || card.crm_wait ? null : (
+        <WaitingNow number={card.number} waiting={card.waiting} />
       )}
       <div>
         <CloseRequestButton target={card} />

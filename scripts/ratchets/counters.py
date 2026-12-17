@@ -322,6 +322,50 @@ def _process_additions() -> Result:
     return len(files(r"^docs/research/2026-11-21-processes-as-data/additions/[^/]+$")), None
 
 
+# ---------------------------------------------------------------- WAY-OUT
+# Коды отказа серверов (ERP, EDS, CRM, BFF) и их русские тексты на Платформе и в Кабинете. Код отказа — подкод (`reason`,
+# `detail`) или имя ошибки в верхнем регистре, которым сервер отказывает действию. Текст есть, если код (в любом регистре)
+# — ключ в русских словарях экранов. Новый код без текста краснит проверку (новый элемент), исправленный — снижает число.
+_REFUSAL_PY = {
+    "erp": (
+        r"^apps/erp/backend/.*\.py$",
+        (
+            r"[A-Za-z]*(?:Error|Denied|Forbidden|Refused)\(\s*[\"']([A-Z][A-Z0-9_]{3,})[\"']",
+            r"[\"']detail[\"']\s*:\s*[\"']([A-Z][A-Z0-9_]{3,})[\"']",
+        ),
+    ),
+    "eds": (r"^apps/eds/app/.*\.py$", (r"[\"']reason[\"']\s*:\s*[\"']([a-z][a-z0-9_]{3,})[\"']", r"\breason=[\"']([a-z][a-z0-9_]{3,})[\"']")),
+    "crm": (r"^apps/crm/backend/app/.*\.py$", (r"[\"']reason[\"']\s*:\s*[\"']([a-z][a-z0-9_]{3,})[\"']", r"\breason=[\"']([a-z][a-z0-9_]{3,})[\"']")),
+    "bff": (r"^apps/platform/bff/app/.*\.py$", (r"[\"']reason[\"']\s*:\s*[\"']([a-z][a-z0-9_]{3,})[\"']", r"\breason=[\"']([a-z][a-z0-9_]{3,})[\"']")),
+}
+_WEB_RU = r"^(?:apps/platform/web/src/shared/i18n/ru/.*\.json|apps/cabinet/src/i18n/locales/ru\.json)$"
+
+
+def _json_keys(node: object, out: set[str]) -> None:
+    if isinstance(node, dict):
+        for k, v in node.items():
+            out.add(str(k).lower())
+            _json_keys(v, out)
+
+
+def _refusal_codes_without_text() -> Result:
+    have: set[str] = set()
+    for p in files(_WEB_RU):
+        _json_keys(json.loads(read(p)), have)
+    items: dict[str, int] = {}
+    for system, (scope, patterns) in _REFUSAL_PY.items():
+        rxs = [re.compile(x) for x in patterns]
+        for p in files(scope):
+            for line in read(p).splitlines():
+                if "log." in line or "logger." in line:
+                    continue
+                for rx in rxs:
+                    for code in rx.findall(line):
+                        if code.lower() not in have:
+                            items[f"{system}:{code}"] = 1
+    return len(items), items
+
+
 @dataclass(frozen=True)
 class Counter:
     name: str
@@ -417,6 +461,9 @@ COUNTERS: tuple[Counter, ...] = (
     Counter("copy-ceiling-cabinet", "UI-STANDARD", "потолок BASELINE_CEILING в scripts/tests/test_copy_guard_cabinet.py (сторож текстов)",
             "тексты Кабинета — по правилам сторожа текстов, потолок не растёт", lambda: _ceiling("scripts/tests/test_copy_guard_cabinet.py"),
             "потолок сторожа текстов Кабинета"),
+    Counter("refusal-codes-without-text", "WAY-OUT", "коды отказа ERP, EDS, CRM и BFF (подкод `reason`/`detail`, имя ошибки) без ключа в русских словарях Платформы и Кабинета",
+            "добавьте русский текст отказа (ключ с кодом) в словарь экрана: отказ называет причину и выход", _refusal_codes_without_text,
+            "кодов отказа без текста"),
     Counter("process-additions", "PROCESSES", "файлы в docs/research/2026-11-21-processes-as-data/additions/",
             "зашитое правило переносится в данные процесса, а не описывается новым дополнением", _process_additions,
             "дополнений"),

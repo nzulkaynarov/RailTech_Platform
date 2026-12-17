@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { grantorNames } from "../../features/capabilities/useDeniedReason";
 import { useNotify } from "../notify/NotifyProvider";
-import { holdersSentence } from "../../features/capabilities/holders";
+import { holderNames, holdersSentence } from "../../features/capabilities/holders";
 import {
   getGetCapabilityHoldersQueryOptions,
   getGetMyCapabilitiesQueryOptions,
@@ -19,6 +19,15 @@ export interface ActionErrorOptions {
   /** 403 говорит «у вас нет такой возможности. Это могут: …» (ACCESS-HINT: держатели раздела из `details` отказа; нет их —
    *  те, кто выдаёт возможность; кэш «Мои возможности» или один запрос) */
   grantors?: boolean;
+}
+
+/**
+ * Кто может — фраза «Это могут: Имя (должность), …» из `who_can` отказа (WAY-OUT); `null` — сервер никого не назвал.
+ * Единственное место, где отказ превращается в «кто может»: экраны и сообщения берут её отсюда.
+ */
+export function whoCanSentence(t: TFunction, error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.whoCan.length === 0) return null;
+  return t("capabilities:denied.holders", { names: holderNames(t, error.whoCan) });
 }
 
 /** Что подставить в текст причины: числа из `details` ответа (свободно, предел). */
@@ -61,7 +70,9 @@ export function actionReason(t: TFunction, error: unknown, ns: string, conflict?
             ? pick("unavailable")
             : null;
   const key = byReason ?? byStatus ?? pick("unknown") ?? "common:actionError.unknown";
-  return t(key, numbers(error.details));
+  const who = whoCanSentence(t, error);
+  const text = t(key, numbers(error.details));
+  return who === null ? text : `${text} ${who}`;
 }
 
 /** Причина отказа словами для модуля `ns`: `const reason = useReasonOf("stock"); … reason(error)`. */
@@ -93,6 +104,8 @@ export function useDescribeAction(
         .find((candidate) => t(candidate, { defaultValue: "" }) !== "");
       const first = key ? t(key) : t("common:actionError.unknown");
       const head = inSentence ? `${first}.` : first;
+      const named = whoCanSentence(t, error);
+      if (named !== null) return `${head} ${named}`;
       const resource = error.details["resource"];
       if (typeof resource === "string") {
         const need = error.details["need"] === "read" ? "read" : "full";

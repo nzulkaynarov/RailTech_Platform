@@ -16,6 +16,7 @@ import pytest
 from app.cookies import CSRF_HEADER
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
+from tests.consts import CRM_URL
 from tests.eds_payments_support import (
     PAY_DOC,
     PAY_DOC_NUMBER,
@@ -814,3 +815,33 @@ def test_project_number_is_the_erp_deal_number_never_composed() -> None:
 
     assert project_number(7, "PRJ-2026-031") == "PRJ-2026-031"
     assert project_number(7, "") == "D-7"
+
+
+async def test_not_your_step_names_who_holds_the_payments_section(
+    web: Web, fake: PaymentsFake, be: Backends
+) -> None:
+    """WAY-OUT #8: отказ «сейчас не ваш шаг» называет тех, чей это шаг (имя и должность)."""
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(
+        return_value=httpx.Response(
+            200,
+            json=[{"id": 5, "full_name": "Вера Бухгалтерова", "position": "Бухгалтер"}],
+        )
+    )
+    fake.answer(
+        "POST",
+        f"documents/{PAY_DOC}/payment",
+        httpx.Response(
+            403, json=eds_error("FORBIDDEN", "Сейчас решение за другим.", reason="not_your_step")
+        ),
+    )
+    await web.login(["ACCOUNTANT"])
+
+    refused = await web.send(
+        "POST",
+        f"{BASE}/payment-memos/{PAY_DOC}/pay",
+        json={"paid_on": TODAY, "amount": "8500000.00", "currency": "UZS"},
+    )
+
+    assert refused.status_code == 403
+    assert refused.json()["details"]["reason"] == "not_your_step"
+    assert refused.json()["who_can"] == [{"name": "Вера Бухгалтерова", "position": "Бухгалтер"}]

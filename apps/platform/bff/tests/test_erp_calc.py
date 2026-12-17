@@ -16,7 +16,7 @@ import respx
 
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
-from tests.consts import ERP_URL
+from tests.consts import CRM_URL, ERP_URL
 
 API = f"{ERP_URL}/api/v1"
 CALC = f"{API}/calc"
@@ -1972,3 +1972,52 @@ async def test_remind_is_proxied_and_the_hourly_limit_is_429_with_the_time(
     assert nobody.status_code == 409
     assert nobody.json()["details"]["reason"] == "no_one_to_remind"
     assert route.call_count == 3
+
+
+async def test_request_waiting_for_resolution_names_who_resolves(
+    web: Web, be: Backends, check: ContractChecker
+) -> None:
+    """WAY-OUT #7: «Ждёт резолюции» называет тех, кто её накладывает (без контактов)."""
+    await web.login(["MANAGER_ALL"])
+    draft = deal(id=781, number="ЗВ-2026-124", stage_code="DRAFT")
+    be.router.get(f"{CALC}/deals/").mock(return_value=httpx.Response(200, json=refs(draft)))
+    waiting = {
+        "step": "resolution",
+        "holders": [],
+        "missing_zones": [],
+        "since": "2026-10-20T09:00:00+05:00",
+        "last_reminded_at": None,
+        "remind_available_at": None,
+        "remindable": False,
+    }
+    card = {
+        "deal": draft,
+        "has_task": False,
+        "request": {"text": "Передача из CRM", "lines": 0},
+        "close": {"allowed": True, "quote_sent": False, "reason": None, "comment": None},
+        "waiting": waiting,
+    }
+    be.router.get(f"{CALC}/781/request/").mock(return_value=httpx.Response(200, json=card))
+    holders = be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {
+                    "id": 3,
+                    "full_name": "Дина Директорова",
+                    "position": "Директор",
+                    "email": "d@example.test",
+                }
+            ],
+        )
+    )
+
+    got = await web.client.get(f"/api/v1/erp/calc-request/{quote('ЗВ-2026-124', safe='')}")
+
+    assert got.status_code == 200, got.text
+    check(got, "/erp/calc-request/{number}", "get")
+    assert got.json()["waiting"]["who_can"] == [
+        {"name": "Дина Директорова", "position": "Директор"}
+    ]
+    assert holders.calls.last.request.url.params["section"] == "eds.inbox"
+    assert "d@example.test" not in got.text

@@ -35,6 +35,7 @@ from app.eds_documents import API, EdsProxy
 from app.errors import PlatformError, from_backend
 from app.rbac import Need, allows
 from app.rbac_generated import RESOURCE_MODULE
+from app.refusal import holder_rows, not_for_holder
 from app.schemas import initials_of
 from app.schemas_admin import deputy_of, role_refs, status_of
 from app.schemas_capabilities import (
@@ -202,26 +203,9 @@ async def _grantors(authed: Authed) -> list[CapabilityPerson] | None:
 
 
 async def _holders(authed: Authed, resource: str, need: str) -> list[CapabilityPerson] | None:
-    """Кто может это сделать: активные сотрудники с разделом на уровне не ниже `need` (CRM, любому
-    сотруднику: имя и должность). Не прочиталось — `None`, «не известно»."""
-    try:
-        response = await authed.call(
-            "crm", "GET", "/api/v1/team/holders", params={"section": resource, "level": need}
-        )
-    except PlatformError:
-        return None
-    if response.status_code == 403:
-        # CRM — рубеж безопасности: раздел у сотрудника есть, отказа не было
-        raise _not_for_holder()
-    if response.status_code != 200:
-        return None
-    return [_member(row) for row in response.json()]
-
-
-def _not_for_holder() -> PlatformError:
-    return PlatformError(
-        "FORBIDDEN", "Раздел у вас есть: подсказки об отказе не нужно.", status_code=403
-    )
+    """Кто может это сделать (шов ACCESS-HINT живёт в `app.refusal`); не прочиталось — `None`."""
+    rows = await holder_rows(authed.call, resource, need)
+    return None if rows is None else [_member(row) for row in rows]
 
 
 def _member(row: dict[str, Any]) -> CapabilityPerson:
@@ -435,7 +419,7 @@ async def get_capability_holders(
         raise PlatformError("VALIDATION_ERROR", "Такого раздела нет в каталоге.", status_code=422)
     # `need` прошёл шаблон запроса `^(read|full)$` — значение одно из двух.
     if authed.data.is_owner or allows(authed.access, resource, cast(Need, need)):
-        raise _not_for_holder()
+        raise not_for_holder()
     people = await _holders(authed, resource, need)
     return CapabilityHolders(known=people is not None, items=people or [])
 

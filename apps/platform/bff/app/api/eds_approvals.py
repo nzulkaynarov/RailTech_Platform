@@ -40,7 +40,8 @@ from app.eds_approvals import (
 )
 from app.eds_documents import API, EdsProxy
 from app.eds_projects import project_error
-from app.errors import backend_unavailable
+from app.errors import PlatformError, backend_unavailable
+from app.refusal import name_holders_on_refusal
 from app.schemas_eds_approvals import (
     MemoApprovalCard,
     MemoApprovalPage,
@@ -236,7 +237,13 @@ async def decide_quote(
         # Документы товаров — вложениями в письмо автоотправки: ERP проверяет их ДО решения
         # (отказ — решения нет)
         await stage_mail_documents(authed, proxy, str(id), body.document_ids)
-    return await quote_card(authed, proxy, await _decide(proxy, id, body.for_eds()))
+    try:
+        route = await _decide(proxy, id, body.for_eds())
+    except PlatformError as error:
+        raise await name_holders_on_refusal(
+            authed.call, error, {"not_your_step": "eds.drafts"}
+        ) from error
+    return await quote_card(authed, proxy, route)
 
 
 @router.post(

@@ -45,7 +45,11 @@ export function WaitingNow({
   if (!waiting) return null;
   const age = waiting.since ? ageOf(waiting.since, now) : null;
   const zones = waiting.missing_zones.map((zone) => t(`waiting.zone.${zone}`)).join(", ");
-  const names = waiting.holders.map((h) => `${h.name ?? "—"} · ${t(`waiting.zone.${h.zone}`)}`);
+  const names = [
+    ...waiting.holders.map((h) => `${h.name ?? "—"} · ${t(`waiting.zone.${h.zone}`)}`),
+    // Шаги без человека в ERP (резолюция, КП у директора): сервер называет тех, кто их решает (WAY-OUT)
+    ...(waiting.who_can ?? []).map((p) => (p.position ? `${p.name} · ${p.position}` : p.name)),
+  ];
   const canNudge = canRemind(
     {
       remindable: waiting.remindable,

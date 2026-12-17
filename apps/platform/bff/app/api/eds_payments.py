@@ -31,6 +31,7 @@ from app.eds_payments import (
     payments_error,
 )
 from app.errors import PlatformError
+from app.refusal import name_holders_on_refusal
 from app.schemas_eds_documents import EdsFile
 from app.schemas_eds_payments import (
     InvoiceTab,
@@ -108,7 +109,12 @@ async def pay_memo(id: MemoId, body: PaymentMemoPayIn, authed: Writer) -> Paymen
         "receipt_file_id": body.receipt_file_id,
         "note": body.note,
     }
-    paid = await proxy.request("POST", f"{API}/documents/{id}/payment", json=payload)
+    try:
+        paid = await proxy.request("POST", f"{API}/documents/{id}/payment", json=payload)
+    except PlatformError as error:
+        raise await name_holders_on_refusal(
+            authed.call, error, {"not_your_step": "eds.payments"}
+        ) from error
     return memo_card(await with_live_deal_number(authed, paid), None)
 
 
