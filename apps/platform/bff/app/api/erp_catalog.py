@@ -13,7 +13,7 @@ import re
 from typing import Annotated, Any, Literal
 
 import structlog
-from fastapi import APIRouter, Depends, Path, Query, status
+from fastapi import APIRouter, Depends, Path, Query, Response, status
 
 from app.clients.erp_company import ErpCompany
 from app.deps import Authed, require
@@ -44,6 +44,8 @@ from app.schemas_erp_catalog import (
     HsCodeCreate,
     HsCodePage,
     HsCodeUpdate,
+    ItemBulkIds,
+    ItemBulkResult,
     ItemCreate,
     ItemDetail,
     ItemMerge,
@@ -79,6 +81,7 @@ from app.schemas_erp_catalog import (
     to_brigade_page,
     to_hs,
     to_hs_page,
+    to_item_bulk,
     to_item_detail,
     to_item_page,
     to_manufacturer,
@@ -207,6 +210,7 @@ async def list_items(
     category_id: Annotated[str | None, Query(pattern=r"^[0-9]+$")] = None,
     proposals: Annotated[str | None, Query(pattern=r"^pending$")] = None,
     review: Annotated[str | None, Query(pattern=r"^(waiting|requests)$")] = None,
+    status: Annotated[str | None, Query(pattern=r"^archived$")] = None,
     sort: Annotated[str | None, Query(pattern=ITEM_SORT)] = None,
     page: Page = 1,
     page_size: PageSize = 25,
@@ -220,6 +224,7 @@ async def list_items(
             category=category_id,
             proposals=proposals,
             review=review,
+            status=status,
             ordering=sort,
             page=page,
             page_size=page_size,
@@ -271,6 +276,56 @@ async def publish_item(id: ItemId, authed: Writer) -> ItemDetail:
 async def unpublish_item(id: ItemId, authed: Writer) -> ItemDetail:
     raw = await _erp(authed).data("POST", f"catalog/items/{id}/unpublish/")
     return to_item_detail(raw, show_prices=show_prices(authed))
+
+
+@router.post(
+    "/erp/catalog/items/{id}/archive",
+    response_model=ItemDetail,
+    operation_id="archiveCatalogItem",
+)
+async def archive_item(id: ItemId, authed: Writer) -> ItemDetail:
+    raw = await _erp(authed).data("POST", f"catalog/items/{id}/archive/")
+    return to_item_detail(raw, show_prices=show_prices(authed))
+
+
+@router.post(
+    "/erp/catalog/items/{id}/restore",
+    response_model=ItemDetail,
+    operation_id="restoreCatalogItem",
+)
+async def restore_item(id: ItemId, authed: Writer) -> ItemDetail:
+    raw = await _erp(authed).data("POST", f"catalog/items/{id}/restore/")
+    return to_item_detail(raw, show_prices=show_prices(authed))
+
+
+@router.delete(
+    "/erp/catalog/items/{id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    operation_id="deleteCatalogItem",
+)
+async def delete_item(id: ItemId, authed: Writer) -> Response:
+    await _erp(authed).request("DELETE", f"catalog/items/{id}/")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/erp/catalog/items/bulk-archive",
+    response_model=ItemBulkResult,
+    operation_id="bulkArchiveCatalogItems",
+)
+async def bulk_archive_items(body: ItemBulkIds, authed: Writer) -> ItemBulkResult:
+    raw = await _erp(authed).data("POST", "catalog/items/bulk-archive/", json=body.sent())
+    return to_item_bulk(raw)
+
+
+@router.post(
+    "/erp/catalog/items/bulk-restore",
+    response_model=ItemBulkResult,
+    operation_id="bulkRestoreCatalogItems",
+)
+async def bulk_restore_items(body: ItemBulkIds, authed: Writer) -> ItemBulkResult:
+    raw = await _erp(authed).data("POST", "catalog/items/bulk-restore/", json=body.sent())
+    return to_item_bulk(raw)
 
 
 @router.post(

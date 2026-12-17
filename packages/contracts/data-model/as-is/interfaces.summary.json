@@ -283,7 +283,7 @@
         "no_delete": 1,
         "no_offer": 2,
         "no_progress_turns": 2,
-        "number": 202,
+        "number": 204,
         "object_number": 1,
         "order_number": 7,
         "original_number": 2,
@@ -302,7 +302,7 @@
         "supplier_order_number": 1,
         "tracking_number": 10
       },
-      "occurrences": 389,
+      "occurrences": 391,
       "pattern": "(number|num|no|numero)(_.*)?|.*_(number|num|no)"
     },
     "person_ref": {
@@ -373,11 +373,11 @@
         "position": 86,
         "position_code": 9,
         "product": 20,
-        "product_id": 28,
+        "product_id": 30,
         "product_name": 5,
         "sku": 14
       },
-      "occurrences": 212,
+      "occurrences": 214,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -387,7 +387,7 @@
         "active_offers_count": 1,
         "attachments_count": 4,
         "chunk_count": 2,
-        "count": 56,
+        "count": 58,
         "demand_count": 4,
         "docs_count": 4,
         "error_count": 1,
@@ -426,7 +426,7 @@
         "warning_count": 1,
         "won_count": 1
       },
-      "occurrences": 247,
+      "occurrences": 249,
       "pattern": "(.*_)?(quantity|qty|count|volume|weight|tonnage|mass)(_.*)?"
     },
     "status": {
@@ -514,12 +514,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2722,
-    "operations": 1788,
-    "operations_with_operation_id": 1788,
-    "properties_all_nested": 15064,
+    "openapi_schemas": 2733,
+    "operations": 1798,
+    "operations_with_operation_id": 1798,
+    "properties_all_nested": 15090,
     "properties_all_nested_events": 783,
-    "properties_with_description": 5017,
+    "properties_with_description": 5033,
     "properties_with_extension": 19,
     "properties_with_max_length": 1476,
     "properties_with_pattern": 423
@@ -527,7 +527,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 941,
+      "lower": 944,
       "mixed": 10,
       "other": 5
     },
@@ -546,7 +546,7 @@
       },
       "erp-internal": {
         "UPPER": 12,
-        "lower": 136,
+        "lower": 137,
         "other": 1
       },
       "erp-portal": {
@@ -559,7 +559,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 424,
+        "lower": 426,
         "mixed": 10,
         "other": 1
       }
@@ -567,20 +567,20 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3602,
+      "lower": 3616,
       "other": 60
     }
   },
   "forms": {
     "error": {
       "error_response_schemas": {
-        "BadRequest": 280,
+        "BadRequest": 284,
         "CalcError": 94,
         "ContractConflict": 18,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3816,
-        "ErrorDetail": 1551,
+        "Error": 3839,
+        "ErrorDetail": 1565,
         "ErrorOut": 285,
         "Health": 2,
         "ImportError": 60,
@@ -725,10 +725,10 @@
         "array<integer>": 2,
         "array<string>": 2,
         "boolean": 2,
-        "integer": 57,
+        "integer": 58,
         "object{article,id,item,name}": 1,
         "ref:CatalogProductRef": 2,
-        "ref:CompanyItemRef": 2,
+        "ref:CompanyItemRef": 3,
         "ref:DeskOfferProduct": 1,
         "ref:ImportCardRef": 2,
         "ref:ItemRef": 14,
@@ -777,11 +777,11 @@
     "erp-internal": {
       "extensions": 8,
       "openapi": "3.0.3",
-      "operations": 613,
-      "operations_with_operation_id": 613,
-      "properties_all_nested": 4423,
-      "properties_top_level": 4423,
-      "schemas": 816
+      "operations": 618,
+      "operations_with_operation_id": 618,
+      "properties_all_nested": 4436,
+      "properties_top_level": 4436,
+      "schemas": 822
     },
     "erp-portal": {
       "extensions": 5,
@@ -795,11 +795,11 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 651,
-      "operations_with_operation_id": 651,
-      "properties_all_nested": 5610,
-      "properties_top_level": 5456,
-      "schemas": 1102
+      "operations": 656,
+      "operations_with_operation_id": 656,
+      "properties_all_nested": 5623,
+      "properties_top_level": 5469,
+      "schemas": 1107
     }
   }
 }

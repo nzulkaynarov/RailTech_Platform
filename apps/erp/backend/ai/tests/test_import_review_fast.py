@@ -156,6 +156,25 @@ def test_edit_recomputes_the_match_of_that_row_only(client):
     assert draft.rows.get(position=2).data["match"]["status"] == "new"
 
 
+def test_an_archived_card_is_not_proposed_as_a_match(client):
+    """Архивную карточку не предлагают ни как точное совпадение, ни как похожую."""
+    from catalog.models import ProductStatus
+
+    archived = ProductStatus.objects.get_or_create(code="ARCHIVED", defaults={"name": "Архив", "sort_order": 90})[0]
+    Product.objects.create(
+        name="Реле старое",
+        brand=Manufacturer.objects.create(name="Acme"),
+        manufacturer_part_number="R-1",
+        status=archived,
+    )
+    draft = make_draft([values("Реле старое", "R-1")])
+    review.fill_matches(IMPORT_ID)
+    match = draft.rows.get(position=1).data["match"]
+    assert match["status"] == "new" and match["similar"] == []
+    single = review.match_of(review.PRICE_LIST_TYPE, values("Реле старое", "R-1"))
+    assert single["status"] == "new" and single["similar"] == []
+
+
 def test_duplicate_empty_price_and_existing_rows_are_named_in_the_row(client, admin, supplier):
     """Повтор строки внутри файла и пустая цена названы в строке, а не молча."""
     make_draft([values("Реле", "R-1"), values("Реле", "R-1", "11"), values("Клапан", "K-1", "")])
