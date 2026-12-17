@@ -2,8 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
-import { holderNames } from "../../../features/capabilities/holders";
-import { ApiError } from "../../../shared/api/errors";
 import type { CalcSheet } from "../../../shared/api/generated/model";
 import { getGetCalcSheetQueryKey } from "../../../shared/api/generated/platform-bff";
 import type { QueryStateLabels } from "../../../shared/ui/FormParts";
