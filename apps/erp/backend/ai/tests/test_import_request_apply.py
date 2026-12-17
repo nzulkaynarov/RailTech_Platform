@@ -302,6 +302,7 @@ def test_without_resolution_setting_the_request_goes_straight_to_the_responsible
 ):
     """Резолюция не нужна и есть кому считать: заявка из импорта получает задание расчёта, письма директору нет."""
     from integration.models import CrmClientMapping, CrmUserMapping
+    from integration.tests.eds_support import grant_zone_rights
     from parties.models import CompanySettings
 
     from accounts.models import Company
@@ -311,6 +312,7 @@ def test_without_resolution_setting_the_request_goes_straight_to_the_responsible
     own = Company.objects.create(name="Своя", inn="500000009")
     make_own_company(own)
     settings.OWN_COMPANY_ID = own.pk
+    grant_zone_rights(admin, "goods", "services")
     CompanySettings.objects.update_or_create(company=own, defaults={"request_resolution": "never"})
     DealStage.objects.get_or_create(code="CALCULATING", defaults={"name": "Расчёт"})
     CrmUserMapping.objects.create(crm_user_id=101, user=admin)
