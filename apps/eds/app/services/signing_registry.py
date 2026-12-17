@@ -91,7 +91,11 @@ async def _check_kinds(session: AsyncSession, kinds: list[str], *, keep: list[st
 
 async def _require_active_employee(session: AsyncSession, crm_user_id: int) -> None:
     found = await session.execute(
-        select(Employee.crm_user_id).where(Employee.crm_user_id == crm_user_id, Employee.is_active.is_(True))
+        select(Employee.crm_user_id).where(
+            Employee.crm_user_id == crm_user_id,
+            Employee.is_active.is_(True),
+            Employee.is_service.is_(False),  # RESP-2: служебной записи полномочие не выдают
+        )
     )
     if found.scalar_one_or_none() is None:
         raise invalid_fields("Сотрудник не найден или отключён.", crm_user_id="not_active_employee")

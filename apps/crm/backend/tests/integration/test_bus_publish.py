@@ -469,6 +469,7 @@ async def test_user_created_updated_deactivated(
         "permissions": {"eds": [], "sections": {}},
         "updated_at": user["updated_at"],
         "deputy": None,
+        "is_service": False,
     }
     assert "password" not in str(created["envelope"]), "секретов в событии нет"
     assert updated["envelope"]["data"]["user"]["full_name"] == "Новый С. Сотрудник"

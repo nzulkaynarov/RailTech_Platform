@@ -48,3 +48,40 @@ async def test_service_account_with_the_right_is_not_a_holder_recipient_or_assig
         assert await signing_reminders.manage_holder_ids(session) == [PERSON]
         assert await people.default_director(session) == PERSON
         assert await people.active_ids(session, [SERVICE, PERSON]) == {PERSON}
+
+
+def _grant(crm_user_id: int) -> dict[str, object]:
+    return {"crm_user_id": crm_user_id, "kinds": ["letter_out"], "basis": "charter", "valid_from": "2026-01-01"}
+
+
+async def test_signing_authority_is_not_issued_to_a_service_account(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    await seed_pair(container, "letters.register")
+    refused = await client.post("/api/v1/signing/authorities", json=_grant(SERVICE), headers=staff["admin"].headers)
+    assert refused.status_code == 422, refused.text
+    allowed = await client.post("/api/v1/signing/authorities", json=_grant(PERSON), headers=staff["admin"].headers)
+    assert allowed.status_code == 201, allowed.text
+
+
+async def test_an_authority_of_a_later_service_account_neither_signs_nor_is_offered(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    from app import clock
+    from app.services import signing_resolve
+
+    await seed_employee(container, SERVICE, full_name="Служебная Запись", permissions={"eds": ["letters.register"]})
+    issued = await client.post("/api/v1/signing/authorities", json=_grant(SERVICE), headers=staff["admin"].headers)
+    assert issued.status_code == 201, issued.text
+    today = clock.company_date(clock.now())
+    async with container.session_factory() as session:
+        before = await signing_resolve.letter_signer_options(session, today)
+    assert SERVICE in {o.crm_user_id for o in before}
+    await seed_employee(
+        container, SERVICE, full_name="Служебная Запись", permissions={"eds": ["letters.register"]}, is_service=True
+    )
+    async with container.session_factory() as session:
+        result = await signing_resolve.resolve(session, kind="letter_out", amount=None, currency=None, on_date=today)
+        options = await signing_resolve.letter_signer_options(session, today)
+    assert SERVICE not in {c.signer.crm_user_id for c in result.candidates}
+    assert SERVICE not in {o.crm_user_id for o in options}

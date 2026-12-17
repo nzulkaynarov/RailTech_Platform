@@ -356,3 +356,21 @@ async def test_service_account_with_the_section_is_not_offered(
     services = ask(client, "dir@railtech.uz", "?section=erp.calc.services&level=full")
     assert "Ильдар Инженеров" not in names(services)
     assert "Рустам Директоров" in names(services)
+
+
+async def test_a_service_account_is_not_offered_for_leads_handover(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
+) -> None:
+    """RESP-2: `GET /team` без раздела и проверка «ведёт лидов» не называют служебную запись."""
+    from app.services import team as team_service
+
+    headers = login(client, "man@railtech.uz", PASSWORD)
+    assert "Алия Каримова" in names(client.get("/api/v1/team", headers=headers))
+    async with sessions() as session:
+        assert await team_service.works_leads(session, team["manager"]) is True
+
+    await UserService(sessions).update(Actor.system(), team["manager"], UserPatch(is_service=True))
+
+    assert "Алия Каримова" not in names(client.get("/api/v1/team", headers=headers))
+    async with sessions() as session:
+        assert await team_service.works_leads(session, team["manager"]) is False

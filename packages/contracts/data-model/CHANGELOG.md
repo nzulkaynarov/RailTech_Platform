@@ -10,7 +10,7 @@
 - Как узнают другие системы: EDS — необязательное поле `is_service` снимка `identity.user.created|updated.v1` (аддитивно, `v1`); ERP — необязательное поле `is_service` провижининга (`ProvisionUserRequest`). Общих таблиц нет; поля нет (старый издатель) — прежнее значение. Смена признака — повод для события и провижининга; приёмник пишет копию, правки руками в ERP и EDS нет.
 - Начальное заполнение на проде без ручных шагов: отпечаток каталога (`identity_catalog_state`, ключи `eds_permissions`, `erp_permissions`) изменился — при первом старте `crm-worker` после выкладки сам переопубликует снимки всех сотрудников и перепровижинит сотрудников с доступом к ERP; повтор безвреден (применяется снимок «не старее»).
 - Служебных таблиц: 39 (список не менялся). Таблиц: 281 (без изменений).
-- Чем доказано: `make -C packages/contracts data-model-check`, миграции `accounts.0017` (ERP) и `4911cca19f5b` (EDS) вверх-вниз, тесты ERP `crm/tests/test_resp2_service_accounts.py`, EDS `tests/test_resp2_service_accounts.py`, CRM `tests/integration/test_resp2_service_flag.py`.
+- Чем доказано: `make -C packages/contracts data-model-check`, миграции `accounts.0017` (ERP) и `4911cca19f5b` (EDS) вверх-вниз, тесты ERP `crm/tests/test_resp2_service_accounts.py`, EDS `tests/test_resp2_service_accounts.py`, CRM `tests/unit/test_resp2_service_flag.py`.
 
 ## 0.3.8 — 2026-12-16 (TEMPLATES-QUOTE-KIND, вид шаблона «КП» в службе шаблонов)
 
