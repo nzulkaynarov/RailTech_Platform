@@ -1341,6 +1341,8 @@ export function toCard(
       version: p.quote.version,
       outgoing_number: p.quote.outgoing,
       valid_until: p.quote.valid_until,
+      // сумма КП без НДС (12 %): из неё форма «Выставить счёт» берёт предзаполнение
+      total_excl_vat: money((Number(p.total.amount) / 1.12).toFixed(2)),
     },
     contract: c
       ? {

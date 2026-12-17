@@ -588,3 +588,14 @@ describe("Карточка товара: виды документов из сп
     expect(within(form).getByRole("checkbox", { name: "Видно клиенту" })).toBeChecked();
   });
 });
+
+describe("Карточка товара: чужая или несуществующая (QUOTE-V2-CLIENT)", () => {
+  it("404 — «Позиция не найдена или недоступна вам», без «Не удалось загрузить» и без повтора", async () => {
+    signIn("supply@demo.example");
+    renderAt("/erp/catalog?item=9999");
+    const drawer = await screen.findByRole("dialog", { name: "Позиция" });
+    expect(await within(drawer).findByText("Позиция не найдена или недоступна вам")).toBeVisible();
+    expect(within(drawer).queryByText("Не удалось загрузить")).toBeNull();
+    expect(within(drawer).queryByRole("button", { name: "Повторить" })).toBeNull();
+  });
+});

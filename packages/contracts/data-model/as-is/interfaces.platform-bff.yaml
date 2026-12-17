@@ -2388,6 +2388,7 @@ schemas:
       "version": {"required": true, "type": "integer"}
       "outgoing_number": {"nullable": true, "required": true, "type": "string"}
       "valid_until": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "total_excl_vat": {"description": "Сумма принятого КП без НДС: подставляется в форму «Выставить счёт»", "nullable": true, "ref": "ProjectMoney", "required": false}
   "ProjectContractSendBlockerCode":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "listEdsProjects", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"description": "visas_not_requested — договор ещё не на визах; visas_declined — EDS не принял договор на визы (причина в remark); visas_pending — не все визы поставлены; visas_returned — виза возвращена с замечанием; no_visa_holder — в компании нет держателя нужного права (ссылка в настройки); CONTRACT_DEVIATION_PENDING — отступление от шаблона ждёт решения (ДОК-10); CONTRACT_NEEDS_OUR_SIGNATURE — нужна наша подпись до отправки (ДОК-10)", "enum": ["visas_not_requested", "visas_declined", "visas_pending", "visas_returned", "no_visa_holder", "CONTRACT_DEVIATION_PENDING", "CONTRACT_NEEDS_OUR_SIGNATURE"], "type": "string"}

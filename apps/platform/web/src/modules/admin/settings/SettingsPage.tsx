@@ -31,6 +31,7 @@ export function SettingsPage({
   subtitle,
   extra,
   editable: given,
+  inlineSaveBars,
   children,
 }: {
   sectionKey: string;
@@ -38,6 +39,11 @@ export function SettingsPage({
   editable?: boolean;
   subtitle?: ReactNode;
   extra?: ReactNode;
+  /**
+   * На странице несколько карточек со своей формой и своим баром сохранения («Продажи», «Налоги и валюты»): бары не липнут
+   * к низу окна друг на друга, а стоят под своей карточкой — у каждой видна своя кнопка, правка одной не прячется за другой.
+   */
+  inlineSaveBars?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation("modules");
@@ -59,7 +65,7 @@ export function SettingsPage({
   return (
     <PageFrame
       layout={FORM_PAGES.includes(sectionKey) ? "settings" : "registry"}
-      className="pf-set-page"
+      className={inlineSaveBars ? "pf-set-page pf-set-page--inline-bars" : "pf-set-page"}
     >
       <PageHeader
         title={title}

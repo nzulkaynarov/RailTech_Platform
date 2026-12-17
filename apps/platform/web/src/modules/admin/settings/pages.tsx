@@ -47,7 +47,7 @@ export function NumberingPage() {
 export function TaxesPage() {
   const { me } = useAuth();
   return (
-    <SettingsPage sectionKey="taxes">
+    <SettingsPage sectionKey="taxes" inlineSaveBars>
       <Solo>
         <PlatformTab />
       </Solo>
@@ -66,7 +66,7 @@ export function TaxesPage() {
 /** Компания · Продажи: условия нового КП (срок, оплата, гарантия, маржа, базис) и политика каталога — бывшие «Условия КП». */
 export function SalesPage() {
   return (
-    <SettingsPage sectionKey="sales">
+    <SettingsPage sectionKey="sales" inlineSaveBars>
       <Card styles={{ body: { padding: 0 } }}>
         <QuoteSettings group="sales" />
       </Card>

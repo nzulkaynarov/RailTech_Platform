@@ -434,16 +434,10 @@ class Quote(models.Model):
 
     @property
     def effective_delivery_lead_time_days(self) -> int:
-        if self.delivery_lead_time_days is not None:
-            return self.delivery_lead_time_days
-        return max(
-            (
-                item.lead_time_days
-                for item in self.items.all()
-                if item.display_type == QuoteItem.DisplayType.ITEM and not item.is_optional
-            ),
-            default=0,
-        )
+        # Одно правило срока КП и строк — crm.services.quotes.pricing (QUOTE-V2-CLIENT)
+        from crm.services.quotes.pricing import effective_quote_lead_time
+
+        return effective_quote_lead_time(self)
 
     def recalculate_totals(self):
         """

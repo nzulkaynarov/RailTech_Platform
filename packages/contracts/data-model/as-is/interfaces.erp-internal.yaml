@@ -6162,6 +6162,7 @@ schemas:
       "version": {"required": true, "type": "integer"}
       "outgoing_number": {"required": true, "type": "string"}
       "valid_until": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "total_excl_vat": {"allOf": [{"ref": "ProjectMoney"}], "description": "Сумма принятого КП без НДС: Платформа подставляет её в «Выставить счёт»", "nullable": true, "required": true}
   "QuoteChannelAvailability":
     used_by: {"request": [], "response": ["crm_deals_assign_create", "crm_deals_change_stage_create", "crm_deals_claim_create", "crm_deals_create", "crm_deals_force_change_stage_create", "crm_deals_list", "crm_deals_partial_update", "crm_deals_release_create", "crm_deals_retrieve", "crm_deals_update", "crm_quotes_approval_act_create", "crm_quotes_charges_reorder_create", "crm_quotes_create", "crm_quotes_deliver_create", "crm_quotes_duplicate_create", "crm_quotes_force_approve_create", "crm_quotes_hand_over_create", "crm_quotes_list", "crm_quotes_my_approval_queue_list", "crm_quotes_partial_update", "crm_quotes_recall_create", "crm_quotes_record_client_decision_create", "crm_quotes_retrieve", "crm_quotes_revoke_public_link_create", "crm_quotes_send_to_client_create", "crm_quotes_set_delivery_basis_create", "crm_quotes_submit_for_review_create", "crm_quotes_update"]}
     meta: {"description": "Доступность каналов отправки КП по фактическим контактам клиента (D17G-2).", "type": "object"}

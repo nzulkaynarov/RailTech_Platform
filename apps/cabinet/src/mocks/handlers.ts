@@ -44,7 +44,7 @@ const API = '*/api/portal/v1';
 const SESSION_KEY = 'cabinet.mock.session';
 
 type Role = 'actor' | 'viewer';
-type Dataset = 'demo' | 'empty';
+type Dataset = 'demo' | 'empty' | 'versions';
 /** Роли и модули сессии мока; модули — любые строки (тест «неизвестный модуль не рисуется»). */
 export interface MockAccess {
   roles: Schemas['Me']['roles'];
@@ -87,7 +87,10 @@ function createDb(dataset: Dataset = 'demo') {
   const empty = dataset === 'empty';
   return {
     requests: empty ? [] : structuredClone(fixtures.requests),
-    quotes: empty ? [] : structuredClone(fixtures.quotes),
+    // `versions` — демо плюс версии КП после «Отозвать и исправить» (отозвана, заменена, новая)
+    quotes: empty
+      ? []
+      : structuredClone(dataset === 'versions' ? [...fixtures.quotes, ...fixtures.quoteVersions] : fixtures.quotes),
     contracts: empty ? [] : structuredClone(fixtures.contracts),
     invoices: empty ? [] : structuredClone(fixtures.invoices),
     acts: empty ? [] : structuredClone(fixtures.acts),
@@ -131,13 +134,13 @@ function createDb(dataset: Dataset = 'demo') {
 }
 
 type Db = ReturnType<typeof createDb>;
-let dbs: Record<Dataset, Db> = { demo: createDb('demo'), empty: createDb('empty') };
+let dbs: Record<Dataset, Db> = { demo: createDb('demo'), empty: createDb('empty'), versions: createDb('versions') };
 
 /** Для тестов: чистая сессия и данные фикстур. */
 export function resetMockPortal(): void {
   setMockSession(null);
   docLinkStates.clear();
-  dbs = { demo: createDb('demo'), empty: createDb('empty') };
+  dbs = { demo: createDb('demo'), empty: createDb('empty'), versions: createDb('versions') };
   resetMockCrmForm();
   resetMockLegal();
 }
@@ -337,7 +340,7 @@ function sessionFromToken(token: string, authMethod: MockSession['auth_method'])
     role: token.includes('viewer') ? 'viewer' : 'actor',
     auth_method: authMethod,
     guest: token.includes('guestonly') || undefined,
-    dataset: token.includes('empty') ? 'empty' : 'demo',
+    dataset: token.includes('empty') ? 'empty' : token.includes('versions') ? 'versions' : 'demo',
     // Токен с `dual` — клиент и партнёр сразу (меню «Покупаю / Поставляю»), `partner` — партнёр (каталог и заявки +
     // «Мои товары»), `partner-min` — только «Мои товары» (ADR-0022)
     access: token.includes('dual')

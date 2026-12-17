@@ -25,15 +25,25 @@ function parseAmount(raw: string): string | null {
  * «Выставить счёт» вручную (DOC-CANCEL): сумма без НДС, назначение и необязательный срок. НДС по настройке компании и
  * номер по правилу нумерации ставит ERP. Нужен, когда живого счёта нет — например, единственный счёт отменили: без него
  * проект встаёт. Блок есть, только когда ERP отдала `can_create_invoice` (право `finance.invoice`, проект не выполнен).
+ * Сумма предзаполнена суммой принятого КП без НДС (`suggestedAmount`); пустого поля, которое человек переписывает с экрана
+ * КП, нет.
  */
-export function InvoiceCreateBlock({ objectId }: { objectId: string }) {
+export function InvoiceCreateBlock({
+  objectId,
+  suggestedAmount,
+}: {
+  objectId: string;
+  /** Сумма принятого КП без НДС («1500.00»): форма открывается с ней, человек правит как нужно (QUOTE-V2-CLIENT) */
+  suggestedAmount?: string | null;
+}) {
   const { t } = useTranslation("projects");
   const failedText = useFailedText();
   const notify = useNotify();
   const apply = useApplyCard(objectId);
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [amount, setAmount] = useState("");
+  const prefill = suggestedAmount && parseAmount(suggestedAmount) !== null ? suggestedAmount : "";
+  const [amount, setAmount] = useState(prefill);
   const [purpose, setPurpose] = useState("");
   const [due, setDue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +65,7 @@ export function InvoiceCreateBlock({ objectId }: { objectId: string }) {
   const ready = sum !== null && purpose.trim() !== "" && dueOk;
   const reset = () => {
     setOpen(false);
-    setAmount("");
+    setAmount(prefill);
     setPurpose("");
     setDue("");
     setError(null);

@@ -4640,6 +4640,10 @@ export const getGetEdsProjectResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getGetEdsProjectResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -5459,6 +5463,10 @@ export const getCreateEdsProjectContractResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -6317,6 +6325,10 @@ export const getActEdsProjectContractResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -7172,6 +7184,10 @@ export const getScanEdsProjectContractResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -8043,6 +8059,10 @@ export const getRecordEdsProjectContractOriginalResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -8901,6 +8921,10 @@ export const getRecordEdsProjectContractRemarksResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -9759,6 +9783,10 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -10617,6 +10645,10 @@ export const getRequestEdsProjectSigningResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -11498,6 +11530,10 @@ export const getCreateEdsProjectInvoiceResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -12356,6 +12392,10 @@ export const getCancelEdsProjectInvoiceResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -13214,6 +13254,10 @@ export const getActEdsProjectActResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getActEdsProjectActResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -14048,6 +14092,10 @@ export const getScanEdsProjectActResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getScanEdsProjectActResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -14894,6 +14942,10 @@ export const getMarkEdsProjectDeliveryResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -15749,6 +15801,10 @@ export const getRecordEdsProjectDeliveryClientResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -16607,6 +16663,10 @@ export const getAcceptEdsProjectActResponseProjectQuoteMock = (
       null,
     ]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    total_excl_vat: faker.helpers.arrayElement([
+      { ...getAcceptEdsProjectActResponseProjectMoneyMock() },
+      null,
+    ]),
   },
   ...overrideResponse,
 });

@@ -955,7 +955,13 @@ def project_card(deal, user) -> dict:
     return {
         **row,
         "quote": (
-            {**_quote_ref(quote), "outgoing_number": quote.outgoing_number or "", "valid_until": quote.valid_until}
+            {
+                **_quote_ref(quote),
+                "outgoing_number": quote.outgoing_number or "",
+                "valid_until": quote.valid_until,
+                # сумма КП без НДС в валюте проекта: из неё Платформа заполняет «Выставить счёт» (форма принимает без НДС)
+                "total_excl_vat": _money(quote.total_excl_vat, deal_currency),
+            }
             if quote
             else None
         ),

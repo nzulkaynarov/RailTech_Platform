@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 
 import { http, HttpResponse } from "msw";
 
+import type { Schemas } from "@/api/portal";
 import i18n from "@/i18n";
-import { MOCK_ACCEPT_CODE } from "@/mocks/fixtures";
+import { MOCK_ACCEPT_CODE, quotes } from "@/mocks/fixtures";
 import { portalServer } from "@/mocks/server";
 import { renderApp, signedIn } from "@/test/render";
 import {
@@ -42,8 +43,8 @@ describe("КП", () => {
     const lines = screen.getByRole("list", { name: "Состав предложения" });
     expect(within(lines).getByText("Товары")).toBeInTheDocument();
     expect(within(lines).getByText("Подшипник 6205-2RS")).toBeInTheDocument();
-    // ЕД-4: позиция каталога — наш артикул и миниатюра с версией фото
-    expect(within(lines).getByText("RT-01001")).toBeInTheDocument();
+    // ЕД-4: позиция каталога — миниатюра с версией фото; код один, как в PDF (обозначение в описании), внутреннего рядом нет
+    expect(within(lines).queryByText("RT-01001")).not.toBeInTheDocument();
     expect(
       lines.querySelector('img[src*="/api/portal/v1/items/1001/thumbnail?v=1"]'),
     ).not.toBeNull();
@@ -481,6 +482,146 @@ describe("КП", () => {
     signedIn();
     renderApp("/quotes/999");
     expect(await heading("Страница не найдена")).toBeInTheDocument();
+  });
+
+  describe("версии КП после «Отозвать и исправить» (QUOTE-V2-CLIENT)", () => {
+    const v1: Schemas["Quote"] = {
+      ...quotes[2],
+      id: 340,
+      number: "KP-2026-0060",
+      version: 1,
+      status: "withdrawn",
+      public_url: "https://cabinet.example.com/q/kp-2026-0060-v1",
+      pdf_document_id: null,
+      rejected_reason: null,
+      replaced_by: null,
+      previous_version: null,
+    };
+    const v2: Schemas["Quote"] = {
+      ...quotes[0],
+      id: 341,
+      number: "KP-2026-0060",
+      version: 2,
+      status: "sent",
+      replaced_by: null,
+      previous_version: null,
+    };
+    const listItem = (quote: Schemas["Quote"]) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { lines, public_url, pdf_document_id, rejected_reason, comments, previous_version, ...item } = quote;
+      return item;
+    };
+    const serve = (all: Array<Schemas["Quote"]>) =>
+      portalServer.use(
+        http.get("*/api/portal/v1/quotes", () => HttpResponse.json(all.map(listItem))),
+        http.get("*/api/portal/v1/quotes/:id", ({ params }) => {
+          const found = all.find((quote) => quote.id === Number(params.id));
+          return found
+            ? HttpResponse.json(found)
+            : HttpResponse.json({ detail: "NOT_FOUND" }, { status: 404 });
+        }),
+      );
+
+    it("отозвана, новой версии ещё нет: в списке — «Отозвано — готовится новая версия», страница открывается на чтение", async () => {
+      serve([v1]);
+      signedIn();
+      renderApp("/quotes");
+      await heading("Коммерческие предложения");
+      expect(
+        await screen.findByText("Отозвано — готовится новая версия"),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/ждут? вашего решения/)).not.toBeInTheDocument();
+    });
+
+    it("страница отозванной версии открывается на чтение: без «Принять» и без «Страница не найдена»", async () => {
+      serve([v1]);
+      signedIn();
+      renderApp("/quotes/340");
+      await heading("Коммерческое предложение KP-2026-0060");
+      expect(
+        screen.getAllByText("Отозвано — готовится новая версия").length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(
+        screen.queryByRole("button", { name: "Принять" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Отклонить" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("Страница не найдена")).not.toBeInTheDocument();
+      await expectNoAxeViolations();
+    });
+
+    it("новая версия отправлена: старая — «Версия 1 — заменена» со ссылкой на новую, у новой — ссылка на старую", async () => {
+      const replaced: Schemas["Quote"] = {
+        ...v1,
+        status: "superseded",
+        replaced_by: { id: 341, version: 2 },
+      };
+      const current = { ...v2, previous_version: { id: 340, version: 1 } };
+      serve([current, replaced]);
+      signedIn();
+      renderApp("/quotes/340");
+      await heading("Коммерческое предложение KP-2026-0060");
+      expect(screen.getByText("Версия 1 — заменена")).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Открыть версию 2" }),
+      ).toHaveAttribute("href", "/quotes/341");
+      expect(
+        screen.queryByRole("button", { name: "Принять" }),
+      ).not.toBeInTheDocument();
+      await expectNoAxeViolations();
+    });
+
+    it("страница новой версии: ссылка «Версия 1 — заменена» ведёт на старую, принять новую можно", async () => {
+      const current = { ...v2, previous_version: { id: 340, version: 1 } };
+      serve([current, { ...v1, status: "superseded", replaced_by: { id: 341, version: 2 } }]);
+      signedIn();
+      renderApp("/quotes/341");
+      await heading("Коммерческое предложение KP-2026-0060");
+      expect(
+        screen.getByRole("link", { name: "Версия 1 — заменена" }),
+      ).toHaveAttribute("href", "/quotes/340");
+      expect(
+        await screen.findByRole("button", { name: "Принять" }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("срок строки — тот же, что в PDF: «до N дней» из lead_time_days; обещанной даты нет, «—» не остаётся", async () => {
+    const dated = structuredClone(quotes[0]);
+    const goods = dated.lines.find((line) => line.kind === "item");
+    if (!goods) throw new Error("fixture");
+    goods.promised_date = null;
+    goods.lead_time_days = 12;
+    portalServer.use(
+      http.get("*/api/portal/v1/quotes/301", () => HttpResponse.json(dated)),
+    );
+    signedIn();
+    renderApp("/quotes/301");
+    await heading("Коммерческое предложение KP-2026-0042");
+    const lines = screen.getByRole("list", { name: "Состав предложения" });
+    expect(within(lines).getByText("до 12 дней")).toBeInTheDocument();
+  });
+
+  it("срок строки — одно правило с PDF: «до N дней» важнее обещанной даты; «уточняется» из ERP, а не прочерк", async () => {
+    const quote = structuredClone(quotes[0]);
+    const goods = quote.lines.filter((line) => line.kind === "item");
+    if (goods.length < 2) throw new Error("fixture");
+    goods[0].promised_date = "2026-11-05";
+    goods[0].lead_time_days = 30;
+    goods[1].promised_date = null;
+    goods[1].lead_time_days = null;
+    goods[1].lead_pending = true;
+    portalServer.use(
+      http.get("*/api/portal/v1/quotes/301", () => HttpResponse.json(quote)),
+    );
+    signedIn();
+    renderApp("/quotes/301");
+    await heading("Коммерческое предложение KP-2026-0042");
+    const lines = screen.getByRole("list", { name: "Состав предложения" });
+    expect(within(lines).getByText("до 30 дней")).toBeInTheDocument();
+    expect(within(lines).queryByText("5 нояб. 2026 г.")).not.toBeInTheDocument();
+    expect(within(lines).getByText("Уточняется")).toBeInTheDocument();
   });
 
   it("пусто — пустое состояние", async () => {
