@@ -563,6 +563,7 @@ def catalog_reviewers():
     own_id = own_company_id()
     return CustomUser.objects.filter(
         is_active=True,
+        is_service=False,
         memberships__company_id=own_id,
         memberships__is_active=True,
         memberships__company_roles__permissions__contains=["catalog.publish"],

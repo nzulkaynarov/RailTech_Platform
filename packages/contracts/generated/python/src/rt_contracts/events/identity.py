@@ -129,6 +129,10 @@ class User(BaseModel):
     position: Annotated[str | None, Field(max_length=120)]
     language: Language
     is_active: bool
+    is_service: bool | None = None
+    """
+    Необязательно (v1, аддитивно, RESP-2): служебная учётная запись (тестовый или технический вход, `users.is_service` CRM). Её нельзя назначить ответственным, исполнителем или подписантом, она не попадает в списки выбора и «кто может», ей не шлются колокольчики. Входить и работать под ней можно. Нет поля — `false` (снимок до RESP-2). Подписчик заменяет признак целиком по снимку
+    """
     platform_roles: list[PlatformRoleCode]
     """
     Роли Платформы; пусто — роли ведутся вручную

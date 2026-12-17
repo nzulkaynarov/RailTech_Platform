@@ -3,9 +3,9 @@
 Зона виз расчёта (товары, услуги) принадлежит держателю права `ZONE_PERMISSION[zone]`. Назначенный на зону человек
 считается исполнителем, только пока он может действовать: учётная запись действует, он участник своей компании и право
 зоны у него есть. Иначе зона «свободна»: строки и визу даёт любой действующий держатель права зоны (`holders`), а экран
-называет их. Назначить на зону и звать колокольчиком можно только держателя права через роль: суперпользователь (им бывает и
-служебная запись ERP; признака «служебная» в ERP нет, он у CRM) действует через `has_perm`, но исполнителем не
-назначается. В списке «кто может» он стоит, только если держателей по ролям нет.
+называет их. Назначить на зону и звать колокольчиком можно только держателя права через роль и не служебную запись
+(`is_service`, признак CRM, RESP-2). Суперпользователь (им бывает и служебная запись ERP) действует через `has_perm`,
+но исполнителем не назначается. В списке «кто может» он стоит, только если держателей по ролям нет.
 """
 
 from __future__ import annotations
@@ -29,8 +29,8 @@ def zone_permission(zone: str) -> str:
 
 
 def holder_ids(perm: str, *, admins: bool = False) -> set[int]:
-    """Действующие сотрудники своей компании, чьи роли дают право `perm`. Администратор платформы (`is_superuser`) проходит
-    любые проверки и под служебными учётными записями ERP — тоже он: по умолчанию в список он не входит; `admins=True` —
+    """Действующие сотрудники своей компании, чьи роли дают право `perm`; служебная запись (`is_service`, RESP-2) не в счёт.
+    Администратор платформы (`is_superuser`) проходит любые проверки и под служебными учётными записями ERP — тоже он: по умолчанию в список он не входит; `admins=True` —
     «кто может действовать» (суперпользователи без членства добавляются)."""
     company_id = own_company_id()
     if not company_id:
@@ -41,6 +41,7 @@ def holder_ids(perm: str, *, admins: bool = False) -> set[int]:
         members__is_active=True,
         members__user__is_active=True,
         members__user__is_superuser=False,
+        members__user__is_service=False,  # RESP-2: служебная запись — не человек в «кто может», не исполнитель
     ).values_list("permissions", "members__user_id")
     ids = {user_id for permissions, user_id in rows if perm in (permissions or [])}
     if admins:
@@ -109,9 +110,11 @@ def step_zones(task, quote, user_id: Optional[int]) -> set[str]:
 
 def people(users: Iterable[CustomUser]) -> list[dict[str, Any]]:
     """Имя и должность — без почты и телефона (правило ACCESS-HINT: отказ называет людей, а не контакты)."""
+    from accounts.services.staff_position import position_of
+
     from .calculation import person_name
 
-    return [{"name": person_name(user), "position": (user.position or "").strip() or None} for user in users]
+    return [{"name": person_name(user), "position": position_of(user) or None} for user in users]
 
 
 def _named_holders(perm: str) -> list[CustomUser]:

@@ -35,6 +35,12 @@ class ProvisionPayload:
     role_codes: tuple[str, ...] | None = None
     # ТЕСТ-2: «Показывать тестовые» — ERP шлёт записи тестовых компаний только таким сотрудникам
     show_test: bool | None = None
+    # RESP-2: служебная запись — ERP не предлагает её людьми; `None` — поле не отправляется
+    is_service: bool | None = None
+    # SIGN-POS: должность ведёт CRM; `position` — русский снимок (`""` — снята), `position_code` —
+    # код справочника или `None` (текст без кода). `position is None` — поля не отправляются.
+    position_code: str | None = None
+    position: str | None = None
 
     def as_json(self) -> dict[str, Any]:
         body: dict[str, Any] = {
@@ -49,6 +55,11 @@ class ProvisionPayload:
             body["role_codes"] = list(self.role_codes)
         if self.show_test is not None:
             body["show_test"] = self.show_test
+        if self.is_service is not None:
+            body["is_service"] = self.is_service
+        if self.position is not None:
+            body["position"] = self.position
+            body["position_code"] = self.position_code
         return body
 
 

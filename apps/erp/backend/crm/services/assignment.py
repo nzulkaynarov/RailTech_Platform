@@ -123,7 +123,7 @@ def assign_deal(deal_id: int, actor: CustomUser, assignee_id: int) -> Tuple[Opti
     deal = _locked_deal(deal_id)
     if deal is None:
         return None, "DEAL_NOT_FOUND"
-    if not is_seller(assignee):
+    if not is_seller(assignee) or assignee.is_service:  # RESP-2: служебную запись людьми не назначают
         return None, "ASSIGNEE_NOT_IN_OWN_COMPANY"
     deal.assigned_to = assignee
     deal.assigned_at = timezone.now()

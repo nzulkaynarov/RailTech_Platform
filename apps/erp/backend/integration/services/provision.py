@@ -244,9 +244,19 @@ def provision_crm_user(data: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
         user.is_superuser = False
         user.is_staff = False
 
+    if "is_service" in data:  # RESP-2: копия признака CRM; поля нет (старый CRM) — прежнее значение
+        user.is_service = bool(data["is_service"])
+        update_fields.append("is_service")
+
     if "show_test" in data:  # ТЕСТ-2: копия флага CRM — по ней ERP решает, кому слать записи тестовых компаний
         user.preferences = {**(user.preferences or {}), "show_test": bool(data["show_test"])}
         update_fields.append("preferences")
+
+    # Должность ведёт CRM: русское название — копия в `user.position`, в ERP не правится; код — в снимке ниже, по нему
+    # документы берут название на своём языке (`accounts.services.staff_position`).
+    if "position" in data:
+        user.position = (data["position"] or "").strip()[:120]
+        update_fields.append("position")
 
     # update_fields: полная запись затёрла бы `token_version`, выросший при параллельном отзыве доступа.
     user.save(update_fields=update_fields)
@@ -258,6 +268,10 @@ def provision_crm_user(data: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
     )
     # Что пришло в последний раз — для привязки к своей компании, созданной позже (FIX-P1-2).
     mapping.provision_snapshot = {"role": role, "permissions": list(permissions), "role_codes": role_codes}
+    if "position_code" in data:
+        mapping.provision_snapshot["position_code"] = (data["position_code"] or "").strip() or None
+    elif "position_code" in previous:  # старый CRM код не прислал — прежний остаётся
+        mapping.provision_snapshot["position_code"] = previous["position_code"]
     mapping.save(update_fields=["provision_snapshot", "updated_at"])
 
     # Привязка к компании бэк-офиса (own_company)

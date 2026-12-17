@@ -2,7 +2,7 @@
 schema_version: 1
 system: eds
 source: "apps/eds/app/models (SQLAlchemy metadata)"
-counts: {"tables": 39, "views": 0, "columns": 458, "foreign_keys": 32, "constraints": 56, "indexes": 60, "soft_delete_tables": 4, "text_record_columns": 11}
+counts: {"tables": 39, "views": 0, "columns": 459, "foreign_keys": 32, "constraints": 56, "indexes": 60, "soft_delete_tables": 4, "text_record_columns": 11}
 tables:
   - name: "ai_suggestions"
     kind: "table"
@@ -286,6 +286,7 @@ tables:
       - {"name": "position", "type": "string(120)", "native": "VARCHAR(120)", "null": true}
       - {"name": "language", "type": "string(2)", "native": "VARCHAR(2)", "null": false, "db_default": "ru"}
       - {"name": "is_active", "type": "bool", "native": "BOOLEAN", "null": false}
+      - {"name": "is_service", "type": "bool", "native": "BOOLEAN", "null": false, "db_default": "false"}
       - {"name": "permissions_eds", "type": "array", "native": "TEXT[]", "null": false, "db_default": "'{}'::text[]"}
       - {"name": "sections", "type": "json", "native": "JSONB", "null": false, "db_default": "'{}'::jsonb"}
       - {"name": "deputy_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}

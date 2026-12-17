@@ -70,6 +70,7 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
 
     link, raw = doc_links.mint_document_link(kind, doc, email, name)
     code = spec.currency_code(doc)
+    language = link.contact.language if link.contact is not None else None
     context = {
         "kind": kind,
         "reminder": reminder,
@@ -79,7 +80,7 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
         "total": money(spec.total(doc), code),
         "public_link": doc_links.build_url(raw),
         **_facts(kind, doc, code, money),
-        **signature_of(doc.deal),
+        **signature_of(doc.deal, language or "ru"),
         **email_brand(doc_links._seller_company(link)),
     }
     log = send_templated_email(
@@ -87,7 +88,7 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
         context,
         to=[email.strip().lower()],
         channel="transactional",
-        language=link.contact.language if link.contact is not None else None,
+        language=language,
         reply_to=reply_to_for(doc.deal),
         attachments=attachments,
         ref=(kind, doc_id),  # отказ почты вернётся отправителю документа (notifications.mail_failure)

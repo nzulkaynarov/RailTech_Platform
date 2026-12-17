@@ -46,13 +46,14 @@ async def by_section(
     section: str,
     level: Level,
     *,
-    skip_service: bool = False,
+    skip_service: bool = True,
     skip_owner: bool = False,
     skip_ids: frozenset[int] = frozenset(),
 ) -> list[TeamMember]:
     """Активные сотрудники, у которых раздел на уровне не ниже `level`; по имени.
 
-    `skip_service` — без служебных учётных записей (ДОСТ-1п): так выбирают «к кому идти».
+    `skip_service` — без служебных учётных записей (ДОСТ-1п, RESP-2; по умолчанию): служебная
+    запись не предлагается человеком ни в одном списке; `False` — только если вызывающему нужны все.
     `skip_owner` — без владельца платформы, `skip_ids` — без названных (вызывающий).
     """
     checked_section(section)

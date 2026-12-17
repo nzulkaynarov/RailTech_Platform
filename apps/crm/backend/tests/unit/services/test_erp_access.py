@@ -147,6 +147,36 @@ async def test_provision_without_chosen_roles_sends_an_empty_list(wired: dict[st
     assert client.provisioned[0].role_codes == ()
 
 
+@pytest.mark.asyncio
+async def test_provision_sends_the_position_code_and_the_russian_snapshot(
+    wired: dict[str, Any],
+) -> None:
+    """SIGN-POS: должность ведёт CRM; ERP по коду печатает её на языке документа."""
+    wired["user"].position, wired["user"].position_code = "Менеджер по продажам", "sales_manager"
+    client = FakeClient()
+    await _service(client).provision(5)
+    assert (client.provisioned[0].position, client.provisioned[0].position_code) == (
+        "Менеджер по продажам",
+        "sales_manager",
+    )
+
+
+@pytest.mark.asyncio
+async def test_provision_sends_the_service_flag(wired: dict[str, Any]) -> None:
+    """RESP-2: ERP узнаёт служебную запись провижинингом."""
+    wired["user"].is_service = True
+    client = FakeClient()
+    await _service(client).provision(5)
+    assert client.provisioned[0].is_service is True
+
+
+@pytest.mark.asyncio
+async def test_provision_without_a_position_sends_it_cleared(wired: dict[str, Any]) -> None:
+    client = FakeClient()
+    await _service(client).provision(5)
+    assert (client.provisioned[0].position, client.provisioned[0].position_code) == ("", None)
+
+
 def _in_catalog_order(*codes: str) -> tuple[str, ...]:
     return tuple(c for c in ERP_PERMISSIONS if c in codes)
 

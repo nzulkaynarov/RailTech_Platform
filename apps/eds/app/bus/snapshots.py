@@ -42,6 +42,8 @@ class UserSnapshot(BaseModel):
     position: str | None = None
     language: Literal["ru", "uz", "en"] = "ru"
     is_active: bool
+    # Нет поля — не служебная (снимок до RESP-2).
+    is_service: bool = False
     permissions: Permissions | None = None
     # Нет поля или `null` — замещения нет (CRM до SIGN-2 поле не публикует).
     deputy: Deputy | None = None
