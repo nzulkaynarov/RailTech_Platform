@@ -97,12 +97,24 @@ async def _resync(escalation_id: int) -> None:
 
 def _rejected(exc: DomainError) -> str:
     """Почему «Забрать» не сработало; неизвестная ошибка — не «нет прав», а «откройте CRM»."""
-    people = exc.details.get("who_can")
-    if isinstance(people, list) and people and isinstance(people[0], dict):
-        who = ", ".join(str(p.get("name", "")) for p in people[:2] if p.get("name"))
-        if who:
-            return tx.HELD_BY_OTHER.format(name=who)
     name = exc.details.get("assigned_user_name")
+    if exc.details.get("reason") == "not_lead_owner" or exc.details.get("who_can"):
+        # as in the card: «ведёт» is the owner only, the others who may act are a separate line
+        people = exc.details.get("who_can")
+        names = [
+            str(p["name"])
+            for p in (people if isinstance(people, list) else [])
+            if isinstance(p, dict) and p.get("name") and p.get("name") != name
+        ][:2]
+        parts = []
+        if isinstance(name, str) and name:
+            parts.append(tx.HELD_BY_OTHER.format(name=name))
+            if names:
+                parts.append(tx.HELD_WHO_CAN.format(names=", ".join(names)))
+        elif names:
+            parts.append(tx.HELD_FREE_WHO_CAN.format(names=", ".join(names)))
+        if parts:
+            return " ".join([*parts, tx.HELD_HINT])
     if exc.details.get("reason") == "lead_taken" and isinstance(name, str) and name:
         return tx.TAKEN_BY_OTHER.format(name=name)
     return tx.REJECTED.get(exc.code, tx.TAKE_FAILED)

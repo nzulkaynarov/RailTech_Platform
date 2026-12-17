@@ -6,6 +6,7 @@ optional `next`, the same generic payload the other systems reuse.
 """
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -66,19 +67,28 @@ async def facts_for(session: AsyncSession, lead: Lead, who: Principal) -> Facts:
     )
 
 
-async def takeable(
+@dataclass(frozen=True, slots=True)
+class RowAccess:
+    """What a list row offers: each flag is the `decide` answer for the same action."""
+
+    take: bool = False
+    hand_over: bool = False
+    create_request: bool = False
+
+
+async def row_access(
     session: AsyncSession,
     leads: Sequence[Lead],
     who: Principal,
     escalations: Mapping[int, Escalation],
-) -> set[int]:
-    """Leads of a list `who` may take (the «Взять» of a row): the same `decide`, with the facts
-    about the asker computed once and the facts about each owner cached."""
+) -> dict[int, RowAccess]:
+    """«Взять», «Разобрать» and «Создать заявку» of the rows of a list: the same `decide`, with
+    the facts about the asker computed once and the facts about each owner cached."""
     works = await team_service.works_leads(session, who.user_id)
     override = await team_service.holds(session, who.user_id, *OVERRIDE)
     owner_free: dict[int | None, bool] = {None: True}
     deputy: dict[int, bool] = {}
-    taken: set[int] = set()
+    rows: dict[int, RowAccess] = {}
     for lead in leads:
         owner = lead.assigned_user_id
         if owner not in owner_free:
@@ -104,9 +114,12 @@ async def takeable(
             claimable=not human and not (handed and owner not in (None, who.user_id)),
             human_led=human and owner is not None,
         )
-        if decide(facts, Action.TAKE).allowed and not (human and owner == who.user_id):
-            taken.add(lead.id)
-    return taken
+        rows[lead.id] = RowAccess(
+            take=decide(facts, Action.TAKE).allowed and not (human and owner == who.user_id),
+            hand_over=decide(facts, Action.HAND_OVER).allowed,
+            create_request=decide(facts, Action.CREATE_REQUEST).allowed,
+        )
+    return rows
 
 
 async def decide_for(session: AsyncSession, lead: Lead, who: Principal, action: Action) -> Decision:
@@ -201,6 +214,7 @@ async def my_access(session: AsyncSession, lead: Lead, who: Principal) -> LeadMy
         and not assign_needs_take(lead, facts.owner_in_zone),
         create_request=allowed[Action.CREATE_REQUEST].allowed,
         edit=allowed[Action.EDIT].allowed,
+        hand_over=allowed[Action.HAND_OVER].allowed,
         snooze=allowed[Action.SNOOZE].allowed,
         return_to_bot=allowed[Action.RETURN_TO_BOT].allowed,
         led_by_user_id=led_by,

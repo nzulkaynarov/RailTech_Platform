@@ -114,7 +114,7 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
   const refresh = useRefreshCrm();
   const take = useTakeCrmLead();
   const canReply = canWorkLeads(me);
-  const canCreate = canCreateFromLead(me, row.assigned);
+  const canCreate = canCreateFromLead(me, row.create_request);
   const [params] = useSearchParams();
   const toDialog = `/crm/leads${withParams(params, { lead: row.lead, create: null, panel: "open", tab: "dialog" })}`;
   if (row.status === "wants_quote" && canCreate) {
@@ -143,7 +143,7 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
   if (
     !canReply &&
     canEdit(me, "crm.leads.triage") &&
-    !row.assigned &&
+    row.hand_over === true &&
     !isLostOrHanded(row.status)
   ) {
     // Первая линия (D17G-1): «Разобрать» — в диалог, где «Передать менеджеру» с запиской.

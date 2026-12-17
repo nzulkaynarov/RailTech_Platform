@@ -47,10 +47,12 @@ test("«Клиенту уйдёт» в строке списка и над «О�
     await page.setViewportSize({ width, height: 900 });
     await spaGoto(page, "/crm/leads?view=all");
     await expect(page.getByText(/^Клиенту уйдёт: «/).first()).toBeVisible();
+    await expect(page.getByText(/номер телефона/).first()).toBeVisible();
     await expectNoViolations(page, `resp1 list notice ${String(width)}`);
     await settledScreenshot(page, "list-take-notice");
     await openLead(page, "L-2041");
     await expect(page.getByTestId("client-gets-reply")).toBeVisible();
+    await expect(page.getByTestId("client-gets-reply")).toContainText("номер телефона");
     await expectNoViolations(page, `resp1 composer notice ${String(width)}`);
     await settledScreenshot(page, "composer-take-notice");
   }

@@ -2,7 +2,7 @@
 `crm.leads: full`; a normal lead keeps the owner rule; service accounts are never offered."""
 
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -402,13 +402,13 @@ async def test_every_button_flag_equals_the_outcome_of_its_action(
 # --- the automatic phone request is shown wherever «Взять» is pressed -------------------------
 
 
-@pytest.mark.parametrize("blocked", [False, True])
+@pytest.mark.parametrize("case", ["ok", "blocked_chat", "no_bot"])
 async def test_take_asks_the_phone_exactly_when_the_card_and_the_rows_say_so(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],
     setup: Setup,
     monkeypatch: pytest.MonkeyPatch,
-    blocked: bool,
+    case: str,
 ) -> None:
     """One rule from the server: card flag == row flag == the background request after «Взять»,
     also when there is no «manager joined» line (a free lead of a service account)."""
@@ -420,11 +420,21 @@ async def test_take_asks_the_phone_exactly_when_the_card_and_the_rows_say_so(
     asked: list[int] = []
 
     async def fake(self: PhoneRequestService, lead: Lead, identity: TelegramIdentity) -> bool:
+        if await self._bot_provider() is None:  # as the real one: no bot, nothing is sent
+            return False
         asked.append(lead.id)
         return True
 
     monkeypatch.setattr(PhoneRequestService, "_via_telegram", fake)
-    if blocked:
+
+    async def bot() -> object | None:
+        return None if case == "no_bot" else object()
+
+    container = cast(Any, client.app).state.container
+    container.__dict__["telegram_bot"] = bot
+    container.__dict__.pop("phone_request_service", None)
+    container.__dict__.pop("lead_service", None)
+    if case == "blocked_chat":
         async with sessions() as session, session.begin():
             await session.execute(
                 update(TelegramIdentity)
@@ -435,7 +445,7 @@ async def test_take_asks_the_phone_exactly_when_the_card_and_the_rows_say_so(
     card = client.get(f"/api/v1/leads/{setup.lead_id}", headers=headers).json()["my_access"]
     rows = client.get("/api/v1/leads?limit=100", headers=headers).json()["items"]
     row = next(r for r in rows if r["id"] == setup.lead_id)
-    expected = not blocked
+    expected = case == "ok"
     assert card["take"] is True
     assert card["take_notice"] is None, "a free lead of a service account: no «manager joined» line"
     assert card["take_asks_phone"] is expected
@@ -466,3 +476,26 @@ async def test_service_account_holds_no_rights_whatever_its_roles(
         assert lead is not None
         mine = await acting.my_access(session, lead, Principal(robot, "Робот", ("manager",)))
     assert (mine.take, mine.reply, mine.close) == (False, False, False)
+
+
+async def test_rows_and_card_offer_hand_over_and_create_request_of_the_same_rule(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], setup: Setup
+) -> None:
+    """«Разобрать» and «Создать заявку» of a row, and «Передать менеджеру» of the card, come from
+    `decide`: a lead of a service account (no person leads it) is open to all three."""
+    headers = login(client, setup.manager.email, PASSWORD)
+    card = client.get(f"/api/v1/leads/{setup.lead_id}", headers=headers).json()["my_access"]
+    rows = client.get("/api/v1/leads?limit=100", headers=headers).json()["items"]
+    row = next(r for r in rows if r["id"] == setup.lead_id)
+    assert card["hand_over"] is True
+    assert (row["can_hand_over"], row["can_create_request"]) == (True, True)
+
+    async with sessions() as session, session.begin():
+        lead = await session.get(Lead, setup.lead_id)
+        assert lead is not None
+        lead.assigned_user_id, lead.owner_mode = setup.colleague, "human"
+    card = client.get(f"/api/v1/leads/{setup.lead_id}", headers=headers).json()["my_access"]
+    rows = client.get("/api/v1/leads?limit=100", headers=headers).json()["items"]
+    row = next(r for r in rows if r["id"] == setup.lead_id)
+    assert card["hand_over"] is False
+    assert (row["can_hand_over"], row["can_create_request"]) == (False, False)

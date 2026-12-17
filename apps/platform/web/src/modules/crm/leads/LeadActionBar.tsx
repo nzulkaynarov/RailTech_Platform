@@ -55,13 +55,12 @@ export function LeadActionBar({
   const rules = leadActionRules(me, card.status, my);
   const take = canTakeLead(me, my, closed);
   const canCreate =
-    canCreateFromLead(me, card.assigned, my) &&
+    canCreateFromLead(me, my?.create_request) &&
     card.status !== "lost" &&
     card.status !== "handed_partner";
   // Первая линия (D17G-1): «Передать менеджеру» вместо «Взять» и ответа — пока лида не ведёт сотрудник
   const triage = !canWorkLeads(me) && canEdit(me, "crm.leads.triage");
-  const handable =
-    triage && (!card.assigned || Boolean(card.handoff?.reasons.includes("handed_over")));
+  const handable = triage && my?.hand_over === true; // решает CRM (`decide` HAND_OVER), экран ведущего не сравнивает
   // Отвечать некуда (CH-1): вместо «Ответить» — «Позвонить» (только телефон) или «Открыть переписку»
   const noChannel = card.reply_via === null;
   const callOnly = noChannel ? card.contacts.phone : null;

@@ -107,6 +107,9 @@ class LeadOut(BaseModel):
     has_telegram: bool = False
     # RESP-1: «Взять» в строке — ответ того же правила, что и само действие (`lead_acting`).
     can_take: bool = False
+    # «Разобрать» (первая линия) и «Создать заявку» в строке: ответы `decide` на те же действия.
+    can_hand_over: bool = False
+    can_create_request: bool = False
     # OUT-A1: what the client receives when this row's «Взять» is pressed (null — nothing).
     take_notice: str | None = None
     # OUT-A1: this row's «Взять» also asks the client for a phone (the take does it by itself).
@@ -185,6 +188,8 @@ class LeadMyAccess(BaseModel):
     # «Отложить» / «Вернуть из отложенных» и «Вернуть боту»: то же решение, что у самих действий.
     snooze: bool = False
     return_to_bot: bool = False
+    # «Передать менеджеру» первой линией: лида не ведёт человек (или ведущий не работает).
+    hand_over: bool = False
     # Кто может то, чего нельзя вам (владелец, держатели возможности): имена для подсказки.
     who_can: list[PersonRefOut] = Field(default_factory=list)
     # «Клиент получит» (OUT-A1): текст, который уйдёт клиенту после «Взять» (только когда человек

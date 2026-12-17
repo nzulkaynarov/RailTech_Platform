@@ -7904,6 +7904,8 @@ schemas:
       "take": {"default": false, "description": "RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает", "required": false, "type": "boolean"}
       "take_notice": {"description": "RESP-1: что получит клиент после «Взять» этой строки; нет — ничего", "nullable": true, "required": false, "type": "string"}
       "take_asks_phone": {"default": false, "description": "RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM)", "required": false, "type": "boolean"}
+      "hand_over": {"default": false, "description": "RESP-1: «Разобрать» первой линии в строке — ответ CRM (decide HAND_OVER)", "required": false, "type": "boolean"}
+      "create_request": {"default": false, "description": "RESP-1: «Создать заявку» в строке — ответ CRM (decide CREATE_REQUEST)", "required": false, "type": "boolean"}
       "overdue": {"description": "Истёк срок ответа по передаче", "required": true, "type": "boolean"}
       "client_id": {"description": "Клиент, если лид уже стал клиентом", "nullable": true, "required": true, "type": "integer"}
       "company": {"description": "Компания лида (контрагент): известный контакт или привязанный клиент; в строке — рядом с именем", "nullable": true, "required": false, "type": "string"}
@@ -8074,6 +8076,7 @@ schemas:
       "edit": {"default": false, "required": false, "type": "boolean"}
       "snooze": {"default": false, "description": "RESP-1: «Отложить» / «Вернуть из отложенных» — то же решение CRM, что у самих действий", "required": false, "type": "boolean"}
       "return_to_bot": {"default": false, "description": "RESP-1: «Вернуть боту» — то же решение CRM, что у самого действия", "required": false, "type": "boolean"}
+      "hand_over": {"default": false, "description": "RESP-1: «Передать менеджеру» первой линией — лида не ведёт человек (decide HAND_OVER)", "required": false, "type": "boolean"}
       "led_by": {"description": "Кто ведёт лида, когда это другой человек; в истории будет «закрыл … (вёл …)»", "nullable": true, "ref": "PersonRef", "required": true}
       "who_can": {"default": [], "description": "RESP-1: кто может то, чего нельзя вам (владелец лида, держатели возможности) — имена для подсказки", "items": {"ref": "PersonRef"}, "required": false, "type": "array"}
       "take_notice": {"default": null, "description": "OUT-A1 «Клиент получит»: текст, который уйдёт клиенту после «Взять»; null — клиенту ничего не уйдёт", "nullable": true, "required": false, "type": "string"}

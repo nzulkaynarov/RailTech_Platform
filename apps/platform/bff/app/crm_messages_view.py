@@ -79,6 +79,7 @@ def lead_access(lead: crm.LeadDetail, names: Names) -> LeadAccess:
         create_request=bool(mine.create_request),
         edit=bool(mine.edit),
         snooze=bool(mine.snooze),
+        hand_over=bool(mine.hand_over),
         return_to_bot=bool(mine.return_to_bot),
         led_by=person(mine.led_by_user_id, names, mine.led_by_name),
         who_can=[

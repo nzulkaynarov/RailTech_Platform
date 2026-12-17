@@ -57,7 +57,7 @@ export function LeadDialog({
       <Thread
         lead={card.lead}
         name={card.name}
-        canCreate={canCreateFromLead(me, card.assigned, card.my)}
+        canCreate={canCreateFromLead(me, card.my?.create_request)}
       />
       {closed ? null : canReply ? (
         <Composer card={card} />

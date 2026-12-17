@@ -1744,6 +1744,8 @@ schemas:
       "assigned_user_id": {"nullable": true, "required": true, "type": "integer"}
       "assigned_user_name": {"nullable": true, "required": false, "type": "string"}
       "backoffice_mode": {"default": "local", "required": false, "type": "string"}
+      "can_create_request": {"default": false, "required": false, "type": "boolean"}
+      "can_hand_over": {"default": false, "required": false, "type": "boolean"}
       "can_return_to_bot": {"nullable": true, "required": false, "type": "boolean"}
       "can_take": {"default": false, "required": false, "type": "boolean"}
       "client_contact_id": {"nullable": true, "required": false, "type": "integer"}
@@ -1820,6 +1822,7 @@ schemas:
       "create_request": {"default": false, "required": false, "type": "boolean"}
       "discard": {"default": false, "required": false, "type": "boolean"}
       "edit": {"default": false, "required": false, "type": "boolean"}
+      "hand_over": {"default": false, "required": false, "type": "boolean"}
       "led_by_name": {"nullable": true, "required": false, "type": "string"}
       "led_by_user_id": {"nullable": true, "required": false, "type": "integer"}
       "reassign": {"default": false, "required": false, "type": "boolean"}
@@ -1846,6 +1849,8 @@ schemas:
     properties:
       "assigned_user_id": {"nullable": true, "required": true, "type": "integer"}
       "assigned_user_name": {"nullable": true, "required": false, "type": "string"}
+      "can_create_request": {"default": false, "required": false, "type": "boolean"}
+      "can_hand_over": {"default": false, "required": false, "type": "boolean"}
       "can_return_to_bot": {"nullable": true, "required": false, "type": "boolean"}
       "can_take": {"default": false, "required": false, "type": "boolean"}
       "client_id": {"nullable": true, "required": false, "type": "integer"}

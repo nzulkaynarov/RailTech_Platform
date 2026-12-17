@@ -197,6 +197,8 @@ def lead_out(
     lost_reason: LostReason | None = None,
     reasons: Sequence[CloseReason] = (),
     can_take: bool = False,
+    can_hand_over: bool = False,
+    can_create_request: bool = False,
     take_notice: str | None = None,
     take_asks_phone: bool = False,
 ) -> LeadOut:
@@ -236,6 +238,8 @@ def lead_out(
         has_email=bool(lead.email),
         has_telegram=tg.telegram,
         can_take=can_take,
+        can_hand_over=can_hand_over,
+        can_create_request=can_create_request,
         take_notice=take_notice,
         take_asks_phone=take_asks_phone,
     )
@@ -255,6 +259,7 @@ async def _take_effects(
     if not takeable:
         return {}
     cfg = await container.settings_service.get()
+    bot_ready = await container.telegram_bot() is not None
     vias = await cabinet_repo.reply_vias(session, takeable)
     effects: dict[int, tuple[str | None, bool]] = {}
     for lead in takeable:
@@ -266,7 +271,7 @@ async def _take_effects(
                 language, manager=staff_name(who.full_name, language)
             )
         asks = await phone_request.auto_ask_expected(
-            session, lead, channel, cfg.bot.phone_auto_requests
+            session, lead, channel, cfg.bot.phone_auto_requests, bot_ready=bot_ready
         )
         effects[lead.id] = (notice, asks)
     return effects
@@ -397,7 +402,8 @@ async def list_leads(
         flags = await crm.identity_flags(session, [r.id for r in rows])
         tests = await crm.test_client_ids(session, rows)
         lost = await deals_service.lead_lost_reasons(session, rows)
-        can_take = await lead_acting.takeable(session, rows, who, escalations)
+        access = await lead_acting.row_access(session, rows, who, escalations)
+        can_take = {i for i, a in access.items() if a.take}
         effects = await _take_effects(container, session, rows, can_take, who)
     reasons = await container.close_reasons.get() if lost else []
     return LeadPage(
@@ -412,6 +418,8 @@ async def list_leads(
                 lost_reason=lost.get(r.id),
                 reasons=reasons,
                 can_take=r.id in can_take,
+                can_hand_over=access[r.id].hand_over,
+                can_create_request=access[r.id].create_request,
                 take_notice=effects.get(r.id, (None, False))[0],
                 take_asks_phone=effects.get(r.id, (None, False))[1],
             )
@@ -479,9 +487,10 @@ async def inbox(
         bot_leads = await cabinet_repo.bot_channel_leads(session, ids)
         flags = await crm.identity_flags(session, ids)
         tests = await crm.test_client_ids(session, [*escalated, *mine, *unassigned])
-        can_take = await lead_acting.takeable(
+        access = await lead_acting.row_access(
             session, [*escalated, *mine, *unassigned], who, escalations
         )
+        can_take = {i for i, a in access.items() if a.take}
         effects = await _take_effects(
             container, session, [*escalated, *mine, *unassigned], can_take, who
         )
@@ -498,6 +507,8 @@ async def inbox(
                 r.id in bot_leads,
                 tests,
                 can_take=r.id in can_take,
+                can_hand_over=access[r.id].hand_over,
+                can_create_request=access[r.id].create_request,
                 take_notice=effects.get(r.id, (None, False))[0],
                 take_asks_phone=effects.get(r.id, (None, False))[1],
             ).model_copy(update={"handoff_note": notes.get(r.id)})
@@ -551,7 +562,11 @@ async def _client_notices(
         name = staff_name(who.full_name, language)
         access.take_notice = cfg.texts.manager_joined.get(language, manager=name)
     if access.take and await phone_request.auto_ask_expected(
-        session, lead, via.channel, cfg.bot.phone_auto_requests
+        session,
+        lead,
+        via.channel,
+        cfg.bot.phone_auto_requests,
+        bot_ready=await container.telegram_bot() is not None,
     ):
         access.take_asks_phone = True
     if lead.owner_mode == "human" and chat:

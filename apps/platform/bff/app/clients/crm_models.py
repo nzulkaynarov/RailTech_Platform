@@ -1540,6 +1540,10 @@ class LeadDetail(BaseModel):
     assigned_user_id: Annotated[int | None, Field(title="Assigned User Id")]
     assigned_user_name: Annotated[str | None, Field(title="Assigned User Name")] = None
     backoffice_mode: Annotated[str | None, Field(title="Backoffice Mode")] = "local"
+    can_create_request: Annotated[bool | None, Field(title="Can Create Request")] = (
+        False
+    )
+    can_hand_over: Annotated[bool | None, Field(title="Can Hand Over")] = False
     can_return_to_bot: Annotated[bool | None, Field(title="Can Return To Bot")] = None
     can_take: Annotated[bool | None, Field(title="Can Take")] = False
     client_contact_id: Annotated[int | None, Field(title="Client Contact Id")] = None
@@ -1644,6 +1648,7 @@ class LeadMyAccess(BaseModel):
     create_request: Annotated[bool | None, Field(title="Create Request")] = False
     discard: Annotated[bool | None, Field(title="Discard")] = False
     edit: Annotated[bool | None, Field(title="Edit")] = False
+    hand_over: Annotated[bool | None, Field(title="Hand Over")] = False
     led_by_name: Annotated[str | None, Field(title="Led By Name")] = None
     led_by_user_id: Annotated[int | None, Field(title="Led By User Id")] = None
     reassign: Annotated[bool | None, Field(title="Reassign")] = False
@@ -1672,6 +1677,10 @@ class LeadOriginOut(BaseModel):
 class LeadOut(BaseModel):
     assigned_user_id: Annotated[int | None, Field(title="Assigned User Id")]
     assigned_user_name: Annotated[str | None, Field(title="Assigned User Name")] = None
+    can_create_request: Annotated[bool | None, Field(title="Can Create Request")] = (
+        False
+    )
+    can_hand_over: Annotated[bool | None, Field(title="Can Hand Over")] = False
     can_return_to_bot: Annotated[bool | None, Field(title="Can Return To Bot")] = None
     can_take: Annotated[bool | None, Field(title="Can Take")] = False
     client_id: Annotated[int | None, Field(title="Client Id")] = None

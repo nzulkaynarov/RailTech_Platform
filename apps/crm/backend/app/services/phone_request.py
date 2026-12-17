@@ -83,29 +83,53 @@ async def phone_known(session: AsyncSession, lead: Lead) -> bool:
     return bool(await crm_repo.client_primary_phone(session, lead.client_id))
 
 
-async def auto_ask_expected(
-    session: AsyncSession, lead: Lead, channel: str | None, limit: int
-) -> bool:
-    """«Взять» попросит номер само — те же условия, что у `request_phone(automatic=True)`: канал —
-    Telegram (по почте автоматически не просят), номера нет, не просили недавно (пауза), лимит
-    автоматических просьб не выбран, у клиента есть живой чат."""
-    if channel != "telegram" or await phone_known(session, lead):
-        return False
+async def ask_block(
+    session: AsyncSession,
+    lead: Lead,
+    channel: str | None,
+    limit: int,
+    *,
+    automatic: bool,
+) -> Literal["phone_known", "recent", "limit", "automatic_email"] | None:
+    """Why a phone request is not made now: the one predicate for the request itself and for the
+    line shown before «Взять». `None` — nothing stops it. The manager's button is bound only by
+    the known phone and the pause; the automatic one (by «Взять») also by the limit and the
+    channel (by mail nothing is asked automatically)."""
+    if await phone_known(session, lead):
+        return "phone_known"
     last = await requested_at(session, lead.id)
     if last is not None and datetime.now(UTC) - last < COOLDOWN:
-        return False
-    if not asks_left(lead.qualification, limit):
-        return False
-    identity = await session.scalar(
-        select(TelegramIdentity.id)
+        return "recent"
+    if automatic and not asks_left(lead.qualification, limit):
+        return "limit"
+    if automatic and channel == "email":
+        return "automatic_email"
+    return None
+
+
+async def live_identity(session: AsyncSession, lead_id: int) -> TelegramIdentity | None:
+    return await session.scalar(
+        select(TelegramIdentity)
         .where(
-            TelegramIdentity.lead_id == lead.id,
+            TelegramIdentity.lead_id == lead_id,
             TelegramIdentity.is_blocked.is_(False),
             TelegramIdentity.notifications_off_at.is_(None),
         )
+        .order_by(TelegramIdentity.id)
         .limit(1)
     )
-    return identity is not None
+
+
+async def auto_ask_expected(
+    session: AsyncSession, lead: Lead, channel: str | None, limit: int, *, bot_ready: bool
+) -> bool:
+    """«Взять» попросит номер само: тот же `ask_block`, что у `request_phone(automatic=True)`, и то,
+    без чего просьба не уйдёт: канал — Telegram, у клиента живой чат, бот подключён."""
+    if not bot_ready or channel != "telegram":
+        return False
+    if await ask_block(session, lead, channel, limit, automatic=True) is not None:
+        return False
+    return await live_identity(session, lead.id) is not None
 
 
 class PhoneRequestService:
@@ -133,30 +157,14 @@ class PhoneRequestService:
         `automatic` — просьба от «Взять» (CHAN-3): считается в лимите автоматических просьб за лид
         (`bot.phone_auto_requests`, вместе с просьбой бота при передаче); кнопка менеджера
         «Запросить номер» лимитом не ограничена."""
-        now = datetime.now(UTC)
         async with self._sessions() as session:
             lead = await _lead(session, lead_id)
-            if await phone_known(session, lead):
-                return PhoneRequestResult(False, reason="phone_known")
-            last = await requested_at(session, lead_id)
-            if last is not None and now - last < COOLDOWN:
-                return PhoneRequestResult(False, reason="recent")
             limit = (await self._settings.get()).bot.phone_auto_requests
-            if automatic and not asks_left(lead.qualification, limit):
-                return PhoneRequestResult(False, reason="limit")
             via = (await cabinet_repo.reply_vias(session, [lead]))[lead_id]
-            if automatic and via.channel == "email":
-                return PhoneRequestResult(False, reason="automatic_email")
-            identity = await session.scalar(
-                select(TelegramIdentity)
-                .where(
-                    TelegramIdentity.lead_id == lead_id,
-                    TelegramIdentity.is_blocked.is_(False),
-                    TelegramIdentity.notifications_off_at.is_(None),
-                )
-                .order_by(TelegramIdentity.id)
-                .limit(1)
-            )
+            blocked_by = await ask_block(session, lead, via.channel, limit, automatic=automatic)
+            if blocked_by is not None:
+                return PhoneRequestResult(False, reason=blocked_by)
+            identity = await live_identity(session, lead_id)
         # Пишем только в канал решения CRM (`via`): выбор клиента, согласие и недоставка уже учтены.
         channel: Literal["telegram", "email"] | None = None
         if via.channel == "telegram" and identity is not None:

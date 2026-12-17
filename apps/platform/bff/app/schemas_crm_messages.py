@@ -104,6 +104,7 @@ class LeadAccess(BaseModel):
     # RESP-1: «Отложить» и «Вернуть боту» — то же решение CRM, что у самих действий.
     snooze: bool = False
     return_to_bot: bool = False
+    hand_over: bool = False
     led_by: PersonRef | None = None
     # Кто может то, чего нельзя вам: владелец лида и держатели возможности (имена для подсказки).
     who_can: list[PersonRef] = []

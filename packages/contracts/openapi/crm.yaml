@@ -6509,6 +6509,14 @@ components:
           default: local
           title: Backoffice Mode
           type: string
+        can_create_request:
+          default: false
+          title: Can Create Request
+          type: boolean
+        can_hand_over:
+          default: false
+          title: Can Hand Over
+          type: boolean
         can_return_to_bot:
           anyOf:
           - type: boolean
@@ -6873,6 +6881,10 @@ components:
           default: false
           title: Edit
           type: boolean
+        hand_over:
+          default: false
+          title: Hand Over
+          type: boolean
         led_by_name:
           anyOf:
           - type: string
@@ -6968,6 +6980,14 @@ components:
           - type: string
           - type: 'null'
           title: Assigned User Name
+        can_create_request:
+          default: false
+          title: Can Create Request
+          type: boolean
+        can_hand_over:
+          default: false
+          title: Can Hand Over
+          type: boolean
         can_return_to_bot:
           anyOf:
           - type: boolean

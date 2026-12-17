@@ -97,6 +97,7 @@ export function leadAccessFor(assigned: PersonRef | null, ownerMode = "manager")
     create_request: mine || override,
     edit: mine || override,
     snooze: mine || override,
+    hand_over: assigned === null || bot,
     return_to_bot: (mine && !bot) || override,
     take_asks_phone: bot && (claim || (override && !mine)),
     who_can: assigned !== null && !mine ? [assigned] : [],

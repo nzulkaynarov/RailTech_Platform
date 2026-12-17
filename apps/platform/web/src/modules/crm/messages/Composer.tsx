@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import type { TextAreaRef } from "antd/es/input/TextArea";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { takeLineText } from "../common/TakeLine";
 
 import { useAuth } from "../../../app/auth/useAuth";
 import type { ConversationCard } from "../../../shared/api/generated/model";
@@ -159,6 +160,7 @@ export function Composer({ card }: { card: ConversationCard }) {
 
   // Поле ответа открывает ответ CRM (`my.reply`, RESP-1): первый ответ свободному лиду берёт его сам, отдельного «Взять» нет
   const blocked = mode === "self" && card.my?.reply !== true;
+  const replyLine = takeLineText(t, card.my?.take_notice, card.my?.take_asks_phone);
   const blockedHint = blockedReason(t, card);
   const busy = reply.isPending || note.isPending;
   const send = () => {
@@ -320,9 +322,9 @@ export function Composer({ card }: { card: ConversationCard }) {
           }}
         />
       )}
-      {mode === "self" && !blocked && card.my?.take_notice ? (
+      {mode === "self" && !blocked && replyLine ? (
         <p className="pf-hint" data-testid="client-gets-reply">
-          {t("leads:actions.clientGets", { text: card.my.take_notice })}
+          {replyLine}
         </p>
       ) : null}
       <div className="pf-msg-composer-foot">
