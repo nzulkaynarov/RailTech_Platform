@@ -1831,7 +1831,10 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     expect(await within(panel).findByText(/Канал приглашения изменился/)).toBeVisible();
     expect(await within(panel).findByText("new@demo.example")).toBeVisible();
     expect(seen.asked).toBeGreaterThanOrEqual(2);
-    fireEvent.click(within(panel).getByRole("button", { name: SEND }));
+    // The window re-reads the channel after 409: click only once the button is back and enabled.
+    const again = await within(panel).findByRole("button", { name: SEND });
+    await waitFor(() => expect(again).toBeEnabled());
+    fireEvent.click(again);
     await waitFor(() => {
       expect(sent).toHaveLength(2);
     });
