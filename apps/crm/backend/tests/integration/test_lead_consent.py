@@ -19,7 +19,7 @@ from app.models.leads import Lead, LeadNote
 from app.security.principal import Principal
 from app.services.erp_handoff import ErpHandoffService
 from app.services.lead_consent import LeadConsentService
-from tests.integration.crm_helpers import login, make_user
+from tests.integration.crm_helpers import login, make_override_holder, make_user
 from tests.integration.test_handoff import FakeErpClient, Queue, _manager, _service
 
 pytestmark = pytest.mark.integration
@@ -173,6 +173,11 @@ async def test_api_rights_and_errors(
         as_other = http.post(url, json=body, headers=login(http, other.email, other_password))
         assert as_other.status_code == 403
         assert as_other.json()["details"]["reason"] == "not_lead_owner"
+        # RESP-1: the base role «admin» no longer acts on foreign leads (no administrator)
+        as_admin = http.post(url, json=body, headers=login(http, admin.email, admin_password))
+        assert as_admin.status_code == 403
+        boss = await make_override_holder(http, sessions, "consent-boss@example.com")
+        admin, admin_password = boss
         admin_headers = login(http, admin.email, admin_password)
         assert http.post(url, json={"method": "fax"}, headers=admin_headers).status_code == 422
         assert (

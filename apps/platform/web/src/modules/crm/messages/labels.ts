@@ -67,6 +67,25 @@ export function actionError(t: TFunction, error: unknown): string {
       ? t("messages:errors.lead_taken", { name })
       : t("messages:errors.lead_taken_unknown");
   }
+  if (reason === "not_lead_owner") {
+    // LEAD-OWNER-1: отказ называет, кто ведёт лида и кто может это сделать
+    const name = error.details["assigned_user_name"];
+    const who = error.details["who_can"];
+    const names = Array.isArray(who)
+      ? who.flatMap((p: unknown) =>
+          typeof p === "object" && p !== null && "name" in p && typeof p.name === "string"
+            ? [p.name]
+            : [],
+        )
+      : [];
+    if (typeof name === "string" && name && names.length > 0) {
+      return t("messages:errors.not_lead_owner_who", { name, names: names.join(", ") });
+    }
+    if (typeof name === "string" && name)
+      return t("messages:errors.not_lead_owner_named", { name });
+    if (names.length > 0)
+      return t("messages:errors.not_lead_owner_who_only", { names: names.join(", ") });
+  }
   if (typeof reason === "string") {
     const key = `messages:errors.${reason}`;
     const text = t(key, { defaultValue: "" });

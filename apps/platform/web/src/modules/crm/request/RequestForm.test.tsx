@@ -1231,19 +1231,17 @@ describe("основание заявки без согласия", () => {
   });
 });
 
-describe("кнопка «Создать заявку» у чужого лида", () => {
+describe("кнопка «Создать заявку»: решает ответ CRM", () => {
   const me = (resources: Record<string, "full" | "read">) =>
     ({ id: "7", resources }) as unknown as Me;
-  const other = { id: "9", name: "Другой Менеджер", initials: "ДМ" };
-  const self = { id: "7", name: "Я", initials: "Я" };
 
-  it("свободный и свой лид — можно; чужой — нет (CRM ответит not_lead_owner); администратору — можно; без права на клиентов — нет", () => {
+  it("нужно право на клиентов и «да» от CRM; ведущего экран не сравнивает, администратора в правиле нет", () => {
     const manager = me({ "crm.clients": "full" });
-    expect(canCreateFromLead(manager, null)).toBe(true);
-    expect(canCreateFromLead(manager, self)).toBe(true);
-    expect(canCreateFromLead(manager, other)).toBe(false);
-    expect(canCreateFromLead(me({ "crm.clients": "full", admin: "full" }), other)).toBe(true);
-    expect(canCreateFromLead(me({ "crm.clients": "read" }), null)).toBe(false);
+    expect(canCreateFromLead(manager, true)).toBe(true);
+    expect(canCreateFromLead(manager, false)).toBe(false);
+    expect(canCreateFromLead(manager, undefined)).toBe(false);
+    expect(canCreateFromLead(me({ "crm.clients": "full", admin: "full" }), false)).toBe(false);
+    expect(canCreateFromLead(me({ "crm.clients": "read" }), true)).toBe(false);
   });
 });
 

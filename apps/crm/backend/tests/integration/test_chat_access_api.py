@@ -327,13 +327,16 @@ async def test_lead_registry_holders_see_every_dialog(
             assert client.get(path, headers=headers).status_code == 200, (who, path)
 
 
-async def test_director_reads_dialogs_but_does_not_reply(client: TestClient, world: World) -> None:
+async def test_director_reads_dialogs_and_replies_only_by_the_override_capability(
+    client: TestClient, world: World
+) -> None:
+    """RESP-1: the Director replies to a foreign lead only by the override capability."""
     reply = client.post(
         f"/api/v1/leads/{world.foreign}/messages",
         json={"text": "x"},
         headers=world.headers["director"],
     )
-    assert _denied_by_right(reply)
+    assert not _denied_by_right(reply)
 
 
 @pytest.mark.parametrize("who", ["admin", "supply", "cashier"])

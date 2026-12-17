@@ -4,17 +4,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.domain.errors import ForbiddenError, ValidationFailedError
+from app.domain.errors import ValidationFailedError
 from app.models.leads import Lead
 from app.models.qualification import Escalation
 from app.schemas.settings import AppSettings
-from app.security.principal import Principal
 from app.services import lead_snooze
 
 NOW = datetime(2026, 10, 12, 10, 0, tzinfo=UTC)  # понедельник, рабочее время Ташкента
-OWNER = Principal(user_id=7, full_name="Анна", roles=("manager",))
-OTHER = Principal(user_id=8, full_name="Борис", roles=("manager",))
-ADMIN = Principal(user_id=1, full_name="Админ", roles=("admin",))
 
 
 @pytest.mark.parametrize(
@@ -38,19 +34,6 @@ def test_reopen_resets_sla_for_sla_priorities(priority: str, sla_reset: bool) ->
         assert escalation.sla_notified_at is None
     else:
         assert escalation.sla_due_at == old_due
-
-
-@pytest.mark.parametrize(
-    ("assigned", "who", "allowed"),
-    [(None, OTHER, True), (7, OWNER, True), (7, OTHER, False), (7, ADMIN, True)],
-)
-def test_check_snoozer(assigned: int | None, who: Principal, allowed: bool) -> None:
-    lead = Lead(assigned_user_id=assigned)
-    if allowed:
-        lead_snooze.check_snoozer(lead, who)
-    else:
-        with pytest.raises(ForbiddenError):
-            lead_snooze.check_snoozer(lead, who)
 
 
 @pytest.mark.parametrize(

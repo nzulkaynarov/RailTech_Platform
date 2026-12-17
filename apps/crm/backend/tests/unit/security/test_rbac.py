@@ -70,6 +70,7 @@ def test_permissions_payload_shape() -> None:
         "assist": False,
         "create": False,
         "triage": False,
+        "override": False,
     }
 
 
@@ -212,14 +213,15 @@ def test_the_system_admin_gets_the_catalog_admin_section_not_the_crm_admin_wildc
 
 
 def test_admin_and_director_get_the_director_rights_without_working_the_leads() -> None:
-    """Администратор + Директор = объединение двух матриц: директорское чтение лидов и клиенты,
-    но не `leads:take/reply/...`, которые раньше давал `admin` CRM."""
+    """Администратор + Директор = объединение двух матриц: чтение лидов и клиенты; работа с чужими
+    лидами — только правом директора `leads:override`, а не `admin` CRM (RESP-1)."""
     both = _all(PLATFORM, _principal(("admin",), (ROLE_IDS["ADMIN"], ROLE_IDS["DIRECTOR"])))
 
     assert both == _rights([], ["ADMIN"]) | _rights([], ["DIRECTOR"])
     assert {("leads", "read"), ("clients", "write"), ("deals", "write")} <= both
-    taken = {("leads", a) for a in ("take", "work", "reply", "note", "assist", "create")}
+    taken = {("leads", "create"), ("leads", "triage")}
     assert both.isdisjoint(taken), sorted(both & taken)
+    assert ("leads", "override") in both
 
 
 def test_a_custom_admin_section_role_gives_the_same_as_the_system_admin() -> None:

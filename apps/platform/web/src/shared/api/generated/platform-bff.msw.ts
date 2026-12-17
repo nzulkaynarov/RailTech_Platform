@@ -2569,6 +2569,11 @@ export const getGetQueueResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
     ]),
+    take_notice: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    take_asks_phone: faker.datatype.boolean(),
   })),
   sources: {
     crm: faker.helpers.arrayElement(Object.values(SourceState)),
@@ -40424,8 +40429,30 @@ export const getGetCrmConversationResponseLeadAccessMock = (
     close: faker.datatype.boolean(),
     discard: faker.datatype.boolean(),
     take: faker.datatype.boolean(),
+    reply: faker.datatype.boolean(),
     reassign: faker.datatype.boolean(),
+    create_request: faker.datatype.boolean(),
+    edit: faker.datatype.boolean(),
+    snooze: faker.datatype.boolean(),
+    return_to_bot: faker.datatype.boolean(),
+    hand_over: faker.datatype.boolean(),
     led_by: faker.helpers.arrayElement([{ ...getGetCrmConversationResponsePersonRefMock() }, null]),
+    who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+      }),
+    ),
+    take_notice: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    take_asks_phone: faker.datatype.boolean(),
+    return_notice: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -54328,6 +54355,14 @@ export const getListCrmLeadsResponseMock = (
     ]),
     unread: faker.datatype.boolean(),
     handoff_open: faker.datatype.boolean(),
+    take: faker.datatype.boolean(),
+    take_notice: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    take_asks_phone: faker.datatype.boolean(),
+    hand_over: faker.datatype.boolean(),
+    create_request: faker.datatype.boolean(),
     overdue: faker.datatype.boolean(),
     client_id: faker.helpers.arrayElement([faker.number.int(), null]),
     company: faker.helpers.arrayElement([
@@ -54613,8 +54648,30 @@ export const getGetCrmLeadResponseLeadAccessMock = (
     close: faker.datatype.boolean(),
     discard: faker.datatype.boolean(),
     take: faker.datatype.boolean(),
+    reply: faker.datatype.boolean(),
     reassign: faker.datatype.boolean(),
+    create_request: faker.datatype.boolean(),
+    edit: faker.datatype.boolean(),
+    snooze: faker.datatype.boolean(),
+    return_to_bot: faker.datatype.boolean(),
+    hand_over: faker.datatype.boolean(),
     led_by: faker.helpers.arrayElement([{ ...getGetCrmLeadResponsePersonRefMock() }, null]),
+    who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+      }),
+    ),
+    take_notice: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    take_asks_phone: faker.datatype.boolean(),
+    return_notice: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });

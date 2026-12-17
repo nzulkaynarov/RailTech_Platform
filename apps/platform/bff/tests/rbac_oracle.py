@@ -29,6 +29,8 @@ MATRIX: Final[dict[str, str]] = {
     # D17G-1: делопроизводитель — лиды только чтение + разбор и передача (`crm.leads.triage`).
     "crm.leads": "HRFHHHRFH",
     "crm.leads.triage": "HHHHHHFHH",
+    # RESP-1: «Чужие лиды» — директор по умолчанию, остальным выдаёт администратор.
+    "crm.leads.override": "HFHHHHHHH",
     # 0.3 (FR-10): вся очередь «Почты» без действий — директор.
     "crm.mail": "HRHHHHHHH",
     # 0.3 (FR-13): снабженец видит в «Контрагентах» только партнёров — `crm.clients` у него нет.

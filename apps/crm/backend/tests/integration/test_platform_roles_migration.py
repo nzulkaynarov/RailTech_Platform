@@ -158,7 +158,9 @@ def test_codes_become_roles_the_column_goes_and_downgrade_brings_the_codes_back(
         assert director[0]["eds.inbox.register"] == "full"
         # 0.3 (FR-10): + `crm.mail: read` — вся очередь «Почты» без действий (версия 5).
         assert director[0]["crm.mail"] == "read"
-        assert director[1] == 5
+        # RESP-1: + `crm.leads.override: full` — «Чужие лиды» (версия 6).
+        assert director[0]["crm.leads.override"] == "full"
+        assert director[1] == 6
         # Остальные роли — версия 1; «Бухгалтер» — 2 (0044: без цен поставщиков, D2-1);
         # «Делопроизводитель» — 2 (D17G-1: разбор и передача лидов вместо `crm.leads: full`);
         # «Администратор» — 2 (SIGN-2: реестр полномочий подписи `eds.signing.manage: full`);

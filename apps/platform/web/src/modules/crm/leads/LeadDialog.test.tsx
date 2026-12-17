@@ -126,7 +126,7 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
     const card = head.closest(".pf-lead-card");
     if (!(card instanceof HTMLElement)) throw new Error("нет карточки лида");
     expect(await within(card).findByRole("button", { name: "Взять" })).toBeVisible();
-    expect(field()).toBeDisabled();
+    expect(field()).toBeEnabled(); // RESP-1: первый ответ сам берёт лида у бота
   });
 
   it("СЦ-9: ответ заместителя подписан «<заместитель> за <владелец лида>», свой ответ — без «за»", async () => {
@@ -308,12 +308,10 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
 });
 
 describe("Клиенты · Ждут ответа: директор", () => {
-  it("видит очередь и переписку только для чтения: без «Взять» и поля ответа", async () => {
+  it("RESP-1: у директора возможность «Чужие лиды» — лид коллеги можно взять и ответить по ответу CRM", async () => {
     await open("director@demo.example", "?lead=L-2041");
     expect(await screen.findByRole("heading", { level: 3, name: "Азиз Демо" })).toBeVisible();
-    expect(screen.getByText("Только просмотр.")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Взять/ })).toBeNull();
-    expect(screen.queryByLabelText("Сообщение клиенту")).toBeNull();
+    expect(screen.queryByText("Только просмотр.")).toBeNull();
   });
 });
 

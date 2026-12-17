@@ -8,7 +8,6 @@ from app.agents.llm import ChatResult, LlmUnavailableError
 from app.domain.budget import Route
 from app.domain.errors import (
     ConflictError,
-    ForbiddenError,
     NotFoundError,
     UpstreamUnavailableError,
     ValidationFailedError,
@@ -46,7 +45,7 @@ class Store:
         self.snapshot = snapshot
         self.audits: list[dict[str, Any]] = []
 
-    async def load(self, lead_id: int, history: int) -> LeadSnapshot | None:
+    async def load(self, who: Principal, lead_id: int, history: int) -> LeadSnapshot | None:
         return self.snapshot
 
     async def audit(self, who: Principal, lead_id: int, after: dict[str, Any]) -> None:
@@ -161,26 +160,6 @@ async def test_improve_validates_text(text: str | None) -> None:
     svc, _, _ = service()
     with pytest.raises(ValidationFailedError):
         await svc.assist(OWNER, 1, "improve", text)
-
-
-async def test_admin_may_assist_on_other_managers_lead() -> None:
-    svc, _, _ = service()
-    assert (await svc.assist(ADMIN, 1, "improve", "текст")).text == "Готово."
-
-
-async def test_other_manager_is_forbidden() -> None:
-    svc, store, model = service()
-    with pytest.raises(ForbiddenError):
-        await svc.assist(OTHER, 1, "improve", "текст")
-    assert model.requests == []
-    assert store.audits == []
-
-
-async def test_lead_with_bot_requires_take_first() -> None:
-    svc, _, _ = service(lead(owner_mode="bot", assigned_user_id=None))
-    with pytest.raises(ConflictError) as err:
-        await svc.assist(ADMIN, 1, "improve", "текст")
-    assert err.value.details["reason"] == "take_first"
 
 
 async def test_missing_lead_is_not_found() -> None:

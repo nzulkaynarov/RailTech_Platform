@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { canEdit } from "../../../app/access";
+import { takeLineText } from "../common/TakeLine";
 import { useAuth } from "../../../app/auth/useAuth";
 import { useMediaQuery } from "../../../app/shell/useViewport";
 import type { ConversationCard, LeadCard } from "../../../shared/api/generated/model";
@@ -14,6 +15,7 @@ import { ReopenButton } from "../messages/ReopenButton";
 import { canCreateFromLead } from "../common/access";
 import {
   canTakeLead,
+  canWorkLeads,
   dialogActionRules,
   isClosedLead,
   leadActionRules,
@@ -49,27 +51,24 @@ export function LeadActionBar({
   const phoneLink = useMediaQuery("(max-width: 600px)");
   const [logging, setLogging] = useState(false);
   const closed = isClosedLead(card.status);
-  const my = card.my ?? conversation?.my ?? null;
-  const rules = leadActionRules(me, card.assigned, card.status, my);
-  const take = canTakeLead(me, my, conversation, closed);
+  const my = conversation?.my ?? card.my ?? null;
+  const rules = leadActionRules(me, card.status, my);
+  const take = canTakeLead(me, my, closed);
   const canCreate =
-    canCreateFromLead(me, card.assigned) &&
+    canCreateFromLead(me, my?.create_request) &&
     card.status !== "lost" &&
     card.status !== "handed_partner";
   // Первая линия (D17G-1): «Передать менеджеру» вместо «Взять» и ответа — пока лида не ведёт сотрудник
-  const triage = !canEdit(me, "crm.leads") && canEdit(me, "crm.leads.triage");
-  const handable =
-    triage && (!card.assigned || Boolean(card.handoff?.reasons.includes("handed_over")));
+  const triage = !canWorkLeads(me) && canEdit(me, "crm.leads.triage");
+  const handable = triage && my?.hand_over === true; // решает CRM (`decide` HAND_OVER), экран ведущего не сравнивает
   // Отвечать некуда (CH-1): вместо «Ответить» — «Позвонить» (только телефон) или «Открыть переписку»
   const noChannel = card.reply_via === null;
   const callOnly = noChannel ? card.contacts.phone : null;
-  const dialog = conversation
-    ? dialogActionRules(me, conversation.owner_mode, conversation.assigned, my, closed)
-    : null;
-  const mine =
-    conversation !== undefined &&
-    conversation.owner_mode === "manager" &&
-    conversation.assigned?.id === me.id;
+  const dialog = conversation ? dialogActionRules(me, my, closed) : null;
+  // «Вернуть боту»: решает CRM (`my.return_to_bot`, то же правило, что у самого действия), экран не сравнивает ведущего
+  const returnable =
+    conversation !== undefined && conversation.can_return_to_bot && my?.return_to_bot === true;
+  const takeLine = takeLineText(t, my?.take_notice, my?.take_asks_phone);
   return (
     <>
       <div className="pf-crm-actions" data-sheet={sheet} data-testid="lead-actions">
@@ -88,7 +87,7 @@ export function LeadActionBar({
             {t("leads:actions.take")}
           </Button>
         ) : null}
-        {conversation && mine && conversation.can_return_to_bot && !closed ? (
+        {conversation && returnable && !closed ? (
           <Button loading={actions.returning} onClick={actions.returnToBot}>
             {t("messages:actions.returnToBot")}
           </Button>
@@ -127,7 +126,11 @@ export function LeadActionBar({
               onTab("dialog");
             }}
           >
-            {t(triage || noChannel || callOnly ? "leads:actions.openChat" : "leads:actions.reply")}
+            {t(
+              triage || noChannel || callOnly || my?.reply !== true
+                ? "leads:actions.openChat"
+                : "leads:actions.reply",
+            )}
           </Button>
         )}
         {rules.reopen ? <ReopenButton lead={card.lead} /> : null}
@@ -141,6 +144,16 @@ export function LeadActionBar({
         />
         {sheet ? <Button onClick={onClose}>{t("leads:card.close")}</Button> : null}
       </div>
+      {take && takeLine ? (
+        <p className="pf-hint" data-testid="client-gets-take">
+          {takeLine}
+        </p>
+      ) : null}
+      {conversation && returnable && !closed && my.return_notice ? (
+        <p className="pf-hint" data-testid="client-gets-return">
+          {t("leads:actions.clientGets", { text: my.return_notice })}
+        </p>
+      ) : null}
       {logging ? (
         <CallLogDialog
           lead={card.lead}

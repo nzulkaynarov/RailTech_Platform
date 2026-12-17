@@ -1744,7 +1744,10 @@ schemas:
       "assigned_user_id": {"nullable": true, "required": true, "type": "integer"}
       "assigned_user_name": {"nullable": true, "required": false, "type": "string"}
       "backoffice_mode": {"default": "local", "required": false, "type": "string"}
+      "can_create_request": {"default": false, "required": false, "type": "boolean"}
+      "can_hand_over": {"default": false, "required": false, "type": "boolean"}
       "can_return_to_bot": {"nullable": true, "required": false, "type": "boolean"}
+      "can_take": {"default": false, "required": false, "type": "boolean"}
       "client_contact_id": {"nullable": true, "required": false, "type": "integer"}
       "client_handoff_error": {"nullable": true, "required": false, "type": "string"}
       "client_handoff_status": {"enum": ["pending", "done", "failed"], "nullable": true, "required": false, "type": "string"}
@@ -1801,6 +1804,8 @@ schemas:
       "snoozed_until": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "source": {"default": "telegram", "required": false, "type": "string"}
       "stage": {"required": true, "type": "string"}
+      "take_asks_phone": {"default": false, "required": false, "type": "boolean"}
+      "take_notice": {"nullable": true, "required": false, "type": "string"}
       "tg_username": {"nullable": true, "required": true, "type": "string"}
       "unread": {"default": false, "required": false, "type": "boolean"}
   "LeadLetterOut":
@@ -1814,11 +1819,21 @@ schemas:
     meta: {"description": "Что этому сотруднику разрешено с лидом (LEAD-CLOSE-PATH): решает сервер, окно «Закрыть»", "type": "object"}
     properties:
       "close": {"default": false, "required": false, "type": "boolean"}
+      "create_request": {"default": false, "required": false, "type": "boolean"}
       "discard": {"default": false, "required": false, "type": "boolean"}
+      "edit": {"default": false, "required": false, "type": "boolean"}
+      "hand_over": {"default": false, "required": false, "type": "boolean"}
       "led_by_name": {"nullable": true, "required": false, "type": "string"}
       "led_by_user_id": {"nullable": true, "required": false, "type": "integer"}
       "reassign": {"default": false, "required": false, "type": "boolean"}
+      "reply": {"default": false, "required": false, "type": "boolean"}
+      "return_notice": {"nullable": true, "required": false, "type": "string"}
+      "return_to_bot": {"default": false, "required": false, "type": "boolean"}
+      "snooze": {"default": false, "required": false, "type": "boolean"}
       "take": {"default": false, "required": false, "type": "boolean"}
+      "take_asks_phone": {"default": false, "required": false, "type": "boolean"}
+      "take_notice": {"nullable": true, "required": false, "type": "string"}
+      "who_can": {"items": {"ref": "PersonRefOut"}, "required": false, "type": "array"}
   "LeadOriginOut":
     used_by: {"request": [], "response": ["get_lead"]}
     meta: {"description": "Where the lead came from beyond the channel: form key, landing path, referrer, UTM.", "type": "object"}
@@ -1834,7 +1849,10 @@ schemas:
     properties:
       "assigned_user_id": {"nullable": true, "required": true, "type": "integer"}
       "assigned_user_name": {"nullable": true, "required": false, "type": "string"}
+      "can_create_request": {"default": false, "required": false, "type": "boolean"}
+      "can_hand_over": {"default": false, "required": false, "type": "boolean"}
       "can_return_to_bot": {"nullable": true, "required": false, "type": "boolean"}
+      "can_take": {"default": false, "required": false, "type": "boolean"}
       "client_id": {"nullable": true, "required": false, "type": "integer"}
       "company_name": {"nullable": true, "required": false, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
@@ -1862,6 +1880,8 @@ schemas:
       "score": {"required": true, "type": "integer"}
       "source": {"default": "telegram", "required": false, "type": "string"}
       "stage": {"required": true, "type": "string"}
+      "take_asks_phone": {"default": false, "required": false, "type": "boolean"}
+      "take_notice": {"nullable": true, "required": false, "type": "string"}
       "unread": {"default": false, "required": false, "type": "boolean"}
   "LeadPage":
     used_by: {"request": [], "response": ["list_leads"]}
@@ -2254,6 +2274,12 @@ schemas:
     properties:
       "permissions": {"additionalProperties": {"additionalProperties": {"type": "boolean"}, "type": "object"}, "required": true, "type": "object"}
       "roles": {"items": {"type": "string"}, "required": true, "type": "array"}
+  "PersonRefOut":
+    used_by: {"request": [], "response": ["get_lead"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
   "PersonalAccessOut":
     used_by: {"request": [], "response": ["create_user", "delete_avatar", "delete_deputy", "erp_sync", "get_user", "list_users", "me", "put_avatar", "put_deputy", "telegram_unlink", "update_me", "update_user"]}
     meta: {"description": "Матрица разделов и поля личной строки сотрудника и её версия.", "type": "object"}

@@ -16,18 +16,18 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.domain.consent import CONSENT_METHODS, MANUAL_CONSENT_VERSION
 from app.domain.errors import (
     ConflictError,
-    ForbiddenError,
     NotFoundError,
     Reason,
     ValidationFailedError,
 )
+from app.domain.lead_acting import Action
 from app.domain.lead_sources import MANUAL_SOURCES
 from app.models.leads import Lead
 from app.repositories import events
 from app.repositories import leads as leads_repo
 from app.security import audit
 from app.security.principal import Principal
-from app.services import lead_parts
+from app.services import lead_acting, lead_parts
 
 logger = structlog.get_logger(__name__)
 
@@ -53,10 +53,7 @@ class LeadConsentService:
             lead = await leads_repo.get_lead(session, lead_id, for_update=True)
             if lead is None or lead.erased_at is not None:
                 raise NotFoundError("lead not found")
-            if not who.is_admin and lead.assigned_user_id not in (None, who.user_id):
-                raise ForbiddenError(
-                    "only the lead owner or an admin can do this", reason=Reason.NOT_LEAD_OWNER
-                )
+            await lead_acting.require(session, lead, who, Action.CONSENT)
             if lead.consent_given_at is not None:
                 return False
             if lead.source not in MANUAL_SOURCES:

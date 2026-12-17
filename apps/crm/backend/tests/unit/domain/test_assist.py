@@ -1,20 +1,6 @@
 import pytest
 
-from app.domain.assist import improve_adds_numbers, may_assist, strip_unsupported
-
-
-@pytest.mark.parametrize(
-    ("assigned", "user", "admin", "expected"),
-    [
-        (7, 7, False, True),
-        (7, 8, False, False),
-        (None, 8, False, False),
-        (7, 8, True, True),
-        (None, 1, True, True),
-    ],
-)
-def test_may_assist(assigned: int | None, user: int, admin: bool, expected: bool) -> None:
-    assert may_assist(assigned_user_id=assigned, user_id=user, is_admin=admin) is expected
+from app.domain.assist import improve_adds_numbers, strip_unsupported
 
 
 @pytest.mark.parametrize(

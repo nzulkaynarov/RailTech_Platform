@@ -50,9 +50,9 @@ SECTIONS: dict[str, dict[str, str]] = {
 ACTIONS: dict[str, tuple[str, set[str]]] = {
     # D17G-1 (DECISIONS 2026-11-01 п. 1): делопроизводитель — разбор и передача; «Забрать», ответ
     # клиенту, «Вернуть боту» и «Передать коллеге» — менеджер-универсал.
-    "забрать лида": ("crm:leads:take", {"MANAGER_ALL"}),
-    "вести лида (вернуть боту, передать коллеге)": ("crm:leads:work", {"MANAGER_ALL"}),
-    "ответить лиду": ("crm:leads:reply", {"MANAGER_ALL"}),
+    "забрать лида": ("crm:leads:take", {"MANAGER_ALL", "DIRECTOR"}),
+    "вести лида (вернуть боту, передать коллеге)": ("crm:leads:work", {"MANAGER_ALL", "DIRECTOR"}),
+    "ответить лиду": ("crm:leads:reply", {"MANAGER_ALL", "DIRECTOR"}),
     "разобрать и передать менеджеру": ("crm:leads:triage", {"REGISTRAR"}),
     "читать лидов": ("crm:leads:read", {"REGISTRAR", "MANAGER_ALL", "DIRECTOR"}),
     "ответить клиенту в переписке": ("crm:chats:reply", {"MANAGER_ALL"}),

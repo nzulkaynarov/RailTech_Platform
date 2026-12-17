@@ -14,6 +14,7 @@ import { useAuth } from "../../app/auth/useAuth";
 import { objectLink, routeTarget } from "../objectLinks";
 import { findModule } from "../registry";
 import { dueBadge, isUrgent } from "./queue";
+import { takeLineText } from "../crm/common/TakeLine";
 import { actionKeyOf, acquaintLetterId, quickActionOf } from "./queueModel";
 
 /** Строки очереди и меню после быстрого действия перечитываются; источник строки сам погасит её. */
@@ -41,7 +42,7 @@ function useRefreshQueue(): () => void {
  * Быстрое действие в самой строке — только простое («Ознакомлен», «Взять»); остальное открывает объект, где решение.
  */
 export function QueueRow({ item, primary = false }: { item: QueueItem; primary?: boolean }) {
-  const { t } = useTranslation(["modules", "ui"]);
+  const { t } = useTranslation(["modules", "ui", "leads"]);
   const format = useFormat();
   const { message } = App.useApp();
   const refresh = useRefreshQueue();
@@ -56,6 +57,7 @@ export function QueueRow({ item, primary = false }: { item: QueueItem; primary?:
     : undefined;
   const openable = section === undefined || canSee(me, section.access);
   const quick = quickActionOf(item);
+  const takeLine = takeLineText(t, item.take_notice, item.take_asks_phone);
   const actionKey = actionKeyOf(item);
   // Подпись кнопки — из i18n по виду строки; глагол BFF — запасной вариант для вида без ключа
   const action = actionKey
@@ -94,6 +96,11 @@ export function QueueRow({ item, primary = false }: { item: QueueItem; primary?:
           </div>
         ) : null}
         {caption ? <div className="pf-hint">{caption}</div> : null}
+        {quick === "take" && takeLine ? (
+          <div className="pf-hint" data-testid="client-gets-queue">
+            {takeLine}
+          </div>
+        ) : null}
       </div>
       {quick === "acknowledge" ? (
         <Button

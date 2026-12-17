@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.150.0
+  version: 0.151.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -25384,6 +25384,13 @@ components:
         action_label:
           type: string
           description: 'ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть»'
+        take_notice:
+          type: [string, 'null']
+          description: 'RESP-1: что получит клиент после «Взять» этой строки (ответ CRM по правилу самого «Взять»); нет — ничего'
+        take_asks_phone:
+          type: boolean
+          default: false
+          description: 'RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM, то же правило, что у просьбы)'
 
     QueueGroup:
       type: string
@@ -36355,6 +36362,11 @@ components:
         last_message_at: {type: [string, 'null'], format: date-time}
         unread: {type: boolean, description: 'Лид написал после последнего ответа менеджера'}
         handoff_open: {type: boolean, description: 'Открытая передача от бота ждёт «Забрать»'}
+        take: {type: boolean, default: false, description: 'RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает'}
+        take_notice: {type: [string, 'null'], description: 'RESP-1: что получит клиент после «Взять» этой строки; нет — ничего'}
+        take_asks_phone: {type: boolean, default: false, description: 'RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM)'}
+        hand_over: {type: boolean, default: false, description: 'RESP-1: «Разобрать» первой линии в строке — ответ CRM (decide HAND_OVER)'}
+        create_request: {type: boolean, default: false, description: 'RESP-1: «Создать заявку» в строке — ответ CRM (decide CREATE_REQUEST)'}
         overdue: {type: boolean, description: 'Истёк срок ответа по передаче'}
         client_id: {type: [integer, 'null'], description: 'Клиент, если лид уже стал клиентом'}
         company: {type: [string, 'null'], description: 'Компания лида (контрагент): известный контакт или привязанный клиент; в строке — рядом с именем'}
@@ -36692,7 +36704,8 @@ components:
       description: >-
         Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH; `reassign` — ЛИД-4): закрыть («Отказ», «Заключено»), отбросить («Спам», «Тест»,
         «Дубль», «Тест» ещё и стирает) — владелец, заместитель, держатель зоны «Первый контакт» или «Продажи», администратор,
-        у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего.
+        у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего. С RESP-1 всё решает одно правило CRM
+        (`lead_acting`), а админа Платформы в нём нет.
       properties:
         close:
           type: boolean
@@ -36700,8 +36713,30 @@ components:
           type: boolean
         take:
           type: boolean
+        reply:
+          description: 'RESP-1: «Ответить» без отдельного «Взять» — владелец, заместитель, держатель возможности «распоряжаться чужими лидами» или свободный лид; первый ответ свободному лиду берёт его'
+          type: boolean
+          default: false
         reassign:
-          description: 'ЛИД-4: «Передать коллеге» — сотрудник держит зону владельца лида (передаёт людям из своих зон или себе)'
+          description: 'ЛИД-4, RESP-1: «Передать коллеге» — владелец, заместитель, держатель возможности или зоны владельца лида'
+          type: boolean
+          default: false
+        create_request:
+          type: boolean
+          default: false
+        edit:
+          type: boolean
+          default: false
+        snooze:
+          description: 'RESP-1: «Отложить» / «Вернуть из отложенных» — то же решение CRM, что у самих действий'
+          type: boolean
+          default: false
+        return_to_bot:
+          description: 'RESP-1: «Вернуть боту» — то же решение CRM, что у самого действия'
+          type: boolean
+          default: false
+        hand_over:
+          description: 'RESP-1: «Передать менеджеру» первой линией — лида не ведёт человек (decide HAND_OVER)'
           type: boolean
           default: false
         led_by:
@@ -36709,6 +36744,23 @@ components:
           oneOf:
             - $ref: '#/components/schemas/PersonRef'
             - type: 'null'
+        who_can:
+          description: 'RESP-1: кто может то, чего нельзя вам (владелец лида, держатели возможности) — имена для подсказки'
+          type: array
+          items: {$ref: '#/components/schemas/PersonRef'}
+          default: []
+        take_notice:
+          description: 'OUT-A1 «Клиент получит»: текст, который уйдёт клиенту после «Взять»; null — клиенту ничего не уйдёт'
+          type: [string, 'null']
+          default: null
+        take_asks_phone:
+          description: 'OUT-A1: «Взять» само попросит номер у клиента (только через бота, не письмом)'
+          type: boolean
+          default: false
+        return_notice:
+          description: 'OUT-A1 «Клиент получит»: текст, который уйдёт клиенту после «Вернуть боту»'
+          type: [string, 'null']
+          default: null
 
     LeadRequest:
       type: object

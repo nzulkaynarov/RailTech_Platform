@@ -112,3 +112,22 @@ async def escalated_lead(sessions: async_sessionmaker[AsyncSession], tg_user_id:
             Escalation(lead_id=lead.id, reason_codes=["price_or_contract_asked"], priority="hot")
         )
         return lead.id
+
+
+async def make_override_holder(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], email: str
+) -> tuple[Account, str]:
+    """RESP-1: a person with the capability «распоряжаться чужими лидами» (the Director set);
+    the running app reloads its rules, as it does after an admin changes the person's roles."""
+    from app.repositories import platform_roles as prepo
+    from app.services.user_views import UserPatch
+    from app.services.users import UserService
+
+    account, password = await make_user(sessions, email, ["viewer"])
+    async with sessions() as session:
+        ids = [r.id for r in await prepo.by_codes(session, ["DIRECTOR"])]
+    await UserService(sessions).update(Actor.system(), account.id, UserPatch(platform_role_ids=ids))
+    rbac = getattr(client.app.state, "rbac", None)  # type: ignore[attr-defined]
+    if rbac is not None:
+        await rbac.safe_reload()
+    return account, password

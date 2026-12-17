@@ -8,9 +8,9 @@ from app.domain.errors import ActiveLeadsError, Reason, ValidationFailedError
 from app.models.clients import Client
 from app.models.deals import Deal
 from app.models.leads import Lead
-from app.repositories import users as repo
 from app.security import audit
 from app.security.audit import Actor
+from app.services import team
 
 
 async def hand_over_work(
@@ -32,10 +32,9 @@ async def hand_over_work(
         # лиды у бота и сделки — в общую очередь
         await _publish(session, actor, await reassign(session, user_id, None), [])
         return
-    target = await repo.get(session, to_user_id)
-    roles = await repo.roles_of(session, to_user_id) if target else []
-    inactive = target is None or to_user_id == user_id or not target.is_active
-    if inactive or not {"manager", "admin"} & set(roles):
+    # One target rule for hand over, assign and this transfer: an active person with
+    # `crm.leads: full`, never a service account (RESP-1).
+    if to_user_id == user_id or not await team.works_leads(session, to_user_id):
         raise ValidationFailedError(
             "choose an active colleague",
             reason=Reason.INACTIVE_COLLEAGUE,

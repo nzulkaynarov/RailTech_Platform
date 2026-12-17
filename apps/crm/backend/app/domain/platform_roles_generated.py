@@ -30,6 +30,7 @@ RESOURCE_KEYS: Final[tuple[str, ...]] = (
     "dashboard.summary",
     "crm.leads",
     "crm.leads.triage",
+    "crm.leads.override",
     "crm.mail",
     "crm.clients",
     "eds.inbox",
@@ -68,6 +69,7 @@ RESOURCE_LEVELS: Final[dict[str, tuple[str, ...]]] = {
         "full",
     ),
     "crm.leads.triage": ("full",),
+    "crm.leads.override": ("full",),
     "crm.mail": ("read",),
     "crm.clients": (
         "read",
@@ -169,6 +171,20 @@ CRM_BACKEND: Final[dict[str, dict[str, tuple[str, ...]]]] = {
             "kb:read",
             "mail_inbox:read",
             "mail_inbox:work",
+        ),
+    },
+    "crm.leads.override": {
+        "full": (
+            "leads:read",
+            "leads:take",
+            "leads:work",
+            "leads:reply",
+            "leads:note",
+            "leads:assist",
+            "leads:override",
+            "stream:read",
+            "dashboard:read",
+            "kb:read",
         ),
     },
     "crm.mail": {
@@ -283,6 +299,9 @@ ERP_BACKEND: Final[dict[str, dict[str, tuple[str, ...]]]] = {
         "full": ("people.read",),
     },
     "crm.leads.triage": {
+        "full": ("people.read",),
+    },
+    "crm.leads.override": {
         "full": ("people.read",),
     },
     "crm.mail": {},
@@ -415,6 +434,7 @@ EDS_BACKEND: Final[dict[str, dict[str, tuple[str, ...]]]] = {
     "dashboard.summary": {},
     "crm.leads": {},
     "crm.leads.triage": {},
+    "crm.leads.override": {},
     "crm.mail": {},
     "crm.clients": {
         "full": ("files.upload",),
@@ -556,6 +576,7 @@ ROLE_ACCESS: Final[dict[str, dict[str, str]]] = {
         "dashboard.summary": "full",
         "crm.mail": "read",
         "crm.leads": "read",
+        "crm.leads.override": "full",
         "crm.clients": "full",
         "eds.inbox": "full",
         "eds.inbox.register": "full",

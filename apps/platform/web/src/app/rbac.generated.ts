@@ -61,6 +61,16 @@ export const RESOURCES = {
       en: "Contacts · Leads; Documents · Mail · triage and hand over to a manager",
     },
   },
+  "crm.leads.override": {
+    module: "crm",
+    levels: ["full"],
+    backends: ["crm", "erp"],
+    label: {
+      ru: "Контакты · Лиды · распоряжаться чужими лидами",
+      uz: "Kontaktlar · Lidlar · özgalarning lidlarini boşqariş",
+      en: "Contacts · Leads · manage other people's leads",
+    },
+  },
   "crm.mail": {
     module: "crm",
     levels: ["read"],
@@ -563,6 +573,7 @@ export const SYSTEM_ROLES = {
       "dashboard.queue": "full",
       "dashboard.summary": "full",
       "crm.leads": "read",
+      "crm.leads.override": "full",
       "crm.mail": "read",
       "crm.clients": "full",
       "eds.inbox": "full",

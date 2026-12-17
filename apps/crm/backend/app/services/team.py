@@ -12,15 +12,16 @@ from typing import Literal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.errors import ForbiddenError, ValidationFailedError
+from app.domain.lead_access import WORK_ROLES
 from app.domain.platform_roles import RoleGrant, merge_access
 from app.domain.platform_roles_generated import RESOURCE_KEYS
+from app.models.auth import User
+from app.models.platform_roles import PlatformRole
 from app.repositories import lead_team
-from app.repositories import leads as leads_repo
 from app.repositories import platform_roles as prepo
 from app.repositories import users as users_repo
 from app.schemas.leads import TeamMember
 from app.security.principal import Principal
-from app.services import lead_close_access
 from app.services.user_platform import role_refs
 
 Level = Literal["full", "read"]
@@ -72,9 +73,10 @@ async def by_section(
 
 
 async def holds(session: AsyncSession, user_id: int, section: str, level: Level) -> bool:
-    """Держит ли сотрудник раздел на уровне (объединение матриц ролей); владелец платформы — всё."""
+    """Держит ли сотрудник раздел на уровне (объединение матриц ролей); владелец платформы — всё.
+    Служебная учётная запись прав не держит: набор ролей на ней ничего не открывает (RESP-1)."""
     user = await users_repo.get(session, user_id)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.is_service:
         return False
     if user.is_platform_owner:
         return True
@@ -120,45 +122,59 @@ def member_of(full_name: str, email: str, user_id: int, position: str | None) ->
 LEADS_WORK: tuple[str, Level] = ("crm.leads", "full")
 
 
-async def lead_workers(session: AsyncSession) -> list[TeamMember]:
-    """Кому первая линия передаёт лида (D17G-1): работа с клиентом — `crm.leads: full`."""
-    return await by_section(session, *LEADS_WORK)
-
-
-async def works_leads(session: AsyncSession, user_id: int) -> bool:
-    """Активный сотрудник с `crm.leads: full` — может «Забрать» и ответить клиенту."""
-    user = await users_repo.get(session, user_id)
-    if user is None or not user.is_active or user.is_service:  # RESP-2
+def _works(user: User, held: list[PlatformRole], base_roles: list[str]) -> bool:
+    """One rule «this person works leads» (RESP-1): active, not a service account, and
+    `crm.leads: full` by the union of Platform roles; a person without Platform roles (old sign-in
+    by a base role) works leads by the base role `manager`/`admin`. The platform owner works all."""
+    if not user.is_active or user.is_service:
         return False
-    held = await prepo.roles_by_user(session)
-    access = merge_access(RoleGrant(ref.access) for ref in role_refs(held.get(user_id, [])))
+    if user.is_platform_owner:
+        return True
+    if not held:
+        return bool(WORK_ROLES & set(base_roles))
+    access = merge_access(RoleGrant(ref.access) for ref in role_refs(held))
     section, level = LEADS_WORK
     return _RANK.get(access.get(section, ""), 0) >= _RANK[level]
 
 
+async def works_leads(session: AsyncSession, user_id: int) -> bool:
+    """Active person with `crm.leads: full` — may take a lead and reply to the client; the single
+    target-eligibility rule for hand over, assign and the deactivation transfer."""
+    user = await users_repo.get(session, user_id)
+    if user is None:
+        return False
+    held = await prepo.roles_of_user(session, user_id)
+    return _works(user, list(held), await users_repo.roles_of(session, user_id))
+
+
 async def workers(session: AsyncSession) -> list[TeamMember]:
-    """Активные менеджеры и админы (базовая роль CRM — признак «ведёт лидов»): кому передать."""
+    """Whom a lead may be handed to: the people `works_leads` accepts, never a service account."""
     users = await users_repo.list_users(session)
     roles = await users_repo.roles_by_user(session)
-    return [
-        member_of(u.full_name, u.email, u.id, u.position)
-        for u in users
-        if u.is_active and not u.is_service and {"manager", "admin"} & set(roles.get(u.id, []))
-    ]
+    held = await prepo.roles_by_user(session)
+    return sorted(
+        (
+            member_of(u.full_name, u.email, u.id, u.position)
+            for u in users
+            if _works(u, held.get(u.id, []), roles.get(u.id, []))
+        ),
+        key=lambda m: (m.full_name.casefold(), m.id),
+    )
+
+
+async def lead_workers(session: AsyncSession) -> list[TeamMember]:
+    """Whom the first line hands a lead to (D17G-1): the same people as `workers`."""
+    return await workers(session)
 
 
 async def hand_over_candidates(
-    session: AsyncSession, me: Principal, lead_id: int
+    session: AsyncSession, me: Principal, restrict_to_team: bool
 ) -> list[TeamMember]:
-    """Whom `me` may hand the lead to: a zone holder handing over a team member's lead
-    (LID-4) sees only the people of his zones and himself; for others the list without himself."""
+    """Whom `me` may hand a lead to: a zone holder handing over a team member's lead (LID-4) sees
+    only the people of his zones and himself (`restrict_to_team`); for others — the list without
+    himself. The caller decides «zone holder» with `lead_acting`."""
     everyone = await workers(session)
-    lead = await leads_repo.get_lead(session, lead_id)
-    if (
-        lead is None
-        or me.is_admin
-        or not await lead_close_access.holds_owner_zone(session, lead, me)
-    ):
+    if not restrict_to_team:
         return [m for m in everyone if m.id != me.user_id]
     ids = set(await session.scalars(lead_team.team_ids(me.user_id))) | {me.user_id}
     return [m for m in everyone if m.id in ids]

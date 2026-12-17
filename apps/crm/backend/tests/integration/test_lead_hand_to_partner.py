@@ -17,7 +17,13 @@ from app.services import dashboard
 from app.services import deals as deals_service
 from app.services.lead_messenger import LeadMessenger
 from app.services.mail import MailService
-from tests.integration.crm_helpers import FakeSender, escalated_lead, login, make_user
+from tests.integration.crm_helpers import (
+    FakeSender,
+    escalated_lead,
+    login,
+    make_override_holder,
+    make_user,
+)
 from tests.integration.roles_helpers import audit_rows
 
 pytestmark = pytest.mark.integration
@@ -187,7 +193,7 @@ async def test_the_list_shows_the_outcome_not_a_refusal(
     handed, headers = await owned_lead(client, sessions, 6201)
     refused, _ = await owned_lead(client, sessions, 6202)
     assert hand(client, handed, headers).status_code == 200
-    other, password = await make_user(sessions, "lost62@railtech.uz", ["admin"])
+    other, password = await make_override_holder(client, sessions, "lost62@railtech.uz")
     res = client.post(
         url(refused, "actions/close_lost"), json={}, headers=login(client, other.email, password)
     )
@@ -220,7 +226,7 @@ async def test_it_is_neither_a_won_nor_a_lost_sale(
             assert lead is not None
             await deals_service.ensure_open_deal(session, lead)
     assert hand(client, handed, headers).status_code == 200
-    other, password = await make_user(sessions, "lost6@railtech.uz", ["admin"])
+    other, password = await make_override_holder(client, sessions, "lost6@railtech.uz")
     res = client.post(
         url(lost, "actions/close_lost"),
         json={},

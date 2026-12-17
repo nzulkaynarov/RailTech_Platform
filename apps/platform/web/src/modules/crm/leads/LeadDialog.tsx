@@ -51,10 +51,14 @@ export function LeadDialog({
           note={item.note}
           handoff={item.handoff}
           lead={card.lead}
-          canAct={canReply && (!card.assigned || card.assigned.id === me.id)}
+          canAct={canReply && card.my?.snooze === true}
         />
       ) : null}
-      <Thread lead={card.lead} name={card.name} canCreate={canCreateFromLead(me, card.assigned)} />
+      <Thread
+        lead={card.lead}
+        name={card.name}
+        canCreate={canCreateFromLead(me, card.my?.create_request)}
+      />
       {closed ? null : canReply ? (
         <Composer card={card} />
       ) : (
