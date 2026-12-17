@@ -29,7 +29,7 @@ from notifications.text_format import channel_words
 from ..constants import QuoteStatusCode
 from ..models import Quote
 from ..models.approvals import StepParticipation, StepStatus
-from . import calc_tasks
+from . import calc_tasks, zone_access
 
 logger = logging.getLogger(__name__)
 
@@ -92,10 +92,14 @@ def _visas(quote: Quote, task, ready_at: datetime) -> list[dict[str, Any]]:
     if quote.prepared_by_id:
         people.append((quote.prepared_by, ready_at))
     crm_ids = _crm_user_ids({user.pk for user, _ in people})
+    free = zone_access.free_line_zones(task, quote) if task is not None else set()  # RESP-CALC: визирует держатель
     visas: list[dict[str, Any]] = []
     seen: set[tuple[str, int]] = set()
     for user, at in people:
-        for zone in calc_tasks.visa_zones_of(task, crm_ids.get(user.pk)):
+        zones = set(calc_tasks.visa_zones_of(task, crm_ids.get(user.pk))) | {
+            zone for zone in free if user.pk in zone_access.holder_ids(zone_access.zone_permission(zone))
+        }
+        for zone in sorted(zones):
             if (zone, user.pk) in seen:
                 continue
             seen.add((zone, user.pk))
@@ -134,7 +138,9 @@ def build_ready_payload(quote: Quote, *, ready_at: datetime, line_visas: bool = 
         "margin_pct": _margin(_deal_margin_floor(quote, economics)),
         "margin_basis": "deal",
         "min_margin_pct": _threshold(task.min_margin_pct) if task else None,
-        "required_zones": calc_tasks.required_visa_zones(task),
+        "required_zones": sorted(
+            set(calc_tasks.required_visa_zones(task)) | (zone_access.free_line_zones(task, quote) if task else set())
+        ),
         "visas": _visas(quote, task, ready_at),
         "due": task.due.isoformat() if task else None,
         "ready_at": _iso(ready_at),

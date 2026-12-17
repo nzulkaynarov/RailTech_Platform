@@ -57,9 +57,35 @@ def rejected(deal: Deal) -> dict:
     return data
 
 
+def _member_role():
+    from accounts.models import WorkspaceRole
+
+    return WorkspaceRole.objects.get_or_create(code="MEMBER", defaults={"name": "MEMBER", "sort_order": 10})[0]
+
+
+def _own_staff(user: CustomUser) -> None:
+    """RESP-CALC: исполнитель зоны — держатель её права по роли в компании-владельце: сотрудник получает оба права зон."""
+    from accounts.models import Company, CompanyMember, CompanyRole, CompanyType
+
+    company = Company.objects.filter(inn="7700009999").first()
+    if company is None:
+        company = Company.objects.create(name="Own LLC", inn="7700009999")
+        company.types.add(
+            CompanyType.objects.get_or_create(code="SUPPLIER", defaults={"name": "Supplier", "sort_order": 20})[0]
+        )
+    role, _ = CompanyRole.objects.get_or_create(
+        company=company, name="Зоны расчёта", defaults={"permissions": ["quote.visa_goods", "quote.visa_services"]}
+    )
+    member = CompanyMember.objects.create(
+        user=user, company=company, is_active=True, can_sell=False, role=_member_role()
+    )
+    member.company_roles.add(role)
+
+
 def staff(email: str, crm_user_id: int) -> CustomUser:
     user = CustomUser.objects.create_user(email=email, username=email, password="pw", is_active=True)
     CrmUserMapping.objects.create(crm_user_id=crm_user_id, user=user)
+    _own_staff(user)
     return user
 
 
