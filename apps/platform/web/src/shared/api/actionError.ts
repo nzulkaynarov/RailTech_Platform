@@ -150,3 +150,22 @@ export function useActionError(
     [t, notify, failed, describe],
   );
 }
+
+export type StatusReason =
+  "forbidden" | "not_found" | "conflict" | "validation" | "unavailable" | "unknown";
+
+/**
+ * Причина отказа по статусу ответа — одна лестница на всех (WAY-OUT): модули разбирают только свои подкоды
+ * `details.reason`, а 403/404/409/422/недоступно решает она. Сеть оборвалась до ответа — «недоступно».
+ */
+export function statusReason(error: unknown): StatusReason {
+  if (error instanceof ApiError) {
+    if (error.status === 403) return "forbidden";
+    if (error.status === 404) return "not_found";
+    if (error.status === 409) return "conflict";
+    if (error.status === 422) return "validation";
+    if (error.status >= 500 || error.status === 0) return "unavailable";
+    return "unknown";
+  }
+  return error instanceof TypeError ? "unavailable" : "unknown";
+}

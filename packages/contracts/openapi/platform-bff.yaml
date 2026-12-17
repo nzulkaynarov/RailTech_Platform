@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.150.0
+  version: 0.151.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -9008,6 +9008,7 @@ paths:
       parameters:
         - {name: resource, in: query, required: true, schema: {type: string, maxLength: 64}, description: 'Раздел каталога (`eds.payments`, …)'}
         - {name: need, in: query, required: false, schema: {type: string, enum: [read, full], default: full}}
+        - {name: grant, in: query, required: false, schema: {type: boolean, default: false}, description: 'Кто может ВЫДАТЬ раздел (правило выдачи CRM, ADR-0033 п. 6: не выше своего уровня; владелец платформы выдаёт любое), а не держит его. Служебных записей и вызывающего нет.'}
       responses:
         '200':
           description: Те, кто может

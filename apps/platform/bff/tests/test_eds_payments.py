@@ -821,12 +821,16 @@ async def test_not_your_step_names_who_holds_the_payments_section(
     web: Web, fake: PaymentsFake, be: Backends
 ) -> None:
     """WAY-OUT #8: отказ «сейчас не ваш шаг» называет тех, чей это шаг (имя и должность)."""
-    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(
-        return_value=httpx.Response(
-            200,
-            json=[{"id": 5, "full_name": "Вера Бухгалтерова", "position": "Бухгалтер"}],
+
+    # Как в настоящем CRM: у вызывающего раздел «Счета и оплаты» есть, без `peers` ответ — 403
+    def crm_holders(request: httpx.Request) -> httpx.Response:
+        if request.url.params.get("peers") != "true":
+            return httpx.Response(403, json={"code": "FORBIDDEN"})
+        return httpx.Response(
+            200, json=[{"id": 5, "full_name": "Вера Бухгалтерова", "position": "Бухгалтер"}]
         )
-    )
+
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(side_effect=crm_holders)
     fake.answer(
         "POST",
         f"documents/{PAY_DOC}/payment",

@@ -1,7 +1,7 @@
 """Зависимости FastAPI: общие ресурсы живут в `app.state` (создаются в lifespan)."""
 
 import hmac
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Annotated, Any
 
@@ -237,6 +237,22 @@ def require_any(*rules: Rule) -> Callable[[Authed], Awaitable[Authed]]:
 
     setattr(dependency, GUARD_ATTR, ("any", rules))
     return dependency
+
+
+def guard_passes(access: Mapping[str, str], guard: Any) -> bool:
+    """Пропустит ли охранник маршрута (`Annotated[Authed, Depends(require…)]`) этот доступ.
+
+    Решение «показать кнопку» берёт у самого охранника то же условие, что проверяет маршрут:
+    копии условия в схемах нет (WAY-1a).
+    """
+    dependency = guard.__metadata__[0].dependency if hasattr(guard, "__metadata__") else guard
+    kind, rules = getattr(dependency, GUARD_ATTR)
+    checks = [allows(access, resource, need) for resource, need in rules]
+    if kind == "any":
+        return any(checks)
+    if kind == "all":
+        return all(checks)
+    return bool(access)
 
 
 def require_all(*rules: Rule) -> Callable[[Authed], Awaitable[Authed]]:

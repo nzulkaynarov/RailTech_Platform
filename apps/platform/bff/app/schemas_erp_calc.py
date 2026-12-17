@@ -15,6 +15,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.calc_guards import Builder, ZoneHolder
+from app.deps import guard_passes
 from app.feeds.models import StepCode
 from app.feeds.numbers import deal_number, deal_step, deal_title
 from app.feeds.text import segment
@@ -687,7 +689,9 @@ def to_row(raw: dict[str, Any]) -> CalcRequestRow:
     )
 
 
-def _line(raw: dict[str, Any], *, cost: bool, zones: Collection[str], offers: bool) -> CalcLine:
+def _line(
+    raw: dict[str, Any], *, cost: bool, zones: Collection[str], offers: bool, can_zone: bool
+) -> CalcLine:
     """Строка: себестоимость (закупка, ставка и дни бригады) — `cost_margin` или держателю зоны
     строки; наценка — только `cost_margin`; цены поставщика — `supplier_prices` или держателю зоны
     товаров (решения архитектора по Q-D2-1-2 и Q-D2-1-4)."""
@@ -728,7 +732,7 @@ def _line(raw: dict[str, Any], *, cost: bool, zones: Collection[str], offers: bo
         crew_days=raw.get("crew_days") if zone_cost else None,
         client_price=raw["client_price"],
         visa=CalcLineVisa(**visa) if isinstance(visa, dict) else None,
-        can_edit=bool(raw.get("can_edit")),
+        can_edit=bool(raw.get("can_edit")) and can_zone,
     )
     if "price_mode" in raw:
         line.price_mode = raw["price_mode"]
@@ -867,7 +871,16 @@ def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, 
             vat_rate=quote["vat_rate"],
             **_terms(quote.get("terms")),
         ),
-        lines=[_line(item, cost=cost, zones=zones, offers=offers) for item in raw["lines"]],
+        lines=[
+            _line(
+                item,
+                cost=cost,
+                zones=zones,
+                offers=offers,
+                can_zone=guard_passes(access, ZoneHolder),
+            )
+            for item in raw["lines"]
+        ],
         totals=totals_model,
         visas=CalcVisaGroups(**raw["visas"]),
         ready=CalcReady(**raw["ready"]),
@@ -877,6 +890,7 @@ def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, 
                 "cost": bool(raw["rights"]["cost"]) and cost,
                 # Кнопка строк — по правилу отказа: право зоны (флаг ERP) и раздел зоны Платформы,
                 # который BFF проверяет до ERP; суперпользователь ERP без раздела получил бы отказ
+                "build": bool(raw["rights"]["build"]) and guard_passes(access, Builder),
                 "goods": bool(raw["rights"]["goods"]) and "goods" in zones,
                 "services": bool(raw["rights"]["services"]) and "services" in zones,
             }

@@ -155,7 +155,7 @@ function Banner({ sheet }: { sheet: CalcSheet }) {
           sheet.waiting ? (
             <>
               <ReadOnlyText />
-              <GrantWho />
+              <GrantWho sheet={sheet} />
             </>
           ) : (
             <ZoneWho sheet={sheet} />
@@ -184,7 +184,7 @@ function ZoneWho({ sheet }: { sheet: CalcSheet }) {
         const people = zone.assignee ? [{ name: zone.assignee }] : zone.who_can;
         return <ZoneLine key={zone.zone} label={label} people={people} />;
       })}
-      <GrantWho />
+      <GrantWho sheet={sheet} />
     </>
   );
 }
@@ -220,10 +220,13 @@ function ZoneLine({
   );
 }
 
-/** «Выдать право может: …» — держатели права управлять доступом (WAY-1a). */
-function GrantWho() {
+/** «Выдать право может: …» — кто по правилу выдачи CRM даёт разделы зон, которых у сотрудника нет (WAY-1a). */
+function GrantWho({ sheet }: { sheet: CalcSheet }) {
   const { t } = useTranslation("calc");
-  const holders = useHolders("admin", "full", true);
+  const sections = (sheet.task.zones ?? [])
+    .filter((zone) => !zone.can_act)
+    .map((zone) => `erp.calc.${zone.zone}`);
+  const holders = useHolders(sections, "full", sections.length > 0, true);
   if (!holders.data?.known || holders.data.items.length === 0) return null;
   return <div>{t("sheet.grantWho", { names: holderNames(t, holders.data.items) })}</div>;
 }
@@ -431,7 +434,8 @@ function Content({ sheet }: { sheet: CalcSheet }) {
   const editable = (state === "in_progress" || state === "returned") && !frozen;
   const canCopy =
     canEdit(me, "crm.clients") && !["REQUEST", "RESOLUTION", "CALCULATION"].includes(sheet.step);
-  const canLines = sheet.rights.goods || sheet.rights.services;
+  // «Добавить строку», разбор и «Как в прошлой заявке» идут через `erp.calc: full` и раздел зоны
+  const canLines = sheet.rights.build && (sheet.rights.goods || sheet.rights.services);
   const subtitle = [
     t(sheet.task.letter_number ? "sheet.subtitle" : "sheet.subtitleNoLetter", {
       client: sheet.client ?? sheet.title,

@@ -1,4 +1,4 @@
-import { Button, Flex } from "antd";
+import { Button } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -58,16 +58,8 @@ export function WaitingNow({
     now,
   );
   return (
-    <Flex
-      component="section"
-      className="pf-card"
-      wrap="wrap"
-      align="center"
-      justify="space-between"
-      gap="middle"
-      aria-labelledby="pf-calc-waiting-title"
-    >
-      <Flex vertical flex="1 1 auto">
+    <section className="pf-card pf-waiting-now" aria-labelledby="pf-calc-waiting-title">
+      <div className="pf-waiting-now-body">
         <h2 id="pf-calc-waiting-title" className="pf-card-title">
           {t("waiting.title")}: {t(`waiting.step.${waiting.step}`)}
         </h2>
@@ -93,7 +85,7 @@ export function WaitingNow({
             .filter(Boolean)
             .join(" · ")}
         </p>
-      </Flex>
+      </div>
       {waiting.remindable ? (
         <Button
           disabled={!canNudge}
@@ -105,6 +97,6 @@ export function WaitingNow({
           {tm("dashboard.queue.waiting.remind")}
         </Button>
       ) : null}
-    </Flex>
+    </section>
   );
 }

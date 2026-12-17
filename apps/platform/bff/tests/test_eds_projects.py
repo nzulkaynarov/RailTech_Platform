@@ -16,6 +16,7 @@ import pytest
 
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
+from tests.consts import CRM_URL
 from tests.eds_projects_support import (
     ACT_ID,
     CONTRACT_ID,
@@ -313,6 +314,27 @@ async def test_erp_forbidden_is_forbidden(web: Web, erp: ProjectsFake) -> None:
     response = await web.client.get(f"{BASE}/{NUMBER}")
     assert response.status_code == 403
     assert response.json()["details"]["reason"] == "project_staff_only"
+
+
+async def test_erp_forbidden_names_who_holds_the_projects_section(
+    web: Web, erp: ProjectsFake, be: Backends
+) -> None:
+    """WAY-1a #10–#11: отказ ERP в действии по сделке называет держателей раздела проектов."""
+
+    def crm_holders(request: httpx.Request) -> httpx.Response:
+        assert request.url.params["section"] == "eds.projects"
+        return httpx.Response(
+            200, json=[{"id": 4, "full_name": "Вера Бухгалтерова", "position": "Бухгалтер"}]
+        )
+
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(side_effect=crm_holders)
+    await _as(web, "MANAGER")
+    erp.answer("GET", r"projects/\d+/", erp_error(403, "PROJECT_STAFF_ONLY"))
+
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+
+    assert response.status_code == 403
+    assert response.json()["who_can"] == [{"name": "Вера Бухгалтерова", "position": "Бухгалтер"}]
 
 
 async def test_erp_unavailable_is_503(web: Web, erp: ProjectsFake) -> None:

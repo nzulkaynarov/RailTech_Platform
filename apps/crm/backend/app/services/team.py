@@ -21,7 +21,7 @@ from app.repositories import users as users_repo
 from app.schemas.leads import TeamMember
 from app.security.principal import Principal
 from app.services import lead_close_access
-from app.services.user_platform import role_refs
+from app.services.user_platform import can_grant_section, role_refs, standing_of
 
 Level = Literal["full", "read"]
 _RANK = {"read": 1, "full": 2}
@@ -82,8 +82,27 @@ async def holds(session: AsyncSession, user_id: int, section: str, level: Level)
     return _RANK.get(access.get(section, ""), 0) >= _RANK[level]
 
 
-async def holders(
+async def grantors_of(
     session: AsyncSession, caller_id: int, section: str, level: Level
+) -> list[TeamMember]:
+    """Кто может выдать раздел на уровне (WAY-1a): правило выдачи, не «держит `admin`».
+
+    Не-владелец выдаёт только то, что есть у него самого (ADR-0033 п. 6), поэтому «Администратор»
+    без раздела не назван; владелец платформы назван (выдаёт любое). Служебных и вызывающего нет.
+    """
+    checked_section(section)
+    members: list[TeamMember] = []
+    for user in await users_repo.list_users(session):
+        if not user.is_active or user.is_service or user.id == caller_id:
+            continue
+        if can_grant_section(await standing_of(session, user.id), section, level):
+            members.append(member_of(user.full_name, user.email, user.id, user.position))
+    members.sort(key=lambda m: (m.full_name.casefold(), m.id))
+    return members
+
+
+async def holders(
+    session: AsyncSession, caller_id: int, section: str, level: Level, *, peers: bool = False
 ) -> list[TeamMember]:
     """Кто может это сделать (ACCESS-HINT): активные сотрудники с разделом на уровне.
 
@@ -94,7 +113,7 @@ async def holders(
     называть — прятать специалиста за «и ещё N».
     """
     checked_section(section)
-    if await holds(session, caller_id, section, level):
+    if not peers and await holds(session, caller_id, section, level):
         raise ForbiddenError("section is held by the caller")
     not_me = frozenset({caller_id})
     people = await by_section(

@@ -90,13 +90,31 @@ async def team(
 
 
 @router.get("/team/granters", response_model=list[TeamMember])
-async def granters(_: Settled, container: ContainerDep) -> list[TeamMember]:
+async def granters(
+    me: Settled,
+    container: ContainerDep,
+    section: Annotated[
+        str | None,
+        Query(max_length=64, description="Раздел, который нужно выдать (вместе с `level`)."),
+    ] = None,
+    level: Annotated[
+        Literal["full", "read"] | None, Query(description="Уровень выдаваемого раздела.")
+    ] = None,
+) -> list[TeamMember]:
     """Кто выдаёт возможности: действующие сотрудники с `admin` на изменение (ДОСТ-1).
     Служебных учётных записей в списке нет.
 
+    С `section` и `level` (WAY-1a) — только те, кто может выдать именно этот раздел по правилу
+    выдачи (ADR-0033 п. 6: не выше своего уровня; владелец платформы выдаёт любое).
     Любому сотруднику: имя и должность тех, к кому идти; ролей, почты и телефона нет.
     """
+    if (section is None) != (level is None):
+        raise ValidationFailedError(
+            "section and level are given together", field="level" if section else "section"
+        )
     async with container.session_factory() as session:
+        if section is not None and level is not None:
+            return await team_service.grantors_of(session, me.user_id, section, level)
         return await team_service.by_section(session, "admin", "full", skip_service=True)
 
 
@@ -110,6 +128,13 @@ async def holders(
     level: Annotated[
         Literal["full", "read"], Query(description="Уровень раздела не ниже: `full` или `read`.")
     ],
+    peers: Annotated[
+        bool,
+        Query(
+            description="Отказ в шаге (не твой шаг): раздел у вызывающего есть, нужны остальные "
+            "его держатели — ответ без 403, вызывающего в списке нет."
+        ),
+    ] = False,
 ) -> list[TeamMember]:
     """Кто может это сделать (ACCESS-HINT): тому, у кого раздела на уровне нет.
 
@@ -118,4 +143,4 @@ async def holders(
     Вызывающего, владельца и служебных в списке нет.
     """
     async with container.session_factory() as session:
-        return await team_service.holders(session, me.user_id, section, level)
+        return await team_service.holders(session, me.user_id, section, level, peers=peers)

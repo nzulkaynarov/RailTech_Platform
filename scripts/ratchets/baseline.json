@@ -420,7 +420,7 @@
       "value": 2624
     },
     "refusal-codes-without-text": {
-      "value": 273,
+      "value": 267,
       "items": {
         "bff:access_not_derivable": 1,
         "bff:access_not_materialized": 1,
@@ -468,7 +468,6 @@
         "erp:CANCEL_REASON_REQUIRED": 1,
         "erp:CANNOT_ATTACH_OFFER_TO_FOREIGN_PRODUCT": 1,
         "erp:CANNOT_CREATE_OFFER_FOR_OTHER_SUPPLIER": 1,
-        "erp:CATALOG_MATCH_PENDING": 1,
         "erp:CELL_TOO_LONG": 1,
         "erp:CODE_SENT_IF_RECIPIENT_EXISTS": 1,
         "erp:COMPANY_AND_WORKSPACE_ROLE_REQUIRED": 1,
@@ -610,17 +609,14 @@
         "erp:PREFERENCES_INVALID_TIMEZONE": 1,
         "erp:PREFERENCES_TOO_LARGE": 1,
         "erp:PREFERENCES_UNKNOWN_KEY": 1,
-        "erp:PRODUCT_ARCHIVED": 1,
         "erp:PRODUCT_IDS_REQUIRED": 1,
         "erp:PROOF_INVALID": 1,
         "erp:PURCHASE_AMOUNT_INVALID": 1,
         "erp:PURCHASE_CURRENCY_NOT_IN_QUOTE": 1,
         "erp:PURCHASE_DATE_IN_FUTURE": 1,
         "erp:PURCHASE_NOTE_TOO_LONG": 1,
-        "erp:QUOTE_ALREADY_SENT": 1,
         "erp:QUOTE_BELOW_COST": 1,
         "erp:QUOTE_CLIENT_REQUIRED": 1,
-        "erp:QUOTE_FROZEN": 1,
         "erp:QUOTE_ID_REQUIRED": 1,
         "erp:QUOTE_ITEM_DISCOUNT_INVALID": 1,
         "erp:QUOTE_ITEM_LEAD_TIME_INVALID": 1,
@@ -630,10 +626,8 @@
         "erp:QUOTE_ITEM_QTY_INVALID": 1,
         "erp:QUOTE_ITEM_QTY_TOO_LARGE": 1,
         "erp:QUOTE_ITEM_STALE": 1,
-        "erp:QUOTE_NOT_AWAITING_CLIENT": 1,
         "erp:QUOTE_NOT_CLAIMED": 1,
         "erp:QUOTE_NOT_FOUND": 1,
-        "erp:QUOTE_NOT_READY_TO_SEND": 1,
         "erp:QUOTE_NOT_SENT": 1,
         "erp:QUOTE_OR_CONTRACT_REQUIRED": 1,
         "erp:QUOTE_PDF_IMMUTABLE": 1,
@@ -695,6 +689,24 @@
         "erp:WORDING_TITLE_REQUIRED": 1,
         "erp:WORDING_TITLE_TAKEN": 1,
         "erp:WORD_LANGUAGE_INVALID": 1
+      }
+    },
+    "refusal-copies": {
+      "value": 19,
+      "items": {
+        "apps/platform/bff/app/api/admin_bot.py": 1,
+        "apps/platform/bff/app/api/admin_bus.py": 1,
+        "apps/platform/bff/app/api/admin_company.py": 1,
+        "apps/platform/bff/app/api/crm_counterparties.py": 1,
+        "apps/platform/bff/app/api/dictionaries.py": 1,
+        "apps/platform/bff/app/api/eds_documents.py": 1,
+        "apps/platform/bff/app/api/eds_imports.py": 1,
+        "apps/platform/bff/app/api/erp_catalog.py": 1,
+        "apps/platform/bff/app/api/erp_import_review.py": 4,
+        "apps/platform/bff/app/eds_payments.py": 1,
+        "apps/platform/bff/app/eds_projects.py": 4,
+        "apps/platform/bff/app/feeds/view.py": 1,
+        "apps/platform/bff/app/signing_limit.py": 1
       }
     },
     "similar-blocks": {

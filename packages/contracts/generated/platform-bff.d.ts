@@ -33035,6 +33035,8 @@ export interface operations {
         /** @description Раздел каталога (`eds.payments`, …) */
         resource: string;
         need?: "read" | "full";
+        /** @description Кто может ВЫДАТЬ раздел (правило выдачи CRM, ADR-0033 п. 6: не выше своего уровня; владелец платформы выдаёт любое), а не держит его. Служебных записей и вызывающего нет. */
+        grant?: boolean;
       };
       header?: never;
       path?: never;

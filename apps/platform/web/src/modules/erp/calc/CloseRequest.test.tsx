@@ -77,7 +77,8 @@ describe("Расчёт · «Закрыть заявку» (ЛХ-2)", () => {
     signIn("universal@demo.example");
     renderAt(`/erp/calc/${encodeURIComponent("ЗВ-2026-120")}`);
     expect(await screen.findByText(/Клиент просит цену на 40 т насосов/)).toBeVisible();
-    expect(screen.getByText("Ждёт резолюции.")).toBeVisible();
+    expect(screen.getByText(/Сейчас ждём: Резолюцию по заявке/)).toBeVisible();
+    expect(screen.queryByText("Ждёт резолюции.")).toBeNull();
     // WAY-OUT: «Ждёт резолюции» называет, кто её накладывает
     expect(screen.getByText("Дарья Директорова · Директор")).toBeVisible();
     // карточка показывает строки заявки как написаны: текст, количество, единица

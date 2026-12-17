@@ -1,3 +1,4 @@
+import { statusReason } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 import { APPROVAL_KEYS, useInvalidatePrefixes } from "../refreshKeys";
 
@@ -40,13 +41,10 @@ export function decisionReason(error: unknown): DecisionReason {
     if (documents) return documents;
     const reason = error.details["reason"];
     if (typeof reason === "string" && KNOWN.has(reason)) return reason as DecisionReason;
-    if (error.status === 403) return "forbidden";
-    if (error.status === 409) return "route_closed";
-    if (error.status === 422) return "validation";
-    if (error.status >= 500 || error.status === 0) return "unavailable";
-    return "unknown";
   }
-  return error instanceof TypeError ? "unavailable" : "unknown";
+  const status = statusReason(error);
+  if (status === "conflict") return "route_closed";
+  return status === "not_found" ? "unknown" : status;
 }
 
 /** Коды красных блокирующих строк чек-листа из 409 `checklist_not_green` (`details.failed`). */

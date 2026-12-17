@@ -35,7 +35,7 @@ from app.eds_documents import API, EdsProxy
 from app.errors import PlatformError, from_backend
 from app.rbac import Need, allows
 from app.rbac_generated import RESOURCE_MODULE
-from app.refusal import holder_rows, not_for_holder
+from app.refusal import grantor_rows, holder_rows, not_for_holder
 from app.schemas import initials_of
 from app.schemas_admin import deputy_of, role_refs, status_of
 from app.schemas_capabilities import (
@@ -407,6 +407,12 @@ async def get_capability_holders(
     need: Annotated[
         str, Query(pattern="^(read|full)$", description="Уровень не ниже: `read` или `full`")
     ] = "full",
+    grant: Annotated[
+        bool,
+        Query(
+            description="Кто может ВЫДАТЬ раздел (правило выдачи CRM, ADR-0033 п. 6), а не держит"
+        ),
+    ] = False,
 ) -> CapabilityHolders:
     """Кто может это сделать (ACCESS-HINT): после отказа сотрудник видит, к кому идти.
 
@@ -417,6 +423,11 @@ async def get_capability_holders(
     """
     if resource not in RESOURCE_MODULE:
         raise PlatformError("VALIDATION_ERROR", "Такого раздела нет в каталоге.", status_code=422)
+    if grant:
+        given = await grantor_rows(authed.call, resource, need)
+        return CapabilityHolders(
+            known=given is not None, items=[] if given is None else [_member(r) for r in given]
+        )
     # `need` прошёл шаблон запроса `^(read|full)$` — значение одно из двух.
     if authed.data.is_owner or allows(authed.access, resource, cast(Need, need)):
         raise not_for_holder()

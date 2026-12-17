@@ -24,6 +24,25 @@ test.describe("Недоступное действие называет, кто 
       await shot(page, "request-waiting");
     });
 
+    test(`расчёт без права зоны: нет кнопок строк, названы люди и тот, кто выдаёт право, ${String(width)} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.addInitScript("window.localStorage.setItem('rt-pf-mock-calc-bare', '1')");
+      await loginAndWait(page, "accountant@demo.example");
+      await spaGoto(page, `/erp/calc/${encodeURIComponent("ЗВ-2026-097")}`);
+      await expect(page.getByText(/Строк пока нет\. Их добавляет/)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Добавить строку" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Разобрать заявку" })).toHaveCount(0);
+      await expect(page.getByText(/Выдать право может: /)).toBeVisible();
+      await expectNoViolations(page, `расчёт без права ${String(width)}`);
+      await shot(page, "calc-no-right");
+      await page.getByRole("button", { name: /Показать ещё \d+/ }).click();
+      await expect(page.getByText(/Нина Тендерова/)).toBeVisible();
+      await expectNoViolations(page, `расчёт, все держатели ${String(width)}`);
+      await shot(page, "calc-no-right-expanded");
+    });
+
     test(`КП ждёт решения: «Только просмотр» называет, кто решает, ${String(width)} px`, async ({
       page,
     }) => {

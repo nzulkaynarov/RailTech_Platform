@@ -50,3 +50,48 @@ async def test_a_refusal_has_no_who_can_when_the_list_is_unknown(web: Web, be: B
 
     assert response.status_code == 403, response.text
     assert "who_can" not in response.json()
+
+
+async def test_grant_holders_come_from_the_crm_grant_rule_not_from_admin(
+    web: Web, be: Backends
+) -> None:
+    """WAY-1a: «Выдать право может» — правило выдачи CRM по разделу, а не держатели `admin`."""
+    seen: list[dict[str, str]] = []
+
+    def granters(request: httpx.Request) -> httpx.Response:
+        seen.append(dict(request.url.params))
+        return httpx.Response(
+            200, json=[{"id": 9, "full_name": "Дарья Директорова", "position": "Директор"}]
+        )
+
+    route = be.router.get(f"{CRM_URL}/api/v1/team/granters").mock(side_effect=granters)
+    await web.login(["MANAGER"])
+
+    response = await web.client.get(
+        "/api/v1/me/capability-holders",
+        params={"resource": "erp.calc.goods", "need": "full", "grant": "true"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert route.called
+    assert seen == [{"section": "erp.calc.goods", "level": "full"}]
+    assert [p["name"] for p in response.json()["items"]] == ["Дарья Директорова"]
+
+
+async def test_a_nameless_person_is_not_named_in_who_can(web: Web, be: Backends) -> None:
+    """Запись без имени (почта или «Сотрудник #N») людьми не называем."""
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {"id": 1, "full_name": "ivan@example.test"},
+                {"id": 2, "full_name": "Сотрудник #2"},
+                {"id": 3, "full_name": "Олег Счётов", "position": "Бухгалтер"},
+            ],
+        )
+    )
+    await web.login(["MANAGER"])
+
+    response = await web.client.get(ROUTE)
+
+    assert response.json()["who_can"] == [{"name": "Олег Счётов", "position": "Бухгалтер"}]

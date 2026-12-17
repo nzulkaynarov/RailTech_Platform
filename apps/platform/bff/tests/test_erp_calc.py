@@ -17,6 +17,7 @@ import respx
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
 from tests.consts import CRM_URL, ERP_URL
+from tests.roles import custom
 
 API = f"{ERP_URL}/api/v1"
 CALC = f"{API}/calc"
@@ -2070,3 +2071,42 @@ async def test_line_rights_follow_the_zone_sections_the_server_checks(
     supply = (await web.client.get(f"/api/v1/erp/calc/{ENCODED}")).json()["rights"]
     assert supply["goods"] is True
     assert supply["services"] is False
+
+
+async def test_buttons_follow_the_route_guards_not_the_erp_flags_alone(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """WAY-1a: ERP-суперпользователь без разделов расчёта по Платформе: сервер отказал бы и в строке
+    (`ZoneHolder`), и в «Добавить строку» (`Builder`), поэтому кнопок нет. Тот же флаг ERP у
+    держателя зоны и `erp.calc: full` остаётся."""
+    raw = sheet()
+    raw["rights"] = {"goods": True, "services": True, "build": True, "cost": True, "stock": True}
+    erp.get(f"{CALC}/104/").mock(return_value=httpx.Response(200, json=raw))
+
+    await web.login([custom(901, "Только чтение расчёта", {"erp.calc": "read"})])
+    reader = (await web.client.get(f"/api/v1/erp/calc/{ENCODED}")).json()
+    assert reader["rights"]["build"] is False
+    assert reader["rights"]["goods"] is False
+    assert all(line["can_edit"] is False for line in reader["lines"])
+
+    await web.login(
+        [custom(902, "Расчёт и товары", {"erp.calc": "full", "erp.calc.goods": "full"})]
+    )
+    holder = (await web.client.get(f"/api/v1/erp/calc/{ENCODED}")).json()
+    assert holder["rights"]["build"] is True
+    assert holder["rights"]["goods"] is True
+    assert any(line["can_edit"] is True for line in holder["lines"])
+
+
+@pytest.mark.parametrize("lang", ["ru", "uz", "en"])
+def test_every_calc_refusal_code_has_a_text_on_the_screen(lang: str) -> None:
+    """WAY-1a: код отказа расчёта без текста экрана даёт общие слова вместо подсказки. У кода
+    из `_MESSAGES` есть ключ `calc:errors.<код>` на всех трёх языках."""
+    from pathlib import Path
+
+    from app.api.erp_calc import _MESSAGES
+
+    path = Path(__file__).parents[2] / "web" / "src" / "shared" / "i18n" / lang / "calc.json"
+    keys = json.loads(path.read_text(encoding="utf-8"))["errors"]
+
+    assert [code for code in _MESSAGES if code.lower() not in keys] == []

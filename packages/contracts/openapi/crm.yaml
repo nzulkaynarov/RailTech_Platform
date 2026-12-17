@@ -21663,8 +21663,37 @@ paths:
         Служебных учётных записей в списке нет.
 
 
+        С `section` и `level` (WAY-1a) — только те, кто может выдать именно этот раздел по правилу
+
+        выдачи (ADR-0033 п. 6: не выше своего уровня; владелец платформы выдаёт любое).
+
         Любому сотруднику: имя и должность тех, к кому идти; ролей, почты и телефона нет.'
       operationId: granters
+      parameters:
+      - description: Раздел, который нужно выдать (вместе с `level`).
+        in: query
+        name: section
+        required: false
+        schema:
+          anyOf:
+          - maxLength: 64
+            type: string
+          - type: 'null'
+          description: Раздел, который нужно выдать (вместе с `level`).
+          title: Section
+      - description: Уровень выдаваемого раздела.
+        in: query
+        name: level
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - full
+            - read
+            type: string
+          - type: 'null'
+          description: Уровень выдаваемого раздела.
+          title: Level
       responses:
         '200':
           content:
@@ -21718,6 +21747,17 @@ paths:
           - read
           title: Level
           type: string
+      - description: 'Отказ в шаге (не твой шаг): раздел у вызывающего есть, нужны остальные его держатели — ответ без 403,
+          вызывающего в списке нет.'
+        in: query
+        name: peers
+        required: false
+        schema:
+          default: false
+          description: 'Отказ в шаге (не твой шаг): раздел у вызывающего есть, нужны остальные его держатели — ответ без 403,
+            вызывающего в списке нет.'
+          title: Peers
+          type: boolean
       responses:
         '200':
           content:

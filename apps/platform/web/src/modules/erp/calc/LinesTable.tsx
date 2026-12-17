@@ -855,7 +855,7 @@ export function LinesTable({
   ) : null;
 
   if (sheet.lines.length === 0) {
-    const canAdd = sheet.rights.goods || sheet.rights.services;
+    const canAdd = sheet.rights.build && (sheet.rights.goods || sheet.rights.services);
     return (
       <p className="pf-hint pf-calc-empty">{t(canAdd ? "lines.empty" : "lines.emptyReadonly")}</p>
     );

@@ -107,7 +107,8 @@ function Body({ card, titled }: { card: CalcRequestCard; titled: boolean }) {
         ]}
       />
       {card.request.files?.length ? <RequestFiles sheet={card} /> : null}
-      {card.has_task || card.step === "LOST" ? null : (
+      {card.has_task || card.step === "LOST" || (card.waiting && !card.crm_wait) ? null : (
+        // Когда ниже стоит блок «Сейчас ждём», строка «Ждёт резолюции» его повторила бы
         <p className="pf-hint" data-testid="request-card-wait">
           {card.crm_wait
             ? t(`calc:close.crmWait.${card.crm_wait}`)
@@ -115,9 +116,7 @@ function Body({ card, titled }: { card: CalcRequestCard; titled: boolean }) {
         </p>
       )}
       {card.has_task || card.step === "LOST" || card.crm_wait ? null : (
-        <div>
-          <WaitingNow number={card.number} waiting={card.waiting} />
-        </div>
+        <WaitingNow number={card.number} waiting={card.waiting} />
       )}
       <div>
         <CloseRequestButton target={card} />

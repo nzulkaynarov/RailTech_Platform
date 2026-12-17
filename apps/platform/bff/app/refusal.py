@@ -27,19 +27,37 @@ Call = Callable[..., Awaitable[httpx.Response]]
 _FORBIDDEN_TEXT = "Раздел или действие не положены вашей роли."
 
 
-async def holder_rows(call: Call, resource: str, need: str) -> list[dict[str, Any]] | None:
+async def holder_rows(
+    call: Call, resource: str, need: str, *, peers: bool = False
+) -> list[dict[str, Any]] | None:
     """Строки CRM «кто держит раздел не ниже `need`»; не прочиталось — `None` («не известно»).
 
-    403 CRM — у спрашивающего раздел есть: `PlatformError` «подсказки не нужно».
+    403 CRM — у спрашивающего раздел есть: `PlatformError` «подсказки не нужно». `peers` — отказ
+    в шаге («не ваш шаг»): раздел у спрашивающего есть, нужны остальные его держатели, CRM
+    отвечает списком без 403.
     """
+    params: dict[str, str] = {"section": resource, "level": need}
+    if peers:
+        params["peers"] = "true"
     try:
-        response = await call(
-            "crm", "GET", "/api/v1/team/holders", params={"section": resource, "level": need}
-        )
+        response = await call("crm", "GET", "/api/v1/team/holders", params=params)
     except PlatformError:
         return None
     if response.status_code == 403:
         raise not_for_holder()
+    if response.status_code != 200:
+        return None
+    return list(response.json())
+
+
+async def grantor_rows(call: Call, resource: str, need: str) -> list[dict[str, Any]] | None:
+    """Строки CRM «кто может выдать раздел» (правило выдачи, ADR-0033 п. 6); нет — `None`."""
+    try:
+        response = await call(
+            "crm", "GET", "/api/v1/team/granters", params={"section": resource, "level": need}
+        )
+    except PlatformError:
+        return None
     if response.status_code != 200:
         return None
     return list(response.json())
@@ -58,8 +76,8 @@ def who_can_of(rows: list[dict[str, Any]] | None) -> list[dict[str, str]] | None
     people: list[dict[str, str]] = []
     for row in rows:
         name = str(row.get("full_name") or row.get("name") or "").strip()
-        if not name:
-            continue
+        if not name or "@" in name or name.startswith("Сотрудник #"):
+            continue  # у записи нет имени: почта и «Сотрудник #N» людьми не называем
         position = str(row.get("position") or "").strip()
         people.append({"name": name, **({"position": position} if position else {})})
     return people
@@ -111,7 +129,7 @@ async def name_step_deciders(call: Call, waiting: Any) -> None:
     if section is None:
         return
     try:
-        rows = await holder_rows(call, section, "full")
+        rows = await holder_rows(call, section, "full", peers=True)
     except Exception:  # noqa: BLE001 — подсказка не должна ронять карточку
         return
     people = who_can_of(rows)
@@ -132,7 +150,21 @@ async def name_holders_on_refusal(
     if section is None or error.body.who_can is not None:
         return error
     try:
-        people = who_can_of(await holder_rows(call, section, "full"))
+        people = who_can_of(await holder_rows(call, section, "full", peers=True))
+    except Exception:  # noqa: BLE001 — подсказка не должна менять отказ
+        return error
+    if people is not None:
+        error.body.who_can = people
+    return error
+
+
+async def name_deal_holders(call: Call, error: PlatformError, section: str) -> PlatformError:
+    """Отказ домена в действии по сделке (ERP 403: «нет права на счёт, договор, акт») называет
+    держателей раздела сделки: тот же шов, что у `forbidden_for`; список не прочитался — как был."""
+    if error.body.code != "FORBIDDEN" or error.body.who_can is not None:
+        return error
+    try:
+        people = who_can_of(await holder_rows(call, section, "full", peers=True))
     except Exception:  # noqa: BLE001 — подсказка не должна менять отказ
         return error
     if people is not None:

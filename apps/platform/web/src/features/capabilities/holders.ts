@@ -58,13 +58,15 @@ export function useHolders(
   resources: readonly string[] | string | undefined,
   need: "read" | "full",
   enabled: boolean,
+  /** Не держатели раздела, а те, кто может его ВЫДАТЬ (правило выдачи CRM) */
+  grant = false,
 ) {
   const list =
     resources === undefined ? [] : typeof resources === "string" ? [resources] : resources;
   const results = useQueries({
     queries: list.map((resource) =>
       getGetCapabilityHoldersQueryOptions(
-        { resource, need },
+        { resource, need, ...(grant ? { grant: true } : {}) },
         { query: { enabled, retry: false, staleTime: 60_000 } },
       ),
     ),

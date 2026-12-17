@@ -43,6 +43,11 @@ const UNIT_NAMES: Record<string, string> = Object.fromEntries(UNITS.map((u) => [
 let memory: MockCalc[] | null = null;
 
 function read(): MockCalc[] {
+  const calcs = readStored();
+  return mockFlag(BARE_CALC) ? calcs.map((c) => ({ ...c, lines: [], assignees: [] })) : calcs;
+}
+
+function readStored(): MockCalc[] {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (raw) return JSON.parse(raw) as MockCalc[];
@@ -81,6 +86,8 @@ function executorOf(number: string, fallback: string | null) {
 
 /** Для тестов: исходные данные расчётов. */
 export const NO_RESOLUTION = "rt-pf-mock-no-resolution";
+/** Расчёт без строк и исполнителей зон (снимки «пустое состояние» и «Показать ещё N», WAY-1a) */
+export const BARE_CALC = "rt-pf-mock-calc-bare";
 
 export function resetCalcMock(): void {
   memory = null;

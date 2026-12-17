@@ -14,11 +14,12 @@ import re
 from typing import Annotated, Any, Literal
 from urllib.parse import unquote
 
-from fastapi import APIRouter, Body, Depends, Path, Query, Request, status
+from fastapi import APIRouter, Body, Path, Query, Request, status
 from fastapi.responses import StreamingResponse
 
+from app.calc_guards import Builder, Reader, ZoneHolder
 from app.clients.erp_company import ErpCompany, erp_error
-from app.deps import Authed, require, require_any
+from app.deps import Authed
 from app.eds_legacy_import import (
     discard_legacy,
     live_legacy_import,
@@ -67,11 +68,6 @@ from app.schemas_erp_calc import (
 
 router = APIRouter(prefix="/erp", tags=["calc"])
 
-Reader = Annotated[Authed, Depends(require("erp.calc", "read"))]
-Builder = Annotated[Authed, Depends(require("erp.calc", "full"))]
-ZoneHolder = Annotated[
-    Authed, Depends(require_any(("erp.calc.goods", "full"), ("erp.calc.services", "full")))
-]
 Number = Annotated[str, Path(min_length=1, max_length=40)]
 LineId = Annotated[str, Path(pattern=r"^[0-9]+$", max_length=12)]
 

@@ -366,6 +366,30 @@ def _refusal_codes_without_text() -> Result:
     return len(items), items
 
 
+_BFF_OWN_REFUSAL = re.compile(r"(^|/)(refusal|deps|errors|auth)\.py$")
+
+
+def _refusal_copies() -> Result:
+    """Свои разборы и свои 403 вместо общего переводчика (WAY-OUT): в вебе — лестница «статус 403 → forbidden»
+    вне shared/api, в BFF — 403 «FORBIDDEN», собранный руками мимо `refusal.py` (без `who_can`)."""
+    items: dict[str, int] = {}
+    web_rx = re.compile(r"status\s*===\s*403\)\s*(?:return\s+)?[\"\']?forbidden")
+    for p in files(r"^apps/platform/web/src/.*\.(ts|tsx)$"):
+        if "/shared/api/" in p:
+            continue
+        n = len(web_rx.findall(read(p)))
+        if n:
+            items[p] = n
+    bff_rx = re.compile(r"PlatformError\(\s*[\"\']FORBIDDEN[\"\']")
+    for p in files(r"^apps/platform/bff/app/.*\.py$"):
+        if _BFF_OWN_REFUSAL.search(p):
+            continue
+        n = len(bff_rx.findall(read(p)))
+        if n:
+            items[p] = n
+    return sum(items.values()), items
+
+
 @dataclass(frozen=True)
 class Counter:
     name: str
@@ -464,6 +488,9 @@ COUNTERS: tuple[Counter, ...] = (
     Counter("refusal-codes-without-text", "WAY-OUT", "коды отказа ERP, EDS, CRM и BFF (подкод `reason`/`detail`, имя ошибки) без ключа в русских словарях Платформы и Кабинета",
             "добавьте русский текст отказа (ключ с кодом) в словарь экрана: отказ называет причину и выход", _refusal_codes_without_text,
             "кодов отказа без текста"),
+    Counter("refusal-copies", "WAY-OUT", "свои разборы отказа вне общего переводчика: в вебе `status === 403 → forbidden` вне shared/api, в BFF 403 «FORBIDDEN», собранный руками мимо refusal.py",
+            "отказ разбирает общий переводчик (shared/api/actionError.ts, statusReason) и BFF (`forbidden_for`, `name_deal_holders`); копию не заводите",
+            _refusal_copies, "копий разбора отказов"),
     Counter("process-additions", "PROCESSES", "файлы в docs/research/2026-11-21-processes-as-data/additions/",
             "зашитое правило переносится в данные процесса, а не описывается новым дополнением", _process_additions,
             "дополнений"),
