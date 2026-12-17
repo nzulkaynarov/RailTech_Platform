@@ -11528,6 +11528,27 @@ export interface components {
       details?: {
         [key: string]: unknown;
       };
+      /** @description Подкод отказа (WAY-OUT; как `details.reason`, когда сервер его знает): по нему экран берёт текст причины. Каждый отказ сервера несёт причину, кто может и что сделать — переводчик отказов Платформы собирает это в одну фразу */
+      reason?: string;
+      /** @description Кто может это сделать (WAY-OUT): имя и должность, без почты, телефона и идентификаторов; служебных записей и самого спрашивающего в списке нет. Нет поля — сервер не знает или не может назвать */
+      who_can?: components["schemas"]["RefusalPerson"][];
+      next?: components["schemas"]["RefusalNext"];
+    };
+    RefusalPerson: {
+      name: string;
+      position?: string;
+    };
+    /** @description Что сделать после отказа — действие рядом с причиной */
+    RefusalNext: {
+      /**
+       * @description `remind` — напомнить тому, кто решает; `ask` — попросить у держателя; `take` — взять себе; `open` — открыть объект
+       * @enum {string}
+       */
+      action: "remind" | "ask" | "take" | "open";
+      /** @description Подпись кнопки, если сервер её знает */
+      label?: string;
+      /** @description Адрес объекта для `open` (путь Платформы) */
+      target?: string;
     };
     /**
      * @description Домен-издатель журнала шины
@@ -20595,6 +20616,8 @@ export interface components {
       remind_available_at: string | null;
       /** @description Кнопка «Напомнить» есть: сотрудник — ответственный заявки и есть кому напоминать; час после прошлого — по `remind_available_at` */
       remindable: boolean;
+      /** @description WAY-OUT: шаг `resolution` или `quote_approval` без человека в ERP называет тех, кто его решает (имя и должность); нет поля — не известно */
+      who_can?: components["schemas"]["RefusalPerson"][];
     };
     /** @description «Закрыть заявку» (ЛХ-2) — что можно и чем заявка закрыта */
     CalcClose: {

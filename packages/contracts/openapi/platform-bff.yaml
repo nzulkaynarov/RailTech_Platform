@@ -21511,7 +21511,7 @@ components:
           type: string
           enum: [remind, ask, take, open]
           description: '`remind` — напомнить тому, кто решает; `ask` — попросить у держателя; `take` — взять себе; `open` — открыть объект'
-        label: {type: string, description: Подпись кнопки, если сервер её знает}
+        label: {type: string, description: 'Подпись кнопки, если сервер её знает'}
         target: {type: string, description: 'Адрес объекта для `open` (путь Платформы)'}
 
     BusDomain:

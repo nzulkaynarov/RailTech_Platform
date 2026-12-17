@@ -10,7 +10,7 @@ import type { RefusalNextAction } from "./refusalNextAction";
 export interface RefusalNext {
   /** `remind` — напомнить тому, кто решает; `ask` — попросить у держателя; `take` — взять себе; `open` — открыть объект */
   action: RefusalNextAction;
-  /** Подпись кнопки */
+  /** Подпись кнопки, если сервер её знает */
   label?: string;
   /** Адрес объекта для `open` (путь Платформы) */
   target?: string;
