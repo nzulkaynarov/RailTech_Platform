@@ -21790,6 +21790,16 @@ export interface components {
        * @default false
        */
       take_asks_phone: boolean;
+      /**
+       * @description RESP-1: «Разобрать» первой линии в строке — ответ CRM (decide HAND_OVER)
+       * @default false
+       */
+      hand_over: boolean;
+      /**
+       * @description RESP-1: «Создать заявку» в строке — ответ CRM (decide CREATE_REQUEST)
+       * @default false
+       */
+      create_request: boolean;
       /** @description Истёк срок ответа по передаче */
       overdue: boolean;
       /** @description Клиент, если лид уже стал клиентом */
@@ -22046,6 +22056,11 @@ export interface components {
        * @default false
        */
       return_to_bot: boolean;
+      /**
+       * @description RESP-1: «Передать менеджеру» первой линией — лида не ведёт человек (decide HAND_OVER)
+       * @default false
+       */
+      hand_over: boolean;
       /** @description Кто ведёт лида, когда это другой человек; в истории будет «закрыл … (вёл …)» */
       led_by: components["schemas"]["PersonRef"] | null;
       /**
