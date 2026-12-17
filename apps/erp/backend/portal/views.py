@@ -715,7 +715,7 @@ def _client_quotes(company):
     (`QuoteLifecycleService.send_to_client`); запись без неё — аномалия данных, клиенту её не показываем.
     """
     return Quote.objects.filter(client_quotes_listed_q(), deal__company=company).select_related(
-        "status", "quote_currency", "deal"
+        "status", "quote_currency", "deal", "deal__stage"
     )
 
 
@@ -747,7 +747,7 @@ class QuoteListView(BasePortalView):
 
     def get(self, request):
         quotes = _client_quotes(request.portal_company).order_by("-created_at")
-        return Response(QuoteListItemSerializer(quotes, many=True).data)
+        return Response(QuoteListItemSerializer(projections.prefetch_replacements(quotes), many=True).data)
 
 
 class QuoteDetailView(BasePortalView):

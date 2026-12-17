@@ -891,3 +891,24 @@ def test_probe_a_line_without_a_term_prints_the_quote_term_and_pending_prints_pe
     html = _render(quote)["html"].replace(NBSP, " ")
     public = render_to_string("crm/quote_public_page.html", public_quote_page_context(quote)).replace(NBSP, " ")
     assert html.count("уточняется") >= 2 and public.count("уточняется") >= 2
+
+
+@pytest.mark.django_db
+def test_mixed_pending_prints_a_term_on_one_line_and_pending_on_the_other(world):
+    """«Расчёт готов»: строка А — срок поставщика 30, строка Б — срока нет, у КП пометка «уточняется»: PDF и публичная
+    страница печатают «до 30 дн.» у А и «уточняется» у Б (срок А Б не достаётся)."""
+    from django.template.loader import render_to_string
+
+    from crm.services.calculation import LEAD_PENDING_NOTE
+    from crm.services.documents import public_quote_page_context
+
+    _dress(world)
+    _items(world["quote"])  # строки 30 и 0
+    quote = world["quote"]
+    quote.delivery_lead_time_days, quote.delivery_note = 0, LEAD_PENDING_NOTE
+    quote.save()
+    html = _render(quote)["html"].replace(NBSP, " ")
+    public = render_to_string("crm/quote_public_page.html", public_quote_page_context(quote)).replace(NBSP, " ")
+    for page in (html, public):
+        assert page.count("до 30 дн.") == 1, "срок поставщика только у строки А"
+        assert "уточняется" in page

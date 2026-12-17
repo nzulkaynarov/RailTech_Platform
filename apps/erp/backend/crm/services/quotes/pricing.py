@@ -46,15 +46,26 @@ def line_own_lead_time(item, quote) -> int:
     return own
 
 
+def quote_lead_pending(quote) -> bool:
+    """У КП стоит пометка «срок уточняется» («Расчёт готов», D26G-8): срок КП 0 и `LEAD_PENDING_NOTE` — ОДИН признак для
+    проекции, портала, шапки и договора. Строка без своего срока при такой пометке остаётся «уточняется» и срок КП не
+    наследует: срока у КП нет."""
+    from crm.services.calculation import LEAD_PENDING_NOTE
+
+    return quote.delivery_lead_time_days == 0 and (quote.delivery_note or "") == LEAD_PENDING_NOTE
+
+
 def quote_line_lead_time(item, quote, header=None) -> int:
     """Срок поставки строки КП, который видит клиент, — ОДНО правило для PDF, письма, публичной страницы и портала
     (Cabinet). Свой срок строки (`line_own_lead_time`); если его нет — срок всего КП (`effective_quote_lead_time`):
-    строка без срока не остаётся пустой, когда срок есть у КП. `header` — уже посчитанный срок КП (чтобы не считать
-    его на каждой строке); без него считается здесь. «Срок уточняется» — признак `lead_pending` проекции (D26G-8):
-    у строки срока нет и у КП тоже, а метка «уточняется» стоит."""
+    строка без срока не остаётся пустой, когда срок есть у КП. Исключение — пометка «срок уточняется» у КП
+    (`quote_lead_pending`): строка без своего срока остаётся без срока (0, признак `lead_pending` проекции), срок других
+    строк она не наследует. `header` — уже посчитанный срок КП (чтобы не считать его на каждой строке)."""
     own = line_own_lead_time(item, quote)
     if own:
         return own
+    if quote_lead_pending(quote):
+        return 0
     return header if header is not None else effective_quote_lead_time(quote)
 
 
@@ -62,19 +73,21 @@ def effective_quote_lead_time(quote, items=None) -> int:
     """Срок КП в целом, дни: больший из срока КП, вписанного руками, и собственных сроков строк (`line_own_lead_time`) —
     КП готово целиком, когда готова самая медленная строка. Шапка и строки не расходятся: строка берёт этот срок,
     когда своего нет. `items` — уже загруженные строки (без запроса). 0 — срока нет нигде.
+
+    Пометка «срок уточняется» (`quote_lead_pending`) и хотя бы одна строка без срока — срока у КП нет: 0, как раньше
+    (в договоре «в сроки, согласованные Сторонами», в шапке «уточняется»), а не срок остальных строк.
     """
     rows = items if items is not None else quote.items.select_related("calc")  # `calc` — без запроса на каждую строку
     # Срок КП определяют только настоящие включённые строки: разделы и примечания срока не имеют, опциональная строка
     # предлагается отдельно от КП и срок не растягивает.
-    lines = max(
-        (
-            line_own_lead_time(row, quote)
-            for row in rows
-            if row.display_type == QuoteItem.DisplayType.ITEM and not row.is_optional
-        ),
-        default=0,
-    )
-    return max(quote.delivery_lead_time_days or 0, lines)
+    terms = [
+        line_own_lead_time(row, quote)
+        for row in rows
+        if row.display_type == QuoteItem.DisplayType.ITEM and not row.is_optional
+    ]
+    if quote_lead_pending(quote) and not all(terms):
+        return 0
+    return max([quote.delivery_lead_time_days or 0, *terms])
 
 
 def resolve_effective_margin(item, quote_margin_percent=None) -> Decimal:

@@ -136,3 +136,29 @@ def test_pending_line_is_exposed_to_the_portal_like_the_pdf_says_it():
     projection, portal = _surfaces(quote)
     assert projection == portal == [(0, True), (0, True)]
     assert quote.effective_delivery_lead_time_days == 0
+
+
+@pytest.mark.django_db
+def test_mixed_pending_line_stays_pending_and_the_contract_names_no_term():
+    """Находка ревью, обычный путь «Расчёт готов»: у строки А срок поставщика 30, у строки Б срока нет → у КП срок 0 и
+    пометка «уточняется». Б остаётся «уточняется» (срок А она не наследует), у КП срока нет, договор — «в сроки,
+    согласованные Сторонами», а не «в срок до 30 календарных дней»."""
+    from crm.services.calculation import LEAD_PENDING_NOTE
+    from crm.services.document_blocks import _contract_delivery_terms
+
+    quote = _quote_with_lines(30, 0, override=0, note=LEAD_PENDING_NOTE)
+    projection, portal = _surfaces(quote)
+    assert projection == portal == [(30, False), (0, True)]
+    assert quote.effective_delivery_lead_time_days == 0
+    assert _contract_delivery_terms(quote) == "в сроки, согласованные Сторонами"
+
+
+@pytest.mark.django_db
+def test_pending_mark_without_a_pending_line_does_not_hide_the_terms():
+    """Пометка осталась, а строк без срока нет (все со сроками): срок КП — самый долгий, как обычно."""
+    from crm.services.calculation import LEAD_PENDING_NOTE
+
+    quote = _quote_with_lines(30, 12, override=0, note=LEAD_PENDING_NOTE)
+    projection, _portal = _surfaces(quote)
+    assert projection == [(30, False), (12, False)]
+    assert quote.effective_delivery_lead_time_days == 30

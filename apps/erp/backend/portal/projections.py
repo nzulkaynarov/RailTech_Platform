@@ -394,6 +394,9 @@ def client_quotes_q() -> Q:
     return Q(status__code__in=CLIENT_QUOTE_STATUSES) & ~Q(public_access_token__isnull=True) & ~Q(public_access_token="")
 
 
+_UNSET = object()
+
+
 def client_quotes_listed_q() -> Q:
     """КП, которые клиент видит в списке и может открыть ТОЛЬКО на чтение (QUOTE-V2-CLIENT): к `client_quotes_q` добавлена
     версия, которую мы отозвали («Отозвать и исправить»). Раньше она пропадала из списка без следа, а её страница отвечала
@@ -422,13 +425,34 @@ def portal_quote_status(quote) -> str:
 
 def replacement_of(quote):
     """Версия, которая заменила эту клиенту (выпущена и открыта клиенту), или `None`. Одно правило с проверкой по QR и
-    личной ссылкой (`newer_issued_quote`)."""
+    личной ссылкой (`newer_issued_quote`). Считается один раз на запись: статус и `replaced_by` строки списка берут
+    один и тот же ответ, а не по запросу каждый."""
+    cached = getattr(quote, "_portal_replacement", _UNSET)
+    if cached is not _UNSET:
+        return cached
     from portal.services.quote_versions import newer_issued_quote
 
     newer = newer_issued_quote(quote)
-    if newer is None or not client_quotes_visible(newer):
-        return None
-    return newer
+    result = newer if newer is not None and client_quotes_visible(newer) else None
+    quote._portal_replacement = result
+    return result
+
+
+def prefetch_replacements(quotes) -> list:
+    """Список КП для ответа: замена отозванных версий — ОДНИМ запросом на весь список (а не по запросу на запись),
+    результат кладётся в запись для `replacement_of`."""
+    from portal.services.quote_versions import newer_issued_quotes
+
+    quotes = list(quotes)
+    withdrawn = [q for q in quotes if q.status and q.status.code == QuoteStatusCode.WITHDRAWN]
+    if withdrawn:
+        newer = newer_issued_quotes(withdrawn)
+        for quote in withdrawn:
+            candidate = newer[quote.pk]
+            quote._portal_replacement = (
+                candidate if candidate is not None and client_quotes_visible(candidate) else None
+            )
+    return quotes
 
 
 def previous_listed_version(quote):

@@ -184,3 +184,28 @@ def test_mail_after_withdraw_revise_revise_names_the_last_version_the_client_saw
     make_quote(deal, 2, QuoteStatusCode.WITHDRAWN, uzs=versions["uzs"], sent=False, seller_company=versions["seller"])
     v3 = make_quote(deal, 3, QuoteStatusCode.SENT, uzs=versions["uzs"], seller_company=versions["seller"])
     assert _replaced_version_for_mail(v3) == 1
+
+
+def _quote_list_queries(portal_client) -> int:
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    with CaptureQueriesContext(connection) as captured:
+        assert portal_client.get(f"{API}/quotes").status_code == 200
+    return len(captured)
+
+
+def test_quote_list_queries_do_not_grow_with_the_number_of_withdrawn_versions(
+    portal_client, versions, client_company, client_contact
+):
+    """Статус и `replaced_by` строки считают замену один раз, а сделка и этап приходят вместе со строкой: число запросов
+    одно и для одной отозванной версии, и для пяти (раньше росло на запись)."""
+    make_quote(versions["deal"], 2, QuoteStatusCode.SENT, uzs=versions["uzs"], seller_company=versions["seller"])
+    baseline = _quote_list_queries(portal_client)
+    for index in range(4):
+        deal = Deal.objects.create(
+            company=client_company, contact=client_contact, title=f"Поставка {index}", stage=_stage("QUOTE_SENT")
+        )
+        make_quote(deal, 1, QuoteStatusCode.WITHDRAWN, uzs=versions["uzs"], seller_company=versions["seller"])
+        make_quote(deal, 2, QuoteStatusCode.SENT, uzs=versions["uzs"], seller_company=versions["seller"])
+    assert _quote_list_queries(portal_client) == baseline

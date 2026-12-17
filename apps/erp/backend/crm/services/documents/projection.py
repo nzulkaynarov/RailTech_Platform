@@ -8,7 +8,7 @@ two surfaces cannot drift apart on this invariant.
 
 from decimal import ROUND_HALF_UP, Decimal
 
-from crm.services.quotes.pricing import effective_quote_lead_time, quote_line_lead_time
+from crm.services.quotes.pricing import effective_quote_lead_time, quote_lead_pending, quote_line_lead_time
 
 _PENNY = Decimal("0.01")
 
@@ -102,10 +102,9 @@ def quote_line_designation(row: dict, *, own_article: bool = False) -> str:
 
 
 def _lead_pending(lead_days: int, quote) -> bool:
-    """Срок строки неизвестен (D26G-8): срока нет ни у строки, ни у КП, а у КП пометка «срок уточняется» от «Расчёт готов»."""
-    from crm.services.calculation import LEAD_PENDING_NOTE
-
-    return not lead_days and quote.delivery_lead_time_days == 0 and (quote.delivery_note or "") == LEAD_PENDING_NOTE
+    """Срок строки неизвестен (D26G-8): срока нет ни у строки, ни у КП, а у КП пометка «срок уточняется» от «Расчёт готов»
+    (`quote_lead_pending` — один признак с договором и шапкой)."""
+    return not lead_days and quote_lead_pending(quote)
 
 
 def _item_row(
