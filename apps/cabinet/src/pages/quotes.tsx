@@ -591,7 +591,7 @@ function QuoteLines({
                 <dd className="text-right tabular-nums font-medium">
                   {formatMoney(line.total)}
                 </dd>
-                {line.promised_date || line.lead_time_days ? (
+                {line.promised_date || line.lead_time_days || line.lead_pending ? (
                   <>
                     <dt className="text-muted-foreground">
                       {t("pages.quoteDetail.columns.date")}
