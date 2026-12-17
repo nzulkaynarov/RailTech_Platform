@@ -1,13 +1,13 @@
 {% extends "emails/base.html" %}
 {% load i18n %}
-{% block subject %}{% if quote_version > 1 %}{% translate "Обновлённое коммерческое предложение" %}{% else %}{% translate "Коммерческое предложение" %}{% endif %}{% if seller_name %} {% blocktranslate %}от {{ seller_name }}{% endblocktranslate %}{% endif %} {% if quote_version > 1 %}{% blocktranslate with previous=quote_version|add:"-1" %}№ {{ quote_number }} (версия {{ quote_version }}) — заменяет версию {{ previous }}{% endblocktranslate %}{% else %}{% blocktranslate %}№ {{ quote_number }} (в.{{ quote_version }}){% endblocktranslate %}{% endif %}{% endblock %}
+{% block subject %}{% if replaces_version %}{% translate "Обновлённое коммерческое предложение" %}{% else %}{% translate "Коммерческое предложение" %}{% endif %}{% if seller_name %} {% blocktranslate %}от {{ seller_name }}{% endblocktranslate %}{% endif %} {% if replaces_version %}{% blocktranslate with previous=replaces_version %}№ {{ quote_number }} (версия {{ quote_version }}) — заменяет версию {{ previous }}{% endblocktranslate %}{% else %}{% blocktranslate %}№ {{ quote_number }} (в.{{ quote_version }}){% endblocktranslate %}{% endif %}{% endblock %}
 {% block header_number %}{{ quote_number }}{% endblock %}
 {% block content %}
   <h1 style="margin:0 0 16px 0; font-size:22px; line-height:1.3; color:#111827;">
     {% translate "Здравствуйте" %}{% if recipient_name %}, {{ recipient_name }}{% endif %}!
   </h1>
   <p style="margin:0 0 16px 0;">
-    {% if seller_name %}{% blocktranslate %}Компания <strong>{{ seller_name }}</strong> подготовила{% endblocktranslate %}{% else %}{% translate "Для вас подготовлено" %}{% endif %} {% if quote_version > 1 %}{% blocktranslate with previous=quote_version|add:"-1" %}обновлённое коммерческое предложение <strong>№ {{ quote_number }}</strong> (версия {{ quote_version }}) — оно заменяет версию {{ previous }}.{% endblocktranslate %}{% else %}{% blocktranslate %}коммерческое предложение
+    {% if seller_name %}{% blocktranslate %}Компания <strong>{{ seller_name }}</strong> подготовила{% endblocktranslate %}{% else %}{% translate "Для вас подготовлено" %}{% endif %} {% if replaces_version %}{% blocktranslate with previous=replaces_version %}обновлённое коммерческое предложение <strong>№ {{ quote_number }}</strong> (версия {{ quote_version }}) — оно заменяет версию {{ previous }}.{% endblocktranslate %}{% else %}{% blocktranslate %}коммерческое предложение
     <strong>№ {{ quote_number }}</strong> (версия {{ quote_version }}).{% endblocktranslate %}{% endif %}
   </p>
   <table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0; font-size:15px; color:#111827;">

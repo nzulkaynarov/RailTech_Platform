@@ -266,12 +266,14 @@ def quote_lines(quote) -> list[dict]:
             "total": None,
             "promised_date": None,
             "lead_time_days": None,
+            "lead_pending": False,
             "item": None,
         }
         if kind == "item":
             line["lead_time_days"] = (
                 row.get("lead_time_days") or None
             )  # тот же срок, что в PDF (`quote_line_lead_time`)
+            line["lead_pending"] = bool(row.get("lead_pending"))  # «уточняется» — как в PDF
             product = row.get("product")
             line["item"] = item_ref(product, photos)
             # Название — как в PDF КП: карточка каталога, иначе строка клиента.
@@ -406,9 +408,15 @@ def client_quotes_listed_q() -> Q:
 
 def portal_quote_status(quote) -> str:
     """`QuoteStatus` портала: `quote_status` плюс «отозвано нами» — `withdrawn` (новой версии клиенту ещё нет) или
-    `superseded` (новая версия клиенту отправлена)."""
+    `superseded` (новая версия клиенту отправлена); отозванная версия закрытой заявки без новой версии — `closed`."""
     if quote.status and quote.status.code == QuoteStatusCode.WITHDRAWN:
-        return "superseded" if replacement_of(quote) is not None else "withdrawn"
+        if replacement_of(quote) is not None:
+            return "superseded"
+        # Заявку закрыли, не дождавшись исправленной версии: «готовится новая версия» уже неправда — для клиента «закрыто»
+        stage = quote.deal.stage.code if quote.deal_id and quote.deal.stage_id else None
+        if stage in (DealStageCode.CLOSED_LOST, DealStageCode.CLOSED_WON):
+            return "closed"
+        return "withdrawn"
     return quote_status(quote)
 
 

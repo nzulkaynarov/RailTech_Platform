@@ -626,10 +626,10 @@ function QuoteLines({
   );
 }
 
-/** Срок строки: обещанная дата, иначе срок в днях — тот же, что печатает PDF (`lead_time_days`); нет ни того, ни другого — «—». */
+/** Срок строки — одно правило с PDF (`lead_time_days` и «уточняется» считает ERP, QUOTE-V2-CLIENT); обещанная дата — только
+ * если ERP срока не прислал; нет ничего — «—». */
 function LineTerm({ line }: { line: QuoteLine }) {
   const { t } = useTranslation();
-  if (line.promised_date) return <>{formatDate(line.promised_date)}</>;
   if (line.lead_time_days) {
     return (
       <>
@@ -637,6 +637,8 @@ function LineTerm({ line }: { line: QuoteLine }) {
       </>
     );
   }
+  if (line.lead_pending) return <>{t("pages.quoteDetail.leadPending")}</>;
+  if (line.promised_date) return <>{formatDate(line.promised_date)}</>;
   return <>{formatDate(null)}</>;
 }
 

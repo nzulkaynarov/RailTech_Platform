@@ -600,6 +600,7 @@
       "rejectedReason": "Reason: {{reason}}",
       "expiredTitle": "The quote has expired",
       "expiredText": "It can no longer be accepted. Ask your manager to update the offer.",
+      "leadPending": "To be confirmed",
       "withdrawnTitle": "Withdrawn — a new version is being prepared",
       "withdrawnText": "We withdrew the quote to correct it. It cannot be accepted — we will send a new version.",
       "supersededTitle": "Version {{version}} — replaced",

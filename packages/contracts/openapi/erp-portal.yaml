@@ -6653,6 +6653,9 @@ components:
           type: [integer, 'null']
           minimum: 1
           description: 'Срок поставки строки, дней, — ровно тот, что печатает PDF; `null` — у строки срока нет'
+        lead_pending:
+          type: boolean
+          description: 'Срок строки уточняется — ровно как в PDF («уточняется»); срока в днях тогда нет'
 
     Quote:
       allOf:

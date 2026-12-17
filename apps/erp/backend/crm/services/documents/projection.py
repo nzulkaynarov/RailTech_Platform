@@ -8,7 +8,7 @@ two surfaces cannot drift apart on this invariant.
 
 from decimal import ROUND_HALF_UP, Decimal
 
-from crm.services.quotes.pricing import quote_line_lead_time
+from crm.services.quotes.pricing import effective_quote_lead_time, quote_line_lead_time
 
 _PENNY = Decimal("0.01")
 
@@ -101,23 +101,22 @@ def quote_line_designation(row: dict, *, own_article: bool = False) -> str:
     return " · ".join(dict.fromkeys(part for part in parts if part))
 
 
-def _lead_pending(item, quote) -> bool:
-    """Срок строки неизвестен (D26G-8): у строки срока нет, а у КП пометка «срок уточняется» от «Расчёт готов»."""
+def _lead_pending(lead_days: int, quote) -> bool:
+    """Срок строки неизвестен (D26G-8): срока нет ни у строки, ни у КП, а у КП пометка «срок уточняется» от «Расчёт готов»."""
     from crm.services.calculation import LEAD_PENDING_NOTE
 
-    return (
-        not item.lead_time_days
-        and quote.delivery_lead_time_days == 0
-        and (quote.delivery_note or "") == LEAD_PENDING_NOTE
-    )
+    return not lead_days and quote.delivery_lead_time_days == 0 and (quote.delivery_note or "") == LEAD_PENDING_NOTE
 
 
-def _item_row(item, line_no: int, projected_unit: dict, projected_line_total: dict, *, quote=None) -> dict:
+def _item_row(
+    item, line_no: int, projected_unit: dict, projected_line_total: dict, *, quote=None, lead_header=None
+) -> dict:
     """A priced line carrying ONE all-in delivered price (document charges already spread in).
 
     NEVER a separate «Доп. расходы» line: a goods-vs-charges breakout would let the buyer
     decompose the seller's cost/charge structure.
     """
+    lead_days = quote_line_lead_time(item, quote, lead_header) if quote is not None else item.lead_time_days
     return {
         "display_type": "ITEM",
         "line_no": line_no,
@@ -127,8 +126,8 @@ def _item_row(item, line_no: int, projected_unit: dict, projected_line_total: di
         "gost_drawing": item.gost_drawing,
         "quantity": item.quantity,
         "unit": item.unit,
-        "lead_time_days": quote_line_lead_time(item, quote) if quote is not None else item.lead_time_days,
-        "lead_pending": quote is not None and _lead_pending(item, quote),
+        "lead_time_days": lead_days,
+        "lead_pending": quote is not None and _lead_pending(lead_days, quote),
         "final_price_excl_vat": projected_unit.get(item.id, Decimal("0")),
         "line_total": projected_line_total.get(item.id, Decimal("0")),
     }
@@ -158,6 +157,7 @@ def client_projection_items(quote) -> list:
     projected_line_total, projected_unit = _distribute_charges(
         priced, quote.subtotal_excl_vat or Decimal("0"), quote.charges_total or Decimal("0")
     )
+    lead_header = effective_quote_lead_time(quote, items)  # срок КП — запасной срок строк без своего (одно правило)
 
     rows: list = []
     line_no = 0  # 1-based sequence over PRICED rows only — sections/notes are not numbered.
@@ -171,7 +171,9 @@ def client_projection_items(quote) -> list:
             rows.append(_note_row(item))
         else:
             line_no += 1
-            rows.append(_item_row(item, line_no, projected_unit, projected_line_total, quote=quote))
+            rows.append(
+                _item_row(item, line_no, projected_unit, projected_line_total, quote=quote, lead_header=lead_header)
+            )
 
     _annotate_section_subtotals(rows)
     return [row for row in rows if _keep_row(row)]
@@ -210,6 +212,7 @@ def client_optional_items(quote) -> list:
     and line total are shown as computed by the engine."""
     from crm.models import QuoteItem
 
+    lead_header = effective_quote_lead_time(quote)
     return [
         {
             "product": item.product,
@@ -218,7 +221,7 @@ def client_optional_items(quote) -> list:
             "gost_drawing": item.gost_drawing,
             "quantity": item.quantity,
             "unit": item.unit,
-            "lead_time_days": quote_line_lead_time(item, quote),
+            "lead_time_days": quote_line_lead_time(item, quote, lead_header),
             "final_price_excl_vat": item.final_price_excl_vat,
             "line_total": item.line_total,
         }

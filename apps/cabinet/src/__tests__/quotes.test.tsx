@@ -603,6 +603,27 @@ describe("КП", () => {
     expect(within(lines).getByText("до 12 дней")).toBeInTheDocument();
   });
 
+  it("срок строки — одно правило с PDF: «до N дней» важнее обещанной даты; «уточняется» из ERP, а не прочерк", async () => {
+    const quote = structuredClone(quotes[0]);
+    const goods = quote.lines.filter((line) => line.kind === "item");
+    if (goods.length < 2) throw new Error("fixture");
+    goods[0].promised_date = "2026-11-05";
+    goods[0].lead_time_days = 30;
+    goods[1].promised_date = null;
+    goods[1].lead_time_days = null;
+    goods[1].lead_pending = true;
+    portalServer.use(
+      http.get("*/api/portal/v1/quotes/301", () => HttpResponse.json(quote)),
+    );
+    signedIn();
+    renderApp("/quotes/301");
+    await heading("Коммерческое предложение KP-2026-0042");
+    const lines = screen.getByRole("list", { name: "Состав предложения" });
+    expect(within(lines).getByText("до 30 дней")).toBeInTheDocument();
+    expect(within(lines).queryByText("5 нояб. 2026 г.")).not.toBeInTheDocument();
+    expect(within(lines).getByText("Уточняется")).toBeInTheDocument();
+  });
+
   it("пусто — пустое состояние", async () => {
     signedIn("actor", "empty");
     renderApp("/quotes");

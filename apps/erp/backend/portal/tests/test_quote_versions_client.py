@@ -134,3 +134,53 @@ def test_line_designation_is_the_manufacturer_article_in_pdf_and_cabinet(portal_
     line = _lines(portal_client, quote)[0]
     assert line["description"] == "MPN-77", "в Кабинете тот же код, что в PDF; внутренний GD-… не подменяет его"
     assert "GD-0042" not in line["description"]
+
+
+def test_withdrawn_version_of_a_closed_request_is_closed_for_the_client_not_waiting_for_a_new_version(
+    portal_client, versions
+):
+    """Заявку закрыли, не дождавшись исправленной версии: «готовится новая версия» — неправда, для клиента «закрыто»."""
+    deal = versions["deal"]
+    Deal.objects.filter(pk=deal.pk).update(stage=_stage("CLOSED_LOST"))
+    row = _row(portal_client.get(f"{API}/quotes").json(), versions["v1"])
+    assert row["status"] == "closed"
+    page = portal_client.get(f"{API}/quotes/{versions['v1'].pk}")
+    assert page.status_code == 200 and page.json()["status"] == "closed"
+
+
+def test_a_replaced_version_stays_superseded_even_when_the_request_is_closed(portal_client, versions):
+    v2 = make_quote(versions["deal"], 2, QuoteStatusCode.SENT, uzs=versions["uzs"], seller_company=versions["seller"])
+    Deal.objects.filter(pk=versions["deal"].pk).update(stage=_stage("CLOSED_LOST"))
+    assert _row(portal_client.get(f"{API}/quotes").json(), versions["v1"])["status"] == "superseded"
+    assert v2.pk
+
+
+# ── письмо: «заменяет версию K» — только версия, которую клиент видел (то же правило, что «Версия K — заменена») ───────
+
+
+def test_mail_replaces_the_version_the_client_saw(versions):
+    from crm.tasks import _replaced_version_for_mail
+
+    v2 = make_quote(versions["deal"], 2, QuoteStatusCode.SENT, uzs=versions["uzs"], seller_company=versions["seller"])
+    assert _replaced_version_for_mail(v2) == 1
+
+
+def test_mail_after_fixing_before_sending_does_not_claim_a_replacement(versions):
+    """«Исправить» до отправки: клиент v1 не видел (ссылки нет) — письмо о первой версии, а не «заменяет версию 1»."""
+    from crm.tasks import _replaced_version_for_mail
+
+    deal = versions["deal"]
+    Quote.objects.filter(pk=versions["v1"].pk).update(public_access_token="")
+    v2 = make_quote(deal, 2, QuoteStatusCode.SENT, uzs=versions["uzs"], seller_company=versions["seller"])
+    assert _replaced_version_for_mail(v2) is None
+
+
+def test_mail_after_withdraw_revise_revise_names_the_last_version_the_client_saw(versions):
+    """v1 отозвана → v2 исправлена, клиенту не отправлена, и сама отозвана без ссылки → v3: письмо «заменяет версию 1»,
+    как и Кабинет, а не арифметика «версия 2»."""
+    from crm.tasks import _replaced_version_for_mail
+
+    deal = versions["deal"]
+    make_quote(deal, 2, QuoteStatusCode.WITHDRAWN, uzs=versions["uzs"], sent=False, seller_company=versions["seller"])
+    v3 = make_quote(deal, 3, QuoteStatusCode.SENT, uzs=versions["uzs"], seller_company=versions["seller"])
+    assert _replaced_version_for_mail(v3) == 1

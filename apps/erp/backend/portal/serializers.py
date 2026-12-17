@@ -542,6 +542,9 @@ class QuoteLineSerializer(serializers.Serializer):
     total = serializers.DictField(allow_null=True)
     promised_date = serializers.DateField(allow_null=True)
     lead_time_days = serializers.IntegerField(allow_null=True, help_text="Срок поставки строки, дней — как в PDF")
+    lead_pending = serializers.BooleanField(
+        default=False, help_text="Срок строки уточняется — как в PDF («уточняется»); срока в днях тогда нет"
+    )
     item = ItemRefSerializer(allow_null=True, required=False, help_text="Позиция каталога строки (ЕД-4)")
 
 

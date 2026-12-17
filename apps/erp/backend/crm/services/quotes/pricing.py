@@ -27,18 +27,16 @@ def _fits(value) -> bool:
     return value is None or abs(value) < AMOUNT_LIMIT
 
 
-def quote_line_lead_time(item, quote) -> int:
-    """Срок поставки строки КП, который видит клиент (QUOTE-V2-CLIENT) — ОДНО правило для PDF, письма, публичной
-    страницы и портала (Cabinet). Порядок, первое непустое выигрывает:
+def line_own_lead_time(item, quote) -> int:
+    """Собственный срок строки КП, дни, без запасных путей (QUOTE-V2-CLIENT). Первое непустое выигрывает:
 
       1. срок, вписанный в строку расчёта руками (`calc.lead_manual`) — решение снабженца про эту строку;
       2. срок КП, вписанный в расчёте руками (`Quote.delivery_lead_time_days` > 0) — он важнее срока «по умолчанию»
          из карточки каталога или ответа поставщика: клиент не должен видеть «до 7 дн.» у строки при сроке КП 12;
       3. собственный срок строки (`item.lead_time_days`: каталог, склад, поставщик);
-      4. 0 — срока нет («В наличии» или «уточняется» решает показ).
+      4. 0 — своего срока нет.
 
-    `delivery_lead_time_days == 0` — метка «срок уточняется» (`LEAD_PENDING_NOTE`), не срок: п. 2 её пропускает.
-    Срок всего КП — `effective_quote_lead_time`; он и срок строк больше не расходятся."""
+    `delivery_lead_time_days == 0` — метка «срок уточняется» (`LEAD_PENDING_NOTE`), не срок: п. 2 её пропускает."""
     own = item.lead_time_days or 0
     calc = getattr(item, "calc", None)
     if own and calc is not None and calc.lead_manual:
@@ -48,21 +46,35 @@ def quote_line_lead_time(item, quote) -> int:
     return own
 
 
+def quote_line_lead_time(item, quote, header=None) -> int:
+    """Срок поставки строки КП, который видит клиент, — ОДНО правило для PDF, письма, публичной страницы и портала
+    (Cabinet). Свой срок строки (`line_own_lead_time`); если его нет — срок всего КП (`effective_quote_lead_time`):
+    строка без срока не остаётся пустой, когда срок есть у КП. `header` — уже посчитанный срок КП (чтобы не считать
+    его на каждой строке); без него считается здесь. «Срок уточняется» — признак `lead_pending` проекции (D26G-8):
+    у строки срока нет и у КП тоже, а метка «уточняется» стоит."""
+    own = line_own_lead_time(item, quote)
+    if own:
+        return own
+    return header if header is not None else effective_quote_lead_time(quote)
+
+
 def effective_quote_lead_time(quote, items=None) -> int:
-    """Effective КП delivery lead time (days): the manual override on the КП if set,
-    otherwise max(line lead_time_days) — the КП is fully delivered when the slowest
-    line is ready. `items` may be a pre-fetched list to avoid a re-query; otherwise the
-    КП's items are read. Returns 0 when there is no override and no line has a lead time.
+    """Срок КП в целом, дни: больший из срока КП, вписанного руками, и собственных сроков строк (`line_own_lead_time`) —
+    КП готово целиком, когда готова самая медленная строка. Шапка и строки не расходятся: строка берёт этот срок,
+    когда своего нет. `items` — уже загруженные строки (без запроса). 0 — срока нет нигде.
     """
-    if quote.delivery_lead_time_days is not None:
-        return quote.delivery_lead_time_days
-    rows = items if items is not None else quote.items.all()
-    # Only real, included priced lines drive the КП delivery time — SECTION/NOTE rows have no
-    # срок, and an optional line is quoted outside the offer, so it must not stretch the term.
-    return max(
-        (row.lead_time_days for row in rows if row.display_type == QuoteItem.DisplayType.ITEM and not row.is_optional),
+    rows = items if items is not None else quote.items.select_related("calc")  # `calc` — без запроса на каждую строку
+    # Срок КП определяют только настоящие включённые строки: разделы и примечания срока не имеют, опциональная строка
+    # предлагается отдельно от КП и срок не растягивает.
+    lines = max(
+        (
+            line_own_lead_time(row, quote)
+            for row in rows
+            if row.display_type == QuoteItem.DisplayType.ITEM and not row.is_optional
+        ),
         default=0,
     )
+    return max(quote.delivery_lead_time_days or 0, lines)
 
 
 def resolve_effective_margin(item, quote_margin_percent=None) -> Decimal:

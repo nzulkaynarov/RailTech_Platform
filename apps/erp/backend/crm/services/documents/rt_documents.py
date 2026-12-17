@@ -1047,8 +1047,6 @@ def _quote_lines_table(rows: list[dict[str, Any]], quote, *, lead: bool, numbere
     def lead_text(item) -> str:
         if item.get("lead_time_days"):
             return _("до %(days)s дн.") % {"days": item["lead_time_days"]}
-        if quote.effective_delivery_lead_time_days:
-            return _("до %(days)s дн.") % {"days": quote.effective_delivery_lead_time_days}
         return _("уточняется") if item.get("lead_pending") else _("В наличии")
 
     columns = [_("№"), _("Наименование"), _("Кол-во"), *([_("Срок / наличие")] if lead else [])]
@@ -1163,8 +1161,6 @@ def _quote_grid_table(
     def lead_text(item) -> str:
         if item.get("lead_time_days"):
             return _quote_lead_phrase(item["lead_time_days"], lang)
-        if quote.effective_delivery_lead_time_days:
-            return _quote_lead_phrase(quote.effective_delivery_lead_time_days, lang)
         # Печатается только записанное: строка без срока не получает «в наличии» (стандарт §6 п. 4).
         return quote_label("lead_pending", lang) if item.get("lead_pending") else "—"
 

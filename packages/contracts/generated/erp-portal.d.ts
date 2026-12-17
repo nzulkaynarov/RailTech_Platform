@@ -3334,6 +3334,8 @@ export interface components {
       promised_date?: string | null;
       /** @description Срок поставки строки, дней, — ровно тот, что печатает PDF; `null` — у строки срока нет */
       lead_time_days?: number | null;
+      /** @description Срок строки уточняется — ровно как в PDF («уточняется»); срока в днях тогда нет */
+      lead_pending?: boolean;
     };
     Quote: components["schemas"]["QuoteListItem"] & {
       /** @description Условия оплаты КП (FR-16); `null`, если не заданы */

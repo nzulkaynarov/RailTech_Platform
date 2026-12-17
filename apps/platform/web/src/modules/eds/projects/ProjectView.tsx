@@ -108,8 +108,14 @@ function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }
       <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} />
     </>
   );
+  // Сумма КП подставляется, только пока живых счетов нет: при счёте на предоплату полная сумма дала бы двойной счёт, а
+  // остаток без НДС здесь точно не посчитать — поле остаётся пустым (QUOTE-V2-CLIENT)
+  const suggested = card.invoices.some((invoice) => invoice.status !== "cancelled")
+    ? undefined
+    : card.quote?.total_excl_vat?.amount;
   const create = card.can_create_invoice ? (
-    <InvoiceCreateBlock objectId={objectId} suggestedAmount={card.quote?.total_excl_vat?.amount} />
+    // key: после отмены единственного счёта форма начинается заново — уже с суммой КП
+    <InvoiceCreateBlock key={suggested ?? ""} objectId={objectId} suggestedAmount={suggested} />
   ) : null;
   if (card.invoices.length === 0) {
     return (

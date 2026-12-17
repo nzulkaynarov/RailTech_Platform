@@ -1146,6 +1146,21 @@ describe("Проект: отмена договора, счёта и акта (D
     expect(within(panel).getByText("СЧ-2026/191")).toBeVisible();
   });
 
+  it("живой счёт уже есть (предоплата) — сумма КП в новый счёт не подставляется: двойного счёта не будет", async () => {
+    const project = readProjects().find((p) => p.id === 97);
+    const paid = project?.invoices[0];
+    if (!project || !paid) throw new Error("fixture");
+    writeProject({
+      ...project,
+      act: null,
+      invoices: [{ ...paid, id: 4491, number: "СЧ-2026/192", status: "issued" }],
+    });
+    const { panel } = await openCard("accountant@demo.example", 97);
+    fireEvent.click(await within(panel).findByRole("button", { name: "Выставить счёт…" }));
+    const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
+    expect(within(form).getByLabelText("Сумма без НДС")).toHaveValue("");
+  });
+
   it("единственный счёт отменили — выставить новый можно тут же: сумма, назначение, срок", async () => {
     const project = readProjects().find((p) => p.id === 97);
     const paid = project?.invoices[0];

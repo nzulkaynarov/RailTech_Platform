@@ -697,15 +697,15 @@ msgstr "Yangilangan tijorat taklifi"
 
 #, python-format
 msgid "№ %(quote_number)s (версия %(quote_version)s) — заменяет версию %(previous)s"
-msgstr "№ %(quote_number)s (%(quote_version)s-versiya) — %(previous)s-versiyani almashtiradi"
+msgstr "№ %(quote_number)s (%(quote_version)s-versiya) — %(previous)s-versiyani almaştiradi"
 
 #, python-format
 msgid "обновлённое коммерческое предложение № %(quote_number)s (версия %(quote_version)s) — оно заменяет версию %(previous)s."
-msgstr "yangilangan tijorat taklifi № %(quote_number)s (%(quote_version)s-versiya) — %(previous)s-versiyani almashtiradi."
+msgstr "yangilangan tijorat taklifi № %(quote_number)s (%(quote_version)s-versiya) — %(previous)s-versiyani almaştiradi."
 
 #, python-format
 msgid "обновлённое коммерческое предложение <strong>№ %(quote_number)s</strong> (версия %(quote_version)s) — оно заменяет версию %(previous)s."
-msgstr "yangilangan tijorat taklifi <strong>№ %(quote_number)s</strong> (%(quote_version)s-versiya) — %(previous)s-versiyani almashtiradi."
+msgstr "yangilangan tijorat taklifi <strong>№ %(quote_number)s</strong> (%(quote_version)s-versiya) — %(previous)s-versiyani almaştiradi."
 
 #, python-format
 msgid "Компания %(seller_name)s подготовила"

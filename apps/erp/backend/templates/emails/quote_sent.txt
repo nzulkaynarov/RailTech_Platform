@@ -1,6 +1,6 @@
 {% load i18n %}{% translate "Здравствуйте" %}{% if recipient_name %}, {{ recipient_name }}{% endif %}!
 
-{% if seller_name %}{% blocktranslate %}Компания {{ seller_name }} подготовила{% endblocktranslate %}{% else %}{% translate "Для вас подготовлено" %}{% endif %} {% if quote_version > 1 %}{% blocktranslate with previous=quote_version|add:"-1" %}обновлённое коммерческое предложение № {{ quote_number }} (версия {{ quote_version }}) — оно заменяет версию {{ previous }}.{% endblocktranslate %}{% else %}{% blocktranslate %}коммерческое предложение № {{ quote_number }} (версия {{ quote_version }}).{% endblocktranslate %}{% endif %}
+{% if seller_name %}{% blocktranslate %}Компания {{ seller_name }} подготовила{% endblocktranslate %}{% else %}{% translate "Для вас подготовлено" %}{% endif %} {% if replaces_version %}{% blocktranslate with previous=replaces_version %}обновлённое коммерческое предложение № {{ quote_number }} (версия {{ quote_version }}) — оно заменяет версию {{ previous }}.{% endblocktranslate %}{% else %}{% blocktranslate %}коммерческое предложение № {{ quote_number }} (версия {{ quote_version }}).{% endblocktranslate %}{% endif %}
 
 {% translate "Сумма с НДС:" %} {{ total_incl_vat }}
 {% translate "Действительно до:" %} {{ valid_until }}
