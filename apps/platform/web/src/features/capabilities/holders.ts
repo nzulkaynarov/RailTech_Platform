@@ -13,7 +13,9 @@ export function holderNames(
   t: TFunction,
   people: readonly { name: string; position?: string | null | undefined }[],
 ): string {
-  const shown = people.slice(0, SHOWN).map((p) => (p.position ? `${p.name} (${p.position})` : p.name));
+  const shown = people
+    .slice(0, SHOWN)
+    .map((p) => (p.position ? `${p.name} (${p.position})` : p.name));
   const rest = people.length - shown.length;
   return rest > 0
     ? `${shown.join(", ")} ${t("capabilities:denied.holdersMore", { count: rest })}`

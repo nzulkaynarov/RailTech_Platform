@@ -19,8 +19,8 @@ export class ApiError extends Error {
   readonly code: string;
   readonly source: ErrorSource;
   readonly details: Record<string, unknown>;
-  /** Кто может это сделать (`who_can` ответа); пусто — сервер не назвал */
-  whoCan: RefusalPerson[] = [];
+  /** Кто может это сделать (`who_can` ответа): пустой список — не может никто; `null` — сервер не назвал */
+  whoCan: RefusalPerson[] | null = null;
   next: RefusalNext | null = null;
 
   constructor(
@@ -70,7 +70,7 @@ function fromBody(status: number, body: unknown): ApiError {
       ...(b.reason !== undefined && !("reason" in (b.details ?? {})) ? { reason: b.reason } : {}),
       ...b.details,
     });
-    error.whoCan = Array.isArray(b.who_can) ? b.who_can : [];
+    error.whoCan = Array.isArray(b.who_can) ? b.who_can : null;
     error.next = b.next ?? null;
     return error;
   }

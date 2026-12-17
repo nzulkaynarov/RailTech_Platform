@@ -615,9 +615,11 @@ async def test_zone_refusal_carries_who_can_without_contacts(
     )
     denied = await call(web, "POST", f"/erp/calc/{ENCODED}/lines/8/visa")
     assert denied.status_code == 403
-    details = denied.json()["details"]
-    assert details["reason"] == "zone_not_permitted"
-    assert details["who_can"] == [{"name": "Демо Инженеров", "position": "Главный инженер"}]
+    body = denied.json()
+    assert body["details"]["reason"] == "zone_not_permitted"
+    # WAY-OUT: общая форма отказа — `who_can` на верхнем уровне `Error`
+    assert body["who_can"] == [{"name": "Демо Инженеров", "position": "Главный инженер"}]
+    assert "x@y.test" not in denied.text
 
 
 async def test_ready_without_all_visas_is_409_from_erp(

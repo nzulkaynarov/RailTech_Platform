@@ -57,7 +57,7 @@ def who_can_of(rows: list[dict[str, Any]] | None) -> list[dict[str, str]] | None
         return None
     people: list[dict[str, str]] = []
     for row in rows:
-        name = str(row.get("full_name") or "").strip()
+        name = str(row.get("full_name") or row.get("name") or "").strip()
         if not name:
             continue
         position = str(row.get("position") or "").strip()

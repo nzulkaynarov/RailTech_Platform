@@ -29,7 +29,7 @@ from app.erp_request_files import stream_request_file
 from app.errors import PlatformError
 from app.feeds.models import Reminded
 from app.feeds.numbers import deal_number
-from app.refusal import forbidden_for, name_step_deciders
+from app.refusal import forbidden_for, name_step_deciders, who_can_of
 from app.schemas_eds_imports import LegacyImportRef
 from app.schemas_erp_calc import (
     CalcCatalogItem,
@@ -259,13 +259,7 @@ def calc_error(response: Any) -> PlatformError:
             # RESP-CALC: общий отказ {reason, who_can[], next?}: имя и должность, без контактов
             who = body.get("who_can")
             if isinstance(who, list):
-                error.body.details["who_can"] = [
-                    {"name": str(p["name"]), "position": p.get("position")}
-                    for p in who
-                    if isinstance(p, dict) and p.get("name")
-                ]
-            if isinstance(body.get("next"), str):
-                error.body.details["next"] = body["next"]
+                error.body.who_can = who_can_of([p for p in who if isinstance(p, dict)]) or []
         return error
     return erp_error(response)
 

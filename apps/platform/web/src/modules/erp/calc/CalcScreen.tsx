@@ -1,3 +1,4 @@
+import { useReasonOf } from "../../../shared/api/actionError";
 import { Alert, App, Button, Card, Skeleton } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,14 +24,7 @@ import { Sheet } from "../../../shared/ui/Sheet";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { AddLineForm } from "./AddLineForm";
-import {
-  calcRef,
-  copyPath,
-  readyHintKey,
-  useApplySheet,
-  useErrorText,
-  useStateLabels,
-} from "./api";
+import { calcRef, copyPath, readyHintKey, useApplySheet, useStateLabels } from "./api";
 import { LinesTable } from "./LinesTable";
 import { ParseModal } from "./ParseModal";
 import { PreviousModal } from "./PreviousModal";
@@ -195,7 +189,7 @@ function NotStarted({ sheet }: { sheet: CalcSheet }) {
   const { t } = useTranslation("calc");
   const { message } = App.useApp();
   const apply = useApplySheet();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const start = useStartCalc({
     mutation: {
       onSuccess: apply,
@@ -283,7 +277,7 @@ function Ready({ sheet }: { sheet: CalcSheet }) {
   const { t, i18n } = useTranslation("calc");
   const { message } = App.useApp();
   const apply = useApplySheet();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const hintId = useId();
   const ready = useMarkCalcReady({
     mutation: {

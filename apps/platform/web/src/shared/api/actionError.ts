@@ -26,7 +26,8 @@ export interface ActionErrorOptions {
  * Единственное место, где отказ превращается в «кто может»: экраны и сообщения берут её отсюда.
  */
 export function whoCanSentence(t: TFunction, error: unknown): string | null {
-  if (!(error instanceof ApiError) || error.whoCan.length === 0) return null;
+  if (!(error instanceof ApiError) || error.whoCan === null) return null;
+  if (error.whoCan.length === 0) return t("capabilities:denied.nobodyHolds");
   return t("capabilities:denied.holders", { names: holderNames(t, error.whoCan) });
 }
 
