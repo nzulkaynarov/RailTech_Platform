@@ -73,12 +73,12 @@ export function LeadActionBar({
     <>
       <div className="pf-crm-actions" data-sheet={sheet} data-testid="lead-actions">
         {take && takeLine ? (
-          <p className="pf-hint pf-crm-actions-note" data-testid="client-gets-take">
+          <p className="pf-hint pf-crm-close-note" data-testid="client-gets-take">
             {takeLine}
           </p>
         ) : null}
         {conversation && returnable && !closed && my.return_notice ? (
-          <p className="pf-hint pf-crm-actions-note" data-testid="client-gets-return">
+          <p className="pf-hint pf-crm-close-note" data-testid="client-gets-return">
             {t("leads:actions.clientGets", { text: my.return_notice })}
           </p>
         ) : null}

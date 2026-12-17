@@ -174,12 +174,6 @@
 .pf-crm-actions[data-sheet="true"] > * {
   flex: 1 1 0;
 }
-/* «Клиенту уйдёт…» — внутри панели действий, над кнопками: видна рядом с «Взять» и на мобильном листе */
-.pf-crm-actions > .pf-crm-actions-note,
-.pf-crm-actions[data-sheet="true"] > .pf-crm-actions-note {
-  flex: 1 1 100%;
-  margin: 0;
-}
 
 /* Предупреждение о дубле под контактами лида (LH-1) */
 .pf-crm-duplicates {
