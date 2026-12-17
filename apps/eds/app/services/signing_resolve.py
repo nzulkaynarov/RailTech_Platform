@@ -412,7 +412,7 @@ async def load_holders(session: AsyncSession, ids: set[int]) -> dict[int, Holder
                 crm_user_id=e.crm_user_id,
                 full_name=e.full_name or f"Сотрудник #{e.crm_user_id}",
                 position=e.position,
-                is_active=e.is_active,
+                is_active=e.is_active and not e.is_service,  # RESP-2: служебная запись не держит полномочия
                 deputy_id=e.deputy_crm_user_id,
                 deputy_from=e.deputy_from,
                 deputy_to=e.deputy_to,
@@ -668,7 +668,11 @@ async def letter_signer_options(session: AsyncSession, today: date) -> list[Sign
     holders |= {r.signer.crm_user_id for r in result.rejected if r.reason == "absent"}
     holders &= await draft_openers(session, holders, today)
     people = await load_holders(session, holders)
-    options = [SignerOption(uid, people[uid].full_name, people[uid].position) for uid in holders if uid in people]
+    options = [
+        SignerOption(uid, people[uid].full_name, people[uid].position)
+        for uid in holders
+        if uid in people and people[uid].is_active
+    ]
     return sorted(options, key=lambda o: (o.full_name.casefold(), o.crm_user_id))
 
 

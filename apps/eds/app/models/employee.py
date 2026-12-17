@@ -38,6 +38,8 @@ class Employee(Base):
     position: Mapped[str | None] = mapped_column(String(120))
     language: Mapped[str] = mapped_column(String(2), server_default="ru")
     is_active: Mapped[bool] = mapped_column(Boolean)
+    # Служебная учётная запись из `user.is_service` (RESP-2): не предлагается человеком, не получает колокольчик.
+    is_service: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     permissions_eds: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'::text[]"))
     # Разделы каталога (`erp.calc.goods` -> `full`) из `user.permissions.sections` (D1-8): зона исполнителя.
     sections: Mapped[dict[str, str]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))

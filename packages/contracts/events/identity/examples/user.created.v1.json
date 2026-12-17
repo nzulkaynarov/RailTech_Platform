@@ -31,7 +31,8 @@
           "registry.read"
         ]
       },
-      "updated_at": "2026-10-22T06:55:00Z"
+      "updated_at": "2026-10-22T06:55:00Z",
+      "is_service": false
     },
     "actor": {
       "type": "staff",

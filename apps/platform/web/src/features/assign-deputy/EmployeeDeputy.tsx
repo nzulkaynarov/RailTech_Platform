@@ -42,7 +42,7 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
   const options = useMemo(
     () =>
       (colleagues.data?.items ?? [])
-        .filter((e) => e.id !== employee.id && e.status !== "disabled")
+        .filter((e) => e.id !== employee.id && e.status !== "disabled" && !e.is_service)
         .map((e) => ({ id: e.id, name: e.name, position: e.position })),
     [colleagues.data, employee.id],
   );

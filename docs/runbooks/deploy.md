@@ -773,6 +773,8 @@ EDS) — резерв: `docker compose … exec crm-api python -m app republish-
 повторов задачи (≈10 мин, задачи провижининга ушли в сбой) или в карточках сотрудников остались ошибки синхронизации ERP
 (`erp_sync`); повтор безопасен.
 
+**Служебная запись во всех системах (RESP-2).** Признак `users.is_service` ведёт CRM; EDS получает его полем `is_service` снимка `identity.user.*` (колонка `employees.is_service`), ERP — полем провижининга (`accounts_customuser.is_service`). Миграции ERP (`accounts.0017`) и EDS (`4911cca19f5b`) — только добавление колонки с умолчанием «нет», обратимые. Ручной шаг не нужен: отпечатки каталога (`eds_permissions` и `erp_permissions`) изменились, поэтому первый старт `crm-worker` после выкладки сам переопубликует снимки всех сотрудников и перепровижинит сотрудников с доступом к ERP (в логе `eds_rights_republished`, `erp_rights_reprovisioned`); служебные записи получают признак тем же ходом. Резерв — `republish-identity` и `reprovision-erp` (выше). Проверка: в базе EDS `SELECT count(*) FROM employees WHERE is_service` равно числу служебных записей в CRM; в ERP `SELECT count(*) FROM accounts_customuser WHERE is_service` равно числу служебных записей с доступом к ERP. До переопубликации служебная запись в ERP и EDS ведёт себя как прежде (в списках есть).
+
 **Должность сотрудника в ERP (SIGN-POS).** Провижининг ERP теперь несёт должность (`position_code`, `position`); отпечаток ERP-части
 каталога поднят (`v`), поэтому `crm-worker` при первом старте после выкладки сам переотправляет провижининг всем активным
 сотрудникам с доступом к ERP (лог `erp_rights_reprovisioned`). Проверка в базе ERP:

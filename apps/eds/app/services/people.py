@@ -49,7 +49,11 @@ async def default_director(session: AsyncSession) -> int | None:
     """Директор по умолчанию (адресат письма без указания): активный сотрудник с `letters.resolve`, меньший id."""
     row = await session.execute(
         select(Employee.crm_user_id)
-        .where(Employee.is_active.is_(True), literal("letters.resolve") == any_(Employee.permissions_eds))
+        .where(
+            Employee.is_active.is_(True),
+            Employee.is_service.is_(False),
+            literal("letters.resolve") == any_(Employee.permissions_eds),
+        )
         .order_by(Employee.crm_user_id)
         .limit(1)
     )
@@ -57,12 +61,14 @@ async def default_director(session: AsyncSession) -> int | None:
 
 
 async def active_ids(session: AsyncSession, ids: Iterable[int]) -> set[int]:
-    """Какие из `ids` — активные сотрудники проекции."""
+    """Какие из `ids` — активные сотрудники проекции, кого можно назначить: служебная запись (RESP-2) — не человек."""
     wanted = set(ids)
     if not wanted:
         return set()
     rows = await session.execute(
-        select(Employee.crm_user_id).where(Employee.crm_user_id.in_(wanted), Employee.is_active.is_(True))
+        select(Employee.crm_user_id).where(
+            Employee.crm_user_id.in_(wanted), Employee.is_active.is_(True), Employee.is_service.is_(False)
+        )
     )
     return {int(i) for i in rows.scalars()}
 

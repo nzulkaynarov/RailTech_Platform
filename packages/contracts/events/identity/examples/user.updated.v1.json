@@ -17,6 +17,7 @@
       "position": "Менеджер по продажам",
       "language": "ru",
       "is_active": true,
+      "is_service": false,
       "platform_roles": [
         "MANAGER"
       ],

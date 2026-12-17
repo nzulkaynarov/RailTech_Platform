@@ -2010,7 +2010,7 @@ async def test_request_waiting_for_resolution_names_who_resolves(
     await web.login(["MANAGER_ALL"])
     draft = deal(id=781, number="ЗВ-2026-124", stage_code="DRAFT")
     be.router.get(f"{CALC}/deals/").mock(return_value=httpx.Response(200, json=refs(draft)))
-    waiting = {
+    waiting: dict[str, Any] = {
         "step": "resolution",
         "holders": [],
         "missing_zones": [],

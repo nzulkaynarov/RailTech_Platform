@@ -91,7 +91,11 @@ async def _check_kinds(session: AsyncSession, kinds: list[str], *, keep: list[st
 
 async def _require_active_employee(session: AsyncSession, crm_user_id: int) -> None:
     found = await session.execute(
-        select(Employee.crm_user_id).where(Employee.crm_user_id == crm_user_id, Employee.is_active.is_(True))
+        select(Employee.crm_user_id).where(
+            Employee.crm_user_id == crm_user_id,
+            Employee.is_active.is_(True),
+            Employee.is_service.is_(False),  # RESP-2: служебной записи полномочие не выдают
+        )
     )
     if found.scalar_one_or_none() is None:
         raise invalid_fields("Сотрудник не найден или отключён.", crm_user_id="not_active_employee")
@@ -475,7 +479,9 @@ async def setup_hint(session: AsyncSession) -> SigningSetupHint:
     director: PersonRef | None = None
     if name is not None:
         wanted = " ".join(name.lower().split())
-        rows = (await session.execute(select(Employee).where(Employee.is_active.is_(True)))).scalars()
+        rows = (
+            await session.execute(select(Employee).where(Employee.is_active.is_(True), Employee.is_service.is_(False)))
+        ).scalars()
         matches = [e for e in rows if " ".join(e.full_name.lower().split()) == wanted]
         if len(matches) == 1:
             director = PersonRef(crm_user_id=matches[0].crm_user_id, full_name=matches[0].full_name)
