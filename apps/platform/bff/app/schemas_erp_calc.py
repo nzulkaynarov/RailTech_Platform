@@ -875,8 +875,8 @@ def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, 
             **{
                 **raw["rights"],
                 "cost": bool(raw["rights"]["cost"]) and cost,
-                # Кнопка строк — по тому же правилу, что и отказ: право зоны в ERP (флаг ERP) и раздел зоны
-                # каталога Платформы (его проверяет BFF до ERP). Суперпользователь ERP без раздела — отказ
+                # Кнопка строк — по правилу отказа: право зоны (флаг ERP) и раздел зоны Платформы,
+                # который BFF проверяет до ERP; суперпользователь ERP без раздела получил бы отказ
                 "goods": bool(raw["rights"]["goods"]) and "goods" in zones,
                 "services": bool(raw["rights"]["services"]) and "services" in zones,
             }

@@ -2063,8 +2063,10 @@ async def test_line_rights_follow_the_zone_sections_the_server_checks(
 
     engineer = (await web.client.get(f"/api/v1/erp/calc/{ENCODED}")).json()["rights"]
 
-    assert engineer["goods"] is False and engineer["services"] is True
+    assert engineer["goods"] is False
+    assert engineer["services"] is True
 
     await web.login(["SUPPLY"])  # раздел товаров — есть
     supply = (await web.client.get(f"/api/v1/erp/calc/{ENCODED}")).json()["rights"]
-    assert supply["goods"] is True and supply["services"] is False
+    assert supply["goods"] is True
+    assert supply["services"] is False
