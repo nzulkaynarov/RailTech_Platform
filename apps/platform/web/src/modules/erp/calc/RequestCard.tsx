@@ -115,7 +115,9 @@ function Body({ card, titled }: { card: CalcRequestCard; titled: boolean }) {
         </p>
       )}
       {card.has_task || card.step === "LOST" || card.crm_wait ? null : (
-        <WaitingNow number={card.number} waiting={card.waiting} />
+        <div>
+          <WaitingNow number={card.number} waiting={card.waiting} />
+        </div>
       )}
       <div>
         <CloseRequestButton target={card} />

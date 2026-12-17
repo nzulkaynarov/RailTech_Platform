@@ -67,7 +67,7 @@ export function WaitingNow({
       gap="middle"
       aria-labelledby="pf-calc-waiting-title"
     >
-      <Flex vertical flex="1 1 16rem">
+      <Flex vertical flex="1 1 auto">
         <h2 id="pf-calc-waiting-title" className="pf-card-title">
           {t("waiting.title")}: {t(`waiting.step.${waiting.step}`)}
         </h2>
