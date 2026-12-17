@@ -33688,7 +33688,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/QuoteVisaRefusal"
+                                    "$ref": "#/components/schemas/CalcError"
                                 }
                             }
                         },
@@ -72428,32 +72428,6 @@
                 "required": [
                     "code",
                     "name"
-                ]
-            },
-            "QuoteVisaRefusal": {
-                "type": "object",
-                "description": "409 отправки КП на согласование: визировать некому (WAY-OUT — отказ называет, кто может исправить).",
-                "properties": {
-                    "detail": {
-                        "type": "string",
-                        "description": "VISA_ASSIGNEE_NOT_IN_ERP"
-                    },
-                    "reason": {
-                        "type": "string",
-                        "description": "visa_assignee_not_in_erp"
-                    },
-                    "who_can": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/CalcPerson"
-                        },
-                        "description": "Кто может выдать право зоны: имя и должность, без контактов"
-                    }
-                },
-                "required": [
-                    "detail",
-                    "reason",
-                    "who_can"
                 ]
             },
             "QuoteWithdrawal": {

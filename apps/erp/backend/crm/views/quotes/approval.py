@@ -17,7 +17,7 @@ from rest_framework.response import Response
 
 from core.permissions import IsPlatformAdmin
 from crm.serializers import QuoteSerializer
-from crm.serializers.calc import QuoteVisaRefusalSerializer
+from crm.serializers.calc import CalcErrorSerializer
 
 
 def _chain_error_response(error):
@@ -101,7 +101,7 @@ class QuoteApprovalMixin:
             400: OpenApiResponse(description="Wrong status"),
             403: OpenApiResponse(description="Role not permitted"),
             409: OpenApiResponse(
-                response=QuoteVisaRefusalSerializer,
+                response=CalcErrorSerializer,
                 description="VISA_ASSIGNEE_NOT_IN_ERP — визировать некому; QUOTE_AWAITING_DIRECTOR — `detail` без остального",
             ),
         },

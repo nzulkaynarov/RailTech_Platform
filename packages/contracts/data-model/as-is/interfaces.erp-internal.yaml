@@ -484,7 +484,7 @@ schemas:
     properties:
       "results": {"items": {"ref": "CalcDealRef"}, "required": true, "type": "array"}
   "CalcError":
-    used_by: {"request": [], "response": ["calc_catalog_search", "calc_close", "calc_close_reasons", "calc_contact", "calc_copy", "calc_deal_refs", "calc_executor_options", "calc_executor_set", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_parse", "calc_parse_request_file", "calc_parse_request_file_retrieve", "calc_previous_list", "calc_ready", "calc_remind", "calc_request_card", "calc_request_intake", "calc_revise", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "calc_withdraw"]}
+    used_by: {"request": [], "response": ["calc_catalog_search", "calc_close", "calc_close_reasons", "calc_contact", "calc_copy", "calc_deal_refs", "calc_executor_options", "calc_executor_set", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_parse", "calc_parse_request_file", "calc_parse_request_file_retrieve", "calc_previous_list", "calc_ready", "calc_remind", "calc_request_card", "calc_request_intake", "calc_revise", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "calc_withdraw", "crm_quotes_submit_for_review_create"]}
     meta: {"type": "object"}
     properties:
       "detail": {"required": true, "type": "string"}
@@ -6443,13 +6443,6 @@ schemas:
     properties:
       "code": {"required": true, "type": "string"}
       "name": {"required": true, "type": "string"}
-  "QuoteVisaRefusal":
-    used_by: {"request": [], "response": ["crm_quotes_submit_for_review_create"]}
-    meta: {"description": "409 отправки КП на согласование: визировать некому (WAY-OUT — отказ называет, кто может исправить).", "type": "object"}
-    properties:
-      "detail": {"description": "VISA_ASSIGNEE_NOT_IN_ERP", "required": true, "type": "string"}
-      "reason": {"description": "visa_assignee_not_in_erp", "required": true, "type": "string"}
-      "who_can": {"description": "Кто может выдать право зоны: имя и должность, без контактов", "items": {"ref": "CalcPerson"}, "required": true, "type": "array"}
   "QuoteWithdrawal":
     used_by: {"request": [], "response": ["crm_deals_assign_create", "crm_deals_change_stage_create", "crm_deals_claim_create", "crm_deals_create", "crm_deals_force_change_stage_create", "crm_deals_list", "crm_deals_partial_update", "crm_deals_release_create", "crm_deals_retrieve", "crm_deals_update", "crm_quotes_approval_act_create", "crm_quotes_charges_reorder_create", "crm_quotes_create", "crm_quotes_deliver_create", "crm_quotes_duplicate_create", "crm_quotes_force_approve_create", "crm_quotes_hand_over_create", "crm_quotes_list", "crm_quotes_my_approval_queue_list", "crm_quotes_partial_update", "crm_quotes_recall_create", "crm_quotes_record_client_decision_create", "crm_quotes_retrieve", "crm_quotes_revoke_public_link_create", "crm_quotes_send_to_client_create", "crm_quotes_set_delivery_basis_create", "crm_quotes_submit_for_review_create", "crm_quotes_update"]}
     meta: {"description": "«Отозвано нами» (QUOTE-WITHDRAW-REVISE): кто, когда и почему отозвал отправленное КП.", "type": "object"}
