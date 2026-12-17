@@ -837,7 +837,7 @@ def _crm_client_id(deal: Deal) -> Optional[int]:
     return CrmClientMapping.objects.filter(company_id=deal.company_id).values_list("crm_client_id", flat=True).first()
 
 
-def _task_row(task: CalcTask, assignees: Optional[list[dict]] = None, user=None) -> dict:
+def _task_row(task: CalcTask, assignees: Optional[list[dict]] = None, my_zones: Optional[dict[str, str]] = None) -> dict:
     deal = task.deal
     quote = calc_quote(deal)
     items = _billable(quote)
@@ -855,11 +855,9 @@ def _task_row(task: CalcTask, assignees: Optional[list[dict]] = None, user=None)
         "visas": {name: groups[name]["state"] for name in VISA_GROUPS},
         "assignees": _assignees(task) if assignees is None else assignees,
     }
-    if user is not None:
+    if my_zones is not None:
         # RESP-CALC-HOME: зоны сотрудника — то же правило, что отбирает «Мои»; «Главная» берёт их отсюда, а не по роли
-        row["my_zones"] = [
-            {"zone": zone, "kind": kind} for zone, kind in sorted(zone_access.my_zones(task, quote, user.pk).items())
-        ]
+        row["my_zones"] = [{"zone": zone, "kind": kind} for zone, kind in sorted(my_zones.items())]
     return row
 
 
@@ -989,13 +987,13 @@ def list_tasks_page(
         )
         free = _free_zone_cond(user) if state != "closed" else None
         tasks = tasks.filter(cond | free if free is not None else cond).distinct()
-        if free is not None:
-            # свободная зона — «моё», только если она нужна (в ней строки или она не разобрана): то же правило, что у
-            # `zone_access.my_zones`, по которому «Главная» решает, есть ли у человека расчёт
-            only_free = tasks.exclude(cond).select_related("deal")
-            skip = [t.pk for t in only_free if not zone_access.my_zones(t, calc_quote(t.deal), user.pk)]
-            if skip:
-                tasks = tasks.exclude(pk__in=skip)
+        # Ответственный заявки остаётся в «Мои» всегда; остальные — только если `zone_access.my_zones` назвал им зону:
+        # исполнитель, который не может действовать, и свободная зона, которая не нужна, «моими» не делают.
+        others = list(tasks.exclude(Q(deal__manager=user) | Q(deal__manager__isnull=True, deal__assigned_to=user)))
+        zones_of_others = zone_access.my_zones_many(others, user.pk)
+        skip = [pk for pk, zones in zones_of_others.items() if not zones]
+        if skip:
+            tasks = tasks.exclude(pk__in=skip)
     needle = (q or "").strip()
     if needle:
         cond = (
@@ -1048,10 +1046,11 @@ def list_tasks_page(
 
     crm_waits = partner_client.deferred_crm_states(deal_by_id)
     acting = _assignees_many([task_by_id[pk] for _, kind, pk in page if kind == "task"])
+    zones_by_task = zone_access.my_zones_many(list(task_by_id.values()), user.pk) if mine else {}
     rows = []
     for _, kind, pk in page:
         if kind == "task":
-            row = _task_row(task_by_id[pk], acting[pk], user if mine else None)
+            row = _task_row(task_by_id[pk], acting[pk], zones_by_task.get(pk) if mine else None)
             company_id = task_by_id[pk].deal.company_id
         else:
             row = _waiting_row(deal_by_id[pk], crm_waits.get(pk))

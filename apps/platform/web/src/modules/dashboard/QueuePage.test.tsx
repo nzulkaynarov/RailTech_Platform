@@ -82,9 +82,9 @@ describe("Dashboard · Моя очередь", () => {
     renderApp("/dashboard/queue");
     const page = await main();
 
-    // D2-8: в очереди директора только решения — строк исполнения (договор, счета, расчёт) нет
+    // D2-8: в очереди директора решения; из исполнения (договор, счета) строк нет, расчёт — только свободной зоны (RESP-CALC-HOME)
     // D26G-4: «Одобрить КП» — все КП на шаге директора в EDS (четыре в демо «КП на одобрение»)
-    expect(await within(page).findByText(/^[^·]+ · 10 решений · просрочено: 1$/)).toBeVisible();
+    expect(await within(page).findByText(/^[^·]+ · 11 решений · просрочено: 1$/)).toBeVisible();
     const cards = within(page).getByRole("region", { name: "Счётчики очереди" });
     expect(within(cards).getAllByRole("link")).toHaveLength(4);
     expect(within(cards).getByRole("link", { name: /Входящие без резолюции/ })).toHaveAttribute(
@@ -94,7 +94,7 @@ describe("Dashboard · Моя очередь", () => {
 
     const queue = await within(page).findByRole("region", { name: "Что ждёт вас" });
     const rows = within(queue).getAllByRole("listitem");
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(11);
     // D2-2: просроченный заказ партнёру (erp.stock: полный) — первым, он уже просрочен.
     expect(within(rows[0] as HTMLElement).getByText(/Просрочен заказ ЗП-\d{4}-029/)).toBeVisible();
     // ВХ-104 — со сроком сегодня; у ВХ-108 срока нет: «сегодня» не выдумывается (ГЛ-1)

@@ -747,6 +747,8 @@ export type MockCalcRow = Omit<CalcRequestRow, "due"> & {
   due: string;
   rejectedBy: "client" | "director" | null;
   rejectReason: string | null;
+  /** Зоны сотрудника, как `my_zones` ERP: исполнитель зоны или держатель права свободной нужной зоны (RESP-CALC-HOME) */
+  myZones: { zone: "goods" | "services"; kind: "assigned" | "free" }[];
 };
 
 /** Клиент CRM компании заявки: «Создать по образцу» открывает форму на нём (ЗАЯВ-1) */
@@ -876,16 +878,35 @@ function mine(calc: MockCalc, user: Me): boolean {
  * «Мои задачи» (D2-8): мои задания на расчёт в стадии расчёта — как ERP `GET /calc/tasks/?mine=1` для BFF. Строки очереди из
  * них строит `erpWork.ts` по тем же правилам, что BFF (`feeds/erp_work.py`).
  */
-export function myCalcRows(userName: string): MockCalcRow[] {
+export function myCalcRows(
+  userName: string,
+  held: readonly ("goods" | "services")[] = [],
+): MockCalcRow[] {
   return read()
-    .filter((calc) => calc.stage === "CALCULATION")
-    .filter((calc) => calc.assignees.some((a) => a.name !== null && a.name === userName))
-    .map((calc) => ({
-      ...row(calc),
-      due: calc.due,
-      rejectedBy: calc.state === "rejected" ? (calc.rejectedBy ?? "director") : null,
-      rejectReason: calc.state === "rejected" ? (calc.rejectReason ?? null) : null,
-    }));
+    .filter((calc) => calc.stage === "CALCULATION" && !calc.testCompany)
+    .flatMap((calc): MockCalcRow[] => {
+      const named = calc.assignees.filter((a) => a.zone !== "payment_terms" && a.name !== null);
+      const zones: MockCalcRow["myZones"] = named
+        .filter((a) => a.name === userName)
+        .map((a) => ({ zone: a.zone as "goods" | "services", kind: "assigned" as const }));
+      // зона нужна, если в ней есть строки (без строк — обе); свободна, если её никто не ведёт
+      const needed = new Set(calc.lines.length ? calc.lines.map(zoneOf) : ["goods", "services"]);
+      for (const zone of held) {
+        if (needed.has(zone) && !named.some((a) => a.zone === zone)) {
+          zones.push({ zone, kind: "free" });
+        }
+      }
+      if (zones.length === 0) return [];
+      return [
+        {
+          ...row(calc),
+          due: calc.due,
+          rejectedBy: calc.state === "rejected" ? (calc.rejectedBy ?? "director") : null,
+          rejectReason: calc.state === "rejected" ? (calc.rejectReason ?? null) : null,
+          myZones: zones,
+        },
+      ];
+    });
 }
 
 /** Заявка без задания расчёта (ждёт резолюции директора): в реестре — без срока, закрытая уходит во вкладку «Закрытые». */

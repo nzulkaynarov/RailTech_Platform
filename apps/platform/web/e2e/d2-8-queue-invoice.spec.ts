@@ -87,13 +87,13 @@ test.describe("D2-8: «Задачи» менеджера-универсала и
       await expectNoViolations(page, `договор ждёт скана ${String(width)}`);
     });
 
-    test(`директор: в «Моих задачах» только решения, строк исполнения ERP нет, ${String(width)}`, async ({
+    test(`директор: в «Моих задачах» решения и расчёт свободной зоны, прочих строк исполнения ERP нет, ${String(width)}`, async ({
       page,
     }) => {
       await signInAt(page, "director@demo.example", width);
       await expect(queueRow(page, "Наложить резолюцию на письмо ВХ-104/26")).toHaveCount(1);
       for (const title of [
-        /Начать расчёт|Завизировать строки|Отправить на утверждение расчёт|Доработать расчёт/,
+        /Завизировать строки|Отправить на утверждение расчёт|Доработать расчёт/,
         /Подтвердить оплату/,
         /Выставить счёт/,
         /проект договора|договор ДОГ|скан подписанного/,
@@ -101,6 +101,11 @@ test.describe("D2-8: «Задачи» менеджера-универсала и
       ]) {
         await expect(queueRow(page, title)).toHaveCount(0);
       }
+      // RESP-CALC-HOME: расчёт директору приходит, только если ERP назвал ему зону — здесь свободную («право у вас»)
+      const calc = queueRow(page, /Начать расчёт/);
+      await expect(calc).toHaveCount(1);
+      await expect(calc).toContainText("ЗВ-2026-193");
+      await expect(calc.getByText("зона свободна — право у вас")).toBeVisible();
       await shot(page, "queue-director");
       await expectNoViolations(page, `очередь директора ${String(width)}`);
     });

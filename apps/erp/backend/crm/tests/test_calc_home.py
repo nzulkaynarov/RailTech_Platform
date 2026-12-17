@@ -11,7 +11,7 @@ import pytest
 from crm.models import CalcTaskAssignee, QuoteItem
 from crm.services import calc_tasks
 from crm.tests.test_calc import _api, _staff, world  # noqa: F401 — фикстура world
-from crm.tests.test_calc_zone_assignee import MANAGER, _free_world
+from crm.tests.test_calc_zone_assignee import MANAGER, _direct_deal, _free_world
 
 pytestmark = pytest.mark.django_db
 
@@ -65,3 +65,66 @@ def test_assigned_zone_is_reported_as_assigned_and_free_zone_is_not_taken_from_t
     # зону товаров ведёт свободный держатель, зону услуг — назначенный: директор получает только товары
     director = _staff(world["seller"], "director@demo.test", BOTH, 31)
     assert _zones(_mine(director)[0]) == {"goods": "free"}
+
+
+def test_assignee_who_lost_the_right_is_not_in_mine_and_has_no_zone(world):  # noqa: F811
+    """«Мои» и `my_zones` расходились: потерявший право исполнитель был в списке с пустыми зонами."""
+    from accounts.models import CompanyRole
+
+    _free_world(world)
+    ex = _staff(world["seller"], "ex@demo.test", [*MANAGER, "quote.visa_services"], 33)
+    task = calc_tasks.latest_task(world["deal"].pk)
+    CalcTaskAssignee.objects.create(task=task, crm_user_id=33, zone="services", user=ex)
+    assert _zones(_mine(ex)[0]) == {"services": "assigned"}
+    CompanyRole.objects.filter(name="Роль ex@demo.test").update(permissions=MANAGER)
+    assert _mine(ex) == []
+
+
+def test_assigned_superuser_is_not_in_mine_and_the_zone_stays_free_for_holders(world):  # noqa: F811
+    _free_world(world)
+    admin = _staff(world["seller"], "admin@demo.test", MANAGER, 34)
+    admin.is_superuser = True
+    admin.save(update_fields=["is_superuser"])
+    task = calc_tasks.latest_task(world["deal"].pk)
+    CalcTaskAssignee.objects.create(task=task, crm_user_id=34, zone="services", user=admin)
+    assert _mine(admin) == []
+    assert _zones(_mine(world["engineer"])[0]) == {"services": "free"}
+
+
+def test_responsible_without_zones_keeps_the_request_with_empty_zones(world):  # noqa: F811
+    _free_world(world)
+    owner = _staff(world["seller"], "owner@demo.test", MANAGER, 35)
+    world["deal"].manager = owner
+    world["deal"].save(update_fields=["manager"])
+    [row] = _mine(owner)
+    assert row["my_zones"] == []
+
+
+def test_mine_queries_do_not_grow_with_the_number_of_tasks(world):  # noqa: F811
+    """Зоны сотрудника считаются одним набором запросов: добавка «Мои» к обычному списку не зависит от числа заданий."""
+    from datetime import date
+
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from crm.services.calculation import list_tasks_page
+
+    _free_world(world)
+    director = _staff(world["seller"], "director@demo.test", BOTH, 31)
+    manager = _staff(world["seller"], "manager@demo.test", MANAGER, 36)
+
+    def count(mine):
+        with CaptureQueriesContext(connection) as ctx:
+            list_tasks_page(director, mine=mine, state="open")
+        return len(ctx)
+
+    def grow(extra):
+        for _ in range(extra):
+            deal = _direct_deal(world, manager)
+            calc_tasks.apply_without_resolution(deal, crm_user_id=36, due=date(2026, 12, 20))
+
+    grow(4)
+    mine_few, all_few = count(True), count(False)
+    grow(20)
+    mine_many, all_many = count(True), count(False)
+    assert mine_many - mine_few == all_many - all_few, "зоны сотрудника не должны добавлять запросов на каждое задание"

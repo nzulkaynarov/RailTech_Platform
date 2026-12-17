@@ -1,15 +1,17 @@
 """Работа ERP в «Моих задачах» (D2-8, SPEC-v3 §1.2 п. 3, §4.1): расчёт, счета и платёжки, договор и
 акт проекта.
 
-BFF не решает, чья это работа и что ждёт: задания на расчёт «мои» по резолюции, состояние расчёта и
-виз — ERP `GET /calc/tasks/?mine=1`; счета с платёжкой клиента и черновики к выставлению — доска ERP
+BFF не решает, чья это работа и что ждёт: задания на расчёт «мои» и зоны сотрудника в них
+(`my_zones`: исполнитель зоны или держатель права свободной нужной зоны), состояние расчёта и виз —
+ERP `GET /calc/tasks/?mine=1`; счета с платёжкой клиента и черновики к выставлению — доска ERP
 `GET /finance/receivables/?tab=proofs|to_issue`; шаг договора и акта — проекты ERP
 `GET /crm/projects/?step=CONTRACT|PAYMENT`. Вид строки попадает к сотруднику по секции `queue`
 каталога (`calc_task` — `erp.calc`, `confirm_payment` и `issue_invoice` — `eds.payments`,
 `issue_contract`, `attach_scan` и `issue_act` — `eds.projects`, все — полный). Одна строка — одно
 действие над одним объектом: у роли, которая совмещает несколько видов, дублей нет. Каждая строка
 ведёт на экран, где это действие делается. Системному директору исполнения нет — только решения
-(`feeds/work_roles.py`, решение архитектора 2026-11-02).
+(`feeds/work_roles.py`, решение архитектора 2026-11-02), кроме задания расчёта: его он получает,
+если ERP назвал ему зону (держит право зоны по роли, DECISIONS 2026-12-17).
 """
 
 from collections.abc import Callable
@@ -39,27 +41,20 @@ RoleOf = Callable[[QueueItemKind], str]
 Work = tuple[QueueItem, datetime | None]
 
 # Группы виз расчёта по зоне строки: товары — склад и снабжение, услуги — гл. инженер (D2-1).
-_ZONE_GROUPS = {"erp.calc.goods": ("stock", "supply"), "erp.calc.services": ("engineer",)}
 _ZONES = {"goods": ("stock", "supply"), "services": ("engineer",)}
 
 
-def _my_groups(task: dict[str, Any], view: View) -> set[str]:
-    """Группы виз, которые ведёт сам сотрудник. ERP отдаёт зоны строки (`my_zones`: он исполнитель
-    или держатель права свободной зоны) — «Мои» и «Главная» отбирают по одному правилу;
-    нет `my_zones` (старый ответ) — по разделам роли."""
+def _my_groups(task: dict[str, Any]) -> set[str]:
+    """Группы виз, которые ведёт сам сотрудник: ERP отдаёт зоны строки (`my_zones`: он исполнитель
+    или держатель права свободной нужной зоны) — «Мои» и «Главная» отбирают по одному правилу."""
     zones = task.get("my_zones")
-    if isinstance(zones, list):
-        names = {z.get("zone") for z in zones if isinstance(z, dict)}
-        return {group for zone, groups in _ZONES.items() if zone in names for group in groups}
-    return {
-        group
-        for section, groups in _ZONE_GROUPS.items()
-        if allows(executor_access(view), section, "full")
-        for group in groups
-    }
+    names = (
+        {z.get("zone") for z in zones if isinstance(z, dict)} if isinstance(zones, list) else set()
+    )
+    return {group for zone, groups in _ZONES.items() if zone in names for group in groups}
 
 
-def _zone_reason(task: dict[str, Any]) -> str | None:
+def _zone_reason(task: dict[str, Any]) -> str:
     """«Почему это у вас»: зона поручена или свободна, а право у сотрудника."""
     zones = task.get("my_zones")
     kinds = (
@@ -75,9 +70,7 @@ def _zone_reason(task: dict[str, Any]) -> str | None:
             "zona boş — huquq sizda",
             "the zone is free — you hold the right",
         )
-    if isinstance(zones, list):
-        return tr("заявка у вас", "ariza sizda", "the request is yours")
-    return None
+    return tr("заявка у вас", "ariza sizda", "the request is yours")
 
 
 def _calc_action(task: dict[str, Any], mine: set[str]) -> str | None:
@@ -143,7 +136,7 @@ def calc_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> lis
         deal = task.get("deal")
         if not isinstance(deal, dict) or not isinstance(deal.get("id"), int):
             continue
-        mine = _my_groups(task, view)
+        mine = _my_groups(task)
         if decider and not task.get("my_zones"):
             continue
         rejected = _client_rejected(task)

@@ -590,7 +590,7 @@ schemas:
     used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_terms_update", "calc_withdraw"]}
     meta: {"description": "* `margin` - margin", "enum": ["margin", "manual", "legacy"], "type": "string"}
   "CalcLineZoneEnum":
-    used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_terms_update", "calc_withdraw"]}
+    used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "calc_withdraw"]}
     meta: {"description": "* `goods` - goods", "enum": ["goods", "services"], "type": "string"}
   "CalcLinesCreated":
     used_by: {"request": [], "response": ["calc_lines_add"]}
@@ -630,8 +630,11 @@ schemas:
     used_by: {"request": [], "response": ["calc_tasks_list"]}
     meta: {"type": "object"}
     properties:
-      "zone": {"description": "goods | services", "required": true, "type": "string"}
-      "kind": {"description": "assigned — зона поручена сотруднику; free — зона свободна и нужна, право зоны у него по роли", "required": true, "type": "string"}
+      "zone": {"ref": "CalcLineZoneEnum", "required": true}
+      "kind": {"allOf": [{"ref": "CalcMyZoneKindEnum"}], "description": "assigned — зона поручена сотруднику, и он может в ней действовать; free — заявка в расчёте, зона нужна и свободна, право зоны у него по роли", "required": true}
+  "CalcMyZoneKindEnum":
+    used_by: {"request": [], "response": ["calc_tasks_list"]}
+    meta: {"description": "* `assigned` - assigned", "enum": ["assigned", "free"], "type": "string"}
   "CalcParseInRequest":
     used_by: {"request": ["calc_parse"], "response": []}
     meta: {"type": "object"}
@@ -850,7 +853,7 @@ schemas:
       "lines": {"required": true, "type": "integer"}
       "visas": {"ref": "CalcVisaStates", "required": true}
       "assignees": {"items": {"ref": "CalcAssignee"}, "required": true, "type": "array"}
-      "my_zones": {"description": "RESP-CALC-HOME: зоны, которые ведёт сам сотрудник; только при `mine=1`. Пусто — заявка «моя» как ответственного", "items": {"ref": "CalcMyZone"}, "required": false, "type": "array"}
+      "my_zones": {"description": "RESP-CALC-HOME: зоны, которые ведёт сам сотрудник (исполнитель, который может действовать, или держатель права свободной нужной зоны); только при `mine=1`. Пусто — заявка «моя» только как ответственного", "items": {"ref": "CalcMyZone"}, "required": false, "type": "array"}
       "crm_client_id": {"description": "ЗАЯВ-1: клиент CRM компании заявки; только при `state`", "nullable": true, "required": false, "type": "integer"}
   "CalcTerms":
     used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_terms_update", "calc_withdraw"]}

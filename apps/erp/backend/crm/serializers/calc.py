@@ -80,9 +80,11 @@ class CalcVisaStatesSerializer(serializers.Serializer):
 
 
 class CalcMyZoneSerializer(serializers.Serializer):
-    zone = serializers.CharField(help_text="goods | services")
-    kind = serializers.CharField(
-        help_text="assigned — зона поручена сотруднику; free — зона свободна и нужна, право зоны у него по роли"
+    zone = serializers.ChoiceField(choices=LINE_ZONES)
+    kind = serializers.ChoiceField(
+        choices=("assigned", "free"),
+        help_text="assigned — зона поручена сотруднику, и он может в ней действовать; free — заявка в расчёте, зона нужна "
+        "и свободна, право зоны у него по роли",
     )
 
 
@@ -114,7 +116,7 @@ class CalcTaskRowSerializer(serializers.Serializer):
     my_zones = CalcMyZoneSerializer(
         many=True,
         required=False,
-        help_text="RESP-CALC-HOME: зоны, которые ведёт сам сотрудник; только при `mine=1`. Пусто — заявка «моя» как ответственного",
+        help_text="RESP-CALC-HOME: зоны, которые ведёт сам сотрудник (исполнитель, который может действовать, или держатель права свободной нужной зоны); только при `mine=1`. Пусто — заявка «моя» только как ответственного",
     )
     crm_client_id = serializers.IntegerField(
         required=False, allow_null=True, help_text="ЗАЯВ-1: клиент CRM компании заявки; только при `state`"

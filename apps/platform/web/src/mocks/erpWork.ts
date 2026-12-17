@@ -76,6 +76,21 @@ function dueLabel(due: string): QueueItem["due_label"] {
 
 // --- расчёт ------------------------------------------------------------------------------------
 
+/** Зоны виз, право которых держит сотрудник по любой своей роли (в том числе «решающей»), как `my_zones` ERP. */
+function heldZones(view: readonly MockRole[]): ("goods" | "services")[] {
+  return [
+    ...(view.some((role) => role.access["erp.calc.goods"] === "full") ? (["goods"] as const) : []),
+    ...(view.some((role) => role.access["erp.calc.services"] === "full")
+      ? (["services"] as const)
+      : []),
+  ];
+}
+
+function calcReason(row: MockCalcRow): string {
+  if (row.myZones.some((z) => z.kind === "assigned")) return "расчёт поручен вам";
+  return "зона свободна — право у вас";
+}
+
 function calcAction(row: MockCalcRow, view: readonly MockRole[]): string | null {
   // D26G-3: клиент отклонил КП — решение менеджеру (роли с клиентами на полном доступе), как BFF
   if (row.state === "rejected" && row.rejectedBy === "client") {
@@ -85,8 +100,8 @@ function calcAction(row: MockCalcRow, view: readonly MockRole[]): string | null 
   if (row.state === "returned") return "Доработать расчёт по заявке";
   if (row.state !== "in_progress") return null;
   const mine = [
-    ...(full(view, "erp.calc.goods") ? (["stock", "supply"] as const) : []),
-    ...(full(view, "erp.calc.services") ? (["engineer"] as const) : []),
+    ...(row.myZones.some((z) => z.zone === "goods") ? (["stock", "supply"] as const) : []),
+    ...(row.myZones.some((z) => z.zone === "services") ? (["engineer"] as const) : []),
   ];
   if (mine.some((group) => row.visas[group] === "waiting")) {
     return "Завизировать строки расчёта по заявке";
@@ -99,10 +114,14 @@ function calcAction(row: MockCalcRow, view: readonly MockRole[]): string | null 
 }
 
 function calcItems(view: readonly MockRole[]): QueueItem[] {
-  const role = roleFor(view, "calc_task");
+  // `calc_task` решающей роли тоже приходит, когда ERP назвал ей зону (RESP-CALC-HOME): роль берём среди всех
+  const need = QUEUE["calc_task"];
+  const role = view.find((r) => allows(r.access, need.resource, need.level));
   const name = userName();
   if (!role || !name) return [];
-  return myCalcRows(name).flatMap((row): QueueItem[] => {
+  const decider = !roleFor(view, "calc_task");
+  return myCalcRows(name, heldZones(view)).flatMap((row): QueueItem[] => {
+    if (decider && row.myZones.length === 0) return [];
     const action = calcAction(row, view);
     if (!action) return [];
     return [
@@ -110,6 +129,7 @@ function calcItems(view: readonly MockRole[]): QueueItem[] {
         id: `calc:${row.number}`,
         role_id: role.id,
         kind: "calc_task",
+        reason: calcReason(row),
         title: `${action} ${row.number}`,
         subtitle: join(
           row.state === "rejected"

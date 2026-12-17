@@ -16,6 +16,7 @@ from accounts.models import CompanyRole, CustomUser
 from core.tenant import own_company_id
 
 from ..models import CalcZone as Zone
+from ..models import Quote, QuoteItem
 
 
 def _permission(zone: str) -> str:
@@ -101,22 +102,58 @@ def needed_zones(quote) -> set[str]:
     return line_zones(quote) or {Zone.GOODS, Zone.SERVICES}
 
 
-def my_zones(task, quote, user_id: Optional[int]) -> dict[str, str]:
-    """Зоны задания, которые ведёт этот человек, — одно правило для «Мои» и «Главной» (RESP-CALC-HOME): `assigned` — он
-    исполнитель зоны и может действовать; `free` — зона нужна (`needed_zones`), исполнителя нет, а право зоны у него по
-    роли. Суперпользователь без роли в списке не появляется (`holds_zone`); зона, которая не нужна, свободной не
-    считается."""
-    from .calc_tasks import visa_assignees
+def needed_zones_many(tasks) -> dict[int, set[str]]:
+    """`needed_zones` для многих заданий сразу: два запроса (КП заданий и их строки) на любое число заданий."""
+    from .calculation import zone_of
 
-    if task is None or not user_id:
-        return {}
-    acting = visa_assignees(task, persist=False, acting_only=True)
-    out = {zone: "assigned" for _c, zone, uid in acting if uid == user_id}
-    taken = {zone for _c, zone, _u in acting}
-    for zone in needed_zones(quote):
-        if zone not in taken and zone not in out and holds_zone(user_id, zone):
-            out[zone] = "free"
+    tasks = list(tasks)
+    latest: dict[int, Any] = {}
+    quotes = Quote.objects.filter(deal_id__in={t.deal_id for t in tasks}, prepared_by__isnull=False)
+    for quote in quotes.order_by("deal_id", "-version"):
+        latest.setdefault(quote.deal_id, quote)  # последняя версия — как `calculation.calc_quote`
+    zones: dict[int, set[str]] = {quote.pk: set() for quote in latest.values()}
+    items = QuoteItem.objects.billable().filter(quote_id__in=list(zones)).select_related("product", "calc")
+    for item in items:
+        zones[item.quote_id].add(zone_of(item))
+    both = {Zone.GOODS, Zone.SERVICES}
+    out = {}
+    for task in tasks:
+        quote = latest.get(task.deal_id)
+        out[task.pk] = (zones[quote.pk] & both if quote is not None else set()) or both
     return out
+
+
+def my_zones_many(tasks, user_id: Optional[int]) -> dict[int, dict[str, str]]:
+    """Зоны заданий, которые ведёт этот человек, — одно правило для «Мои» и «Главной» (RESP-CALC-HOME), запросов столько
+    же, сколько для одного задания. `assigned` — он исполнитель зоны и может действовать (`acting_assignees_many`);
+    `free` — заявка в расчёте, зона нужна (`needed_zones`), исполнителя нет, а право зоны у него по роли. Суперпользователь
+    без роли в списке не появляется (`holds_zone`); зона, которая не нужна, свободной не считается."""
+    from .calc_tasks import acting_assignees_many
+    from .calculation import OPEN_STAGES, ZONE_PERMISSION
+
+    tasks = list(tasks)
+    if not tasks or not user_id:
+        return {task.pk: {} for task in tasks}
+    held = {zone for zone, perm in ZONE_PERMISSION.items() if user_id in holder_ids(perm)}
+    acting = acting_assignees_many(tasks)
+    needed = needed_zones_many(tasks) if held else {}
+    out: dict[int, dict[str, str]] = {}
+    for task in tasks:
+        rows = acting[task.pk]
+        zones = {zone: "assigned" for _c, zone, uid in rows if uid == user_id}
+        stage = task.deal.stage.code if task.deal.stage_id else None
+        if held and stage in OPEN_STAGES:
+            taken = {zone for _c, zone, _u in rows}
+            for zone in needed[task.pk]:
+                if zone in held and zone not in taken and zone not in zones:
+                    zones[zone] = "free"
+        out[task.pk] = zones
+    return out
+
+
+def my_zones(task, user_id: Optional[int]) -> dict[str, str]:
+    """`my_zones_many` для одного задания."""
+    return my_zones_many([task], user_id)[task.pk] if task is not None else {}
 
 
 def step_zones(task, quote, user_id: Optional[int]) -> set[str]:

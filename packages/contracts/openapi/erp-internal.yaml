@@ -28174,14 +28174,26 @@ components:
       type: object
       properties:
         zone:
-          type: string
-          description: goods | services
+          $ref: '#/components/schemas/CalcLineZoneEnum'
         kind:
-          type: string
-          description: assigned — зона поручена сотруднику; free — зона свободна и нужна, право зоны у него по роли
+          allOf:
+          - $ref: '#/components/schemas/CalcMyZoneKindEnum'
+          description: |-
+            assigned — зона поручена сотруднику, и он может в ней действовать; free — заявка в расчёте, зона нужна и свободна, право зоны у него по роли
+
+            * `assigned` - assigned
+            * `free` - free
       required:
       - kind
       - zone
+    CalcMyZoneKindEnum:
+      enum:
+      - assigned
+      - free
+      type: string
+      description: |-
+        * `assigned` - assigned
+        * `free` - free
     CalcParseInRequest:
       type: object
       properties:
@@ -28839,7 +28851,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CalcMyZone'
-          description: 'RESP-CALC-HOME: зоны, которые ведёт сам сотрудник; только при `mine=1`. Пусто — заявка «моя» как ответственного'
+          description: 'RESP-CALC-HOME: зоны, которые ведёт сам сотрудник (исполнитель, который может действовать, или держатель
+            права свободной нужной зоны); только при `mine=1`. Пусто — заявка «моя» только как ответственного'
         crm_client_id:
           type: integer
           nullable: true
