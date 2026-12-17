@@ -12,9 +12,8 @@ from typing import Any
 from django.db import transaction
 
 from accounts.models import CustomUser
-from accounts.services.permissions import member_has_permission
-from core.tenant import own_company_id
 from crm.services import calculation as calc
+from crm.services import zone_access
 from notifications.mail_address import clean_address
 
 CHANGE_EVENT = "request.executor_changed"
@@ -66,32 +65,17 @@ def _is_open(deal) -> bool:
 
 
 def _eligible(user) -> bool:
-    """Активный сотрудник своей компании с правом отправлять КП: тот, на кого заявку можно оформить."""
-    company_id = own_company_id()
-    if not company_id or not user.is_active or user.is_service:  # RESP-2: служебная запись — не исполнитель
-        return False
-    if not user.memberships.filter(company_id=company_id, is_active=True).exists():
-        return False
-    return member_has_permission(user, company_id, SEND_PERMISSION)
+    """Кому можно передать заявку: действующий сотрудник своей компании (не администратор платформы и не служебная учётная
+    запись: у них право «есть всегда») с правом отправлять КП. Одно правило с исполнителем зоны расчёта (`zone_access`).
+    """
+    return bool(user.is_active) and user.pk in zone_access.holder_ids(SEND_PERMISSION)
 
 
 def executor_options(deal_id: int, user) -> list[dict[str, Any]]:
     """Кому можно передать заявку: активные сотрудники с правом, по имени. Ответственный — отдельной пометкой."""
     calc._require_staff(user)
     deal = calc._deal_or_404(deal_id)
-    company_id = own_company_id()
     current = executor_of(deal)
-    if not company_id:
-        return []
-    candidates = (
-        CustomUser.objects.filter(
-            is_active=True,
-            memberships__company_id=company_id,
-            memberships__is_active=True,
-        )
-        .distinct()
-        .order_by("first_name", "last_name", "email")
-    )
     return [
         {
             "id": person.pk,
@@ -99,8 +83,7 @@ def executor_options(deal_id: int, user) -> list[dict[str, Any]]:
             "position": person.position or None,
             "current": current is not None and person.pk == current.pk,
         }
-        for person in candidates
-        if _eligible(person)
+        for person in zone_access.holders_of(SEND_PERMISSION)
     ]
 
 

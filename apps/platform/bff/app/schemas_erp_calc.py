@@ -83,6 +83,23 @@ class CalcRequestList(BaseModel):
     total: int | None = None
 
 
+class CalcPerson(BaseModel):
+    """Кто может: имя и должность, без почты и телефона."""
+
+    name: str
+    position: str | None = None
+
+
+class CalcZoneState(BaseModel):
+    """RESP-CALC: зона виз — кто ведёт (null — свободна), может ли сотрудник, кто может."""
+
+    zone: Literal["goods", "services"]
+    assignee: str | None
+    free: bool
+    can_act: bool
+    who_can: list[CalcPerson]
+
+
 class CalcTask(BaseModel):
     letter_number: str
     letter_subject: str
@@ -92,6 +109,7 @@ class CalcTask(BaseModel):
     due: dt.date
     min_margin_pct: str | None = None
     assignees: list[CalcAssignee]
+    zones: list[CalcZoneState] = []
 
 
 class CalcRequestItem(BaseModel):
@@ -138,6 +156,8 @@ class CalcQuote(BaseModel):
     rejected_by: RejectedBy | None = None
     reject_reason: str | None = None
     can_revise: bool = False
+    #: RESP-CALC: права нет — кто может «Новая версия КП» (имя и должность)
+    who_can_revise: list[CalcPerson] = []
     #: REVISE-BEFORE-SEND: КП одобрено и не отправлено — «Исправить» (`POST /calc/{number}/revise`)
     can_revise_before_send: bool = False
     vat_rate: str
@@ -322,6 +342,10 @@ class CalcWaiting(BaseModel):
     #: Когда напомнить можно снова (не чаще раза в час на шаг); null — можно сейчас
     remind_available_at: dt.datetime | None
     remindable: bool
+
+
+def _list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
 
 
 def to_waiting(raw: Any) -> CalcWaiting | None:
@@ -788,6 +812,7 @@ def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, 
         decided_by=task.get("decided_by_name"),
         due=task["due"],
         assignees=_assignees(task.get("assignees") or []),
+        zones=[CalcZoneState.model_validate(z) for z in task.get("zones") or []],
     )
     if cost:
         task_model.min_margin_pct = task.get("min_margin_pct")
@@ -832,6 +857,9 @@ def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, 
             rejected_by=quote.get("rejected_by"),
             reject_reason=quote.get("reject_reason"),
             can_revise=quote.get("can_revise") is True,
+            who_can_revise=[
+                CalcPerson.model_validate(p) for p in _list(quote.get("who_can_revise"))
+            ],
             can_revise_before_send=quote.get("can_revise_before_send") is True,
             vat_rate=quote["vat_rate"],
             **_terms(quote.get("terms")),

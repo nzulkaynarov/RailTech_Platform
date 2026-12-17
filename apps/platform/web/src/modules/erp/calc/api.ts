@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
+import { holderNames } from "../../../features/capabilities/holders";
 import { ApiError } from "../../../shared/api/errors";
 import type { CalcSheet } from "../../../shared/api/generated/model";
 import { getGetCalcSheetQueryKey } from "../../../shared/api/generated/platform-bff";
@@ -89,12 +90,29 @@ const KNOWN = new Set([
   "reason_not_allowed_after_quote",
 ]);
 
+/** `who_can` отказа: люди с именем; нет поля — `null` (прежний текст), пустой список — «не может никто». */
+function whoCan(raw: unknown): { name: string }[] | null {
+  if (!Array.isArray(raw)) return null;
+  return raw.filter(
+    (p): p is { name: string } =>
+      typeof p === "object" && p !== null && typeof (p as { name?: unknown }).name === "string",
+  );
+}
+
 /** Отказ словами: подкод (`details.reason`) из словаря, иначе по статусу, иначе текст BFF. */
 export function useErrorText(): (error: unknown) => string {
   const { t } = useTranslation("calc");
+  const { t: tc } = useTranslation("capabilities");
   return useCallback(
     (error: unknown) => {
       if (error instanceof ApiError) {
+        // RESP-CALC: общий отказ {reason, who_can[]} — вместо «Недостаточно прав» называем, кто может
+        const who = error.status === 403 ? whoCan(error.details["who_can"]) : null;
+        if (who) {
+          return who.length
+            ? tc("denied.holders", { names: holderNames(t, who) })
+            : tc("denied.nobodyHolds");
+        }
         const reason = error.details["reason"];
         if (typeof reason === "string" && KNOWN.has(reason)) return t(`errors.${reason}`);
         if (error.status === 403) return t("errors.forbidden");
@@ -103,7 +121,7 @@ export function useErrorText(): (error: unknown) => string {
       }
       return t("errors.unavailable");
     },
-    [t],
+    [t, tc],
   );
 }
 

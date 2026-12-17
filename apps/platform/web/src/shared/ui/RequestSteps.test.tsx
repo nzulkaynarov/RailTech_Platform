@@ -60,4 +60,12 @@ describe("RequestSteps", () => {
     expect(screen.getByRole("list", { name: "Request path" })).toBeInTheDocument();
     expect(screen.getByText("Costing", { exact: false })).toBeInTheDocument();
   });
+
+  it("RESP-CALC: «Резолюция не нужна» — шаг назван «не требуется», а не «пройден»", () => {
+    renderUi(<RequestSteps stage="CALCULATION" resolutionNotRequired />);
+    const [, resolution] = screen.getAllByRole("listitem");
+    expect(resolution).toHaveClass("pf-step--skipped");
+    expect(resolution).toHaveTextContent("не требуется");
+    expect(resolution).not.toHaveTextContent("пройден");
+  });
 });

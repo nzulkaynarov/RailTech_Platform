@@ -80,3 +80,15 @@ def test_a_service_account_is_not_assigned_to_a_request_by_a_colleague(world):  
     admin.save(update_fields=["is_superuser"])
     _, error = assign_deal(world["deal"].pk, admin, service.pk)
     assert error == "ASSIGNEE_NOT_IN_OWN_COMPANY"
+
+
+def test_a_service_account_holding_a_zone_right_is_not_a_zone_holder_or_named(world):  # noqa: F811
+    from crm.services import zone_access
+
+    perm = zone_access.zone_permission("goods")
+    service = _service(world, permissions=[perm])
+    person = _staff(world["seller"], "zone@demo.test", [perm])
+    ids = zone_access.holder_ids(perm)
+    assert person.pk in ids and service.pk not in ids
+    assert service.pk not in {u.pk for u in zone_access.zone_holders("goods")}
+    assert service.pk not in {u.pk for u in zone_access.holders_of(perm)}

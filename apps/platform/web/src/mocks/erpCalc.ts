@@ -99,6 +99,12 @@ export function setDraftCrmWait(value: CalcRequestRow["crm_wait"]): void {
 }
 
 /** Для тестов: перевести расчёт в нужное состояние (одобрен, отклонён директором и т. п.). */
+/** Кто может вести зону (имя и должность): моки RESP-CALC, как `who_can` ERP. */
+const ZONE_HOLDERS = {
+  goods: [{ name: "Демо Снабженцев", position: "Снабжение" }],
+  services: [{ name: "Демо Инженеров", position: "Главный инженер" }],
+} as const satisfies Record<"goods" | "services", { name: string; position: string }[]>;
+
 export function patchCalcMock(number: string, patch: Partial<MockCalc>): void {
   const calcs = read();
   const found = calcs.find((c) => c.number === number);
@@ -666,6 +672,16 @@ function present(calc: MockCalc, user: Me): CalcSheet {
       due: calc.due,
       ...(cost ? { min_margin_pct: calc.minMargin } : {}),
       assignees: calc.assignees,
+      zones: (["goods", "services"] as const).map((zone) => {
+        const assignee = calc.assignees.find((a) => a.zone === zone)?.name ?? null;
+        return {
+          zone,
+          assignee,
+          free: assignee === null,
+          can_act: canZone(user, zone),
+          who_can: ZONE_HOLDERS[zone],
+        };
+      }),
     },
     request: {
       text: calc.requestText,

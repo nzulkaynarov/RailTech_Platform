@@ -17,6 +17,7 @@ from rest_framework.response import Response
 
 from core.permissions import IsPlatformAdmin
 from crm.serializers import QuoteSerializer
+from crm.serializers.calc import CalcErrorSerializer
 
 
 def _chain_error_response(error):
@@ -25,6 +26,12 @@ def _chain_error_response(error):
     # КП у директора в EDS: вернуть может только директор; зону резолюции визировать некому — сначала завести
     # исполнителя в ERP (EDS-03, волна 12).
     conflict = {"QUOTE_AWAITING_DIRECTOR", "VISA_ASSIGNEE_NOT_IN_ERP"}
+    if error == "VISA_ASSIGNEE_NOT_IN_ERP":
+        # Выход (WAY-OUT): отказ называет, кто может исправить — выдать право зоны или завести сотрудника; без контактов
+        from crm.services import zone_access
+
+        body = {"detail": error, "reason": "visa_assignee_not_in_erp", "who_can": zone_access.who_can_grant()}
+        return Response(body, status=status.HTTP_409_CONFLICT)
     if error in conflict:
         return Response({"detail": error}, status=status.HTTP_409_CONFLICT)
     http_status = status.HTTP_403_FORBIDDEN if error in forbidden else status.HTTP_400_BAD_REQUEST
@@ -94,7 +101,8 @@ class QuoteApprovalMixin:
             400: OpenApiResponse(description="Wrong status"),
             403: OpenApiResponse(description="Role not permitted"),
             409: OpenApiResponse(
-                description="VISA_ASSIGNEE_NOT_IN_ERP — исполнитель зоны резолюции не заведён в ERP, визировать некому"
+                response=CalcErrorSerializer,
+                description="VISA_ASSIGNEE_NOT_IN_ERP — визировать некому; QUOTE_AWAITING_DIRECTOR — `detail` без остального",
             ),
         },
         tags=["CRM"],

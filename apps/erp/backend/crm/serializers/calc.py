@@ -54,6 +54,25 @@ class CalcAssigneeSerializer(serializers.Serializer):
     name = serializers.CharField(allow_null=True)
 
 
+class CalcPersonSerializer(serializers.Serializer):
+    """Кто может: имя и должность, без почты и телефона (правило ACCESS-HINT)."""
+
+    name = serializers.CharField()
+    position = serializers.CharField(allow_null=True)
+
+
+class CalcZoneStateSerializer(serializers.Serializer):
+    """RESP-CALC: зона виз расчёта — кто её ведёт, может ли действовать сотрудник и кто может."""
+
+    zone = serializers.CharField(help_text="goods | services")
+    assignee = serializers.CharField(
+        allow_null=True, help_text="Назначенный, который может действовать; null — зона свободна"
+    )
+    free = serializers.BooleanField(help_text="Зона без исполнителя: строки и визу даёт любой держатель права зоны")
+    can_act = serializers.BooleanField(help_text="Сотрудник может править строки и ставить визу в зоне")
+    who_can = CalcPersonSerializer(many=True)
+
+
 class CalcVisaStatesSerializer(serializers.Serializer):
     stock = serializers.ChoiceField(choices=VISA_STATES)
     supply = serializers.ChoiceField(choices=VISA_STATES)
@@ -117,6 +136,7 @@ class CalcTaskBriefSerializer(serializers.Serializer):
     due = serializers.DateField()
     min_margin_pct = serializers.DecimalField(max_digits=5, decimal_places=2, allow_null=True)
     assignees = CalcAssigneeSerializer(many=True)
+    zones = CalcZoneStateSerializer(many=True, required=False)
 
 
 class RequestIntakeSerializer(serializers.Serializer):
@@ -204,6 +224,9 @@ class CalcQuoteSerializer(serializers.Serializer):
             "Клиент отклонил КП, заявка в расчёте и у сотрудника право `quote.build`: доступны «Новая версия КП» "
             "(`POST /calc/<deal_id>/new-version/`) и «Отказ по заявке» (`POST /calc/<deal_id>/lost/`)"
         )
+    )
+    who_can_revise = CalcPersonSerializer(
+        many=True, required=False, help_text="RESP-CALC: права `quote.build` нет — кто может «Новая версия КП»"
     )
     can_revise_before_send = serializers.BooleanField(
         help_text=(
@@ -696,6 +719,10 @@ class CalcErrorSerializer(serializers.Serializer):
     detail = serializers.CharField()
     missing = serializers.IntegerField(required=False)
     zone = serializers.CharField(required=False)
+    reason = serializers.CharField(
+        required=False, help_text="RESP-CALC: код отказа словами для экрана (нижний регистр)"
+    )
+    who_can = CalcPersonSerializer(many=True, required=False, help_text="403: кто может это сделать — имя и должность")
     stage = serializers.CharField(required=False)
     available_at = serializers.DateTimeField(required=False, help_text="429: когда можно напомнить снова")
     retry_after_seconds = serializers.IntegerField(required=False)

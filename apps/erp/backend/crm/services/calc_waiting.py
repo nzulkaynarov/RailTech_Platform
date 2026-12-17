@@ -24,6 +24,7 @@ from ..constants import DealStageCode, QuoteStatusCode
 from ..models import ActivityLog, CalcTask, Deal, Quote
 from . import calc_tasks
 from . import calculation as calc
+from . import zone_access
 
 REMINDED = "calc.waiting_reminded"
 #: Не чаще одного напоминания на шаг в час (как EDS `waiting.REMIND_INTERVAL`).
@@ -45,15 +46,29 @@ def _last_reminder(deal: Deal, step: str) -> Optional[datetime]:
 
 
 def _holders(task: CalcTask, zones: set[str]) -> tuple[list[dict[str, Any]], list[str]]:
-    """Исполнители зон без виз и зоны, у которых исполнителя (или его учётной записи) нет."""
+    """Кто ведёт зоны без виз и зоны, у которых вести некому. Назначенный, который действовать не может, в расчёт не идёт
+    (`visa_assignees`): свободную зону ведут держатели её права (RESP-CALC)."""
     people: list[dict[str, Any]] = []
     seen: set[int] = set()
-    for crm_id, zone, user_id in calc_tasks.visa_assignees(task, persist=False):
+    named = calc_tasks.visa_assignees(task, persist=False, acting_only=True)
+    for crm_id, zone, user_id in named:
         if zone in zones and user_id and user_id not in seen:
             seen.add(user_id)
             user = task.assignees.filter(crm_user_id=crm_id).select_related("user").first()
             name = calc.person_name(user.user) if user and user.user_id else None
             people.append({"user_id": user_id, "crm_user_id": crm_id, "zone": zone, "name": name})
+    covered = {p["zone"] for p in people}
+    from integration.models import CrmUserMapping
+
+    for zone in sorted(zones - covered):
+        for holder in zone_access.zone_holders(zone):
+            if holder.pk in seen:
+                continue
+            seen.add(holder.pk)
+            crm_id = CrmUserMapping.objects.filter(user=holder).values_list("crm_user_id", flat=True).first()
+            if crm_id is None:
+                continue  # не из CRM: в ответе `crm_user_id` обязателен, такого держателя экран называет в `task.zones`
+            people.append({"user_id": holder.pk, "crm_user_id": crm_id, "zone": zone, "name": calc.person_name(holder)})
     covered = {p["zone"] for p in people}
     return people, sorted(zones - covered)
 

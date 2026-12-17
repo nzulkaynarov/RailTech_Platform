@@ -113,6 +113,7 @@
     "text": "Ariza hisobga olinmoqda; ariza raqami mijoz kartasida paydo böladi.",
     "repeated": "Bu ariza allaqaçon yaratilgan — uni körsatamiz.",
     "waits": "Rezolyutsiya kutilmoqda.",
+    "inCalc": "Hisob-kitobda: rezolyutsiya talab qilinmaydi.",
     "failed": "Hisobga uzatilmadi: mijoz kartoçkasida qayta yuboring.",
     "open": "Arizani oçiş",
     "openClient": "Mijozni oçiş"
