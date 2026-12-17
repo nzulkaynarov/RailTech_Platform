@@ -23,6 +23,7 @@ async def apply_snapshot(session: AsyncSession, snapshot: UserSnapshot, *, event
         "position": snapshot.position,
         "language": snapshot.language,
         "is_active": snapshot.is_active,
+        "is_service": snapshot.is_service,
         "permissions_eds": snapshot.permissions_eds,
         "sections": snapshot.sections,
         "deputy_crm_user_id": snapshot.deputy.crm_user_id if snapshot.deputy else None,

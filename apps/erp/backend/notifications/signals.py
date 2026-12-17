@@ -63,6 +63,7 @@ def _seller_user_ids_for_companies(company_ids) -> set:
     return set(
         CustomUser.objects.filter(
             is_active=True,
+            is_service=False,
             memberships__is_active=True,
             memberships__can_sell=True,
             memberships__company_id__in=company_ids,

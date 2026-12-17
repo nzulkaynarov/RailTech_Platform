@@ -8,6 +8,7 @@ import { createQueryClient } from "../../app/queryClient";
 import { routes } from "../../app/router";
 import { usePanelsStore } from "../../app/shell/panelsStore";
 import { readAudit } from "../../mocks/fixtures/audit";
+import { readEmployees, writeEmployees } from "../../mocks/fixtures/employees";
 import { findUser } from "../../mocks/fixtures/users";
 import { endSession, startSession } from "../../mocks/mockSession";
 import { readProfile, todayIso } from "../../mocks/profileStore";
@@ -121,6 +122,19 @@ describe("Карточка сотрудника · Замещение", () => {
     expect(readProfile("u-demo-supply").deputy).toBeUndefined();
     expect(readAudit().some((e) => e.action === "user.deputy_cleared")).toBe(true);
   }, 20_000);
+
+  it("служебная запись (RESP-2) в заместителях не предлагается, как бы ни была названа", async () => {
+    signIn("admin@demo.example");
+    writeEmployees(
+      readEmployees().map((e) => (e.id === "u-demo-accountant" ? { ...e, is_service: true } : e)),
+    );
+    renderAt("/admin/org/u-demo-supply");
+
+    const deputy = await within(await panelEl()).findByTestId("employee-deputy");
+    fireEvent.mouseDown(within(deputy).getByRole("combobox", { name: "Кто замещает" }));
+    await option("Демо Директоров");
+    expect(document.querySelector('.ant-select-item-option[title^="Демо Бухгалтеров"]')).toBeNull();
+  });
 
   it("неполная форма не уходит: сказано, что выбрать", async () => {
     signIn("admin@demo.example");

@@ -132,11 +132,14 @@ function EditSheet({
   const update = useUpdateResponsibilityZone();
   const off = useDeactivateResponsibilityZone();
   const on = useActivateResponsibilityZone();
-  const options: EmployeeOption[] = (staff.data?.items ?? []).map((e) => ({
-    id: e.id,
-    name: e.name,
-    position: e.position ?? null,
-  }));
+  // Служебная запись — не человек: в выборе её нет (RESP-2).
+  const options: EmployeeOption[] = (staff.data?.items ?? [])
+    .filter((e) => !e.is_service)
+    .map((e) => ({
+      id: e.id,
+      name: e.name,
+      position: e.position ?? null,
+    }));
   // Назначенный, но уже отключённый сотрудник остаётся в списке выбранных, чтобы его видно и можно было заменить.
   for (const person of [zone.responsible, zone.deputy, zone.curator]) {
     if (person && !options.some((o) => o.id === person.id)) {

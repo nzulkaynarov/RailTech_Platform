@@ -162,6 +162,15 @@ async def test_provision_sends_the_position_code_and_the_russian_snapshot(
 
 
 @pytest.mark.asyncio
+async def test_provision_sends_the_service_flag(wired: dict[str, Any]) -> None:
+    """RESP-2: ERP узнаёт служебную запись провижинингом."""
+    wired["user"].is_service = True
+    client = FakeClient()
+    await _service(client).provision(5)
+    assert client.provisioned[0].is_service is True
+
+
+@pytest.mark.asyncio
 async def test_provision_without_a_position_sends_it_cleared(wired: dict[str, Any]) -> None:
     client = FakeClient()
     await _service(client).provision(5)

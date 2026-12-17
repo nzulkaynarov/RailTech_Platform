@@ -158,7 +158,8 @@ def _checked_person(
         # zone must not block saving the basis, the term or another person
         return current
     user = users.get(value) if isinstance(value, int) else None
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.is_service:
+        # a service account is never a person in charge (RESP-2); one already there stays (above)
         raise ValidationFailedError("the employee is not found or inactive", field=name)
     return user.id
 

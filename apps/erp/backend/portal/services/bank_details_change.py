@@ -200,6 +200,7 @@ def _notify_staff(company: Company) -> None:
     params = {"company": company.name}
     recipients = CustomUser.objects.filter(
         is_active=True,
+        is_service=False,
         memberships__company_id=own_company_id(),
         memberships__is_active=True,
         memberships__company_roles__permissions__contains=["finance.payment"],

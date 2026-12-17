@@ -615,7 +615,8 @@
       },
       "service": {
         "tag": "Service",
-        "label": "Service account — do not show in the team"
+        "label": "Service account",
+        "hint": "Never offered as a person: not in pick lists, not in «who can», not in notifications. You can still sign in with it."
       },
       "access": {
         "erpPending": "Access being granted",

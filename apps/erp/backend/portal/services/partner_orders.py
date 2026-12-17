@@ -106,12 +106,13 @@ def _supply_recipients(company, author) -> list:
     people = {
         user.pk: user for user in (author, relationship.responsible if relationship else None) if user is not None
     }
-    active = [user for user in people.values() if user.is_active]
+    active = [user for user in people.values() if user.is_active and not user.is_service]
     if active:
         return active
     return list(
         CustomUser.objects.filter(
             is_active=True,
+            is_service=False,
             memberships__company_id=own_company_id(),
             memberships__is_active=True,
             memberships__company_roles__permissions__contains=[Permission.SUPPLY_MANAGE.value],
