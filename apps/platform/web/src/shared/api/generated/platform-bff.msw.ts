@@ -41170,6 +41170,16 @@ export const getGetCalcSheetResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -41669,6 +41679,16 @@ export const getStartCalcResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -42168,6 +42188,16 @@ export const getAddCalcLinesResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -42667,6 +42697,16 @@ export const getUpdateCalcLineResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -43169,6 +43209,16 @@ export const getDeleteCalcLineResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -43671,6 +43721,16 @@ export const getSignCalcLineResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -44170,6 +44230,16 @@ export const getUpdateCalcTermsResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -44672,6 +44742,16 @@ export const getMarkCalcReadyResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -45171,6 +45251,16 @@ export const getNewCalcQuoteVersionResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -45679,6 +45769,16 @@ export const getLoseCalcRequestResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -46181,6 +46281,16 @@ export const getWithdrawCalcQuoteResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -46683,6 +46793,16 @@ export const getReviseCalcQuoteResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -47007,6 +47127,16 @@ export const getGetCalcRequestCardResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -47142,6 +47272,16 @@ export const getSetCalcRequestExecutorResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -47262,6 +47402,16 @@ export const getCloseCalcRequestResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -47379,6 +47529,16 @@ export const getSetCalcRequestContactResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -47758,6 +47918,16 @@ export const getCopyCalcLinesResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -48689,6 +48859,16 @@ export const getReserveCalcLineResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -49191,6 +49371,16 @@ export const getReleaseCalcLineReservationResponseCalcWaitingMock = (
       null,
     ]),
     remindable: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });

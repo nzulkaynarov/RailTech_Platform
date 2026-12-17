@@ -74,6 +74,16 @@ class GrowthTurnsRed(unittest.TestCase):
         data["total"]["tables"] += 1
         self.assertRed(grow("tables-as-is", read={path: json.dumps(data)}))
 
+    # WAY-OUT: код отказа без русского текста
+    def test_refusal_code_without_text_is_red_and_with_text_is_green(self) -> None:
+        code_file = "apps/erp/backend/zz_probe/refusals.py"
+        words = "apps/platform/web/src/shared/i18n/ru/zz_probe.json"
+        raise_it = 'raise CalcError("ZZ_PROBE_NO_TEXT", 403)\n'
+        self.assertRed(grow("refusal-codes-without-text", {code_file: raise_it}))
+        # ключ с кодом в русском словаре — отказ назван словами, счётчик не растёт
+        spoken = json.dumps({"errors": {"zz_probe_no_text": "Нельзя: нужен директор."}}, ensure_ascii=False)
+        self.assertEqual(grow("refusal-codes-without-text", {code_file: raise_it, words: spoken}), [])
+
     # DATA-MODEL: расхождения модели (counts.deviations из deviations.yaml)
     DEVIATIONS = "packages/contracts/data-model/deviations.yaml"
     NEUTRAL = {"service_tables"}  # число служебных таблиц — не расхождение: растёт и убывает по делу (решение в PR)

@@ -5,6 +5,7 @@
 import type { CalcWaitingHolder } from "./calcWaitingHolder";
 import type { CalcWaitingMissingZonesItem } from "./calcWaitingMissingZonesItem";
 import type { CalcWaitingStep } from "./calcWaitingStep";
+import type { RefusalPerson } from "./refusalPerson";
 
 /**
  * «Сейчас ждём» (REQ-WAITING): шаг расчёта, который держит не ответственный заявки. `null` в карточке — ход за ним самим.
@@ -27,4 +28,6 @@ export interface CalcWaiting {
   remind_available_at: string | null;
   /** Кнопка «Напомнить» есть: сотрудник — ответственный заявки и есть кому напоминать; час после прошлого — по `remind_available_at` */
   remindable: boolean;
+  /** WAY-OUT: шаг `resolution` или `quote_approval` без человека в ERP называет тех, кто его решает (имя и должность); нет поля — не известно */
+  who_can?: RefusalPerson[];
 }
