@@ -568,6 +568,13 @@ class SelfUpdateSerializer(serializers.ModelSerializer):
         model = CustomUser
         fields = ["first_name", "last_name", "phone", "position", "avatar", "preferences"]
 
+    def validate_position(self, value):
+        """Должность сотрудника из CRM ведёт CRM (программа RESPONSIBLE): в ERP она не правится, значение из запроса
+        отбрасывается. Своя запись ERP (без сопоставления с CRM) правит её сама."""
+        if getattr(getattr(self, "instance", None), "crm_user_mapping", None) is not None:
+            return self.instance.position
+        return value
+
     def validate_preferences(self, value):
         if value in (None, ""):
             return {}

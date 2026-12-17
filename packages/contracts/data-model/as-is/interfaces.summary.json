@@ -371,14 +371,14 @@
         "line": 5,
         "line_id": 8,
         "line_ids": 4,
-        "position": 88,
-        "position_code": 9,
+        "position": 89,
+        "position_code": 10,
         "product": 20,
         "product_id": 30,
         "product_name": 5,
         "sku": 14
       },
-      "occurrences": 216,
+      "occurrences": 218,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -518,11 +518,11 @@
     "openapi_schemas": 2738,
     "operations": 1798,
     "operations_with_operation_id": 1798,
-    "properties_all_nested": 15138,
+    "properties_all_nested": 15140,
     "properties_all_nested_events": 783,
-    "properties_with_description": 5062,
+    "properties_with_description": 5064,
     "properties_with_extension": 19,
-    "properties_with_max_length": 1476,
+    "properties_with_max_length": 1478,
     "properties_with_pattern": 423
   },
   "enum_case": {
@@ -735,7 +735,7 @@
         "ref:ItemRef": 14,
         "ref:ProductRef": 1,
         "ref:StockTraceProduct": 1,
-        "string": 113
+        "string": 115
       }
     }
   },
@@ -771,8 +771,8 @@
       "openapi": "3.1.0",
       "operations": 21,
       "operations_with_operation_id": 21,
-      "properties_all_nested": 230,
-      "properties_top_level": 191,
+      "properties_all_nested": 232,
+      "properties_top_level": 193,
       "schemas": 56
     },
     "erp-internal": {

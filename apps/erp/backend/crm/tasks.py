@@ -474,7 +474,7 @@ def send_quote_email(self, quote_id: int) -> dict:
             "total_incl_vat": money(quote.total_incl_vat, presentation_ccy),
             "public_link": public_link,
             # Подпись письма — исполнитель заявки (стандарт документов §9), не имя платформы
-            **signature_of(quote.deal),
+            **signature_of(quote.deal, language),
             # D1e white-label: the seller's brand opens the email; platform stays in the footer.
             **email_brand(quote.seller_company),
         },
