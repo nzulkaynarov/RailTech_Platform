@@ -609,9 +609,7 @@ async def test_director_with_the_override_capability_edits_and_closes_through_cr
 ) -> None:
     """RESP-1: the lead editor gate admits `crm.leads.override`; the lead's own rule stays CRM's."""
     await web.login(["DIRECTOR"])
-    for method, path, body in (
-        ("PATCH", f"{LEAD}/L-2041", {"name": "Х"}),
-        ("POST", f"{BASE}/L-2041/bot-link", None),
-    ):
-        response = await web.send(method, path, json=body)
-        assert response.status_code != 403, path
+    patched = await web.send("PATCH", f"{LEAD}/L-2041", json={"name": "Х"})
+    assert patched.status_code != 403
+    link = await web.send("POST", f"{BASE}/L-2041/bot-link")
+    assert link.status_code != 403
