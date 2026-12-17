@@ -14028,6 +14028,8 @@ export interface components {
       category?: components["schemas"]["QueueCategory"];
       /** @description ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть» */
       action_label?: string;
+      /** @description RESP-1: что получит клиент после «Взять» этой строки (ответ CRM по правилу самого «Взять»); нет — ничего */
+      take_notice?: string | null;
     };
     /**
      * @description ГЛ-1: группа списка «Что ждёт вас» — только из срока строки: просрочено, сегодня, «позже» (всё остальное, в том числе строки без срока: «сегодня» без срока не выдумывается)
@@ -21754,6 +21756,8 @@ export interface components {
        * @default false
        */
       take: boolean;
+      /** @description RESP-1: что получит клиент после «Взять» этой строки; нет — ничего */
+      take_notice?: string | null;
       /** @description Истёк срок ответа по передаче */
       overdue: boolean;
       /** @description Клиент, если лид уже стал клиентом */
