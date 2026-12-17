@@ -373,11 +373,8 @@ schemas:
     meta: {"type": "object"}
     properties:
       "crm_user_id": {"required": true, "type": "integer"}
-      "zone": {"ref": "CalcAssigneeZoneEnum", "required": true}
+      "zone": {"ref": "CalcZoneEnum", "required": true}
       "name": {"nullable": true, "required": true, "type": "string"}
-  "CalcAssigneeZoneEnum":
-    used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "calc_withdraw"]}
-    meta: {"description": "* `goods` - goods", "enum": ["goods", "services", "payment_terms"], "type": "string"}
   "CalcCatalog":
     used_by: {"request": [], "response": ["calc_catalog_search"]}
     meta: {"type": "object"}
@@ -590,7 +587,7 @@ schemas:
     used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_terms_update", "calc_withdraw"]}
     meta: {"description": "* `margin` - margin", "enum": ["margin", "manual", "legacy"], "type": "string"}
   "CalcLineZoneEnum":
-    used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "calc_withdraw"]}
+    used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_terms_update", "calc_withdraw"]}
     meta: {"description": "* `goods` - goods", "enum": ["goods", "services"], "type": "string"}
   "CalcLinesCreated":
     used_by: {"request": [], "response": ["calc_lines_add"]}
@@ -630,7 +627,7 @@ schemas:
     used_by: {"request": [], "response": ["calc_tasks_list"]}
     meta: {"type": "object"}
     properties:
-      "zone": {"ref": "CalcLineZoneEnum", "required": true}
+      "zone": {"ref": "CalcZoneEnum", "required": true}
       "kind": {"allOf": [{"ref": "CalcMyZoneKindEnum"}], "description": "assigned — зона поручена сотруднику, и он может в ней действовать; free — заявка в расчёте, зона нужна и свободна, право зоны у него по роли", "required": true}
   "CalcMyZoneKindEnum":
     used_by: {"request": [], "response": ["calc_tasks_list"]}
@@ -935,6 +932,9 @@ schemas:
     properties:
       "reason": {"description": "Причина отзыва КП (обязательна)", "max_length": 2000, "min_length": 1, "required": true, "type": "string"}
       "quote_id": {"description": "КП, которое отзывают (обязательно): сверка с последней версией заявки, устаревшая карточка — 409", "required": true, "type": "integer"}
+  "CalcZoneEnum":
+    used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "calc_withdraw"]}
+    meta: {"description": "* `goods` - goods", "enum": ["goods", "services", "payment_terms"], "type": "string"}
   "CalcZoneState":
     used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_terms_update", "calc_withdraw"]}
     meta: {"description": "RESP-CALC: зона виз расчёта — кто её ведёт, может ли действовать сотрудник и кто может.", "type": "object"}

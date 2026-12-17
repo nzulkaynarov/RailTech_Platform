@@ -161,8 +161,8 @@ SPECTACULAR_SETTINGS = {
     # Одни и те же словари каталога у карточки и у настроек компании (M1-ERP-07) — одно имя enum.
     "ENUM_NAME_OVERRIDES": {
         "PriceVisibilityEnum": "catalog.constants.PriceVisibility",
-        # RESP-CALC-HOME: зоны виз расчёта (товары, услуги) в `my_zones` строки списка — отдельно от трёх зон исполнителя.
-        "CalcLineZoneEnum": ["goods", "services"],
+        # RESP-CALC-HOME: зона расчёта у исполнителя задания и в `my_zones` строки списка — одно перечисление.
+        "CalcZoneEnum": ["goods", "services", "payment_terms"],
         # DOC-CANCEL: «Отменить» счёт и акт — одно значение, одно перечисление; договор — своё слово.
         "DocumentCancelActionEnum": ["cancel"],
         "ContractCancelActionEnum": ["withdraw"],

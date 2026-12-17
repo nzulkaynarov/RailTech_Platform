@@ -128,3 +128,13 @@ def test_mine_queries_do_not_grow_with_the_number_of_tasks(world):  # noqa: F811
     grow(20)
     mine_many, all_many = count(True), count(False)
     assert mine_many - mine_few == all_many - all_few, "зоны сотрудника не должны добавлять запросов на каждое задание"
+
+
+def test_payment_terms_assignee_stays_in_mine_and_the_zone_is_shown(world):  # noqa: F811
+    """Исполнитель зоны вне виз (условия оплаты) видит строку, как и раньше; зона в `my_zones` названа."""
+    _free_world(world)
+    accountant = _staff(world["seller"], "terms@demo.test", MANAGER, 37)
+    task = calc_tasks.latest_task(world["deal"].pk)
+    CalcTaskAssignee.objects.create(task=task, crm_user_id=37, zone="payment_terms", user=accountant)
+    [row] = _mine(accountant)
+    assert _zones(row) == {"payment_terms": "assigned"}

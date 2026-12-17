@@ -46636,7 +46636,7 @@
                         "type": "integer"
                     },
                     "zone": {
-                        "$ref": "#/components/schemas/CalcAssigneeZoneEnum"
+                        "$ref": "#/components/schemas/CalcZoneEnum"
                     },
                     "name": {
                         "type": "string",
@@ -46648,15 +46648,6 @@
                     "name",
                     "zone"
                 ]
-            },
-            "CalcAssigneeZoneEnum": {
-                "enum": [
-                    "goods",
-                    "services",
-                    "payment_terms"
-                ],
-                "type": "string",
-                "description": "* `goods` - goods\n* `services` - services\n* `payment_terms` - payment_terms"
             },
             "CalcCatalog": {
                 "type": "object",
@@ -47594,7 +47585,7 @@
                 "type": "object",
                 "properties": {
                     "zone": {
-                        "$ref": "#/components/schemas/CalcLineZoneEnum"
+                        "$ref": "#/components/schemas/CalcZoneEnum"
                     },
                     "kind": {
                         "allOf": [
@@ -48811,6 +48802,15 @@
                     "quote_id",
                     "reason"
                 ]
+            },
+            "CalcZoneEnum": {
+                "enum": [
+                    "goods",
+                    "services",
+                    "payment_terms"
+                ],
+                "type": "string",
+                "description": "* `goods` - goods\n* `services` - services\n* `payment_terms` - payment_terms"
             },
             "CalcZoneState": {
                 "type": "object",

@@ -139,7 +139,7 @@ function calcItems(view: readonly MockRole[]): QueueItem[] {
             : null,
           row.client,
           row.title,
-          `по письму ${row.letter_number}`,
+          row.letter_number ? `по письму ${row.letter_number}` : null,
         ),
         due_label: dueLabel(row.due),
         due_at: new Date(`${row.due}T18:59:59Z`).toISOString(),

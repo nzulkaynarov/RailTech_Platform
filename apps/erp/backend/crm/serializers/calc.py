@@ -80,7 +80,7 @@ class CalcVisaStatesSerializer(serializers.Serializer):
 
 
 class CalcMyZoneSerializer(serializers.Serializer):
-    zone = serializers.ChoiceField(choices=LINE_ZONES)
+    zone = serializers.ChoiceField(choices=ZONES)
     kind = serializers.ChoiceField(
         choices=("assigned", "free"),
         help_text="assigned — зона поручена сотруднику, и он может в ней действовать; free — заявка в расчёте, зона нужна "

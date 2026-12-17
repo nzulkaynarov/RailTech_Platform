@@ -978,6 +978,7 @@ def list_tasks_page(
         tasks = tasks.filter(deal__hidden_in_lists=False)
         if state == "closed":
             tasks = tasks.filter(deal__stage__code__in=CLOSED_STAGES)
+    zones_cache: dict[int, dict[str, str]] = {}  # зоны сотрудника по заданиям — считаются один раз (отбор и страница)
     if mine:
         crm_ids = _mapped_crm_ids(user)
         # REQ-WAITING: «Мои» — текущий исполнитель заявки (ответственный) и те, кому сейчас ход по шагу (исполнители зон)
@@ -992,8 +993,8 @@ def list_tasks_page(
         # Ответственный заявки остаётся в «Мои» всегда; остальные — только если `zone_access.my_zones` назвал им зону:
         # исполнитель, который не может действовать, и свободная зона, которая не нужна, «моими» не делают.
         others = list(tasks.exclude(Q(deal__manager=user) | Q(deal__manager__isnull=True, deal__assigned_to=user)))
-        zones_of_others = zone_access.my_zones_many(others, user.pk)
-        skip = [pk for pk, zones in zones_of_others.items() if not zones]
+        zones_cache.update(zone_access.my_zones_many(others, user.pk))
+        skip = [pk for pk, zones in zones_cache.items() if not zones]
         if skip:
             tasks = tasks.exclude(pk__in=skip)
     needle = (q or "").strip()
@@ -1048,7 +1049,10 @@ def list_tasks_page(
 
     crm_waits = partner_client.deferred_crm_states(deal_by_id)
     acting = _assignees_many([task_by_id[pk] for _, kind, pk in page if kind == "task"])
-    zones_by_task = zone_access.my_zones_many(list(task_by_id.values()), user.pk) if mine else {}
+    zones_by_task = dict(zones_cache)
+    if mine:
+        rest = [t for pk, t in task_by_id.items() if pk not in zones_by_task]
+        zones_by_task.update(zone_access.my_zones_many(rest, user.pk))
     rows = []
     for _, kind, pk in page:
         if kind == "task":

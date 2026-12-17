@@ -22,9 +22,13 @@ test.describe("Главная: расчёт по правилу «Мои»", () 
       await expect(row).toBeVisible();
       await expect(row).toContainText("Начать расчёт");
       await expect(row.getByText(reason)).toBeVisible();
+      // номера письма у расчёта без резолюции нет — «по письму» не выводится (как BFF)
+      await expect(row).toContainText("ООО «Демо-Сервис» · Монтаж вентиляционной линии");
+      await expect(row).not.toContainText("по письму");
 
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+        await row.scrollIntoViewIfNeeded();
         await expectNoViolations(page, `главная: ${who} ${String(width)}`);
         await settledScreenshot(
           page,

@@ -12,9 +12,12 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
+from django.db.models import Q
+
 from accounts.models import CompanyRole, CustomUser
 from core.tenant import own_company_id
 
+from ..models import CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Quote, QuoteItem
 
@@ -123,6 +126,18 @@ def needed_zones_many(tasks) -> dict[int, set[str]]:
     return out
 
 
+def _payment_terms_tasks(tasks, user_id: int) -> set[int]:
+    """Задания, где человек исполнитель зоны «условия оплаты»: у зоны нет виз и права, «может действовать» к ней не
+    применяется — исполнитель резолюции остаётся в «Мои»."""
+    from integration.models import CrmUserMapping
+
+    crm_ids = CrmUserMapping.objects.filter(user_id=user_id).values("crm_user_id")
+    rows = CalcTaskAssignee.objects.filter(task_id__in=[t.pk for t in tasks], zone=Zone.PAYMENT_TERMS).filter(
+        Q(user_id=user_id) | Q(user_id__isnull=True, crm_user_id__in=crm_ids)
+    )
+    return set(rows.values_list("task_id", flat=True))
+
+
 def my_zones_many(tasks, user_id: Optional[int]) -> dict[int, dict[str, str]]:
     """Зоны заданий, которые ведёт этот человек, — одно правило для «Мои» и «Главной» (RESP-CALC-HOME), запросов столько
     же, сколько для одного задания. `assigned` — он исполнитель зоны и может действовать (`acting_assignees_many`);
@@ -136,11 +151,14 @@ def my_zones_many(tasks, user_id: Optional[int]) -> dict[int, dict[str, str]]:
         return {task.pk: {} for task in tasks}
     held = {zone for zone, perm in ZONE_PERMISSION.items() if user_id in holder_ids(perm)}
     acting = acting_assignees_many(tasks)
+    terms = _payment_terms_tasks(tasks, user_id)
     needed = needed_zones_many(tasks) if held else {}
     out: dict[int, dict[str, str]] = {}
     for task in tasks:
         rows = acting[task.pk]
         zones = {zone: "assigned" for _c, zone, uid in rows if uid == user_id}
+        if task.pk in terms:
+            zones[Zone.PAYMENT_TERMS] = "assigned"  # зона вне виз (условия оплаты): исполнитель резолюции, как прежде
         stage = task.deal.stage.code if task.deal.stage_id else None
         if held and stage in OPEN_STAGES:
             taken = {zone for _c, zone, _u in rows}
