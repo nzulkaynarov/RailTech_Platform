@@ -19,7 +19,7 @@ for (const width of WIDTHS) {
     const line = page.getByTestId("client-receives");
     await expect(line).toContainText("Клиенту уйдёт: «Счёт № СЧ-2026/143 на оплату»");
     await expect(line).toContainText(
-      "Азамат Тестов (письмо с PDF, Мессенджер, если клиент подключён)",
+      "Азамат Тестов (письмо с PDF, Кабинет, Мессенджер, если клиент подключён)",
     );
     await settledScreenshot(page, "invoice-issue");
     await expectNoViolations(page, `счёт-черновик, ${String(width)}`);
@@ -33,6 +33,7 @@ for (const width of WIDTHS) {
     await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-111")}`);
     await expect(page.getByRole("heading", { level: 1, name: "Проект ПР-2026-111" })).toBeVisible();
     await expect(page.getByTestId("client-receives").first()).toBeVisible();
+    await page.getByTestId("client-receives").first().scrollIntoViewIfNeeded();
     await settledScreenshot(page, "project-card");
     await expectNoViolations(page, `карточка проекта, ${String(width)}`);
   });

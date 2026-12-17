@@ -241,6 +241,24 @@ def test_the_accepted_edition_is_told_to_the_client_on_both_paths_but_never_who_
     assert not any("legal@own.test" in str(n.params) or "голос" in str(n.params).lower() for n in sent)
 
 
+def test_changing_own_vote_to_agree_that_completes_unanimity_shows_the_line(world):
+    """Кто сменил «Не согласен» на «Согласен» и этим замыкает единогласие, видит «Клиенту уйдёт» до нажатия."""
+    from portal.models import PortalNotice
+
+    from crm.services import projects
+
+    submit(world)
+    contract_remarks.vote(world.contract.id, world.director, agree=False, comment="Не согласен с пунктом 3")
+    contract_remarks.vote(world.contract.id, world.accountant, agree=True)
+    contract_remarks.vote(world.contract.id, world.legal, agree=True)
+    card = projects.project_card(world.contract.deal, world.director)["client_receives"]
+    assert card["remark_vote"] is not None, "свой «Не согласен» не мешает: все остальные согласны"
+    assert projects.project_card(world.contract.deal, world.legal)["client_receives"]["remark_vote"] is None
+    contract_remarks.vote(world.contract.id, world.director, agree=True)
+    sent = PortalNotice.objects.filter(kind="contract_awaiting_signature", company=world.client)
+    assert {n.contact.email for n in sent} == {row["address"] for row in card["remark_vote"]["recipients"]} != set()
+
+
 def test_the_directors_decision_tells_the_client_the_same_notice(world):
     from portal.models import PortalNotice
 

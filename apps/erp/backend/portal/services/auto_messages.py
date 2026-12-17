@@ -520,10 +520,12 @@ def _build(
         mapped = bool(item.plans) and notices.crm_bot_reaches(item.plans[0].contact.company_id)
         for plan in item.plans:
             contact = plan.contact
-            if plan.channel != NoticeChannel.SOURCE:
-                rows.add(
-                    _key(contact.email, contact.pk), contact.name, contact.email or "", _channel_word(plan.channel)
-                )
+            key = _key(contact.email, contact.pk)
+            # `notices.notify` пишет строку колокольчика каждому контакту плана — «Кабинет» виден у каждого; письмо и бот
+            # добавляет канал плана (SOURCE: письмо уже ушло процессом документа и показано строкой письма).
+            rows.add(key, contact.name, contact.email or "", CHANNEL_CABINET)
+            if plan.channel not in (NoticeChannel.SOURCE, NoticeChannel.CABINET):
+                rows.add(key, contact.name, contact.email or "", _channel_word(plan.channel))
             if bot_event and mapped:
                 bot = _bot_channel(contact, bot_event)
                 if bot is not None and not _has(rows, _key(contact.email, contact.pk), CHANNEL_TELEGRAM):

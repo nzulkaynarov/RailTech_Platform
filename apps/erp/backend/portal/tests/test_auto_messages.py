@@ -73,7 +73,8 @@ DIRECT_SENDS = {
 }
 
 
-def _direct_sends() -> set[tuple[str, str, str]]:
+def _direct_sends() -> "collections.Counter[tuple[str, str, str]]":
+    import collections
     import pathlib
     import re
 
@@ -82,7 +83,7 @@ def _direct_sends() -> set[tuple[str, str, str]]:
         r"(?<!def )\b(send_templated_email|send_transactional_email\.delay|send_link_telegram|"
         r'publish_document_link_telegram)\(\s*(?:"([a-z_]+)"|(\*?[A-Za-z_][\w.]*))'
     )
-    found = set()
+    found: collections.Counter = collections.Counter()
     for path in root.rglob("*.py"):
         rel = path.relative_to(root).as_posix()
         if "/tests/" in rel or "migrations" in rel or path.name.startswith(("test_", "conftest")):
@@ -90,14 +91,16 @@ def _direct_sends() -> set[tuple[str, str, str]]:
         if rel == "notifications/emails.py":
             continue
         for match in pattern.finditer(path.read_text(encoding="utf-8")):
-            found.add((rel, match.group(1), match.group(2) or f"<{match.group(3)}>"))
+            found[(rel, match.group(1), match.group(2) or f"<{match.group(3)}>")] += 1
     return found
 
 
 def test_every_direct_send_to_a_counterparty_points_at_a_registry_row():
     found = _direct_sends()
-    assert found - set(DIRECT_SENDS) == set(), "новая отправка: сначала строка в реестре и запись в DIRECT_SENDS"
-    assert set(DIRECT_SENDS) - found == set(), "запись DIRECT_SENDS без отправки в коде — уберите"
+    assert set(found) - set(DIRECT_SENDS) == set(), "новая отправка: сначала строка в реестре и запись в DIRECT_SENDS"
+    twice = {("portal/services/doc_links.py", "publish_document_link_telegram", "<contact>"): 2}
+    assert {k: n for k, n in found.items() if n != twice.get(k, 1)} == {}, "лишняя такая же отправка в файле"
+    assert set(DIRECT_SENDS) - set(found) == set(), "запись DIRECT_SENDS без отправки в коде — уберите"
     for (_file, call, template), target in DIRECT_SENDS.items():
         if target.startswith("internal:") or target == "notice-kinds":
             continue
@@ -261,6 +264,7 @@ def test_issue_act_descriptor_matches_what_is_sent(
     assert (_shown(described, "telegram") == set(outputs.link_telegram)) if mapped else not outputs.link_telegram
     assert ("act.issued" in outputs.bus) is mapped
     assert bool(_shown(described, "telegram", "telegram_if_connected")) is mapped
+    assert _shown(described, "cabinet") == {n.contact.email for n in PortalNotice.objects.filter(kind="act_issued")}
 
 
 def test_issue_act_before_the_act_exists_still_describes_the_letter(deal, client_contact):
@@ -305,8 +309,7 @@ def test_delivery_descriptors_match_what_is_sent(
     assert (event in outputs.bus) is mapped
     assert bool(_shown(described, "telegram", "telegram_if_connected")) is mapped
     actual = {n.contact.email for n in PortalNotice.objects.filter(kind=kind)}
-    assert actual <= {row["address"] for row in described["recipients"]}
-    assert actual <= _shown(described, "cabinet", "email", "telegram")
+    assert actual and actual == {row["address"] for row in described["recipients"]} == _shown(described, "cabinet")
     assert described["title"].startswith("Изменился")
     if kind == "delivery_status_changed":
         assert not any(n.channel in EMAIL_CHANNELS for n in PortalNotice.objects.filter(kind=kind)), "письма нет"
@@ -332,10 +335,13 @@ def test_sign_contract_descriptor_is_empty_when_nothing_will_be_sent(contract):
 def test_decline_renewal_descriptor_matches_what_is_sent(deal, contract, client_contact):
     described = auto_messages.describe_contract_notice("contract_renewal_declined", contract)
     notice_sources.contract_renewal_declined(contract)
+    notices_sent = PortalNotice.objects.filter(kind="contract_renewal_declined")
+    assert _shown(described, "cabinet") == {n.contact.email for n in notices_sent}
+    assert _shown(described, "cabinet")
     shown = {(row["address"], c) for row in described["recipients"] for c in row["channels"] if c != "cabinet"}
     actual = {
         (n.contact.email, "telegram" if n.channel == NoticeChannel.TELEGRAM else "email")
-        for n in PortalNotice.objects.filter(kind="contract_renewal_declined")
+        for n in notices_sent
         if n.channel != NoticeChannel.CABINET
     }
     assert shown == actual
@@ -381,16 +387,16 @@ def test_an_automatic_letter_is_visible_to_the_deal_executor_in_the_project_jour
     assert any(entry["code"] == auto_messages.JOURNAL_EVENT for entry in projects._journal(invoice.deal))
 
 
-def test_a_notice_email_is_visible_in_the_project_journal(locmem, act, no_tg_contact_for_deal):
+def test_a_notice_email_is_visible_in_the_project_journal(locmem, contract, no_tg_contact_for_deal):
     from portal.tests.test_portal_notifications import _due_now
 
-    rows = notice_sources.act_issued(act, bot_reaches=False) or []
-    notice = PortalNotice.objects.filter(kind="act_issued", contact=no_tg_contact_for_deal).first()
-    assert notice is not None
+    notice_sources.contract_renewal_declined(contract)
+    notice = PortalNotice.objects.filter(kind="contract_renewal_declined", channel__in=EMAIL_CHANNELS).first()
+    assert notice is not None and notice.contact == no_tg_contact_for_deal, "письмом уходит именно это уведомление"
     _due_now(notice)
-    if notice.channel in EMAIL_CHANNELS:
-        assert notices.deliver_email(notice.pk) == "sent"
-        assert ActivityLog.objects.filter(event_code=auto_messages.JOURNAL_EVENT, deal=act.deal).exists()
+    assert not ActivityLog.objects.filter(event_code=auto_messages.JOURNAL_EVENT, deal=contract.deal).exists()
+    assert notices.deliver_email(notice.pk) == "sent"
+    assert ActivityLog.objects.filter(event_code=auto_messages.JOURNAL_EVENT, deal=contract.deal).exists()
 
 
 @pytest.fixture

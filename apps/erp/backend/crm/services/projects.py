@@ -994,14 +994,16 @@ def _client_receives(
 
 
 def _vote_completes_consensus(contract, user) -> bool:
-    """Голос «Согласен» этого сотрудника — последний недостающий: остальные уже согласны, несогласных нет."""
+    """«Согласен» этого сотрудника завершает единогласие: все остальные проверяющие уже ответили «Согласен». Собственный
+    голос не учитывается: кто менял «Не согласен» на «Согласен», тоже видит строку до нажатия."""
     from . import contract_remarks as remarks
 
     remark = remarks.open_remark(contract)
     if remark is None or user is None:
         return False
-    waiting = {u.pk for u in remarks.awaiting(remark, contract)}
-    return remarks.tally(remark)["disagree"] == 0 and waiting == {user.pk}
+    answers = {v.user_id: v.agree for v in remark.votes.all()}
+    others = [u for u in remarks.reviewers(contract) if u.pk != user.pk]
+    return all(answers.get(u.pk) is True for u in others)
 
 
 def project_card(deal, user) -> dict:

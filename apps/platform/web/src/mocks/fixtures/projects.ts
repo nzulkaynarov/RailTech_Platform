@@ -1334,7 +1334,7 @@ export function receives(code: string, title: string, pdf: boolean): ClientRecei
         address: "azamat@client.example",
         // как отдаёт ERP: письмо с документом и та же ссылка в мессенджер, если контакт подключён; событие поставки — Кабинет
         // и бот CRM «если клиент подключён» (ERP не знает связи)
-        channels: pdf ? ["email", "telegram_if_connected"] : ["cabinet", "telegram_if_connected"],
+        channels: pdf ? ["email", "cabinet", "telegram_if_connected"] : ["cabinet", "telegram_if_connected"],
       },
     ],
     reaches_nobody: false,
@@ -1414,7 +1414,7 @@ export function toCard(
       remark_answer: null,
       issue_act:
         writer && !a && issuable && actDelivered(p)
-          ? receives("act_issued", `Акт № ${numberOf(p)}-А ждёт вашего ответа`, true)
+          ? receives("act_issued", "Акт ждёт вашего ответа", true)
           : null,
       mark_delivery: p.fulfillment
         ? receives(
