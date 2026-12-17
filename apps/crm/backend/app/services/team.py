@@ -89,8 +89,12 @@ async def grantors_of(
 
     Не-владелец выдаёт только то, что есть у него самого (ADR-0033 п. 6), поэтому «Администратор»
     без раздела не назван; владелец платформы назван (выдаёт любое). Служебных и вызывающего нет.
+    Правило ACCESS-HINT то же, что у `holders`: держателю раздела на этом уровне ответа нет
+    (`ForbiddenError`) — карту прав по ключам и уровням ответ не рисует.
     """
     checked_section(section)
+    if await holds(session, caller_id, section, level):
+        raise ForbiddenError("section is held by the caller")
     members: list[TeamMember] = []
     for user in await users_repo.list_users(session):
         if not user.is_active or user.is_service or user.id == caller_id:
@@ -102,7 +106,7 @@ async def grantors_of(
 
 
 async def holders(
-    session: AsyncSession, caller_id: int, section: str, level: Level, *, peers: bool = False
+    session: AsyncSession, caller_id: int, section: str, level: Level
 ) -> list[TeamMember]:
     """Кто может это сделать (ACCESS-HINT): активные сотрудники с разделом на уровне.
 
@@ -113,7 +117,7 @@ async def holders(
     называть — прятать специалиста за «и ещё N».
     """
     checked_section(section)
-    if not peers and await holds(session, caller_id, section, level):
+    if await holds(session, caller_id, section, level):
         raise ForbiddenError("section is held by the caller")
     not_me = frozenset({caller_id})
     people = await by_section(

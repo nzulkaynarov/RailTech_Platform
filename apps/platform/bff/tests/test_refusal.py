@@ -95,3 +95,18 @@ async def test_a_nameless_person_is_not_named_in_who_can(web: Web, be: Backends)
     response = await web.client.get(ROUTE)
 
     assert response.json()["who_can"] == [{"name": "Олег Счётов", "position": "Бухгалтер"}]
+
+
+async def test_grant_holders_follow_the_access_hint_rule_for_a_holder(
+    web: Web, be: Backends
+) -> None:
+    """WAY-1a: держателю раздела список «кто выдаёт» не отдаётся (403 CRM даёт 403, не пустой)."""
+    be.router.get(f"{CRM_URL}/api/v1/team/granters").mock(return_value=httpx.Response(403))
+    await web.login(["MANAGER"])
+
+    response = await web.client.get(
+        "/api/v1/me/capability-holders",
+        params={"resource": "crm.leads", "need": "full", "grant": "true"},
+    )
+
+    assert response.status_code == 403

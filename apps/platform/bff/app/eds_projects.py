@@ -21,7 +21,6 @@ from app.errors import (
     backend_missing_requisites,
     backend_unavailable,
 )
-from app.refusal import name_deal_holders
 from app.row_logos import attach_client_logos
 from app.schemas_eds_projects import (
     ActActionIn,
@@ -304,7 +303,7 @@ class ErpProjects:
     async def _json(self, method: str, path: str, ok: tuple[int, ...] = (200,), **kw: Any) -> Any:
         response = await self._call("erp", method, path, **kw)
         if response.status_code not in ok:
-            raise await name_deal_holders(self._call, project_error(response), "eds.projects")
+            raise project_error(response)
         try:
             return response.json()
         except ValueError as exc:
@@ -341,7 +340,7 @@ class ErpProjects:
         if response.status_code == 404:
             raise not_found()
         if response.status_code != 200:
-            raise await name_deal_holders(self._call, project_error(response), "eds.projects")
+            raise project_error(response)
         try:
             return parse(RawCard, response.json(), "project")
         except ValueError as exc:
@@ -379,16 +378,12 @@ class ErpProjects:
             )
         quote = card.quote
         if quote is None or not card.can_create_contract:
-            raise await name_deal_holders(
-                self._call,
-                PlatformError(
-                    "FORBIDDEN",
-                    "У вас нет права формировать договор по принятому КП.",
-                    status_code=403,
-                    source="erp",
-                    details={"reason": "contract_create_not_allowed"},
-                ),
-                "eds.projects",
+            raise PlatformError(
+                "FORBIDDEN",
+                "У вас нет права формировать договор по принятому КП.",
+                status_code=403,
+                source="erp",
+                details={"reason": "contract_create_not_allowed"},
             )
         await self._json(
             "POST",
@@ -582,16 +577,12 @@ class ErpProjects:
         ничего не создаётся, номер не тратится, ответ называет причину."""
         card = await self.raw_card(ref)
         if not card.can_create_invoice:
-            raise await name_deal_holders(
-                self._call,
-                PlatformError(
-                    "FORBIDDEN",
-                    "Выставлять счета может сотрудник с правом на счета, пока проект не выполнен.",
-                    status_code=403,
-                    source="erp",
-                    details={"reason": "invoice_create_not_allowed"},
-                ),
-                "eds.projects",
+            raise PlatformError(
+                "FORBIDDEN",
+                "Выставлять счета может сотрудник с правом на счета, пока проект не выполнен.",
+                status_code=403,
+                source="erp",
+                details={"reason": "invoice_create_not_allowed"},
             )
         payload: dict[str, Any] = {
             "deal": card.deal_id,
@@ -616,16 +607,12 @@ class ErpProjects:
     async def _issue_act(self, card: RawCard) -> None:
         """Акт выпускается по самому свежему выставленному счёту проекта (статус и право — ERP)."""
         if card.act_blocker == "forbidden":
-            raise await name_deal_holders(
-                self._call,
-                PlatformError(
-                    "FORBIDDEN",
-                    "У вас нет права выпускать акты.",
-                    status_code=403,
-                    source="erp",
-                    details={"reason": "act_issue_not_allowed"},
-                ),
-                "eds.projects",
+            raise PlatformError(
+                "FORBIDDEN",
+                "У вас нет права выпускать акты.",
+                status_code=403,
+                source="erp",
+                details={"reason": "act_issue_not_allowed"},
             )
         if card.act_blocker == "act_exists":
             raise PlatformError(

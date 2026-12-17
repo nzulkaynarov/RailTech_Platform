@@ -106,6 +106,7 @@ async def granters(
 
     С `section` и `level` (WAY-1a) — только те, кто может выдать именно этот раздел по правилу
     выдачи (ADR-0033 п. 6: не выше своего уровня; владелец платформы выдаёт любое).
+    Держателю этого раздела на этом уровне — 403 (правило ACCESS-HINT выше).
     Любому сотруднику: имя и должность тех, к кому идти; ролей, почты и телефона нет.
     """
     if (section is None) != (level is None):
@@ -128,13 +129,6 @@ async def holders(
     level: Annotated[
         Literal["full", "read"], Query(description="Уровень раздела не ниже: `full` или `read`.")
     ],
-    peers: Annotated[
-        bool,
-        Query(
-            description="Отказ в шаге (не твой шаг): раздел у вызывающего есть, нужны остальные "
-            "его держатели — ответ без 403, вызывающего в списке нет."
-        ),
-    ] = False,
 ) -> list[TeamMember]:
     """Кто может это сделать (ACCESS-HINT): тому, у кого раздела на уровне нет.
 
@@ -143,4 +137,4 @@ async def holders(
     Вызывающего, владельца и служебных в списке нет.
     """
     async with container.session_factory() as session:
-        return await team_service.holders(session, me.user_id, section, level, peers=peers)
+        return await team_service.holders(session, me.user_id, section, level)

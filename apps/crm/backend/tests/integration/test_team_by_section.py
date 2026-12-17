@@ -377,15 +377,19 @@ async def test_granters_of_a_section_name_only_those_who_may_give_it(
     assert only_one.status_code == 422
 
 
-async def test_peers_name_the_other_holders_to_a_caller_who_holds_the_section(
+async def test_granters_of_a_section_refuse_a_caller_who_holds_it(
     client: TestClient, team: dict[str, int]
 ) -> None:
-    """WAY-1a: отказ в шаге («не ваш шаг») идёт тому, у кого раздел есть, — ему нужны остальные его
-    держатели. Без `peers` по-прежнему 403, вызывающего в списке нет."""
-    plain = holders(client, "acc@railtech.uz", "?section=eds.payments&level=full")
-    peers = holders(client, "acc@railtech.uz", "?section=eds.payments&level=full&peers=true")
+    """WAY-1a, ACCESS-HINT: правило то же, что у `/team/holders`. Держателю раздела на этом
+    уровне ответа нет (403), иначе перебор ключей рисует карту прав; не держатель — список."""
+    own = client.get(
+        "/api/v1/team/granters?section=erp.calc.goods&level=full",
+        headers=login(client, "sup@railtech.uz", PASSWORD),
+    )
+    foreign = client.get(
+        "/api/v1/team/granters?section=eds.payments&level=full",
+        headers=login(client, "sup@railtech.uz", PASSWORD),
+    )
 
-    assert plain.status_code == 403
-    assert peers.status_code == 200
-    assert "Бахтиёр Бухгалтеров" not in names(peers)
-    assert "Универсал Двоякин" in names(peers)
+    assert own.status_code == 403
+    assert foreign.status_code == 200

@@ -84,6 +84,30 @@ class GrowthTurnsRed(unittest.TestCase):
         spoken = json.dumps({"errors": {"zz_probe_no_text": "Нельзя: нужен директор."}}, ensure_ascii=False)
         self.assertEqual(grow("refusal-codes-without-text", {code_file: raise_it, words: spoken}), [])
 
+    # WAY-OUT: своя копия разбора отказа вне общего переводчика — каждая форма краснит
+    def test_every_form_of_a_refusal_copy_is_red(self) -> None:
+        web = "apps/platform/web/src/modules/zz_probe/Probe.tsx"
+        bff = "apps/platform/bff/app/zz_probe.py"
+        forms = {
+            web: [
+                'export const a = (e: ApiError) => { if (e.status === 403) return "forbidden"; };\n',
+                'export const b = (e: ApiError) => (e.status === 403 ? "forbidden" : "other");\n',
+                "export function c(e: ApiError) { switch (e.status) { case 403: return 1; } }\n",
+                'export const d = (e: ApiError, t: T) => { if (e.status === 403) return t("x.forbidden"); };\n',
+            ],
+            bff: [
+                'raise PlatformError("FORBIDDEN", "нет", status_code=403)\n',
+                'raise PlatformError(code="FORBIDDEN", message="нет")\n',
+                "STATUS = dict(status_code=403)\n",
+            ],
+        }
+        for path, bodies in forms.items():
+            for body in bodies:
+                self.assertRed(grow("refusal-copies", {path: body}))
+        # общий слой shared/api — не копия
+        shared = "apps/platform/web/src/shared/api/zz_probe.ts"
+        self.assertEqual(grow("refusal-copies", {shared: "if (e.status === 403) return 1;\n"}), [])
+
     # DATA-MODEL: расхождения модели (counts.deviations из deviations.yaml)
     DEVIATIONS = "packages/contracts/data-model/deviations.yaml"
     NEUTRAL = {"service_tables"}  # число служебных таблиц — не расхождение: растёт и убывает по делу (решение в PR)

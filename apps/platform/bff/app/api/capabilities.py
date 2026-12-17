@@ -35,7 +35,7 @@ from app.eds_documents import API, EdsProxy
 from app.errors import PlatformError, from_backend
 from app.rbac import Need, allows
 from app.rbac_generated import RESOURCE_MODULE
-from app.refusal import grantor_rows, holder_rows, not_for_holder
+from app.refusal import grantor_rows, holder_rows, not_for_holder, who_can_of
 from app.schemas import initials_of
 from app.schemas_admin import deputy_of, role_refs, status_of
 from app.schemas_capabilities import (
@@ -205,7 +205,12 @@ async def _grantors(authed: Authed) -> list[CapabilityPerson] | None:
 async def _holders(authed: Authed, resource: str, need: str) -> list[CapabilityPerson] | None:
     """Кто может это сделать (шов ACCESS-HINT живёт в `app.refusal`); не прочиталось — `None`."""
     rows = await holder_rows(authed.call, resource, need)
-    return None if rows is None else [_member(row) for row in rows]
+    return None if rows is None else [_member(row) for row in _named(rows)]
+
+
+def _named(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Один фильтр имён на оба шва: без имени (почта, «Сотрудник #N») человека не называем."""
+    return [row for row in rows if who_can_of([row])]
 
 
 def _member(row: dict[str, Any]) -> CapabilityPerson:
@@ -426,7 +431,8 @@ async def get_capability_holders(
     if grant:
         given = await grantor_rows(authed.call, resource, need)
         return CapabilityHolders(
-            known=given is not None, items=[] if given is None else [_member(r) for r in given]
+            known=given is not None,
+            items=[] if given is None else [_member(r) for r in _named(given)],
         )
     # `need` прошёл шаблон запроса `^(read|full)$` — значение одно из двух.
     if authed.data.is_owner or allows(authed.access, resource, cast(Need, need)):

@@ -17,6 +17,7 @@ import pytest
 
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
+from tests.consts import CRM_URL
 from tests.eds_approvals_support import (
     MEMO_DOC,
     MEMO_NUMBER,
@@ -167,6 +168,84 @@ async def test_manager_who_is_not_a_deputy_gets_eds_403_on_a_quote_step(
 
     assert response.status_code == 403
     assert response.json()["source"] == "eds"
+
+
+def _quote_not_your_step(eds: ApprovalsFake) -> None:
+    eds.overrides[("POST", f"approvals/{QUOTE_ROUTE}/decision")] = lambda _r: httpx.Response(
+        403,
+        json={
+            "code": "FORBIDDEN",
+            "message": "Не ваш шаг.",
+            "source": "eds",
+            "details": {"reason": "not_your_step"},
+        },
+    )
+
+
+async def test_quote_not_your_step_names_the_named_executor_of_the_step(
+    web: Web, eds: ApprovalsFake, be: Backends
+) -> None:
+    """WAY-1a: исполнитель текущего шага назван в самом шаге маршрута: CRM не спрашиваем."""
+    crm = be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(403))
+    eds.routes[QUOTE_ROUTE] = quote_route(
+        steps=[
+            step(
+                1,
+                "Директор",
+                "current",
+                assignee={
+                    "crm_user_id": 9,
+                    "permission": None,
+                    "full_name": "Дарья Директорова",
+                    "position": "Директор",
+                },
+            )
+        ]
+    )
+    _quote_not_your_step(eds)
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.send("POST", f"{QUOTE}/decision", json={"decision": "approve"})
+
+    assert response.status_code == 403
+    assert response.json()["who_can"] == [{"name": "Дарья Директорова", "position": "Директор"}]
+    assert not crm.called
+
+
+async def test_quote_not_your_step_names_holders_to_one_who_lacks_the_section(
+    web: Web, eds: ApprovalsFake, be: Backends
+) -> None:
+    asked: list[str] = []
+
+    def crm_holders(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.params["section"])
+        return httpx.Response(
+            200, json=[{"id": 9, "full_name": "Дарья Директорова", "position": "Директор"}]
+        )
+
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(side_effect=crm_holders)
+    _quote_not_your_step(eds)
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.send("POST", f"{QUOTE}/decision", json={"decision": "approve"})
+
+    assert response.json()["who_can"] == [{"name": "Дарья Директорова", "position": "Директор"}]
+    assert asked == ["eds.drafts"]  # право текущего шага `approvals.decide`
+
+
+async def test_quote_not_your_step_says_so_when_crm_will_not_name_holders(
+    web: Web, eds: ApprovalsFake, be: Backends
+) -> None:
+    """Раздел шага у спрашивающего есть: CRM 403, имён нет — «шаг назначен другому сотруднику»."""
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(403))
+    _quote_not_your_step(eds)
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.send("POST", f"{QUOTE}/decision", json={"decision": "approve"})
+
+    assert response.status_code == 403
+    assert "who_can" not in response.json()
+    assert response.json()["message"] == "Шаг назначен другому сотруднику."
 
 
 async def test_quote_routes_need_a_session(web: Web, eds: ApprovalsFake) -> None:
@@ -1564,7 +1643,13 @@ async def test_decision_errors_keep_the_eds_reason(
     assert response.status_code == expected
     body = response.json()
     assert body["source"] == "eds"
-    assert body["message"] == "Решено другим директором."
+    # «не ваш шаг» без названного исполнителя: текст «шаг назначен другому сотруднику» (WAY-1a)
+    expected_message = (
+        "Шаг назначен другому сотруднику."
+        if reason == "not_your_step"
+        else "Решено другим директором."
+    )
+    assert body["message"] == expected_message
     assert body["details"].get("reason") == reason
 
 

@@ -41,7 +41,7 @@ from app.eds_approvals import (
 from app.eds_documents import API, EdsProxy
 from app.eds_projects import project_error
 from app.errors import PlatformError, backend_unavailable
-from app.refusal import name_holders_on_refusal
+from app.refusal import name_current_step_holders
 from app.schemas_eds_approvals import (
     MemoApprovalCard,
     MemoApprovalPage,
@@ -223,6 +223,11 @@ async def get_quote(ref: str, authed: QuoteReader) -> QuoteApprovalCard:
     )
 
 
+async def _quote_route(proxy: EdsProxy, route_id: str) -> tuple[Any, Any]:
+    """Маршрут КП для отказа «не ваш шаг»: адресата у КП нет."""
+    return await proxy.request("GET", f"{API}/approvals/{route_id}"), None
+
+
 @router.post(
     "/quotes/{id}/decision",
     response_model=QuoteApprovalCard,
@@ -240,8 +245,8 @@ async def decide_quote(
     try:
         route = await _decide(proxy, id, body.for_eds())
     except PlatformError as error:
-        raise await name_holders_on_refusal(
-            authed.call, error, {"not_your_step": "eds.drafts"}
+        raise await name_current_step_holders(
+            authed.call, error, lambda: _quote_route(proxy, str(id))
         ) from error
     return await quote_card(authed, proxy, route)
 
