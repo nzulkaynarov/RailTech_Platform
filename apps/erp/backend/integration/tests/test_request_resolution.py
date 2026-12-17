@@ -48,6 +48,19 @@ def own(settings):
     return company
 
 
+def _calc_manager(own_company, permissions=("quote.visa_goods", "quote.visa_services")):
+    """Ответственный, у которого есть право зон расчёта: только такому зона назначается (RESP-CALC)."""
+    from accounts.models import CompanyRole
+
+    user = _manager()
+    role = CompanyRole.objects.create(company=own_company, name="Расчёт", permissions=list(permissions))
+    member = CompanyMember.objects.create(
+        user=user, company=own_company, role=WorkspaceRole.objects.get_or_create(code="MEMBER")[0], is_active=True
+    )
+    member.company_roles.add(role)
+    return user
+
+
 def mode(own_company, value):
     CompanySettings.objects.update_or_create(company=own_company, defaults={"request_resolution": value})
 
@@ -85,6 +98,20 @@ def test_default_is_the_resolution_letter_and_no_calc_task(api, own):  # noqa: F
     assert deal.stage.code == "DRAFT"
 
 
+def test_never_with_a_manager_without_zone_rights_leaves_the_zones_free(api, own):  # noqa: F811
+    """RESP-CALC: ответственный без права зон не становится исполнителем — зоны свободны, заявка всё равно в расчёте."""
+    mode(own, "never")
+    _handoff(api)
+    manager = _manager()
+    deal = new_deal(api)
+    assert request_payload()["resolution_required"] is False
+    task = CalcTask.objects.get(deal=deal)
+    assert not task.assignees.exists()
+    assert not task.assignees.filter(user=manager).exists()
+    deal.refresh_from_db()
+    assert deal.stage.code == "CALCULATING"
+
+
 def test_always_keeps_the_letter_for_every_source(api, own):  # noqa: F811
     mode(own, "always")
     _handoff(api)
@@ -101,7 +128,7 @@ def test_always_keeps_the_letter_for_every_source(api, own):  # noqa: F811
 def test_never_goes_straight_to_calculation_for_every_source(api, own):  # noqa: F811
     mode(own, "never")
     _handoff(api)
-    manager = _manager()
+    manager = _calc_manager(own)
     deal = new_deal(api)
     event = bus_support.only("request.created")
     bus_support.assert_matches_contract(event)
@@ -249,7 +276,7 @@ def test_client_letter_file_is_fetched_after_commit_and_shown_in_the_calculation
     """Сеть не держит транзакцию заявки: до коммита файла нет и расчёт говорит «загружается»; после — файл в исходниках."""
     mode(own, "never")
     _handoff(api)
-    manager = _manager()
+    manager = _calc_manager(own)
 
     with django_capture_on_commit_callbacks(execute=False) as callbacks:
         deal = new_deal(api, letter_file_id=FILE)

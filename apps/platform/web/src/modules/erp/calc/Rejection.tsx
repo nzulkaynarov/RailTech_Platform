@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { CalcSheet } from "../../../shared/api/generated/model";
 import { useNewCalcQuoteVersion } from "../../../shared/api/generated/platform-bff";
+import { holderNames } from "../../../features/capabilities/holders";
 import { calcRef, useApplySheet, useErrorText } from "./api";
 import { CloseRequestButton } from "./CloseRequest";
 
@@ -12,6 +13,7 @@ import { CloseRequestButton } from "./CloseRequest";
  */
 export function ClientRejection({ sheet }: { sheet: CalcSheet }) {
   const { t } = useTranslation("calc");
+  const { t: tc } = useTranslation("capabilities");
   const { message } = App.useApp();
   const apply = useApplySheet();
   const errorText = useErrorText();
@@ -60,6 +62,8 @@ export function ClientRejection({ sheet }: { sheet: CalcSheet }) {
               <CloseRequestButton target={sheet} afterClientRejection />
             </div>
           </div>
+        ) : quote.who_can_revise?.length ? (
+          tc("denied.holders", { names: holderNames(t, quote.who_can_revise) })
         ) : (
           t("rejection.noRights")
         )

@@ -254,6 +254,17 @@ def calc_error(response: Any) -> PlatformError:
     if response.status_code in (403, 404):
         error = erp_error(response)
         error.body.details = {**(error.body.details or {}), "reason": code.lower()}
+        if response.status_code == 403 and isinstance(body, dict):
+            # RESP-CALC: общий отказ {reason, who_can[], next?}: имя и должность, без контактов
+            who = body.get("who_can")
+            if isinstance(who, list):
+                error.body.details["who_can"] = [
+                    {"name": str(p["name"]), "position": p.get("position")}
+                    for p in who
+                    if isinstance(p, dict) and p.get("name")
+                ]
+            if isinstance(body.get("next"), str):
+                error.body.details["next"] = body["next"]
         return error
     return erp_error(response)
 
