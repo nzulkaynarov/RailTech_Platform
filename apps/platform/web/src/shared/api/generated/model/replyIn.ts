@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { InboundMailReplyBody } from "./inboundMailReplyBody";
+import type { ReplyInVia } from "./replyInVia";
 
 /**
  * Нужен `text` или `body`. `body` — структурное тело письма (тот же редактор, что у исходящего): по почте уходит HTML-частью и текстовой частью из него, в переписку и в мессенджер — текстовая часть; ссылки сохраняют адрес.
@@ -19,4 +20,15 @@ export interface ReplyIn {
    * @pattern ^[A-Za-z0-9_-]{8,64}$
    */
   client_message_id: string;
+  /**
+   * CONV-1: копия ответа по почте — ровно тот список, что экран показал («Копия: …», `reply_cc` карточки без убранных адресов). Не передана или `[]` — без копии. Адрес не из писем лида с подтверждённым отправителем — 422 с полем `cc`. Мессенджер и кабинет копии не имеют
+   * @maxItems 20
+   * @nullable
+   */
+  cc?: string[] | null;
+  /**
+   * CONV-1: канал ответа, который показал экран (`reply_via` карточки). При отправке канал другой — 409 `CONFLICT` `reply_channel_changed`, ничего не уходит: «Обновите переписку»
+   * @nullable
+   */
+  via?: ReplyInVia;
 }

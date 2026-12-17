@@ -35,6 +35,7 @@ async def _deliver(
     ref: str | None = "quote",
     receiving: Any = True,
     template: str = "quote_sent",
+    source: str = "erp",
 ) -> Any:
     transport = Capture()
     service, db, _, _ = build(transport=transport)  # type: ignore[arg-type]
@@ -53,7 +54,7 @@ async def _deliver(
         lang="ru",
         status="queued",
         attempts=0,
-        source="erp",
+        source=source,
         ref_kind=ref,
         ref_id="5" if ref else None,
         reply_to=own,
@@ -87,6 +88,16 @@ async def test_unreadable_settings_are_logged_not_swallowed() -> None:
 async def test_a_mail_that_is_not_a_document_keeps_its_own_reply_to() -> None:
     assert await _deliver(own=MANAGER, ref="invitation", template="invitation") == MANAGER
     assert await _deliver(own=None, ref="invitation", template="invitation") is None
+
+
+async def test_reply_to_a_lead_asks_the_shared_mailbox_so_the_answer_joins_the_lead() -> None:
+    """CONV-1: a manager's letter to a lead is not a document, but the same rule builds Reply-To."""
+    reply = await _deliver(own=None, ref="lead", template="lead_reply", source="crm")
+    assert reply == SENDER
+    assert (
+        await _deliver(own=None, ref="lead", template="lead_reply", source="crm", receiving=False)
+        is None
+    )
 
 
 async def test_hostile_reply_to_from_the_bus_never_reaches_the_header() -> None:

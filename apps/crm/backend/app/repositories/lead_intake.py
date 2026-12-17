@@ -57,6 +57,19 @@ def _by_stage(stmt: Select[Any], open_only: bool, closed_only: bool) -> Select[A
     return stmt
 
 
+async def open_leads_by_email(session: AsyncSession, email: str, limit: int = 2) -> list[Lead]:
+    """Open leads of this address (not erased, not discarded, not closed), newest first. Asking for
+    two is enough to tell «exactly one» from «ambiguous»."""
+    stmt = _by_stage(
+        select(Lead).where(
+            Lead.email == email, Lead.erased_at.is_(None), Lead.discarded_kind.is_(None)
+        ),
+        True,
+        False,
+    )
+    return list((await session.scalars(stmt.limit(limit))).all())
+
+
 async def lead_by_email(
     session: AsyncSession, email: str, *, open_only: bool = False, closed_only: bool = False
 ) -> Lead | None:

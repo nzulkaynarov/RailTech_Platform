@@ -215,8 +215,15 @@ async def inbox(session: AsyncSession, me: int) -> tuple[list[Lead], list[Lead],
 
 
 async def messages(
-    session: AsyncSession, lead_id: int, limit: int, before_id: int | None
+    session: AsyncSession,
+    lead_id: int,
+    limit: int,
+    before_id: int | None,
+    *,
+    skip_mail_ids: Sequence[int] = (),
 ) -> list[Message]:
+    """`skip_mail_ids`: the subject-only messages of these letters are not the conversation (the
+    letter item replaces them)."""
     stmt = (
         select(Message)
         .join(Conversation, Conversation.id == Message.conversation_id)
@@ -224,6 +231,9 @@ async def messages(
     )
     if before_id is not None:
         stmt = stmt.where(Message.id < before_id)
+    if skip_mail_ids:
+        mail = Message.meta["inbound_mail_id"].as_integer()
+        stmt = stmt.where(or_(mail.is_(None), mail.not_in(list(skip_mail_ids))))
     rows = (await session.scalars(stmt.order_by(Message.id.desc()).limit(limit))).all()
     return list(reversed(rows))
 

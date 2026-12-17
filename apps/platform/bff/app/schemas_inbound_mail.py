@@ -237,6 +237,7 @@ class InboundMailItem(_Out):
     sender_check: Literal["unverified", "unknown"] | None
     client: InboundMailLink | None
     lead: InboundMailLink | None
+    lead_joined: bool = False
     from_history: bool
     assignee: InboundMailPerson | None
     assigned_at: datetime | None
@@ -500,6 +501,7 @@ def to_item(src: crm.InboundMailItem | crm.InboundMailOut) -> InboundMailItem:
         sender_check=src.sender_check,
         client=_client(src.client),
         lead=_lead(src.lead),
+        lead_joined=bool(src.lead_joined),
         from_history=bool(src.from_history),
         assignee=_person(src.assignee),
         assigned_at=src.assigned_at,

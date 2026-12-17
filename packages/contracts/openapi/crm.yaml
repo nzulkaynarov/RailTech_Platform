@@ -5246,6 +5246,12 @@ components:
           - $ref: '#/components/schemas/InboundMailLink'
           - type: 'null'
           description: Открытый лид с этим адресом (связка) или лид-итог
+        lead_joined:
+          default: false
+          description: 'Письмо уже присоединено к лиду (`lead` — именно он): «Ответить» ведёт в переписку лида, «Создать лид»
+            письма из лида не уводит'
+          title: Lead Joined
+          type: boolean
         messages_count:
           default: 1
           description: Входящих писем в записи (цепочка)
@@ -5498,6 +5504,12 @@ components:
           - $ref: '#/components/schemas/InboundMailLink'
           - type: 'null'
           description: Открытый лид с этим адресом (связка) или лид-итог
+        lead_joined:
+          default: false
+          description: 'Письмо уже присоединено к лиду (`lead` — именно он): «Ответить» ведёт в переписку лида, «Создать лид»
+            письма из лида не уводит'
+          title: Lead Joined
+          type: boolean
         messages:
           description: Все входящие письма записи по времени, корень первым
           items:
@@ -6740,6 +6752,11 @@ components:
             type: string
           - type: 'null'
           title: Reply Blocked
+        reply_cc:
+          items:
+            type: string
+          title: Reply Cc
+          type: array
         reply_channel:
           anyOf:
           - type: string
@@ -9280,6 +9297,7 @@ components:
       - reply_in_progress
       - delivery_unknown
       - delivery_unconfirmed
+      - reply_channel_changed
       - litellm_unavailable
       - model_key_required
       - model_in_config
@@ -9410,6 +9428,14 @@ components:
           anyOf:
           - $ref: '#/components/schemas/InboundMailReplyBody'
           - type: 'null'
+        cc:
+          anyOf:
+          - items:
+              type: string
+            maxItems: 20
+            type: array
+          - type: 'null'
+          title: Cc
         client_message_id:
           anyOf:
           - pattern: ^[A-Za-z0-9_-]{8,64}$
@@ -9423,6 +9449,15 @@ components:
             type: string
           - type: 'null'
           title: Text
+        via:
+          anyOf:
+          - enum:
+            - telegram
+            - cabinet
+            - email
+            type: string
+          - type: 'null'
+          title: Via
       title: Reply
       type: object
     ReplyTemplateIn:
@@ -12860,7 +12895,7 @@ components:
       type: http
 info:
   title: RailTech CRM API
-  version: 0.36.0
+  version: 0.37.0
 openapi: 3.1.0
 paths:
   /api/v1/admin/ai-spend:
@@ -18911,6 +18946,15 @@ paths:
       - leads
   /api/v1/leads/{lead_id}/messages:
     get:
+      description: 'Переписка лида, старые выше: сообщения каналов и все входящие письма, привязанные к лиду
+
+        (CONV-1). Письмо — элемент `channel=email` с `meta.letter` (тема, отправитель, копия, свёрнутая
+
+        цитата) и номером `2000000000 + id письма`; текст письма берётся из входящей почты, а не
+
+        копируется в сообщения. Письма и сообщения стоят в одном порядке по дате: страница несёт письма
+
+        своего окна дат, `before_id` — номер самого раннего сообщения страницы выше.'
       operationId: lead_messages
       parameters:
       - in: path
@@ -18964,7 +19008,9 @@ paths:
 
         `details.blocked` — причина), `no_consent` (Telegram есть, согласия нет), `smtp_not_configured`
 
-        (письмо, почта не подключена), `take_first`, `delivery_unconfirmed`.'
+        (письмо, почта не подключена), `take_first`, `delivery_unconfirmed`, `reply_channel_changed`
+
+        (канал, показанный экраном `via`, уже другой).'
       operationId: reply
       parameters:
       - in: path

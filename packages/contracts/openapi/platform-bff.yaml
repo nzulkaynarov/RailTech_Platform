@@ -21341,7 +21341,7 @@ components:
     MessagesConflict:
       description: >-
         409 `CONFLICT` — состояние лида не позволяет действие; код CRM — в `details.reason` (`lead_taken` с
-        `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно; КАН-5: бот не настроен, ссылки нет), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_in_progress` — ответ с этим
+        `details.assigned_user_name` — лида ведёт или его передали другому, `take_first`, `no_consent`, `no_reply_channel` (CH-1: отвечать некуда), `no_email_consent`, `email_undeliverable` (CH-1), `no_bot_channel` (CH-1: у лида нет чата Telegram, «Вернуть боту» невозможно; КАН-5: бот не настроен, ссылки нет), `smtp_not_configured` (письмо клиенту, почта не подключена), `already_with_bot`, `delivery_unconfirmed`, `reply_channel_changed` (CONV-1: канал, показанный экраном, уже другой — письмо не ушло), `reply_in_progress` — ответ с этим
         `client_message_id` ещё отправляется, повтор безопасен, `assist_disabled`, `assist_budget`,
         `assist_empty`, `assist_no_history`)
       content:
@@ -33064,7 +33064,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/InboundMailLink'
             - type: 'null'
-          description: Открытый лид с этим адресом
+          description: Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он
+        lead_joined:
+          type: boolean
+          description: >-
+            CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит.
+            Нет поля — не присоединено
         from_history: {type: boolean, description: 'Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач»'}
         assignee:
           oneOf:
@@ -33272,7 +33277,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/InboundMailLink'
             - type: 'null'
-          description: Открытый лид с этим адресом
+          description: Открытый лид с этим адресом; у письма, присоединённого к лиду (`lead_joined`), — именно он
+        lead_joined:
+          type: boolean
+          description: >-
+            CONV-1: письмо уже присоединено к лиду. «Ответить» ведёт в переписку лида, «Создать лид» письма из лида не уводит.
+            Нет поля — не присоединено
         from_history: {type: boolean, description: 'Загружено «за период» и старше 3 дней: в списке, не строкой «Моих задач»'}
         assignee:
           oneOf:
@@ -34004,6 +34014,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/LeadLetter'
             - type: 'null'
+        reply_cc:
+          type: array
+          items: {type: string}
+          description: >-
+            CONV-1: копия ответа по почте — «Кому» и «Копия» последнего письма клиента без наших адресов и самого клиента;
+            пусто — ответ уйдёт не письмом или копии нет. Поле ответа показывает «Копия: …», адреса можно убрать
         handoff:
           oneOf:
             - $ref: '#/components/schemas/HandoffInfo'
@@ -34017,6 +34033,31 @@ components:
           oneOf:
             - $ref: '#/components/schemas/LeadAccess'
             - type: 'null'
+
+    ThreadLetter:
+      type: object
+      additionalProperties: false
+      required: [mail_id, subject, from_email, cc]
+      description: >-
+        CONV-1: письмо клиента в переписке лида. Текст письма (без цитаты и подписи) — `ThreadMessage.text`; здесь —
+        откуда оно. Показывается из входящей почты, не копией: правка письма в очереди видна и тут
+      properties:
+        mail_id: {type: integer, description: 'Письмо в очереди — «Открыть письмо» (`/eds/mail/{id}`)'}
+        subject: {type: string}
+        from_email: {type: string}
+        from_name: {type: [string, 'null']}
+        cc:
+          type: array
+          items: {type: string}
+        quote:
+          type: [string, 'null']
+          description: Свёрнутая цитата и подпись в конце письма (до 6000 знаков); `null` — нет
+        sender_check:
+          type: [string, 'null']
+          enum: [unverified, unknown, null]
+          description: >-
+            Отправитель не подтверждён: `unverified` — SPF/DKIM/DMARC не прошли, `unknown` — проверить нельзя; `null` — подтверждён.
+            Копия такого письма в «Копию» ответа не предлагается
 
     ThreadAttachment:
       type: object
@@ -34059,6 +34100,14 @@ components:
           description: Метка документа у сообщения из кабинета; `null` — без метки
           oneOf:
             - $ref: '#/components/schemas/MessageContext'
+            - type: 'null'
+        letter:
+          description: >-
+            CONV-1: письмо клиента (`channel = email`) — тема, отправитель, копия, свёрнутая цитата; у прочих сообщений нет поля или
+            `null`. `id` такого сообщения — не меньше 2000000000 (номер письма + 2000000000): письма идут с первой страницей, а
+            «Показать раньше» берёт `before` только у обычных сообщений
+          oneOf:
+            - $ref: '#/components/schemas/ThreadLetter'
             - type: 'null'
         created_at: {type: string, format: date-time}
         attachments:
@@ -34119,6 +34168,20 @@ components:
           type: string
           pattern: '^[A-Za-z0-9_-]{8,64}$'
           description: Ключ повтора черновика — тот же при «Повторить»
+        cc:
+          type: [array, 'null']
+          maxItems: 20
+          items: {type: string}
+          description: >-
+            CONV-1: копия ответа по почте — ровно тот список, что экран показал («Копия: …», `reply_cc` карточки без убранных
+            адресов). Не передана или `[]` — без копии. Адрес не из писем лида с подтверждённым отправителем — 422 с полем `cc`.
+            Мессенджер и кабинет копии не имеют
+        via:
+          type: [string, 'null']
+          enum: [telegram, cabinet, email, null]
+          description: >-
+            CONV-1: канал ответа, который показал экран (`reply_via` карточки). При отправке канал другой — 409 `CONFLICT`
+            `reply_channel_changed`, ничего не уходит: «Обновите переписку»
 
     SentMessage:
       type: object

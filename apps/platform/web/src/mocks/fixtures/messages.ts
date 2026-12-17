@@ -607,7 +607,28 @@ function channelLeads(base: number): LeadMock[] {
   // A repeat request from the site form is an incoming message of the feed (channel `web`).
   const post = leads[1];
   if (post) {
+    // CONV-1: письмо клиента в переписке лида (синтетический номер = 2 000 000 000 + номер письма) и копия для ответа
+    post.card.reply_cc = ["boss@client.example"];
     post.messages = [
+      {
+        id: 2_000_000_018,
+        author: "lead",
+        author_name: "Дильбар Почтова",
+        text: "Добрый день! Пришлите, пожалуйста, прайс на задвижки.\n\nПозиция | Кол-во\nЗадвижка DN50 | 10\nЗадвижка DN80 | 4",
+        created_at: ago(base, 40),
+        attachments: [],
+        delivery: null,
+        channel: "email",
+        context: null,
+        letter: {
+          mail_id: 18,
+          subject: "Нужен прайс на задвижки",
+          from_email: "dilbar@example.org",
+          from_name: "Дильбар Почтова",
+          cc: ["boss@client.example"],
+          quote: "> Ранее: мы обсуждали поставку задвижек\n\n-- \nС уважением, Дильбар",
+        },
+      },
       {
         id: 2_081_001,
         author: "lead",

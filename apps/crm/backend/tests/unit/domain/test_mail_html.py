@@ -286,7 +286,24 @@ def test_text_parts_table_cells_are_separated() -> None:
     main, _ = html_text_parts("<table><tr><td>Шпала</td><td>10 шт</td></tr></table>")
     assert "Шпала" in main
     assert "ШпалаК" not in main
-    assert re.search(r"Шпала\s+10", main)
+    assert "Шпала | 10 шт" in main
+
+
+def test_text_parts_table_keeps_columns_and_rows() -> None:
+    main, _ = html_text_parts(
+        "<table><tr><th>Позиция</th><th>Кол-во</th></tr>"
+        "<tr><td>Шпала</td><td>10 шт</td></tr><tr><td>Болт</td><td>200 шт</td></tr></table>"
+    )
+    rows = [line for line in main.split("\n") if line.strip()]
+    assert [r.strip() for r in rows] == ["Позиция | Кол-во", "Шпала | 10 шт", "Болт | 200 шт"]
+
+
+def test_text_parts_empty_cells_draw_no_separator() -> None:
+    main, _ = html_text_parts(
+        "<table><tr><td></td><td>Шпала</td><td>&nbsp;</td></tr><tr><td>a</td><td></td><td>b</td></tr></table>"
+    )
+    rows = [line.strip() for line in main.split("\n") if line.strip()]
+    assert rows == ["Шпала", "a | b"]
 
 
 def test_text_parts_hidden_preheader_is_skipped() -> None:
