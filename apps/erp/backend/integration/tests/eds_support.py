@@ -12,12 +12,44 @@ from crm.services import calc_tasks
 from crm.services.eds_quote_approval import apply_director_decision
 
 
+def _member_role():
+    from accounts.models import WorkspaceRole
+
+    return WorkspaceRole.objects.get_or_create(code="MEMBER", defaults={"name": "MEMBER", "sort_order": 10})[0]
+
+
+_ZONE_RIGHTS = {"goods": "quote.visa_goods", "services": "quote.visa_services"}
+
+
+def grant_zone_rights(user, *zones: str) -> None:
+    """RESP-CALC: исполнителем зоны становится только держатель её права по роли своей компании — выдаём право зоны
+    сотруднику (членство в компании-владельце заводим, если его ещё нет)."""
+    from accounts.models import CompanyMember, CompanyRole
+    from core.tenant import own_company
+
+    company = own_company()
+    if company is None or user is None:
+        return
+    member, _ = CompanyMember.objects.get_or_create(
+        user=user, company=company, defaults={"is_active": True, "can_sell": False, "role": _member_role()}
+    )
+    for zone in zones:
+        right = _ZONE_RIGHTS.get(zone)
+        if right is None:
+            continue
+        role, _ = CompanyRole.objects.get_or_create(
+            company=company, name=f"Зона {zone}", defaults={"permissions": [right]}
+        )
+        member.company_roles.add(role)
+
+
 def assign_calc(deal, *assignees, letter_id: uuid.UUID | None = None, margin=None):
     """Резолюция EDS по сделке: `assignees` — (пользователь ERP | None, crm_user_id, зона). Пользователь сопоставляется с
     `crm_user_id` (`CrmUserMapping`), как после провижининга CRM. Повторный вызов по тому же письму — новая резолюция.
     """
-    for user, crm_user_id, _zone in assignees:
+    for user, crm_user_id, zone in assignees:
         if user is not None:
+            grant_zone_rights(user, zone)
             CrmUserMapping.objects.get_or_create(user=user, defaults={"crm_user_id": crm_user_id})
     return calc_tasks.apply_resolution(
         deal,

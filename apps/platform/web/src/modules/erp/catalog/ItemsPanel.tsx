@@ -27,6 +27,7 @@ import {
   useUnpublishCatalogItem,
   useUpdateCatalogItem,
 } from "../../../shared/api/generated/platform-bff";
+import { ApiError } from "../../../shared/api/errors";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { EmptyState } from "../../../shared/ui/EmptyState";
@@ -519,6 +520,14 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const openSupplier = (supplierId: string) => {
     void navigate(`/crm/clients?partner=${supplierId}&panel=open&tab=card`);
   };
+  // Чужая или несуществующая карточка: сервер отвечает 404 одинаково — экран не говорит, есть ли она (QUOTE-V2-CLIENT)
+  if (query.error instanceof ApiError && query.error.status === 404) {
+    return (
+      <Drawer open width={mobile ? "100%" : 640} onClose={onClose} title={t("items.card")}>
+        <EmptyState level={3} compact title={t("items.notFound")} text={t("items.notFoundText")} />
+      </Drawer>
+    );
+  }
   return (
     <Drawer
       open

@@ -14395,6 +14395,8 @@ export interface components {
       outgoing_number: string | null;
       /** Format: date */
       valid_until: string | null;
+      /** @description Сумма принятого КП без НДС: подставляется в форму «Выставить счёт» */
+      total_excl_vat?: components["schemas"]["ProjectMoney"] | null;
     };
     /**
      * @description visas_not_requested — договор ещё не на визах; visas_declined — EDS не принял договор на визы (причина в remark); visas_pending — не все визы поставлены; visas_returned — виза возвращена с замечанием; no_visa_holder — в компании нет держателя нужного права (ссылка в настройки); CONTRACT_DEVIATION_PENDING — отступление от шаблона ждёт решения (ДОК-10); CONTRACT_NEEDS_OUR_SIGNATURE — нужна наша подпись до отправки (ДОК-10)
@@ -20234,6 +20236,24 @@ export interface components {
       /** @description Маржа не ниже, % — только группе `cost_margin` */
       min_margin_pct?: components["schemas"]["DecimalString"] | null;
       assignees: components["schemas"]["CalcAssignee"][];
+      /** @description RESP-CALC. По зоне виз: кто ведёт, может ли действовать сотрудник и кто может; свободная зона — без исполнителя */
+      zones?: components["schemas"]["CalcZoneState"][];
+    };
+    /** @description Человек в ответе «кто может» — имя и должность, без почты и телефона */
+    CalcPerson: {
+      name: string;
+      position: string | null;
+    };
+    CalcZoneState: {
+      /** @enum {string} */
+      zone: "goods" | "services";
+      /** @description Назначенный, который может действовать; null — зона свободна */
+      assignee: string | null;
+      /** @description Зона без исполнителя: строки и визу даёт любой держатель права зоны */
+      free: boolean;
+      /** @description Сотрудник может править строки и ставить визу в зоне */
+      can_act: boolean;
+      who_can: components["schemas"]["CalcPerson"][];
     };
     CalcRequestItem: {
       /** @description Строка заявки как написана */
@@ -20279,6 +20299,8 @@ export interface components {
       reject_reason: string | null;
       /** @description Клиент отклонил КП, заявка в расчёте и у сотрудника право `quote.build`: доступны «Новая версия КП» (`newCalcQuoteVersion`) и «Отказ по заявке» (`loseCalcRequest`) */
       can_revise: boolean;
+      /** @description RESP-CALC. Клиент отклонил КП, а у сотрудника права нет: кто может сделать «Новую версию КП» (имя и должность); иначе поля нет */
+      who_can_revise?: components["schemas"]["CalcPerson"][];
       /** @description КП одобрено директором и клиенту не уходило, заявка в расчёте, у сотрудника право `quote.build`: доступно «Исправить» (`reviseCalcQuote`) */
       can_revise_before_send?: boolean;
       vat_rate: components["schemas"]["DecimalString"];

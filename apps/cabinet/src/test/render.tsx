@@ -21,7 +21,7 @@ export function renderApp(path = '/') {
 /** Сессия портала «уже есть» (cookie) — как после входа по magic-link. */
 export function signedIn(
   role: 'actor' | 'viewer' = 'actor',
-  dataset: 'demo' | 'empty' = 'demo',
+  dataset: 'demo' | 'empty' | 'versions' = 'demo',
   access?: MockAccess,
 ) {
   setMockSession({ role, auth_method: 'magic_link', dataset, access });

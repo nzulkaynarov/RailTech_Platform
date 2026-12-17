@@ -20,7 +20,7 @@ export const MAIL_DOCUMENTS_MAX_BYTES = 15 * 1024 * 1024;
 
 export interface SendQuoteDialogProps {
   /** КП, которое уйдёт: номер, получатель (`channels.contact_name`) и PDF берутся из карточки */
-  quote: Pick<QuoteApprovalCard, "id" | "number" | "channels" | "mail_documents"> &
+  quote: Pick<QuoteApprovalCard, "id" | "number" | "version" | "channels" | "mail_documents"> &
     Partial<Pick<QuoteApprovalCard, "request">>;
   /** Каналы, по которым уйдёт КП */
   channels: readonly QuoteSendChannel[];
@@ -79,7 +79,7 @@ export function SendQuoteDialog({
   return (
     <Dialog
       open={open}
-      title={t("card.sendDialog.title", { number: quote.number })}
+      title={t("card.sendDialog.titleVersion", { number: quote.number, version: quote.version })}
       okLabel={t("card.sendDialog.ok")}
       loading={loading}
       okDisabled={noRecipient || documentsError !== null}

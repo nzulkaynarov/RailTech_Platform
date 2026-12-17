@@ -7306,3 +7306,22 @@ msgstr "Reply to this email — your manager will receive the reply."
 
 msgid "Отправлено из кабинета %(footer_company)s"
 msgstr "Sent from the %(footer_company)s cabinet"
+
+#: templates/emails/quote_sent_subject.txt:1 templates/emails/quote_sent.html:4
+msgid "Обновлённое коммерческое предложение"
+msgstr "Updated commercial offer"
+
+#: templates/emails/quote_sent_subject.txt:1 templates/emails/quote_sent.html:4
+#, python-format
+msgid "№ %(quote_number)s (версия %(quote_version)s) — заменяет версию %(previous)s"
+msgstr "No. %(quote_number)s (version %(quote_version)s) — replaces version %(previous)s"
+
+#: templates/emails/quote_sent.txt:3
+#, python-format
+msgid "обновлённое коммерческое предложение № %(quote_number)s (версия %(quote_version)s) — оно заменяет версию %(previous)s."
+msgstr "updated quote No. %(quote_number)s (version %(quote_version)s) — it replaces version %(previous)s."
+
+#: templates/emails/quote_sent.html:10
+#, python-format
+msgid "обновлённое коммерческое предложение <strong>№ %(quote_number)s</strong> (версия %(quote_version)s) — оно заменяет версию %(previous)s."
+msgstr "updated quote <strong>No. %(quote_number)s</strong> (version %(quote_version)s) — it replaces version %(previous)s."

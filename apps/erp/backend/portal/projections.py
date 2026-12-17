@@ -22,7 +22,7 @@ from django.utils import timezone
 from core.currency import BASE_CURRENCY
 from crm.constants import ActStatusCode, ContractStatusCode, DealStageCode, InvoiceStatusCode, QuoteStatusCode
 from crm.models import ActivityLog
-from crm.services.documents.projection import client_projection_items
+from crm.services.documents.projection import client_projection_items, quote_line_designation
 from crm.services.documents.totals import quote_document_totals
 from crm.services.quotes.access import _EXPIRED_STATUS_CODE
 
@@ -229,6 +229,14 @@ def quote_vat(quote) -> dict:
     return money(totals["vat_amount"] or 0, currency_code(quote.quote_currency))
 
 
+def _quote_prints_own_article(quote) -> bool:
+    """Печатает ли вид «КП» продавца внутренний артикул (`print_own_article`) — тот же параметр, что у PDF."""
+    from crm.services.documents import quote_kind
+    from crm.services.quotes._shared import _quote_seller_company
+
+    return bool(quote_kind.params_of(quote_kind.template_for(_quote_seller_company(quote))).get("print_own_article"))
+
+
 def quote_lines(quote) -> list[dict]:
     """Строки КП для клиента — та же клиентская проекция, что у PDF и публичной страницы (`client_projection_items`).
 
@@ -239,6 +247,7 @@ def quote_lines(quote) -> list[dict]:
 
     currency = currency_code(quote.quote_currency)
     rows = list(client_projection_items(quote))
+    own_article = _quote_prints_own_article(quote)
     # ЕД-4: позиция строки — миниатюра и наш артикул; фото — одной выборкой на КП
     photos = main_photos(row["product"].pk for row in rows if row.get("product") is not None)
     lines = []
@@ -256,14 +265,21 @@ def quote_lines(quote) -> list[dict]:
             "unit_price": None,
             "total": None,
             "promised_date": None,
+            "lead_time_days": None,
+            "lead_pending": False,
             "item": None,
         }
         if kind == "item":
+            line["lead_time_days"] = (
+                row.get("lead_time_days") or None
+            )  # тот же срок, что в PDF (`quote_line_lead_time`)
+            line["lead_pending"] = bool(row.get("lead_pending"))  # «уточняется» — как в PDF
             product = row.get("product")
             line["item"] = item_ref(product, photos)
             # Название — как в PDF КП: карточка каталога, иначе строка клиента.
             line["title"] = (product.name if product else "") or row.get("imported_raw_name") or ""
-            line["description"] = " · ".join(part for part in (row.get("mpn"), row.get("gost_drawing")) if part)
+            # Обозначение — то же, что печатает PDF (`quote_line_designation`): Cabinet не показывает свой код рядом
+            line["description"] = quote_line_designation(row, own_article=own_article)
             line["quantity"] = str(row["quantity"])
             line["unit"] = blank_to_none(row.get("unit")) or (
                 blank_to_none(product.uom.name) if product and product.uom_id else None
@@ -376,6 +392,85 @@ def client_acts_visible(act) -> bool:
 def client_quotes_q() -> Q:
     """КП, которые видит клиент: отправленные и решённые (`CLIENT_QUOTE_STATUSES`) с публичной ссылкой."""
     return Q(status__code__in=CLIENT_QUOTE_STATUSES) & ~Q(public_access_token__isnull=True) & ~Q(public_access_token="")
+
+
+_UNSET = object()
+
+
+def client_quotes_listed_q() -> Q:
+    """КП, которые клиент видит в списке и может открыть ТОЛЬКО на чтение (QUOTE-V2-CLIENT): к `client_quotes_q` добавлена
+    версия, которую мы отозвали («Отозвать и исправить»). Раньше она пропадала из списка без следа, а её страница отвечала
+    «не найдена»; теперь это строка «Отозвано — готовится новая версия», а после отправки новой — «Версия N — заменена».
+    Остальные места портала (документы, сообщения, суммы сделки) по-прежнему берут `client_quotes_q`: отозванное
+    предложение документом клиента и суммой сделки не считается."""
+    withdrawn = (
+        Q(status__code=QuoteStatusCode.WITHDRAWN) & ~Q(public_access_token__isnull=True) & ~Q(public_access_token="")
+    )
+    return client_quotes_q() | withdrawn
+
+
+def portal_quote_status(quote) -> str:
+    """`QuoteStatus` портала: `quote_status` плюс «отозвано нами» — `withdrawn` (новой версии клиенту ещё нет) или
+    `superseded` (новая версия клиенту отправлена); отозванная версия закрытой заявки без новой версии — `closed`."""
+    if quote.status and quote.status.code == QuoteStatusCode.WITHDRAWN:
+        if replacement_of(quote) is not None:
+            return "superseded"
+        # Заявку закрыли, не дождавшись исправленной версии: «готовится новая версия» уже неправда — для клиента «закрыто»
+        stage = quote.deal.stage.code if quote.deal_id and quote.deal.stage_id else None
+        if stage in (DealStageCode.CLOSED_LOST, DealStageCode.CLOSED_WON):
+            return "closed"
+        return "withdrawn"
+    return quote_status(quote)
+
+
+def replacement_of(quote):
+    """Версия, которая заменила эту клиенту (выпущена и открыта клиенту), или `None`. Одно правило с проверкой по QR и
+    личной ссылкой (`newer_issued_quote`). Считается один раз на запись: статус и `replaced_by` строки списка берут
+    один и тот же ответ, а не по запросу каждый."""
+    cached = getattr(quote, "_portal_replacement", _UNSET)
+    if cached is not _UNSET:
+        return cached
+    from portal.services.quote_versions import newer_issued_quote
+
+    newer = newer_issued_quote(quote)
+    result = newer if newer is not None and client_quotes_visible(newer) else None
+    quote._portal_replacement = result
+    return result
+
+
+def prefetch_replacements(quotes) -> list:
+    """Список КП для ответа: замена отозванных версий — ОДНИМ запросом на весь список (а не по запросу на запись),
+    результат кладётся в запись для `replacement_of`."""
+    from portal.services.quote_versions import newer_issued_quotes
+
+    quotes = list(quotes)
+    withdrawn = [q for q in quotes if q.status and q.status.code == QuoteStatusCode.WITHDRAWN]
+    if withdrawn:
+        newer = newer_issued_quotes(withdrawn)
+        for quote in withdrawn:
+            candidate = newer[quote.pk]
+            quote._portal_replacement = (
+                candidate if candidate is not None and client_quotes_visible(candidate) else None
+            )
+    return quotes
+
+
+def previous_listed_version(quote):
+    """Отозванная версия, которую заменила ИМЕННО эта: ближайшая меньшая отозванная, клиенту видимая, у которой
+    `replacement_of` — эта версия. Остальные версии заявки (правее и левее) ссылки на неё не получают."""
+    from sales.models import Quote
+
+    candidate = (
+        Quote.objects.filter(deal_id=quote.deal_id, version__lt=quote.version, status__code=QuoteStatusCode.WITHDRAWN)
+        .exclude(public_access_token__isnull=True)
+        .exclude(public_access_token="")
+        .order_by("-version")
+        .first()
+    )
+    if candidate is None:
+        return None
+    replacement = replacement_of(candidate)
+    return candidate if replacement is not None and replacement.pk == quote.pk else None
 
 
 def client_quotes_visible(quote) -> bool:

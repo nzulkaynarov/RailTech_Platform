@@ -95,7 +95,9 @@ describe("Окно «Отправить клиенту?»", () => {
     const calls = spy();
     const dialog = await openApproval();
 
-    expect(within(dialog).getByText("Отправить КП-2026/115 клиенту?")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/Отправить КП-2026\/115 \(версия \d+\) клиенту\?/),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText("Кому")).toBeInTheDocument();
     expect(within(dialog).getByText("Каналы")).toBeInTheDocument();
     expect(

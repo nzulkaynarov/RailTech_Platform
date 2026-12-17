@@ -33685,14 +33685,14 @@
                         }
                     },
                     "409": {
-                        "description": "VISA_ASSIGNEE_NOT_IN_ERP — исполнитель зоны резолюции не заведён в ERP, визировать некому",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorDetail"
+                                    "$ref": "#/components/schemas/CalcError"
                                 }
                             }
-                        }
+                        },
+                        "description": "VISA_ASSIGNEE_NOT_IN_ERP — визировать некому; QUOTE_AWAITING_DIRECTOR — `detail` без остального"
                     },
                     "401": {
                         "$ref": "#/components/responses/UnauthorizedResponse"
@@ -47035,6 +47035,17 @@
                     "zone": {
                         "type": "string"
                     },
+                    "reason": {
+                        "type": "string",
+                        "description": "RESP-CALC: код отказа словами для экрана (нижний регистр)"
+                    },
+                    "who_can": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcPerson"
+                        },
+                        "description": "403: кто может это сделать — имя и должность"
+                    },
                     "stage": {
                         "type": "string"
                     },
@@ -47750,6 +47761,23 @@
                     "source"
                 ]
             },
+            "CalcPerson": {
+                "type": "object",
+                "description": "Кто может: имя и должность, без почты и телефона (правило ACCESS-HINT).",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "name",
+                    "position"
+                ]
+            },
             "CalcPrevious": {
                 "type": "object",
                 "description": "План 1.5: прошлый расчёт того же клиента — основа «Как в прошлой заявке».",
@@ -47855,6 +47883,13 @@
                     "can_revise": {
                         "type": "boolean",
                         "description": "Клиент отклонил КП, заявка в расчёте и у сотрудника право `quote.build`: доступны «Новая версия КП» (`POST /calc/<deal_id>/new-version/`) и «Отказ по заявке» (`POST /calc/<deal_id>/lost/`)"
+                    },
+                    "who_can_revise": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcPerson"
+                        },
+                        "description": "RESP-CALC: права `quote.build` нет — кто может «Новая версия КП»"
                     },
                     "can_revise_before_send": {
                         "type": "boolean",
@@ -48314,6 +48349,12 @@
                         "items": {
                             "$ref": "#/components/schemas/CalcAssignee"
                         }
+                    },
+                    "zones": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcZoneState"
+                        }
                     }
                 },
                 "required": [
@@ -48734,6 +48775,42 @@
                 "required": [
                     "quote_id",
                     "reason"
+                ]
+            },
+            "CalcZoneState": {
+                "type": "object",
+                "description": "RESP-CALC: зона виз расчёта — кто её ведёт, может ли действовать сотрудник и кто может.",
+                "properties": {
+                    "zone": {
+                        "type": "string",
+                        "description": "goods | services"
+                    },
+                    "assignee": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Назначенный, который может действовать; null — зона свободна"
+                    },
+                    "free": {
+                        "type": "boolean",
+                        "description": "Зона без исполнителя: строки и визу даёт любой держатель права зоны"
+                    },
+                    "can_act": {
+                        "type": "boolean",
+                        "description": "Сотрудник может править строки и ставить визу в зоне"
+                    },
+                    "who_can": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcPerson"
+                        }
+                    }
+                },
+                "required": [
+                    "assignee",
+                    "can_act",
+                    "free",
+                    "who_can",
+                    "zone"
                 ]
             },
             "CancelActRequest": {
@@ -71045,6 +71122,15 @@
                         "type": "string",
                         "format": "date",
                         "nullable": true
+                    },
+                    "total_excl_vat": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ProjectMoney"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Сумма принятого КП без НДС: Платформа подставляет её в «Выставить счёт»"
                     }
                 },
                 "required": [
@@ -71052,6 +71138,7 @@
                     "number",
                     "outgoing_number",
                     "status",
+                    "total_excl_vat",
                     "valid_until",
                     "version"
                 ]

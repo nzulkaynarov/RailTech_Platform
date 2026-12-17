@@ -15,6 +15,7 @@
     "done": "пройден",
     "current": "текущий шаг",
     "upcoming": "впереди",
+    "skipped": "не требуется",
     "lostAt": "остановлена на шаге {{step}}"
   },
   "consequence": {

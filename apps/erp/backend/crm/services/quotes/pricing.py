@@ -27,21 +27,67 @@ def _fits(value) -> bool:
     return value is None or abs(value) < AMOUNT_LIMIT
 
 
-def effective_quote_lead_time(quote, items=None) -> int:
-    """Effective КП delivery lead time (days): the manual override on the КП if set,
-    otherwise max(line lead_time_days) — the КП is fully delivered when the slowest
-    line is ready. `items` may be a pre-fetched list to avoid a re-query; otherwise the
-    КП's items are read. Returns 0 when there is no override and no line has a lead time.
-    """
-    if quote.delivery_lead_time_days is not None:
+def line_own_lead_time(item, quote) -> int:
+    """Собственный срок строки КП, дни, без запасных путей (QUOTE-V2-CLIENT). Первое непустое выигрывает:
+
+      1. срок, вписанный в строку расчёта руками (`calc.lead_manual`) — решение снабженца про эту строку;
+      2. срок КП, вписанный в расчёте руками (`Quote.delivery_lead_time_days` > 0) — он важнее срока «по умолчанию»
+         из карточки каталога или ответа поставщика: клиент не должен видеть «до 7 дн.» у строки при сроке КП 12;
+      3. собственный срок строки (`item.lead_time_days`: каталог, склад, поставщик);
+      4. 0 — своего срока нет.
+
+    `delivery_lead_time_days == 0` — метка «срок уточняется» (`LEAD_PENDING_NOTE`), не срок: п. 2 её пропускает."""
+    own = item.lead_time_days or 0
+    calc = getattr(item, "calc", None)
+    if own and calc is not None and calc.lead_manual:
+        return own
+    if quote.delivery_lead_time_days:
         return quote.delivery_lead_time_days
-    rows = items if items is not None else quote.items.all()
-    # Only real, included priced lines drive the КП delivery time — SECTION/NOTE rows have no
-    # срок, and an optional line is quoted outside the offer, so it must not stretch the term.
-    return max(
-        (row.lead_time_days for row in rows if row.display_type == QuoteItem.DisplayType.ITEM and not row.is_optional),
-        default=0,
-    )
+    return own
+
+
+def quote_lead_pending(quote) -> bool:
+    """У КП стоит пометка «срок уточняется» («Расчёт готов», D26G-8): срок КП 0 и `LEAD_PENDING_NOTE` — ОДИН признак для
+    проекции, портала, шапки и договора. Строка без своего срока при такой пометке остаётся «уточняется» и срок КП не
+    наследует: срока у КП нет."""
+    from crm.services.calculation import LEAD_PENDING_NOTE
+
+    return quote.delivery_lead_time_days == 0 and (quote.delivery_note or "") == LEAD_PENDING_NOTE
+
+
+def quote_line_lead_time(item, quote, header=None) -> int:
+    """Срок поставки строки КП, который видит клиент, — ОДНО правило для PDF, письма, публичной страницы и портала
+    (Cabinet). Свой срок строки (`line_own_lead_time`); если его нет — срок всего КП (`effective_quote_lead_time`):
+    строка без срока не остаётся пустой, когда срок есть у КП. Исключение — пометка «срок уточняется» у КП
+    (`quote_lead_pending`): строка без своего срока остаётся без срока (0, признак `lead_pending` проекции), срок других
+    строк она не наследует. `header` — уже посчитанный срок КП (чтобы не считать его на каждой строке)."""
+    own = line_own_lead_time(item, quote)
+    if own:
+        return own
+    if quote_lead_pending(quote):
+        return 0
+    return header if header is not None else effective_quote_lead_time(quote)
+
+
+def effective_quote_lead_time(quote, items=None) -> int:
+    """Срок КП в целом, дни: больший из срока КП, вписанного руками, и собственных сроков строк (`line_own_lead_time`) —
+    КП готово целиком, когда готова самая медленная строка. Шапка и строки не расходятся: строка берёт этот срок,
+    когда своего нет. `items` — уже загруженные строки (без запроса). 0 — срока нет нигде.
+
+    Пометка «срок уточняется» (`quote_lead_pending`) и хотя бы одна строка без срока — срока у КП нет: 0, как раньше
+    (в договоре «в сроки, согласованные Сторонами», в шапке «уточняется»), а не срок остальных строк.
+    """
+    rows = items if items is not None else quote.items.select_related("calc")  # `calc` — без запроса на каждую строку
+    # Срок КП определяют только настоящие включённые строки: разделы и примечания срока не имеют, опциональная строка
+    # предлагается отдельно от КП и срок не растягивает.
+    terms = [
+        line_own_lead_time(row, quote)
+        for row in rows
+        if row.display_type == QuoteItem.DisplayType.ITEM and not row.is_optional
+    ]
+    if quote_lead_pending(quote) and not all(terms):
+        return 0
+    return max([quote.delivery_lead_time_days or 0, *terms])
 
 
 def resolve_effective_margin(item, quote_margin_percent=None) -> Decimal:

@@ -174,6 +174,9 @@ class ProjectJournalEntrySerializer(serializers.Serializer):
 class QuoteCardSerializer(QuoteRefSerializer):
     outgoing_number = serializers.CharField(allow_blank=True)
     valid_until = serializers.DateField(allow_null=True)
+    total_excl_vat = ProjectMoneySerializer(
+        allow_null=True, help_text="Сумма принятого КП без НДС: Платформа подставляет её в «Выставить счёт»"
+    )
 
 
 class ContractTemplateCardSerializer(serializers.Serializer):

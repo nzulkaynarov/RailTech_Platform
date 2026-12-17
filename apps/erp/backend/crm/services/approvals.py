@@ -75,14 +75,31 @@ def may_act_on_step(step: QuoteApprovalStep, actor, company_id: Optional[int]) -
         return True
     if step.trigger_reason == StepTrigger.CALC_VISA:
         approver = step.approver
-        return (
+        if (
             approver is not None
             and approver.user_id == getattr(actor, "id", None)
             and approver.is_active
             and bool(company_id)
             and approver.company_id == company_id
-        )
+        ):
+            return True
+        # RESP-CALC: шаг свободной зоны закрывает любой держатель права этой зоны, не только названный на шаг
+        return approver is not None and _free_zone_peer(step, actor)
     return bool(company_id) and member_has_permission(actor, company_id, Permission.QUOTE_REVIEW.value)
+
+
+def _free_zone_peer(step: QuoteApprovalStep, actor) -> bool:
+    """Шаг закрывает не названный на него держатель права, только если ВСЕ зоны шага свободны и право каждой у него есть:
+    шаг, который несёт и зону с её исполнителем, по праву чужой зоны не закрывается."""
+    from . import zone_access
+    from .calc_tasks import latest_task
+
+    quote = step.quote
+    task = latest_task(quote.deal_id)
+    zones = zone_access.step_zones(task, quote, step.approver.user_id)
+    free = zone_access.free_line_zones(task, quote)
+    actor_id = getattr(actor, "id", None)
+    return bool(zones) and all(zone in free and zone_access.holds_zone(actor_id, zone) for zone in zones)
 
 
 def _set_status(quote: Quote, code: str) -> None:
@@ -130,10 +147,13 @@ def visa_plan(quote: Quote, company_id: int, author_id: Optional[int], *, persis
     ни автора, ни такого исполнителя, — «визировать некому» (`VISA_ASSIGNEE_NOT_IN_ERP` при отправке)."""
     from integration.models import CrmUserMapping
 
+    from . import zone_access
     from .calc_tasks import latest_task, visa_assignees
 
-    rows = visa_assignees(latest_task(quote.deal_id), persist=persist)
-    if not rows:
+    task = latest_task(quote.deal_id)
+    rows = visa_assignees(task, persist=persist)
+    free_zones = sorted(zone_access.free_line_zones(task, quote)) if task is not None else []
+    if not rows and not free_zones:
         return [], []
     author_crm = (
         CrmUserMapping.objects.filter(user_id=author_id).values_list("crm_user_id", flat=True).first()
@@ -159,7 +179,31 @@ def visa_plan(quote: Quote, company_id: int, author_id: Optional[int], *, persis
         if member not in members:
             members.append(member)
     missing = sorted({zone for _c, zone, _u in rows} - covered)
-    return members, missing
+    # RESP-CALC: свободная зона со строками визу не отменяет: автор, если держит право зоны, визирует отправкой, иначе
+    # шаг получает отдельный держатель права (закрыть его может любой держатель права зоны, если все зоны шага свободны —
+    # `may_act_on_step`); если других держателей нет, зону закрывает шаг, который у человека уже есть; никого нет —
+    # «визировать некому».
+    free_members: list = []
+    for zone in free_zones:
+        holders = zone_access.holder_ids(zone_access.zone_permission(zone))
+        if author_id and author_id in holders:
+            continue
+        candidates = list(
+            CompanyMember.objects.filter(company_id=company_id, is_active=True, user_id__in=holders)
+            .select_related("user")
+            .order_by("user__first_name", "user__last_name", "user__email")
+        )
+        if not candidates:
+            missing.append(zone)
+            continue
+        # свободную зону визирует отдельный держатель её права; у кого шаг уже есть — делит его, только если иных нет
+        if any(m.user_id in holders for m in free_members):
+            continue  # шаг, заведённый для другой свободной зоны, этой зоны держатель уже закрывает
+        outside = [m for m in candidates if m not in members]
+        if outside:
+            members.append(outside[0])
+            free_members.append(outside[0])
+    return members, sorted(set(missing))
 
 
 def _visa_members(quote: Quote, company_id: int, *, persist: bool = True) -> list:

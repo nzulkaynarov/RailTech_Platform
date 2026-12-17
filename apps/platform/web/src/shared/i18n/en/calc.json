@@ -123,6 +123,9 @@
     "approved": "The quote was approved. Costing is locked.",
     "approvedAfterSend": "Quote: {{word}}. Costing is locked.",
     "readOnly": "View only.",
+    "zoneWho": "Lines and sign-off for {{zone}}: {{names}}.",
+    "zoneNobody": "Nobody can handle lines and sign-off for {{zone}} right now.",
+    "zoneName": { "goods": "goods", "services": "services" },
     "notStarted": {
       "title": "Costing has not started",
       "textLines_one": "The request has {{count}} line. Move it into costing, then add lines and match them with the catalogue.",

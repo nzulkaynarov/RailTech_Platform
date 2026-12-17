@@ -27,15 +27,15 @@ def test_lines_without_visa_wait_for_the_zone_executor(world):  # noqa: F811
     assert waiting["since"] and waiting["remindable"] is True and waiting["missing_zones"] == []
 
 
-def test_zone_without_an_executor_is_named_as_missing(world):  # noqa: F811
+def test_zone_without_an_executor_is_led_by_its_holders(world):  # noqa: F811
     from crm.models import CalcTaskAssignee
 
     _started(world)
     CalcTaskAssignee.objects.filter(zone="services").delete()
     waiting = _sheet(world, world["supply"])["waiting"]
-    assert waiting["holders"] == [] and waiting["missing_zones"] == ["services"]
-    assert waiting["remindable"] is False
-    assert _remind(world).status_code == 409
+    # RESP-CALC: свободную зону ведут держатели права зоны, ждём их; «не назначен» — только когда держателей нет
+    assert [(h["name"], h["zone"]) for h in waiting["holders"]] == [("Engineer", "services")]
+    assert waiting["missing_zones"] == [] and waiting["remindable"] is True
 
 
 def test_nothing_to_show_when_the_move_is_the_managers(world):  # noqa: F811

@@ -18,7 +18,7 @@ import hashlib
 import hmac
 import logging
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 from typing import Optional
 
 from django.conf import settings
@@ -727,11 +727,14 @@ def document_link_rows(kind: str, doc) -> list[dict]:
 
 
 def _old_page_expiry(quote) -> Optional[datetime]:
-    """Когда гаснет старая страница ERP: срок токена, иначе конец последнего дня `valid_until`; `None` — без срока."""
+    """Срок ссылки, пока записи ссылки нет: срок токена, иначе тот же срок, что получит ссылка при выпуске
+    (`_link_expiry` — `valid_until` + льготные дни). Ссылку выпускает задача письма уже после отправки; пока её нет,
+    карточка не должна называть другую дату, чем покажет минутой позже (QUOTE-V2-CLIENT): источник срока один.
+    `None` — без срока."""
     if quote.public_token_expires_at:
         return quote.public_token_expires_at
     if quote.valid_until:
-        return timezone.make_aware(datetime.combine(quote.valid_until, time.max))
+        return _link_expiry(quote)
     return None
 
 

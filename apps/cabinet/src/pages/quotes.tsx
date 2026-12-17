@@ -250,6 +250,37 @@ function QuoteCard({ quote }: { quote: Quote }) {
             ) : null}
           </Alert>
         ) : null}
+        {quote.status === "withdrawn" ? (
+          <Alert>
+            <Clock aria-hidden="true" />
+            <AlertTitle>{t("pages.quoteDetail.withdrawnTitle")}</AlertTitle>
+            <AlertDescription>
+              {t("pages.quoteDetail.withdrawnText")}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        {quote.status === "superseded" ? (
+          <Alert>
+            <Clock aria-hidden="true" />
+            <AlertTitle>
+              {t("pages.quoteDetail.supersededTitle", {
+                version: quote.version,
+              })}
+            </AlertTitle>
+            {quote.replaced_by ? (
+              <AlertDescription>
+                <Link
+                  className="underline underline-offset-4"
+                  to={`/quotes/${quote.replaced_by.id}`}
+                >
+                  {t("pages.quoteDetail.openVersion", {
+                    version: quote.replaced_by.version,
+                  })}
+                </Link>
+              </AlertDescription>
+            ) : null}
+          </Alert>
+        ) : null}
         {expired ? (
           <Alert>
             <Clock aria-hidden="true" />
@@ -316,6 +347,21 @@ function QuoteCard({ quote }: { quote: Quote }) {
                   label: t("pages.quoteDetail.deal"),
                   value: <DealLink deal={quote.deal} showTitle />,
                 },
+                quote.previous_version
+                  ? {
+                      label: t("pages.quoteDetail.previousVersion"),
+                      value: (
+                        <Link
+                          className="underline underline-offset-4"
+                          to={`/quotes/${quote.previous_version.id}`}
+                        >
+                          {t("pages.quoteDetail.supersededTitle", {
+                            version: quote.previous_version.version,
+                          })}
+                        </Link>
+                      ),
+                    }
+                  : null,
               ]}
             />
             {awaiting ? (
@@ -442,7 +488,7 @@ function QuoteLines({
                     {formatMoney(line.total)}
                   </td>
                   <td className="px-3 py-2">
-                    {formatDate(line.promised_date)}
+                    <LineTerm line={line} />
                   </td>
                 </tr>
               ),
@@ -545,13 +591,13 @@ function QuoteLines({
                 <dd className="text-right tabular-nums font-medium">
                   {formatMoney(line.total)}
                 </dd>
-                {line.promised_date ? (
+                {line.promised_date || line.lead_time_days || line.lead_pending ? (
                   <>
                     <dt className="text-muted-foreground">
                       {t("pages.quoteDetail.columns.date")}
                     </dt>
                     <dd className="text-right tabular-nums">
-                      {formatDate(line.promised_date)}
+                      <LineTerm line={line} />
                     </dd>
                   </>
                 ) : null}
@@ -580,6 +626,22 @@ function QuoteLines({
   );
 }
 
+/** Срок строки — одно правило с PDF (`lead_time_days` и «уточняется» считает ERP, QUOTE-V2-CLIENT); обещанная дата — только
+ * если ERP срока не прислал; нет ничего — «—». */
+function LineTerm({ line }: { line: QuoteLine }) {
+  const { t } = useTranslation();
+  if (line.lead_time_days) {
+    return (
+      <>
+        {t("pages.quoteDetail.deliveryDays", { count: line.lead_time_days })}
+      </>
+    );
+  }
+  if (line.lead_pending) return <>{t("pages.quoteDetail.leadPending")}</>;
+  if (line.promised_date) return <>{formatDate(line.promised_date)}</>;
+  return <>{formatDate(null)}</>;
+}
+
 function LineTitle({ line }: { line: QuoteLine }) {
   const { t } = useTranslation();
   const text = (
@@ -602,7 +664,7 @@ function LineTitle({ line }: { line: QuoteLine }) {
   return item ? (
     <ItemCell
       name={line.title}
-      sku={item.sku || null}
+      sku={null} // обозначение — в описании строки, как в PDF; внутренний код рядом не печатаем
       photoUrl={itemThumbnailUrl(item.id, item.photo)}
       kind={item.kind}
       title={text}

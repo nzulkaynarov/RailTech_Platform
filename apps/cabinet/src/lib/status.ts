@@ -29,7 +29,16 @@ export type StatusCode<E extends StatusEntity> = StatusMaps[E];
 
 const TONES: { [E in StatusEntity]: Record<StatusMaps[E], StatusTone> } = {
   request: { new: 'info', in_progress: 'info', quoted: 'warning', closed: 'neutral' },
-  quote: { sent: 'warning', viewed: 'warning', accepted: 'success', rejected: 'neutral', expired: 'neutral', closed: 'neutral' },
+  quote: {
+    sent: 'warning',
+    viewed: 'warning',
+    accepted: 'success',
+    rejected: 'neutral',
+    expired: 'neutral',
+    closed: 'neutral',
+    withdrawn: 'neutral',
+    superseded: 'neutral',
+  },
   contract: {
     sent: 'warning',
     signed_by_client: 'info',

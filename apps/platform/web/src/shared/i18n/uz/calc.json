@@ -123,6 +123,9 @@
     "approved": "TT maʼqullandi. Hisob-kitob özgartiriş uçun yopiq.",
     "approvedAfterSend": "TT: {{word}}. Hisob-kitob özgartiriş uçun yopiq.",
     "readOnly": "Faqat köriş.",
+    "zoneWho": "{{zone}} böyiça qatorlar va vizani qiladi: {{names}}.",
+    "zoneNobody": "{{zone}} böyiça qatorlar va vizani hozir heç kim qila olmaydi.",
+    "zoneName": { "goods": "tovarlar", "services": "xizmatlar" },
     "notStarted": {
       "title": "Hisob-kitob hali boşlanmagan",
       "textLines_one": "Arizada {{count}} ta qator bor. Uni hisob-kitobga ötkazing, keyin qatorlarni qöşing va katalog bilan soliştiring.",

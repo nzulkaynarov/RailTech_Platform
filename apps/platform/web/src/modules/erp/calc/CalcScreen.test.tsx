@@ -289,4 +289,31 @@ describe("Расчёт · файлы заявки клиента (СЦ-10)", () 
     expect(screen.queryByText(/маржу проверят/)).toBeNull();
     expect(await screen.findByText(/Маржа сделки 11,9 % ниже порога 12 %/)).toBeVisible();
   });
+
+  it("RESP-CALC: без права зоны экран называет, кто делает строки и визу, а не «Только просмотр»", async () => {
+    patchCalcMock(NUMBER, { lines: [] }); // «Сейчас ждём» нет — имена называет сама подсказка
+    await openCalc("accountant@demo.example");
+    expect(screen.queryByText("Только просмотр.")).toBeNull();
+    expect(screen.getByText(/Строки и визу по товарам делает: .+\./)).toBeVisible();
+    expect(screen.getByText(/Строки и визу по услугам делает: .+\./)).toBeVisible();
+  });
+
+  it("RESP-CALC: свободная зона называет держателей права, а назначенную — исполнителя", async () => {
+    patchCalcMock(NUMBER, { lines: [], assignees: [{ zone: "goods", name: "Пётр Закупкин" }] });
+    await openCalc("accountant@demo.example");
+    expect(screen.getByText("Строки и визу по товарам делает: Пётр Закупкин.")).toBeVisible();
+    expect(screen.getByText("Строки и визу по услугам делает: Демо Инженеров.")).toBeVisible();
+  });
+
+  it("RESP-CALC: «Сейчас ждём» уже называет людей — подсказка зон их не повторяет", async () => {
+    await openCalc("accountant@demo.example");
+    expect(screen.getByText(/Сейчас ждём/)).toBeVisible();
+    expect(screen.queryByText(/Строки и визу по/)).toBeNull();
+  });
+
+  it("RESP-CALC: держатель права зоны работает — подсказки «делает» нет", async () => {
+    await openCalc("supply@demo.example");
+    expect(screen.queryByText(/Строки и визу по/)).toBeNull();
+    expect(screen.queryByText("Только просмотр.")).toBeNull();
+  });
 });

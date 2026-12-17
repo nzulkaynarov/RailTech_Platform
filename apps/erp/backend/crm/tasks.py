@@ -17,6 +17,14 @@ from .constants import ActStatusCode, ContractStatusCode, FulfillmentStatusCode,
 logger = logging.getLogger(__name__)
 
 
+def _replaced_version_for_mail(quote):
+    """Номер версии, которую клиент видел и которую заменяет эта (`portal.projections.previous_listed_version`), или `None`."""
+    from portal.projections import previous_listed_version
+
+    previous = previous_listed_version(quote)
+    return previous.version if previous is not None else None
+
+
 @shared_task(
     bind=True,
     name="crm.check_overdue_deliveries",
@@ -459,6 +467,9 @@ def send_quote_email(self, quote_id: int) -> dict:
             "seller_name": seller_name,
             "quote_number": quote_number,
             "quote_version": quote.version,
+            # «Заменяет версию K» — только если клиент ту версию видел (то же правило, что «Версия K — заменена» в Кабинете);
+            # новая версия после «Исправить» до отправки или первая отправка — обычный текст
+            "replaces_version": _replaced_version_for_mail(quote),
             "valid_until": quote.valid_until.strftime("%d.%m.%Y") if quote.valid_until else "—",
             "total_incl_vat": money(quote.total_incl_vat, presentation_ccy),
             "public_link": public_link,
