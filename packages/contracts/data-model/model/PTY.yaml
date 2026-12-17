@@ -21,7 +21,7 @@ entities:
       schemas: ["crm:UserOut", "crm:StaffCard", "erp-integration:ProvisionUserRequest", "eds:Me"]
       events: [identity.user.created.v1, identity.user.updated.v1, identity.user.deactivated.v1]
     ownership:
-      - {group: "личные поля сотрудника (имя, должность, телефон, фото)", owner: crm, columns: [erp.accounts_customuser.first_name, erp.accounts_customuser.last_name, erp.accounts_customuser.phone, erp.accounts_customuser.position, erp.accounts_customuser.avatar], via: "вызов provisioning ERP; в ERP те же поля заведены вторым хранилищем, и правятся там"}
+      - {group: "личные поля сотрудника (имя, должность, телефон, фото)", owner: crm, columns: [erp.accounts_customuser.first_name, erp.accounts_customuser.last_name, erp.accounts_customuser.phone, erp.accounts_customuser.position, erp.accounts_customuser.avatar], via: "вызов provisioning ERP; должность приходит им же (`position_code` + русский снимок `position`, SIGN-POS 0.3.9): в ERP `accounts_customuser.position` — копия, у сотрудника из CRM не правится, документы и письма печатают её по коду на языке документа (названия ru/uz/en — справочник PTY-15, `erp.core_staffposition`); имя, телефон и фото ERP по-прежнему хранит вторым хранилищем, и правятся там"}
     attributes:
       - table: crm.users
         complete: true

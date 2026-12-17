@@ -420,9 +420,9 @@ def erp_catalog_fingerprint() -> str:
 
     Тот же расчёт, что у EDS (`eds_catalog_fingerprint`) по `ERP_BACKEND`, плюс права ERP полей с
     ограничением (`FIELD_ERP_BACKEND`). Смена отпечатка = «провижинить заново всех с доступом к ERP»
-    (`services/identity_catalog.py`)."""
+    (`services/identity_catalog.py`). `v` растёт и при смене состава провижининга."""
     payload = {
-        "v": 1,
+        "v": 3,  # SIGN-POS: провижининг несёт должность (2 — RESP-2)
         "backend": eds_catalog_fingerprint(ERP_BACKEND),
         "fields": {name: sorted(codes) for name, codes in sorted(FIELD_ERP_BACKEND.items())},
     }

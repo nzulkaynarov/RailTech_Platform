@@ -19,6 +19,7 @@ from app.models.auth import User
 from app.repositories import platform_roles as prepo
 from app.security import audit
 from app.security.audit import Actor
+from app.services.erp_enqueue import ErpSyncEnqueue, enqueue_sync
 from app.services.staff_positions import StaffPositionSource
 from app.services.user_platform import enforce_target_limit
 
@@ -42,10 +43,14 @@ def _people(users: list[User], text: str) -> list[User]:
 
 class UserPositionService:
     def __init__(
-        self, sessions: async_sessionmaker[AsyncSession], positions: StaffPositionSource
+        self,
+        sessions: async_sessionmaker[AsyncSession],
+        positions: StaffPositionSource,
+        erp_sync: ErpSyncEnqueue | None = None,
     ) -> None:
         self._sessions = sessions
         self._positions = positions
+        self._erp_sync = erp_sync
 
     async def _users(self, session: AsyncSession) -> list[User]:
         stmt = select(User).where(User.is_service.is_(False)).order_by(User.id)
@@ -71,6 +76,7 @@ class UserPositionService:
                 reason=Reason.POSITION_UNKNOWN,
             )
         bound = skipped = 0
+        to_sync: list[int] = []
         async with self._sessions() as session, session.begin():
             users = _people(await self._users(session), text)
             for user in users:
@@ -100,5 +106,9 @@ class UserPositionService:
                 )
                 if changed:
                     await bus_events.user_updated(session, user, actor, changed)
+                if user.is_active and "erp" in (user.platform_access or []):
+                    to_sync.append(user.id)  # ERP печатает должность по коду (SIGN-POS)
                 bound += 1
+        for user_id in to_sync:
+            await enqueue_sync(self._sessions, self._erp_sync, "provision", user_id)
         return BindResult(bound=bound, skipped=skipped)

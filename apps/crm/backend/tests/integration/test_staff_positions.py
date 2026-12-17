@@ -282,6 +282,28 @@ async def test_bind_links_everyone_with_the_text_and_leaves_the_rest(
     assert [r.text for r in await service.unlisted()] == ["Инженер-конструктор"]
 
 
+async def test_bind_sends_the_new_code_to_erp_for_people_with_erp_access(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """SIGN-POS: ERP печатает должность по коду — привязанным уходит провижининг."""
+    with_erp = await _user(sessions, "xqe1@railtech.uz", "Инженер")
+    crm_only = await _user(sessions, "xqe2@railtech.uz", "Инженер")
+    async with sessions() as session, session.begin():
+        user = await session.get(User, with_erp)
+        assert user is not None
+        user.platform_access = ["crm", "erp"]
+    queued: list[tuple[str, int]] = []
+
+    async def enqueue(action: str, user_id: int) -> None:
+        queued.append((action, user_id))
+
+    service = UserPositionService(sessions, FakePositions(), erp_sync=enqueue)
+    result = await service.bind(SYSTEM, "Инженер", "engineer")
+    assert result.bound == 2
+    assert queued == [("provision", with_erp)]
+    assert crm_only not in [uid for _, uid in queued]
+
+
 async def test_bind_to_an_unknown_code_is_refused(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
