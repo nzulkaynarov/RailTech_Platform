@@ -21,7 +21,7 @@ counts:
     service_tables_with_money_like_columns: 1
     entities_with_unresolved_source: 3
     contract_money_property_forms: 22
-    contract_error_response_schemas: 13
+    contract_error_response_schemas: 14
     contract_enums_not_lower_case: 38
 D1_split_store:
 - entity: PTY-01
@@ -394,7 +394,7 @@ D5_source_unresolved:
   open_question: Q-10
 D6_contract_forms:
   money_property_forms: 22
-  error_response_schemas: 13
+  error_response_schemas: 14
   enums_not_lower_case: 38
   distinct_property_names:
     person_ref: 33
