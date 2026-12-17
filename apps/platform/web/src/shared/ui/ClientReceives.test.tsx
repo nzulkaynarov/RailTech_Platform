@@ -17,6 +17,20 @@ const INFO: ClientReceivesInfo = {
 };
 
 describe("ClientReceives", () => {
+  it("мессенджер «если клиент подключён» — честно, без обещания", () => {
+    renderUi(
+      <ClientReceives
+        info={{
+          ...INFO,
+          recipients: [{ name: "Азамат", address: "", channels: ["telegram_if_connected"] }],
+        }}
+      />,
+    );
+    expect(screen.getByTestId("client-receives")).toHaveTextContent(
+      "Азамат (Мессенджер, если клиент подключён)",
+    );
+  });
+
   it("называет заголовок, людей и каналы словами", () => {
     renderUi(<ClientReceives info={INFO} />);
     expect(screen.getByTestId("client-receives")).toHaveTextContent(

@@ -11,7 +11,9 @@ export interface ProjectClientReceives {
   send_contract?: ClientReceives | null;
   sign_contract?: ClientReceives | null;
   decline_renewal?: ClientReceives | null;
+  renew_by_agreement?: ClientReceives | null;
   remark_accept?: ClientReceives | null;
+  remark_vote?: ClientReceives | null;
   remark_answer?: ClientReceives | null;
   issue_act?: ClientReceives | null;
   mark_delivery?: ClientReceives | null;

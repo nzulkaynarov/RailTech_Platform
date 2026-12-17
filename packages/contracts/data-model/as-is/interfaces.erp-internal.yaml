@@ -5986,7 +5986,9 @@ schemas:
       "send_contract": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
       "sign_contract": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
       "decline_renewal": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "renew_by_agreement": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
       "remark_accept": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "remark_vote": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
       "remark_answer": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
       "issue_act": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
       "mark_delivery": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}

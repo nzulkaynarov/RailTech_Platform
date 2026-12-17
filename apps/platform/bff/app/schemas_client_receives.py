@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-ClientChannel = Literal["email", "telegram", "cabinet"]
+ClientChannel = Literal["email", "telegram", "telegram_if_connected", "cabinet"]
 
 
 class ClientReceivesPerson(BaseModel):
@@ -29,7 +29,9 @@ class ProjectClientReceives(BaseModel):
     send_contract: ClientReceives | None = None
     sign_contract: ClientReceives | None = None
     decline_renewal: ClientReceives | None = None
+    renew_by_agreement: ClientReceives | None = None
     remark_accept: ClientReceives | None = None
+    remark_vote: ClientReceives | None = None
     remark_answer: ClientReceives | None = None
     issue_act: ClientReceives | None = None
     mark_delivery: ClientReceives | None = None

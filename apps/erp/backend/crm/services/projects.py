@@ -941,6 +941,7 @@ def _may_create_invoice(deal, user) -> bool:
 
 def _client_receives(
     deal,
+    user,
     contract_card: Optional[dict],
     contract,
     act,
@@ -961,7 +962,9 @@ def _client_receives(
         "send_contract": None,
         "sign_contract": None,
         "decline_renewal": None,
+        "renew_by_agreement": None,
         "remark_accept": None,
+        "remark_vote": None,
         "remark_answer": None,
         "issue_act": None,
         "mark_delivery": None,
@@ -974,15 +977,31 @@ def _client_receives(
             out["sign_contract"] = am.describe_sign_contract(contract)
         if "decline_renewal" in of(contract_card, "term"):
             out["decline_renewal"] = am.describe_contract_notice("contract_renewal_declined", contract)
+        if "renew" in of(contract_card, "term"):
+            out["renew_by_agreement"] = am.describe_renew_by_agreement(contract)
         if of(contract_card, "remark"):
             out["remark_accept"] = am.describe_contract_notice("contract_awaiting_signature", contract)
             out["remark_answer"] = am.describe_contract_notice("contract_remark_answered", contract)
+            if "vote" in of(contract_card, "remark") and _vote_completes_consensus(contract, user):
+                # Последний голос «согласен» принимает редакцию: клиенту уйдёт то же, что при решении директора.
+                out["remark_vote"] = out["remark_accept"]
     if can_issue_act or (act is not None and "reissue" in act_actions):
         out["issue_act"] = am.describe_issue_act(act if act is not None else am.draft_act(deal))
     if fulfillment_card is not None:
         out["mark_delivery"] = am.describe_mark_delivery(deal)
         out["change_delivery_term"] = am.describe_change_delivery_term(deal)
     return out
+
+
+def _vote_completes_consensus(contract, user) -> bool:
+    """Голос «Согласен» этого сотрудника — последний недостающий: остальные уже согласны, несогласных нет."""
+    from . import contract_remarks as remarks
+
+    remark = remarks.open_remark(contract)
+    if remark is None or user is None:
+        return False
+    waiting = {u.pk for u in remarks.awaiting(remark, contract)}
+    return remarks.tally(remark)["disagree"] == 0 and waiting == {user.pk}
 
 
 def project_card(deal, user) -> dict:
@@ -1019,7 +1038,7 @@ def project_card(deal, user) -> dict:
         ),
         "contract": contract_card,
         "client_receives": _client_receives(
-            deal, contract_card, contract, act, fulfillment_card, can_issue_act, act_card_actions
+            deal, user, contract_card, contract, act, fulfillment_card, can_issue_act, act_card_actions
         ),
         "awaiting": _awaiting_card(contract),
         "who_can": _who_can_card(),

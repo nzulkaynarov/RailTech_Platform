@@ -28043,9 +28043,9 @@ components:
             - $ref: '#/components/schemas/ClientReceives'
             - type: 'null'
     ClientChannel:
-      enum: [email, telegram, cabinet]
+      enum: [email, telegram, telegram_if_connected, cabinet]
       type: string
-      description: 'Как получатель узнает: письмо, бот Telegram, колокольчик Кабинета'
+      description: 'Как получатель узнает: письмо, бот (мессенджер), мессенджер «если клиент подключён» (ERP не знает связи), колокольчик Кабинета'
     ClientReceivesPerson:
       type: object
       additionalProperties: false
@@ -28085,7 +28085,15 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ClientReceives'
             - type: 'null'
+        renew_by_agreement:
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
         remark_accept:
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        remark_vote:
           oneOf:
             - $ref: '#/components/schemas/ClientReceives'
             - type: 'null'

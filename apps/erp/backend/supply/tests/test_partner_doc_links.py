@@ -199,6 +199,25 @@ def test_an_order_to_a_typed_address_reaches_nobody_else(world):
     assert [m.to for m in mail.outbox if "vendor.example" in m.to[0]] == [["typed@vendor.example"]]
 
 
+def test_a_picked_contact_who_is_not_invited_gets_the_plain_order_letter_and_the_order_is_really_sent(world):
+    """Выбранный контакт с правом отвечать, но не приглашённый: письма со ссылкой нет — уходит прежнее письмо, как раньше;
+    заказ «Отправлен» только потому, что письмо действительно ушло."""
+    picked, _other = _two_partners(world)
+    Contact.objects.filter(pk=picked.pk).update(invited_at=None)
+    order = _sent_order(world, to=picked.email)
+    assert order.status == "sent" and order.sent_mail_id is not None
+    assert [m.to for m in mail.outbox if "vendor.example" in m.to[0]] == [[picked.email]]
+
+
+def test_a_contact_who_turned_partner_mail_off_gets_no_price_request_letter(world):
+    picked, _other = _two_partners(world)
+    picked.notification_settings = {"partner_products": {"email": False}}
+    picked.save()
+    _request(world, to=picked.email)
+    assert not [m for m in mail.outbox if picked.email in m.to], "письма нет: у контакта остаётся колокольчик"
+    assert PortalNotice.objects.filter(kind="partner_rfq_sent", contact=picked).exists()
+
+
 def test_a_failed_letter_leaves_no_live_link(world, monkeypatch):
     contact = _partner(world)
     _sent_order(world, to=contact.email)

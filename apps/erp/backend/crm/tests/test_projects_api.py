@@ -248,7 +248,7 @@ def test_client_receives_for_sending_the_contract_is_the_letter_to_the_deal_cont
     Contact.objects.create(company=pw.client, name="Ш. Юсупов", can_act=True, email="y@client.test")
     contract = contract_in(pw, S.DRAFT)
     card = {"actions": ["send_to_client"], "term": None, "template": None, "remark": None}
-    receives = projects._client_receives(pw.deal, card, contract, None, None, False, [])
+    receives = projects._client_receives(pw.deal, pw.accountant, card, contract, None, None, False, [])
     sent = receives["send_contract"]
     assert sent["code"] == "letter.contract" and sent["attachment_pdf"] is True
     assert {row["address"] for row in sent["recipients"]} == {e for e, _ in doc_links.deal_recipients(pw.deal)}

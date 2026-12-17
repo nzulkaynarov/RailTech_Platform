@@ -34,23 +34,99 @@ def _notice_people(kind, channels):
     return {n.contact.email for n in PortalNotice.objects.filter(kind=kind) if n.channel in channels}
 
 
-def _letters(monkeypatch, run, capture):
-    from crm import tasks
-
-    sent = []
-    monkeypatch.setattr(tasks.send_document_link_email, "delay", lambda *args: sent.append(args))
-    with capture(execute=True):
-        run()
-    return {item[2] for item in sent}
-
-
 # ── Реестр ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+#: Каждая прямая отправка контрагенту (`send_templated_email`, ссылка документа в мессенджер) указывает вид из реестра.
+#: Новая отправка без строки здесь — красный тест: сначала строка в реестре (`auto_messages.REGISTRY`), потом код.
+#: Ключ — (файл, вызов, шаблон-литерал или `<имя аргумента>`); значение — код вида реестра, `notice-kinds` (все виды
+#: `notices.KINDS`) или `internal: …` — письмо сотруднику, а не контрагенту.
+DIRECT_SENDS = {
+    ("accounts/services/auth.py", "send_transactional_email.delay", "reset_password"): "internal: сотруднику",
+    ("accounts/services/members.py", "send_templated_email", "account_created_by_operator"): "internal: сотруднику",
+    ("accounts/services/members.py", "send_templated_email", "invite_member"): "internal: сотруднику",
+    ("accounts/wizard.py", "send_templated_email", "setup_password"): "internal: сотруднику",
+    ("crm/services/deal_emails.py", "send_transactional_email.delay", "<template>"): "internal: коллегам по сделке",
+    ("crm/services/document_letters.py", "send_link_telegram", "<link>"): "letter.invoice",
+    ("crm/services/document_letters.py", "send_templated_email", "document_link_sent"): "letter.invoice",
+    ("crm/services/public_page.py", "send_templated_email", "quote_acceptance_code"): "request.quote_acceptance_code",
+    ("crm/services/public_page.py", "send_templated_email", "quote_accepted_contact"): "quote_accepted_contact",
+    ("crm/tasks.py", "send_link_telegram", "<*minted>"): "letter.quote",
+    ("crm/tasks.py", "send_templated_email", "generated_document"): "letter.generated_document",
+    ("crm/tasks.py", "send_templated_email", "quote_sent"): "letter.quote",
+    (
+        "notifications/services_email_templates.py",
+        "send_templated_email",
+        "<key>",
+    ): "internal: пробная отправка шаблона",
+    ("notifications/signals.py", "send_transactional_email.delay", "new_rfq_seller"): "internal: продавцам",
+    ("notifications/tasks.py", "send_templated_email", "<template_name>"): "internal: обёртка; вызовы — выше",
+    ("portal/services/doc_links.py", "publish_document_link_telegram", "<contact>"): "request.document_link_code",
+    ("portal/services/doc_links.py", "send_templated_email", "document_link_code"): "request.document_link_code",
+    ("portal/services/invitation.py", "send_templated_email", "portal_invitation"): "portal_invitation",
+    ("portal/services/magic_link.py", "send_templated_email", "portal_magic_link"): "request.magic_link",
+    ("portal/services/notices.py", "send_templated_email", "portal_notice"): "notice-kinds",
+    ("portal/services/partner_decision_mail.py", "send_templated_email", "<template>"): "partner_card_returned",
+    ("portal/services/partner_letters.py", "send_templated_email", "partner_document_sent"): "letter.partner_document",
+    ("supply/services/orders.py", "send_templated_email", "supplier_order"): "letter.supplier_order",
+    ("supply/services/price_requests.py", "send_templated_email", "price_request"): "letter.price_request",
+}
+
+
+def _direct_sends() -> set[tuple[str, str, str]]:
+    import pathlib
+    import re
+
+    root = pathlib.Path(__file__).resolve().parents[2]
+    pattern = re.compile(
+        r"(?<!def )\b(send_templated_email|send_transactional_email\.delay|send_link_telegram|"
+        r'publish_document_link_telegram)\(\s*(?:"([a-z_]+)"|(\*?[A-Za-z_][\w.]*))'
+    )
+    found = set()
+    for path in root.rglob("*.py"):
+        rel = path.relative_to(root).as_posix()
+        if "/tests/" in rel or "migrations" in rel or path.name.startswith(("test_", "conftest")):
+            continue
+        if rel == "notifications/emails.py":
+            continue
+        for match in pattern.finditer(path.read_text(encoding="utf-8")):
+            found.add((rel, match.group(1), match.group(2) or f"<{match.group(3)}>"))
+    return found
+
+
+def test_every_direct_send_to_a_counterparty_points_at_a_registry_row():
+    found = _direct_sends()
+    assert found - set(DIRECT_SENDS) == set(), "новая отправка: сначала строка в реестре и запись в DIRECT_SENDS"
+    assert set(DIRECT_SENDS) - found == set(), "запись DIRECT_SENDS без отправки в коде — уберите"
+    for (_file, call, template), target in DIRECT_SENDS.items():
+        if target.startswith("internal:") or target == "notice-kinds":
+            continue
+        row = auto_messages.REGISTRY[target]
+        if not template.startswith("<"):
+            assert template in row.templates, f"{template}: шаблон не записан у вида {target}"
+        if call in ("send_link_telegram", "publish_document_link_telegram"):
+            assert auto_messages.CHANNEL_TELEGRAM in row.channels, f"{target}: мессенджер не назван среди каналов"
+
+
+def test_every_bot_event_the_client_gets_is_a_registry_row():
+    """События шины, по которым бот CRM пишет клиенту, названы в реестре (`bot_event`) — иначе сообщение невидимо."""
+    from integration.services import events
+
+    in_registry = {m.bot_event for m in auto_messages.REGISTRY.values() if m.bot_event}
+    assert set(events.BOT_EVENT_GROUPS) == in_registry
+
+
+def test_partner_decision_mail_is_described_as_it_is():
+    """Карточка партнёра: только письмо контактам с правом действовать, колокольчика нет (`partner_decision_mail`)."""
+    for code in ("partner_card_returned", "partner_card_published"):
+        row = auto_messages.REGISTRY[code]
+        assert row.channels == (auto_messages.CHANNEL_EMAIL,) and row.templates == (code,)
 
 
 def test_every_notice_kind_is_in_the_registry():
     assert set(notices.KINDS) <= set(auto_messages.REGISTRY)
-    for code in auto_messages.REGISTRY:
-        assert code in notices.KINDS or code.startswith("letter.")
+    for code, row in auto_messages.REGISTRY.items():
+        assert code in notices.KINDS or code.startswith(("letter.", "bot.", "request.")) or row.templates, code
 
 
 def test_registry_has_no_internal_decisions():
@@ -78,68 +154,140 @@ def test_timer_messages_are_a_setting_and_off_by_default():
 
 
 # ── «Клиент получит» совпадает с отправленным ─────────────────────────────────────────────────────────────────────────
+#
+# Сверяем с настоящими выходами: письма из `mail.outbox`, публикация ссылки документа в мессенджер
+# (`events.publish_document_link_telegram`), события шины для бота CRM (`events.publish_event`) и строки кабинета.
 
 
+@pytest.fixture
+def telegram_contact(client_contact, client_company):
+    """Контакт с мессенджером, который бот CRM знает: привязка и сопоставления с CRM есть."""
+    from integration.models import CrmContactMapping
+
+    CrmContactMapping.objects.create(crm_contact_id=9001, contact=client_contact)
+    return client_contact
+
+
+@pytest.fixture
+def outputs(monkeypatch):
+    """Всё, что уходит наружу помимо писем: ссылки в мессенджер (адреса контактов) и типы событий шины для бота."""
+    from integration.services import events
+
+    seen = SimpleNamespace(link_telegram=[], bus=[])
+    publish_event, publish_link = events.publish_event, events.publish_document_link_telegram
+
+    def spy_event(event_type, *args, **kwargs):
+        event = publish_event(event_type, *args, **kwargs)
+        if event is not None:
+            seen.bus.append(event_type)
+        return event
+
+    def spy_link(contact, **kwargs):
+        event = publish_link(contact, **kwargs)
+        if event is not None:
+            seen.link_telegram.append(contact.email)
+        return event
+
+    monkeypatch.setattr(events, "publish_event", spy_event)
+    monkeypatch.setattr(events, "publish_document_link_telegram", spy_link)
+    return seen
+
+
+def _shown(described, *channels):
+    return {row["address"] for row in described["recipients"] if set(channels) & set(row["channels"])}
+
+
+def _send_documents(kind, doc, recipients):
+    from crm.services.document_letters import deliver_document_letter
+
+    for email, name in recipients:
+        assert deliver_document_letter(kind, doc.pk, email, name)["status"] == "sent"
+
+
+@pytest.mark.parametrize("mapped", [True, False])
 def test_issue_invoice_descriptor_matches_what_is_sent(
-    locmem, invoice, client_contact, crm_mapped, monkeypatch, django_capture_on_commit_callbacks
+    locmem, invoice, telegram_contact, outputs, client_company, mapped, django_capture_on_commit_callbacks
 ):
+    from integration.services import events
     from portal.services.doc_links import deal_recipients
 
-    from crm.services.deal_emails import email_invoice_issued
-
+    if mapped:
+        CrmClientMapping.objects.create(crm_client_id=7001, company=client_company)
+    recipients = deal_recipients(invoice.deal)
     described = auto_messages.describe_issue_invoice(invoice)
     assert described["code"] == "invoice_issued" and described["attachment_pdf"] and not described["reaches_nobody"]
 
-    def run():
-        notice_sources.invoice_issued(invoice)
-        email_invoice_issued(invoice)
+    with django_capture_on_commit_callbacks(execute=True):
+        events.publish_invoice_event("invoice.issued", invoice)
+    _send_documents("invoice", invoice, recipients)
 
-    letters = _letters(monkeypatch, run, django_capture_on_commit_callbacks)
-    assert _people(described, "email") == letters | _notice_people("invoice_issued", EMAIL_CHANNELS)
-    assert _people(described, "telegram") == _notice_people("invoice_issued", (NoticeChannel.TELEGRAM,))
-    assert letters == {email for email, _ in deal_recipients(invoice.deal)}
-
-    from crm.services.document_letters import deliver_document_letter
-
-    deliver_document_letter("invoice", invoice.pk, client_contact.email, client_contact.name)
-    assert mail.outbox[-1].subject == described["title"]
+    sent_to = {m.to[0] for m in mail.outbox if m.subject == described["title"]}
+    assert _shown(described, "email") == sent_to == {email for email, _ in recipients}
+    assert _shown(described, "telegram") == set(outputs.link_telegram) if mapped else not outputs.link_telegram
+    bot = "invoice.issued" in outputs.bus
+    assert bot is mapped
+    assert bool(_shown(described, "telegram", "telegram_if_connected")) is (mapped and bot)
 
 
+def test_the_messenger_line_follows_the_contacts_own_switch(locmem, invoice, telegram_contact, outputs, client_company):
+    """Контакт отключил Telegram-уведомления о документах: ссылка в мессенджер не уходит, и строка её не обещает."""
+    from portal.services.doc_links import deal_recipients
+
+    CrmClientMapping.objects.create(crm_client_id=7001, company=client_company)
+    telegram_contact.notification_settings = {"documents": {"telegram": False}, "money": {"telegram": False}}
+    telegram_contact.save()
+    described = auto_messages.describe_issue_invoice(invoice)
+    _send_documents("invoice", invoice, deal_recipients(invoice.deal))
+    assert not outputs.link_telegram
+    assert not _shown(described, "telegram", "telegram_if_connected")
+    assert _shown(described, "email") == {telegram_contact.email}
+
+
+@pytest.mark.parametrize("mapped", [True, False])
 def test_issue_act_descriptor_matches_what_is_sent(
-    locmem, act, client_contact, crm_mapped, monkeypatch, django_capture_on_commit_callbacks
+    locmem, act, telegram_contact, outputs, client_company, mapped, django_capture_on_commit_callbacks
 ):
-    from crm.services.deal_emails import email_act_awaiting_acceptance
+    from integration.services import events
+    from portal.services.doc_links import deal_recipients
 
+    if mapped:
+        CrmClientMapping.objects.create(crm_client_id=7001, company=client_company)
+    recipients = deal_recipients(act.deal)
     described = auto_messages.describe_issue_act(act)
-
-    def run():
-        notice_sources.act_issued(act)
-        email_act_awaiting_acceptance(act)
-
-    letters = _letters(monkeypatch, run, django_capture_on_commit_callbacks)
-    assert _people(described, "email") == letters | _notice_people("act_issued", EMAIL_CHANNELS)
-    assert _people(described, "telegram") == _notice_people("act_issued", (NoticeChannel.TELEGRAM,))
-    from crm.services.document_letters import deliver_document_letter
-
-    deliver_document_letter("act", act.pk, client_contact.email, client_contact.name)
-    assert mail.outbox[-1].subject == described["title"]
+    with django_capture_on_commit_callbacks(execute=True):
+        events.publish_act_event("act.issued", act)
+    _send_documents("act", act, recipients)
+    assert _shown(described, "email") == {m.to[0] for m in mail.outbox if m.subject == described["title"]}
+    assert (_shown(described, "telegram") == set(outputs.link_telegram)) if mapped else not outputs.link_telegram
+    assert ("act.issued" in outputs.bus) is mapped
+    assert bool(_shown(described, "telegram", "telegram_if_connected")) is mapped
 
 
 def test_issue_act_before_the_act_exists_still_describes_the_letter(deal, client_contact):
     described = auto_messages.describe_issue_act(auto_messages.draft_act(deal))
     assert client_contact.email in _people(described, "email")
+    assert "№" not in described["title"], "номера ещё нет — «№» без номера не пишем"
 
 
 @pytest.mark.parametrize(
-    ("describe", "source", "kind"),
+    ("describe", "event", "kind"),
     [
-        (auto_messages.describe_mark_delivery, "status", "delivery_status_changed"),
-        (auto_messages.describe_change_delivery_term, "eta", "delivery_eta_changed"),
+        (auto_messages.describe_mark_delivery, "delivery.status_changed", "delivery_status_changed"),
+        (auto_messages.describe_change_delivery_term, "delivery.eta_changed", "delivery_eta_changed"),
     ],
 )
-def test_delivery_descriptors_match_what_is_sent(deal, client_contact, crm_mapped, describe, source, kind):
+@pytest.mark.parametrize("mapped", [True, False])
+def test_delivery_descriptors_match_what_is_sent(
+    deal, telegram_contact, outputs, client_company, describe, event, kind, mapped, django_capture_on_commit_callbacks
+):
+    """Статус поставки — колокольчик, а бот CRM пишет сам по событию шины: строка называет мессенджер ровно тогда, когда
+    событие действительно публикуется (компания сопоставлена клиенту CRM)."""
     import datetime
 
+    from integration.services import events
+
+    if mapped:
+        CrmClientMapping.objects.create(crm_client_id=7001, company=client_company)
     fulfillment = SimpleNamespace(
         pk=1,
         deal=deal,
@@ -147,32 +295,32 @@ def test_delivery_descriptors_match_what_is_sent(deal, client_contact, crm_mappe
         status_id=1,
         expected_delivery_date=datetime.date(2026, 12, 30),
         updated_at=None,
+        tracking_number="",
     )
     described = describe(deal)
-    if source == "status":
-        notice_sources.delivery_status_changed(fulfillment, "in_transit")
-    else:
-        notice_sources.delivery_eta_changed(fulfillment, datetime.date(2026, 12, 20))
-    actual = {
-        (n.contact.email, "telegram" if n.channel == NoticeChannel.TELEGRAM else "email")
-        for n in PortalNotice.objects.filter(kind=kind)
-        if n.channel in (NoticeChannel.TELEGRAM, *EMAIL_CHANNELS)
-    }
-    shown = {(row["address"], c) for row in described["recipients"] for c in row["channels"] if c != "cabinet"}
-    assert shown == actual
+    with django_capture_on_commit_callbacks(execute=True):
+        events.publish_delivery_event(
+            event, fulfillment, previous_eta=datetime.date(2026, 12, 20) if "eta" in event else None
+        )
+    assert (event in outputs.bus) is mapped
+    assert bool(_shown(described, "telegram", "telegram_if_connected")) is mapped
+    actual = {n.contact.email for n in PortalNotice.objects.filter(kind=kind)}
+    assert actual <= {row["address"] for row in described["recipients"]}
+    assert actual <= _shown(described, "cabinet", "email", "telegram")
     assert described["title"].startswith("Изменился")
+    if kind == "delivery_status_changed":
+        assert not any(n.channel in EMAIL_CHANNELS for n in PortalNotice.objects.filter(kind=kind)), "письма нет"
+        assert not _shown(described, "email")
 
 
-def test_send_contract_descriptor_matches_the_letter(
-    locmem, contract, client_contact, monkeypatch, django_capture_on_commit_callbacks
-):
-    from crm.services.document_letters import deliver_document_letter, email_document
+def test_send_contract_descriptor_matches_the_letter(locmem, contract, telegram_contact, outputs, client_company):
+    from portal.services.doc_links import deal_recipients
 
+    CrmClientMapping.objects.create(crm_client_id=7001, company=client_company)
     described = auto_messages.describe_send_contract(contract)
-    letters = _letters(monkeypatch, lambda: email_document("contract", contract), django_capture_on_commit_callbacks)
-    assert _people(described, "email") == letters
-    deliver_document_letter("contract", contract.pk, client_contact.email, client_contact.name)
-    assert mail.outbox[-1].subject == described["title"]
+    _send_documents("contract", contract, deal_recipients(contract.deal))
+    assert _shown(described, "email") == {m.to[0] for m in mail.outbox if m.subject == described["title"]}
+    assert _shown(described, "telegram") == set(outputs.link_telegram) == {telegram_contact.email}
 
 
 def test_sign_contract_descriptor_is_empty_when_nothing_will_be_sent(contract):
@@ -191,6 +339,33 @@ def test_decline_renewal_descriptor_matches_what_is_sent(deal, contract, client_
         if n.channel != NoticeChannel.CABINET
     }
     assert shown == actual
+
+
+def test_renew_by_agreement_descriptor_matches_the_notice(deal, contract, client_contact):
+    """«Продлить по соглашению» шлёт то же уведомление, что ночное продление: описание есть и совпадает."""
+    import datetime
+
+    from crm.services import contract_term
+
+    contract.valid_until = datetime.date.today() - datetime.timedelta(days=1)
+    contract.status = type(contract.status).objects.get_or_create(code="SIGNED", defaults={"name": "x"})[0]
+    contract.save()
+    described = auto_messages.describe_renew_by_agreement(contract)
+    assert described is not None and described["code"] == "contract_renewed" and not described["reaches_nobody"]
+    term = contract_term.agreement_term(contract, contract_term._rules_of(contract), datetime.date.today())
+    notice_sources.contract_renewed([contract], contract.deal.company, until=str(term.valid_until))
+    assert _shown(described, "cabinet") == {
+        n.contact.email for n in PortalNotice.objects.filter(kind="contract_renewed")
+    }
+    assert described["title"].startswith("Договор продлён")
+
+
+def test_renewal_is_both_a_timer_and_a_button_in_the_registry():
+    row = auto_messages.REGISTRY["contract_renewed"]
+    assert {auto_messages.TRIGGER_TIMER, auto_messages.TRIGGER_ACTION} <= set(row.triggers)
+    assert auto_messages.ACTION_MESSAGES["renew_by_agreement"] == "contract_renewed"
+    for action, code in auto_messages.ACTION_MESSAGES.items():
+        assert auto_messages.TRIGGER_ACTION in auto_messages.REGISTRY[code].triggers, action
 
 
 # ── Журнал отправленного ──────────────────────────────────────────────────────────────────────────────────────────────

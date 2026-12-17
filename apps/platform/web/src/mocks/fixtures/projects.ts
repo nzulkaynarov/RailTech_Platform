@@ -1332,7 +1332,9 @@ export function receives(code: string, title: string, pdf: boolean): ClientRecei
       {
         name: "Азамат Тестов",
         address: "azamat@client.example",
-        channels: pdf ? ["email", "cabinet"] : ["telegram", "cabinet"],
+        // как отдаёт ERP: письмо с документом и та же ссылка в мессенджер, если контакт подключён; событие поставки — Кабинет
+        // и бот CRM «если клиент подключён» (ERP не знает связи)
+        channels: pdf ? ["email", "telegram_if_connected"] : ["cabinet", "telegram_if_connected"],
       },
     ],
     reaches_nobody: false,
@@ -1406,7 +1408,9 @@ export function toCard(
           : null,
       sign_contract: null,
       decline_renewal: null,
+      renew_by_agreement: null,
       remark_accept: null,
+      remark_vote: null,
       remark_answer: null,
       issue_act:
         writer && !a && issuable && actDelivered(p)

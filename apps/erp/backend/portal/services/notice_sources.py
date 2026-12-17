@@ -13,7 +13,6 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Iterator, Optional
 
-from django.utils import timezone
 from portal import projections
 
 from core.currency import BASE_CURRENCY
@@ -265,39 +264,6 @@ def manager_replied(message) -> None:
         bot_reaches=False,
         email_skip={contact_id: "present" for contact_id in present},
     )
-
-
-#: Решения по карточке партнёра (PART-3) → вид уведомления.
-PARTNER_DECISIONS = {"published": "partner_card_published", "returned": "partner_card_returned"}
-
-
-def partner_card_decision(product, decision: str, *, reason: str = "", issues=(), actor=None) -> int:
-    """Решение по карточке партнёра (PART-3, очередь проверки) — колокольчик и письмо контактам партнёра.
-
-    Подпись — как у `portal.services.partner_decision_mail.notify_decision` PART-3: очередь проверки зовёт эту функцию
-    вместо прямого письма, второго письма нет. Партнёру без модуля «Мои товары» писать незачем — 0. Замечания по полям
-    остаются в карточке (письмо ведёт в неё), в параметрах — только их число. Возвращает число строк ленты.
-    """
-    from .access import company_access
-
-    company = getattr(product, "source_supplier", None)
-    kind = PARTNER_DECISIONS.get(decision)
-    if company is None or kind is None:
-        return 0
-    _roles, modules = company_access(company.pk)
-    if "my_products" not in modules:
-        return 0
-    rows = notify(
-        kind,
-        company=company,
-        object_id=product.pk,
-        object_number=(product.name or "")[:100],
-        params={"number": product.name or "", "reason": reason or "", "issues": str(len(list(issues or ())))},
-        link=f"/my-products?card={product.pk}",
-        dedup=f"{product.pk}:{timezone.now().isoformat()}",  # каждое решение — новое уведомление
-        bot_reaches=False,
-    )
-    return len(rows)
 
 
 def partner_order_sent(order, *, contact_ids=None) -> list:

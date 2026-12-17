@@ -140,6 +140,7 @@ REASON_NOT_INVITED = "not_invited"
 REASON_INVALID_EMAIL = "invalid_email"
 REASON_NO_EMAIL = "no_email"
 REASON_SAME_ADDRESS = "same_address"
+REASON_DISABLED_BY_CONTACT = "disabled_by_contact"
 
 
 def email_allowed(contact: Contact, document_contact_ids: Iterable[int] = ()) -> Optional[str]:
@@ -183,7 +184,7 @@ def choose_channel(
     if _normalized(contact.email) in already_emailed:
         return NoticeChannel.SOURCE, ""
     if not email_enabled:
-        return NoticeChannel.CABINET, "disabled_by_contact"
+        return NoticeChannel.CABINET, REASON_DISABLED_BY_CONTACT
     reason = email_allowed(contact, document_contact_ids)
     if reason:
         return NoticeChannel.CABINET, reason

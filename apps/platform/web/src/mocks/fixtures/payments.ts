@@ -231,7 +231,7 @@ function build(seed: Seed): PaymentCard {
             {
               name: "Азамат Тестов",
               address: "azamat@client.example",
-              channels: ["email", "telegram", "cabinet"],
+              channels: ["email", "telegram_if_connected"],
             },
           ],
           reaches_nobody: false,

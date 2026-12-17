@@ -397,12 +397,7 @@ def renew_by_agreement(
     rules = _rules_of(contract)
     if not can_renew(contract, rules, today):
         return None, "TERM_ALREADY_RENEWED"
-    rule = contract.term_rule or rules["rule"]
-    notice = contract.notice_days
-    if contract.valid_until >= today:
-        term = next_term(contract.valid_until, rule, notice_days=notice, today=today)
-    else:
-        term = term_from_today(today, rule, notice_days=notice, boundary_day=rules["boundary_day"])
+    term = agreement_term(contract, rules, today)
     _apply_renewal(contract, term)
     contract.renewal_declined_at = None
     contract.renewal_declined_by = ""
@@ -433,6 +428,15 @@ def renew_by_agreement(
         lambda: _notify_renewed_safely(contract.deal.company_id, [contract.pk], str(term.valid_until or ""))
     )
     return contract, None
+
+
+def agreement_term(contract, rules: dict, today: dt.date):
+    """Новый срок при продлении по соглашению: тот же расчёт у действия и у «Клиент получит» перед кнопкой."""
+    rule = contract.term_rule or rules["rule"]
+    notice = contract.notice_days
+    if contract.valid_until >= today:
+        return next_term(contract.valid_until, rule, notice_days=notice, today=today)
+    return term_from_today(today, rule, notice_days=notice, boundary_day=rules["boundary_day"])
 
 
 def can_renew(contract, rules: dict, today: dt.date) -> bool:

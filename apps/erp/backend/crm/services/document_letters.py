@@ -106,7 +106,12 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
 
     # OUT-A2: автоматическое письмо ушло — исполнитель сделки видит его в журнале проекта
     auto_messages.record_sent(
-        doc.deal, title=" ".join(str(log.subject or "").split()) or spec.number(doc), to=email, name=name, kind=kind
+        doc.deal,
+        title=" ".join(str(log.subject or "").split()) or spec.number(doc),
+        to=email,
+        name=name,
+        kind=kind,
+        object_number=spec.number(doc) or "",
     )
     return {"kind": kind, "id": doc_id, "status": "sent", "to": email}
 

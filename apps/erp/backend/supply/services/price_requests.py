@@ -117,6 +117,7 @@ def _dispatch(user, request: PriceRequest, supplier, recipient: str, reference: 
     которого среди этих контактов нет (общая почта поставщика), и партнёру без Кабинета; сотрудник отмечает такой ответ сам.
     """
     from portal.models import NoticeChannel
+    from portal.services.notices import REASON_DISABLED_BY_CONTACT
     from supply.services.orders import partner_confirms_in_cabinet
 
     from notifications.emails import send_templated_email
@@ -127,6 +128,8 @@ def _dispatch(user, request: PriceRequest, supplier, recipient: str, reference: 
     emailed = {n.contact.email.strip().lower() for n in notices if n.channel == NoticeChannel.EMAIL}
     if in_cabinet and recipient.strip().lower() in emailed:
         return False  # одно письмо: адрес запроса — контакт, который уже получил письмо со ссылкой
+    if in_cabinet and any(n.email_reason == REASON_DISABLED_BY_CONTACT for n in notices):
+        return False  # контакт отключил письма партнёрских событий: у него остаётся колокольчик (как у заказа)
     context = {
         "supplier_name": supplier.name,
         "reference": reference,

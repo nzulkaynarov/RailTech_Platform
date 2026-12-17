@@ -396,6 +396,7 @@ function ContractBody({
       {contract.term ? (
         <ContractTermBlock
           term={contract.term}
+          renewReceives={card.client_receives.renew_by_agreement}
           busy={busy}
           pending={pending}
           error={error}
@@ -410,6 +411,8 @@ function ContractBody({
           <ClientReceives info={card.client_receives.remark_accept} />
           <ClientReceives info={card.client_receives.remark_answer} />
         </>
+      ) : contract.remark?.actions.includes("vote") ? (
+        <ClientReceives info={card.client_receives.remark_vote} />
       ) : null}
       {contract.remark ? (
         <RemarkBlock

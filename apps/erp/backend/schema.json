@@ -70214,7 +70214,23 @@
                         ],
                         "nullable": true
                     },
+                    "renew_by_agreement": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "remark_accept": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "remark_vote": {
                         "allOf": [
                             {
                                 "$ref": "#/components/schemas/ClientReceives"
@@ -70262,6 +70278,8 @@
                     "mark_delivery",
                     "remark_accept",
                     "remark_answer",
+                    "remark_vote",
+                    "renew_by_agreement",
                     "send_contract",
                     "sign_contract"
                 ]

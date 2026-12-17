@@ -735,6 +735,8 @@ def send_gaps(order: SupplierOrder, lines) -> tuple[int, bool]:
 def send_order(
     user, order_id: int, *, to_email: str = "", partner_names: Optional[dict[int, dict]] = None
 ) -> SupplierOrder:
+    from portal.services.notices import REASON_DISABLED_BY_CONTACT
+
     from notifications.emails import EmailDeliveryError, send_templated_email
 
     require_supply(user)
@@ -765,14 +767,14 @@ def send_order(
         raise StockError("SUPPLIER_EMAIL_REQUIRED", 409)
     in_cabinet = partner_confirms_in_cabinet(order.supplier)
     # OUT-A2: уходит только выбранному человеку (адрес из окна или адрес поставщика), а не всем контактам с правом отвечать
-    picked = picked_contact(order.supplier, recipient) if in_cabinet else None
-    notices = _notify_partner(order, picked) if in_cabinet else []
+    notices = _notify_partner(order, picked_contact(order.supplier, recipient)) if in_cabinet else []
     by_cabinet = [n for n in notices if n.channel == NoticeChannel.EMAIL]
     emailed_addresses = {n.contact.email.strip().lower() for n in by_cabinet}
     # Письмо без ссылки нужно адресу, которому письмо со ссылкой из Кабинета не ушло (вписан вручную, общая почта).
-    # Выбранный контакт, отключивший письма, письма «ответьте» тоже не получает (ДК-5).
-    answers_in_cabinet = picked is not None and picked.can_act
-    send_legacy = (not in_cabinet) or (recipient.strip().lower() not in emailed_addresses and not answers_in_cabinet)
+    # Контакт сам отключил письма — у него остаётся колокольчик, письма «ответьте» ему нет (ДК-5). Любая другая причина,
+    # по которой письма со ссылкой нет (не приглашён, неверный адрес), — прежнее письмо на выбранный адрес, как раньше.
+    mail_off = any(n.email_reason == REASON_DISABLED_BY_CONTACT for n in notices)
+    send_legacy = (not in_cabinet) or (recipient.strip().lower() not in emailed_addresses and not mail_off)
     context = {
         "supplier_name": order.supplier.name,
         "number": order.number,

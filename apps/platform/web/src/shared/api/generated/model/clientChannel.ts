@@ -4,12 +4,13 @@
  */
 
 /**
- * Как получатель узнает: письмо, бот Telegram, колокольчик Кабинета
+ * Как получатель узнает: письмо, бот (мессенджер), мессенджер «если клиент подключён» (ERP не знает связи), колокольчик Кабинета
  */
 export type ClientChannel = (typeof ClientChannel)[keyof typeof ClientChannel];
 
 export const ClientChannel = {
   email: "email",
   telegram: "telegram",
+  telegram_if_connected: "telegram_if_connected",
   cabinet: "cabinet",
 } as const;

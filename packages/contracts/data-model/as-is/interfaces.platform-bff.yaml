@@ -3453,7 +3453,7 @@ schemas:
       "client_receives": {"description": "OUT-A2: что клиент получит после «Выставить счёт» — решение ERP до нажатия; `null` — счёт уже выставлен", "nullable": true, "ref": "ClientReceives", "required": false}
   "ClientChannel":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getPayment", "issuePayment", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
-    meta: {"description": "Как получатель узнает: письмо, бот Telegram, колокольчик Кабинета", "enum": ["email", "telegram", "cabinet"], "type": "string"}
+    meta: {"description": "Как получатель узнает: письмо, бот (мессенджер), мессенджер «если клиент подключён» (ERP не знает связи), колокольчик Кабинета", "enum": ["email", "telegram", "telegram_if_connected", "cabinet"], "type": "string"}
   "ClientReceivesPerson":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getPayment", "issuePayment", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -3477,7 +3477,9 @@ schemas:
       "send_contract": {"nullable": true, "ref": "ClientReceives", "required": false}
       "sign_contract": {"nullable": true, "ref": "ClientReceives", "required": false}
       "decline_renewal": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "renew_by_agreement": {"nullable": true, "ref": "ClientReceives", "required": false}
       "remark_accept": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "remark_vote": {"nullable": true, "ref": "ClientReceives", "required": false}
       "remark_answer": {"nullable": true, "ref": "ClientReceives", "required": false}
       "issue_act": {"nullable": true, "ref": "ClientReceives", "required": false}
       "mark_delivery": {"nullable": true, "ref": "ClientReceives", "required": false}
