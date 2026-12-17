@@ -1445,6 +1445,7 @@ def quote_signer(quote, profile, lang: str, executor=None) -> tuple[str, str]:
     исполнитель заявки (та же запись, что подпись письма, `signature_of`): имя и должность, как записаны в «Сотрудниках»;
     должности нет — печатается имя. Нет никого — пусто (и строки «С уважением,» тогда нет). Слов по умолчанию не
     подставляем, роль подписантом не становится: роль — набор прав."""
+    from accounts.services.staff_position import position_of
     from crm.services.quotes.verification import quote_is_signed
 
     if quote_is_signed(quote):
@@ -1455,7 +1456,7 @@ def quote_signer(quote, profile, lang: str, executor=None) -> tuple[str, str]:
     if executor is not None and getattr(executor, "is_active", True):
         person = (executor.get_full_name() or "").strip()
         if person:
-            return (getattr(executor, "position", "") or "").strip(), person
+            return position_of(executor, lang), person
     return "", ""
 
 

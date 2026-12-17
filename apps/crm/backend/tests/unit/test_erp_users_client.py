@@ -247,3 +247,23 @@ def test_provision_payload_carries_show_test_only_when_set() -> None:
     )
     assert "show_test" not in base.as_json()
     assert replace(base, show_test=True).as_json()["show_test"] is True
+
+
+def test_provision_payload_carries_the_position_only_when_known() -> None:
+    """SIGN-POS: код и русский снимок должности уходят в ERP; нет должности — нет полей."""
+    from dataclasses import replace
+
+    from app.integrations.erp_users import ProvisionPayload
+
+    base = ProvisionPayload(
+        crm_user_id=1, email="a@x.uz", name="А", role="backoffice", permissions=()
+    )
+    assert "position" not in base.as_json()
+    assert "position_code" not in base.as_json()
+    chosen = replace(base, position="Менеджер по продажам", position_code="sales_manager").as_json()
+    assert (chosen["position"], chosen["position_code"]) == (
+        "Менеджер по продажам",
+        "sales_manager",
+    )
+    cleared = replace(base, position="", position_code=None).as_json()
+    assert (cleared["position"], cleared["position_code"]) == ("", None)
