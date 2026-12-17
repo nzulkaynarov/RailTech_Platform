@@ -346,3 +346,13 @@ async def test_holders_never_list_the_platform_owner_but_list_a_wide_admin(
     assert "Админ Админов" not in owner_only
     assert "Админ Админов" not in with_wide
     assert with_wide == ["Широков Админ"]
+
+
+async def test_service_account_with_the_section_is_not_offered(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
+) -> None:
+    """RESP-2: служебная запись с нужным разделом не предлагается человеком в списках выбора."""
+    await UserService(sessions).update(Actor.system(), team["engineer"], UserPatch(is_service=True))
+    services = ask(client, "dir@railtech.uz", "?section=erp.calc.services&level=full")
+    assert "Ильдар Инженеров" not in names(services)
+    assert "Рустам Директоров" in names(services)

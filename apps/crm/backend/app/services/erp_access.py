@@ -84,6 +84,7 @@ class ErpAccessService:
                 permissions=access.permissions,
                 role_codes=role_codes,
                 show_test=user.show_test,
+                is_service=bool(user.is_service),
             )
 
     async def revoke(self, user_id: int) -> Outcome:

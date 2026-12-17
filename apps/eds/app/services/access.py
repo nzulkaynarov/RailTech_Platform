@@ -189,6 +189,7 @@ def step_open_to(employee: Employee) -> ColumnElement[bool]:
     other_holder = exists(
         select(1).where(
             Employee.is_active.is_(True),
+            Employee.is_service.is_(False),
             Employee.crm_user_id != employee.crm_user_id,
             ApprovalStep.assignee_permission == any_(Employee.permissions_eds),
         )

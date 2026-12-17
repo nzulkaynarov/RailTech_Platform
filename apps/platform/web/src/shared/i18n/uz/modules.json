@@ -615,7 +615,8 @@
       },
       "service": {
         "tag": "Xizmat hisobi",
-        "label": "Xizmat hisobi — jamoada körsatilmasin"
+        "label": "Xizmat hisobi",
+        "hint": "Inson sifatida taklif qilinmaydi: tanlov röyxatlarida, «kim qila oladi» röyxatida va bildirishnomalarda yöq. Bu hisob bilan kirish mumkin."
       },
       "access": {
         "erpPending": "Kiriş berilmoqda",

@@ -22,6 +22,7 @@ entities:
       events: [identity.user.created.v1, identity.user.updated.v1, identity.user.deactivated.v1]
     ownership:
       - {group: "личные поля сотрудника (имя, должность, телефон, фото)", owner: crm, columns: [erp.accounts_customuser.first_name, erp.accounts_customuser.last_name, erp.accounts_customuser.phone, erp.accounts_customuser.position, erp.accounts_customuser.avatar], via: "вызов provisioning ERP; в ERP те же поля заведены вторым хранилищем, и правятся там"}
+      - {group: "служебная учётная запись (RESP-2)", owner: crm, columns: [erp.accounts_customuser.is_service, eds.employees.is_service], via: "identity.user.*: поле is_service снимка (EDS); провижининг ERP: поле is_service (ERP); пишет только приёмник, правка — в CRM («Настройки · Сотрудники»)"}
     attributes:
       - table: crm.users
         complete: true

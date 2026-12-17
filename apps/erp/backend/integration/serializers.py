@@ -324,6 +324,7 @@ class ProvisionUserRequestSerializer(serializers.Serializer):
     is_active = serializers.BooleanField(default=True, required=False)
     # ТЕСТ-2: «Показывать тестовые» из профиля CRM; поля нет — не трогаем (старый CRM)
     show_test = serializers.BooleanField(required=False)
+    is_service = serializers.BooleanField(required=False)  # RESP-2: служебная запись CRM
 
 
 class ProvisionUserResponseSerializer(serializers.Serializer):

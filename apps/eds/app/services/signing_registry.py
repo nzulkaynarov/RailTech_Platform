@@ -475,7 +475,9 @@ async def setup_hint(session: AsyncSession) -> SigningSetupHint:
     director: PersonRef | None = None
     if name is not None:
         wanted = " ".join(name.lower().split())
-        rows = (await session.execute(select(Employee).where(Employee.is_active.is_(True)))).scalars()
+        rows = (
+            await session.execute(select(Employee).where(Employee.is_active.is_(True), Employee.is_service.is_(False)))
+        ).scalars()
         matches = [e for e in rows if " ".join(e.full_name.lower().split()) == wanted]
         if len(matches) == 1:
             director = PersonRef(crm_user_id=matches[0].crm_user_id, full_name=matches[0].full_name)

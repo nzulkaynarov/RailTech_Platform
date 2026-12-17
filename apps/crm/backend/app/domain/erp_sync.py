@@ -27,6 +27,8 @@ class AccessState:
     erp_role_codes: tuple[str, ...] = ()
     # Роли Платформы (id, R-1): определяют права ERP; порядок не важен.
     platform_role_ids: tuple[int, ...] = ()
+    # Служебная запись (RESP-2): ERP узнаёт её провижинингом, смена — повод для него.
+    is_service: bool = False
 
     @property
     def has_erp(self) -> bool:
@@ -45,11 +47,13 @@ def sync_action(before: AccessState, after: AccessState) -> SyncAction | None:
         before.full_name,
         set(before.erp_role_codes),
         set(before.platform_role_ids),
+        before.is_service,
     ) != (
         set(after.roles),
         after.full_name,
         set(after.erp_role_codes),
         set(after.platform_role_ids),
+        after.is_service,
     )
     return "provision" if became_available or profile_changed else None
 

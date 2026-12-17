@@ -773,6 +773,8 @@ EDS) — резерв: `docker compose … exec crm-api python -m app republish-
 повторов задачи (≈10 мин, задачи провижининга ушли в сбой) или в карточках сотрудников остались ошибки синхронизации ERP
 (`erp_sync`); повтор безопасен.
 
+**Служебная запись во всех системах (RESP-2).** Признак `users.is_service` ведёт CRM; EDS получает его полем `is_service` снимка `identity.user.*` (колонка `employees.is_service`), ERP — полем провижининга (`accounts_customuser.is_service`). Миграции ERP (`accounts.0017`) и EDS (`4911cca19f5b`) — только добавление колонки с умолчанием «нет», обратимые. Ручной шаг не нужен: отпечатки каталога (`eds_permissions` и `erp_permissions`) изменились, поэтому первый старт `crm-worker` после выкладки сам переопубликует снимки всех сотрудников и перепровижинит сотрудников с доступом к ERP (в логе `eds_rights_republished`, `erp_rights_reprovisioned`); служебные записи получают признак тем же ходом. Резерв — `republish-identity` и `reprovision-erp` (выше). Проверка: в базе EDS `SELECT count(*) FROM employees WHERE is_service` равно числу служебных записей в CRM; в ERP `SELECT count(*) FROM accounts_customuser WHERE is_service` равно числу служебных записей с доступом к ERP. До переопубликации служебная запись в ERP и EDS ведёт себя как прежде (в списках есть).
+
 **Откат.** `rollback.sh` на тег до EDS убирает его контейнеры (`--remove-orphans`) и не проверяет здоровье; на тег с EDS тянет `eds-api` и ждёт `healthy`.
 Миграции Alembic EDS не откатываются (как у CRM и ERP). Сброс `reset-prod.sh` (S0-8) включает базу `eds` и бакет `eds-private`: список — `crm,erp,eds`, дамп `eds` обязателен, подтверждение на VPS 2 — ввод `crm,erp,eds`.
 

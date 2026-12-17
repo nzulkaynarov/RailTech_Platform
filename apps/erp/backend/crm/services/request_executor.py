@@ -68,7 +68,7 @@ def _is_open(deal) -> bool:
 def _eligible(user) -> bool:
     """Активный сотрудник своей компании с правом отправлять КП: тот, на кого заявку можно оформить."""
     company_id = own_company_id()
-    if not company_id or not user.is_active:
+    if not company_id or not user.is_active or user.is_service:  # RESP-2: служебная запись — не исполнитель
         return False
     if not user.memberships.filter(company_id=company_id, is_active=True).exists():
         return False

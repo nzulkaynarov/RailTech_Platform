@@ -208,6 +208,24 @@ async def test_assign_rejects_unknown_inactive_same_person_and_reversed_term(
     assert client.patch(url, json=reversed_term, headers=admin).status_code == 422
 
 
+async def test_service_account_is_not_assigned_to_a_zone(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    staff: dict[str, tuple[int, dict[str, str]]],
+) -> None:
+    """RESP-2: служебная запись — не ответственный, не заместитель и не куратор зоны."""
+    admin = staff["admin"][1]
+    zid = _create(client, admin)["id"]
+    service, _ = await make_user(sessions, "service@railtech.uz", ["viewer"])
+    async with sessions() as session, session.begin():
+        await session.execute(
+            text("UPDATE users SET is_service = true WHERE id = :i"), {"i": service.id}
+        )
+    url = f"{ZONES}/{zid}"
+    for field in ("responsible_user_id", "deputy_user_id", "curator_user_id"):
+        assert client.patch(url, json={field: service.id}, headers=admin).status_code == 422, field
+
+
 async def test_inactive_assigned_person_does_not_block_saving_other_fields(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],
