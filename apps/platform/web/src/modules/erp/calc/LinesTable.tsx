@@ -1,3 +1,4 @@
+import { useReasonOf } from "../../../shared/api/actionError";
 import { App, Button, InputNumber, Popconfirm, Popover, Select } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,7 +16,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { ScrollRegion } from "../../../shared/ui/FormParts";
 import { CrossIcon } from "../../../shared/ui/icons";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { calcRef, useApplySheet, useErrorText } from "./api";
+import { calcRef, useApplySheet } from "./api";
 import { useErrorText as useStockErrorText } from "../stock/api";
 import { MatchModal } from "./MatchModal";
 import { MismatchNote } from "./MismatchNote";
@@ -91,7 +92,7 @@ function NumberCell({
 function useLineActions(sheet: CalcSheet) {
   const { message } = App.useApp();
   const apply = useApplySheet();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const number = calcRef(sheet.number);
   const onError = (error: unknown) => {
     void message.error(errorText(error));
@@ -854,7 +855,10 @@ export function LinesTable({
   ) : null;
 
   if (sheet.lines.length === 0) {
-    return <p className="pf-hint pf-calc-empty">{t("lines.empty")}</p>;
+    const canAdd = sheet.rights.build && (sheet.rights.goods || sheet.rights.services);
+    return (
+      <p className="pf-hint pf-calc-empty">{t(canAdd ? "lines.empty" : "lines.emptyReadonly")}</p>
+    );
   }
 
   if (mobile) {

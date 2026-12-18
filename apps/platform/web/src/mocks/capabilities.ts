@@ -709,6 +709,17 @@ export const capabilitiesHandlers = [
     const session = readSession();
     const me = session ? buildMe(session) : undefined;
     const caller = readEmployees().find((e) => e.id === me?.id);
+    if (url.searchParams.get("grant") === "true") {
+      // Правило выдачи CRM: `admin: full` и сам раздел на уровне (не выше своего), владелец выдаёт любое
+      const givers = readEmployees().filter(
+        (e) =>
+          e.status !== "disabled" &&
+          !e.is_service &&
+          e.id !== caller?.id &&
+          (e.is_owner === true || (holds(e, "admin", "full") && holds(e, resource, need))),
+      );
+      return HttpResponse.json({ known: true, items: givers.map((e) => personOf(e)) });
+    }
     if (!caller || caller.is_owner === true || holds(caller, resource, need)) return forbidden();
     const rows = readEmployees().filter(
       (e) =>

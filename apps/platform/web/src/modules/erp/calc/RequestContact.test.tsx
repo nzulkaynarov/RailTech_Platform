@@ -13,7 +13,7 @@ const DRAFT = "ЗВ-2026-120";
 async function openDraft(email: string) {
   signIn(email);
   renderAt(`/erp/calc/${encodeURIComponent(DRAFT)}`);
-  expect(await screen.findByTestId("request-card-wait")).toBeVisible();
+  expect(await screen.findByText(/Сейчас ждём/)).toBeVisible();
 }
 
 describe("Заявка: контакт заявки (REQ-CONTACT)", () => {

@@ -371,14 +371,14 @@
         "line": 5,
         "line_id": 8,
         "line_ids": 4,
-        "position": 89,
+        "position": 90,
         "position_code": 10,
         "product": 20,
         "product_id": 30,
         "product_name": 5,
         "sku": 14
       },
-      "occurrences": 218,
+      "occurrences": 219,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -515,12 +515,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2738,
+    "openapi_schemas": 2740,
     "operations": 1798,
     "operations_with_operation_id": 1798,
-    "properties_all_nested": 15142,
+    "properties_all_nested": 15151,
     "properties_all_nested_events": 783,
-    "properties_with_description": 5066,
+    "properties_with_description": 5072,
     "properties_with_extension": 19,
     "properties_with_max_length": 1478,
     "properties_with_pattern": 423
@@ -528,7 +528,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 948,
+      "lower": 949,
       "mixed": 10,
       "other": 5
     },
@@ -560,7 +560,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 429,
+        "lower": 430,
         "mixed": 10,
         "other": 1
       }
@@ -568,7 +568,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3629,
+      "lower": 3633,
       "other": 60
     }
   },
@@ -594,7 +594,8 @@
         "at,reason": 1,
         "available_at,detail,missing,reason,retry_after_seconds,stage,who_can,zone": 1,
         "code,details,message": 1,
-        "code,details,message,source": 2,
+        "code,details,message,next,reason,source,who_can": 1,
+        "code,details,message,source": 1,
         "code,id": 1,
         "code,sections,severity": 2,
         "current,detail,expected,fields,free,given,max,missing_date,missing_prices,number,on_hand,reserved,shipped,target": 1,
@@ -735,7 +736,7 @@
         "ref:ItemRef": 14,
         "ref:ProductRef": 1,
         "ref:StockTraceProduct": 1,
-        "string": 115
+        "string": 116
       }
     }
   },
@@ -798,9 +799,9 @@
       "openapi": "3.1.0",
       "operations": 656,
       "operations_with_operation_id": 656,
-      "properties_all_nested": 5646,
-      "properties_top_level": 5492,
-      "schemas": 1110
+      "properties_all_nested": 5655,
+      "properties_top_level": 5501,
+      "schemas": 1112
     }
   }
 }

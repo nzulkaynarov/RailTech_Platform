@@ -9,10 +9,16 @@ import type { CapabilityHolders } from "../../shared/api/generated/model";
 const SHOWN = 3;
 
 /** «Вера Бухгалтерова, Олег Счётов и ещё 2»: до трёх имён, дальше счётчик. */
-export function holderNames(t: TFunction, people: readonly { name: string }[]): string {
-  const shown = people.slice(0, SHOWN).map((p) => p.name);
+export function holderNames(
+  t: TFunction,
+  people: readonly { name: string; position?: string | null | undefined }[],
+  mode: "count" | "all" | "shown" = "count",
+): string {
+  const shown = people
+    .slice(0, mode === "all" ? people.length : SHOWN)
+    .map((p) => (p.position ? `${p.name} (${p.position})` : p.name));
   const rest = people.length - shown.length;
-  return rest > 0
+  return rest > 0 && mode === "count"
     ? `${shown.join(", ")} ${t("capabilities:denied.holdersMore", { count: rest })}`
     : shown.join(", ");
 }
@@ -52,13 +58,15 @@ export function useHolders(
   resources: readonly string[] | string | undefined,
   need: "read" | "full",
   enabled: boolean,
+  /** Не держатели раздела, а те, кто может его ВЫДАТЬ (правило выдачи CRM) */
+  grant = false,
 ) {
   const list =
     resources === undefined ? [] : typeof resources === "string" ? [resources] : resources;
   const results = useQueries({
     queries: list.map((resource) =>
       getGetCapabilityHoldersQueryOptions(
-        { resource, need },
+        { resource, need, ...(grant ? { grant: true } : {}) },
         { query: { enabled, retry: false, staleTime: 60_000 } },
       ),
     ),

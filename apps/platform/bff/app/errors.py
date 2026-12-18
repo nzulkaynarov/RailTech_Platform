@@ -52,6 +52,10 @@ class ErrorBody(BaseModel):
     message: str
     source: Source
     details: dict[str, Any] | None = None
+    # WAY-OUT: отказ называет выход — подкод, кто может (имя и должность), что сделать
+    reason: str | None = None
+    who_can: list[dict[str, str]] | None = None
+    next: dict[str, str] | None = None
 
 
 class PlatformError(Exception):
@@ -67,9 +71,20 @@ class PlatformError(Exception):
         details: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
         clear_session: bool = False,
+        reason: str | None = None,
+        who_can: list[dict[str, str]] | None = None,
+        next: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
-        self.body = ErrorBody(code=code, message=message, source=source, details=details)
+        self.body = ErrorBody(
+            code=code,
+            message=message,
+            source=source,
+            details=details,
+            reason=reason,
+            who_can=who_can,
+            next=next,
+        )
         self.status_code = status_code
         self.headers = headers
         # Сессии больше нет: вместе с ошибкой браузеру уходит сброс cookie `rt_pf_*`.
