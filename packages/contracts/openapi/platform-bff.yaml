@@ -9008,6 +9008,7 @@ paths:
       parameters:
         - {name: resource, in: query, required: true, schema: {type: string, maxLength: 64}, description: 'Раздел каталога (`eds.payments`, …)'}
         - {name: need, in: query, required: false, schema: {type: string, enum: [read, full], default: full}}
+        - {name: grant, in: query, required: false, schema: {type: boolean, default: false}, description: 'Кто может ВЫДАТЬ раздел (правило выдачи CRM, ADR-0033 п. 6: не выше своего уровня; владелец платформы выдаёт любое), а не держит его. Служебных записей и вызывающего нет.'}
       responses:
         '200':
           description: Те, кто может
@@ -21480,6 +21481,39 @@ components:
           type: object
           description: Код и тело ошибки бэкенда, поля валидации — для разбора, не для показа
           additionalProperties: true
+        reason:
+          type: string
+          description: >-
+            Подкод отказа (WAY-OUT; как `details.reason`, когда сервер его знает): по нему экран берёт текст причины. Каждый отказ сервера несёт
+            причину, кто может и что сделать — переводчик отказов Платформы собирает это в одну фразу
+        who_can:
+          type: array
+          description: >-
+            Кто может это сделать (WAY-OUT): имя и должность, без почты, телефона и идентификаторов; служебных записей и
+            самого спрашивающего в списке нет. Нет поля — сервер не знает или не может назвать
+          items: {$ref: '#/components/schemas/RefusalPerson'}
+        next:
+          $ref: '#/components/schemas/RefusalNext'
+
+    RefusalPerson:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string}
+        position: {type: string}
+    RefusalNext:
+      type: object
+      additionalProperties: false
+      required: [action]
+      description: Что сделать после отказа — действие рядом с причиной
+      properties:
+        action:
+          type: string
+          enum: [remind, ask, take, open]
+          description: '`remind` — напомнить тому, кто решает; `ask` — попросить у держателя; `take` — взять себе; `open` — открыть объект'
+        label: {type: string, description: 'Подпись кнопки, если сервер её знает'}
+        target: {type: string, description: 'Адрес объекта для `open` (путь Платформы)'}
 
     BusDomain:
       type: string
@@ -34860,6 +34894,10 @@ components:
           format: date-time
           description: 'Когда напомнить можно снова (не чаще раза в час на шаг); null — можно сейчас'
         remindable: {type: boolean, description: 'Кнопка «Напомнить» есть: сотрудник — ответственный заявки и есть кому напоминать; час после прошлого — по `remind_available_at`'}
+        who_can:
+          type: array
+          items: {$ref: '#/components/schemas/RefusalPerson'}
+          description: 'WAY-OUT: шаг `resolution` или `quote_approval` без человека в ERP называет тех, кто его решает (имя и должность); нет поля — не известно'
 
     CalcClose:
       type: object

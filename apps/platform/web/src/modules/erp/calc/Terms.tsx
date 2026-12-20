@@ -1,3 +1,4 @@
+import { useReasonOf } from "../../../shared/api/actionError";
 import { App, Button, Card, Form, Input, InputNumber, Segmented } from "antd";
 import dayjs from "dayjs";
 import { useId, useState } from "react";
@@ -9,7 +10,7 @@ import { useUpdateCalcTerms } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
-import { calcRef, useApplySheet, useErrorText } from "./api";
+import { calcRef, useApplySheet } from "./api";
 import { UnitLabel } from "../../../shared/ui/UnitLabel";
 import { unitOf } from "../../../shared/lib/unit";
 
@@ -96,7 +97,7 @@ export function TermsForm({ sheet, onClose }: { sheet: CalcSheet; onClose: () =>
   const titleId = useId();
   const { message } = App.useApp();
   const apply = useApplySheet();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const [form] = Form.useForm<Values>();
   const terms = sheet.quote?.terms ?? EMPTY;
   const [coverLanguage, setCoverLanguage] = useState<CoverLanguage>("ru");

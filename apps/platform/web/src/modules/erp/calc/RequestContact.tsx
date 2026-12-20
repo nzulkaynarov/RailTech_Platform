@@ -1,3 +1,4 @@
+import { useReasonOf } from "../../../shared/api/actionError";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -8,7 +9,7 @@ import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { PersonPicker } from "../../../shared/ui/pickers";
 import { APPROVAL_KEYS, useInvalidatePrefixes } from "../../eds/refreshKeys";
 import { partnerPath } from "../../crm/common/params";
-import { calcRef, useErrorText, useRefreshCalc } from "./api";
+import { calcRef, useRefreshCalc } from "./api";
 
 /**
  * Выбор контакта заявки из активных людей её компании (REQ-CONTACT): выбор человека и есть смена, без ввода текста.
@@ -34,7 +35,7 @@ export function RequestContactPicker({
   const notify = useNotify();
   const refreshCalc = useRefreshCalc();
   const refreshApprovals = useInvalidatePrefixes(APPROVAL_KEYS);
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const [error, setError] = useState<string | null>(null);
   const change = useSetCalcRequestContact({
     mutation: {

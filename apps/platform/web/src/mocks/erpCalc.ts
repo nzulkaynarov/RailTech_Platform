@@ -43,6 +43,11 @@ const UNIT_NAMES: Record<string, string> = Object.fromEntries(UNITS.map((u) => [
 let memory: MockCalc[] | null = null;
 
 function read(): MockCalc[] {
+  const calcs = readStored();
+  return mockFlag(BARE_CALC) ? calcs.map((c) => ({ ...c, lines: [], assignees: [] })) : calcs;
+}
+
+function readStored(): MockCalc[] {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (raw) return JSON.parse(raw) as MockCalc[];
@@ -81,6 +86,8 @@ function executorOf(number: string, fallback: string | null) {
 
 /** Для тестов: исходные данные расчётов. */
 export const NO_RESOLUTION = "rt-pf-mock-no-resolution";
+/** Расчёт без строк и исполнителей зон (снимки «пустое состояние» и «Показать ещё N», WAY-1a) */
+export const BARE_CALC = "rt-pf-mock-calc-bare";
 
 export function resetCalcMock(): void {
   memory = null;
@@ -101,7 +108,13 @@ export function setDraftCrmWait(value: CalcRequestRow["crm_wait"]): void {
 /** Для тестов: перевести расчёт в нужное состояние (одобрен, отклонён директором и т. п.). */
 /** Кто может вести зону (имя и должность): моки RESP-CALC, как `who_can` ERP. */
 const ZONE_HOLDERS = {
-  goods: [{ name: "Демо Снабженцев", position: "Снабжение" }],
+  goods: [
+    { name: "Демо Снабженцев", position: "Снабжение" },
+    { name: "Пётр Закупкин", position: "Снабжение" },
+    { name: "Ольга Складова", position: "Склад" },
+    { name: "Игорь Поставкин", position: "Снабжение" },
+    { name: "Нина Тендерова", position: "Снабжение" },
+  ],
   services: [{ name: "Демо Инженеров", position: "Главный инженер" }],
 } as const satisfies Record<"goods" | "services", { name: string; position: string }[]>;
 
@@ -489,7 +502,7 @@ let draftClosed: { reason: string; comment: string } | null = null;
 /** IMP-2E: заявка без расчёта ждёт клиента CRM, а не резолюции (ставит e2e через `__mock/calc-crm-wait`); по умолчанию — резолюции. */
 let draftCrmWait: CalcRequestRow["crm_wait"] = null;
 
-type MockCard = ReturnType<typeof cardOfCalc>;
+type MockCard = ReturnType<typeof cardOfCalc> & { waiting?: CalcWaiting | null };
 
 function cardOfCalc(calc: MockCalc, user: Me) {
   const sheet = present(calc, user);
@@ -547,6 +560,20 @@ function cardOfDraft(user: Me): MockCard {
       reason: draftClosed?.reason ?? null,
       comment: draftClosed?.comment ?? null,
     },
+    // Резолюция директора: человека в ERP нет, сервер называет тех, кто её накладывает (WAY-OUT)
+    waiting:
+      draftClosed || draftCrmWait
+        ? null
+        : {
+            step: "resolution",
+            holders: [],
+            missing_zones: [],
+            since: "2026-10-20T09:00:00+05:00",
+            last_reminded_at: null,
+            remind_available_at: null,
+            remindable: false,
+            who_can: [{ name: "Дарья Директорова", position: "Директор" }],
+          },
     contact: contactOf(!draftClosed && level(user, "erp.calc") === "full"),
     executor: executorOf(DRAFT.number, "Мария Продавцова"),
     can_hand_over: !draftClosed && level(user, "erp.calc") === "full",

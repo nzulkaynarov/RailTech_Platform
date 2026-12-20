@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
+import { statusReason } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 
 /**
@@ -73,13 +74,9 @@ export function invoiceReason(error: unknown): InvoiceReason {
   if (error instanceof ApiError) {
     const reason = errorReason(error);
     if (reason && INVOICE_KNOWN.has(reason)) return reason as InvoiceReason;
-    if (error.status === 403) return "forbidden";
-    if (error.status === 404) return "not_found";
-    if (error.status === 422) return "validation";
-    if (error.status >= 500 || error.status === 0) return "unavailable";
-    return "unknown";
   }
-  return error instanceof TypeError ? "unavailable" : "unknown";
+  const status = statusReason(error);
+  return status === "conflict" ? "unknown" : status;
 }
 
 /** Отказ означает «карточка устарела»: введённое бесполезно, нужно обновить данные. */
@@ -124,12 +121,9 @@ export function memoReason(error: unknown): MemoReason {
     }
     const reason = errorReason(error);
     if (reason && MEMO_KNOWN.has(reason)) return reason as MemoReason;
-    if (error.status === 403) return "forbidden";
-    if (error.status === 422) return "validation";
-    if (error.status >= 500 || error.status === 0) return "unavailable";
-    return "unknown";
   }
-  return error instanceof TypeError ? "unavailable" : "unknown";
+  const status = statusReason(error);
+  return status === "conflict" || status === "not_found" ? "unknown" : status;
 }
 
 export function isMemoStale(reason: MemoReason): boolean {

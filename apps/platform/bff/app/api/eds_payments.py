@@ -11,7 +11,7 @@
 прежним ответом; остаток и «сумма больше остатка» считает ERP.
 """
 
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response, status
@@ -31,6 +31,7 @@ from app.eds_payments import (
     payments_error,
 )
 from app.errors import PlatformError
+from app.refusal import name_current_step_holders
 from app.schemas_eds_documents import EdsFile
 from app.schemas_eds_payments import (
     InvoiceTab,
@@ -97,6 +98,14 @@ async def get_memo(id: MemoId, authed: Reader) -> PaymentMemoCard:
     return await load_memo(_proxy(authed), str(id), authed)
 
 
+async def _memo_route(proxy: EdsProxy, document_id: str) -> tuple[Any, None]:
+    """Маршрут служебки оплаты (шаги по праву, адресата нет): по нему отказ называет решающего."""
+    doc = await proxy.request("GET", f"{API}/documents/{document_id}")
+    approval_id = doc.get("approval_id") if isinstance(doc, dict) else None
+    route = await proxy.request("GET", f"{API}/approvals/{approval_id}") if approval_id else None
+    return route, None
+
+
 @router.post(
     "/payment-memos/{id}/pay", response_model=PaymentMemoCard, operation_id="payPaymentMemo"
 )
@@ -108,7 +117,12 @@ async def pay_memo(id: MemoId, body: PaymentMemoPayIn, authed: Writer) -> Paymen
         "receipt_file_id": body.receipt_file_id,
         "note": body.note,
     }
-    paid = await proxy.request("POST", f"{API}/documents/{id}/payment", json=payload)
+    try:
+        paid = await proxy.request("POST", f"{API}/documents/{id}/payment", json=payload)
+    except PlatformError as error:
+        raise await name_current_step_holders(
+            authed.call, error, lambda: _memo_route(proxy, str(id))
+        ) from error
     return memo_card(await with_live_deal_number(authed, paid), None)
 
 

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
+import { WhoCan } from "../../../features/capabilities/WhoCan";
 import { BANK_DETAILS_PATH } from "../../../entities/setup/steps";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import type { Requisite } from "./requisites";
@@ -33,7 +34,9 @@ export function MissingRequisites({ missing }: { missing: readonly Requisite[] }
               {t("missingRequisites.open")}
             </LinkButton>
           ) : (
-            <p className="pf-hint">{t("missingRequisites.text")}</p>
+            <p className="pf-hint">
+              {t("missingRequisites.text")} <WhoCan resource="company.settings" />
+            </p>
           )}
         </>
       }

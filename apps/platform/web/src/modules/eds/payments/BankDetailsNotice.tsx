@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
+import { WhoCan } from "../../../features/capabilities/WhoCan";
 import { BANK_DETAILS_PATH } from "../../../entities/setup/steps";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 
@@ -22,7 +23,13 @@ export function BankDetailsNotice() {
       showIcon
       role="status"
       message={t("bankDetails.title")}
-      description={canFix ? undefined : t("bankDetails.text")}
+      description={
+        canFix ? undefined : (
+          <>
+            {t("bankDetails.text")} <WhoCan resource="company.settings" />
+          </>
+        )
+      }
       action={
         canFix ? (
           <LinkButton size="small" to={BANK_DETAILS_PATH}>

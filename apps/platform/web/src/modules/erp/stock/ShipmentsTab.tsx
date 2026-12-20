@@ -1,4 +1,5 @@
 import { DisabledReason } from "../../../shared/ui/DisabledReason";
+import { WhoCan } from "../../../features/capabilities/WhoCan";
 import { App, Button, Card, Input, InputNumber } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -209,7 +210,9 @@ function NewShipment({ manage }: { manage: boolean }) {
                       </div>
                     </>
                   ) : (
-                    <p className="pf-hint">{t("shipments.readOnly")}</p>
+                    <p className="pf-hint">
+                      {t("shipments.readOnly")} <WhoCan resource="erp.stock" />
+                    </p>
                   )}
                 </>
               )

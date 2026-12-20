@@ -1,10 +1,11 @@
+import { useReasonOf } from "../../../shared/api/actionError";
 import { Alert, App, Button } from "antd";
 import { useTranslation } from "react-i18next";
 
 import type { CalcSheet } from "../../../shared/api/generated/model";
 import { useNewCalcQuoteVersion } from "../../../shared/api/generated/platform-bff";
 import { holderNames } from "../../../features/capabilities/holders";
-import { calcRef, useApplySheet, useErrorText } from "./api";
+import { calcRef, useApplySheet } from "./api";
 import { CloseRequestButton } from "./CloseRequest";
 
 /**
@@ -16,7 +17,7 @@ export function ClientRejection({ sheet }: { sheet: CalcSheet }) {
   const { t: tc } = useTranslation("capabilities");
   const { message } = App.useApp();
   const apply = useApplySheet();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const revise = useNewCalcQuoteVersion({
     mutation: {
       onSuccess: (next) => {

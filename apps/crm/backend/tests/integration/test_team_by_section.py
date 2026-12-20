@@ -348,6 +348,53 @@ async def test_holders_never_list_the_platform_owner_but_list_a_wide_admin(
     assert with_wide == ["Широков Админ"]
 
 
+async def test_granters_of_a_section_name_only_those_who_may_give_it(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
+) -> None:
+    """WAY-1a, ADR-0033 п. 6: не-владелец выдаёт только то, что есть у него самого. «Администратор»
+    с одним `admin: full` раздел расчёта выдать не может; тот, у кого есть и `admin`, и раздел, и
+    владелец платформы — могут."""
+    narrow = await staff(sessions, "narrow@railtech.uz", "Нарек Узкий", ["ADMIN"])
+    wide = await staff(sessions, "wide@railtech.uz", "Аарон Админов", ["ADMIN", "tpl:SUPPLY"])
+    await unmark_owner(sessions, narrow)
+    await unmark_owner(sessions, wide)
+    headers = login(client, "man@railtech.uz", PASSWORD)
+
+    goods = names(
+        client.get("/api/v1/team/granters?section=erp.calc.goods&level=full", headers=headers)
+    )
+    payments = names(
+        client.get("/api/v1/team/granters?section=eds.payments&level=full", headers=headers)
+    )
+
+    assert "Нарек Узкий" not in goods
+    assert "Нарек Узкий" not in payments
+    assert "Аарон Админов" in goods
+    assert "Аарон Админов" not in payments
+    assert "Админ Админов" in goods  # владелец платформы выдаёт любое
+    assert "Админ Админов" in payments
+    only_one = client.get("/api/v1/team/granters?section=erp.calc.goods", headers=headers)
+    assert only_one.status_code == 422
+
+
+async def test_granters_of_a_section_refuse_a_caller_who_holds_it(
+    client: TestClient, team: dict[str, int]
+) -> None:
+    """WAY-1a, ACCESS-HINT: правило то же, что у `/team/holders`. Держателю раздела на этом
+    уровне ответа нет (403), иначе перебор ключей рисует карту прав; не держатель — список."""
+    own = client.get(
+        "/api/v1/team/granters?section=erp.calc.goods&level=full",
+        headers=login(client, "sup@railtech.uz", PASSWORD),
+    )
+    foreign = client.get(
+        "/api/v1/team/granters?section=eds.payments&level=full",
+        headers=login(client, "sup@railtech.uz", PASSWORD),
+    )
+
+    assert own.status_code == 403
+    assert foreign.status_code == 200
+
+
 async def test_service_account_with_the_section_is_not_offered(
     client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
 ) -> None:

@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
+import { WhoCan } from "../../../features/capabilities/WhoCan";
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import type { QuoteApprovalCard } from "../../../shared/api/generated/model";
@@ -31,6 +32,7 @@ function PanelBody({ quote }: { quote: QuoteApprovalCard }) {
         compact
         title={t("panel.openReadOnly.title")}
         text={t("panel.openReadOnly.text")}
+        note={<WhoCan resource="eds.drafts" />}
       />
     );
   } else {
