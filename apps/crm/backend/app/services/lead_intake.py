@@ -62,7 +62,7 @@ from app.schemas.lead_intake import ManualLeadIn, WebFormToken, WebLeadAccepted,
 from app.schemas.settings import AppSettings, WebFormSettings
 from app.security import audit
 from app.security.principal import Principal
-from app.services import known_contact, message_log, stages, web_lead_sla
+from app.services import known_contact, lead_acting, message_log, stages, web_lead_sla
 from app.services.client_notices import ClientNoticeService
 from app.services.mail_domain import DomainVerdict, MailDomainChecker
 from app.services.settings import SettingsService
@@ -314,12 +314,13 @@ class LeadIntakeService:
         await self._check_mail_domain(email)
         async with self._sessions() as session, session.begin():
             await _reject_duplicates(session, phone, email)
+            owner_id = await lead_acting.creator_as_owner(session, who)
             lead = Lead(
                 display_name=body.name.strip()[:255],
                 language=body.language,
                 stage=Stage.NEW.value,
-                owner_mode=OwnerMode.HUMAN.value,
-                assigned_user_id=who.user_id,
+                owner_mode=(OwnerMode.HUMAN if owner_id else OwnerMode.PAUSED).value,
+                assigned_user_id=owner_id,
                 source=source.value,
                 phone_e164=phone,
                 email=email,

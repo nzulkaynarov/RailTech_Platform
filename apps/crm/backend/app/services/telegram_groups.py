@@ -28,7 +28,7 @@ from app.repositories import telegram_groups as repo
 from app.security import audit
 from app.security.audit import Actor
 from app.security.principal import Principal
-from app.services import message_log
+from app.services import lead_acting, message_log
 from app.services.settings import SettingsService
 
 logger = structlog.get_logger(__name__)
@@ -251,7 +251,7 @@ class TelegramGroupService:
                 source=repo.GROUP,
                 stage=Stage.CUSTOMER.value,
                 client_id=client.id,
-                assigned_user_id=client.owner_user_id,
+                assigned_user_id=await lead_acting.person_or_none(session, client.owner_user_id),
             )
             session.add(lead)
             await session.flush()

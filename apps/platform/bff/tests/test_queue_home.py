@@ -444,3 +444,37 @@ async def test_queue_rows_and_cards_follow_the_interface_language(
     labels = {c["label"] for c in cards.json()["cards"]}
     assert "Menejersiz lidlar" in labels
     assert not any("Лиды" in label for label in labels)
+
+
+async def test_take_row_carries_the_line_and_the_phone_request_of_crm_and_hides_a_forbidden_take(
+    web: Web, fb: FeedBackends
+) -> None:
+    """RESP-1/OUT-A1: the row shows what CRM says «Взять» sends (the line and the phone request,
+    each on its own); a lead CRM does not let this person take gives no «Взять» row."""
+    fb.state["inbox"] = {
+        "escalations": [],
+        "mine": [],
+        "unassigned": [
+            {
+                **lead(5, "Со строкой"),
+                "can_take": True,
+                "take_notice": "Здравствуйте",
+                "take_asks_phone": False,
+            },
+            {
+                **lead(6, "Только номер"),
+                "can_take": True,
+                "take_notice": None,
+                "take_asks_phone": True,
+            },
+            {**lead(7, "Чужой"), "can_take": False, "take_notice": None, "take_asks_phone": True},
+        ],
+    }
+    await web.login(["MANAGER"])
+
+    items = await rows(web)
+
+    first, second = items["lead:5:take_lead"], items["lead:6:take_lead"]
+    assert (first["take_notice"], first["take_asks_phone"]) == ("Здравствуйте", False)
+    assert (second.get("take_notice"), second["take_asks_phone"]) == (None, True)
+    assert "lead:7:take_lead" not in items

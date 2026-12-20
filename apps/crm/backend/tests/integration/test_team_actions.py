@@ -51,7 +51,9 @@ async def test_hand_over_to_colleague_keeps_stage_and_tells_the_lead(
         "human",
         colleague.id,
     )
-    assert "aziza" in sender.sent[-1][1]
+    # OUT-A1: the client heard of the first taker only; the hand-over to a colleague adds nothing
+    assert len(sender.sent) == 1
+    assert "aziza" not in sender.sent[-1][1]
     team = client.get("/api/v1/team", headers=me).json()
     assert {m["id"] for m in team} >= {owner.id, colleague.id}
     assert viewer.id not in {m["id"] for m in team}

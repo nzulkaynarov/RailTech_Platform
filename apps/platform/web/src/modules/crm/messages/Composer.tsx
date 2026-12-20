@@ -3,7 +3,9 @@ import { Alert, App, Button, Input, Segmented, Select, Tag } from "antd";
 import { ApiError } from "../../../shared/api/errors";
 import { useId, useRef, useState } from "react";
 import type { TextAreaRef } from "antd/es/input/TextArea";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { takeLineText } from "../common/TakeLine";
 
 import { useAuth } from "../../../app/auth/useAuth";
 import type { ConversationCard } from "../../../shared/api/generated/model";
@@ -46,8 +48,19 @@ export type ComposerMode = "self" | "note";
  * «Перевести на английский»), что исходящее письмо и ответ на входящее: письмо уходит с оформлением, а ссылки не теряют
  * адреса. Telegram, кабинет и «Заметка команде» — простое поле, как раньше.
  */
+/** Почему поле ответа закрыто: «заберите» — только там, где «Взять» есть; иначе называем, кто может ответить (RESP-1) */
+function blockedReason(t: TFunction, card: ConversationCard): string {
+  if (card.my?.take) return t("composer.takeFirst");
+  const names = (card.my?.who_can ?? []).map((person) => person.name);
+  if (card.assigned && names.length > 0) {
+    return t("composer.ledByWho", { name: card.assigned.name, names: names.join(", ") });
+  }
+  if (card.assigned) return t("composer.ledBy", { name: card.assigned.name });
+  return t("composer.readOnly");
+}
+
 export function Composer({ card }: { card: ConversationCard }) {
-  const { t } = useTranslation("messages");
+  const { t } = useTranslation(["messages", "leads"]);
   const { me } = useAuth();
   const { message } = App.useApp();
   const refresh = useRefreshMessages();
@@ -75,7 +88,6 @@ export function Composer({ card }: { card: ConversationCard }) {
   // Копия ответа по почте (CONV-1): по умолчанию — адреса последнего письма клиента, каждый можно убрать
   const [dropped, setDropped] = useState<string[]>([]);
   const copy = (card.reply_cc ?? []).filter((address) => !dropped.includes(address));
-  const mine = card.owner_mode === "manager" && card.assigned?.id === me.id;
   // Тот же запрос, что у ленты (общий кэш): последнее письмо клиента — контекст помощника ответа по почте
   const thread = useGetCrmThread(card.lead, { limit: PAGE_SIZE }, { query: { enabled: rich } });
   const incoming = thread.data?.items.filter((m) => m.author === "lead").at(-1)?.text ?? "";
@@ -146,7 +158,10 @@ export function Composer({ card }: { card: ConversationCard }) {
     },
   });
 
-  const blocked = mode === "self" && !mine;
+  // Поле ответа открывает ответ CRM (`my.reply`, RESP-1): первый ответ свободному лиду берёт его сам, отдельного «Взять» нет
+  const blocked = mode === "self" && card.my?.reply !== true;
+  const replyLine = takeLineText(t, card.my?.take_notice, card.my?.take_asks_phone);
+  const blockedHint = blockedReason(t, card);
   const busy = reply.isPending || note.isPending;
   const send = () => {
     if (!filled || busy) return;
@@ -196,7 +211,7 @@ export function Composer({ card }: { card: ConversationCard }) {
             ]}
           />
         ) : null}
-        {mode === "self" && mine ? (
+        {mode === "self" && !blocked ? (
           <div className="pf-msg-composer-tools">
             <Select
               aria-label={t("composer.templates")}
@@ -274,7 +289,7 @@ export function Composer({ card }: { card: ConversationCard }) {
               ))}
             </div>
           ) : null}
-          {mine ? (
+          {!blocked ? (
             <LetterAssist
               value={doc}
               lang={lang}
@@ -307,13 +322,18 @@ export function Composer({ card }: { card: ConversationCard }) {
           }}
         />
       )}
+      {mode === "self" && !blocked && replyLine ? (
+        <p className="pf-hint" data-testid="client-gets-reply">
+          {replyLine}
+        </p>
+      ) : null}
       <div className="pf-msg-composer-foot">
         <span
           id={hintId}
           className={mode === "note" ? "pf-msg-hint pf-msg-hint--note" : "pf-msg-hint"}
         >
           {blocked
-            ? t("composer.takeFirst")
+            ? blockedHint
             : mode === "self"
               ? via === "email"
                 ? t("composer.selfHintEmail", { email: card.contacts.email ?? "" })

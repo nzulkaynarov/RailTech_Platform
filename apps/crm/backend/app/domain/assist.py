@@ -21,11 +21,6 @@ def _compact(text: str) -> str:
     return _THOUSANDS.sub("", text)
 
 
-def may_assist(*, assigned_user_id: int | None, user_id: int, is_admin: bool) -> bool:
-    """ИИ-помощь при ответе — как сам ответ: ответственный за лида или админ."""
-    return is_admin or (assigned_user_id is not None and assigned_user_id == user_id)
-
-
 def improve_adds_numbers(original: str, improved: str) -> bool:
     """В улучшенном тексте есть число, которого не было у менеджера (цена, дата, срок)."""
     return bool(unsupported_numbers(_compact(improved), [_compact(original)]))

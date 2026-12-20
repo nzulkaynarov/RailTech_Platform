@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.domain.backoffice import BackofficeMode
 from app.domain.contacts import partner_email
 from app.domain.errors import ConflictError, InvalidTransitionError, Reason
+from app.domain.lead_acting import Action
 from app.domain.stage_machine import decide
 from app.domain.stages import OwnerMode, Stage, TransitionSource
 from app.integrations.erp_partner import ErpPartnerClient, PartnerApplicationPayload
@@ -29,8 +30,8 @@ from app.repositories import events
 from app.schemas.partner_handoff import PartnerHandoffIn, PartnerHandoffOut
 from app.security import audit
 from app.security.principal import Principal
-from app.services import lead_parts
-from app.services.leads import _lead, _move, _require_owner
+from app.services import lead_acting, lead_parts
+from app.services.leads import _lead, _move
 
 logger = structlog.get_logger(__name__)
 
@@ -59,7 +60,7 @@ class PartnerHandoffService:
         email = partner_email(body.email)
         async with self._sessions() as session:
             lead = await _lead(session, lead_id)
-            await _require_owner(session, lead, who)
+            await lead_acting.require(session, lead, who, Action.PARTNER)
             done = _already(lead)
             if done is None:
                 # Everything that could refuse is checked BEFORE the ERP call: after it the lead

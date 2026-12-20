@@ -188,7 +188,7 @@ export function LeadAbout({ card }: { card: LeadCard }) {
   const { t } = useTranslation(["leads", "messages", "clients"]);
   const fmt = useFormat();
   const { me } = useAuth();
-  const rules = leadActionRules(me, card.assigned, card.status, card.my);
+  const rules = leadActionRules(me, card.status, card.my);
   const facts = factRows(t, card.facts);
   // Сообщения лида — на вкладке «Переписка», здесь запрос показан один раз и целиком
   const need = card.need;

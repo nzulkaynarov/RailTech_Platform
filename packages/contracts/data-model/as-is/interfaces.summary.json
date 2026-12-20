@@ -126,7 +126,7 @@
       "pattern": "(.*_)?(amount|sum|total|price|cost|summa|margin|balance|fee|tax|vat|debt|paid)(_.*)?"
     },
     "comment": {
-      "distinct_names": 28,
+      "distinct_names": 25,
       "names": {
         "answer_note": 5,
         "candidate_notes": 4,
@@ -147,9 +147,6 @@
         "notes_count": 1,
         "partner_note": 7,
         "remark": 9,
-        "remark_accept": 2,
-        "remark_answer": 2,
-        "remark_vote": 2,
         "remarks_by_staff": 3,
         "requires_comment": 5,
         "resolution_note": 3,
@@ -157,7 +154,7 @@
         "review_notes": 2,
         "signed_note": 5
       },
-      "occurrences": 278,
+      "occurrences": 272,
       "pattern": "(.*_)?(comment|comments|note|notes|remark|remarks|memo)(_.*)?"
     },
     "company_ref": {
@@ -350,7 +347,7 @@
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
-      "distinct_names": 9,
+      "distinct_names": 10,
       "names": {
         "client_phone_e164": 1,
         "company_phone": 2,
@@ -360,9 +357,10 @@
         "phone_mask": 1,
         "phone_placeholder": 1,
         "phone_requested_at": 2,
-        "require_phone_for_human_request": 2
+        "require_phone_for_human_request": 2,
+        "take_asks_phone": 6
       },
-      "occurrences": 89,
+      "occurrences": 95,
       "pattern": "(.*_)?(phone|tel|telephone|mobile|msisdn)(_.*)?"
     },
     "product_ref": {
@@ -518,12 +516,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2747,
+    "openapi_schemas": 2741,
     "operations": 1798,
     "operations_with_operation_id": 1798,
-    "properties_all_nested": 15191,
+    "properties_all_nested": 15190,
     "properties_all_nested_events": 783,
-    "properties_with_description": 5088,
+    "properties_with_description": 5087,
     "properties_with_extension": 19,
     "properties_with_max_length": 1478,
     "properties_with_pattern": 423
@@ -531,7 +529,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 950,
+      "lower": 949,
       "mixed": 10,
       "other": 5
     },
@@ -563,7 +561,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 431,
+        "lower": 430,
         "mixed": 10,
         "other": 1
       }
@@ -571,7 +569,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3637,
+      "lower": 3633,
       "other": 60
     }
   },
@@ -757,9 +755,9 @@
       "openapi": "3.1.0",
       "operations": 284,
       "operations_with_operation_id": 284,
-      "properties_all_nested": 1961,
-      "properties_top_level": 1961,
-      "schemas": 354
+      "properties_all_nested": 1983,
+      "properties_top_level": 1983,
+      "schemas": 355
     },
     "eds": {
       "extensions": 108,
@@ -784,9 +782,9 @@
       "openapi": "3.0.3",
       "operations": 618,
       "operations_with_operation_id": 618,
-      "properties_all_nested": 4468,
-      "properties_top_level": 4468,
-      "schemas": 827
+      "properties_all_nested": 4448,
+      "properties_top_level": 4448,
+      "schemas": 824
     },
     "erp-portal": {
       "extensions": 5,
@@ -802,9 +800,9 @@
       "openapi": "3.1.0",
       "operations": 656,
       "operations_with_operation_id": 656,
-      "properties_all_nested": 5675,
-      "properties_top_level": 5521,
-      "schemas": 1116
+      "properties_all_nested": 5672,
+      "properties_top_level": 5518,
+      "schemas": 1112
     }
   }
 }

@@ -30,6 +30,19 @@ export interface LeadRow {
   unread: boolean;
   /** Открытая передача от бота ждёт «Забрать» */
   handoff_open: boolean;
+  /** RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает */
+  take?: boolean;
+  /**
+   * RESP-1: что получит клиент после «Взять» этой строки; нет — ничего
+   * @nullable
+   */
+  take_notice?: string | null;
+  /** RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM) */
+  take_asks_phone?: boolean;
+  /** RESP-1: «Разобрать» первой линии в строке — ответ CRM (decide HAND_OVER) */
+  hand_over?: boolean;
+  /** RESP-1: «Создать заявку» в строке — ответ CRM (decide CREATE_REQUEST) */
+  create_request?: boolean;
   /** Истёк срок ответа по передаче */
   overdue: boolean;
   /**

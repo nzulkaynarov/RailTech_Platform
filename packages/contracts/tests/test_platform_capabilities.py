@@ -155,6 +155,10 @@ def test_crm_codes_are_enforced_somewhere_in_crm() -> None:
     }
     for code in sorted(named("crm")):
         resource, _, act = code.partition(":")
+        if code == "leads:override":
+            # RESP-1: проверяется не casbin-кодом, а разделом матрицы ролей (`lead_acting.decide`, факт holds_override)
+            assert any("crm.leads.override" in text for text in code_files.values()), code
+            continue
         if code in by_word:
             pattern = re.compile(
                 r"dialog\(\s*[\"']"
