@@ -1,0 +1,112 @@
+"""WAY-OUT: отказ по разделу несёт `who_can` (имя и должность); контактов и ид нет."""
+
+import httpx
+
+from tests.backends import Backends
+from tests.conftest import Web
+from tests.consts import CRM_URL
+
+ROUTE = "/api/v1/admin/capabilities"  # раздел «Администрирование»: менеджеру не положен
+
+
+async def test_a_refusal_names_who_can_by_name_and_position_only(web: Web, be: Backends) -> None:
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {
+                    "id": 5,
+                    "full_name": "Вера Бухгалтерова",
+                    "initials": "ВБ",
+                    "position": "Бухгалтер",
+                    "email": "secret@example.test",
+                    "phone": "+10000000",
+                },
+                {"id": 6, "full_name": "Олег Счётов", "initials": "ОС", "position": None},
+            ],
+        )
+    )
+    await web.login(["MANAGER"])
+
+    response = await web.client.get(ROUTE)
+
+    assert response.status_code == 403, response.text
+    body = response.json()
+    assert body["code"] == "FORBIDDEN"
+    assert body["details"]["resource"]
+    assert body["who_can"] == [
+        {"name": "Вера Бухгалтерова", "position": "Бухгалтер"},
+        {"name": "Олег Счётов"},
+    ]
+    assert "secret@example.test" not in response.text
+    assert "+10000000" not in response.text
+
+
+async def test_a_refusal_has_no_who_can_when_the_list_is_unknown(web: Web, be: Backends) -> None:
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(500))
+    await web.login(["MANAGER"])
+
+    response = await web.client.get(ROUTE)
+
+    assert response.status_code == 403, response.text
+    assert "who_can" not in response.json()
+
+
+async def test_grant_holders_come_from_the_crm_grant_rule_not_from_admin(
+    web: Web, be: Backends
+) -> None:
+    """WAY-1a: «Выдать право может» — правило выдачи CRM по разделу, а не держатели `admin`."""
+    seen: list[dict[str, str]] = []
+
+    def granters(request: httpx.Request) -> httpx.Response:
+        seen.append(dict(request.url.params))
+        return httpx.Response(
+            200, json=[{"id": 9, "full_name": "Дарья Директорова", "position": "Директор"}]
+        )
+
+    route = be.router.get(f"{CRM_URL}/api/v1/team/granters").mock(side_effect=granters)
+    await web.login(["MANAGER"])
+
+    response = await web.client.get(
+        "/api/v1/me/capability-holders",
+        params={"resource": "erp.calc.goods", "need": "full", "grant": "true"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert route.called
+    assert seen == [{"section": "erp.calc.goods", "level": "full"}]
+    assert [p["name"] for p in response.json()["items"]] == ["Дарья Директорова"]
+
+
+async def test_a_nameless_person_is_not_named_in_who_can(web: Web, be: Backends) -> None:
+    """Запись без имени (почта или «Сотрудник #N») людьми не называем."""
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {"id": 1, "full_name": "ivan@example.test"},
+                {"id": 2, "full_name": "Сотрудник #2"},
+                {"id": 3, "full_name": "Олег Счётов", "position": "Бухгалтер"},
+            ],
+        )
+    )
+    await web.login(["MANAGER"])
+
+    response = await web.client.get(ROUTE)
+
+    assert response.json()["who_can"] == [{"name": "Олег Счётов", "position": "Бухгалтер"}]
+
+
+async def test_grant_holders_follow_the_access_hint_rule_for_a_holder(
+    web: Web, be: Backends
+) -> None:
+    """WAY-1a: держателю раздела список «кто выдаёт» не отдаётся (403 CRM даёт 403, не пустой)."""
+    be.router.get(f"{CRM_URL}/api/v1/team/granters").mock(return_value=httpx.Response(403))
+    await web.login(["MANAGER"])
+
+    response = await web.client.get(
+        "/api/v1/me/capability-holders",
+        params={"resource": "crm.leads", "need": "full", "grant": "true"},
+    )
+
+    assert response.status_code == 403

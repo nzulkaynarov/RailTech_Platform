@@ -4,6 +4,8 @@
  */
 import type { ErrorDetails } from "./errorDetails";
 import type { ErrorSource } from "./errorSource";
+import type { RefusalNext } from "./refusalNext";
+import type { RefusalPerson } from "./refusalPerson";
 
 export interface Error {
   /** Стабильный код (`INVALID_CREDENTIALS`, `SESSION_EXPIRED`, `CSRF_FAILED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `TOO_MANY_REQUESTS`, `BACKEND_UNAVAILABLE`, `NO_PLATFORM_ROLE`, `USER_DISABLED`, `ACCOUNT_LOCKED`, `CONFLICT`, `WRONG_PASSWORD`, `EMAIL_EXISTS`, `LAST_ADMIN`, `LAST_DIRECTOR`, `ROLE_IN_USE`, `ROLE_SYSTEM`, `ROLES_REQUIRED`, `STEP_UP_REQUIRED`, `NOT_CONFIGURED`, `SECRETS_KEY_MISSING`, `SERVICE_NOT_SWITCHABLE`, `INTEGRATION_FAILED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `COMPANY_NOT_SET`, `SETUP_DONE`, `SETUP_CODE_INVALID`, `SETUP_CODE_EXPIRED`, `SETUP_LOCKED`, `OWN_COMPANY_ALREADY_EXISTS`, `ERP_NOT_CONNECTED`, `INTERNAL_ERROR`, `BAD_REQUEST`, `METHOD_NOT_ALLOWED`, `HTTP_<статус>`) */
@@ -13,4 +15,9 @@ export interface Error {
   source: ErrorSource;
   /** Код и тело ошибки бэкенда, поля валидации — для разбора, не для показа */
   details?: ErrorDetails;
+  /** Подкод отказа (WAY-OUT; как `details.reason`, когда сервер его знает): по нему экран берёт текст причины. Каждый отказ сервера несёт причину, кто может и что сделать — переводчик отказов Платформы собирает это в одну фразу */
+  reason?: string;
+  /** Кто может это сделать (WAY-OUT): имя и должность, без почты, телефона и идентификаторов; служебных записей и самого спрашивающего в списке нет. Нет поля — сервер не знает или не может назвать */
+  who_can?: RefusalPerson[];
+  next?: RefusalNext;
 }

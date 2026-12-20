@@ -2,6 +2,7 @@ import { App, Button, Select } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { statusReason } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 import type {
   PaymentCard,
@@ -27,11 +28,9 @@ function attachReason(error: unknown): string {
     if (error.status === 413) return "too_large";
     if (error.status === 415) return "unsupported";
     if (error.status === 409) return "not_open";
-    if (error.status === 403) return "forbidden";
-    if (error.status >= 500 || error.status === 0) return "unavailable";
-    return "unknown";
   }
-  return error instanceof TypeError ? "unavailable" : "unknown";
+  const status = statusReason(error);
+  return status === "forbidden" || status === "unavailable" ? status : "unknown";
 }
 
 /** Платёжки клиента по счёту: файл, откуда пришла, когда, кто приложил; скачать можно любую. */

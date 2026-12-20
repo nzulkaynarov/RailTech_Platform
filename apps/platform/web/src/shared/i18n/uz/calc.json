@@ -124,6 +124,8 @@
     "approvedAfterSend": "TT: {{word}}. Hisob-kitob özgartiriş uçun yopiq.",
     "readOnly": "Faqat köriş.",
     "zoneWho": "{{zone}} böyiça qatorlar va vizani qiladi: {{names}}.",
+    "zoneMore": "Yana {{count}} tasini körsatiş",
+    "grantWho": "Huquqni berişi mumkin: {{names}}.",
     "zoneNobody": "{{zone}} böyiça qatorlar va vizani hozir heç kim qila olmaydi.",
     "zoneName": { "goods": "tovarlar", "services": "xizmatlar" },
     "notStarted": {
@@ -197,6 +199,7 @@
     "signedGroup": "{{group}} ✓",
     "waits": "{{group}} · kutmoqda",
     "empty": "Hozirça qatorlar yöq. Qator qöşing yoki ariza matnini ajrating.",
+    "emptyReadonly": "Hozirça qatorlar yöq. Ularni hisob-kitobni yurituvçi qöşadi.",
     "dealMargin": "Bitim marjasi",
     "totals": "Jami",
     "noVat": "QQSsiz",
@@ -366,6 +369,15 @@
     "done": "Ariza kontakti almaştirildi"
   },
   "errors": {
+    "quote_frozen": "KP mijozga yuborilgan: qatorlar tahrirlanmaydi. Tuzatiş kerak bölsa, «Qaytarib olib tuzatiş» tugmasini bosing.",
+    "catalog_match_pending": "Avval katalogdan pozitsiyani yoki «Yangi pozitsiya»ni tanlang.",
+    "calc_not_started": "Hisob-kitob hali boşlanmagan. «Hisob-kitobni boşlaş» tugmasini bosing.",
+    "quote_not_awaiting_client": "KP endi mijoz qaroriga muhtoj emas: u qabul qilingan, rad etilgan, yopilgan yoki almaştirilgan. Ekranni yangilang.",
+    "quote_already_sent": "KP mijozga yuborilgan. Tuzatiş uçun «Qaytarib olib tuzatiş»dan foydalaning; ekranni yangilang.",
+    "quote_not_ready_to_send": "KP ni bu usulda tuzatib bölmaydi: u tasdiqlanmagan yoki yangi versiya bilan almaştirilgan. Ekranni yangilang.",
+    "ai_disabled": "AI tahlili model sozlamalarida öçirilgan. Qatorlarni qöl bilan qöşing.",
+    "request_text_empty": "Arizada tahlil qiliş uçun matn yöq. Matnni maydonga qöying.",
+    "product_archived": "Bu katalog pozitsiyasi arxivda. Boşqasini yoki «Yangi pozitsiya»ni tanlang.",
     "contact_not_of_company": "Kontakt ariza kompaniyasining odami bölişi kerak.",
     "contact_archived": "Bu odam öçirilgan: boşqasini tanlang.",
     "request_closed": "Ariza yopilgan: kontaktni özgartirib bölmaydi.",

@@ -1,3 +1,4 @@
+import { useReasonOf } from "../../../shared/api/actionError";
 import { Alert, App, Button, Checkbox, Form, Input, Select, Spin, Upload } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,7 +19,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { FormSheet } from "../../../shared/ui/FormSheet";
 import { LegacyImportLink } from "../../../shared/ui/LegacyImportLink";
-import { calcRef, useApplySheet, useErrorText } from "./api";
+import { calcRef, useApplySheet } from "./api";
 import { pastedRows } from "./pasteRows";
 import { useFormat } from "../../../shared/lib/useFormat";
 
@@ -49,7 +50,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
   const { t } = useTranslation("calc");
   const { message } = App.useApp();
   const apply = useApplySheet();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const [text, setText] = useState(sheet.request.text);
   const [jobId, setJobId] = useState<string | null>(null);
   const [registered, setRegistered] = useState<LegacyImportRef | null>(null);

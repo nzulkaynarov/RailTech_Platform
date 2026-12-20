@@ -466,6 +466,10 @@ describe("Проект: договор (строка документа)", () =>
     expect(noHolder).toHaveTextContent("Некому поставить визу: право");
     expect(within(noHolder).queryByRole("link")).toBeNull();
     expect(noHolder).toHaveTextContent("Попросите администратора назначить роль: право.");
+    // WAY-OUT #9: и кто может назначить
+    expect((await within(noHolder).findByTestId("who-can")).textContent).toMatch(
+      /^Это могут: .+\.$/,
+    );
   });
 
   it("Х-1: визы собираются — «На подпись» не предлагается (повтор отказал бы), причина по факту открытого запроса", async () => {

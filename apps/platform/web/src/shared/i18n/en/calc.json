@@ -124,6 +124,8 @@
     "approvedAfterSend": "Quote: {{word}}. Costing is locked.",
     "readOnly": "View only.",
     "zoneWho": "Lines and sign-off for {{zone}}: {{names}}.",
+    "zoneMore": "Show {{count}} more",
+    "grantWho": "Access can be granted by: {{names}}.",
     "zoneNobody": "Nobody can handle lines and sign-off for {{zone}} right now.",
     "zoneName": { "goods": "goods", "services": "services" },
     "notStarted": {
@@ -197,6 +199,7 @@
     "signedGroup": "{{group}} ✓",
     "waits": "{{group}} · waiting",
     "empty": "No lines yet. Add a line or parse the request text.",
+    "emptyReadonly": "No lines yet. They are added by whoever runs the calculation.",
     "dealMargin": "Deal margin",
     "totals": "Total",
     "noVat": "excl. VAT",
@@ -366,6 +369,15 @@
     "done": "Request contact changed"
   },
   "errors": {
+    "quote_frozen": "The quote has already been sent to the client: lines cannot be edited. To change it, use “Withdraw and fix”.",
+    "catalog_match_pending": "First choose a catalog item or “New item”.",
+    "calc_not_started": "The calculation has not started. Press “Start calculation”.",
+    "quote_not_awaiting_client": "The quote no longer awaits the client’s decision: it is accepted, declined, closed or replaced. Refresh the screen.",
+    "quote_already_sent": "The quote has already been sent to the client. Use “Withdraw and fix” to change it; refresh the screen.",
+    "quote_not_ready_to_send": "The quote cannot be fixed this way: it is not approved or was replaced by a new version. Refresh the screen.",
+    "ai_disabled": "AI parsing is off in the model settings. Add the lines by hand.",
+    "request_text_empty": "The request has no text to parse. Paste the text into the field.",
+    "product_archived": "This catalog item is archived. Choose another one or “New item”.",
     "contact_not_of_company": "The contact must be a person of the request company.",
     "contact_archived": "This person was deleted: choose another.",
     "request_closed": "The request is closed: the contact cannot be changed.",

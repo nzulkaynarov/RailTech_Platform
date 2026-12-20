@@ -858,6 +858,16 @@ describe("Склад · приёмка и отгрузки", () => {
     expect(journal.textContent).not.toContain("; ");
   });
 
+  it("WAY-OUT #11: без права на склад отгрузка называет, кто её оформляет", async () => {
+    await openStock("accountant@demo.example", "shipments");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Номер проекта" }), {
+      target: { value: "ПР-2026-099" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Найти резервы" }));
+    expect(await screen.findByText(/Отгрузку оформляет сотрудник с правом на склад/)).toBeVisible();
+    expect((await screen.findByTestId("who-can")).textContent).toMatch(/^Это могут: .+\.$/);
+  });
+
   it("отгрузка по проекту: резервы проекта → накладная ОТГ, резерв и остаток уменьшаются", async () => {
     await openStock("supply@demo.example", "shipments");
     fireEvent.change(screen.getByRole("searchbox", { name: "Номер проекта" }), {

@@ -1,3 +1,4 @@
+import { useReasonOf } from "../../../shared/api/actionError";
 import { Alert, App, Button, Input, Radio } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +10,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
-import { calcRef, useErrorText, useRefreshCalc } from "./api";
+import { calcRef, useRefreshCalc } from "./api";
 
 /** Что нужно «Закрыть заявку» от экрана: номер заявки и `close` из расчёта или карточки заявки. */
 export interface Closable {
@@ -37,7 +38,7 @@ function CloseModal({
   const { t } = useTranslation("calc");
   const { message } = App.useApp();
   const refresh = useRefreshCalc();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const nameOf = useReasonName();
   const commentId = useId();
   const reasons = useListCalcCloseReasons();

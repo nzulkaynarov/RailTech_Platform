@@ -11,4 +11,8 @@ export type GetCapabilityHoldersParams = {
    */
   resource: string;
   need?: GetCapabilityHoldersNeed;
+  /**
+   * Кто может ВЫДАТЬ раздел (правило выдачи CRM, ADR-0033 п. 6: не выше своего уровня; владелец платформы выдаёт любое), а не держит его. Служебных записей и вызывающего нет.
+   */
+  grant?: boolean;
 };

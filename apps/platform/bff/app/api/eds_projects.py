@@ -20,6 +20,7 @@ from app.deps import Authed, require, require_any
 from app.eds_projects import ErpProjects, project_error
 from app.errors import PlatformError
 from app.rbac import allows
+from app.refusal import forbidden_for
 from app.row_logos import attach_client_logos
 from app.schemas_eds_projects import (
     ActActionIn,
@@ -163,12 +164,7 @@ async def create_contract(ref: Ref, authed: Writer) -> ProjectCard:
 async def contract_action(ref: Ref, body: ContractActionIn, authed: Decider) -> ProjectCard:
     # Решение «Право», ответ на замечания и решение директора: кто вправе — определяет ERP (права).
     if body.action not in _ERP_DECIDES and not allows(authed.access, "eds.projects", "full"):
-        raise PlatformError(
-            "FORBIDDEN",
-            "Раздел или действие не положены вашей роли.",
-            status_code=403,
-            details={"resource": "eds.projects", "need": "full"},
-        )
+        raise await forbidden_for(authed.call, "eds.projects", "full")
     return await _erp(authed).contract_action(ref, body)
 
 

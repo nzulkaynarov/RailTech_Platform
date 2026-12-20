@@ -1,3 +1,4 @@
+import { useReasonOf } from "../../../shared/api/actionError";
 import { App, Empty, Radio, Spin } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,7 +7,7 @@ import type { CalcSheet } from "../../../shared/api/generated/model";
 import { useCopyCalcLines, useListCalcPrevious } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { FormSheet } from "../../../shared/ui/FormSheet";
-import { calcRef, useApplySheet, useErrorText } from "./api";
+import { calcRef, useApplySheet } from "./api";
 
 /**
  * «Как в прошлой заявке» (план 1.5): состав прошлого расчёта того же клиента новыми строками; цены — сегодняшние
@@ -17,7 +18,7 @@ export function PreviousModal({ sheet, onClose }: { sheet: CalcSheet; onClose: (
   const { date } = useFormat();
   const { message } = App.useApp();
   const apply = useApplySheet();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const list = useListCalcPrevious(calcRef(sheet.number));
   const [source, setSource] = useState<string | null>(null);
   const copy = useCopyCalcLines({

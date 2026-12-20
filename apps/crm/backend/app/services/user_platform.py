@@ -310,6 +310,17 @@ def _denial(
     return Denial(sections, fields, {key: want_access[key] for key in sections})
 
 
+def can_grant_section(me: Standing, section: str, level: str) -> bool:
+    """Может ли выдающий дать раздел на уровне: правило ADR-0033 п. 6 (не выше своего) плюс сам
+    доступ к выдаче (`admin: full`). Владелец и админ CRM без наборов выдают любое. Тот же разбор
+    `_denial`, что у проверки выдачи, — «к кому идти» (WAY-1a) не расходится с ней."""
+    if me.unlimited:
+        return True
+    if me.access.get("admin") != "full":
+        return False
+    return _denial(me, {section: level}, []) is None
+
+
 def grant_denial(me: Standing, requested: Sequence[PlatformRole]) -> Denial | None:
     """Правило выдачи наборов (ADR-0033 п. 6): `None` — выдать можно. Тот же разбор у проверки
     (`enforce_grant_limit`) и у признака «могу выдать» для экрана."""

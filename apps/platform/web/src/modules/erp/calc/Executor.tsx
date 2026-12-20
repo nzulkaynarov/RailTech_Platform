@@ -1,3 +1,4 @@
+import { useReasonOf } from "../../../shared/api/actionError";
 import { Button, Flex } from "antd";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +10,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { EmployeePicker } from "../../../shared/ui/EmployeePicker";
 import { ErrorNote } from "../../../shared/ui/FormParts";
-import { calcRef, useErrorText, useRefreshCalc } from "./api";
+import { calcRef, useRefreshCalc } from "./api";
 
 /** Выбор коллеги: список готовит ERP (активные сотрудники с правом вести заявки); выбор сразу передаёт заявку. */
 function HandOverPicker({
@@ -23,7 +24,7 @@ function HandOverPicker({
 }) {
   const { t } = useTranslation("calc");
   const refresh = useRefreshCalc();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const [error, setError] = useState<string | null>(null);
   // Выбор закрывает список сам: до ответа ERP поле не убираем, иначе итог передачи потеряется
   const sent = useRef(false);
