@@ -783,6 +783,7 @@ def present(raw: RawCard) -> ProjectCard:
         contract=raw.contract,
         awaiting=raw.awaiting,
         who_can=raw.who_can,
+        client_receives=raw.client_receives,
         can_create_contract=raw.can_create_contract,
         invoices=raw.invoices,
         cancelled_invoices=raw.cancelled_invoices,

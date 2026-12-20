@@ -1123,6 +1123,22 @@ schemas:
       "channel": {"allOf": [{"ref": "OnBehalfChannelEnum"}], "description": "Как клиент сообщил", "required": true}
       "counterparty_person": {"description": "Кто со стороны клиента", "max_length": 200, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}}
       "occurred_on": {"description": "Когда клиент сообщил; не позже сегодня", "format": "date", "required": true, "type": "string"}
+  "ClientReceives":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve", "finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc"]}
+    meta: {"type": "object"}
+    properties:
+      "code": {"description": "Код вида сообщения в реестре автосообщений (`portal.services.auto_messages`).", "required": true, "type": "string"}
+      "title": {"description": "Заголовок письма или уведомления — ровно тот, что увидит клиент.", "required": true, "type": "string"}
+      "attachment_pdf": {"description": "К письму приложен PDF документа.", "required": true, "type": "boolean"}
+      "recipients": {"items": {"ref": "ClientReceivesPerson"}, "required": true, "type": "array"}
+      "reaches_nobody": {"description": "Получателей нет: после действия клиенту ничего не уйдёт.", "required": true, "type": "boolean"}
+  "ClientReceivesPerson":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve", "finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc"]}
+    meta: {"type": "object"}
+    properties:
+      "name": {"description": "Имя получателя (нет — адрес).", "required": true, "type": "string"}
+      "address": {"description": "Адрес письма; пусто — только Кабинет или бот.", "required": true, "type": "string"}
+      "channels": {"description": "Каналы, которыми получатель узнает: `email` — письмо, `telegram` — бот, `cabinet` — колокольчик Кабинета.", "items": {"type": "string"}, "required": true, "type": "array"}
   "ClientStatusEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve"]}
     meta: {"description": "* `contract_review` - contract_review", "enum": ["contract_review", "contract_signing", "awaiting_payment", "fulfilling", "awaiting_acceptance", "done"], "type": "string"}
@@ -5960,6 +5976,7 @@ schemas:
       "who_can": {"allOf": [{"ref": "ProjectWhoCan"}], "description": "КОНТРАКТ-РОЛИ: кто может действие, недоступное этому сотруднику", "required": true}
       "quote": {"allOf": [{"ref": "QuoteCard"}], "nullable": true, "required": true}
       "contract": {"allOf": [{"ref": "ContractCard"}], "nullable": true, "required": true}
+      "client_receives": {"allOf": [{"ref": "ProjectClientReceives"}], "description": "OUT-A2: что клиент получит после действия — «Клиент получит: …» до нажатия, решением сервера", "required": true}
       "can_create_contract": {"description": "КП принято, договора нет, и у сотрудника есть право `contract.manage`: можно сформировать проект", "required": true, "type": "boolean"}
       "invoices": {"items": {"ref": "InvoiceCard"}, "required": true, "type": "array"}
       "cancelled_invoices": {"description": "DOC-CANCEL: отменённые счета проекта (в `invoices` их нет)", "items": {"ref": "CancelledDocument"}, "required": false, "type": "array"}
@@ -5972,6 +5989,20 @@ schemas:
       "delivery_lines": {"items": {"ref": "DeliveryLineCard"}, "required": true, "type": "array"}
       "journal": {"items": {"ref": "ProjectJournalEntry"}, "required": true, "type": "array"}
       "do_not_work": {"allOf": [{"ref": "DoNotWorkFacts"}], "description": "Х-8: у компании проекта отметка «Не работать» — полоса в карточке; документы в работе не отменяются", "nullable": true, "required": true}
+  "ProjectClientReceives":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
+    meta: {"description": "Ключ — действие экрана; `null` — у действия сообщения контрагенту нет или самого действия сейчас нет.", "type": "object"}
+    properties:
+      "send_contract": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "sign_contract": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "decline_renewal": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "renew_by_agreement": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "remark_accept": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "remark_vote": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "remark_answer": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "issue_act": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "mark_delivery": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "change_delivery_term": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
   "ProjectContractStatusEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve"]}
     meta: {"description": "* `project` - project", "enum": ["project", "client_agreed", "issued_at_operator", "signed", "rejected", "cancelled"], "type": "string"}
@@ -6552,6 +6583,7 @@ schemas:
       "can_attach_proof": {"required": true, "type": "boolean"}
       "can_request_proof": {"required": true, "type": "boolean"}
       "replayed": {"description": "Повтор подтверждения: платёж уже был записан, ничего не добавлено.", "required": true, "type": "boolean"}
+      "client_receives": {"allOf": [{"ref": "ClientReceives"}], "description": "OUT-A2: что клиент получит после «Выставить счёт»; `null` — счёт уже выставлен.", "nullable": true, "required": true}
       "seller_bank_details_ready": {"description": "Гейт выпуска пропустит этот счёт: ИНН, юридический адрес и расчётный счёт продавца есть (у выставленного счёта — всегда `true`).", "required": true, "type": "boolean"}
   "ReceivableConfirmation":
     used_by: {"request": [], "response": ["finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc"]}

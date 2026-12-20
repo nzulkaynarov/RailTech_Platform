@@ -10,6 +10,7 @@ import type { ProjectCardActBlocker } from "./projectCardActBlocker";
 import type { ProjectCardClientStatus } from "./projectCardClientStatus";
 import type { ProjectCardProblemsItem } from "./projectCardProblemsItem";
 import type { ProjectCardStep } from "./projectCardStep";
+import type { ProjectClientReceives } from "./projectClientReceives";
 import type { ProjectContract } from "./projectContract";
 import type { ProjectDeliveryLine } from "./projectDeliveryLine";
 import type { ProjectDocuments } from "./projectDocuments";
@@ -41,6 +42,8 @@ export interface ProjectCard {
   /** КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена по праву роли); null — договор подписан или не создан. Считает ERP */
   awaiting: ProjectAwaiting | null;
   who_can: ProjectWhoCan;
+  /** OUT-A2: «Клиент получит: …» до нажатия — что уйдёт контрагенту после каждого действия карточки; решает ERP (тот же выбор получателей и каналов, что при отправке), у экрана своего правила нет. `null` по ключу — у действия нет сообщения контрагенту или действия сейчас нет */
+  client_receives: ProjectClientReceives;
   documents: ProjectDocuments;
   problems: ProjectCardProblemsItem[];
   created_at: string;

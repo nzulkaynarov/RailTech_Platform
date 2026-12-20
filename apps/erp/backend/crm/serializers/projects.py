@@ -11,6 +11,7 @@ from rest_framework import serializers
 
 from core.quantity import QuantityField
 from crm.serializers.billing import ActSerializer, ContractSerializer
+from crm.serializers.client_receives import ProjectClientReceivesSerializer
 
 CONTRACT_WORDS = ["project", "client_agreed", "issued_at_operator", "signed", "rejected", "cancelled"]
 INVOICE_WORDS = ["to_issue", "issued", "partial", "paid", "overdue", "cancelled"]
@@ -594,6 +595,9 @@ class ProjectCardSerializer(ProjectRowSerializer):
     who_can = ProjectWhoCanSerializer(help_text="КОНТРАКТ-РОЛИ: кто может действие, недоступное этому сотруднику")
     quote = QuoteCardSerializer(allow_null=True)
     contract = ContractCardSerializer(allow_null=True)
+    client_receives = ProjectClientReceivesSerializer(
+        help_text="OUT-A2: что клиент получит после действия — «Клиент получит: …» до нажатия, решением сервера"
+    )
     can_create_contract = serializers.BooleanField(
         help_text="КП принято, договора нет, и у сотрудника есть право `contract.manage`: можно сформировать проект"
     )

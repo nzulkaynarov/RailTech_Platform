@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type {
+  ClientReceives as ClientReceivesInfo,
   OnBehalfChannel,
   ProjectDeliveryAction,
   ProjectFulfillment,
@@ -12,6 +13,7 @@ import { useMarkEdsProjectDelivery } from "../../../shared/api/generated/platfor
 import { ApiError } from "../../../shared/api/errors";
 import { ON_BEHALF_CHANNELS } from "../../../shared/lib/onBehalf";
 import { companyDayKey, companyToday } from "../../../shared/lib/dates";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { DateField } from "../../../shared/ui/DateField";
 import { FileField } from "../../../shared/ui/FileField";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
@@ -32,36 +34,42 @@ const PROOF_MAX = 20 * 1024 * 1024;
 export function DeliveryActions({
   objectId,
   fulfillment,
+  receives,
 }: {
   objectId: string;
   fulfillment: ProjectFulfillment;
+  /** OUT-A2: «Клиент получит» после отметки — решение сервера. */
+  receives?: ClientReceivesInfo | null | undefined;
 }) {
   const { t } = useTranslation("projects");
   const [open, setOpen] = useState<ProjectDeliveryAction | null>(null);
   if (fulfillment.actions.length === 0) return null;
   return (
-    <div className="pf-dec-row">
-      {fulfillment.actions.map((action) => (
-        <Button
-          key={action}
-          onClick={() => {
-            setOpen(action);
-          }}
-        >
-          {t(`card.delivery.${action}`)}
-        </Button>
-      ))}
-      {open ? (
-        <DeliveryDialog
-          objectId={objectId}
-          action={open}
-          fulfillment={fulfillment}
-          onClose={() => {
-            setOpen(null);
-          }}
-        />
-      ) : null}
-    </div>
+    <>
+      <ClientReceives info={receives} />
+      <div className="pf-dec-row">
+        {fulfillment.actions.map((action) => (
+          <Button
+            key={action}
+            onClick={() => {
+              setOpen(action);
+            }}
+          >
+            {t(`card.delivery.${action}`)}
+          </Button>
+        ))}
+        {open ? (
+          <DeliveryDialog
+            objectId={objectId}
+            action={open}
+            fulfillment={fulfillment}
+            onClose={() => {
+              setOpen(null);
+            }}
+          />
+        ) : null}
+      </div>
+    </>
   );
 }
 

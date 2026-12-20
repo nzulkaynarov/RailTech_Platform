@@ -117,6 +117,7 @@ def _dispatch(user, request: PriceRequest, supplier, recipient: str, reference: 
     которого среди этих контактов нет (общая почта поставщика), и партнёру без Кабинета; сотрудник отмечает такой ответ сам.
     """
     from portal.models import NoticeChannel
+    from portal.services.notices import REASON_DISABLED_BY_CONTACT
     from supply.services.orders import partner_confirms_in_cabinet
 
     from notifications.emails import send_templated_email
@@ -127,6 +128,8 @@ def _dispatch(user, request: PriceRequest, supplier, recipient: str, reference: 
     emailed = {n.contact.email.strip().lower() for n in notices if n.channel == NoticeChannel.EMAIL}
     if in_cabinet and recipient.strip().lower() in emailed:
         return False  # одно письмо: адрес запроса — контакт, который уже получил письмо со ссылкой
+    if in_cabinet and any(n.email_reason == REASON_DISABLED_BY_CONTACT for n in notices):
+        return False  # контакт отключил письма партнёрских событий: у него остаётся колокольчик (как у заказа)
     context = {
         "supplier_name": supplier.name,
         "reference": reference,
@@ -174,17 +177,19 @@ def _dispatch(user, request: PriceRequest, supplier, recipient: str, reference: 
 
 
 def _notify_contacts(request: PriceRequest, *, letters: bool) -> list:
-    """Колокольчик контактам партнёра; письмо со ссылкой — тем, кто может ответить (право — как в Кабинете), и только если
-    партнёр отвечает в Кабинете (`letters`): иначе запрос уходит прежним письмом и второго письма нет."""
+    """Колокольчик и письмо со ссылкой выбранному контакту партнёра (адрес запроса), если он может ответить (право — как в
+    Кабинете) и партнёр отвечает в Кабинете (`letters`); остальным контактам не уходит ничего (OUT-A2)."""
     try:
-        from parties.models import Contact, active_contact_q
         from portal.services import notice_sources
+        from supply.services.orders import picked_contact
 
-        contacts = Contact.objects.filter(active_contact_q(), company=request.supplier)
-        if letters:
-            contacts = contacts.filter(can_act=False)
-        skip = {pk: "no_right" if letters else "no_cabinet" for pk in contacts.values_list("pk", flat=True)}
-        return notice_sources.partner_rfq_notices(request, email_skip=skip)
+        contact = picked_contact(request.supplier, request.to_email)
+        if contact is None:
+            return []
+        skip = {} if contact.can_act or not letters else {contact.pk: "no_right"}
+        if not letters:
+            skip = {contact.pk: "no_cabinet"}
+        return notice_sources.partner_rfq_notices(request, email_skip=skip, contact_ids=[contact.pk])
     except Exception:
         logger.exception("Не удалось отправить уведомление о запросе цены %s", request.pk)
         return []

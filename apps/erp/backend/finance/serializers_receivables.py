@@ -13,6 +13,7 @@ from parties import test_companies
 from rest_framework import serializers
 
 from core.currency import BASE_CURRENCY
+from crm.serializers.client_receives import ClientReceivesSerializer
 
 _DISPLAY = serializers.ChoiceField(choices=receivables.DISPLAY_STATUSES)
 
@@ -123,6 +124,10 @@ class ReceivableCardSerializer(ReceivableRowSerializer):
     can_attach_proof = serializers.BooleanField()
     can_request_proof = serializers.BooleanField()
     replayed = serializers.BooleanField(help_text="Повтор подтверждения: платёж уже был записан, ничего не добавлено.")
+    client_receives = ClientReceivesSerializer(
+        allow_null=True,
+        help_text="OUT-A2: что клиент получит после «Выставить счёт»; `null` — счёт уже выставлен.",
+    )
     seller_bank_details_ready = serializers.BooleanField(
         help_text="Гейт выпуска пропустит этот счёт: ИНН, юридический адрес и расчётный счёт продавца есть "
         "(у выставленного счёта — всегда `true`)."
@@ -194,6 +199,8 @@ def row(invoice: Invoice, day: date | None = None) -> dict[str, Any]:
 
 
 def card(invoice: Invoice, *, may_pay: bool, replayed: bool = False) -> dict[str, Any]:
+    from portal.services.auto_messages import describe_issue_invoice
+
     from crm.services.invoice_lifecycle import invoice_bank_details_ready
 
     day = receivables.today()
@@ -256,6 +263,7 @@ def card(invoice: Invoice, *, may_pay: bool, replayed: bool = False) -> dict[str
             "can_request_proof": may_pay and open_invoice,
             "replayed": replayed,
             "seller_bank_details_ready": invoice_bank_details_ready(invoice),
+            "client_receives": describe_issue_invoice(invoice) if invoice.status_code == "DRAFT" else None,
         }
     )
     return data

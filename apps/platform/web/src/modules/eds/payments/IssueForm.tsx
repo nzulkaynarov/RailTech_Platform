@@ -7,6 +7,7 @@ import { statusReason } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 import type { PaymentCard } from "../../../shared/api/generated/model";
 import { getGetPaymentQueryKey, issuePayment } from "../../../shared/api/generated/platform-bff";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { errorReason, useRefreshPayments } from "./api";
 import { BankDetailsNotice } from "./BankDetailsNotice";
@@ -83,6 +84,8 @@ export function IssueForm({
       }}
     >
       <p className="pf-hint">{t("issue.lead", { number: card.number })}</p>
+      {/* OUT-A2: что клиент получит после нажатия — решение сервера, правила у экрана нет */}
+      <ClientReceives info={card.client_receives} />
       {/* D26G-6: реквизитов нет — сказано до клика, кнопка неактивна (ERP всё равно откажет) */}
       {noBank ? <BankDetailsNotice /> : null}
       {failure === "bank_details_required" && missing.length > 0 ? (

@@ -25,6 +25,7 @@ from app.eds_documents import API as EDS_API
 from app.eds_documents import EdsProxy
 from app.errors import PlatformError, backend_missing_requisites, backend_unavailable, from_backend
 from app.row_logos import attach_client_logos
+from app.schemas_client_receives import ClientReceives
 from app.schemas_eds_documents import EdsDealRef, EdsFile, EdsPerson
 from app.schemas_eds_payments import (
     InvoiceTab,
@@ -329,7 +330,13 @@ def _card(raw: dict[str, Any]) -> PaymentCard:
         can_request_proof=bool(raw.get("can_request_proof")),
         replayed=bool(raw.get("replayed")),
         bank_details_ready=_ready(raw),
+        client_receives=_client_receives(raw),
     )
+
+
+def _client_receives(raw: dict[str, Any]) -> ClientReceives | None:
+    body = raw.get("client_receives")
+    return ClientReceives.model_validate(body) if isinstance(body, dict) else None
 
 
 def _ready(raw: dict[str, Any]) -> bool:
