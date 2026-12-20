@@ -1,4 +1,4 @@
-import { Button, Flex } from "antd";
+import { Button } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -45,7 +45,11 @@ export function WaitingNow({
   if (!waiting) return null;
   const age = waiting.since ? ageOf(waiting.since, now) : null;
   const zones = waiting.missing_zones.map((zone) => t(`waiting.zone.${zone}`)).join(", ");
-  const names = waiting.holders.map((h) => `${h.name ?? "—"} · ${t(`waiting.zone.${h.zone}`)}`);
+  const names = [
+    ...waiting.holders.map((h) => `${h.name ?? "—"} · ${t(`waiting.zone.${h.zone}`)}`),
+    // Шаги без человека в ERP (резолюция, КП у директора): сервер называет тех, кто их решает (WAY-OUT)
+    ...(waiting.who_can ?? []).map((p) => (p.position ? `${p.name} · ${p.position}` : p.name)),
+  ];
   const canNudge = canRemind(
     {
       remindable: waiting.remindable,
@@ -54,16 +58,8 @@ export function WaitingNow({
     now,
   );
   return (
-    <Flex
-      component="section"
-      className="pf-card"
-      wrap="wrap"
-      align="center"
-      justify="space-between"
-      gap="middle"
-      aria-labelledby="pf-calc-waiting-title"
-    >
-      <Flex vertical flex="1 1 16rem">
+    <section className="pf-card pf-waiting-now" aria-labelledby="pf-calc-waiting-title">
+      <div className="pf-waiting-now-body">
         <h2 id="pf-calc-waiting-title" className="pf-card-title">
           {t("waiting.title")}: {t(`waiting.step.${waiting.step}`)}
         </h2>
@@ -89,7 +85,7 @@ export function WaitingNow({
             .filter(Boolean)
             .join(" · ")}
         </p>
-      </Flex>
+      </div>
       {waiting.remindable ? (
         <Button
           disabled={!canNudge}
@@ -101,6 +97,6 @@ export function WaitingNow({
           {tm("dashboard.queue.waiting.remind")}
         </Button>
       ) : null}
-    </Flex>
+    </section>
   );
 }

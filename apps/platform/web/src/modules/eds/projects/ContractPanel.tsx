@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { canEdit, canSee } from "../../../app/access";
+import { WhoCan } from "../../../features/capabilities/WhoCan";
 import { useAuth } from "../../../app/auth/useAuth";
 import { settingByKey } from "../../admin/settingsRegistry";
 import type {
@@ -115,7 +116,9 @@ function SendBlocker({ blocker }: { blocker: ProjectContractSendBlocker }) {
             {t("contract.blocker.settings")}
           </LinkButton>
         ) : (
-          <p style={{ margin: 0 }}>{t("contract.blocker.askAdmin", { roles })}</p>
+          <p style={{ margin: 0 }}>
+            {t("contract.blocker.askAdmin", { roles })} <WhoCan resource="admin" />
+          </p>
         )
       ) : null}
     </div>

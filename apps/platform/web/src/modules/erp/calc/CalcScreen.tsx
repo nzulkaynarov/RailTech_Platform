@@ -1,3 +1,4 @@
+import { useReasonOf } from "../../../shared/api/actionError";
 import { Alert, App, Button, Card, Skeleton } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,14 +24,7 @@ import { Sheet } from "../../../shared/ui/Sheet";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { AddLineForm } from "./AddLineForm";
-import {
-  calcRef,
-  copyPath,
-  readyHintKey,
-  useApplySheet,
-  useErrorText,
-  useStateLabels,
-} from "./api";
+import { calcRef, copyPath, readyHintKey, useApplySheet, useStateLabels } from "./api";
 import { LinesTable } from "./LinesTable";
 import { ParseModal } from "./ParseModal";
 import { PreviousModal } from "./PreviousModal";
@@ -41,7 +35,7 @@ import { RequestFiles } from "./RequestFiles";
 import { ClientRejection } from "./Rejection";
 import { CloseRequestButton, ClosedNote } from "./CloseRequest";
 import { Executor } from "./Executor";
-import { holderNames } from "../../../features/capabilities/holders";
+import { holderNames, useHolders } from "../../../features/capabilities/holders";
 import { WaitingNow } from "./WaitingNow";
 import { TaskSlot } from "./TaskPanel";
 import { TermsCard, TermsForm } from "./Terms";
@@ -157,7 +151,16 @@ function Banner({ sheet }: { sheet: CalcSheet }) {
       <Alert
         type="info"
         showIcon
-        message={sheet.waiting ? <ReadOnlyText /> : <ZoneWho sheet={sheet} />}
+        message={
+          sheet.waiting ? (
+            <>
+              <ReadOnlyText />
+              <GrantWho sheet={sheet} />
+            </>
+          ) : (
+            <ZoneWho sheet={sheet} />
+          )
+        }
       />
     );
   }
@@ -179,23 +182,60 @@ function ZoneWho({ sheet }: { sheet: CalcSheet }) {
       {zones.map((zone) => {
         const label = t(`sheet.zoneName.${zone.zone}`);
         const people = zone.assignee ? [{ name: zone.assignee }] : zone.who_can;
-        return (
-          <div key={zone.zone}>
-            {people.length
-              ? t("sheet.zoneWho", { zone: label, names: holderNames(t, people) })
-              : t("sheet.zoneNobody", { zone: label })}
-          </div>
-        );
+        return <ZoneLine key={zone.zone} label={label} people={people} />;
       })}
+      <GrantWho sheet={sheet} />
     </>
   );
+}
+
+/** «Строки и визу по … делает: А, Б, В» с раскрытием «Показать ещё N», если людей больше трёх. */
+function ZoneLine({
+  label,
+  people,
+}: {
+  label: string;
+  people: readonly { name: string; position?: string | null }[];
+}) {
+  const { t } = useTranslation("calc");
+  const [open, setOpen] = useState(false);
+  if (!people.length) return <div>{t("sheet.zoneNobody", { zone: label })}</div>;
+  const rest = people.length - 3;
+  const names = holderNames(t, people, open ? "all" : "shown");
+  return (
+    <div>
+      {t("sheet.zoneWho", { zone: label, names })}
+      {rest > 0 && !open ? (
+        <Button
+          type="link"
+          size="small"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          {t("sheet.zoneMore", { count: rest })}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+/** «Выдать право может: …» — кто по правилу выдачи CRM даёт разделы зон, которых у сотрудника нет (WAY-1a). */
+function GrantWho({ sheet }: { sheet: CalcSheet }) {
+  const { t } = useTranslation("calc");
+  const sections = (sheet.task.zones ?? [])
+    .filter((zone) => !zone.can_act)
+    .map((zone) => `erp.calc.${zone.zone}`);
+  const holders = useHolders(sections, "full", sections.length > 0, true);
+  if (!holders.data?.known || holders.data.items.length === 0) return null;
+  return <div>{t("sheet.grantWho", { names: holderNames(t, holders.data.items) })}</div>;
 }
 
 function NotStarted({ sheet }: { sheet: CalcSheet }) {
   const { t } = useTranslation("calc");
   const { message } = App.useApp();
   const apply = useApplySheet();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const start = useStartCalc({
     mutation: {
       onSuccess: apply,
@@ -283,7 +323,7 @@ function Ready({ sheet }: { sheet: CalcSheet }) {
   const { t, i18n } = useTranslation("calc");
   const { message } = App.useApp();
   const apply = useApplySheet();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const hintId = useId();
   const ready = useMarkCalcReady({
     mutation: {
@@ -394,7 +434,8 @@ function Content({ sheet }: { sheet: CalcSheet }) {
   const editable = (state === "in_progress" || state === "returned") && !frozen;
   const canCopy =
     canEdit(me, "crm.clients") && !["REQUEST", "RESOLUTION", "CALCULATION"].includes(sheet.step);
-  const canLines = sheet.rights.goods || sheet.rights.services;
+  // «Добавить строку», разбор и «Как в прошлой заявке» идут через `erp.calc: full` и раздел зоны
+  const canLines = sheet.rights.build && (sheet.rights.goods || sheet.rights.services);
   const subtitle = [
     t(sheet.task.letter_number ? "sheet.subtitle" : "sheet.subtitleNoLetter", {
       client: sheet.client ?? sheet.title,

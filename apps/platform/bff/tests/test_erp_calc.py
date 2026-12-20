@@ -16,7 +16,8 @@ import respx
 
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
-from tests.consts import ERP_URL
+from tests.consts import CRM_URL, ERP_URL
+from tests.roles import custom
 
 API = f"{ERP_URL}/api/v1"
 CALC = f"{API}/calc"
@@ -615,9 +616,11 @@ async def test_zone_refusal_carries_who_can_without_contacts(
     )
     denied = await call(web, "POST", f"/erp/calc/{ENCODED}/lines/8/visa")
     assert denied.status_code == 403
-    details = denied.json()["details"]
-    assert details["reason"] == "zone_not_permitted"
-    assert details["who_can"] == [{"name": "Демо Инженеров", "position": "Главный инженер"}]
+    body = denied.json()
+    assert body["details"]["reason"] == "zone_not_permitted"
+    # WAY-OUT: общая форма отказа — `who_can` на верхнем уровне `Error`
+    assert body["who_can"] == [{"name": "Демо Инженеров", "position": "Главный инженер"}]
+    assert "x@y.test" not in denied.text
 
 
 async def test_ready_without_all_visas_is_409_from_erp(
@@ -1998,3 +2001,112 @@ async def test_remind_is_proxied_and_the_hourly_limit_is_429_with_the_time(
     assert nobody.status_code == 409
     assert nobody.json()["details"]["reason"] == "no_one_to_remind"
     assert route.call_count == 3
+
+
+async def test_request_waiting_for_resolution_names_who_resolves(
+    web: Web, be: Backends, check: ContractChecker
+) -> None:
+    """WAY-OUT #7: «Ждёт резолюции» называет тех, кто её накладывает (без контактов)."""
+    await web.login(["MANAGER_ALL"])
+    draft = deal(id=781, number="ЗВ-2026-124", stage_code="DRAFT")
+    be.router.get(f"{CALC}/deals/").mock(return_value=httpx.Response(200, json=refs(draft)))
+    waiting: dict[str, Any] = {
+        "step": "resolution",
+        "holders": [],
+        "missing_zones": [],
+        "since": "2026-10-20T09:00:00+05:00",
+        "last_reminded_at": None,
+        "remind_available_at": None,
+        "remindable": False,
+    }
+    card = {
+        "deal": draft,
+        "has_task": False,
+        "request": {"text": "Передача из CRM", "lines": 0},
+        "close": {"allowed": True, "quote_sent": False, "reason": None, "comment": None},
+        "waiting": waiting,
+    }
+    be.router.get(f"{CALC}/781/request/").mock(return_value=httpx.Response(200, json=card))
+    holders = be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {
+                    "id": 3,
+                    "full_name": "Дина Директорова",
+                    "position": "Директор",
+                    "email": "d@example.test",
+                }
+            ],
+        )
+    )
+
+    got = await web.client.get(f"/api/v1/erp/calc-request/{quote('ЗВ-2026-124', safe='')}")
+
+    assert got.status_code == 200, got.text
+    check(got, "/erp/calc-request/{number}", "get")
+    assert got.json()["waiting"]["who_can"] == [
+        {"name": "Дина Директорова", "position": "Директор"}
+    ]
+    assert holders.calls.last.request.url.params["section"] == "eds.inbox"
+    assert "d@example.test" not in got.text
+
+
+async def test_line_rights_follow_the_zone_sections_the_server_checks(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """WAY-1a: ERP-флаг зоны у суперпользователя — «да», но без раздела зоны BFF отказал бы:
+    кнопок строк нет. Держателю раздела флаг остаётся."""
+    await web.login(["ENGINEER"])  # раздела `erp.calc.goods` у роли нет
+    raw = sheet()
+    raw["rights"] = {"goods": True, "services": True, "build": True, "cost": True, "stock": True}
+    erp.get(f"{CALC}/104/").mock(return_value=httpx.Response(200, json=raw))
+
+    engineer = (await web.client.get(f"/api/v1/erp/calc/{ENCODED}")).json()["rights"]
+
+    assert engineer["goods"] is False
+    assert engineer["services"] is True
+
+    await web.login(["SUPPLY"])  # раздел товаров — есть
+    supply = (await web.client.get(f"/api/v1/erp/calc/{ENCODED}")).json()["rights"]
+    assert supply["goods"] is True
+    assert supply["services"] is False
+
+
+async def test_buttons_follow_the_route_guards_not_the_erp_flags_alone(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """WAY-1a: ERP-суперпользователь без разделов расчёта по Платформе: сервер отказал бы и в строке
+    (`ZoneHolder`), и в «Добавить строку» (`Builder`), поэтому кнопок нет. Тот же флаг ERP у
+    держателя зоны и `erp.calc: full` остаётся."""
+    raw = sheet()
+    raw["rights"] = {"goods": True, "services": True, "build": True, "cost": True, "stock": True}
+    erp.get(f"{CALC}/104/").mock(return_value=httpx.Response(200, json=raw))
+
+    await web.login([custom(901, "Только чтение расчёта", {"erp.calc": "read"})])
+    reader = (await web.client.get(f"/api/v1/erp/calc/{ENCODED}")).json()
+    assert reader["rights"]["build"] is False
+    assert reader["rights"]["goods"] is False
+    assert all(line["can_edit"] is False for line in reader["lines"])
+
+    await web.login(
+        [custom(902, "Расчёт и товары", {"erp.calc": "full", "erp.calc.goods": "full"})]
+    )
+    holder = (await web.client.get(f"/api/v1/erp/calc/{ENCODED}")).json()
+    assert holder["rights"]["build"] is True
+    assert holder["rights"]["goods"] is True
+    assert any(line["can_edit"] is True for line in holder["lines"])
+
+
+@pytest.mark.parametrize("lang", ["ru", "uz", "en"])
+def test_every_calc_refusal_code_has_a_text_on_the_screen(lang: str) -> None:
+    """WAY-1a: код отказа расчёта без текста экрана даёт общие слова вместо подсказки. У кода
+    из `_MESSAGES` есть ключ `calc:errors.<код>` на всех трёх языках."""
+    from pathlib import Path
+
+    from app.api.erp_calc import _MESSAGES
+
+    path = Path(__file__).parents[2] / "web" / "src" / "shared" / "i18n" / lang / "calc.json"
+    keys = json.loads(path.read_text(encoding="utf-8"))["errors"]
+
+    assert [code for code in _MESSAGES if code.lower() not in keys] == []

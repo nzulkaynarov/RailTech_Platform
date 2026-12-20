@@ -74,6 +74,54 @@ class GrowthTurnsRed(unittest.TestCase):
         data["total"]["tables"] += 1
         self.assertRed(grow("tables-as-is", read={path: json.dumps(data)}))
 
+    # WAY-OUT: код отказа без русского текста
+    def test_refusal_code_without_text_is_red_and_with_text_is_green(self) -> None:
+        code_file = "apps/erp/backend/zz_probe/refusals.py"
+        words = "apps/platform/web/src/shared/i18n/ru/zz_probe.json"
+        raise_it = 'raise CalcError("ZZ_PROBE_NO_TEXT", 403)\n'
+        self.assertRed(grow("refusal-codes-without-text", {code_file: raise_it}))
+        # ключ с кодом в русском словаре — отказ назван словами, счётчик не растёт
+        spoken = json.dumps({"errors": {"zz_probe_no_text": "Нельзя: нужен директор."}}, ensure_ascii=False)
+        self.assertEqual(grow("refusal-codes-without-text", {code_file: raise_it, words: spoken}), [])
+
+    # WAY-OUT: своя копия разбора отказа вне общего переводчика — каждая форма краснит
+    def test_every_form_of_a_refusal_copy_is_red(self) -> None:
+        web = "apps/platform/web/src/modules/zz_probe/Probe.tsx"
+        bff = "apps/platform/bff/app/zz_probe.py"
+        forms = {
+            web: [
+                'export const a = (e: ApiError) => { if (e.status === 403) return "forbidden"; };\n',
+                'export const b = (e: ApiError) => (e.status === 403 ? "forbidden" : "other");\n',
+                "export function c(e: ApiError) { switch (e.status) { case 403: return 1; } }\n",
+                'export const d = (e: ApiError, t: T) => { if (e.status === 403) return t("x.forbidden"); };\n',
+                "export const e = (s: number) => s == 403;\n",
+                "export const f = (s: number) => 403 === s;\n",
+                "export const g = (s: number, ok: boolean) => ok && s === 403;\n",
+                "export const h = (s: number, ok: boolean) => ok || (s\n  === 403);\n",
+                "export const i = (s: number, ok: boolean) => (ok && s !== 403);\n",
+                'export const j = (m: string | undefined, t: T) => m ?? t("errors.FORBIDDEN");\n',
+            ],
+            bff: [
+                'raise PlatformError("FORBIDDEN", "нет", status_code=403)\n',
+                'raise PlatformError(code="FORBIDDEN", message="нет")\n',
+                "STATUS = dict(status_code=403)\n",
+                'raise HTTPException(403, "нет")\n',
+                'raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)\n',
+                "CODE = HTTPStatus.FORBIDDEN\n",
+            ],
+        }
+        for path, bodies in forms.items():
+            for body in bodies:
+                self.assertRed(grow("refusal-copies", {path: body}))
+        # общий слой shared/api — не копия
+        shared = "apps/platform/web/src/shared/api/zz_probe.ts"
+        self.assertEqual(grow("refusal-copies", {shared: "if (e.status === 403) return 1;\n"}), [])
+        perm = "apps/platform/web/src/shared/lib/permissionSection.ts"
+        self.assertEqual(grow("refusal-copies", {perm: "if (s === 403) return 1;\n"}), [])
+        # один `PlatformError(..., status_code=403)` — одна копия, не две
+        one = 'raise PlatformError(\n    "FORBIDDEN", "нет", status_code=403\n)\n'
+        self.assertEqual(C._bff_copies(one), 1)
+
     # DATA-MODEL: расхождения модели (counts.deviations из deviations.yaml)
     DEVIATIONS = "packages/contracts/data-model/deviations.yaml"
     NEUTRAL = {"service_tables"}  # число служебных таблиц — не расхождение: растёт и убывает по делу (решение в PR)

@@ -3,6 +3,7 @@ import { App, Button } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { statusReason } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 import type { PaymentCard } from "../../../shared/api/generated/model";
 import { getGetPaymentQueryKey, issuePayment } from "../../../shared/api/generated/platform-bff";
@@ -26,12 +27,11 @@ function issueReason(error: unknown): IssueReason {
   if (error instanceof ApiError) {
     const reason = errorReason(error);
     if (reason === "already_issued" || reason === "bank_details_required") return reason;
-    if (error.status === 403) return "forbidden";
-    if (error.status === 404) return "not_found";
-    if (error.status >= 500 || error.status === 0) return "unavailable";
-    return "unknown";
   }
-  return error instanceof TypeError ? "unavailable" : "unknown";
+  const status = statusReason(error);
+  return status === "forbidden" || status === "not_found" || status === "unavailable"
+    ? status
+    : "unknown";
 }
 
 /**

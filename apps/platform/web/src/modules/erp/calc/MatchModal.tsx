@@ -1,3 +1,4 @@
+import { useReasonOf } from "../../../shared/api/actionError";
 import { App, Button, Form, Input } from "antd";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useState } from "react";
@@ -10,7 +11,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { MismatchNote } from "./MismatchNote";
-import { calcRef, useApplySheet, useErrorText } from "./api";
+import { calcRef, useApplySheet } from "./api";
 
 /**
  * Сопоставление строки с каталогом: поиск по словам названия, артикула, кода производителя и ГОСТ (ERP, без ИИ);
@@ -30,7 +31,7 @@ export function MatchModal({
   const { t } = useTranslation("calc");
   const { message } = App.useApp();
   const apply = useApplySheet();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const [draft, setDraft] = useState(initialQuery ?? line.name);
   const [q, setQ] = useState(initialQuery ?? line.name);
   const search = useSearchCalcCatalog(

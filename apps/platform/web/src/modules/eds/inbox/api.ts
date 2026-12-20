@@ -1,3 +1,4 @@
+import { statusReason } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 import type { LetterStatus } from "../../../shared/api/generated/model";
 import { missingSectionName } from "../../../shared/lib/permissionSection";
@@ -81,14 +82,10 @@ export function reasonOf(error: unknown): Reason {
   if (error instanceof ApiError) {
     const reason = error.details["reason"];
     if (typeof reason === "string" && KNOWN.has(reason)) return reason as Reason;
-    if (error.status === 403) return "forbidden";
-    if (error.status === 409) return "invalid_state";
-    if (error.status === 422) return "validation";
-    if (error.status >= 500 || error.status === 0) return "unavailable";
-    return "unknown";
   }
-  // Сеть оборвалась до ответа (`fetch` бросает TypeError).
-  return error instanceof TypeError ? "unavailable" : "unknown";
+  const status = statusReason(error);
+  if (status === "conflict") return "invalid_state";
+  return status === "not_found" ? "unknown" : status;
 }
 
 /**

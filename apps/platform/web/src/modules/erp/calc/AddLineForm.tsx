@@ -1,10 +1,11 @@
+import { useReasonOf } from "../../../shared/api/actionError";
 import { App, Button, Form, Input, InputNumber, Radio } from "antd";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { CalcSheet } from "../../../shared/api/generated/model";
 import { useAddCalcLines } from "../../../shared/api/generated/platform-bff";
-import { calcRef, useApplySheet, useErrorText } from "./api";
+import { calcRef, useApplySheet } from "./api";
 
 interface Values {
   name: string;
@@ -22,7 +23,7 @@ export function AddLineForm({ sheet, onClose }: { sheet: CalcSheet; onClose: () 
   const titleId = useId();
   const { message } = App.useApp();
   const apply = useApplySheet();
-  const errorText = useErrorText();
+  const errorText = useReasonOf("calc");
   const [form] = Form.useForm<Values>();
   const add = useAddCalcLines({
     mutation: {

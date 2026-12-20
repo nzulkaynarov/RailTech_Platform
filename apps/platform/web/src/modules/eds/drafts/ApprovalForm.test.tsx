@@ -289,6 +289,8 @@ describe("Одобрение КП: форма", () => {
     expect(await within(panel).findByRole("heading", { name: "КП ждёт решения" })).toBeVisible();
     expect(within(panel).queryByRole("form")).toBeNull();
     expect(await screen.findByText("Только просмотр")).toBeVisible();
+    // WAY-OUT #8: «Только просмотр» называет тех, кто решает
+    expect((await within(panel).findByTestId("who-can")).textContent).toMatch(/^Это могут: .+\.$/);
     expect(screen.queryByText("Внутренние данные")).toBeNull();
     expect(screen.queryByText("Себестоимость")).toBeNull();
     expect(screen.queryByText(/17\.6/)).toBeNull();

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { useAuth } from "../../../app/auth/useAuth";
+import { WhoCan } from "../../../features/capabilities/WhoCan";
 import type { PaymentCard } from "../../../shared/api/generated/model";
 import { useGetPayment } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -123,6 +124,7 @@ function Body({
         compact
         title={t("panel.readOnly.title")}
         text={t("panel.readOnly.text")}
+        note={<WhoCan resource="eds.payments" />}
       />
     );
   }

@@ -16,6 +16,8 @@ import pytest
 from app.cookies import CSRF_HEADER
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
+from tests.consts import CRM_URL
+from tests.eds_approvals_support import step
 from tests.eds_payments_support import (
     PAY_DOC,
     PAY_DOC_NUMBER,
@@ -814,3 +816,74 @@ def test_project_number_is_the_erp_deal_number_never_composed() -> None:
 
     assert project_number(7, "PRJ-2026-031") == "PRJ-2026-031"
     assert project_number(7, "") == "D-7"
+
+
+def _refuse_not_your_step(fake: PaymentsFake) -> None:
+    fake.answer(
+        "POST",
+        f"documents/{PAY_DOC}/payment",
+        httpx.Response(
+            403, json=eds_error("FORBIDDEN", "Сейчас решение за другим.", reason="not_your_step")
+        ),
+    )
+
+
+async def _pay(web: Web) -> Any:
+    return await web.send(
+        "POST",
+        f"{BASE}/payment-memos/{PAY_DOC}/pay",
+        json={"paid_on": TODAY, "amount": "8500000.00", "currency": "UZS"},
+    )
+
+
+def _pay_step() -> list[dict[str, Any]]:
+    """Реальная форма EDS: `/pay` отказывает `not_your_step` на шаге по праву `payments.confirm`."""
+    return [
+        step(1, "Директор", "done", assignee={"crm_user_id": None, "permission": "memos.approve"}),
+        step(
+            2,
+            "Бухгалтер",
+            "current",
+            assignee={"crm_user_id": None, "permission": "payments.confirm"},
+        ),
+    ]
+
+
+async def test_not_your_step_names_holders_of_the_step_section(
+    web: Web, fake: PaymentsFake, be: Backends
+) -> None:
+    """У шага только право: держатели раздела этого права (правило ACCESS-HINT), если у
+    спрашивающего раздела нет."""
+    asked: list[str] = []
+
+    def crm_holders(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.params["section"])
+        return httpx.Response(
+            200, json=[{"id": 5, "full_name": "Вера Директорова", "position": "Директор"}]
+        )
+
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(side_effect=crm_holders)
+    fake.routes[PAY_ROUTE] = pay_route(steps=_pay_step())
+    _refuse_not_your_step(fake)
+    await web.login(["ACCOUNTANT"])
+
+    refused = await _pay(web)
+
+    assert refused.json()["who_can"] == [{"name": "Вера Директорова", "position": "Директор"}]
+    assert asked == ["eds.payments"]
+
+
+async def test_not_your_step_says_so_when_crm_will_not_name_holders(
+    web: Web, fake: PaymentsFake, be: Backends
+) -> None:
+    """Раздел шага у спрашивающего есть: CRM молчит (403) — без имён, «шаг назначен другому»."""
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(return_value=httpx.Response(403))
+    fake.routes[PAY_ROUTE] = pay_route(steps=_pay_step())
+    _refuse_not_your_step(fake)
+    await web.login(["ACCOUNTANT"])
+
+    refused = await _pay(web)
+
+    assert refused.status_code == 403
+    assert "who_can" not in refused.json()
+    assert refused.json()["message"] == "Шаг назначен другому сотруднику."

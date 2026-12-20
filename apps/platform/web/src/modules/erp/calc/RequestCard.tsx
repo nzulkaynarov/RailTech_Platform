@@ -9,6 +9,7 @@ import { EmptyState } from "../../../shared/ui/EmptyState";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { calcRef, useStateLabels } from "./api";
 import { ClosedNote, CloseRequestButton } from "./CloseRequest";
+import { WaitingNow } from "./WaitingNow";
 import { RequestContactPicker } from "./RequestContact";
 import { Executor } from "./Executor";
 import { RequestFiles } from "./RequestFiles";
@@ -106,12 +107,16 @@ function Body({ card, titled }: { card: CalcRequestCard; titled: boolean }) {
         ]}
       />
       {card.request.files?.length ? <RequestFiles sheet={card} /> : null}
-      {card.has_task || card.step === "LOST" ? null : (
+      {card.has_task || card.step === "LOST" || (card.waiting && !card.crm_wait) ? null : (
+        // Когда ниже стоит блок «Сейчас ждём», строка «Ждёт резолюции» его повторила бы
         <p className="pf-hint" data-testid="request-card-wait">
           {card.crm_wait
             ? t(`calc:close.crmWait.${card.crm_wait}`)
             : t("calc:close.awaitingResolution")}
         </p>
+      )}
+      {card.has_task || card.step === "LOST" || card.crm_wait ? null : (
+        <WaitingNow number={card.number} waiting={card.waiting} />
       )}
       <div>
         <CloseRequestButton target={card} />

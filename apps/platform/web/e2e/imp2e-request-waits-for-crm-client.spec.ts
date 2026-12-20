@@ -76,7 +76,9 @@ test.describe("IMP-2E: заявка ждёт клиента CRM", () => {
       await settledScreenshot(page, "imp2e-list-after-answer");
 
       await spaGoto(page, `/erp/calc/${encodeURIComponent(WAITING)}`);
-      await expect(page.getByTestId("request-card-wait")).toHaveText("Ждёт резолюции.");
+      // WAY-1a: ждём резолюцию — блок «Сейчас ждём» называет, кто её накладывает; строки «Ждёт резолюции.» нет
+      await expect(page.getByText(/Сейчас ждём: Резолюцию/)).toBeVisible();
+      await expect(page.getByTestId("request-card-wait")).toHaveCount(0);
       await settledScreenshot(page, "imp2e-card-after-answer");
     });
   }
