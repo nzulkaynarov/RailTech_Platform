@@ -2680,6 +2680,7 @@ schemas:
       "responsible": {"nullable": true, "ref": "ProjectPerson", "required": true}
       "awaiting": {"description": "КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена по праву роли); null — договор подписан или не создан. Считает ERP", "nullable": true, "ref": "ProjectAwaiting", "required": true}
       "who_can": {"ref": "ProjectWhoCan", "required": true}
+      "client_receives": {"description": "OUT-A2: «Клиент получит: …» до нажатия — что уйдёт контрагенту после каждого действия карточки; решает ERP (тот же выбор получателей и каналов, что при отправке), у экрана своего правила нет. `null` по ключу — у действия нет сообщения контрагенту или действия сейчас нет", "ref": "ProjectClientReceives", "required": true}
       "documents": {"ref": "ProjectDocuments", "required": true}
       "problems": {"items": {"enum": ["no_contract", "contract_rejected", "act_returned", "invoice_overdue"], "type": "string"}, "required": true, "type": "array"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
@@ -3467,6 +3468,40 @@ schemas:
       "can_request_proof": {"required": true, "type": "boolean"}
       "replayed": {"description": "Повтор подтверждения: платёж уже был записан", "required": true, "type": "boolean"}
       "bank_details_ready": {"description": "«Выставить счёт» пройдёт гейт реквизитов продавца (ERP `seller_bank_details_ready`, D26G-6); у выставленного счёта — всегда `true`", "required": true, "type": "boolean"}
+      "client_receives": {"description": "OUT-A2: что клиент получит после «Выставить счёт» — решение ERP до нажатия; `null` — счёт уже выставлен", "nullable": true, "ref": "ClientReceives", "required": false}
+  "ClientChannel":
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getPayment", "issuePayment", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
+    meta: {"description": "Как получатель узнает: письмо, бот (мессенджер), мессенджер «если клиент подключён» (ERP не знает связи), колокольчик Кабинета", "enum": ["email", "telegram", "telegram_if_connected", "cabinet"], "type": "string"}
+  "ClientReceivesPerson":
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getPayment", "issuePayment", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "name": {"required": true, "type": "string"}
+      "address": {"description": "Адрес письма; пусто — только Кабинет или бот", "required": true, "type": "string"}
+      "channels": {"items": {"ref": "ClientChannel"}, "required": true, "type": "array"}
+  "ClientReceives":
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getPayment", "issuePayment", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"description": "Вид сообщения в реестре автосообщений ERP", "required": true, "type": "string"}
+      "title": {"description": "Заголовок письма или уведомления — ровно тот, что увидит клиент", "required": true, "type": "string"}
+      "attachment_pdf": {"description": "К письму приложен PDF документа", "required": true, "type": "boolean"}
+      "recipients": {"items": {"ref": "ClientReceivesPerson"}, "required": true, "type": "array"}
+      "reaches_nobody": {"description": "Получателей нет: клиенту ничего не уйдёт", "required": true, "type": "boolean"}
+  "ProjectClientReceives":
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
+    meta: {"additionalProperties": false, "description": "Ключ — действие экрана; `null` — у действия нет сообщения контрагенту или самого действия сейчас нет", "type": "object"}
+    properties:
+      "send_contract": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "sign_contract": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "decline_renewal": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "renew_by_agreement": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "remark_accept": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "remark_vote": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "remark_answer": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "issue_act": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "mark_delivery": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "change_delivery_term": {"nullable": true, "ref": "ClientReceives", "required": false}
   "PaymentConfirmIn":
     used_by: {"request": ["confirmPayment"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}

@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from app.schemas_client_receives import ClientReceives
 from app.schemas_eds_documents import EdsDealRef, EdsFile, EdsPerson
 from app.test_tag import TestTagged
 
@@ -143,6 +144,8 @@ class PaymentCard(PaymentRow):
     replayed: bool
     # D26G-6: «Выставить счёт» пройдёт гейт реквизитов продавца (ERP `seller_bank_details_ready`)
     bank_details_ready: bool
+    # OUT-A2: что клиент получит после «Выставить счёт» — решение ERP; `None` — счёт уже выставлен
+    client_receives: ClientReceives | None = None
 
 
 class PaymentConfirmIn(BaseModel):

@@ -21,6 +21,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { ActionToggle } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { MoneyText } from "../../../shared/ui/MoneyText";
@@ -377,6 +378,9 @@ function ContractBody({
         />
       </section>
 
+      {contract.template?.actions.includes("sign_ours") ? (
+        <ClientReceives info={card.client_receives.sign_contract} />
+      ) : null}
       {contract.template ? (
         <ContractTemplateBlock
           objectId={objectId}
@@ -386,9 +390,16 @@ function ContractBody({
           send={send}
         />
       ) : null}
+      {contract.term?.actions.includes("send_new_edition") ? (
+        <ClientReceives info={card.client_receives.send_contract} />
+      ) : null}
+      {contract.term?.actions.includes("decline_renewal") ? (
+        <ClientReceives info={card.client_receives.decline_renewal} />
+      ) : null}
       {contract.term ? (
         <ContractTermBlock
           term={contract.term}
+          renewReceives={card.client_receives.renew_by_agreement}
           busy={busy}
           pending={pending}
           error={error}
@@ -397,6 +408,14 @@ function ContractBody({
       ) : null}
       {contract.send_blocker && !contract.sent_to_client ? (
         <SendBlocker blocker={contract.send_blocker} />
+      ) : null}
+      {contract.remark?.actions.includes("decide") ? (
+        <>
+          <ClientReceives info={card.client_receives.remark_accept} />
+          <ClientReceives info={card.client_receives.remark_answer} />
+        </>
+      ) : contract.remark?.actions.includes("vote") ? (
+        <ClientReceives info={card.client_receives.remark_vote} />
       ) : null}
       {contract.remark ? (
         <RemarkBlock
@@ -431,6 +450,9 @@ function ContractBody({
             done(next, "record_remark");
           }}
         />
+      ) : null}
+      {primary === "send_to_client" ? (
+        <ClientReceives info={card.client_receives.send_contract} />
       ) : null}
       {primaryBlock}
       <PaperOriginalBlock objectId={objectId} contract={contract} />

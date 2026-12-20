@@ -218,6 +218,42 @@ def test_card_has_the_fulfillment_read_only(pw):  # noqa: F811
     assert contract.id
 
 
+def test_card_says_what_the_client_will_receive_before_each_action(pw):  # noqa: F811
+    """OUT-A2: «Клиент получит» приходит в той карточке, которую экран уже читает; действия нет — `null`."""
+    from parties.models import Contact
+
+    Contact.objects.create(company=pw.client, name="Ш. Юсупов", can_act=True, email="y@client.test")
+    contract = contract_in(pw, S.SIGNED)
+    w.add_fulfillment(pw.deal, "SHIPPED", expected_delivery_date=datetime.date(2026, 12, 1))
+    invoice = w.add_invoice(pw.deal, InvoiceStatusCode.ISSUED, total="5", contract=contract)
+    mark_delivered(pw.deal)
+    receives = _card(pw.accountant, pw.deal.id).json()["client_receives"]
+    assert receives["issue_act"]["code"] == "act_issued" and receives["issue_act"]["attachment_pdf"] is True
+    assert receives["mark_delivery"]["code"] == "delivery_status_changed"
+    assert receives["change_delivery_term"]["code"] == "delivery_eta_changed"
+    assert receives["send_contract"] is None and receives["decline_renewal"] is None
+    act = w.add_act(pw.deal, A.ISSUED, contract=contract, invoice=invoice)
+    assert (
+        _card(pw.accountant, pw.deal.id).json()["client_receives"]["issue_act"] is None
+    )  # акт уже выставлен, не перевыпуск
+    assert act.id
+
+
+def test_client_receives_for_sending_the_contract_is_the_letter_to_the_deal_contacts(pw):  # noqa: F811
+    from parties.models import Contact
+    from portal.services import doc_links
+
+    from crm.services import projects
+
+    Contact.objects.create(company=pw.client, name="Ш. Юсупов", can_act=True, email="y@client.test")
+    contract = contract_in(pw, S.DRAFT)
+    card = {"actions": ["send_to_client"], "term": None, "template": None, "remark": None}
+    receives = projects._client_receives(pw.deal, pw.accountant, card, contract, None, None, False, [])
+    sent = receives["send_contract"]
+    assert sent["code"] == "letter.contract" and sent["attachment_pdf"] is True
+    assert {row["address"] for row in sent["recipients"]} == {e for e, _ in doc_links.deal_recipients(pw.deal)}
+
+
 def test_everyone_outside_the_staff_gets_403_and_not_found_hides_the_object(pw):  # noqa: F811
     contract_in(pw, S.PENDING_CLIENT)
     for user in (pw.outsider, pw.stranger):

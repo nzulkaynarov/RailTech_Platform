@@ -106,6 +106,13 @@ def deal_recipient_contact(deal, email: str, name: str) -> Optional[Contact]:
     )
 
 
+def letter_goes_to_messenger(deal, email: str) -> bool:
+    """Уйдёт ли личная ссылка документа сделки на этот адрес ещё и в бот (`send_link_telegram`): тот же отбор контакта и
+    те же условия — «Клиент получит» (OUT-A2) показывает это до нажатия."""
+    contact = deal_recipient_contact(deal, email.strip(), "")
+    return contact is not None and _telegram_ready(contact) and _telegram_documents_wanted(contact)
+
+
 def mint_document_link(kind: str, doc, email: str, name: str, *, created_by=None) -> tuple[DocumentLink, str]:
     """Новая ссылка на договор, счёт или акт для получателя `email`; `(запись, сырой токен)` (ДК-3).
 

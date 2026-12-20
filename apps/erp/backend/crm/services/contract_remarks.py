@@ -419,7 +419,9 @@ def _accept(contract, remark, actor) -> None:
     _journal(contract, actor, "contract.remark_accepted", "Принята редакция контрагента", file=bool(remark.file))
     from portal.services import notice_sources
 
-    notice_sources.contract_awaiting_signature(contract)  # клиенту: «Договор будет выставлен на подписание»
+    # Принятая редакция — итог для клиента: «Договор будет выставлен на подписание» уходит и при решении держателя права,
+    # и при последнем голосе единогласия. Кто и как проголосовал, клиенту не сообщается (OUT-A2).
+    notice_sources.contract_awaiting_signature(contract)
     contract_flow.publish_current_status(contract, actor)
     recipient = _contract_seller_recipient(contract)
     if recipient is not None:

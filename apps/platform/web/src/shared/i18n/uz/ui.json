@@ -342,5 +342,15 @@
     },
     "how": "Qanday",
     "what": "Nima yuboriladi"
+  },
+  "clientReceives": {
+    "lead": "Mijoz oladi: «{{title}}» — {{who}}.",
+    "email": "xat",
+    "emailPdf": "PDF bilan xat",
+    "telegram": "Messenjer",
+    "telegram_if_connected": "Messenjer, mijoz ulangan bölsa",
+    "cabinet": "Kabinet",
+    "nobody": "Mijozga heç narsa yuborilmaydi: qabul qiluvçi yöq.",
+    "leadIfChanged": "Yetkazib beriş muddati özgarsa, mijoz oladi: «{{title}}» — {{who}}."
   }
 }
