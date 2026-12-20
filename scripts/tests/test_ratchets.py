@@ -490,6 +490,14 @@ class ProgramsGuard(unittest.TestCase):
         self.assertTrue(pg.check_later(later + "| DATA-MODEL | x | DECISIONS 2026-12-02: отложено |\n", programs))
         self.assertEqual(pg.check_later(later + "| DATA-MODEL | x | DECISIONS 2026-12-02: вернуть 2026-12-20 |\n", programs), [])
 
+    def test_later_sees_program_by_synonym_from_the_name_column(self) -> None:
+        programs = HEADER + prog_row(code="SIMILAR", name="Один блок «Похоже на» (2026-12-02)")
+        later = "| Что | Откуда | Условие |\n|---|---|---|\n"
+        red = pg.check_later(later + "| Поиск дублей, остаток: после срезов «Похоже на» | x | после этапа |\n", programs)
+        self.assertTrue(any("«Похоже на»" in p for p in red), msg=red)
+        self.assertEqual(pg.check_later(later + "| Поиск дублей | x | DECISIONS 2026-12-02: вернуть 2026-12-20 «Похоже на» |\n", programs), [])
+        self.assertEqual(pg.check_later(later + "| Чистка меток | x | после этапа |\n", programs), [])
+
     def test_real_later_has_no_hidden_programs(self) -> None:
         root = C.ROOT
         later = (root / "docs/LATER.md").read_text(encoding="utf-8")
