@@ -73,18 +73,39 @@ function me() {
  * Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH): лид без ведущего или свой — всё; чужой — только администратору
  * (в жизни ещё держателю зоны «Первый контакт»/«Продажи»), и тогда в ответе названо, кто ведёт.
  */
-export function leadAccessFor(assigned: PersonRef | null): LeadAccess {
+/** Текст «менеджер подключился» из настроек бота по умолчанию (ru). */
+export function joinedNotice(manager: string): string {
+  return `Здравствуйте! Вашим вопросом занимается ${manager}, ответ придёт в этот чат.`;
+}
+
+export function leadAccessFor(assigned: PersonRef | null, ownerMode = "manager"): LeadAccess {
   const session = readSession();
   const admin = (session && buildMe(session)?.resources["admin"]) === "full";
+  const override = (session && buildMe(session)?.resources["crm.leads.override"]) === "full";
   const mine = assigned === null || assigned.id === currentActor()?.id;
-  const allowed = mine || admin;
+  const bot = ownerMode !== "manager";
+  const strong = admin || override;
+  const allowed = mine || strong;
+  const claim = assigned === null || (mine && bot) || (!mine && bot && !override);
   return {
     close: allowed,
     discard: allowed,
-    take: assigned === null,
+    take: claim || (override && !mine),
     // ЛИД-4: «Передать коллеге» — лид человека из зоны, которую держит сотрудник
-    reassign: assigned !== null && !mine && (teamOf(currentActor()?.id)?.has(assigned.id) ?? false),
-    led_by: !mine && admin ? assigned : null,
+    reassign: mine || (teamOf(currentActor()?.id)?.has(assigned.id) ?? false),
+    reply: (mine && !bot) || claim || override,
+    create_request: mine || override,
+    edit: mine || override,
+    snooze: mine || override,
+    hand_over: assigned === null || bot,
+    return_to_bot: (mine && !bot) || override,
+    take_asks_phone: bot && (claim || (override && !mine)),
+    who_can: assigned !== null && !mine ? [assigned] : [],
+    // OUT-A1: чат-лид у бота — клиент получит «менеджер подключился» (то же, что считает CRM)
+    ...(bot && (claim || (override && !mine))
+      ? { take_notice: joinedNotice(currentActor()?.name ?? "") }
+      : {}),
+    led_by: !mine && strong ? assigned : null,
   };
 }
 

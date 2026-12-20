@@ -27,12 +27,12 @@ from app.domain.client_requests import may_create_request
 from app.domain.erp_handoff import PENDING
 from app.domain.errors import (
     ConflictError,
-    ForbiddenError,
     InvalidTransitionError,
     NotFoundError,
     Reason,
     ValidationFailedError,
 )
+from app.domain.lead_acting import Action
 from app.domain.lead_sources import LeadSource
 from app.domain.stages import OwnerMode, Stage, TransitionSource
 from app.models.clients import Client, ClientContact
@@ -50,7 +50,7 @@ from app.schemas.client_requests import (
 from app.security import audit
 from app.security.principal import Principal
 from app.services import deals as deals_service
-from app.services import lead_parts, stages
+from app.services import lead_acting, lead_parts, stages
 from app.services.clients import _bind_identities, _require_consent
 from app.services.lead_consent import LeadConsentService, apply_manual_consent
 from app.services.leads import ChatsChanged, notify_chats
@@ -320,10 +320,7 @@ class ClientRequestService:
                 f"a request is not created from stage {lead.stage}",
                 reason=Reason.REQUEST_NOT_ALLOWED,
             )
-        if not who.is_admin and lead.assigned_user_id not in (None, who.user_id):
-            raise ForbiddenError(
-                "only the lead owner or an admin can do this", reason=Reason.NOT_LEAD_OWNER
-            )
+        await lead_acting.require(session, lead, who, Action.CREATE_REQUEST)
         _require_consent(lead)
         before = lead_parts.snapshot(lead)
         client = await _client_for(session, lead, body, who)
@@ -566,12 +563,13 @@ async def _letter_lead(
     given = body.consent
     assert given is not None  # noqa: S101 - checked by the caller (422 on `consent`)
     by_letter = given.method == "email"
+    owner_id = await lead_acting.creator_as_owner(session, who)
     lead = Lead(
         display_name=((contact.full_name or "").strip() or client.name)[:255],
         language="ru",
         stage=Stage.NEW.value,
-        owner_mode=OwnerMode.HUMAN.value,
-        assigned_user_id=who.user_id,
+        owner_mode=(OwnerMode.HUMAN if owner_id else OwnerMode.PAUSED).value,
+        assigned_user_id=owner_id,
         source=(LeadSource.EMAIL if by_letter else LeadSource.PHONE).value,
         phone_e164=_phone(contact.phone),
         email=_email(contact.email),
@@ -609,7 +607,9 @@ async def _become_customer(session: AsyncSession, lead: Lead, who: Principal) ->
     """Лид → клиент: менеджер — ответственный за переписку, диалог ведёт бот, активная передача
     закрыта."""
     if lead.stage != Stage.CUSTOMER:
-        lead.assigned_user_id = lead.assigned_user_id or who.user_id
+        lead.assigned_user_id = lead.assigned_user_id or await lead_acting.creator_as_owner(
+            session, who
+        )
         lead.owner_mode = OwnerMode.BOT.value
         lead.snoozed_until = None
         await stages.transition(

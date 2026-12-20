@@ -492,3 +492,83 @@ async def test_first_reply_into_the_letter_thread_gets_the_short_signature_and_f
     assert body.startswith("Отвечаем\n\n-- \nsig-thread")
     assert "Конфиденциально" not in body
     assert "305123456" not in body
+
+
+async def free_mail_lead(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient, live_settings: Settings
+) -> int:
+    """A free lead (nobody leads it, waiting for a manager) with a linked client letter."""
+    from app.models.inbound_mail import InboundMail
+
+    response = client.post("/api/v1/leads/web", json=web_body(live_settings))
+    assert response.status_code == 202, response.text
+    lead_id = int(response.json()["lead_id"])
+    async with sessions() as session, session.begin():
+        session.add(
+            InboundMail(
+                message_id="owner1@client.test",
+                mailbox="INBOX",
+                uidvalidity=1,
+                uid=7,
+                from_email="a@rail.uz",
+                subject="Нужны шпалы",
+                lead_id=lead_id,
+            )
+        )
+    return lead_id
+
+
+async def leads_manager(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient, email: str
+) -> dict[str, str]:
+    from tests.integration.crm_helpers import PASSWORD
+    from tests.integration.test_team_by_section import staff
+
+    await staff(sessions, email, "Алия Каримова", ["tpl:MANAGER"])
+    return login(client, email, PASSWORD)
+
+
+async def test_first_reply_to_a_free_mail_lead_makes_the_sender_its_owner(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """LEAD-OWNER-1 a) + d): no separate «Забрать»; the letter goes into the client's thread."""
+    from tests.integration.crm_helpers import PASSWORD
+    from tests.integration.test_team_by_section import staff
+
+    await staff(sessions, "own1@railtech.uz", "Алия Каримова", ["tpl:MANAGER"])
+    await connect_smtp(sessions, client)
+    lead_id = await free_mail_lead(sessions, client, live_settings)
+    me = login(client, "own1@railtech.uz", PASSWORD)
+
+    sent = client.post(f"/api/v1/leads/{lead_id}/messages", json={"text": "Пришлём"}, headers=me)
+
+    assert sent.status_code == 200, sent.text
+    async with sessions() as session:
+        lead = await session.get(Lead, lead_id)
+        letter = (await session.scalars(select(EmailLog).where(EmailLog.ref_kind == "lead"))).one()
+    assert lead is not None
+    assert (lead.owner_mode, lead.assigned_user_id is not None) == ("human", True)
+    assert letter.subject == "Re: Нужны шпалы"
+    assert (letter.thread_headers or {})["In-Reply-To"] == "<owner1@client.test>"
+
+
+async def test_lead_led_by_a_working_colleague_is_not_answered_by_a_stranger(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    from tests.integration.crm_helpers import PASSWORD
+    from tests.integration.test_team_by_section import staff
+
+    await staff(sessions, "own2@railtech.uz", "Алия Каримова", ["tpl:MANAGER"])
+    await staff(sessions, "own3@railtech.uz", "Тимур Коллегин", ["tpl:MANAGER"])
+    await connect_smtp(sessions, client)
+    lead_id = await free_mail_lead(sessions, client, live_settings)
+    owner, stranger = (login(client, f"own{n}@railtech.uz", PASSWORD) for n in (2, 3))
+    assert client.post(f"/api/v1/leads/{lead_id}/actions/take", headers=owner).status_code == 200
+
+    sent = client.post(
+        f"/api/v1/leads/{lead_id}/messages", json={"text": "Привет"}, headers=stranger
+    )
+
+    assert sent.status_code == 403
+    assert sent.json()["details"]["reason"] == "not_lead_owner"
+    assert sent.json()["details"]["assigned_user_name"]

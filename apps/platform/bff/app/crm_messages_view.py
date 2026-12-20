@@ -74,8 +74,20 @@ def lead_access(lead: crm.LeadDetail, names: Names) -> LeadAccess:
         close=mine.close,
         discard=mine.discard,
         take=mine.take,
+        reply=bool(mine.reply),
         reassign=bool(mine.reassign),
+        create_request=bool(mine.create_request),
+        edit=bool(mine.edit),
+        snooze=bool(mine.snooze),
+        hand_over=bool(mine.hand_over),
+        return_to_bot=bool(mine.return_to_bot),
         led_by=person(mine.led_by_user_id, names, mine.led_by_name),
+        who_can=[
+            p for p in (person(w.id, names, w.name) for w in mine.who_can or []) if p is not None
+        ],
+        take_notice=mine.take_notice,
+        take_asks_phone=bool(mine.take_asks_phone),
+        return_notice=mine.return_notice,
     )
 
 

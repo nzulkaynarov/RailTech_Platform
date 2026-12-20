@@ -1,4 +1,4 @@
-import { Button, Card, Input, Select } from "antd";
+import { Button, Card, Input, Select, Tooltip } from "antd";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -31,9 +31,10 @@ import { TabsBar } from "../../../shared/ui/TabsBar";
 import { actionError, channelLabel } from "../messages/labels";
 import { durationParts, useNow } from "../messages/sla";
 import { canCreateFromLead, canOpenClient } from "../common/access";
+import { takeLineText } from "../common/TakeLine";
 import { closedOutcome } from "../common/closedOutcome";
 import { useLostReasonText } from "../common/lostReason";
-import { canTakeRow } from "../common/leadActions";
+import { canTakeRow, canWorkLeads } from "../common/leadActions";
 import { Sheet } from "../../../shared/ui/Sheet";
 import {
   clientPath,
@@ -112,8 +113,8 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
   const navigate = useNavigate();
   const refresh = useRefreshCrm();
   const take = useTakeCrmLead();
-  const canReply = canEdit(me, "crm.leads");
-  const canCreate = canCreateFromLead(me, row.assigned);
+  const canReply = canWorkLeads(me);
+  const canCreate = canCreateFromLead(me, row.create_request);
   const [params] = useSearchParams();
   const toDialog = `/crm/leads${withParams(params, { lead: row.lead, create: null, panel: "open", tab: "dialog" })}`;
   if (row.status === "wants_quote" && canCreate) {
@@ -142,7 +143,7 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
   if (
     !canReply &&
     canEdit(me, "crm.leads.triage") &&
-    !row.assigned &&
+    row.hand_over === true &&
     !isLostOrHanded(row.status)
   ) {
     // Первая линия (D17G-1): «Разобрать» — в диалог, где «Передать менеджеру» с запиской.
@@ -162,7 +163,7 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
   }
   if (!canReply) return null;
   if (canTakeRow(me, row)) {
-    return (
+    const button = (
       <Button
         size="small"
         loading={take.isPending}
@@ -185,6 +186,16 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
       >
         {t("leads:actions.take")}
       </Button>
+    );
+    // OUT-A1: что получит клиент — тем же текстом, что считает сервер; подсказка при наведении и строка под кнопкой
+    const line = takeLineText(t, row.take_notice, row.take_asks_phone);
+    return line ? (
+      <span className="pf-row-take">
+        <Tooltip title={line}>{button}</Tooltip>
+        <span className="pf-hint pf-row-take-hint">{line}</span>
+      </span>
+    ) : (
+      button
     );
   }
   return (

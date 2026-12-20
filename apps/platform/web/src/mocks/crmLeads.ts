@@ -17,6 +17,7 @@ import type {
   LeadPage,
   LeadViewCounts,
   PartnerHandoffIn,
+  LeadRow,
   PartnerHandoffView,
   PeopleLead,
   PeopleLeadContacts,
@@ -27,7 +28,7 @@ import type {
   RequestRetriedView,
 } from "../shared/api/generated/model";
 import { failure } from "./adminUsers";
-import { leadAccessFor } from "./crmLeadActions";
+import { joinedNotice, leadAccessFor } from "./crmLeadActions";
 import { teamOf } from "./leadTeam";
 import { parseUploadedFile } from "./edsDocuments";
 import { readCompanyMock } from "./fixtures/company";
@@ -191,6 +192,27 @@ function cardFromDialog(number: string): LeadCard | null {
   };
 }
 
+/** «Взять» в строке — ответ CRM: свободный лид, мой лид с открытой передачей бота, лид коллеги — по праву «Чужие лиды». */
+function rowTake(row: LeadRow): boolean {
+  const mine = row.assigned?.id === currentActor()?.id;
+  const override = leadAccessFor(row.assigned, "manager").take && row.assigned !== null && !mine;
+  return row.assigned === null || (mine && row.handoff_open) || override;
+}
+
+function withTake(row: LeadRow): LeadRow {
+  const take = rowTake(row);
+  const notice =
+    take && row.channel === "telegram" ? joinedNotice(currentActor()?.name ?? "") : null;
+  return {
+    ...row,
+    take,
+    take_notice: notice,
+    take_asks_phone: take && row.channel === "telegram",
+    hand_over: row.assigned === null || row.handoff_open,
+    create_request: leadAccessFor(row.assigned).create_request === true,
+  };
+}
+
 export const crmLeadsHandlers = [
   // «Люди» (PL-1): лиды, ещё не ставшие клиентами; проигранные — только с `closed=true`; значения контактов — по «Показать»
   http.get("*/api/v1/people/leads", ({ request }) => {
@@ -291,7 +313,10 @@ export const crmLeadsHandlers = [
       if (sort.startsWith("-")) withTime.reverse();
       rows.splice(0, rows.length, ...withTime, ...without);
     }
-    const page: LeadPage = { items: rows.slice(offset, offset + limit), total: rows.length };
+    const page: LeadPage = {
+      items: rows.slice(offset, offset + limit).map((row) => withTake(row)),
+      total: rows.length,
+    };
     return HttpResponse.json(page);
   }),
 
@@ -454,7 +479,7 @@ export const crmLeadsHandlers = [
     const card = {
       ...lead.card,
       ...(dialog ? { reply_via: dialog.reply_via, reply_blocked: dialog.reply_blocked } : {}),
-      my: leadAccessFor(lead.card.assigned),
+      my: leadAccessFor(lead.card.assigned, dialog?.owner_mode ?? "manager"),
     };
     return HttpResponse.json(
       client

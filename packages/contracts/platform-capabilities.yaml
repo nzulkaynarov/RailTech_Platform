@@ -76,6 +76,18 @@ capabilities:
           gates: ["crm.leads:full"]
           crm: [leads:create]
 
+  - key: lead_override
+    group: leads_clients
+    name: { ru: "Чужие лиды", uz: "Özgalarning lidlari", en: "Other people's leads" }
+    write:
+      work: { sections: { crm.leads.override: full } }
+    levels:
+      work:
+        - key: override
+          text: { ru: "брать лида любого сотрудника, передавать его коллеге и отвечать клиенту за владельца", uz: "istalgan xodimning lidini oliş, hamkasbga topşiriş va egasi uçun mijozga javob beriş", en: "take anyone's lead, hand it to a colleague and reply to the client for the owner" }
+          gates: ["crm.leads.override:full"]
+          crm: [leads:override]
+
   - key: lead_triage
     group: leads_clients
     name: { ru: "Разбор и передача лидов", uz: "Lidlarni saralaş va topşiriş", en: "Lead triage and handover" }

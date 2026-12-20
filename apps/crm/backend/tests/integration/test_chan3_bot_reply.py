@@ -434,21 +434,17 @@ async def test_take_asks_automatically_only_while_the_limit_allows_and_the_butto
 
     assert client.post(f"/api/v1/leads/{spent}/actions/take", headers=me).status_code == 200
     assert client.post(f"/api/v1/leads/{fresh}/actions/take", headers=me2).status_code == 200
-    for _ in range(50):
-        if await mails(sessions):
-            break
-        await asyncio.sleep(0.1)
-    await asyncio.sleep(0.3)
+    await asyncio.sleep(0.5)
 
-    assert [m.to_email for m in await mails(sessions)] == ["b@rail.uz"], "only the fresh one"
+    assert await mails(sessions) == [], "OUT-A1: «Взять» never asks by e-mail, whatever the limit"
     async with sessions() as session:
         counters = {
             lead_id: (await session.get(Lead, lead_id)).qualification[COUNTER_KEY]  # type: ignore[union-attr]
             for lead_id in (spent, fresh)
         }
-    assert counters == {spent: 2, fresh: 2}
-    # the manager's button is not limited by the automatic counter
+    assert counters == {spent: 2, fresh: 1}
+    # the manager's button still asks by e-mail and is not limited by the automatic counter
     forced = client.post(f"/api/v1/leads/{spent}/actions/request_phone", headers=me)
     assert forced.json()["sent"] is True
-    assert len(await mails(sessions)) == 2
+    assert len(await mails(sessions)) == 1
     _ = EmailLog

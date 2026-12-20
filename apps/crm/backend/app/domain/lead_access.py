@@ -8,29 +8,14 @@ from app.domain.backoffice import BackofficeMode
 WORK_ROLES: Final = frozenset({"manager", "admin"})
 
 
-def may_snooze(*, assigned_user_id: int | None, user_id: int, is_admin: bool) -> bool:
-    """«Отложить» передачу (Q-018): без ответственного — любой, кто берёт лидов (общая очередь);
-    с ответственным — только он или админ. Право брать лидов проверяет RBAC до вызова."""
-    return is_admin or assigned_user_id is None or assigned_user_id == user_id
-
-
-def may_make_customer(
-    *,
-    stage: str,
-    assigned_user_id: int | None,
-    user_id: int,
-    is_admin: bool,
-    mode: BackofficeMode = BackofficeMode.LOCAL,
-) -> bool:
+def may_make_customer(*, stage: str, mode: BackofficeMode = BackofficeMode.LOCAL) -> bool:
     """«Сделать клиентом» / «Передать в бэк-офис» (ADR-0022): в local — выигранный лид
-    (или клиент); в erp — также из работы (in_progress). Без ответственного — любой с правом
-    на клиентов, иначе ответственный или админ. Зеркало — leadActionRules.ts."""
+    (или клиент); в erp — также из работы (in_progress). Кто вправе — решает `lead_acting`
+    (RESP-1)."""
     allowed = (
         ("in_progress", "won", "customer") if mode == BackofficeMode.ERP else ("won", "customer")
     )
-    if stage not in allowed:
-        return False
-    return is_admin or assigned_user_id is None or assigned_user_id == user_id
+    return stage in allowed
 
 
 def may_acknowledge(*, priority: str, status: str) -> bool:

@@ -84,6 +84,13 @@ class LeadRow(TestTagged):
     last_message_at: datetime | None
     unread: bool
     handoff_open: bool
+    # RESP-1: «Взять» в строке — ответ CRM (одно правило `lead_acting`), экран сам не решает.
+    take: bool = False
+    take_notice: str | None = None
+    take_asks_phone: bool = False
+    # RESP-1: «Разобрать» (первая линия) и «Создать заявку» в строке — ответы CRM (`decide`).
+    hand_over: bool = False
+    create_request: bool = False
     overdue: bool
     client_id: int | None
     # Компания, к которой относится лид (КОНТР-1а): известный контакт или привязанный клиент.

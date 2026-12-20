@@ -8,8 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
+from app.domain.escalation import HANDED_OVER
 from app.main import create_app
 from app.models.leads import Lead, LeadNote
+from app.models.qualification import Escalation
 from app.models.responsibility_zones import ResponsibilityZone
 from app.services.lead_messenger import LeadMessenger
 from tests.integration.crm_helpers import (
@@ -17,6 +19,7 @@ from tests.integration.crm_helpers import (
     FakeSender,
     escalated_lead,
     login,
+    make_override_holder,
     make_user,
 )
 
@@ -140,7 +143,7 @@ async def test_admin_closes_and_discards_a_colleagues_lead(
     client: TestClient, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
     lead_id, _ = await owned_lead(client, sessions)
-    admin, password = await make_user(sessions, "boss@railtech.uz", ["admin"])
+    admin, password = await make_override_holder(client, sessions, "boss@railtech.uz")
     headers = login(client, admin.email, password)
     res = client.post(url(lead_id, "actions/discard"), json={"kind": "spam"}, headers=headers)
     assert res.status_code == 200, res.text
@@ -181,6 +184,9 @@ async def test_handed_over_lead_is_not_closed_by_a_stranger_but_by_the_owner_zon
         assert lead is not None
         lead.owner_mode = "paused"
         lead.assigned_user_id = target.id
+        escalation = await session.scalar(select(Escalation).where(Escalation.lead_id == lead_id))
+        assert escalation is not None
+        escalation.reason_codes = [HANDED_OVER]  # a real hand-over names the colleague
     stranger, password = await make_user(sessions, "stranger@railtech.uz", ["manager"])
     headers = login(client, stranger.email, password)
     mine = client.get(f"/api/v1/leads/{lead_id}", headers=headers).json()["my_access"]
@@ -195,7 +201,7 @@ async def test_handed_over_lead_is_not_closed_by_a_stranger_but_by_the_owner_zon
     assert (row.assigned_user_id, row.erased_at, row.discarded_kind) == (target.id, None, None)
     assert await notes(sessions, lead_id) == []
     # Администратор закрывает, и история говорит, кто вёл.
-    admin, admin_password = await make_user(sessions, "adm@railtech.uz", ["admin"])
+    admin, admin_password = await make_override_holder(client, sessions, "adm@railtech.uz")
     admin_headers = login(client, admin.email, admin_password)
     card = client.get(f"/api/v1/leads/{lead_id}", headers=admin_headers).json()["my_access"]
     assert card["led_by_name"] == "target"

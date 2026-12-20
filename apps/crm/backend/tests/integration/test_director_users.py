@@ -146,16 +146,18 @@ async def test_taking_the_director_role_away_takes_the_read_away(
 async def test_director_sees_leads_but_cannot_take_or_reply(
     client: TestClient, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
-    """R-1b: директору — воронка и переписка на чтение; «Взять в работу» и ответ клиенту — нет."""
+    """R-1b + RESP-1: директору — воронка и переписка; чужими лидами он распоряжается правом
+    `leads:override` (взять, ответить за владельца), создавать лидов и разбирать почту — нет."""
     headers, *_ = await _staff(client, sessions, ["DIRECTOR"])
 
     permissions = client.get("/api/v1/me/permissions", headers=headers).json()["permissions"]
 
     assert permissions["leads"]["read"] is True
-    for action in ("take", "work", "reply", "note", "assist", "create"):
+    for action in ("take", "work", "reply", "note", "assist", "override"):
+        assert permissions["leads"].get(action) is True, action
+    for action in ("create", "triage"):
         assert permissions["leads"].get(action) is False, action
     assert client.get("/api/v1/leads", headers=headers).status_code == 200
-    assert client.post("/api/v1/leads/1/actions/take", headers=headers).status_code == 403
 
 
 async def test_director_with_a_lead_role_takes_the_lead_rights_back(

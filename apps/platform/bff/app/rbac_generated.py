@@ -37,6 +37,7 @@ RESOURCE_MODULE: Final[dict[str, ModuleCode]] = {
     "dashboard.summary": "dashboard",
     "crm.leads": "crm",
     "crm.leads.triage": "crm",
+    "crm.leads.override": "crm",
     "crm.mail": "crm",
     "crm.clients": "crm",
     "eds.inbox": "eds",
@@ -75,6 +76,7 @@ RESOURCE_LEVELS: Final[dict[str, tuple[Level, ...]]] = {
         "full",
     ),
     "crm.leads.triage": ("full",),
+    "crm.leads.override": ("full",),
     "crm.mail": ("read",),
     "crm.clients": (
         "read",
@@ -149,6 +151,10 @@ RESOURCE_BACKENDS: Final[dict[str, tuple[str, ...]]] = {
         "erp",
     ),
     "crm.leads.triage": (
+        "crm",
+        "erp",
+    ),
+    "crm.leads.override": (
         "crm",
         "erp",
     ),
@@ -458,6 +464,7 @@ SYSTEM_ROLES: Final[dict[str, CatalogRole]] = {
             "dashboard.queue": "full",
             "dashboard.summary": "full",
             "crm.leads": "read",
+            "crm.leads.override": "full",
             "crm.mail": "read",
             "crm.clients": "full",
             "eds.inbox": "full",
