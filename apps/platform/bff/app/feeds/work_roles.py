@@ -2,9 +2,11 @@
 
 Решение архитектора 2026-11-02 (PR #357; SPEC-v3 §4.1, роли пилота DECISIONS 2026-10-29 и
 2026-11-01): в «Моих задачах» директора — только решения (резолюция, одобрение КП, служебки).
-Строки исполнения — задания на расчёт, платёжки, счета к выставлению, договор и акт — роли
-«решающего» не приходят, хотя её разделы `erp.calc` и `eds.projects` полные: решающий
-контролирует исполнение через сами разделы.
+Строки исполнения — платёжки, счета к выставлению, договор и акт — роли «решающего» не приходят,
+хотя её разделы `erp.calc` и `eds.projects` полные: решающий контролирует исполнение через сами
+разделы. Исключение — задание расчёта (`calc_task`, решение 2026-12-17, RESP-CALC-HOME): чьё оно,
+решает ERP по правилу «Мои» (`my_zones`), и директор получает его, только если держит право зоны
+по роли; строка без `my_zones` ему не приходит.
 
 ЕВ-5а (отчёт 2026-11-22, §4.3 строка 1): «решающий» — признак набора прав, а не названия роли.
 Роль решающая, когда держит оба раздела одобрения полным уровнем: одобрение КП (`eds.drafts`) и
@@ -21,7 +23,6 @@ from app.rbac_generated import QUEUE
 # Виды исполнения ERP, которых нет в очереди роли «решающего».
 EXECUTION_KINDS: frozenset[str] = frozenset(
     {
-        "calc_task",
         "confirm_payment",
         "issue_invoice",
         "issue_contract",
@@ -31,6 +32,8 @@ EXECUTION_KINDS: frozenset[str] = frozenset(
         "ship_project",
     }
 )
+# Задание расчёта (`calc_task`) в этот список не входит (RESP-CALC-HOME): чьё оно, решает ERP
+# по правилу «Мои» (`my_zones` строки списка), поэтому директору с правом зоны оно приходит.
 # Разделы одобрения: держатель обоих — «решающий», у него в очереди только решения.
 DECIDER_SECTIONS: tuple[str, ...] = ("eds.drafts", "eds.memo.approve")
 
@@ -57,8 +60,12 @@ def wants_work(view: View, kind: QueueItemKind) -> bool:
 
 
 def work_role_id(view: View, kind: QueueItemKind) -> str:
-    """`QueueItem.role_id` строки исполнения — первая роль исполнения, которая её даёт."""
-    for role in executor_roles(view):
+    """`QueueItem.role_id` строки исполнения — первая роль исполнения, которая её даёт;
+    для вида вне исполнения (`calc_task`) роли «решающего» — после ролей исполнения."""
+    roles = executor_roles(view)
+    if kind not in EXECUTION_KINDS:
+        roles = (*roles, *(r for r in view.roles if r not in roles))
+    for role in roles:
         if _gives(role, kind):
             return str(role.id)
     return ""

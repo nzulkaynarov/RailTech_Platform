@@ -27467,7 +27467,7 @@ components:
         crm_user_id:
           type: integer
         zone:
-          $ref: '#/components/schemas/CalcAssigneeZoneEnum'
+          $ref: '#/components/schemas/CalcZoneEnum'
         name:
           type: string
           nullable: true
@@ -27475,16 +27475,6 @@ components:
       - crm_user_id
       - name
       - zone
-    CalcAssigneeZoneEnum:
-      enum:
-      - goods
-      - services
-      - payment_terms
-      type: string
-      description: |-
-        * `goods` - goods
-        * `services` - services
-        * `payment_terms` - payment_terms
     CalcCatalog:
       type: object
       properties:
@@ -28170,6 +28160,30 @@ components:
       - asked
       - card
       - unit
+    CalcMyZone:
+      type: object
+      properties:
+        zone:
+          $ref: '#/components/schemas/CalcZoneEnum'
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/CalcMyZoneKindEnum'
+          description: |-
+            assigned — зона поручена сотруднику, и он может в ней действовать; free — заявка в расчёте, зона нужна и свободна, право зоны у него по роли
+
+            * `assigned` - assigned
+            * `free` - free
+      required:
+      - kind
+      - zone
+    CalcMyZoneKindEnum:
+      enum:
+      - assigned
+      - free
+      type: string
+      description: |-
+        * `assigned` - assigned
+        * `free` - free
     CalcParseInRequest:
       type: object
       properties:
@@ -28823,6 +28837,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CalcAssignee'
+        my_zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalcMyZone'
+          description: 'RESP-CALC-HOME: зоны, которые ведёт сам сотрудник (исполнитель, который может действовать, или держатель
+            права свободной нужной зоны); только при `mine=1`. Пусто — заявка «моя» только как ответственного'
         crm_client_id:
           type: integer
           nullable: true
@@ -29078,6 +29098,16 @@ components:
       required:
       - quote_id
       - reason
+    CalcZoneEnum:
+      enum:
+      - goods
+      - services
+      - payment_terms
+      type: string
+      description: |-
+        * `goods` - goods
+        * `services` - services
+        * `payment_terms` - payment_terms
     CalcZoneState:
       type: object
       description: 'RESP-CALC: зона виз расчёта — кто её ведёт, может ли действовать сотрудник и кто может.'
