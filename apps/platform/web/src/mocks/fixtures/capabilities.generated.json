@@ -141,6 +141,36 @@
    ]
   },
   {
+   "key": "lead_override",
+   "group": "leads_clients",
+   "name": {
+    "ru": "Чужие лиды",
+    "uz": "Özgalarning lidlari",
+    "en": "Other people's leads"
+   },
+   "levels": [
+    {
+     "level": "work",
+     "actions": [
+      {
+       "key": "override",
+       "text": {
+        "ru": "брать лида любого сотрудника, передавать его коллеге и отвечать клиенту за владельца",
+        "uz": "istalgan xodimning lidini oliş, hamkasbga topşiriş va egasi uçun mijozga javob beriş",
+        "en": "take anyone's lead, hand it to a colleague and reply to the client for the owner"
+       },
+       "gates": [
+        "crm.leads.override:full"
+       ],
+       "crm": [
+        "leads:override"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
    "key": "lead_triage",
    "group": "leads_clients",
    "name": {
@@ -1942,6 +1972,9 @@
     "take_reply": false,
     "create": false
    },
+   "lead_override": {
+    "override": false
+   },
    "lead_triage": {
     "triage": false
    },
@@ -2091,6 +2124,9 @@
     "funnel": true,
     "take_reply": false,
     "create": false
+   },
+   "lead_override": {
+    "override": true
    },
    "lead_triage": {
     "triage": false
@@ -2242,6 +2278,9 @@
     "take_reply": true,
     "create": true
    },
+   "lead_override": {
+    "override": false
+   },
    "lead_triage": {
     "triage": false
    },
@@ -2391,6 +2430,9 @@
     "funnel": false,
     "take_reply": false,
     "create": false
+   },
+   "lead_override": {
+    "override": false
    },
    "lead_triage": {
     "triage": false
@@ -2542,6 +2584,9 @@
     "take_reply": false,
     "create": false
    },
+   "lead_override": {
+    "override": false
+   },
    "lead_triage": {
     "triage": false
    },
@@ -2691,6 +2736,9 @@
     "funnel": false,
     "take_reply": false,
     "create": false
+   },
+   "lead_override": {
+    "override": false
    },
    "lead_triage": {
     "triage": false
@@ -2842,6 +2890,9 @@
     "take_reply": false,
     "create": false
    },
+   "lead_override": {
+    "override": false
+   },
    "lead_triage": {
     "triage": true
    },
@@ -2992,6 +3043,9 @@
     "take_reply": true,
     "create": true
    },
+   "lead_override": {
+    "override": false
+   },
    "lead_triage": {
     "triage": false
    },
@@ -3141,6 +3195,9 @@
     "funnel": false,
     "take_reply": false,
     "create": false
+   },
+   "lead_override": {
+    "override": false
    },
    "lead_triage": {
     "triage": false

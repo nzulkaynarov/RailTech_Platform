@@ -16,22 +16,22 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents import prompts
 from app.agents.llm import ChatCompleter, LlmUnavailableError
-from app.domain.assist import improve_adds_numbers, may_assist, strip_unsupported
+from app.domain.assist import improve_adds_numbers, strip_unsupported
 from app.domain.budget import Route
 from app.domain.errors import (
     ConflictError,
-    ForbiddenError,
     NotFoundError,
     Reason,
     UpstreamUnavailableError,
     ValidationFailedError,
 )
-from app.domain.stages import OwnerMode
+from app.domain.lead_acting import Action
 from app.integrations.llm_usage import lead_scope
 from app.repositories import leads as repo
 from app.schemas.settings import AppSettings
 from app.security import audit
 from app.security.principal import Principal
+from app.services import lead_acting
 from app.services.settings import SettingsService
 
 logger = structlog.get_logger(__name__)
@@ -57,7 +57,7 @@ class AssistResult:
 
 
 class AssistStore(Protocol):
-    async def load(self, lead_id: int, history: int) -> LeadSnapshot | None: ...
+    async def load(self, who: Principal, lead_id: int, history: int) -> LeadSnapshot | None: ...
 
     async def audit(self, who: Principal, lead_id: int, after: dict[str, Any]) -> None: ...
 
@@ -94,7 +94,7 @@ class AssistService:
         source = (text or "").strip()
         if mode == "improve" and not 0 < len(source) <= cfg.bot.assist_max_input_chars:
             raise ValidationFailedError("text is empty or too long", field="text")
-        lead = _check_access(await self._store.load(lead_id, cfg.bot.history_messages), who)
+        lead = _check_access(await self._store.load(who, lead_id, cfg.bot.history_messages))
         if await self._over_limit():
             raise ConflictError("model spend limit reached", reason=Reason.ASSIST_BUDGET)
         with lead_scope(lead_id):
@@ -168,17 +168,10 @@ class AssistService:
         return result.text.strip(), result.cost_usd
 
 
-def _check_access(lead: LeadSnapshot | None, who: Principal) -> LeadSnapshot:
+def _check_access(lead: LeadSnapshot | None) -> LeadSnapshot:
+    """The object rule (RESP-1) is `lead_acting`'s, applied when the store loads the lead."""
     if lead is None:
         raise NotFoundError("lead not found")
-    if lead.owner_mode != OwnerMode.HUMAN:
-        raise ConflictError("take the lead before replying", reason=Reason.TAKE_FIRST)
-    if not may_assist(
-        assigned_user_id=lead.assigned_user_id, user_id=who.user_id, is_admin=who.is_admin
-    ):
-        raise ForbiddenError(
-            "only the lead owner or an admin can do this", reason=Reason.NOT_LEAD_OWNER
-        )
     return lead
 
 
@@ -188,11 +181,12 @@ class DbAssistStore:
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self._sessions = sessions
 
-    async def load(self, lead_id: int, history: int) -> LeadSnapshot | None:
+    async def load(self, who: Principal, lead_id: int, history: int) -> LeadSnapshot | None:
         async with self._sessions() as session:
             lead = await repo.get_lead(session, lead_id)
             if lead is None or lead.erased_at is not None:
                 return None
+            await lead_acting.require(session, lead, who, Action.ASSIST)
             # Менеджеру — вся переписка, и Telegram, и кабинет (CHAT-1)
             rows = await repo.recent_messages(session, lead_id, history, channel=None)
             return LeadSnapshot(

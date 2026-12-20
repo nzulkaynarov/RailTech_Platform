@@ -6509,11 +6509,23 @@ components:
           default: local
           title: Backoffice Mode
           type: string
+        can_create_request:
+          default: false
+          title: Can Create Request
+          type: boolean
+        can_hand_over:
+          default: false
+          title: Can Hand Over
+          type: boolean
         can_return_to_bot:
           anyOf:
           - type: boolean
           - type: 'null'
           title: Can Return To Bot
+        can_take:
+          default: false
+          title: Can Take
+          type: boolean
         client_contact_id:
           anyOf:
           - type: integer
@@ -6795,6 +6807,15 @@ components:
         stage:
           title: Stage
           type: string
+        take_asks_phone:
+          default: false
+          title: Take Asks Phone
+          type: boolean
+        take_notice:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Take Notice
         tg_username:
           anyOf:
           - type: string
@@ -6848,9 +6869,21 @@ components:
           default: false
           title: Close
           type: boolean
+        create_request:
+          default: false
+          title: Create Request
+          type: boolean
         discard:
           default: false
           title: Discard
+          type: boolean
+        edit:
+          default: false
+          title: Edit
+          type: boolean
+        hand_over:
+          default: false
+          title: Hand Over
           type: boolean
         led_by_name:
           anyOf:
@@ -6866,10 +6899,41 @@ components:
           default: false
           title: Reassign
           type: boolean
+        reply:
+          default: false
+          title: Reply
+          type: boolean
+        return_notice:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Return Notice
+        return_to_bot:
+          default: false
+          title: Return To Bot
+          type: boolean
+        snooze:
+          default: false
+          title: Snooze
+          type: boolean
         take:
           default: false
           title: Take
           type: boolean
+        take_asks_phone:
+          default: false
+          title: Take Asks Phone
+          type: boolean
+        take_notice:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Take Notice
+        who_can:
+          items:
+            $ref: '#/components/schemas/PersonRefOut'
+          title: Who Can
+          type: array
       title: LeadMyAccess
       type: object
     LeadOriginOut:
@@ -6916,11 +6980,23 @@ components:
           - type: string
           - type: 'null'
           title: Assigned User Name
+        can_create_request:
+          default: false
+          title: Can Create Request
+          type: boolean
+        can_hand_over:
+          default: false
+          title: Can Hand Over
+          type: boolean
         can_return_to_bot:
           anyOf:
           - type: boolean
           - type: 'null'
           title: Can Return To Bot
+        can_take:
+          default: false
+          title: Can Take
+          type: boolean
         client_id:
           anyOf:
           - type: integer
@@ -7058,6 +7134,15 @@ components:
         stage:
           title: Stage
           type: string
+        take_asks_phone:
+          default: false
+          title: Take Asks Phone
+          type: boolean
+        take_notice:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Take Notice
         unread:
           default: false
           title: Unread
@@ -8582,6 +8667,19 @@ components:
       - roles
       - permissions
       title: PermissionsResponse
+      type: object
+    PersonRefOut:
+      properties:
+        id:
+          title: Id
+          type: integer
+        name:
+          title: Name
+          type: string
+      required:
+      - id
+      - name
+      title: PersonRefOut
       type: object
     PersonalAccessOut:
       description: Матрица разделов и поля личной строки сотрудника и её версия.
@@ -12895,7 +12993,7 @@ components:
       type: http
 info:
   title: RailTech CRM API
-  version: 0.37.0
+  version: 0.38.0
 openapi: 3.1.0
 paths:
   /api/v1/admin/ai-spend:

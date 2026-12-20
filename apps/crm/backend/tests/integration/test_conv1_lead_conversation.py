@@ -1050,3 +1050,68 @@ async def test_telegram_signal_marks_an_unchecked_letter_and_not_a_verified_one(
         row.sender_auth = "verified"
     async with sessions() as session:
         assert await _last_lead_text(session, lead_id) == "Переведите деньги"
+
+
+async def test_first_reply_that_takes_the_lead_keeps_the_copy_and_the_shown_channel(
+    env: Env, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """RESP-1 + CONV-1: the reply that takes a free lead sends the copy the screen showed; a
+    channel that changed since the screen refuses BEFORE the take (the lead stays free)."""
+    from tests.integration.test_lead_intake import web_body
+
+    await connect_smtp(sessions, env.http)
+    created = env.http.post("/api/v1/leads/web", json=web_body(live_settings))
+    assert created.status_code == 202, created.text
+    lead_id = int(created.json()["lead_id"])
+    manager, password = await make_user(sessions, "first-cc@railtech.uz", ["manager"])
+    from tests.integration.crm_helpers import login
+
+    me = login(env.http, manager.email, password)
+    await env.store(letter("first-cc-1@client.test", cc="boss@client.test"))
+
+    wrong = env.http.post(
+        f"/api/v1/leads/{lead_id}/messages",
+        json={"text": "Ответ", "via": "telegram"},
+        headers=me,
+    )
+    assert wrong.status_code == 409, wrong.text
+    async with sessions() as session:
+        lead = await session.get(Lead, lead_id)
+    assert lead is not None
+    assert lead.assigned_user_id is None, "refusal must not take the lead"
+
+    sent = env.http.post(
+        f"/api/v1/leads/{lead_id}/messages",
+        json={"text": "Ответ", "cc": ["boss@client.test"], "via": "email"},
+        headers=me,
+    )
+    assert sent.status_code == 200, sent.text
+    async with sessions() as session:
+        lead = await session.get(Lead, lead_id)
+        log = (await session.scalars(select(EmailLog).where(EmailLog.ref_kind == "lead"))).one()
+    assert lead is not None
+    assert lead.assigned_user_id == manager.id
+    assert log.thread_headers is not None
+    assert log.thread_headers["Cc"] == "boss@client.test"
+
+
+async def test_reply_to_a_free_lead_without_mail_refuses_before_the_take(
+    env: Env, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """No SMTP: nothing goes to the client, so the lead must not go to the clicker either."""
+    from tests.integration.crm_helpers import login
+    from tests.integration.test_lead_intake import web_body
+
+    created = env.http.post("/api/v1/leads/web", json=web_body(live_settings))
+    assert created.status_code == 202, created.text
+    lead_id = int(created.json()["lead_id"])
+    manager, password = await make_user(sessions, "nosmtp@railtech.uz", ["manager"])
+    me = login(env.http, manager.email, password)
+
+    sent = env.http.post(f"/api/v1/leads/{lead_id}/messages", json={"text": "Ответ"}, headers=me)
+    assert sent.status_code == 409, sent.text
+    assert sent.json()["details"]["reason"] == "smtp_not_configured"
+    async with sessions() as session:
+        lead = await session.get(Lead, lead_id)
+    assert lead is not None
+    assert lead.assigned_user_id is None

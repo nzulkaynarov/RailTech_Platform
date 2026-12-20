@@ -221,6 +221,19 @@ EXPECTED: dict[tuple[str, str], tuple[set[str], set[str]]] = {
         LEADS_READ | {"leads:triage", "mail_inbox:read", "mail_inbox:work"},
         {"people.read"},
     ),
+    # RESP-1: «распоряжаться чужими лидами» — взять, ответить за владельца, передать (директор)
+    ("crm.leads.override", "full"): (
+        LEADS_READ
+        | {
+            "leads:take",
+            "leads:work",
+            "leads:reply",
+            "leads:note",
+            "leads:assist",
+            "leads:override",
+        },
+        {"people.read"},
+    ),
     ("crm.clients", "read"): (CLIENTS_READ, {"deal.read"}),
     # quote.send — отправка одобренного КП клиенту (C1-G-4, решение архитектора 2026-10-26)
     ("crm.clients", "full"): (CLIENTS_FULL, {"deal.read", "deal.manage", "quote.send"}),
@@ -524,13 +537,14 @@ def test_the_two_system_roles_are_fixed_by_the_catalog() -> None:
     ]
 
 
-def test_director_sees_leads_but_cannot_take_or_reply() -> None:
-    """R-1b: директору — лиды на чтение (воронка, переписка), без `leads:take|reply|work|note`."""
+def test_director_works_foreign_leads_only_by_the_override_capability() -> None:
+    """R-1b + RESP-1: директор читает лиды (воронка, переписка); брать, вести и отвечать он может
+    только чужим лидам — правом `leads:override`; создавать — нет."""
     crm = {f"{res}:{act}" for res, act in derive_access([make_grant("DIRECTOR")]).crm_permissions}
 
     assert {"leads:read", "stream:read", "clients:write"} <= crm
-    assert not crm & {"leads:take", "leads:reply", "leads:work", "leads:note", "leads:assist"}
-    assert not crm & {"leads:create"}
+    assert {"leads:take", "leads:reply", "leads:work", "leads:override"} <= crm
+    assert not crm & {"leads:create", "leads:triage"}
 
 
 def test_director_reads_integrations_models_and_backups_but_changes_nothing() -> None:
@@ -601,6 +615,7 @@ def test_director_keeps_everything_v1_gave_and_gains_full_where_it_had_read() ->
     assert raised == {"crm.clients"}
     # P8: `eds.inbox.register` — регистрация, выделенная из `eds.inbox: full` (права EDS те же)
     assert set(v2) - set(v1) == {
+        "crm.leads.override",
         "erp.calc.goods",
         "erp.calc.services",
         "company.settings",

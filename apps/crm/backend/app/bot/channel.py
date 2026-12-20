@@ -2,8 +2,8 @@
 
 Кнопка несёт id передачи (`take:e<id>`): нажатие на устаревшую карточку (передача уже
 забрана/закрыта, или старая кнопка `take:<id лида>`) отвечает «Карточка устарела» и обновляет
-пост. Лида, которого ведёт другой сотрудник, кнопка не перехватывает даже у админа —
-передача только в CRM («Передать коллеге»).
+пост. Кто может забрать лида, решает `LeadService.take` (одно правило, `decide()`): отказ несёт
+имена тех, кто лида ведёт или может им распорядиться (`who_can`).
 """
 
 import structlog
@@ -13,9 +13,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.errors import DomainError
-from app.domain.stages import OwnerMode
-from app.models.auth import User
-from app.models.leads import Lead
 from app.models.qualification import Escalation
 from app.repositories import platform_roles as platform_roles_repo
 from app.repositories import users as users_repo
@@ -46,7 +43,6 @@ async def on_take(
         user = await users_repo.by_tg_user_id(session, query.from_user.id)
         roles = await users_repo.roles_of(session, user.id) if user else []
         role_ids = await platform_roles_repo.rbac_identity(session, user.id) if user else ()
-        holder = await _holder(session, escalation.lead_id, user) if escalation else None
     if escalation is None or parsed[0] == "lead" or escalation.status not in TAKEABLE:
         await query.answer(tx.STALE_CARD, show_alert=True)
         if escalation is not None:
@@ -67,9 +63,6 @@ async def on_take(
         return
     if not rbac.allowed(principal.rbac_roles, "leads", "take", principal.platform_role_ids):
         await query.answer(tx.NO_RIGHTS, show_alert=True)
-        return
-    if holder is not None:
-        await query.answer(tx.HELD_BY_OTHER.format(name=holder), show_alert=True)
         return
     try:
         await leads.take(principal, escalation.lead_id)
@@ -93,17 +86,6 @@ async def _escalation(session: AsyncSession, kind: str, ident: int) -> Escalatio
     return (await session.scalars(stmt)).first()
 
 
-async def _holder(session: AsyncSession, lead_id: int, user: User | None) -> str | None:
-    """Имя другого сотрудника, который уже ведёт лида; None — лида можно забрать."""
-    lead = await session.get(Lead, lead_id)
-    if lead is None or lead.owner_mode != OwnerMode.HUMAN or lead.assigned_user_id is None:
-        return None
-    if user is not None and lead.assigned_user_id == user.id:
-        return None
-    holder = await session.get(User, lead.assigned_user_id)
-    return holder.full_name if holder else None
-
-
 async def _resync(escalation_id: int) -> None:
     from app.tasks.notify import enqueue_escalation
 
@@ -116,6 +98,23 @@ async def _resync(escalation_id: int) -> None:
 def _rejected(exc: DomainError) -> str:
     """Почему «Забрать» не сработало; неизвестная ошибка — не «нет прав», а «откройте CRM»."""
     name = exc.details.get("assigned_user_name")
+    if exc.details.get("reason") == "not_lead_owner" or exc.details.get("who_can"):
+        # as in the card: «ведёт» is the owner only, the others who may act are a separate line
+        people = exc.details.get("who_can")
+        names = [
+            str(p["name"])
+            for p in (people if isinstance(people, list) else [])
+            if isinstance(p, dict) and p.get("name") and p.get("name") != name
+        ][:2]
+        parts = []
+        if isinstance(name, str) and name:
+            parts.append(tx.HELD_BY_OTHER.format(name=name))
+            if names:
+                parts.append(tx.HELD_WHO_CAN.format(names=", ".join(names)))
+        elif names:
+            parts.append(tx.HELD_FREE_WHO_CAN.format(names=", ".join(names)))
+        if parts:
+            return " ".join([*parts, tx.HELD_HINT])
     if exc.details.get("reason") == "lead_taken" and isinstance(name, str) and name:
         return tx.TAKEN_BY_OTHER.format(name=name)
     return tx.REJECTED.get(exc.code, tx.TAKE_FAILED)

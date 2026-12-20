@@ -141,6 +141,7 @@ export function lead(base: number, spec: Spec): LeadMockRow {
     last_message_at: lastAt,
     unread: spec.unread ?? false,
     handoff_open: info !== null && (info.state === "open" || info.state === "snoozed"),
+    take: spec.assigned == null,
     overdue: spec.overdue ?? false,
     client_id: spec.clientId ?? null,
     ...(spec.lost

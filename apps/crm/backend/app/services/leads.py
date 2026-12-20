@@ -28,6 +28,7 @@ from app.domain.errors import (
 )
 from app.domain.escalation import HANDED_OVER, HANDOFF_FROM
 from app.domain.lead_access import may_acknowledge
+from app.domain.lead_acting import Action, Decision, manager_joined_goes
 from app.domain.lead_sources import normalize_phone_e164
 from app.domain.mail_body import MailBodyError, render_mail_body
 from app.domain.stage_machine import stage_before_handoff
@@ -46,12 +47,12 @@ from app.security.principal import Principal
 from app.services import (
     cabinet_chat,
     deals,
+    lead_acting,
     lead_close_access,
     lead_contact_sync,
     lead_email_reply,
     lead_parts,
     lead_snooze,
-    staff_deputy,
     staff_notifications,
     stages,
 )
@@ -136,36 +137,25 @@ class LeadService:
             lead = await _lead(session, lead_id)
             if lead.owner_mode == OwnerMode.HUMAN and lead.assigned_user_id == who.user_id:
                 return
-            on_behalf: int | None = None
-            if (
-                lead.owner_mode == OwnerMode.HUMAN
-                and lead.assigned_user_id is not None
-                and not who.is_admin
-                and await staff_deputy.acts_for(session, who.user_id, lead.assigned_user_id)
-            ):
-                on_behalf = lead.assigned_user_id  # заместитель забирает лид замещаемого
-            if (
-                lead.owner_mode == OwnerMode.HUMAN
-                and lead.assigned_user_id is not None
-                and not who.is_admin
-                and on_behalf is None
-            ):
+            decision = await lead_acting.decide_for(session, lead, who, Action.TAKE)
+            if decision.allowed and await lead_acting.person_or_none(session, who.user_id) is None:
+                decision = Decision(False)  # a service account never becomes an owner
+            if not decision.allowed:
                 raise ConflictError(
                     "lead is already taken",
                     reason=Reason.LEAD_TAKEN,
                     assigned_user_id=lead.assigned_user_id,
                     assigned_user_name=await lead_parts.user_name(session, lead.assigned_user_id),
+                    who_can=[p.model_dump() for p in await lead_acting.who_can(session, lead, who)],
                 )
+            on_behalf = decision.on_behalf_of
             escalation = await _active_escalation(session, lead_id)
-            if on_behalf is None and _handed_to_other(lead, escalation, who):
-                # Передача первой линии адресована ответственному (D17G-1): забирает только он.
-                raise ConflictError(
-                    "lead is handed over to a colleague",
-                    reason=Reason.LEAD_TAKEN,
-                    assigned_user_id=lead.assigned_user_id,
-                    assigned_user_name=await lead_parts.user_name(session, lead.assigned_user_id),
-                )
             before = lead_parts.snapshot(lead)
+            # OUT-A1: the client hears «менеджер подключился» only when a person first takes a CHAT
+            # lead (Telegram, cabinet) from the bot; a colleague, deputy or override taker, a mail
+            # lead and a hand-over are internal decisions.
+            via = (await cabinet_repo.reply_vias(session, [lead]))[lead_id]
+            say_joined = manager_joined_goes(lead.owner_mode, via.channel, lead.discarded_kind)
             # Из «Отказа» — снова в работу (ADR-0015); клиента и «Сделку» берут без смены стадии.
             if lead.stage not in (Stage.IN_PROGRESS, Stage.WON, Stage.CUSTOMER):
                 await _move(session, lead, Stage.IN_PROGRESS, who, "taken by manager")
@@ -175,8 +165,6 @@ class LeadService:
             # The manager answered the web request: the first-response deadline is met and must not
             # come back as «overdue / no manager» when the lead is returned to the bot.
             lead.first_response_due_at = None
-            # Спаму, тесту и дублю «менеджер подключился» не пишут: это сообщение отправителю спама.
-            silent_reopen = lead.discarded_kind in ("spam", "test", "duplicate")
             # Забрав отброшенный лид, сотрудник возвращает его в списки (LH-1).
             lead.discarded_kind = lead.duplicate_of_lead_id = lead.partner_application_id = None
             lead.handed_partner_company_id = lead.handed_partner_name = None
@@ -189,7 +177,7 @@ class LeadService:
                 session, who, lead, "lead.take", before, escalation, on_behalf_of=on_behalf
             )
             language = LANGUAGES.get(lead.language, "ru")
-        if not silent_reopen:
+        if say_joined:
             text = cfg.texts.manager_joined.get(
                 language, manager=staff_name(who.full_name, language)
             )
@@ -199,7 +187,7 @@ class LeadService:
     async def return_to_bot(self, who: Principal, lead_id: int, note: str | None) -> None:
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
-            on_behalf = await _require_owner(session, lead, who)
+            on_behalf = await lead_acting.require_owner(session, lead, who, Action.RETURN_TO_BOT)
             if lead.owner_mode == OwnerMode.BOT:
                 raise ConflictError(
                     "lead is already handled by the bot", reason=Reason.ALREADY_WITH_BOT
@@ -257,16 +245,13 @@ class LeadService:
         now = datetime.now(UTC)
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
-            if (
-                lead.owner_mode == OwnerMode.HUMAN
-                and lead.assigned_user_id is not None
-                and not who.is_admin
-            ):
+            if not (await lead_acting.decide_for(session, lead, who, Action.HAND_OVER)).allowed:
                 raise ConflictError(
                     "lead is already taken",
                     reason=Reason.LEAD_TAKEN,
                     assigned_user_id=lead.assigned_user_id,
                     assigned_user_name=await lead_parts.user_name(session, lead.assigned_user_id),
+                    who_can=[p.model_dump() for p in await lead_acting.who_can(session, lead, who)],
                 )
             if not await team_service.works_leads(session, user_id):
                 raise ValidationFailedError(
@@ -344,12 +329,26 @@ class LeadService:
             lead = await _lead(session, lead_id)
             if lead.stage != Stage.CUSTOMER:
                 raise InvalidTransitionError("new deal is opened for a customer only")
+            decision = await lead_acting.require(session, lead, who, Action.TAKE)
+            owner = await lead_acting.creator_as_owner(session, who)
+            if owner is None:  # a service account never leads a lead
+                raise ForbiddenError(
+                    "a service account cannot lead a lead", reason=Reason.NOT_LEAD_OWNER
+                )
             before = lead_parts.snapshot(lead)
             await _move(session, lead, Stage.IN_PROGRESS, who, "new deal")
             lead.owner_mode = OwnerMode.HUMAN.value
-            lead.assigned_user_id = who.user_id
+            lead.assigned_user_id = owner
             await deals.ensure_open_deal(session, lead, actor=who)  # Q-021
-            changed = await self._finish(session, who, lead, "lead.new_deal", before, None)
+            changed = await self._finish(
+                session,
+                who,
+                lead,
+                "lead.new_deal",
+                before,
+                None,
+                on_behalf_of=decision.on_behalf_of,
+            )
         await self._notify(changed)
 
     async def assign(self, who: Principal, lead_id: int, user_id: int) -> None:
@@ -358,33 +357,26 @@ class LeadService:
         Держатель зоны (LID-4) передаёт лида человека из своей зоны другому человеку из своих зон
         или себе: лид у менеджера, который ещё не забрал его (передан, но не взят), остаётся на
         паузе и клиенту ничего не пишется."""
-        cfg = await self._settings.get()
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
-            team_hand_over = not who.is_admin and await lead_close_access.holds_owner_zone(
-                session, lead, who
-            )
-            if lead.owner_mode != OwnerMode.HUMAN and not (
-                team_hand_over and lead.owner_mode == OwnerMode.PAUSED
-            ):
+            decision = await lead_acting.require(session, lead, who, Action.ASSIGN)
+            team_hand_over = await lead_close_access.holds_owner_zone(session, lead, who)
+            if lead_acting.assign_needs_take(lead, team_hand_over):
                 raise ConflictError(
                     "take the lead before handing it over", reason=Reason.TAKE_FIRST
                 )
-            if team_hand_over:
-                if user_id != who.user_id and not await lead_team.is_team_member(
-                    session, who.user_id, user_id
-                ):
-                    raise ValidationFailedError(
-                        "choose a colleague from your zones",
-                        reason=Reason.INACTIVE_COLLEAGUE,
-                        field="user_id",
-                    )
-                on_behalf = lead.assigned_user_id
-            else:
-                on_behalf = await _require_owner(session, lead, who)
+            if team_hand_over and (
+                user_id != who.user_id
+                and not await lead_team.is_team_member(session, who.user_id, user_id)
+            ):
+                raise ValidationFailedError(
+                    "choose a colleague from your zones",
+                    reason=Reason.INACTIVE_COLLEAGUE,
+                    field="user_id",
+                )
+            on_behalf = decision.on_behalf_of
             target = await users_repo.get(session, user_id)
-            roles = await users_repo.roles_of(session, user_id) if target else []
-            if target is None or not target.is_active or not {"manager", "admin"} & set(roles):
+            if target is None or not await team_service.works_leads(session, user_id):
                 raise ValidationFailedError(
                     "choose an active manager",
                     reason=Reason.INACTIVE_COLLEAGUE,
@@ -395,12 +387,6 @@ class LeadService:
             changed = await self._finish(
                 session, who, lead, "lead.assign", before, None, on_behalf_of=on_behalf
             )
-            language = LANGUAGES.get(lead.language, "ru")
-            name = staff_name(target.full_name, language)
-            tell_client = lead.owner_mode == OwnerMode.HUMAN
-        if tell_client:
-            text = cfg.texts.manager_joined.get(language, manager=name)
-            await self._messenger.send(lead_id, text, {"notice": "manager_joined"})
         await self._notify(changed)
         if self._on_assigned is not None:
             try:
@@ -412,7 +398,7 @@ class LeadService:
         lead_snooze.check_until(until, datetime.now(UTC))
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
-            lead_snooze.check_snoozer(lead, who)
+            await lead_acting.require(session, lead, who, Action.SNOOZE)
             escalation = await _active_escalation(session, lead_id)
             if escalation is None or escalation.status not in OPEN_STATUSES:
                 raise ConflictError("no open escalation to snooze", reason=Reason.NO_OPEN_HANDOFF)
@@ -427,7 +413,7 @@ class LeadService:
         cfg = await self._settings.get()
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
-            lead_snooze.check_snoozer(lead, who)
+            await lead_acting.require(session, lead, who, Action.SNOOZE)
             escalation = await _active_escalation(session, lead_id)
             if escalation is None or escalation.status != "snoozed":
                 raise ConflictError("no snoozed escalation", reason=Reason.NO_OPEN_HANDOFF)
@@ -476,7 +462,7 @@ class LeadService:
         )
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
-            access = await lead_close_access.require_closer(session, lead, who)
+            access = await lead_acting.require_closer(session, lead, who)
             on_behalf = access.on_behalf
             if not may_close_locally(mode, outcome):
                 # ADR-0022: с коннектором ERP выигрыш решает бэк-офис (`deal.won`), не кнопка CRM.
@@ -496,7 +482,10 @@ class LeadService:
                 if lead.stage != Stage.IN_PROGRESS:
                     await _move(session, lead, Stage.IN_PROGRESS, who, "taken to close")
                 lead.owner_mode = OwnerMode.HUMAN.value
-                lead.assigned_user_id = who.user_id
+                # Only a person leads: a service account closing it leaves the owner as it was.
+                lead.assigned_user_id = (
+                    await lead_acting.creator_as_owner(session, who) or lead.assigned_user_id
+                )
             target = Stage.WON if outcome == "won" else Stage.LOST
             await _move(session, lead, target, who, reason or outcome)
             # Сделка лида закрывается в той же транзакции (ADR-0019).
@@ -559,7 +548,7 @@ class LeadService:
         note = (comment or "").strip() or None
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
-            access = await lead_close_access.require_closer(session, lead, who)
+            access = await lead_acting.require_closer(session, lead, who)
             on_behalf = access.on_behalf
             if lead.discarded_kind is not None or lead.stage in (
                 Stage.LOST,
@@ -609,7 +598,7 @@ class LeadService:
         cfg = await self._settings.get()
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
-            access = await lead_close_access.require_closer(session, lead, who)
+            access = await lead_acting.require_closer(session, lead, who)
             on_behalf = access.on_behalf
             if lead.discarded_kind is not None:
                 raise InvalidTransitionError("lead is already discarded")
@@ -659,7 +648,7 @@ class LeadService:
         форма сайта; почта — нижний регистр и формат. Дубль — предупреждение в ответе, не отказ."""
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
-            on_behalf = await _require_owner(session, lead, who)
+            on_behalf = await lead_acting.require_owner(session, lead, who, Action.EDIT)
             before = _contacts_view(lead)
             changed = _apply_contacts(lead, fields)
             if lead.source != "telegram" and lead.phone_e164 is None and lead.email is None:
@@ -726,9 +715,12 @@ class LeadService:
         body: dict[str, Any] | None = None,
         cc: list[str] | None = None,
         via: str | None = None,
+        on_taken: Callable[[], None] | None = None,
     ) -> int:
+        """`on_taken` — вызывается сразу после того, как этот ответ взял свободного лида (RESP-1):
+        «взял лида — бот просит номер» одно правило и для «Взять», и для первого ответа."""
         message_id, fresh, on_behalf = await self._reply(
-            who, lead_id, text, client_message_id, body, cc, via
+            who, lead_id, text, client_message_id, body, cc, via, on_taken
         )
         if fresh:
             # Аудит — после успешной отправки: отказ канала записью «ответил» не становится.
@@ -752,6 +744,7 @@ class LeadService:
         structured: dict[str, Any] | None = None,
         cc: list[str] | None = None,
         shown_via: str | None = None,
+        on_taken: Callable[[], None] | None = None,
     ) -> tuple[int, bool, int | None]:
         """Ответ лиду: (id сообщения, отправлено этим вызовом, за кого ответил заместитель).
 
@@ -775,11 +768,40 @@ class LeadService:
                 raise ConflictError("delivery is not confirmed", reason=Reason.DELIVERY_UNCONFIRMED)
             if done is not None and state != "sending":
                 return done.id, False, None  # уже доставлен раньше: «лид отвечен» не сдвигаем
+        async with self._sessions() as session:
+            lead = await _lead(session, lead_id)
+            decision = await lead_acting.require(session, lead, who, Action.REPLY)
+            # Channel first: a refusal must not move the lead to the clicker.
+            first_via = (await cabinet_repo.reply_vias(session, [lead]))[lead_id]
+            if first_via.channel is None:
+                raise ConflictError(
+                    "no channel to reply to the lead",
+                    reason=_no_channel_reason(first_via.blocked),
+                    blocked=first_via.blocked,
+                )
+            if shown_via is not None and shown_via != first_via.channel:
+                # The screen showed another channel: nothing moves before the user sees it.
+                raise ConflictError(
+                    "the reply channel changed since the screen was loaded",
+                    reason=Reason.REPLY_CHANNEL_CHANGED,
+                )
+            if first_via.channel == lead_email_reply.EMAIL:
+                # No mail, no take: a refusal after the take would give the lead to the clicker
+                # although nothing went to the client.
+                if self._mail is None:
+                    raise ConflictError("mail is not available", reason=Reason.SMTP_NOT_CONFIGURED)
+                await self._mail.ensure_configured()
+            # A free lead (no owner, or a service/inactive one) is taken by the reply too.
+            needs_take = lead.owner_mode != OwnerMode.HUMAN or decision.via == "free"
+        if needs_take:
+            await self.take(who, lead_id)  # RESP-1: the first reply takes a free or paused lead
+            if on_taken is not None:
+                on_taken()
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
             if lead.owner_mode != OwnerMode.HUMAN:
                 raise ConflictError("take the lead before replying", reason=Reason.TAKE_FIRST)
-            on_behalf = await _require_owner(session, lead, who)
+            on_behalf = await lead_acting.require_owner(session, lead, who, Action.REPLY)
             # Канал ответа решает правило CRM (CH-1): последний входящий, иначе любой доступный,
             # иначе почта; без канала — отказ с причиной, а не «Telegram не ответил».
             via = (await cabinet_repo.reply_vias(session, [lead]))[lead_id]
@@ -985,31 +1007,8 @@ def handed_over_title(language: str, handed_by: str | None, number: str) -> str:
     return f"{title} · {handed_by}" if handed_by else title
 
 
-def _handed_to_other(lead: Lead, escalation: Escalation | None, who: Principal) -> bool:
-    """Передача первой линии другому сотруднику (D17G-1): «Забрать» — только ответственному."""
-    if who.is_admin or escalation is None or lead.assigned_user_id in (None, who.user_id):
-        return False
-    return escalation.status in OPEN_STATUSES and HANDED_OVER in (escalation.reason_codes or [])
-
-
 def _behalf_meta(owner_id: int | None) -> dict[str, int]:
     return {} if owner_id is None else {"on_behalf_of_user_id": owner_id}
-
-
-async def _require_owner(session: AsyncSession, lead: Lead, who: Principal) -> int | None:
-    """Владелец, админ или действующий заместитель владельца (СЦ-9 P12). Возвращает id замещаемого
-    владельца, если `who` действует за него, иначе `None`: действие пишется «заместитель за
-    владельца»."""
-    if who.is_admin:
-        return None
-    if lead.owner_mode == OwnerMode.HUMAN and lead.assigned_user_id != who.user_id:
-        owner_id = lead.assigned_user_id
-        if owner_id is not None and await staff_deputy.acts_for(session, who.user_id, owner_id):
-            return owner_id
-        raise ForbiddenError(
-            "only the lead owner or an admin can do this", reason=Reason.NOT_LEAD_OWNER
-        )
-    return None
 
 
 async def _move(

@@ -145,7 +145,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # (должность не из справочника) — новое значение enum ответа, ломающее для oasdiff.
         # 0.37.0 (CONV-1): новый подкод `details.reason = reply_channel_changed` (канал ответа,
         # показанный экраном, уже другой) — новое значение enum ответа, ломающее для oasdiff.
-        version="0.37.0",
+        # 0.38.0 (RESP-1 + OUT-A1): `LeadMyAccess` (что можно с лидом), `LeadOut.take_notice` и
+        # `can_take` — новые поля ответа; новые подкоды отказа (`take_first`, `not_lead_owner`).
+        version="0.38.0",
         lifespan=lifespan,
         # operationId = имя функции роута → читаемые имена в клиенте orval.
         generate_unique_id_function=lambda route: route.name,

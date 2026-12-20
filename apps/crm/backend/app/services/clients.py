@@ -33,6 +33,7 @@ from app.domain.errors import (
     ValidationFailedError,
 )
 from app.domain.lead_access import may_make_customer
+from app.domain.lead_acting import Action
 from app.domain.stage_machine import stage_after_unlink
 from app.domain.stages import OwnerMode, Stage, TransitionSource
 from app.domain.triggers import TriggerCode
@@ -44,7 +45,7 @@ from app.repositories import events
 from app.repositories import leads as leads_repo
 from app.security import audit
 from app.security.principal import Principal
-from app.services import lead_parts, stages
+from app.services import lead_acting, lead_parts, stages
 from app.services.escalation import OPEN_STATUSES
 from app.services.lead_messenger import LeadMessenger
 from app.services.leads import LANGUAGES, ChatsChanged, notify_chats
@@ -292,16 +293,11 @@ class ClientService:
             raise InvalidTransitionError(
                 "close the deal (won) first", reason=Reason.DEAL_NOT_CLOSED
             )
-        if not may_make_customer(
-            stage=lead.stage,
-            assigned_user_id=lead.assigned_user_id,
-            user_id=who.user_id,
-            is_admin=who.is_admin,
-            mode=mode,
-        ):
+        if not may_make_customer(stage=lead.stage, mode=mode):
             raise ForbiddenError(
-                "only the lead owner or an admin can do this", reason=Reason.NOT_LEAD_OWNER
+                "a lead of this stage is not made a client", reason=Reason.NOT_LEAD_OWNER
             )
+        await lead_acting.require(session, lead, who, Action.MAKE_CLIENT)
         if handoff.call_erp:
             _require_consent(lead)  # до создания клиента: нет согласия — ничего не меняем
             if self._erp_handoff_enqueue is None:

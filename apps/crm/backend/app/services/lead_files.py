@@ -15,17 +15,17 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bot.attachments import MAX_ATTACHMENT_BYTES
 from app.domain.errors import (
-    ForbiddenError,
     NotFoundError,
     PayloadTooLargeError,
     ValidationFailedError,
 )
 from app.domain.inbound_mail import ALLOWED_TYPES
+from app.domain.lead_acting import Action
 from app.integrations.s3 import ObjectStorage
 from app.models.leads import Conversation
 from app.repositories import leads as leads_repo
 from app.security.principal import Principal
-from app.services import message_log
+from app.services import lead_acting, message_log
 
 logger = structlog.get_logger(__name__)
 
@@ -55,10 +55,8 @@ class LeadFileService:
             lead = await leads_repo.get_lead(session, lead_id)
             if lead is None or lead.erased_at is not None:
                 raise NotFoundError("lead not found")
-            if lead.assigned_user_id != who.user_id:
-                raise ForbiddenError(
-                    "only the owner of the lead attaches its files", resource="leads"
-                )
+            # One rule for who may work the lead (RESP-1).
+            await lead_acting.require(session, lead, who, Action.EDIT)
             conversation = Conversation(lead_id=lead.id, channel=STAFF_CHANNEL, is_open=False)
             session.add(conversation)
             await session.flush()

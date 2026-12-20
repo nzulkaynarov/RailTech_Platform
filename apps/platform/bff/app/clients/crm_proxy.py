@@ -40,6 +40,8 @@ _EXTRA = (
     "contact_name",
     "contact_channel",
     "current_channel",
+    "assigned_user_name",
+    "who_can",
 )
 
 
@@ -57,6 +59,13 @@ def _extra_details(response: httpx.Response) -> dict[str, Any]:
             found[key] = value
         elif key == "messages" and isinstance(value, dict):
             found[key] = {str(k): str(v) for k, v in value.items() if isinstance(v, str)}
+        elif key == "who_can" and isinstance(value, list):
+            # RESP-1: the generic refusal payload — who can do what the caller cannot.
+            found[key] = [
+                {"id": int(p["id"]), "name": str(p["name"])}
+                for p in value
+                if isinstance(p, dict) and isinstance(p.get("id"), int) and p.get("name")
+            ][:5]
         elif key == "paths" and isinstance(value, list):
             found[key] = [str(p) for p in value if isinstance(p, str)][:20]
     return found

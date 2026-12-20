@@ -17,7 +17,7 @@ import { usePollQuery } from "../../../shared/api/polling";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { Sheet } from "../../../shared/ui/Sheet";
 import { TabsBar } from "../../../shared/ui/TabsBar";
-import { isClosedLead } from "../common/leadActions";
+import { canWorkLeads, isClosedLead } from "../common/leadActions";
 import { useParamChanger } from "../common/params";
 import { LeadAbout, LeadHead } from "./LeadAbout";
 import { LeadActionBar } from "./LeadActionBar";
@@ -80,7 +80,7 @@ export function LeadPanel({ lead, onClose }: { lead: string; onClose: () => void
 
   const card = query.data;
   const closed = isClosedLead(card.status);
-  const canReply = canEdit(me, "crm.leads");
+  const canReply = canWorkLeads(me);
   const canTriage = !canReply && canEdit(me, "crm.leads.triage");
   const item = inbox.data?.items.find((i) => i.lead === lead);
   const similar = hasSimilar(card);

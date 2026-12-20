@@ -234,10 +234,10 @@ async def test_foreign_lead_is_not_found_or_forbidden_as_crm_says(
         ("unsnooze", None),
     ],
 )
-async def test_the_director_and_a_wrong_csrf_never_reach_crm(
+async def test_a_reader_and_a_wrong_csrf_never_reach_crm(
     web: Web, crm: CrmMessagesFake, path: str, body: Any
 ) -> None:
-    await web.login(["DIRECTOR"])
+    await web.login(["REGISTRAR"])
     denied = await web.send("POST", f"{BASE}/L-2041/{path}", json=body)
     assert denied.status_code == 403
     assert denied.json()["details"]["need"] == "full"
@@ -346,7 +346,7 @@ async def test_update_contacts_translates_the_field_error(
     assert refused.json()["details"]["reason"] == "invalid_phone"
     empty = await web.send("PATCH", f"{LEAD}/L-2041", json={})
     assert empty.status_code == 422
-    await web.login(["DIRECTOR"])
+    await web.login(["REGISTRAR"])
     denied = await web.send("PATCH", f"{LEAD}/L-2041", json={"name": "Х"})
     assert denied.status_code == 403
 
@@ -600,5 +600,16 @@ async def test_bot_link_comes_from_crm_and_needs_the_leads_section(
 
     check(link, "/crm/messages/{lead}/bot-link", "post")
     assert link.json() == {"url": "https://t.me/rt_bot?start=lead_x"}
-    await web.login(["DIRECTOR"])
+    await web.login(["REGISTRAR"])
     assert (await web.send("POST", f"{BASE}/L-2041/bot-link")).status_code == 403
+
+
+async def test_director_with_the_override_capability_edits_and_closes_through_crm(
+    web: Web, crm: CrmMessagesFake
+) -> None:
+    """RESP-1: the lead editor gate admits `crm.leads.override`; the lead's own rule stays CRM's."""
+    await web.login(["DIRECTOR"])
+    patched = await web.send("PATCH", f"{LEAD}/L-2041", json={"name": "Х"})
+    assert patched.status_code != 403
+    link = await web.send("POST", f"{BASE}/L-2041/bot-link")
+    assert link.status_code != 403

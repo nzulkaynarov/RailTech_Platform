@@ -4,51 +4,20 @@ import pytest
 
 from app.domain.lead_access import loses_work_role, may_acknowledge, may_make_customer
 
-ME, OTHER = 1, 2
-
 
 @pytest.mark.parametrize(
-    ("stage", "assigned", "is_admin", "allowed"),
-    [
-        ("won", None, False, True),
-        ("won", ME, False, True),
-        ("won", OTHER, False, False),  # чужой выигранный лид — только ответственный или админ
-        ("won", OTHER, True, True),
-        ("customer", ME, False, True),
-        ("in_progress", ME, False, False),
-        ("lost", None, True, False),
-    ],
+    ("stage", "allowed"),
+    [("won", True), ("customer", True), ("in_progress", False), ("lost", False)],
 )
-def test_may_make_customer(stage: str, assigned: int | None, is_admin: bool, allowed: bool) -> None:
-    got = may_make_customer(stage=stage, assigned_user_id=assigned, user_id=ME, is_admin=is_admin)
-    assert got is allowed
+def test_may_make_customer(stage: str, allowed: bool) -> None:
+    assert may_make_customer(stage=stage) is allowed
 
 
 def test_may_make_customer_erp_mode() -> None:
     from app.domain.backoffice import BackofficeMode
 
-    # В ERP режиме in_progress разрешен для ответственного или админа
-    assert may_make_customer(
-        stage="in_progress",
-        assigned_user_id=ME,
-        user_id=ME,
-        is_admin=False,
-        mode=BackofficeMode.ERP,
-    )
-    assert not may_make_customer(
-        stage="in_progress",
-        assigned_user_id=OTHER,
-        user_id=ME,
-        is_admin=False,
-        mode=BackofficeMode.ERP,
-    )
-    assert may_make_customer(
-        stage="in_progress",
-        assigned_user_id=OTHER,
-        user_id=ME,
-        is_admin=True,
-        mode=BackofficeMode.ERP,
-    )
+    assert may_make_customer(stage="in_progress", mode=BackofficeMode.ERP)
+    assert not may_make_customer(stage="lost", mode=BackofficeMode.ERP)
 
 
 @pytest.mark.parametrize(

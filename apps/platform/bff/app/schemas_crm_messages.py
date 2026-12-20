@@ -95,9 +95,23 @@ class LeadAccess(BaseModel):
     close: bool
     discard: bool
     take: bool
-    # ЛИД-4: «Передать коллеге» держателем зоны владельца лида.
+    # RESP-1: ответ без отдельного «Взять» — решает та же CRM, что и сам ответ.
+    reply: bool = False
+    # «Передать коллеге»: владелец, заместитель, держатель возможности или зоны владельца.
     reassign: bool = False
+    create_request: bool = False
+    edit: bool = False
+    # RESP-1: «Отложить» и «Вернуть боту» — то же решение CRM, что у самих действий.
+    snooze: bool = False
+    return_to_bot: bool = False
+    hand_over: bool = False
     led_by: PersonRef | None = None
+    # Кто может то, чего нельзя вам: владелец лида и держатели возможности (имена для подсказки).
+    who_can: list[PersonRef] = []
+    # OUT-A1: «Клиент получит»: что уйдёт клиенту после «Взять» (null — ничего) и «Вернуть боту».
+    take_notice: str | None = None
+    take_asks_phone: bool = False
+    return_notice: str | None = None
 
 
 class LeadLetter(BaseModel):

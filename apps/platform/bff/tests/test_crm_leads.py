@@ -54,6 +54,11 @@ async def test_list_maps_rows_and_keeps_the_total_of_crm(
         "last_message_at": "2026-10-27T08:48:00Z",
         "unread": False,
         "handoff_open": True,
+        "take": False,
+        "take_notice": None,
+        "take_asks_phone": False,
+        "hand_over": False,
+        "create_request": False,
         "overdue": True,  # срок передачи 2026-10-27 09:03 уже прошёл
         "client_id": None,
         "company": None,
@@ -756,3 +761,25 @@ async def test_card_carries_the_clients_reply_choice_and_when_the_phone_was_aske
 
     assert card["reply_to"] == "telegram"
     assert card["phone_requested_at"] == "2026-12-09T08:30:00Z"
+
+
+async def test_row_flags_of_crm_reach_the_screen_untouched(web: Web, crm: CrmLeadsFake) -> None:
+    """RESP-1: «Взять», «Разобрать» и «Создать заявку» строки — ответы CRM (`decide`); BFF их не
+    считает, а лид без ведущего не даёт ни одной кнопки сам по себе."""
+    crm.answer(
+        "GET",
+        "leads",
+        body={
+            "items": [
+                {**lead(2041), "can_hand_over": True, "can_create_request": True},
+                {**lead(2050), "can_hand_over": False, "can_create_request": False},
+            ],
+            "total": 2,
+        },
+    )
+    await web.login(["DIRECTOR"])
+
+    first, second = (await web.client.get(BASE)).json()["items"]
+
+    assert (first["hand_over"], first["create_request"]) == (True, True)
+    assert (second["hand_over"], second["create_request"]) == (False, False)

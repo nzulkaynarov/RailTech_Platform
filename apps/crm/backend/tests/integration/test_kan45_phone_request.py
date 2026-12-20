@@ -190,7 +190,7 @@ async def test_no_channel_is_a_refusal_with_the_reason(
     assert result.json()["details"]["reason"] == "no_reply_channel"
 
 
-async def test_take_asks_for_the_phone_by_itself_and_survives_a_failing_request(
+async def test_take_never_asks_by_mail_and_survives_a_failing_request(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],
     live_settings: Settings,
@@ -200,11 +200,8 @@ async def test_take_asks_for_the_phone_by_itself_and_survives_a_failing_request(
     lead_id, me = await web_lead(sessions, client, live_settings, "kan4-take")
 
     assert client.post(f"/api/v1/leads/{lead_id}/actions/take", headers=me).status_code == 200
-    for _ in range(50):
-        if await mails(sessions):
-            break
-        await asyncio.sleep(0.1)
-    assert len(await mails(sessions)) == 1
+    await asyncio.sleep(0.5)  # the automatic request runs in the background
+    assert await mails(sessions) == []  # OUT-A1: «Взять» never asks for the phone by e-mail
 
     other, me2 = await web_lead(sessions, client, live_settings, "kan4-take2", email="b@rail.uz")
     container = client.app.state.container  # type: ignore[attr-defined]

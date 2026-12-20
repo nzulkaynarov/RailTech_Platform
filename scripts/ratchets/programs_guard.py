@@ -106,14 +106,22 @@ def check_table(programs: str, decisions: str, baseline: dict, registry: dict[st
     return problems
 
 
-def check_later(later: str, programs: str) -> list[str]:
-    """Строки таблиц «Не сейчас», называющие код или название программы, — только со ссылкой на DECISIONS и датой возврата."""
+def program_names(programs: str) -> list[str]:
+    """Имена, по которым программу узнают в «Не сейчас»: код, полное имя и синонимы — фразы в «ёлочках» из колонки названия
+    («Один блок «Похоже на»» → «Похоже на»). Короче четырёх знаков не берём: такие совпадения случайны."""
     _, rows = parse_table(programs)
-    names = []
+    names: list[str] = []
     for row in rows:
         if len(row) > 2:
+            plain = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", row[2])
             names += [row[1], program_name(row[2])]
-    names = [n for n in names if len(n) >= 4]
+            names += re.findall(r"«([^»]+)»", re.sub(r"\s*\(.*$", "", plain))
+    return [n for n in dict.fromkeys(names) if len(n) >= 4]
+
+
+def check_later(later: str, programs: str) -> list[str]:
+    """Строки таблиц «Не сейчас», называющие программу (код, имя или синоним), — только со ссылкой на DECISIONS и датой возврата."""
+    names = program_names(programs)
     problems = []
     for ln in later.splitlines():
         if not ln.startswith("|") or ln.startswith("|---"):

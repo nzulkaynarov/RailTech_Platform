@@ -200,6 +200,7 @@ def test_menu_sections_exist_and_cover_every_section() -> None:
         "erp.calc.services",
         "eds.visa.finance",
         "eds.visa.legal",
+        "crm.leads.override",  # RESP-1: возможность, не экран
     }
     for module, items in MENU.items():
         for sections in items.values():

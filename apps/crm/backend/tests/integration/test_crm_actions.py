@@ -20,7 +20,13 @@ from app.services.event_broker import EventBroker
 from app.services.lead_messenger import LeadMessenger
 from app.services.notifications import NotificationService
 from app.services.settings import SettingsService
-from tests.integration.crm_helpers import FakeSender, escalated_lead, login, make_user
+from tests.integration.crm_helpers import (
+    FakeSender,
+    escalated_lead,
+    login,
+    make_override_holder,
+    make_user,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -183,7 +189,7 @@ async def test_snooze_with_owner_is_for_owner_or_admin(
     lead_id = await escalated_lead(sessions)
     owner, password = await make_user(sessions, "owner@railtech.uz", ["manager"])
     other, _ = await make_user(sessions, "other@railtech.uz", ["manager"])
-    admin, _ = await make_user(sessions, "boss@railtech.uz", ["admin"])
+    admin, _ = await make_override_holder(client, sessions, "boss@railtech.uz")
     async with sessions() as session, session.begin():
         lead = await session.get(Lead, lead_id)
         assert lead is not None
