@@ -264,8 +264,16 @@ def send_invoice(invoice, user, token, *, confirmed: bool = False) -> Tuple[Opti
         return None, outbox.NOT_SENDABLE
     if not confirmed and (refusal := outbox.confirmed("invoice", invoice, token)):
         return None, refusal
+    from django.utils import timezone
+    from integration.services import document_events
     from portal.services import notice_sources
 
+    # Клиент видит счёт с этой минуты: признак ставит только отправка через окно (выставление его не ставит).
+    was_visible = document_events.document_was_issued("invoice", invoice)
+    if invoice.sent_to_client_at is None:
+        invoice.sent_to_client_at = timezone.localdate()
+        invoice.save(update_fields=["sent_to_client_at", "updated_at"])
+    document_events.publish_document_issued("invoice", invoice, was_issued=was_visible)
     with outbox.permit("invoice", invoice.pk):
         email_invoice_issued(invoice)
     notice_sources.invoice_issued(invoice, bot_reaches=False)

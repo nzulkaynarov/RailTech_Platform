@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import datetime
+from datetime import date as _date
 from decimal import Decimal
 
 import pytest
@@ -35,6 +36,8 @@ from crm.models import (
     Quote,
     QuoteStatus,
 )
+
+_SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 pytestmark = pytest.mark.django_db
 
@@ -85,6 +88,7 @@ def contract(deal, quote):
 @pytest.fixture
 def invoice(deal, contract):
     row = Invoice.objects.create(
+        sent_to_client_at=_SENT_ON,
         deal=deal,
         contract=contract,
         number="INV-1",
@@ -316,6 +320,7 @@ class TestRevokeAndFacts:
 
     def test_revoking_one_invoice_leaves_the_links_of_another_invoice_alone(self, invoice, deal, contract):
         second = Invoice.objects.create(
+            sent_to_client_at=_SENT_ON,
             deal=deal,
             contract=contract,
             number="INV-2",

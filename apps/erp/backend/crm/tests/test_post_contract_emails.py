@@ -11,6 +11,7 @@
 репутация домена считается целиком, и лишние письма бьют по доставке нужных.
 """
 
+from datetime import date as _date
 from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
@@ -35,6 +36,8 @@ from crm.models import (
     QuoteStatus,
 )
 from crm.tests.delivery_support import mark_delivered
+
+_SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 
 @pytest.fixture
@@ -127,6 +130,7 @@ def world(lookups):
 
 def _invoice(world, code="DRAFT", *, paid=Decimal("0"), due_date=None):
     invoice = Invoice.objects.create(
+        sent_to_client_at=None if code == "DRAFT" else _SENT_ON,
         deal=world["deal"],
         contract=world["contract"],
         number=f"INV-G3-{code}-{timezone.now().timestamp()}",

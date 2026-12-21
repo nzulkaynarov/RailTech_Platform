@@ -633,6 +633,7 @@ def send_payment_reminders(self, grace_days: int = 3) -> dict:
         Invoice.objects.filter(
             due_date__lt=cutoff,
             payment_reminder_sent_at__isnull=True,
+            sent_to_client_at__isnull=False,  # клиент получил счёт через окно «Отправка»; иначе напоминать не о чем
             status__code__in=[InvoiceStatusCode.ISSUED, InvoiceStatusCode.PARTIAL],
         )
         .select_related("deal__company", "status")

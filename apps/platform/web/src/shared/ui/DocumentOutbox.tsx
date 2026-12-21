@@ -22,6 +22,7 @@ export function DocumentOutbox({
   loading = false,
   error = null,
   onOk,
+  onIssueOnly,
   onCancel,
 }: {
   queryKey: readonly unknown[];
@@ -33,6 +34,11 @@ export function DocumentOutbox({
   loading?: boolean;
   error?: string | null;
   onOk: (token: string) => void;
+  /**
+   * Отправлять некому: окно даёт «Только выставить» вместо «Отправить» — документ выставляется без отправки, клиент
+   * его не получает и не видит.
+   */
+  onIssueOnly?: () => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslation("ui");
@@ -63,12 +69,15 @@ export function DocumentOutbox({
   return (
     <OutboxWindow
       title={title(data)}
-      okLabel={okLabel ?? t("outbox.send")}
-      okDisabled={data.reaches_nobody}
+      okLabel={
+        data.reaches_nobody && onIssueOnly ? t("outbox.issueOnly") : (okLabel ?? t("outbox.send"))
+      }
+      okDisabled={data.reaches_nobody && !onIssueOnly}
       loading={loading}
       error={error}
       onOk={() => {
-        onOk(data.token);
+        if (data.reaches_nobody && onIssueOnly) onIssueOnly();
+        else onOk(data.token);
       }}
       onCancel={onCancel}
       recipient={

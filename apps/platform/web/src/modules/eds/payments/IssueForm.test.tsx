@@ -56,6 +56,71 @@ describe("«Выставить счёт» из Платформы (B-D24-4)", ()
     expect(sentInvoices).not.toContain(143);
   });
 
+  it("отправлять некому: окно говорит об этом и даёт «Только выставить» — счёт выставляется без отправки", async () => {
+    server.use(
+      http.get("*/eds/payments/:id/send-window", ({ params }) =>
+        HttpResponse.json({
+          kind: "invoice",
+          number: "СЧ-2026/143",
+          title: "Счёт № СЧ-2026/143 на оплату",
+          recipients: [],
+          channels: [],
+          reaches_nobody: true,
+          from_name: "Демо Бухгалтеров",
+          reply_to: [],
+          reply_to_company_mailbox: true,
+          language: "ru",
+          attachment_pdf: true,
+          token: `invoice-${String(params["id"])}-nobody`,
+        }),
+      ),
+    );
+    const panel = await openDraft("accountant@demo.example");
+    const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
+    fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
+
+    await screen.findByText("Получателей нет: отправлять некому."); // окно сначала грузится, затем заменяется готовым
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("button", { name: "Отправить" })).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Только выставить" }));
+
+    await waitFor(() => {
+      expect(findInvoice(143)?.status).toBe("issued");
+    });
+    expect(sentInvoices).not.toContain(143);
+  });
+
+  it("отправка отказана после клика (409): карточка перечитывается, а не остаётся устаревшей", async () => {
+    let reads = 0;
+    server.use(
+      http.get("*/eds/payments/:id", () => {
+        reads += 1;
+        return undefined;
+      }),
+      http.post("*/eds/payments/:id/issue", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "x",
+            source: "erp",
+            details: { reason: "send_window_stale" },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const panel = await openDraft("accountant@demo.example");
+    const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
+    fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
+    await screen.findByText("Азамат Тестов");
+    const before = reads;
+    await confirmSend();
+
+    await waitFor(() => {
+      expect(reads).toBeGreaterThan(before);
+    });
+  });
+
   it("директор (счета только читает): кнопки нет, черновик объяснён словами", async () => {
     const panel = await openDraft("director@demo.example");
 

@@ -73,7 +73,9 @@ export function IssueForm({
   const [missing, setMissing] = useState<Requisite[]>([]);
   const [confirming, setConfirming] = useState(false);
   const issue = useMutation({
-    mutationFn: (token: string) => issuePayment(card.id, { send_token: token }),
+    // `null` — «Только выставить»: отправлять некому, счёт выставляется без отправки (клиент его не видит)
+    mutationFn: (token: string | null) =>
+      issuePayment(card.id, token === null ? {} : { send_token: token }),
     onSuccess: (next) => {
       setConfirming(false);
       setFailure(null);
@@ -86,7 +88,8 @@ export function IssueForm({
     onError: (error) => {
       setConfirming(false);
       const reason = issueReason(error);
-      if (reason === "already_issued") void refresh();
+      // 409: счёт мог выставиться, а отправка отказать, — карточка перечитывается и показывает, что есть на самом деле
+      if (reason === "already_issued" || error instanceof ApiError) void refresh();
       setFailure(reason);
       setMissing(reason === "bank_details_required" ? missingRequisites(error) : []);
     },
@@ -124,6 +127,9 @@ export function IssueForm({
           loading={issue.isPending}
           onOk={(token) => {
             issue.mutate(token);
+          }}
+          onIssueOnly={() => {
+            issue.mutate(null);
           }}
           onCancel={() => {
             setConfirming(false);

@@ -365,6 +365,7 @@
     "fromCompany": "kompaniya",
     "replyMailbox": "kompaniyaning kiruvçi qutisi",
     "noRecipients": "Qabul qiluvçi yöq: yuboradigan kimsa yöq.",
+    "issueOnly": "Faqat çiqariş",
     "loading": "Yuboriş oynasi tayyorlanmoqda…",
     "loadFailed": "Yuboriş oynasini oçib bölmadi. Qayta urining.",
     "pdfOnIssue": "PDF rasmiylaştirilganda tayyorlanadi va xatga ilova qilinadi.",

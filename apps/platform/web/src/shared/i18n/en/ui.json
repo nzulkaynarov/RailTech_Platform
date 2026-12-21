@@ -365,6 +365,7 @@
     "fromCompany": "the company",
     "replyMailbox": "the company inbox",
     "noRecipients": "No recipients: there is nobody to send to.",
+    "issueOnly": "Issue only",
     "loading": "Preparing the send window…",
     "loadFailed": "Could not open the send window. Try again.",
     "pdfOnIssue": "The PDF is made on issue and attached to the letter.",

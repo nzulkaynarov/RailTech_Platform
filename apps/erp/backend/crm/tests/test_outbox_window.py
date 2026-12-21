@@ -257,3 +257,44 @@ def test_token_stale_when_the_language_changes(world, contacts):
     invoice.deal.refresh_from_db()
     assert outbox.window("invoice", invoice)["language"] != shown["language"]
     assert outbox.confirmed("invoice", invoice, shown["token"]) == outbox.WINDOW_STALE
+
+
+# ── клиент видит счёт только после окна ────────────────────────────────────────────────────────────────────────────
+
+
+def _in_cabinet(world, invoice) -> bool:
+    from portal.projections import client_invoices_q
+
+    from crm.models import Invoice
+
+    return Invoice.objects.filter(client_invoices_q(), deal__company=world["buyer_co"], pk=invoice.pk).exists()
+
+
+def test_issued_without_the_window_is_not_in_the_cabinet(world, contacts):
+    invoice = _invoice(world, "DRAFT")
+    issued, error = issue_invoice(invoice, world["seller_user"])
+    assert error is None and issued.sent_to_client_at is None
+    assert not _in_cabinet(world, issued)
+
+
+def test_sent_through_the_window_is_in_the_cabinet(world, contacts, django_capture_on_commit_callbacks):
+    invoice = _invoice(world, "DRAFT")
+    issued, _ = issue_invoice(invoice, world["seller_user"])
+    token = outbox.window("invoice", issued)["token"]
+    with django_capture_on_commit_callbacks(execute=True):
+        sent, error = send_invoice(issued, world["seller_user"], token)
+    assert error is None and sent.sent_to_client_at is not None
+    assert _in_cabinet(world, sent)
+
+
+def test_unsent_invoice_is_not_in_the_bot_summary_and_not_reminded(world, contacts):
+    from integration.services.summary import _receivable_totals
+
+    invoice = _invoice(world, "ISSUED")
+    assert _receivable_totals(world["buyer_co"])
+    invoice.sent_to_client_at = None
+    invoice.save(update_fields=["sent_to_client_at"])
+    assert not _receivable_totals(world["buyer_co"])
+    from portal.projections import client_invoices_visible
+
+    assert not client_invoices_visible(invoice)
