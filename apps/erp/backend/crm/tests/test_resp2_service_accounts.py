@@ -75,10 +75,8 @@ def test_a_service_account_is_not_assigned_to_a_request_by_a_colleague(world):  
     from crm.services.assignment import assign_deal
 
     service = _service(world)
-    admin = world["supply"]
-    admin.is_superuser = True
-    admin.save(update_fields=["is_superuser"])
-    _, error = assign_deal(world["deal"].pk, admin, service.pk)
+    head = _staff(world["seller"], "head-assign@demo.test", ["deal.assign"])  # RESP-3: распоряжается держатель по роли
+    _, error = assign_deal(world["deal"].pk, head, service.pk)
     assert error == "ASSIGNEE_NOT_IN_OWN_COMPANY"
 
 

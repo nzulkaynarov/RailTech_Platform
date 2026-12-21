@@ -6,7 +6,8 @@
 (`owner_company`). Карточка без автора (заведена до учёта происхождения) «своей» не считается.
 
 Режим включает право `catalog.own_only` у сотрудника (в Платформе — отметка «Каталог: свои карточки и назначенные
-поставщики» на странице человека); без права — весь каталог, как было. Администратор (`is_superuser`) не ограничен.
+поставщики» на странице человека); без права — весь каталог, как было. Право берётся по роли человека: суперпользователь без роли ограничения не имеет
+(RESP-3: администратора в правилах нет, право решает роль).
 Это единственное место, где решается, какие карточки видит человек: списки, карточка, поиск, выгрузка, выбор в расчёте
 и остатки берут карточки через `scope_products`.
 """
@@ -15,19 +16,17 @@ from __future__ import annotations
 
 from django.db.models import Q, QuerySet
 
-from accounts.services.permissions import member_has_permission
+from accounts.services.permissions import holds_by_role
 from core.models.provenance import AuthorKind
-from core.tenant import own_company_id
 
 OWN_ONLY = "catalog.own_only"
 
 
 def is_own_only(user) -> bool:
-    """Сотрудник ограничен «своим» каталогом: у него право `catalog.own_only`, он не администратор."""
-    if user is None or not getattr(user, "is_authenticated", False) or getattr(user, "is_superuser", False):
+    """Сотрудник ограничен «своим» каталогом: у него по роли право `catalog.own_only` (RESP-3: без поправки на суперпользователя)."""
+    if user is None or not getattr(user, "is_authenticated", False):
         return False
-    company_id = own_company_id()
-    return bool(company_id) and member_has_permission(user, company_id, OWN_ONLY)
+    return holds_by_role(user, OWN_ONLY)
 
 
 def _assigned_suppliers(user) -> QuerySet:

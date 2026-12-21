@@ -10,8 +10,8 @@ d. a zone holder: closes and discards the lead of a person of the zone, hands a 
 e. a FREE lead — no owner, or the owner is a service account, inactive or lost the work role:
    anyone who works leads (`crm.leads: full`) acts, and the action is journaled «за кого».
 
-The base role `admin` is not part of the rule: `Principal.is_admin` is never true for a person
-with Platform roles, so an «or admin» gate was a promise nobody could keep.
+The base role `admin` is not part of the rule (RESP-3 removed `Principal.is_admin`):
+an «or admin» gate was a promise nobody could keep.
 """
 
 from dataclasses import dataclass, field

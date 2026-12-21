@@ -120,12 +120,25 @@ async def test_patch_stage_lost_without_a_reason_is_code_other(
     assert deal.lost_reason == ("Другое — комментарий" if reasons else "OTHER")
 
 
-async def test_won_deal_is_final_for_manager_but_not_admin(
+async def test_won_deal_is_final_for_manager_but_not_for_the_override_holder(
     service: tuple[ConversationService, ReplayModel, list[str]],
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
+    from app.repositories import platform_roles as prepo
+    from app.security.audit import Actor
+    from app.services.user_views import UserPatch
+    from app.services.users import UserService
+    from tests.integration.crm_helpers import make_user
+
     who, _ = await manager(sessions)
-    admin = Principal(who.user_id, "Админ", ("admin",))
+    # RESP-3: выигранную сделку правит держатель «чужих обращений», а не роль «админ»
+    boss, _ = await make_user(sessions, "boss-deal@railtech.uz", ["viewer"])
+    async with sessions() as session:
+        ids = [r.id for r in await prepo.by_codes(session, ["DIRECTOR"])]
+    await UserService(sessions).update(Actor.system(), boss.id, UserPatch(platform_role_ids=ids))
+    admin = Principal(boss.id, "Директор", ("viewer",), platform_role_ids=tuple(ids))
+    base_admin, _ = await make_user(sessions, "base-admin-deal@railtech.uz", ["admin"])
+    nobody = Principal(base_admin.id, "Админ", ("admin",))
     async with sessions() as session, session.begin():
         deal_id = await deals.create(session, who, DealCreate(title="Ремонт"), CFG)
         await deals.update(session, who, deal_id, DealUpdate(stage="won"), CFG)
@@ -136,6 +149,9 @@ async def test_won_deal_is_final_for_manager_but_not_admin(
     with pytest.raises(ConflictError):
         async with sessions() as session, session.begin():
             await deals.update(session, who, deal_id, DealUpdate(stage="open"), CFG)
+    with pytest.raises(ConflictError):  # базовая роль «админ» без возможности — не держатель
+        async with sessions() as session, session.begin():
+            await deals.update(session, nobody, deal_id, DealUpdate(stage="open"), CFG)
     async with sessions() as session, session.begin():
         await deals.update(session, admin, deal_id, DealUpdate(stage="open"), CFG)
     [deal] = await all_deals(sessions)

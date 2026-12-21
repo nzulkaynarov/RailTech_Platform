@@ -2,13 +2,11 @@
   "schema_version": 1,
   "counters": {
     "access-admin-role-checks": {
-      "value": 8,
+      "value": 5,
       "items": {
         "apps/crm/backend/app/repositories/platform_roles.py": 1,
         "apps/crm/backend/app/services/user_platform.py": 1,
-        "apps/erp/backend/accounts/services/members.py": 3,
-        "apps/erp/backend/core/dashboard.py": 1,
-        "apps/erp/backend/core/views/stats.py": 2
+        "apps/erp/backend/accounts/services/members.py": 3
       }
     },
     "access-settings-pages": {

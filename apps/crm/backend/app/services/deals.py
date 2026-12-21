@@ -264,8 +264,13 @@ async def update(
                 reason=Reason.DEAL_OWNED_BY_ERP,
                 fields=owned,
             )
-    if not may_edit(DealStage(deal.stage), is_admin=who.is_admin):
-        # Выигранная сделка — финал: сумму, валюту, владельца меняет только админ (аудит P0-3).
+    from app.services import team as team_service
+    from app.services.lead_acting import OVERRIDE
+
+    may_override = await team_service.holds(session, who.user_id, *OVERRIDE)
+    if not may_edit(DealStage(deal.stage), may_override=may_override):
+        # Выигранная сделка — финал: сумму, валюту, владельца меняет держатель возможности
+        # «распоряжаться чужими обращениями» (аудит P0-3, RESP-3).
         raise ConflictError("won deal is final", reason=Reason.DEAL_WON_FINAL)
     before = snapshot(deal)
     if "owner_user_id" in fields:
@@ -278,7 +283,7 @@ async def update(
         setattr(deal, key, value.strip() if key == "title" else value)
     if stage is not None and stage != deal.stage:
         target = DealStage(stage)
-        if not may_transition(DealStage(deal.stage), target, is_admin=who.is_admin):
+        if not may_transition(DealStage(deal.stage), target, may_override=may_override):
             raise ConflictError("won deal is final", reason=Reason.DEAL_WON_FINAL)
         _set_stage(deal, target, pick_lead_reason(reason, reasons), datetime.now(UTC))
     elif reason is not None and deal.stage == DealStage.LOST:

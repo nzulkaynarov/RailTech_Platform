@@ -5,7 +5,7 @@
 зоны у него есть. Иначе зона «свободна»: строки и визу даёт любой действующий держатель права зоны (`holders`), а экран
 называет их. Назначить на зону и звать колокольчиком можно только держателя права через роль и не служебную запись
 (`is_service`, признак CRM, RESP-2). Суперпользователь (им бывает и служебная запись ERP) действует через `has_perm`,
-но исполнителем не назначается. В списке «кто может» он стоит, только если держателей по ролям нет.
+но исполнителем не назначается и в списке «кто может» не стоит (RESP-3): называются держатели по ролям.
 """
 
 from __future__ import annotations
@@ -32,10 +32,10 @@ def zone_permission(zone: str) -> str:
     return _permission(zone)
 
 
-def holder_ids(perm: str, *, admins: bool = False) -> set[int]:
+def holder_ids(perm: str) -> set[int]:
     """Действующие сотрудники своей компании, чьи роли дают право `perm`; служебная запись (`is_service`, RESP-2) не в счёт.
-    Администратор платформы (`is_superuser`) проходит любые проверки и под служебными учётными записями ERP — тоже он: по умолчанию в список он не входит; `admins=True` —
-    «кто может действовать» (суперпользователи без членства добавляются)."""
+    Администратора платформы в «кто может» нет (RESP-3, DECISIONS 2026-12-16): держатель права — тот, кому его выдала роль.
+    """
     company_id = own_company_id()
     if not company_id:
         return set()
@@ -48,8 +48,6 @@ def holder_ids(perm: str, *, admins: bool = False) -> set[int]:
         members__user__is_service=False,  # RESP-2: служебная запись — не человек в «кто может», не исполнитель
     ).values_list("permissions", "members__user_id")
     ids = {user_id for permissions, user_id in rows if perm in (permissions or [])}
-    if admins:
-        ids |= set(CustomUser.objects.filter(is_active=True, is_superuser=True).values_list("pk", flat=True))
     return ids
 
 

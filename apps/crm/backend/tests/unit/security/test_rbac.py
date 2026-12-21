@@ -203,7 +203,7 @@ def test_the_system_admin_gets_the_catalog_admin_section_not_the_crm_admin_wildc
     got = _all(PLATFORM, admin)
 
     assert admin.rbac_roles == ()
-    assert admin.is_admin is False  # объектных исключений админа (чужой лид, сделка) нет
+    assert not hasattr(admin, "is_admin")  # RESP-3: объектных исключений «админа» в правилах нет
     assert got == set(crm_policies(make_role("ADMIN", ROLE_IDS["ADMIN"]).access))
     assert got >= ADMINISTRATION
     assert got.isdisjoint(BUSINESS), sorted(got & BUSINESS)
@@ -236,6 +236,4 @@ def test_a_user_without_platform_roles_is_checked_by_the_crm_roles_as_before() -
     manual = _principal(("manager",), ())
     assert manual.rbac_roles == ("manager",)
     assert RBAC.allowed(manual.rbac_roles, "clients", "write", manual.platform_role_ids)
-    assert _principal(("admin",), ()).is_admin is True
-    assert _principal(("admin",), (92,)).is_admin is False
     assert _principal(("admin",), (1,)).rbac_roles == ()  # роли Платформы вытесняют базовые

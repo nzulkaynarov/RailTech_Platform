@@ -26,12 +26,6 @@ class Principal:
         return () if self.platform_role_ids else self.roles
 
     @property
-    def is_admin(self) -> bool:
-        """Объектные исключения админа (чужой лид, закрытая сделка) — только у `admin` CRM без ролей
-        Платформы; у сотрудника с ролями Платформы их нет (R3-D-2)."""
-        return "admin" in self.rbac_roles
-
-    @property
     def actor(self) -> Actor:
         return Actor(self.user_id, "user", self.ip)
 

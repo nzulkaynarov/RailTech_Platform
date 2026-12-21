@@ -18,18 +18,20 @@ class DealStage(StrEnum):
     LOST = "lost"
 
 
-def may_transition(current: DealStage, target: DealStage, *, is_admin: bool) -> bool:
-    """open→won/lost, lost→open/won (переоткрыть); won — финал, менять может только админ."""
+def may_transition(current: DealStage, target: DealStage, *, may_override: bool) -> bool:
+    """open→won/lost, lost→open/won (переоткрыть); won — финал: менять может только держатель
+    возможности «распоряжаться чужими обращениями» (RESP-3: роли «админ» в правилах нет)."""
     if current == target:
         return True
     if current == DealStage.WON:
-        return is_admin
+        return may_override
     return True
 
 
-def may_edit(current: DealStage, *, is_admin: bool) -> bool:
-    """Любое изменение выигранной сделки (сумма, валюта, владелец, название) — только админ."""
-    return current != DealStage.WON or is_admin
+def may_edit(current: DealStage, *, may_override: bool) -> bool:
+    """Любое изменение выигранной сделки (сумма, валюта, владелец, название) — только держатель
+    возможности «распоряжаться чужими обращениями» (RESP-3)."""
+    return current != DealStage.WON or may_override
 
 
 TITLE_MAX: Final = 255

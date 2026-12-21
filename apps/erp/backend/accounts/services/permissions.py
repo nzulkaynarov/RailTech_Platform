@@ -54,6 +54,16 @@ def staff_permissions(user: "CustomUser") -> frozenset:
         return frozenset()
     if getattr(user, "is_superuser", False):
         return frozenset(GRANTING_PERMISSIONS)
+    return role_permissions(user)
+
+
+def role_permissions(user: "CustomUser") -> frozenset:
+    """Права сотрудника только по его ролям в своей компании — без поправки на суперпользователя (RESP-3).
+
+    Для правил «кто действует вместо ведущего»: администратора в них нет, распоряжается держатель возможности, выданной
+    человеку. Суперпользователь без роли получает пусто (отказ называет тех, кто может), с ролью — права роли."""
+    if not user or not user.is_authenticated:
+        return frozenset()
     from core.tenant import own_company_id
 
     company_id = own_company_id()
@@ -61,11 +71,18 @@ def staff_permissions(user: "CustomUser") -> frozenset:
         return frozenset()
     from ..models import CompanyRole
 
-    role_permissions = CompanyRole.objects.filter(
+    role_codes = CompanyRole.objects.filter(
         company_id=company_id, members__user=user, members__company_id=company_id, members__is_active=True
     ).values_list("permissions", flat=True)
-    granted = {code for permissions in role_permissions for code in (permissions or [])}
-    return frozenset(granted & _CATALOG)
+    return frozenset({code for permissions in role_codes for code in (permissions or [])} & _CATALOG)
+
+
+def holds_by_role(user: "CustomUser", perm) -> bool:
+    """Держит ли человек право `perm` (или одно из набора) по своей роли — суперпользователь без роли не держит (RESP-3)."""
+    granted = role_permissions(user)
+    if isinstance(perm, (tuple, list, set, frozenset)):
+        return any(code in granted for code in perm)
+    return perm in granted
 
 
 def staff_has_permission(user: "CustomUser", perm) -> bool:
