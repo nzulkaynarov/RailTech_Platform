@@ -682,6 +682,7 @@ schemas:
     properties:
       "name": {"required": true, "type": "string"}
       "position": {"nullable": true, "required": true, "type": "string"}
+      "assign": {"description": "`true` — не держит право, а может его назначить (права не держит никто)", "required": false, "type": "boolean"}
   "CalcPrevious":
     used_by: {"request": [], "response": ["calc_previous_list"]}
     meta: {"description": "План 1.5: прошлый расчёт того же клиента — основа «Как в прошлой заявке».", "type": "object"}
@@ -3692,7 +3693,7 @@ schemas:
       "message": {"description": "Текст для человека (не у всех ошибок)", "required": false, "type": "string"}
       "existing_id": {"description": "Номер уже существующей записи (`*_EXISTS`)", "required": false, "type": "integer"}
       "existing": {"additionalProperties": {}, "description": "Уже существующая запись для выбора: `{id, name}` (`MANUFACTURER_EXISTS`, `COMPANY_EXISTS`)", "required": false, "type": "object"}
-      "who_can": {"description": "WAY-1b: кто может выдать нужное право (имя и должность); только в отказе по праву роли, может быть пустым", "items": {"ref": "RefusalPerson"}, "required": false, "type": "array"}
+      "who_can": {"description": "WAY-1b: кто может это действие — держатели права (имя и должность); права не держит никто — те, кто может его назначить (`assign: true`); только в отказе по праву роли", "items": {"ref": "RefusalPerson"}, "required": false, "type": "array"}
   "FieldEntry":
     used_by: {"request": [], "response": ["catalog_product_provenance"]}
     meta: {"type": "object"}
@@ -5624,6 +5625,7 @@ schemas:
       "id": {"required": true, "type": "integer"}
       "name": {"required": true, "type": "string"}
       "position": {"description": "WAY-1b: должность (в «кто может»); `null` — не указана", "nullable": true, "required": false, "type": "string"}
+      "assign": {"description": "`true` — не держит право, а может его назначить (права не держит никто)", "required": false, "type": "boolean"}
   "PersonRef":
     used_by: {"request": [], "response": ["stock_adjust", "stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_price_request", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update", "stock_orders_list", "stock_price_request_answer", "stock_price_request_answer_on_behalf", "stock_price_request_create", "stock_price_requests_list", "stock_product_detail", "stock_receipts_list", "stock_reservation_release", "stock_reservations_list", "stock_reserve", "stock_ship", "stock_shipments_list"]}
     meta: {"description": "Схема ссылки в выгрузке (`erp-internal.yaml`).", "type": "object"}
@@ -6708,6 +6710,7 @@ schemas:
     properties:
       "name": {"required": true, "type": "string"}
       "position": {"nullable": true, "required": false, "type": "string"}
+      "assign": {"description": "`true` — не держит право, а может его назначить (права не держит никто)", "required": false, "type": "boolean"}
   "RejectedByEnum":
     used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_revise", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "calc_withdraw"]}
     meta: {"description": "* `client` - client", "enum": ["client", "director"], "type": "string"}
@@ -7095,7 +7098,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "detail": {"description": "Код отказа (`UPPER_SNAKE`)", "required": true, "type": "string"}
-      "who_can": {"description": "WAY-1b: кто может выдать нужное право (только отказ по праву роли)", "items": {"ref": "RefusalPerson"}, "required": false, "type": "array"}
+      "who_can": {"description": "WAY-1b: кто может это действие (держатели права; права не держит никто — те, кто может его назначить)", "items": {"ref": "RefusalPerson"}, "required": false, "type": "array"}
       "fields": {"additionalProperties": {}, "description": "`VALIDATION_FAILED`: ошибки полей тела запроса — поле → список кодов или вложенные ошибки", "required": false, "type": "object"}
       "free": {"description": "`NOT_ENOUGH_STOCK`: сколько можно взять", "required": false, "type": "number"}
       "max": {"description": "`QUANTITY_OUT_OF_RANGE`: наибольшее допустимое количество", "required": false, "type": "integer"}

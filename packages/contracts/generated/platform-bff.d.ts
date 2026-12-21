@@ -11537,6 +11537,8 @@ export interface components {
     RefusalPerson: {
       name: string;
       position?: string;
+      /** @description WAY-1b: true — не держит право, а может его назначить (права не держит никто) */
+      assign?: boolean | null;
     };
     /** @description Что сделать после отказа — действие рядом с причиной */
     RefusalNext: {
@@ -14258,6 +14260,8 @@ export interface components {
       name: string;
       /** @description WAY-1b: должность (в «кто может»); null — не указана */
       position?: string | null;
+      /** @description WAY-1b: true — не держит право, а может его назначить (права не держит никто) */
+      assign?: boolean | null;
     };
     ProjectQuoteRef: {
       id: number;
@@ -20314,6 +20318,8 @@ export interface components {
     CalcPerson: {
       name: string;
       position: string | null;
+      /** @description WAY-1b: true — не держит право, а может его назначить (права не держит никто) */
+      assign?: boolean | null;
     };
     CalcZoneState: {
       /** @enum {string} */
