@@ -737,6 +737,7 @@ def send_order(
 ) -> SupplierOrder:
     from portal.services.notices import REASON_DISABLED_BY_CONTACT
 
+    from crm.services.request_executor import signature_by
     from notifications.emails import EmailDeliveryError, send_templated_email
 
     require_supply(user)
@@ -782,10 +783,6 @@ def send_order(
         # The order note is internal (СЦ-10): the supplier gets only the partner comment.
         "note": order.partner_note,
         "sender_name": person_name(user),
-        # Подпись по стандарту §9 — сотрудник, отправивший заказ (не исполнитель чужой заявки)
-        "signed": True,
-        "executor_name": person_name(user),
-        "executor_email": getattr(user, "email", "") or "",
         "lines": [
             {
                 "name": line.name,
@@ -816,6 +813,8 @@ def send_order(
                 user=None,
                 language=order.supplier.language or None,
                 reply_to=[user.email] if getattr(user, "email", "") else None,
+                # Подпись по стандарту §9 — сотрудник, отправивший заказ (не исполнитель чужой заявки); строит её CRM
+                signature=signature_by(user),
                 ref=("supplier_order", order.pk),  # отказ почты — тому, кто отправил заказ
             )
         except EmailDeliveryError as exc:

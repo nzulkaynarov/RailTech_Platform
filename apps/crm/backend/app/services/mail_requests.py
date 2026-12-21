@@ -17,6 +17,7 @@
 
 import json
 from collections.abc import Awaitable, Callable, Iterable, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, Final
 
@@ -27,10 +28,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import events as bus_events
+from app.domain.mail_signature import Signed, place_signature
+from app.domain.signature_sets import LetterFacts
 from app.models.email import EmailLog
 from app.security.secrets_store import SecretCipher
 from app.services.mail import MailService, keeps_body
 from app.services.mail_content import ContentUnreadableError, MailContent, open_content
+from app.services.mail_signature import signature_of_executor
+from app.services.settings import SettingsService
 
 logger = structlog.get_logger(__name__)
 
@@ -57,7 +62,9 @@ class MailRequestService:
         secrets: PairSecrets,
         *,
         refresh: Refresh = _no_refresh,
+        settings: SettingsService | None = None,
     ) -> None:
+        self._settings = settings
         self._sessions = sessions
         self._mail = mail
         self._secrets = secrets
@@ -72,7 +79,7 @@ class MailRequestService:
             logger.info("mail_request_duplicate", source=requester, request_key=key)
             return None
         row = self._row(requester, str(event.id), data)
-        await self._fill(row, requester, data)
+        await self._fill(session, row, requester, data)
         try:
             async with session.begin_nested():
                 session.add(row)
@@ -142,7 +149,9 @@ class MailRequestService:
             or None,
         )
 
-    async def _fill(self, row: EmailLog, requester: str, data: dict[str, Any]) -> None:
+    async def _fill(
+        self, session: AsyncSession, row: EmailLog, requester: str, data: dict[str, Any]
+    ) -> None:
         """Тело — шифртекстом `SECRETS_KEY`; не открыть или некуда слать — итог сразу."""
         cipher = self._mail.cipher
         connection = (await self._mail.resolution()).connection
@@ -151,7 +160,7 @@ class MailRequestService:
             row.error = "smtp_not_configured" if connection is None else "secrets_key_missing"
             # СЦ-3: письмо без секрета хранится, чтобы уйти после подключения почты («Отправить»).
             if connection is None and cipher is not None and keeps_body(row):
-                await self._keep_missed(row, requester, data, cipher)
+                await self._keep_missed(session, row, requester, data, cipher)
             return
         await self._refresh()
         content = data["content"]
@@ -166,10 +175,38 @@ class MailRequestService:
         if len(opened.links) != len(row.attachments or []):
             row.status, row.error = "failed", "attachment_unavailable: links do not match"
             return
-        self._store(row, opened, cipher)
+        self._store(row, await self._signed(session, row, data, opened), cipher)
+
+    async def _signed(
+        self, session: AsyncSession, row: EmailLog, data: dict[str, Any], opened: MailContent
+    ) -> MailContent:
+        """A letter with a document: the signature is built here, from the executor's data (SIG-1).
+
+        The sender only names the executor (`signature.executor_id`, the id of the employee in
+        CRM) and that the letter carries a document; the lines and the set come from CRM."""
+        request = data.get("signature")
+        if not request or self._settings is None:
+            # No request (an ERP that does not name the executor): a bare mark never goes out.
+            text, html = place_signature(opened.text, opened.html, Signed("", ""))
+            return replace(opened, text=text, html=html)
+        executor = request.get("executor_id")
+        sig = await signature_of_executor(
+            session,
+            self._settings,
+            int(executor) if executor is not None else None,
+            row.lang,
+            LetterFacts(is_document=request.get("kind") == "document"),
+        )
+        text, html = place_signature(opened.text, opened.html, sig)
+        return replace(opened, text=text, html=html)
 
     async def _keep_missed(
-        self, row: EmailLog, requester: str, data: dict[str, Any], cipher: SecretCipher
+        self,
+        session: AsyncSession,
+        row: EmailLog,
+        requester: str,
+        data: dict[str, Any],
+        cipher: SecretCipher,
     ) -> None:
         """Тело письма, не ушедшего без почты; не открылось или ссылки не сходятся — без тела."""
         await self._refresh()
@@ -181,7 +218,7 @@ class MailRequestService:
         except ContentUnreadableError:
             return
         if len(opened.links) == len(row.attachments or []):
-            self._store(row, opened, cipher)
+            self._store(row, await self._signed(session, row, data, opened), cipher)
 
     @staticmethod
     def _store(row: EmailLog, opened: MailContent, cipher: SecretCipher) -> None:

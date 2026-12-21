@@ -17,6 +17,7 @@ from inventory.models import Reservation, StockBalance, StockMovement
 from inventory.tests.support import api, complete_order, make_deal
 from supply.models import SupplierOrder, SupplierOrderLine
 
+from notifications.emails import SIGNATURE_TEXT_CLOSE, SIGNATURE_TEXT_OPEN
 from notifications.models import EmailLog, Notification
 
 pytestmark = pytest.mark.django_db
@@ -225,6 +226,10 @@ def test_send_mails_the_supplier_and_writes_the_journal(world):
     log = EmailLog.objects.get(template="supplier_order")
     # W18A-P1: письмо передано почтовому сервису CRM — «В очереди» до итога доставки
     assert log.status == "QUEUED" and log.to_emails == ["sales@vendor.example"]
+    # SIG-1: подпись строит CRM по отправителю заказа; метки не попадают в журнал
+    assert message.extra_headers["X-RT-Signature-Kind"] == "document"
+    assert "rt-signature" not in log.body_text and "rt-signature" not in log.body_html
+    assert SIGNATURE_TEXT_OPEN not in log.body_text and SIGNATURE_TEXT_CLOSE not in log.body_text
 
 
 def test_supplier_mail_shows_quantity_and_money_like_screens(world):

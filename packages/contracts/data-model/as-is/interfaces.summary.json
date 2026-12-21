@@ -233,7 +233,7 @@
       "pattern": "(document|doc|contract|invoice|act|quote|offer|order|deal|request|file|attachment)(_?(id|ids|uuid|ref))"
     },
     "email": {
-      "distinct_names": 18,
+      "distinct_names": 17,
       "names": {
         "actor_email": 1,
         "client_email": 2,
@@ -242,7 +242,6 @@
         "email_problem": 2,
         "email_request_key": 2,
         "email_sent": 1,
-        "email_signature": 5,
         "email_undeliverable": 2,
         "entered_by_email": 1,
         "from_email": 12,
@@ -254,7 +253,7 @@
         "uploaded_by_email": 1,
         "user_email": 1
       },
-      "occurrences": 179,
+      "occurrences": 174,
       "pattern": "(.*_)?(e_?mail)(_.*)?"
     },
     "inn": {
@@ -522,23 +521,23 @@
     "openapi_schemas": 2750,
     "operations": 1798,
     "operations_with_operation_id": 1798,
-    "properties_all_nested": 15234,
-    "properties_all_nested_events": 783,
-    "properties_with_description": 5106,
+    "properties_all_nested": 15237,
+    "properties_all_nested_events": 789,
+    "properties_with_description": 5111,
     "properties_with_extension": 19,
-    "properties_with_max_length": 1478,
+    "properties_with_max_length": 1475,
     "properties_with_pattern": 423
   },
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 951,
+      "lower": 955,
       "mixed": 10,
       "other": 5
     },
     "enums_by_family_per_source": {
       "crm": {
-        "lower": 158
+        "lower": 159
       },
       "eds": {
         "lower": 59,
@@ -559,12 +558,12 @@
       },
       "events": {
         "UPPER": 1,
-        "lower": 80,
+        "lower": 82,
         "other": 1
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 431,
+        "lower": 432,
         "mixed": 10,
         "other": 1
       }
@@ -572,7 +571,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3639,
+      "lower": 3645,
       "other": 60
     }
   },
@@ -758,8 +757,8 @@
       "openapi": "3.1.0",
       "operations": 284,
       "operations_with_operation_id": 284,
-      "properties_all_nested": 1983,
-      "properties_top_level": 1983,
+      "properties_all_nested": 1981,
+      "properties_top_level": 1981,
       "schemas": 355
     },
     "eds": {
@@ -803,8 +802,8 @@
       "openapi": "3.1.0",
       "operations": 656,
       "operations_with_operation_id": 656,
-      "properties_all_nested": 5692,
-      "properties_top_level": 5538,
+      "properties_all_nested": 5691,
+      "properties_top_level": 5537,
       "schemas": 1116
     }
   }

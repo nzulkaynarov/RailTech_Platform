@@ -73,7 +73,7 @@ def test_brand_drives_screens_bot_and_logo_while_the_letter_footer_keeps_the_leg
     # the legal name is printed once, in the requisites; the header and signature carry the brand
     from app.domain.mail_signature import Staff, attach, sign_off
 
-    block = sign_off("full", "ru", Staff(name="Анна", position="Менеджер"), blank)
+    block = sign_off("direct", "full", "ru", Staff(name="Анна", position="Менеджер"), blank)
     text, html = attach("x", "<p>Привет</p>", block, blank)
     assert text.count("ООО «Ромашка»") == 1
     assert "Менеджер · Ромашка" in text

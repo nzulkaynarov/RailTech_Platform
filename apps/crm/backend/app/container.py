@@ -802,6 +802,7 @@ class Container:
             self.mail_service,
             bus.config.secrets,
             refresh=bus.secret_cache.refresh,
+            settings=self.settings_service,
         )
 
     async def _bus_webhook_secrets(self) -> tuple[str, ...]:

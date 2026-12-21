@@ -22,6 +22,7 @@ from app.schemas.settings_client import ClientBotTexts
 from app.schemas.settings_deals import DealsSettings
 from app.schemas.settings_hours import BusinessHoursSettings
 from app.schemas.settings_profile import BotProfileSettings
+from app.schemas.settings_signature import MailSignatureSettings
 from app.security.pii import DEFAULT_POLICY, PiiPolicy
 
 __all__ = ["AppSettings", "BusinessHoursSettings", "Language", "LocalizedText"]
@@ -587,6 +588,7 @@ SETTINGS_MODELS: Final[dict[str, type[BaseModel]]] = {
     "web_form": WebFormSettings,
     "service_alerts": ServiceAlertsSettings,
     "ai": AiSettings,
+    "mail_signature": MailSignatureSettings,
 }
 
 
@@ -625,6 +627,7 @@ class AppSettings(StrictModel):
     web_form: WebFormSettings = Field(default_factory=WebFormSettings)
     service_alerts: ServiceAlertsSettings = Field(default_factory=ServiceAlertsSettings)
     ai: AiSettings = Field(default_factory=AiSettings)
+    mail_signature: MailSignatureSettings = Field(default_factory=MailSignatureSettings)
 
     def lead_notice(
         self,

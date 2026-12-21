@@ -11,4 +11,4 @@
 {% if cabinet_link %}{% translate "Открыть заказ в личном кабинете:" %}
 {{ cabinet_link }}
 
-{% endif %}{{ sender_name }}
+{% endif %}{% if signed %}{{ signature_open }}{% firstof seller_name brand_name %}{{ signature_close }}{% else %}{{ sender_name }}{% endif %}

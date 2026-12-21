@@ -81,7 +81,7 @@ async def update_me(body: MePatch, principal: Settled, container: ContainerDep) 
     svc = container.user_service
     profile = {
         k: getattr(body, k)
-        for k in ("full_name", "phone", "timezone", "email_signature")
+        for k in ("full_name", "phone", "timezone")
         if getattr(body, k) is not None
     }
     if body.ui_mode == "admin" and "admin" not in principal.roles:

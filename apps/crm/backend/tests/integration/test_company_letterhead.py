@@ -15,6 +15,7 @@ import pytest
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.domain.signature_sets import LetterFacts
 from app.models.letterhead import CompanyLetterhead
 from app.services import company_letterhead
 from app.services.company_letterhead import LETTERHEAD_UPDATED, blank_for
@@ -116,13 +117,15 @@ async def test_letter_is_signed_from_the_base_and_without_the_letterhead_by_name
     account, _ = await make_user(sessions, "signer@railtech.uz", ["manager"])
     settings = SettingsService(sessions)
     async with sessions() as session:
-        before = await sign_letter(session, settings, account.id, "short", "ru", "Текст", None)
+        before = await sign_letter(
+            session, settings, account.id, LetterFacts(), "short", "ru", "Текст", None
+        )
     assert before[0].startswith("Текст\n\n-- \nsigner")  # no letterhead yet: the name is enough
 
     await deliver(harness, snapshot(company_name="ООО «Ромашка»", brand_name="ООО «Ромашка»"), T1)
     async with sessions() as session:
         text, html = await sign_letter(
-            session, settings, account.id, "full", "en", "Hi", "<p>Hi</p>"
+            session, settings, account.id, LetterFacts(), "full", "en", "Hi", "<p>Hi</p>"
         )
     assert "ООО «Ромашка»" in text
     assert "T: +998 71 200-00-00" in text

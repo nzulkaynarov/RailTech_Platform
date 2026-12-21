@@ -2038,7 +2038,6 @@ schemas:
       "derived_access_refusal": {"enum": ["admin", "erp_roles"], "nullable": true, "required": false, "type": "string"}
       "derived_adds": {"items": {"enum": ["files_upload", "people_read", "documents_read", "kb_read"], "type": "string"}, "required": false, "type": "array"}
       "email": {"required": true, "type": "string"}
-      "email_signature": {"nullable": true, "required": false, "type": "string"}
       "erp_role_codes": {"items": {"enum": ["CALCULATION", "CATALOG_SUPPLY", "FULFILLMENT", "FINANCE", "HEAD", "VIEWER"], "type": "string"}, "required": false, "type": "array"}
       "erp_sync": {"default": "not_applicable", "enum": ["ok", "pending", "error", "not_applicable"], "required": false, "type": "string"}
       "erp_sync_error": {"nullable": true, "required": false, "type": "string"}
@@ -2077,7 +2076,6 @@ schemas:
     used_by: {"request": ["update_me"], "response": []}
     meta: {"additionalProperties": false, "description": "Своё: режим навигации, подписки на личные уведомления бота (Q-010) и профиль (W15-H6).", "type": "object"}
     properties:
-      "email_signature": {"max_length": 2000, "nullable": true, "required": false, "type": "string"}
       "full_name": {"max_length": 255, "min_length": 1, "nullable": true, "required": false, "type": "string"}
       "language": {"enum": ["ru", "uz", "en"], "nullable": true, "required": false, "type": "string"}
       "notify_decisions": {"nullable": true, "required": false, "type": "boolean"}
@@ -2475,6 +2473,7 @@ schemas:
       "body": {"nullable": true, "ref": "InboundMailReplyBody", "required": false}
       "cc": {"items": {"type": "string"}, "nullable": true, "required": false, "type": "array"}
       "client_message_id": {"nullable": true, "pattern": "^[A-Za-z0-9_-]{8,64}$", "required": false, "type": "string"}
+      "signature_set": {"enum": ["company", "direct"], "nullable": true, "required": false, "type": "string"}
       "text": {"max_length": 4000, "min_length": 1, "nullable": true, "required": false, "type": "string"}
       "via": {"enum": ["telegram", "cabinet", "email"], "nullable": true, "required": false, "type": "string"}
   "ReplyTemplateIn":
@@ -3288,7 +3287,6 @@ schemas:
       "derived_access_refusal": {"enum": ["admin", "erp_roles"], "nullable": true, "required": false, "type": "string"}
       "derived_adds": {"items": {"enum": ["files_upload", "people_read", "documents_read", "kb_read"], "type": "string"}, "required": false, "type": "array"}
       "email": {"required": true, "type": "string"}
-      "email_signature": {"nullable": true, "required": false, "type": "string"}
       "erp_role_codes": {"items": {"enum": ["CALCULATION", "CATALOG_SUPPLY", "FULFILLMENT", "FINANCE", "HEAD", "VIEWER"], "type": "string"}, "required": false, "type": "array"}
       "erp_sync": {"default": "not_applicable", "enum": ["ok", "pending", "error", "not_applicable"], "required": false, "type": "string"}
       "erp_sync_error": {"nullable": true, "required": false, "type": "string"}

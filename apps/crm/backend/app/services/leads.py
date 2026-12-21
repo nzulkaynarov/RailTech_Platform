@@ -31,6 +31,7 @@ from app.domain.lead_access import may_acknowledge
 from app.domain.lead_acting import Action, Decision, manager_joined_goes
 from app.domain.lead_sources import normalize_phone_e164
 from app.domain.mail_body import MailBodyError, render_mail_body
+from app.domain.signature_sets import SigSet
 from app.domain.stage_machine import stage_before_handoff
 from app.domain.stages import OwnerMode, Stage, TransitionSource
 from app.domain.text import staff_name
@@ -716,11 +717,12 @@ class LeadService:
         cc: list[str] | None = None,
         via: str | None = None,
         on_taken: Callable[[], None] | None = None,
+        signature_set: SigSet | None = None,
     ) -> int:
         """`on_taken` — вызывается сразу после того, как этот ответ взял свободного лида (RESP-1):
         «взял лида — бот просит номер» одно правило и для «Взять», и для первого ответа."""
         message_id, fresh, on_behalf = await self._reply(
-            who, lead_id, text, client_message_id, body, cc, via, on_taken
+            who, lead_id, text, client_message_id, body, cc, via, on_taken, signature_set
         )
         if fresh:
             # Аудит — после успешной отправки: отказ канала записью «ответил» не становится.
@@ -745,6 +747,7 @@ class LeadService:
         cc: list[str] | None = None,
         shown_via: str | None = None,
         on_taken: Callable[[], None] | None = None,
+        signature_set: SigSet | None = None,
     ) -> tuple[int, bool, int | None]:
         """Ответ лиду: (id сообщения, отправлено этим вызовом, за кого ответил заместитель).
 
@@ -836,6 +839,7 @@ class LeadService:
                 html=html,
                 settings=self._settings,
                 cc=cc,
+                signature_set=signature_set,
             )
             return email_id, True, on_behalf
         if channel == cabinet_repo.CABINET:
