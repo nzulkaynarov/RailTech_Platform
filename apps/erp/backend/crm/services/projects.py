@@ -852,6 +852,8 @@ _WHO_CAN = {
     "request_signing": "contract.manage",
     "mark_signed": "contract.sign",
     "issue_act": "fulfillment.act",
+    # WAY-1b: «Выставить счёт» вручную
+    "create_invoice": "finance.invoice",
     # SUPPLY-STUCK: отметки «Отправлено, в пути» / «Доставлено» и заказ недостающего партнёру.
     "mark_delivery": "fulfillment.manage",
     "supply": "supply.manage",
@@ -859,14 +861,29 @@ _WHO_CAN = {
 
 
 def _people(permission: str) -> list:
-    """Сотрудники своей компании с правом `permission` в ролях: `[{id, name}]` по имени (без администраторов)."""
+    """Сотрудники своей компании с правом `permission` в ролях: `[{id, name, position}]` по имени (без администраторов).
+    Права не держит никто — те, кто может его назначить, с `assign: true` (WAY-1b)."""
     from accounts.models import CustomUser
+    from accounts.services.staff_position import position_of
 
+    from . import zone_access
     from .deal_notifications import permission_holder_user_ids
 
     ids = permission_holder_user_ids(permission)
-    users = CustomUser.objects.filter(pk__in=ids)
-    return sorted(({"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in users), key=lambda p: p["name"])
+    assign = not ids
+    users = zone_access.assigners() if assign else CustomUser.objects.filter(pk__in=ids)
+    return sorted(
+        (
+            {
+                "id": u.pk,
+                "name": u.get_full_name() or u.get_username(),
+                "position": position_of(u) or None,
+                **({"assign": True} if assign else {}),
+            }
+            for u in users
+        ),
+        key=lambda p: p["name"],
+    )
 
 
 def _draft_step(contract) -> str:

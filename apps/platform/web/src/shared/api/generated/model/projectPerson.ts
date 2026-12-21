@@ -6,4 +6,14 @@
 export interface ProjectPerson {
   id: number;
   name: string;
+  /**
+   * WAY-1b: должность (в «кто может»); null — не указана
+   * @nullable
+   */
+  position?: string | null;
+  /**
+   * WAY-1b: true — не держит право, а может его назначить (права не держит никто)
+   * @nullable
+   */
+  assign?: boolean | null;
 }

@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { ProjectContractSendBlockerCode } from "./projectContractSendBlockerCode";
+import type { RefusalPerson } from "./refusalPerson";
 
 /**
  * Почему проект договора нельзя отправить клиенту: визы маршрута подписи не собраны (Х-1, ADR-0025), отступление ждёт решения или нет нашей подписи (ДОК-10) — одна проверка ERP
@@ -19,4 +20,9 @@ export interface ProjectContractSendBlocker {
   remark: string;
   /** Нужной роли нет ни у одного сотрудника: назначить её можно в настройках */
   settings_link: boolean;
+  /**
+   * WAY-1b: кто может назначить роль (правило выдачи CRM: не выше своего уровня; имя и должность, без суперпользователей); только при no_visa_holder
+   * @nullable
+   */
+  who_can?: RefusalPerson[] | null;
 }

@@ -30,7 +30,11 @@ def _chain_error_response(error):
         # Выход (WAY-OUT): отказ называет, кто может исправить — выдать право зоны или завести сотрудника; без контактов
         from crm.services import zone_access
 
-        body = {"detail": error, "reason": "visa_assignee_not_in_erp", "who_can": zone_access.who_can_grant()}
+        body = {
+            "detail": error,
+            "reason": "visa_assignee_not_in_erp",
+            "who_can": zone_access.who_can_grant(*(zone_access.zone_permission(z) for z in ("goods", "services"))),
+        }
         return Response(body, status=status.HTTP_409_CONFLICT)
     if error in conflict:
         return Response({"detail": error}, status=status.HTTP_409_CONFLICT)

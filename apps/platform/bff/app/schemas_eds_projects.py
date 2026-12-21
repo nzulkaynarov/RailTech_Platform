@@ -14,10 +14,12 @@ from pydantic import (
     ConfigDict,
     Field,
     ValidationError,
+    field_validator,
     model_validator,
 )
 
 from app.errors import backend_unavailable
+from app.refusal import RefusalPerson, who_can_of
 from app.schemas_client_receives import ProjectClientReceives
 from app.schemas_do_not_work import DoNotWork
 from app.test_tag import TestTagged
@@ -116,6 +118,10 @@ class ProjectMoney(BaseModel):
 class ProjectPerson(BaseModel):
     id: int
     name: str
+    position: str | None = None  # WAY-1b: «кто может» — имя и должность
+    assign: bool | None = (
+        None  # WAY-1b: не держит право, а может его назначить (права не держит никто)
+    )
 
 
 class ProjectQuoteRef(BaseModel):
@@ -324,6 +330,16 @@ class ProjectContractSendBlocker(BaseModel):
     missing_permissions: list[str] = []
     remark: str
     settings_link: bool
+    # WAY-1b: кто может назначить роль (правило выдачи); только при `no_visa_holder`
+    who_can: list[RefusalPerson] | None = None
+
+    @field_validator("who_can", mode="before")
+    @classmethod
+    def _names_only(cls, value: Any) -> Any:
+        """Люди без имени (почта, «Сотрудник #N») не называются — тот же фильтр, что у отказов."""
+        if not isinstance(value, list):
+            return value
+        return who_can_of([p for p in value if isinstance(p, dict)]) or []
 
 
 class RemarkSegment(BaseModel):
@@ -548,6 +564,7 @@ class ProjectWhoCan(BaseModel):
     request_signing: list[ProjectPerson] = Field(default_factory=list)
     mark_signed: list[ProjectPerson] = Field(default_factory=list)
     issue_act: list[ProjectPerson] = Field(default_factory=list)
+    create_invoice: list[ProjectPerson] = Field(default_factory=list)  # WAY-1b
     # SUPPLY-STUCK: отметки доставки (`fulfillment.manage`), заказ недостающего (`supply.manage`)
     mark_delivery: list[ProjectPerson] = Field(default_factory=list)
     supply: list[ProjectPerson] = Field(default_factory=list)

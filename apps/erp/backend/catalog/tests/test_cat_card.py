@@ -111,7 +111,7 @@ def test_photo_size_limit_is_five_megabytes():
 def test_photo_write_needs_catalog_manage_and_read_does_not(world):
     for who in ("manager", "accountant", "viewer"):
         refused = photo(world, who=who)
-        assert refused.status_code == 403 and refused.json() == {"detail": "ROLE_NOT_PERMITTED"}, who
+        assert refused.status_code == 403 and refused.json()["detail"] == "ROLE_NOT_PERMITTED", who
     image_id = photo(world, who="engineer").json()["id"]
     for who in ("manager", "accountant", "viewer"):
         client = world["clients"][who]
