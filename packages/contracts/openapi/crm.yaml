@@ -7676,11 +7676,6 @@ components:
         email:
           title: Email
           type: string
-        email_signature:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Email Signature
         erp_role_codes:
           items:
             enum:
@@ -7869,14 +7864,10 @@ components:
 
         Должность, роли и прочее чужое здесь запрещены (`extra=forbid` -> 422): сотрудник правит только
 
-        свой профиль, должность задаёт админ. Пустая строка в `phone` и `email_signature` очищает поле.'
+        свой профиль, должность задаёт админ. Пустая строка в `phone` очищает поле.
+
+        Подписи письма в профиле нет: её собирает CRM (SIG-1).'
       properties:
-        email_signature:
-          anyOf:
-          - maxLength: 2000
-            type: string
-          - type: 'null'
-          title: Email Signature
         full_name:
           anyOf:
           - maxLength: 255
@@ -9540,6 +9531,14 @@ components:
             type: string
           - type: 'null'
           title: Client Message Id
+        signature_set:
+          anyOf:
+          - enum:
+            - company
+            - direct
+            type: string
+          - type: 'null'
+          title: Signature Set
         text:
           anyOf:
           - maxLength: 4000
@@ -12429,11 +12428,6 @@ components:
         email:
           title: Email
           type: string
-        email_signature:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Email Signature
         erp_role_codes:
           items:
             enum:

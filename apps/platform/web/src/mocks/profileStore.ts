@@ -22,7 +22,6 @@ export interface MockProfile {
   name?: string;
   phone?: string;
   timezone: string;
-  signature?: string;
   avatar?: string;
   avatarVersion?: number;
   telegramUsername?: string;

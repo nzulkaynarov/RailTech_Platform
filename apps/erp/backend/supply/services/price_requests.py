@@ -120,6 +120,7 @@ def _dispatch(user, request: PriceRequest, supplier, recipient: str, reference: 
     from portal.services.notices import REASON_DISABLED_BY_CONTACT
     from supply.services.orders import partner_confirms_in_cabinet
 
+    from crm.services.request_executor import signature_by
     from notifications.emails import send_templated_email
     from notifications.text_format import text_qty
 
@@ -135,10 +136,6 @@ def _dispatch(user, request: PriceRequest, supplier, recipient: str, reference: 
         "reference": reference,
         "sender_name": person_name(user),
         "sender_email": getattr(user, "email", "") or "",
-        # Подпись по стандарту §9 — сотрудник, отправивший запрос
-        "signed": True,
-        "executor_name": person_name(user),
-        "executor_email": getattr(user, "email", "") or "",
         "note": request.note,
         "answer_in_cabinet": in_cabinet,
         "lines": [
@@ -155,6 +152,8 @@ def _dispatch(user, request: PriceRequest, supplier, recipient: str, reference: 
             user=None,
             language=supplier.language or None,
             reply_to=[user.email] if getattr(user, "email", "") else None,
+            # Подпись по стандарту §9 — сотрудник, отправивший запрос; строит её CRM (SIG-1)
+            signature=signature_by(user),
             fail_silently=True,
         )
         # W18A-P1: письмо передано почтовому сервису CRM — «В очереди» (QUEUED), итог придёт событием; не ушло —

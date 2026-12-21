@@ -38,7 +38,6 @@ class CrmProfile:
         self.extra: dict[str, Any] = {
             "phone": "+998901234567",
             "timezone": "Asia/Tashkent",
-            "email_signature": "С уважением, Иван",
             "show_test": False,
             "tg_user_id": 555001,
             "tg_username": "ivan_t",
@@ -259,7 +258,6 @@ async def test_update_accepts_only_own_editable_fields(
     [
         ("phone_invalid", "phone", ["phone"]),
         ("timezone_unknown", "timezone", ["timezone"]),
-        ("signature_invalid", "email_signature", ["email_signature"]),
     ],
 )
 async def test_value_errors_name_field_and_reason(

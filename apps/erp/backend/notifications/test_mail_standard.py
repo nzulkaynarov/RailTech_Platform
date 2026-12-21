@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from django.template import Context, Template
 
-from notifications.emails import _render_bodies
+from notifications.emails import SIGNATURE_TEXT_CLOSE, SIGNATURE_TEXT_OPEN, _render_bodies
 
 QUOTE = {
     "recipient_name": "Алиса",
@@ -21,18 +21,14 @@ QUOTE = {
     "public_link": "https://cabinet.example/d/token",
     "platform_name": "RailTech Platform",
     "signed": True,
-}
-EXECUTOR = {
-    "executor_name": "Иван Петров",
-    "executor_position": "Менеджер по продажам",
-    "executor_phone": "+998 90 000 00 00",
-    "executor_email": "ivan@own.example",
+    "signature_open": SIGNATURE_TEXT_OPEN,
+    "signature_close": SIGNATURE_TEXT_CLOSE,
 }
 
 
 @pytest.mark.django_db
 def test_document_mail_shell_follows_the_standard():
-    _s, _t, html = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR})
+    _s, _t, html = _render_bodies("quote_sent", QUOTE)
     assert "background-color:#F8FAFC" in html
     assert "border:1px solid #E2E8F0" in html
     assert "box-shadow" not in html
@@ -43,18 +39,24 @@ def test_document_mail_shell_follows_the_standard():
 
 
 @pytest.mark.django_db
-def test_document_mail_is_signed_by_the_executor_not_the_platform():
-    _s, text, html = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR})
+def test_document_mail_leaves_the_place_for_the_signature_that_crm_builds():
+    """SIG-1: ERP подпись не собирает — в письме метка места подписи; имя, должность, телефон и почту ставит CRM."""
+    _s, text, html = _render_bodies("quote_sent", QUOTE)
+    assert f"{SIGNATURE_TEXT_OPEN}ООО «Север-Трейд»{SIGNATURE_TEXT_CLOSE}" in text  # запасная подпись между метками
+    assert "<!--rt-signature-->" in html and "<!--/rt-signature-->" in html
     for body in (text, html):
-        assert "Иван Петров" in body
-        assert "Менеджер по продажам" in body and "+998 90 000 00 00" in body and "ivan@own.example" in body
-    assert "RailTech Platform" not in text
-    assert "RailTech Platform" not in html
+        assert "Иван Петров" not in body and "ivan@own.example" not in body
+        assert "RailTech Platform" not in body
+    # (a) письмо уйдёт как есть (старый CRM): ни `[[…]]`, ни служебных слов в тексте
+    assert "[[" not in text and "rt-signature" not in text
+    # (b) метки текста — только невидимые символы: без них в тексте нет непечатаемого
+    visible = text.replace(SIGNATURE_TEXT_OPEN, "").replace(SIGNATURE_TEXT_CLOSE, "")
+    assert all(ch.isprintable() or ch == "\n" for ch in visible)
 
 
 @pytest.mark.django_db
-def test_document_mail_without_executor_is_signed_by_the_company():
-    _s, text, html = _render_bodies("quote_sent", QUOTE)
+def test_document_mail_without_a_signature_request_is_signed_by_the_company_name():
+    _s, text, html = _render_bodies("quote_sent", {**QUOTE, "signed": False})
     assert text.rstrip().endswith("ООО «Север-Трейд»")
     assert "RailTech Platform" not in text and "RailTech Platform" not in html
 
@@ -81,9 +83,17 @@ def test_document_mail_without_executor_is_signed_by_the_company():
 )
 def test_other_document_mails_use_the_same_signature_and_shell(template, context):
     _s, text, html = _render_bodies(
-        template, {**context, **EXECUTOR, "platform_name": "RailTech Platform", "signed": True}
+        template,
+        {
+            **context,
+            "platform_name": "RailTech Platform",
+            "signed": True,
+            "signature_open": SIGNATURE_TEXT_OPEN,
+            "signature_close": SIGNATURE_TEXT_CLOSE,
+        },
     )
-    assert "Иван Петров" in text and "Иван Петров" in html
+    assert SIGNATURE_TEXT_OPEN in text and SIGNATURE_TEXT_CLOSE in text
+    assert "<!--rt-signature-->" in html and "<!--/rt-signature-->" in html
     assert "RailTech Platform" not in text
     assert "#2563eb" not in html and "background-color:#F8FAFC" in html
 
@@ -118,21 +128,23 @@ def test_supplier_mails_use_the_shell_and_are_signed_by_the_sender():
         "number": "ORD-1",
         "sender_name": "Мария Тестова",
         "signed": True,
-        "executor_name": "Мария Тестова",
-        "executor_email": "maria@own.example",
+        "signature_open": SIGNATURE_TEXT_OPEN,
+        "signature_close": SIGNATURE_TEXT_CLOSE,
         "lines": [{"name": "Позиция", "article": "A1", "quantity": "2", "unit": "шт"}],
         "platform_name": "Платформа",
     }
     for template, number in (("price_request", "PR-1"), ("supplier_order", "ORD-1")):
         _s, text, html = _render_bodies(template, context)
         assert "background-color:#F8FAFC" in html and number in html.split("Consolas", 1)[1][:200]
-        assert "Мария Тестова" in html and "maria@own.example" in html
+        assert (
+            "<!--rt-signature-->" in html and "<!--/rt-signature-->" in html
+        )  # подпись отправителя ставит CRM (SIG-1)
         assert "Ответьте на это письмо" in html
 
 
 @pytest.mark.django_db
 def test_footer_tells_the_truth_about_replying():
-    letter = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR, "signed": True})[2]
+    letter = _render_bodies("quote_sent", QUOTE)[2]
     assert "Ответьте на это письмо — ответ получит ваш менеджер." in letter
     assert "отправлено автоматически" not in letter
     automatic = _render_bodies(
@@ -146,7 +158,7 @@ def test_only_the_document_number_is_monospace_and_the_company_has_one_spelling(
     shell = Template('{% extends "emails/base.html" %}{% block header_hint %}Личный кабинет клиента{% endblock %}')
     html = shell.render(Context({"brand_name": "Север-Трейд", "platform_name": "Платформа"}))
     assert re.search(r"Consolas[^>]*></span>|Consolas,monospace;\"></span>", html)  # подпись шапки — не моно
-    letter = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR, "signed": True})[2]
+    letter = _render_bodies("quote_sent", QUOTE)[2]
     assert letter.count("ООО «Север-Трейд»") >= 4  # шапка, текст, подпись, подвал — одно написание
 
 
@@ -164,7 +176,7 @@ def test_email_brand_gives_one_company_name_to_the_whole_letter():
 @pytest.mark.django_db
 def test_quote_mail_version_two_says_it_replaces_version_one():
     """QUOTE-V2-CLIENT: тема и тело письма с версией > 1 называют её обновлённой и говорят, какую версию она заменяет."""
-    subject, text, html = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR, "quote_version": 2, "replaces_version": 1})
+    subject, text, html = _render_bodies("quote_sent", {**QUOTE, "quote_version": 2, "replaces_version": 1})
     assert "Обновлённое коммерческое предложение" in subject
     assert "№ RFQ-1126-01 (версия 2) — заменяет версию 1" in subject
     for body in (text, html):
@@ -175,27 +187,16 @@ def test_quote_mail_version_two_says_it_replaces_version_one():
 
 @pytest.mark.django_db
 def test_quote_mail_version_one_has_no_replacement_words():
-    subject, text, html = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR, "quote_version": 1})
+    subject, text, html = _render_bodies("quote_sent", {**QUOTE, "quote_version": 1})
     assert "Обновлённое" not in subject and "заменяет" not in subject
     for body in (text, html):
         assert "заменяет" not in body and "обновлённое" not in body
 
 
 @pytest.mark.django_db
-def test_mail_signature_prints_the_position_only_when_the_employee_has_one():
-    """Должность — из карточки сотрудника; её нет — строки нет и по умолчанию не подставляется."""
-    without = {k: v for k, v in EXECUTOR.items() if k != "executor_position"}
-    _s, text, html = _render_bodies("quote_sent", {**QUOTE, **without})
-    for body in (text, html):
-        assert "Иван Петров" in body and "Менеджер по продажам" not in body
-    _s, text_with, html_with = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR})
-    assert "Менеджер по продажам" in text_with and "Менеджер по продажам" in html_with
-
-
-@pytest.mark.django_db
 def test_quote_mail_names_the_version_the_client_saw_not_version_minus_one():
     """Версия 3 заменяет версию 1 (v2 клиенту не уходила): письмо называет ту, что он видел."""
-    subject, text, html = _render_bodies("quote_sent", {**QUOTE, **EXECUTOR, "quote_version": 3, "replaces_version": 1})
+    subject, text, html = _render_bodies("quote_sent", {**QUOTE, "quote_version": 3, "replaces_version": 1})
     assert "(версия 3) — заменяет версию 1" in subject and "заменяет версию 2" not in subject
     for body in (text, html):
         assert "(версия 3) — оно заменяет версию 1." in body
@@ -204,9 +205,7 @@ def test_quote_mail_names_the_version_the_client_saw_not_version_minus_one():
 @pytest.mark.django_db
 def test_quote_mail_without_a_seen_version_is_the_plain_first_send_text():
     """Версия 2 после «Исправить» до отправки: клиент прежней не видел — обычный текст, без «заменяет»."""
-    subject, text, html = _render_bodies(
-        "quote_sent", {**QUOTE, **EXECUTOR, "quote_version": 2, "replaces_version": None}
-    )
+    subject, text, html = _render_bodies("quote_sent", {**QUOTE, "quote_version": 2, "replaces_version": None})
     assert "Обновлённое" not in subject and "заменяет" not in subject
     for body in (text, html):
         assert "заменяет" not in body and "обновлённое" not in body

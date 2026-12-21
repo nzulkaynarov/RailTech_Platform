@@ -362,7 +362,7 @@ def _executor_rows(person, lang: str = "ru", *, group: int = 2) -> list:
     if person is None or not getattr(person, "is_active", True):
         return (
             []
-        )  # то же правило, что у `request_executor.signature_of`: отключённый сотрудник исполнителем не печатается
+        )  # то же правило, что у `request_executor.signature_by`: отключённый сотрудник исполнителем не печатается
     rows = [InfoRow(grid_label("executor", lang), person.get_full_name() or person.email, group=group)]
     phone = format_phone(_executor_phone(person))
     if phone:
@@ -1442,7 +1442,7 @@ def _company_default_signer(profile, lang: str) -> tuple[str, str]:
 def quote_signer(quote, profile, lang: str, executor=None) -> tuple[str, str]:
     """Должность и имя в ряду подписи КП — только то, что записано (стандарт §4 п. 4, Б3; QUOTE-V2-CLIENT). Подписано в
     системе — запись подписанта КП. Иначе — подписант профиля документов (на языке документа), если он записан. Иначе —
-    исполнитель заявки (та же запись, что подпись письма, `signature_of`): имя и должность, как записаны в «Сотрудниках»;
+    исполнитель заявки (та же запись, что называет исполнителя для подписи письма, `signature_by`): имя и должность, как записаны в «Сотрудниках»;
     должности нет — печатается имя. Нет никого — пусто (и строки «С уважением,» тогда нет). Слов по умолчанию не
     подставляем, роль подписантом не становится: роль — набор прав."""
     from accounts.services.staff_position import position_of

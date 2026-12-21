@@ -17,7 +17,7 @@ from app.config import Settings
 from app.domain.errors import ConflictError
 from app.integrations.smtp import SmtpCheck, SmtpConnection
 from app.main import create_app
-from app.models.auth import AuditLog
+from app.models.auth import AuditLog, User
 from app.models.email import EmailLog, EmailUndeliverable
 from app.models.leads import Conversation, Lead, Message
 from app.models.letterhead import CompanyLetterhead
@@ -146,7 +146,7 @@ async def test_web_lead_with_email_is_answered_by_one_letter_and_a_repeat_sends_
         str(lead_id),
         "queued",
     )
-    assert f"L-{lead_id:04d}" in letters[0].subject
+    assert "L-" not in letters[0].subject  # SIG-1: no number in the subject
     assert conversation is not None
     assert conversation.channel == "email"
     assert message.meta["channel"] == "email"
@@ -572,3 +572,294 @@ async def test_lead_led_by_a_working_colleague_is_not_answered_by_a_stranger(
     assert sent.status_code == 403
     assert sent.json()["details"]["reason"] == "not_lead_owner"
     assert sent.json()["details"]["assigned_user_name"]
+
+
+# --- SIG-1: the set of the signature by the recipient, the subject of the first letter ----------
+
+LETTERHEAD = {
+    "company_name": "ООО «Ромашка»",
+    "brand_name": "Ромашка",
+    "inn": "305123456",
+    "legal_address": "Ташкент",
+    "footer_text": "Конфиденциально",
+    "contacts": {
+        "phone": "+998 71 200-00-00",
+        "email": "info@demo.example",
+        "website": "https://co.test",
+    },
+}
+LEAD_DOC = {
+    "type": "doc",
+    "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Добрый день"}]}],
+}
+
+
+class Spy:
+    """The letters that leave: subject, text and HTML of what the mail service gets."""
+
+    def __init__(self, client: TestClient) -> None:
+        self.letters: list[Any] = []
+        container = client.app.state.container  # type: ignore[attr-defined]
+        real = container.mail_service.send_rendered
+
+        async def spy(template: str, to: str, rendered: Any, **kw: Any) -> Any:
+            self.letters.append(rendered)
+            return await real(template, to, rendered, **kw)
+
+        container.mail_service.send_rendered = spy
+
+
+async def sig_lead(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    name: str,
+    connect: bool = True,
+    **patch: Any,
+) -> tuple[int, dict[str, str], Spy]:
+    """A taken web lead of the e-mail channel; the company letterhead, the phone of the manager."""
+    if connect:
+        await connect_smtp(sessions, client)
+    async with sessions() as session, session.begin():
+        await session.execute(delete(CompanyLetterhead))
+        session.add(
+            CompanyLetterhead(erp_company_id=1, event_at=datetime.now(UTC), letterhead=LETTERHEAD)
+        )
+    lead_id, me = await taken_web_lead(sessions, client, live_settings, name, **patch)
+    async with sessions() as session, session.begin():
+        user = (
+            await session.scalars(select(User).where(User.email == f"{name}@railtech.uz"))
+        ).one()
+        user.position, user.phone = "Менеджер", "+998 90 111-22-33"
+    return lead_id, me, Spy(client)
+
+
+def send_html(client: TestClient, lead_id: int, me: dict[str, str], **extra: Any) -> None:
+    body = {"version": 1, "lang": "ru", "doc": LEAD_DOC}
+    done = client.post(
+        f"/api/v1/leads/{lead_id}/messages", json={"body": body, **extra}, headers=me
+    )
+    assert done.status_code in (200, 201), done.text
+
+
+async def test_a_lead_without_a_request_gets_the_face_of_the_company_and_no_number(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """SIG-1: the common mailbox and the phone of the company, no mail of the person; the subject
+    is «Ответ на ваш запрос — <brand>», no `L-NNNN` in the subject or in the header."""
+    lead_id, me, spy = await sig_lead(client, sessions, live_settings, "sig-face", language="ru")
+
+    send_html(client, lead_id, me)
+
+    (letter,) = spy.letters
+    assert letter.subject == "Ответ на ваш запрос — Ромашка"
+    assert "L-" not in letter.subject + letter.body + letter.html
+    assert "T: +998 71 200-00-00" in letter.body
+    assert "E: info@demo.example" in letter.body
+    assert "sig-face@railtech.uz" not in letter.body + letter.html
+    assert "+998 90 111-22-33" not in letter.body + letter.html
+    assert "-- \nsig-face" in letter.body
+
+
+@pytest.mark.parametrize(
+    ("language", "subject"),
+    [
+        ("uz", "Sörovingizga javob — Ромашка"),
+        ("en", "Reply to your request — Ромашка"),
+    ],
+)
+async def test_the_first_subject_is_in_the_language_of_the_lead(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    language: str,
+    subject: str,
+) -> None:
+    lead_id, me, spy = await sig_lead(
+        client, sessions, live_settings, f"sig-lang-{language}", language=language
+    )
+
+    send_html(client, lead_id, me)
+
+    assert [letter.subject for letter in spy.letters] == [subject]
+
+
+async def add_deal(sessions: async_sessionmaker[AsyncSession], lead_id: int) -> None:
+    from app.models.deals import Deal
+
+    async with sessions() as session, session.begin():
+        session.add(Deal(lead_id=lead_id, title="Заявка", stage="open"))
+
+
+async def test_a_lead_with_a_request_gets_a_direct_contact(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    lead_id, me, spy = await sig_lead(client, sessions, live_settings, "sig-direct")
+    await add_deal(sessions, lead_id)
+
+    send_html(client, lead_id, me)
+
+    (letter,) = spy.letters
+    assert "T: +998 90 111-22-33 · E: sig-direct@railtech.uz" in letter.body
+    assert "info@demo.example" not in letter.body.split("-- ")[1].split("\n\n")[0]
+    assert "L-" not in letter.subject + letter.html
+
+
+async def test_the_set_does_not_depend_on_the_thread_only_the_footer_does(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """SIG-1: the footer (full / one line) follows the thread, the set of the signature follows the
+    recipient: a lead without a request keeps the face of the company in the second letter, a lead
+    with a request has the direct contact already in the first one."""
+    plain_id, plain_me, spy = await sig_lead(client, sessions, live_settings, "sig-axes-a")
+    for text, key in (("Первое", "axes-a-1"), ("Второе", "axes-a-2")):
+        done = client.post(
+            f"/api/v1/leads/{plain_id}/messages",
+            json={"text": text, "client_message_id": f"{key}-key"},
+            headers=plain_me,
+        )
+        assert done.status_code in (200, 201), done.text
+    first, second = spy.letters
+    for letter in (first, second):
+        assert "E: info@demo.example" in letter.body
+        assert "sig-axes-a@railtech.uz" not in letter.body
+    assert "305123456" in first.body
+    assert "305123456" not in second.body  # one footer line
+
+    deal_id, deal_me, deal_spy = await sig_lead(
+        client,
+        sessions,
+        live_settings,
+        "sig-axes-b",
+        connect=False,
+        email="b@rail.uz",
+        phone="91 765 43 21",
+    )
+    await add_deal(sessions, deal_id)
+    done = client.post(
+        f"/api/v1/leads/{deal_id}/messages",
+        json={"text": "Первое", "client_message_id": "axes-b-1-key"},
+        headers=deal_me,
+    )
+    assert done.status_code in (200, 201), done.text
+    (letter,) = deal_spy.letters
+    assert "305123456" in letter.body  # the first letter: the full footer
+    assert "E: sig-axes-b@railtech.uz" in letter.body  # and still the direct contact
+
+
+async def test_the_choice_of_the_person_overrides_the_rule(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    plain_id, plain_me, spy = await sig_lead(client, sessions, live_settings, "sig-manual")
+
+    send_html(client, plain_id, plain_me, signature_set="direct")
+    deal_id, deal_me = await taken_web_lead(
+        sessions, client, live_settings, "sig-manual-2", email="c@rail.uz", phone="93 111 22 33"
+    )
+    await add_deal(sessions, deal_id)
+    send_html(client, deal_id, deal_me, signature_set="company")
+
+    direct, company = spy.letters
+    assert "E: sig-manual@railtech.uz" in direct.body  # a lead without a request, asked for direct
+    assert (
+        "sig-manual-2@railtech.uz" not in company.body
+    )  # a lead with a request, asked for company
+    assert "E: info@demo.example" in company.body
+
+
+async def test_a_row_that_is_off_in_the_set_is_not_printed(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    lead_id, me, spy = await sig_lead(client, sessions, live_settings, "sig-off")
+    container = client.app.state.container  # type: ignore[attr-defined]
+    await container.settings_service.update(
+        "mail_signature",
+        {"company_rows": ["name", "position", "company", "company_phone"]},
+        None,
+    )
+
+    send_html(client, lead_id, me)
+
+    (letter,) = spy.letters
+    assert "T: +998 71 200-00-00" in letter.body
+    assert "info@demo.example" not in letter.body
+    assert "co.test" not in letter.body.split("-- ")[1].split("\n\n")[0]  # the site row is off too
+
+
+async def test_the_rules_and_the_rows_are_read_and_written_with_the_settings_right(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    admin, password = await make_user(sessions, "sig-admin@railtech.uz", ["admin"])
+    boss = login(client, admin.email, password)
+    clerk, clerk_password = await make_user(sessions, "sig-clerk@railtech.uz", ["manager"])
+    plain = login(client, clerk.email, clerk_password)
+
+    read = client.get("/api/v1/settings", headers=boss).json()
+    assert read["values"]["mail_signature"]["rules"]["other"] == "company"
+    assert "rules" in read["schemas"]["mail_signature"]["properties"]
+
+    saved = client.put(
+        "/api/v1/settings/mail_signature",
+        json={
+            "company_rows": ["name"],
+            "direct_rows": ["name", "staff_email"],
+            "rules": {"lead_plain": "direct", "other": "company"},
+        },
+        headers=boss,
+    )
+    assert saved.status_code == 200, saved.text
+    again = client.get("/api/v1/settings", headers=boss).json()["values"]["mail_signature"]
+    assert (again["company_rows"], again["rules"]["lead_plain"]) == (["name"], "direct")
+
+    assert client.get("/api/v1/settings", headers=plain).status_code == 403
+    assert client.put("/api/v1/settings/mail_signature", json={}, headers=plain).status_code == 403
+    bad = client.put(
+        "/api/v1/settings/mail_signature", json={"rules": {"other": "nobody"}}, headers=boss
+    )
+    assert bad.status_code == 422
+    for row in ("staff_phone", "staff_email"):  # the face of the company has no personal contacts
+        refused = client.put(
+            "/api/v1/settings/mail_signature", json={"company_rows": ["name", row]}, headers=boss
+        )
+        assert refused.status_code == 422, refused.text
+
+
+async def test_a_known_client_without_a_request_gets_the_same_set_in_the_lead_thread(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """SIG-1: «known» is one rule on both paths: the address of the lead is a contact of a client
+    of the base - the direct contact, as in the card of an incoming letter; no request needed."""
+    from app.models.clients import Client, ClientContact
+
+    async with sessions() as session, session.begin():
+        known = Client(name="Rail Buyer")
+        session.add(known)
+        await session.flush()
+        session.add(ClientContact(client_id=known.id, full_name="Buyer", email="known@rail.uz"))
+    lead_id, me, spy = await sig_lead(
+        client, sessions, live_settings, "sig-known", email="known@rail.uz"
+    )
+
+    send_html(client, lead_id, me)
+
+    (letter,) = spy.letters
+    assert "E: sig-known@railtech.uz" in letter.body
+    assert "info@demo.example" not in letter.body.split("-- ")[1].split("\n\n")[0]
+
+
+async def test_a_lead_whose_address_is_not_a_contact_stays_with_the_face_of_the_company(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    from app.models.clients import Client
+
+    async with sessions() as session, session.begin():
+        session.add(Client(name="Rail Buyer", inn="305123456"))
+    lead_id, me, spy = await sig_lead(
+        client, sessions, live_settings, "sig-unknown", text="Мы клиент, ИНН 305123456"
+    )
+
+    send_html(client, lead_id, me)
+
+    (letter,) = spy.letters
+    assert "sig-unknown@railtech.uz" not in letter.body
+    assert "E: info@demo.example" in letter.body

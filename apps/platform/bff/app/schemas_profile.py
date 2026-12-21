@@ -49,7 +49,6 @@ class Profile(BaseModel):
     phone: str | None = None
     language: Language
     timezone: str
-    email_signature: str | None = None
     # ТЕСТ-2: «Показывать тестовые компании и их документы» (по умолчанию выключено)
     show_test: bool = False
     avatar_url: str | None = None
@@ -65,7 +64,6 @@ class ProfileUpdate(BaseModel):
     phone: str | None = Field(default=None, max_length=40)
     language: Language | None = None
     timezone: str | None = Field(default=None, max_length=64)
-    email_signature: str | None = Field(default=None, max_length=1000)
     show_test: bool | None = None
 
     @field_validator("name")
@@ -160,7 +158,6 @@ def to_profile(crm: dict[str, Any], covering: list[dict[str, Any]]) -> Profile:
         phone=crm.get("phone") or None,
         language=crm.get("language") or "ru",
         timezone=str(crm.get("timezone") or "Asia/Tashkent"),
-        email_signature=crm.get("email_signature") or None,
         show_test=bool(crm.get("show_test")),
         avatar_url=avatar_url(crm["id"], crm.get("avatar_version")),
         telegram=TelegramState(

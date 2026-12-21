@@ -46,7 +46,6 @@
     "errors": {
       "phone_invalid": "Check the number: add the country code, for example +998 90 123-45-67.",
       "timezone_unknown": "There is no such time zone. Choose one from the list.",
-      "signature_invalid": "The signature must be at most 1000 characters.",
       "BACKEND_UNAVAILABLE": "The server is not responding. Try again later.",
       "default": "Could not save the profile. Try again."
     }

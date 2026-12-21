@@ -44,6 +44,8 @@ from .bus_backend import (
     HEADER_REF_ID,
     HEADER_REF_KIND,
     HEADER_REQUEST_KEY,
+    HEADER_SIGNATURE_EXECUTOR,
+    HEADER_SIGNATURE_KIND,
 )
 from .models import EmailLog
 
@@ -204,6 +206,7 @@ def send_templated_email(
     notify: bool = True,
     reply_to: Optional[Iterable[str]] = None,
     redact: Iterable[str] = (),
+    signature: Optional[dict] = None,
 ) -> EmailLog:
     """Render a template bundle and hand the letter to the CRM mail service (W18A-P1).
 
@@ -215,6 +218,9 @@ def send_templated_email(
     `channel` — историческая метка журнала (transactional / system), на доставку не влияет. `purpose` — назначение письма
     в журнале доставки CRM (по умолчанию — код шаблона); `ref` — `(kind, id)` объекта ERP, итог доставки которого нужен
     (КП → `Quote.send_report`); `notify` — получать ли итог (по умолчанию да: журнал ERP узнаёт SENT / FAILED).
+    `signature` (SIG-1) — письмо с документом: `{"kind": "document", "executor_id": <сотрудник в CRM или None>}`
+    (`crm.services.request_executor.signature_request`). ERP подпись не собирает: шаблон ставит метки места подписи, CRM
+    строит подпись из данных сотрудника и подставляет её при приёме письма (событие `erp.mail.requested.v1`, поле `signature`).
     `redact` — одноразовые секреты письма (код входа, B-MAIL-1): в копии письма в `EmailLog` они заменены на
     `[REDACTED]`, клиенту уходят как есть.
 
@@ -260,6 +266,11 @@ def send_templated_email(
             else {}
         ),
         **context,
+        **(
+            {"signed": True, "signature_open": SIGNATURE_TEXT_OPEN, "signature_close": SIGNATURE_TEXT_CLOSE}
+            if signature
+            else {}
+        ),
     }
 
     from core.i18n import resolve_user_language, supported_languages
@@ -278,6 +289,10 @@ def send_templated_email(
     }
     if ref is not None:
         headers[HEADER_REF_KIND], headers[HEADER_REF_ID] = str(ref[0]), str(ref[1])
+    if signature:
+        headers[HEADER_SIGNATURE_KIND] = str(signature.get("kind") or "document")
+        if signature.get("executor_id") is not None:
+            headers[HEADER_SIGNATURE_EXECUTOR] = str(signature["executor_id"])
 
     try:
         with transaction.atomic():
@@ -346,8 +361,20 @@ _SECRET_PATH_RE = re.compile(r"(/auth/magic/)[^/?#&\s\"'<>]+")
 _SECRET_FRAGMENT_RE = re.compile(r"(/auth/magic#token=)[^&\s\"'<>]+")
 
 
+#: Метки места подписи письма с документом (SIG-1): подпись подставляет CRM; в журнале ERP, который видят люди
+#: (админка), меток быть не должно.
+#: Запасная подпись (компания без имени) стоит между парой меток: старый CRM отправит письмо как есть, поэтому метки
+#: не должны быть видны клиенту — в HTML это комментарии, в тексте невидимые символы (без `[[…]]`). Новый CRM заменяет
+#: всю область между метками. Те же символы — в CRM, `app/domain/mail_signature.py`.
+SIGNATURE_MARKS = ("<!--rt-signature-->", "<!--/rt-signature-->", "\u2063\u2060\u2063", "\u2060\u2063\u2060")
+SIGNATURE_TEXT_OPEN, SIGNATURE_TEXT_CLOSE = SIGNATURE_MARKS[2], SIGNATURE_MARKS[3]
+
+
 def _redact_secrets(body: Optional[str], extra: Iterable[str] = ()) -> str:
-    redacted = _SECRET_QS_RE.sub(r"\1[REDACTED]", body or "")
+    redacted = body or ""
+    for mark in SIGNATURE_MARKS:
+        redacted = redacted.replace(mark, "")
+    redacted = _SECRET_QS_RE.sub(r"\1[REDACTED]", redacted)
     redacted = _SECRET_FRAGMENT_RE.sub(r"\1[REDACTED]", _SECRET_PATH_RE.sub(r"\1[REDACTED]", redacted))
     for secret in extra:
         if secret:
