@@ -21,7 +21,18 @@ HEADER_REF_KIND = "X-RT-Ref-Kind"
 HEADER_REF_ID = "X-RT-Ref-Id"
 HEADER_NOTIFY = "X-RT-Notify"
 HEADER_LANGUAGE = "X-RT-Language"
-RT_HEADERS = (HEADER_PURPOSE, HEADER_REQUEST_KEY, HEADER_REF_KIND, HEADER_REF_ID, HEADER_NOTIFY, HEADER_LANGUAGE)
+HEADER_SIGNATURE_KIND = "X-RT-Signature-Kind"  # письмо с документом: подпись строит CRM (SIG-1)
+HEADER_SIGNATURE_EXECUTOR = "X-RT-Signature-Executor"  # исполнитель — идентификатор сотрудника в CRM
+RT_HEADERS = (
+    HEADER_PURPOSE,
+    HEADER_REQUEST_KEY,
+    HEADER_REF_KIND,
+    HEADER_REF_ID,
+    HEADER_NOTIFY,
+    HEADER_LANGUAGE,
+    HEADER_SIGNATURE_KIND,
+    HEADER_SIGNATURE_EXECUTOR,
+)
 
 
 def _header(headers: dict, name: str) -> Optional[str]:
@@ -78,6 +89,7 @@ class BusEmailBackend(BaseEmailBackend):
         ref_kind, ref_id = _header(headers, HEADER_REF_KIND), _header(headers, HEADER_REF_ID)
         if not recipients:
             raise MailRequestError("MAIL_NO_RECIPIENTS")
+        signature_kind, executor = _header(headers, HEADER_SIGNATURE_KIND), _header(headers, HEADER_SIGNATURE_EXECUTOR)
         request_mail(
             request_key=_header(headers, HEADER_REQUEST_KEY) or f"erp:mail:{uuid.uuid4().hex}",
             purpose=_header(headers, HEADER_PURPOSE) or "erp_mail",
@@ -90,4 +102,9 @@ class BusEmailBackend(BaseEmailBackend):
             ref=(ref_kind, ref_id) if ref_kind and ref_id else None,
             notify=(_header(headers, HEADER_NOTIFY) or "").lower() in ("1", "true", "yes"),
             attachments=_attachments(message),
+            signature=(
+                {"kind": signature_kind, "executor_id": int(executor) if executor and executor.isdigit() else None}
+                if signature_kind
+                else None
+            ),
         )

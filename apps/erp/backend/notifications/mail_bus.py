@@ -141,6 +141,7 @@ def build_request(
     ref: Optional[tuple[str, str]] = None,
     notify: bool = False,
     attachments: Sequence[Attachment] = (),
+    signature: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """`data` события `erp.mail.requested.v1` строго по схеме (вложения уже уходят в хранилище)."""
     recipients = list(dict.fromkeys(a.strip() for a in to if a and a.strip()))
@@ -200,6 +201,9 @@ def build_request(
             data["ref"] = {"kind": kind, "id": ref_id}
     if meta:
         data["attachments"] = meta
+    if signature:
+        # SIG-1: подпись письма с документом строит CRM; здесь только кто исполнитель (id в CRM) и вид письма
+        data["signature"] = {"kind": signature["kind"], "executor_id": signature.get("executor_id")}
     return data
 
 

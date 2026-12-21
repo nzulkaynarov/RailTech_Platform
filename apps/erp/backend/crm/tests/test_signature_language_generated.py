@@ -1,5 +1,5 @@
 # flake8: noqa: F811  (fixtures are imported from test_document_delivery)
-"""SIGN-POS: письмо созданного документа — подпись и письмо на языке контакта-получателя (как у КП)."""
+"""SIGN-POS, SIG-1: письмо созданного документа — язык контакта-получателя (как у КП); подпись строит CRM по исполнителю."""
 
 from unittest.mock import patch
 
@@ -46,7 +46,8 @@ def test_generated_document_letter_is_in_the_recipient_language(world):
     document = _issue(world)
     with patch("notifications.emails.send_templated_email") as send:
         send_document_email(document.pk, contact.email)
-    assert send.call_args.args[1]["executor_position"] == "Sotuv menejeri"
+    assert send.call_args.kwargs["signature"] == {"kind": "document", "executor_id": 9101}
+    assert "executor_position" not in send.call_args.args[1]
     assert send.call_args.kwargs["language"] == "uz"
 
 
@@ -59,4 +60,5 @@ def test_generated_document_letter_without_a_recipient_language_stays_russian(wo
     document = _issue(world)
     with patch("notifications.emails.send_templated_email") as send:
         send_document_email(document.pk, "client@buyer.example")
-    assert send.call_args.args[1]["executor_position"] == "Менеджер по продажам"
+    assert send.call_args.kwargs["signature"] == {"kind": "document", "executor_id": 9101}
+    assert not send.call_args.kwargs["language"]
