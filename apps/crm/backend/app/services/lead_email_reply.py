@@ -21,7 +21,7 @@ from app.repositories import inbound_mail as mail_repo
 from app.repositories import lead_mail
 from app.services import bounces, company_letterhead, message_log
 from app.services.mail import LEAD_REPLY_TEMPLATE, MailService
-from app.services.mail_signature import Kind, lead_has_deal, sign_letter
+from app.services.mail_signature import Kind, known_counterparty, lead_has_deal, sign_letter
 from app.services.mail_templates import RenderedEmail
 from app.services.settings import SettingsService
 
@@ -176,7 +176,11 @@ async def send_reply(
                 session,
                 settings,
                 sent_by_user_id,
-                LetterFacts(is_lead=True, lead_has_deal=await lead_has_deal(session, lead)),
+                LetterFacts(
+                    is_lead=True,
+                    lead_has_deal=await lead_has_deal(session, lead),
+                    inbound_known=await known_counterparty(session, lead.email),
+                ),
                 kind,
                 lead.language,
                 text,

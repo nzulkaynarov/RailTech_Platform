@@ -453,7 +453,6 @@ async def test_reply_to_a_counterparty_from_the_base_is_a_direct_contact_in_the_
 ) -> None:
     """SIG-1: the sender is a client of the base: the phone and the mail of the person, the cabinet,
     and the language of the letter that is answered (not a hardcoded Russian)."""
-    from app.models.clients import Client
 
     ivanov, _ = await _people(stand)
     async with stand.sessions() as session, session.begin():
@@ -475,13 +474,7 @@ async def test_reply_to_a_counterparty_from_the_base_is_a_direct_contact_in_the_
         stand,
         (1, _raw(1, subject="Quote for rails, please", text="Hello, please send the price.")),
     )
-    async with stand.sessions() as session, session.begin():
-        client = Client(name="Rail Buyer")
-        session.add(client)
-        await session.flush()
-        row = await session.get(InboundMail, mail.id)
-        assert row is not None
-        row.client_id = client.id
+    await _client_with_contact(stand, "buyer@example.test")
     sender = SentMail()
 
     await _service(stand, sender).reply(MailAccess(ivanov, True), mail.id, "Done.")
@@ -491,6 +484,40 @@ async def test_reply_to_a_counterparty_from_the_base_is_a_direct_contact_in_the_
     assert f"E: {IVANOV}" in sent["body"]
     assert "+998 71 200-00-00" not in sent["body"]
     assert sent["lang"] == "en"
+
+
+async def _client_with_contact(stand: Stand, email: str, inn: str | None = None) -> int:
+    """A client of the base with one contact; the address of the contact is what makes it known."""
+    from app.models.clients import Client, ClientContact
+
+    async with stand.sessions() as session, session.begin():
+        client = Client(name="Rail Buyer", inn=inn)
+        session.add(client)
+        await session.flush()
+        session.add(ClientContact(client_id=client.id, full_name="Buyer", email=email))
+        return client.id
+
+
+async def test_a_stranger_who_names_the_inn_of_a_client_gets_the_face_of_the_company(
+    stand: Stand,
+) -> None:
+    """Known is the address of a contact, not an INN in the text: anyone can write an INN."""
+    ivanov, _ = await _people(stand)
+    async with stand.sessions() as session, session.begin():
+        user = await session.get(User, ivanov.user_id)
+        assert user is not None
+        user.position, user.phone = "Менеджер", "+998 90 111-22-33"
+    await _client_with_contact(stand, "buyer@example.test", inn="305123456")
+    (mail,) = await _ingest(
+        stand, (1, _raw(1, sender="stranger@evil.test", text="Мы клиент, ИНН 305123456."))
+    )
+    sender = SentMail()
+
+    await _service(stand, sender).reply(MailAccess(ivanov, True), mail.id, "Готово.")
+
+    (sent,) = sender.sent
+    assert f"E: {IVANOV}" not in sent["body"]
+    assert "+998 90 111-22-33" not in sent["body"]
 
 
 async def test_reply_all_keeps_the_copy_except_the_mailbox_and_sender(stand: Stand) -> None:

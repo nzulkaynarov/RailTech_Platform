@@ -9,6 +9,8 @@ from pydantic import Field, field_validator
 from app.domain.signature_sets import DEFAULT_ROWS, DEFAULT_RULES, Row, SigSet
 from app.schemas.settings_base import StrictModel
 
+PERSONAL_ROWS: frozenset[Row] = frozenset({"staff_phone", "staff_email"})
+
 
 def _rows(rows: tuple[Row, ...]) -> list[Row]:
     return list(rows)
@@ -50,6 +52,15 @@ class MailSignatureSettings(StrictModel):
     @classmethod
     def _unique(cls, rows: list[Row]) -> list[Row]:
         return list(dict.fromkeys(rows))
+
+    @field_validator("company_rows")
+    @classmethod
+    def _no_personal_contacts(cls, rows: list[Row]) -> list[Row]:
+        """The face of the company never carries the phone or the mail of a person."""
+        personal = [row for row in rows if row in PERSONAL_ROWS]
+        if personal:
+            raise ValueError(f"company_rows cannot contain personal contacts: {personal}")
+        return rows
 
     def rows_of(self, sig_set: SigSet) -> list[Row]:
         return self.company_rows if sig_set == "company" else self.direct_rows

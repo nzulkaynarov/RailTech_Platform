@@ -68,7 +68,7 @@ from app.services.inbound_mail_assist import record_decision
 from app.services.lead_consent import apply_manual_consent
 from app.services.lead_email_reply import email_conversation
 from app.services.mail import MailService
-from app.services.mail_signature import sign_letter
+from app.services.mail_signature import known_counterparty, sign_letter
 from app.services.mail_templates import RenderedEmail
 from app.services.settings import SettingsService
 
@@ -384,7 +384,7 @@ class InboundMailService:
                 session,
                 self._settings,
                 who.user_id,
-                LetterFacts(inbound_known=(latest.client_id or row.client_id) is not None),
+                LetterFacts(inbound_known=await known_counterparty(session, latest.from_email)),
                 "short",
                 lang,
                 plain,

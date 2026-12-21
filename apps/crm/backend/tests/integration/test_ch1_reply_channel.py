@@ -817,3 +817,49 @@ async def test_the_rules_and_the_rows_are_read_and_written_with_the_settings_rig
         "/api/v1/settings/mail_signature", json={"rules": {"other": "nobody"}}, headers=boss
     )
     assert bad.status_code == 422
+    for row in ("staff_phone", "staff_email"):  # the face of the company has no personal contacts
+        refused = client.put(
+            "/api/v1/settings/mail_signature", json={"company_rows": ["name", row]}, headers=boss
+        )
+        assert refused.status_code == 422, refused.text
+
+
+async def test_a_known_client_without_a_request_gets_the_same_set_in_the_lead_thread(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """SIG-1: «known» is one rule on both paths: the address of the lead is a contact of a client
+    of the base - the direct contact, as in the card of an incoming letter; no request needed."""
+    from app.models.clients import Client, ClientContact
+
+    async with sessions() as session, session.begin():
+        known = Client(name="Rail Buyer")
+        session.add(known)
+        await session.flush()
+        session.add(ClientContact(client_id=known.id, full_name="Buyer", email="known@rail.uz"))
+    lead_id, me, spy = await sig_lead(
+        client, sessions, live_settings, "sig-known", email="known@rail.uz"
+    )
+
+    send_html(client, lead_id, me)
+
+    (letter,) = spy.letters
+    assert "E: sig-known@railtech.uz" in letter.body
+    assert "info@demo.example" not in letter.body.split("-- ")[1].split("\n\n")[0]
+
+
+async def test_a_lead_whose_address_is_not_a_contact_stays_with_the_face_of_the_company(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    from app.models.clients import Client
+
+    async with sessions() as session, session.begin():
+        session.add(Client(name="Rail Buyer", inn="305123456"))
+    lead_id, me, spy = await sig_lead(
+        client, sessions, live_settings, "sig-unknown", text="Мы клиент, ИНН 305123456"
+    )
+
+    send_html(client, lead_id, me)
+
+    (letter,) = spy.letters
+    assert "sig-unknown@railtech.uz" not in letter.body
+    assert "E: info@demo.example" in letter.body

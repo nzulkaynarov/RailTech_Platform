@@ -21,6 +21,7 @@ from app.domain.staff_positions import find as find_position
 from app.models.auth import User
 from app.models.deals import Deal
 from app.models.leads import Lead
+from app.repositories import inbound_mail as inbound_repo
 from app.services import company_letterhead
 from app.services.settings import SettingsService
 from app.services.staff_positions import copy_in
@@ -34,6 +35,15 @@ async def choose_set(
     """The one place where the set of a letter is decided: the person's choice, else the rule."""
     rules = (await settings.get()).mail_signature.rule_map()
     return pick_set(facts, rules, manual)  # type: ignore[arg-type]
+
+
+async def known_counterparty(session: AsyncSession, email: str | None) -> bool:
+    """The address is a contact of an active client in the base. The only sign of «known» for the
+    signature: an INN named in the text of a letter proves nothing (anyone can write it)."""
+    address = (email or "").strip().lower()
+    if not address:
+        return False
+    return await inbound_repo.client_by_email(session, address) is not None
 
 
 async def lead_has_deal(session: AsyncSession, lead: Lead) -> bool:

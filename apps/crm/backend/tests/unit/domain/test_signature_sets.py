@@ -54,3 +54,11 @@ def test_the_setting_refuses_an_unknown_row_or_set() -> None:
     assert MailSignatureSettings.model_validate({"direct_rows": ["name", "name"]}).direct_rows == [
         "name"
     ]
+
+
+@pytest.mark.parametrize("row", ["staff_phone", "staff_email"])
+def test_the_face_of_the_company_refuses_personal_contacts(row: str) -> None:
+    with pytest.raises(ValidationError, match="personal contacts"):
+        MailSignatureSettings.model_validate({"company_rows": ["name", row]})
+    # the direct contact is where the person's own lines belong
+    assert row in MailSignatureSettings.model_validate({"direct_rows": ["name", row]}).direct_rows
