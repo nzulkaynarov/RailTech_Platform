@@ -67,7 +67,9 @@ def test_contract_transitions_follow_the_contract(pw, action, start, body):  # n
 
 def test_contract_send_before_visas_follows_the_contract(pw):  # noqa: F811
     contract = contract_in(pw, S.DRAFT)
-    response = api(pw.accountant).post(f"{CONTRACTS}{contract.id}/send-to-client/", {"send_token": send_token(contract)}, format="json")
+    response = api(pw.accountant).post(
+        f"{CONTRACTS}{contract.id}/send-to-client/", {"send_token": send_token(contract)}, format="json"
+    )
     conforms(response, f"{CONTRACTS}{{id}}/send-to-client/", "post", status=409)
     assert response.json()["detail"] == "CONTRACT_VISAS_REQUIRED" and response.json()["reason"]
 

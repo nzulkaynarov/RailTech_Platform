@@ -24,9 +24,9 @@ from crm.serializers.projects import (
     ContractRecordRemarkInSerializer,
     ContractRemarkDecideInSerializer,
     ContractRemarkVoteInSerializer,
-    OutboxWindowSerializer,
     ContractScanInSerializer,
     ContractTransitionInSerializer,
+    OutboxWindowSerializer,
 )
 from crm.services import act_flow, contract_flow, contract_visas
 from crm.views.request_body import invalid_body_response, is_object_body

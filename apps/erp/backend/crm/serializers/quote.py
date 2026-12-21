@@ -112,7 +112,8 @@ class QuoteChannelAvailabilitySerializer(serializers.Serializer):
     )
     language = serializers.CharField(help_text="Язык письма получателю: ru, uz, en (OUTBOX)")
     contact_email = serializers.CharField(
-        allow_blank=True, help_text="Адрес получателя письма — строка «Кому» окна «Отправка», как у счёта и договора (OUTBOX)"
+        allow_blank=True,
+        help_text="Адрес получателя письма — строка «Кому» окна «Отправка», как у счёта и договора (OUTBOX)",
     )
     reply_to = serializers.ListField(
         child=serializers.CharField(), help_text="Адрес для ответа: почта исполнителя заявки (OUTBOX, DOC-REPLY-TO)"

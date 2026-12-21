@@ -418,8 +418,9 @@ class Receivables:
         )
 
     async def issue(self, invoice_id: int, send_token: str | None = None) -> dict[str, Any]:
-        """Черновик -> «Выставлен» (ERP: право `finance.invoice`, дата, реквизиты, PDF). Клиенту ничего
-        не уходит; с `send_token` окна «Отправка» счёт сразу и отправляется. Ответ — карточка счёта."""
+        """Черновик -> «Выставлен» (ERP: право `finance.invoice`, дата, реквизиты, PDF).
+        Клиенту ничего не уходит; с `send_token` окна «Отправка» счёт и отправляется.
+        Ответ — карточка счёта."""
         response = await self._authed.call(
             "erp",
             "POST",
@@ -431,7 +432,7 @@ class Receivables:
         return await self.card(invoice_id)
 
     async def send_window(self, invoice_id: int) -> dict[str, Any]:
-        """Окно «Отправка» счёта (черновика или выставленного): решает ERP, экран правил не имеет."""
+        """Окно «Отправка» счёта (черновика или выставленного): решает ERP."""
         response = await self._authed.call("erp", "GET", f"{INVOICES_API}{invoice_id}/send-window/")
         if response.status_code != 200:
             raise issue_error(response)

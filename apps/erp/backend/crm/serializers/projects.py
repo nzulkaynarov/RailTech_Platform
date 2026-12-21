@@ -820,4 +820,6 @@ class OutboxSendInSerializer(serializers.Serializer):
 
 
 class OutboxSendInOptionalSerializer(serializers.Serializer):
-    send_token = serializers.CharField(required=False, help_text="`token` окна «Отправка»: выставить и отправить одним действием.")
+    send_token = serializers.CharField(
+        required=False, help_text="`token` окна «Отправка»: выставить и отправить одним действием."
+    )

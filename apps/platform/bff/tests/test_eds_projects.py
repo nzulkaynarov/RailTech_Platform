@@ -464,10 +464,14 @@ async def test_contract_action_calls_the_erp_operation_of_the_contract_from_the_
     assert len(erp.posts()) == 1
 
 
-async def test_contract_cannot_be_sent_without_the_window_token(web: Web, erp: ProjectsFake) -> None:
-    """OUTBOX: «На согласование клиенту» без подписи окна «Отправка» — 422 в BFF, ERP не вызывается."""
+async def test_contract_cannot_be_sent_without_the_window_token(
+    web: Web, erp: ProjectsFake
+) -> None:
+    """OUTBOX: «На согласование клиенту» без подписи окна — 422 в BFF, ERP не вызывается."""
     await _as(web, "ACCOUNTANT")
-    response = await web.send("POST", f"{BASE}/{NUMBER}/contract", json={"action": "send_to_client"})
+    response = await web.send(
+        "POST", f"{BASE}/{NUMBER}/contract", json={"action": "send_to_client"}
+    )
     assert response.status_code == 422
     assert not erp.posts()
 
@@ -484,7 +488,9 @@ async def test_contract_send_window_is_what_erp_decides(
                 "kind": "contract",
                 "number": "ДГ-1",
                 "title": "Договор № ДГ-1 на подпись",
-                "recipients": [{"name": "Азамат", "address": "a@client.example", "channels": ["email"]}],
+                "recipients": [
+                    {"name": "Азамат", "address": "a@client.example", "channels": ["email"]}
+                ],
                 "channels": ["email"],
                 "reaches_nobody": False,
                 "from_name": "Менеджер",
@@ -500,7 +506,8 @@ async def test_contract_send_window_is_what_erp_decides(
     response = await web.send("GET", f"{BASE}/{NUMBER}/contract/send-window")
     assert response.status_code == 200, response.json()
     check(response, "/eds/projects/{ref}/contract/send-window", "get")
-    assert response.json()["token"] == "window-token-1" and response.json()["language"] == "uz"
+    assert response.json()["token"] == "window-token-1"
+    assert response.json()["language"] == "uz"
     assert not erp.posts()
 
 
@@ -610,7 +617,9 @@ async def test_action_on_a_project_without_a_contract_is_not_found(
     await _as(web, "ACCOUNTANT")
     erp.cards[DEAL] = card(contract=None)
     response = await web.send(
-        "POST", f"{BASE}/{NUMBER}/contract", json={"action": "send_to_client", "send_token": "window-token-1"}
+        "POST",
+        f"{BASE}/{NUMBER}/contract",
+        json={"action": "send_to_client", "send_token": "window-token-1"},
     )
     assert response.status_code == 404
     assert erp.posts() == []
@@ -671,7 +680,11 @@ async def test_send_before_visas_is_refused_with_the_missing_visas_in_words(
             },
         ),
     )
-    refused = await web.send("POST", f"{BASE}/{NUMBER}/contract", json={"action": "send_to_client", "send_token": "window-token-1"})
+    refused = await web.send(
+        "POST",
+        f"{BASE}/{NUMBER}/contract",
+        json={"action": "send_to_client", "send_token": "window-token-1"},
+    )
     assert refused.status_code == 409
     assert refused.json()["code"] == "CONFLICT"
     assert refused.json()["message"] == "Нужны визы: бухгалтер, юрист"

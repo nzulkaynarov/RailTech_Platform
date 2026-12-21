@@ -33,7 +33,6 @@ from app.eds_payments import (
 from app.errors import PlatformError
 from app.refusal import name_current_step_holders
 from app.schemas_eds_documents import EdsFile
-from app.schemas_outbox import OutboxSendIn, OutboxWindow
 from app.schemas_eds_payments import (
     InvoiceTab,
     MemoPayStatus,
@@ -44,6 +43,7 @@ from app.schemas_eds_payments import (
     PaymentMemoPage,
     PaymentMemoPayIn,
 )
+from app.schemas_outbox import OutboxSendIn, OutboxWindow
 
 router = APIRouter(prefix="/eds", tags=["eds-payments"])
 
@@ -218,7 +218,7 @@ async def download_proof(id: InvoiceId, proof_id: ProofId, authed: Reader) -> Re
 async def issue_payment(
     id: InvoiceId, authed: Writer, body: OutboxSendIn | None = None
 ) -> PaymentCard:
-    """Выставить счёт; с `send_token` окна «Отправка» — выставить и отправить, иначе клиенту ничего не уходит."""
+    """Выставить счёт; с `send_token` окна «Отправка» и отправить, иначе клиенту ничего."""
     token = body.send_token if body is not None else None
     return await card_out(authed, await Receivables(authed).issue(id, token))
 

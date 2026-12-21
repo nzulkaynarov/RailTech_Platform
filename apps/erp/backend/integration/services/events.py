@@ -494,8 +494,9 @@ def publish_invoice_event(
     if event_type == "invoice.issued":
         # OUTBOX: выставление не пишет контрагенту — бот молчит, уведомление и письмо уходят из окна «Отправка».
         silent = list(
-            Contact.objects.filter(active_contact_q(), company_id=company_id, telegram_user_id__isnull=False)
-            .values_list("telegram_user_id", flat=True)
+            Contact.objects.filter(
+                active_contact_q(), company_id=company_id, telegram_user_id__isnull=False
+            ).values_list("telegram_user_id", flat=True)
         )
     event = publish_event(
         event_type,

@@ -170,8 +170,6 @@ def _deal_contact(world, email="client@buyer-g3.example"):
 
 
 def test_issuing_an_invoice_emails_the_deal_contact_not_the_company_members(world, django_capture_on_commit_callbacks):
-    from crm.services.invoice_lifecycle import issue_invoice
-
     contact = _deal_contact(world)
     invoice = _invoice(world, "DRAFT")
     with (
@@ -414,8 +412,6 @@ def _contact_mail(mock) -> list:
 
 
 def test_issuing_an_invoice_emails_contacts_without_telegram(world, contacts, django_capture_on_commit_callbacks):
-    from crm.services.invoice_lifecycle import issue_invoice
-
     invoice = _invoice(world, "DRAFT")
     with (
         patch("crm.tasks.send_document_link_email") as letter,

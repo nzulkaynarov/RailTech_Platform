@@ -275,7 +275,11 @@ def test_admin_reads_and_acts_everywhere(pw):  # noqa: F811
     collect_visas(contract)
     assert _card(pw.admin, pw.deal.id).json()["contract"]["actions"] == ["send_to_client"]
     assert (
-        api(pw.admin).post(f"/api/v1/crm/contracts/{contract.id}/send-to-client/", {"send_token": send_token(contract)}, format="json").status_code
+        api(pw.admin)
+        .post(
+            f"/api/v1/crm/contracts/{contract.id}/send-to-client/", {"send_token": send_token(contract)}, format="json"
+        )
+        .status_code
         == 200
     )
 

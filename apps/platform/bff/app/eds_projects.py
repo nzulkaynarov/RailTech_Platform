@@ -431,7 +431,7 @@ class ErpProjects:
         return await self.card(ref)
 
     async def contract_send_window(self, ref: str) -> dict[str, Any]:
-        """Окно «Отправка» договора: получатели, каналы, исполнитель, язык и подпись показанного (решает ERP)."""
+        """Окно «Отправка» договора: получатели, каналы, исполнитель, язык, подпись (решает ERP)."""
         card = await self.raw_card(ref)
         if card.contract is None:
             raise not_found()

@@ -170,9 +170,8 @@ def channel_availability(quote) -> dict[str, Any]:
     for channel in CHANNEL_ORDER:
         reason = _CHECKS[channel](quote)
         rows.append({"channel": channel, "available": reason is None, "reason": reason})
-    from crm.services.quotes._shared import resolve_quote_contact
-
     from crm.services import outbox
+    from crm.services.quotes._shared import resolve_quote_contact
 
     contact = resolve_quote_contact(quote)
     return {

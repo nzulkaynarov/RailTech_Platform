@@ -22,7 +22,6 @@ from app.errors import PlatformError
 from app.rbac import allows
 from app.refusal import forbidden_for
 from app.row_logos import attach_client_logos
-from app.schemas_outbox import OutboxWindow
 from app.schemas_eds_projects import (
     ActActionIn,
     ContractActionIn,
@@ -39,6 +38,7 @@ from app.schemas_eds_projects import (
     ProjectSigningIn,
     ProjectStage,
 )
+from app.schemas_outbox import OutboxWindow
 
 router = APIRouter(prefix="/eds", tags=["eds-projects"])
 

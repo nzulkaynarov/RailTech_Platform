@@ -201,7 +201,7 @@ async def test_missing_requisites_are_passed_to_the_client(web: Web, fake: Issue
 
 
 async def test_issue_without_the_window_token_sends_nothing(web: Web, fake: IssueFake) -> None:
-    """OUTBOX: выставление — состояние документа; без подписи окна ERP получает пустое тело и клиенту не пишет."""
+    """OUTBOX: выставление — состояние документа; без подписи окна клиенту ничего не уходит."""
     await web.login(["ACCOUNTANT"])
     response = await web.send("POST", f"{BASE}/payments/143/issue")
     assert response.status_code == 200
@@ -233,11 +233,15 @@ async def test_send_hands_the_token_to_erp_and_needs_the_full_section(
     web: Web, fake: IssueFake, check: ContractChecker
 ) -> None:
     await web.login(["DIRECTOR"])
-    denied = await web.send("POST", f"{BASE}/payments/143/send", json={"send_token": "window-token-test"})
+    denied = await web.send(
+        "POST", f"{BASE}/payments/143/send", json={"send_token": "window-token-test"}
+    )
     assert denied.status_code == 403
     assert fake.send_bodies == []
     await web.login(["ACCOUNTANT"])
-    response = await web.send("POST", f"{BASE}/payments/143/send", json={"send_token": "window-token-test"})
+    response = await web.send(
+        "POST", f"{BASE}/payments/143/send", json={"send_token": "window-token-test"}
+    )
     assert response.status_code == 200, response.json()
     check(response, "/eds/payments/{id}/send", "post")
     assert fake.send_bodies == [{"send_token": "window-token-test"}]
@@ -259,6 +263,8 @@ async def test_erp_send_refusal_is_a_conflict_with_a_reason(
 ) -> None:
     fake.send_reply = (409, {"detail": code})
     await web.login(["ACCOUNTANT"])
-    response = await web.send("POST", f"{BASE}/payments/143/send", json={"send_token": "window-token-test"})
+    response = await web.send(
+        "POST", f"{BASE}/payments/143/send", json={"send_token": "window-token-test"}
+    )
     assert response.status_code == 409
     assert response.json()["details"]["reason"] == reason

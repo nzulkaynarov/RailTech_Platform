@@ -147,9 +147,7 @@ def test_invoice_issue_with_a_token_issues_and_sends(world, contacts, django_cap
     assert response.status_code == 200, response.content
     assert letter.delay.called
     stale = _invoice(world, "DRAFT")
-    refused = api(accountant).post(
-        f"/api/v1/crm/invoices/{stale.pk}/issue/", {"send_token": "bad"}, format="json"
-    )
+    refused = api(accountant).post(f"/api/v1/crm/invoices/{stale.pk}/issue/", {"send_token": "bad"}, format="json")
     assert refused.status_code == 409
     stale.refresh_from_db()
     assert stale.status_code == "DRAFT"
