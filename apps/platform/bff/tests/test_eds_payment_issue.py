@@ -222,7 +222,7 @@ async def test_send_window_is_what_erp_decides(
     web: Web, fake: IssueFake, check: ContractChecker
 ) -> None:
     await web.login(["ACCOUNTANT"])
-    response = await web.send("GET", f"{BASE}/payments/143/send-window")
+    response = await web.client.get(f"{BASE}/payments/143/send-window")
     assert response.status_code == 200, response.json()
     check(response, "/eds/payments/{id}/send-window", "get")
     assert response.json()["token"] == "window-token-test"
