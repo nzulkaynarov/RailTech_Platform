@@ -46,8 +46,10 @@ from app.domain.errors import (
 )
 from app.domain.inbound_mail import reply_subject, thread_references
 from app.domain.inbound_mail_flow import can_see, chain_addresses, reply_all_copy, reply_default
+from app.domain.language import detect_language
 from app.domain.lead_sources import MANUAL_SOURCES, LeadSource
 from app.domain.mail_body import MailBodyError, render_mail_body
+from app.domain.signature_sets import LetterFacts
 from app.domain.stages import OwnerMode, Stage
 from app.models.inbound_mail import InboundMail
 from app.models.leads import Lead
@@ -66,7 +68,7 @@ from app.services.inbound_mail_assist import record_decision
 from app.services.lead_consent import apply_manual_consent
 from app.services.lead_email_reply import email_conversation
 from app.services.mail import MailService
-from app.services.mail_signature import sign_letter
+from app.services.mail_signature import known_counterparty, sign_letter
 from app.services.mail_templates import RenderedEmail
 from app.services.settings import SettingsService
 
@@ -374,14 +376,24 @@ class InboundMailService:
                 "References": thread_references(latest.message_id, latest.references),
             }
             copy = reply_all_copy(latest.to_addrs or [], latest.cc_addrs or [], mailbox, address)
-            # A reply inside an existing thread: the short signature and the one-line footer.
+            # A reply inside an existing thread: the one-line footer; the set of the signature comes
+            # from the facts (a counterparty from the base - a direct contact), in the language of
+            # the letter that is answered.
+            lang = detect_language(f"{latest.subject}\n{latest.text}".strip(), default="ru")
             plain, html = await sign_letter(
-                session, self._settings, who.user_id, "short", "ru", plain, html
+                session,
+                self._settings,
+                who.user_id,
+                LetterFacts(inbound_known=await known_counterparty(session, latest.from_email)),
+                "short",
+                lang,
+                plain,
+                html,
             )
         sent = await self._mail.send_rendered(
             "inbound_reply",
             address,
-            RenderedEmail(subject=subject, body=plain, lang="ru", html=html),
+            RenderedEmail(subject=subject, body=plain, lang=lang, html=html),
             requested_by=who.user_id,
             ref=(repo.REF_KIND, str(mail_id)),
             thread_headers=headers,

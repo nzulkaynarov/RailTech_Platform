@@ -1985,10 +1985,6 @@ export const getGetProfileResponseMock = (
   ]),
   language: faker.helpers.arrayElement(Object.values(Language)),
   timezone: faker.string.alpha({ length: { min: 10, max: 64 } }),
-  email_signature: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 1000 } }),
-    undefined,
-  ]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   avatar_url: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -2054,10 +2050,6 @@ export const getUpdateProfileResponseMock = (
   ]),
   language: faker.helpers.arrayElement(Object.values(Language)),
   timezone: faker.string.alpha({ length: { min: 10, max: 64 } }),
-  email_signature: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 1000 } }),
-    undefined,
-  ]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   avatar_url: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -2253,10 +2245,6 @@ export const getDeleteTelegramLinkResponseMock = (
   ]),
   language: faker.helpers.arrayElement(Object.values(Language)),
   timezone: faker.string.alpha({ length: { min: 10, max: 64 } }),
-  email_signature: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 1000 } }),
-    undefined,
-  ]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   avatar_url: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -2351,10 +2339,6 @@ export const getSetDeputyResponseMock = (
   ]),
   language: faker.helpers.arrayElement(Object.values(Language)),
   timezone: faker.string.alpha({ length: { min: 10, max: 64 } }),
-  email_signature: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 1000 } }),
-    undefined,
-  ]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   avatar_url: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -2420,10 +2404,6 @@ export const getClearDeputyResponseMock = (
   ]),
   language: faker.helpers.arrayElement(Object.values(Language)),
   timezone: faker.string.alpha({ length: { min: 10, max: 64 } }),
-  email_signature: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 1000 } }),
-    undefined,
-  ]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   avatar_url: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),

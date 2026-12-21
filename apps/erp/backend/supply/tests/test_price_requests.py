@@ -12,6 +12,7 @@ from inventory.tests.support import api, make_deal
 from supply.models import PriceRequest
 
 from crm.models import ActivityLog, CalcLine, QuoteItem
+from notifications.emails import SIGNATURE_TEXT_CLOSE, SIGNATURE_TEXT_OPEN
 from notifications.models import EmailLog
 
 pytestmark = pytest.mark.django_db
@@ -61,7 +62,14 @@ def test_request_goes_to_the_supplier_and_is_journaled(world):
     assert "Нужны сертификаты" in message.body and "Болт путевой М22" in message.body and "100" in message.body
     assert "1000" not in message.body, "наши цены поставщику не уходят"
     # W18A-P1: письмо передано почтовому сервису CRM — «В очереди» до итога доставки
-    assert EmailLog.objects.get(template="price_request").status == "QUEUED"
+    log = EmailLog.objects.get(template="price_request")
+    assert log.status == "QUEUED"
+    # SIG-1: письмо поставщику — письмо с документом: подпись «Прямой контакт» строит CRM, ERP называет отправителя;
+    # меток места подписи в журнале, который видят люди, нет
+    assert message.extra_headers["X-RT-Signature-Kind"] == "document"
+    assert SIGNATURE_TEXT_OPEN in message.body and "<!--rt-signature-->" in message.alternatives[0][0]
+    assert "rt-signature" not in log.body_text and "rt-signature" not in log.body_html
+    assert SIGNATURE_TEXT_OPEN not in log.body_text and SIGNATURE_TEXT_CLOSE not in log.body_text
     assert ActivityLog.objects.filter(deal=deal, event_code="rfq.price_requested").count() == 1
     listing = api(world["reader"]).get(URL, {"deal_id": deal.pk}).json()["results"]
     assert [row["id"] for row in listing] == [body["id"]], "журнал читает любой сотрудник"

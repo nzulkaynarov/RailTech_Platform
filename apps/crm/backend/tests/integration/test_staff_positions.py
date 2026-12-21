@@ -14,6 +14,7 @@ from app.domain.errors import (
     UpstreamUnavailableError,
     ValidationFailedError,
 )
+from app.domain.signature_sets import LetterFacts
 from app.domain.staff_positions import StaffPosition
 from app.main import create_app
 from app.models.auth import User
@@ -227,7 +228,14 @@ async def test_signature_follows_the_letter_language_and_the_bus_snapshot_stays_
         letters = {}
         for lang in ("ru", "uz", "en"):
             text, _ = await sign_letter(
-                session, SettingsService(sessions), user_id, "short", lang, "Текст", None
+                session,
+                SettingsService(sessions),
+                user_id,
+                LetterFacts(),
+                "short",
+                lang,
+                "Текст",
+                None,
             )
             letters[lang] = text
     assert "Инженер" in letters["ru"]
@@ -237,7 +245,7 @@ async def test_signature_follows_the_letter_language_and_the_bus_snapshot_stays_
     await service.update(SYSTEM, user_id, UserPatch(position_code="chief"))
     async with sessions() as session:
         text, _ = await sign_letter(
-            session, SettingsService(sessions), user_id, "short", "uz", "Т", None
+            session, SettingsService(sessions), user_id, LetterFacts(), "short", "uz", "Т", None
         )
     assert "Главный инженер" in text
 

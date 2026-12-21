@@ -26,21 +26,22 @@ def executor_of(deal):
     return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
 
 
-def signature_of(deal, lang: str = "ru") -> dict[str, str | bool]:
-    """Подпись документного письма контрагенту (стандарт документов §9): исполнитель заявки — имя, должность, телефон, почта.
-    Должность — на языке письма (`lang`) из справочника по коду от CRM (`accounts.services.staff_position`). Нет исполнителя (или он отключён) — подпишет название компании, не платформы и не автор документа (клиенту он не показан,
-    `_quote_manager`). `signed` включает подпись в оболочке письма."""
-    person = executor_of(deal) if deal is not None else None
-    name = (person.get_full_name() or "").strip() if person is not None and person.is_active else ""
-    if not name:
-        return {"signed": True}
-    return {
-        "signed": True,
-        "executor_name": name,
-        "executor_position": position_of(person, lang),
-        "executor_phone": (getattr(person, "phone", "") or "").strip(),
-        "executor_email": (getattr(person, "email", "") or "").strip(),
-    }
+def signature_by(person) -> dict[str, Any]:
+    """Подпись письма с документом (SIG-1, стандарт документов §9): ERP её не собирает, а называет CRM только, кто подписывает
+    (идентификатор сотрудника в CRM) и что письмо несёт документ; подпись — имя, должность, телефон, почта — строит CRM
+    из своих данных сотрудника, на языке письма. Нет сотрудника, он отключён или не сопоставлен с CRM — `executor_id` пуст:
+    подпишет компания, без имени."""
+    crm_id = None
+    if person is not None and getattr(person, "pk", None) and person.is_active:
+        mapping = getattr(person, "crm_user_mapping", None)
+        crm_id = mapping.crm_user_id if mapping is not None else None
+    return {"kind": "document", "executor_id": crm_id}
+
+
+def signature_request(deal) -> dict[str, Any]:
+    """Подпись письма с документом заявки: подписывает исполнитель заявки (`executor_of`), не автор документа — клиенту он не
+    показан (`_quote_manager`)."""
+    return signature_by(executor_of(deal) if deal is not None else None)
 
 
 def reply_to_for(deal) -> list[str]:

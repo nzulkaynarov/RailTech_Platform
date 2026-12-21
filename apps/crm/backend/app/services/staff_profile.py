@@ -64,16 +64,11 @@ class StaffProfileService:
         full_name: str | None = None,
         phone: str | None = None,
         timezone: str | None = None,
-        email_signature: str | None = None,
     ) -> UserView:
-        """Поля профиля; `None` — не менять, пустая строка в телефоне и подписи — очистить."""
-        new_phone, new_zone, new_signature = self.validate(
-            full_name=full_name, phone=phone, timezone=timezone, email_signature=email_signature
-        )
-        if any(v is not None for v in (phone, timezone, email_signature)):
-            await self._save_private(
-                actor, user_id, phone, new_phone, new_zone, email_signature, new_signature
-            )
+        """Поля профиля; `None` — не менять, пустая строка в телефоне — очистить."""
+        new_phone, new_zone = self.validate(full_name=full_name, phone=phone, timezone=timezone)
+        if any(v is not None for v in (phone, timezone)):
+            await self._save_private(actor, user_id, phone, new_phone, new_zone)
         if full_name is not None:
             await self._users.update(actor, user_id, UserPatch(full_name=full_name))
         return await self._users.get(user_id)
@@ -84,16 +79,14 @@ class StaffProfileService:
         full_name: str | None = None,
         phone: str | None = None,
         timezone: str | None = None,
-        email_signature: str | None = None,
-    ) -> tuple[str | None, str | None, str | None]:
-        """Поля проверяются до записи: телефон, пояс и подпись нормализуются; пустое имя — 422."""
+    ) -> tuple[str | None, str | None]:
+        """Поля проверяются до записи: телефон и пояс нормализуются; пустое имя — 422."""
         try:
             if full_name is not None and not full_name.strip():
                 raise rules.ProfileValueError("name_required", "full_name")
             return (
                 None if phone is None else rules.normalize_staff_phone(phone),
                 None if timezone is None else rules.checked_timezone(timezone),
-                None if email_signature is None else rules.checked_signature(email_signature),
             )
         except rules.ProfileValueError as exc:
             raise invalid(exc) from exc
@@ -105,8 +98,6 @@ class StaffProfileService:
         phone_sent: str | None,
         phone: str | None,
         timezone: str | None,
-        signature_sent: str | None,
-        signature: str | None,
     ) -> None:
         async with self._sessions() as session, session.begin():
             user = await repo.get(session, user_id, for_update=True)
@@ -120,10 +111,6 @@ class StaffProfileService:
             if timezone is not None and user.timezone != timezone:
                 before["timezone"], after["timezone"] = user.timezone, timezone
                 user.timezone = timezone
-            if signature_sent is not None and user.email_signature != signature:
-                # Текст подписи в журнал не пишем: только факт изменения.
-                before["email_signature"], after["email_signature"] = "set", "changed"
-                user.email_signature = signature
             if after:
                 await audit.record(
                     session, actor, "user.profile_update", "user", user_id,

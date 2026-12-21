@@ -56,7 +56,7 @@ entities:
           erp_provisioned_at: staff/none
           phone: staff/client,partner+pd
           timezone: staff/none
-          email_signature: staff/none+pd
+          # email_signature: выводится — убрана из кода и API (SIG-1); колонка users.email_signature остаётся в БД до SIG-1b
           show_test: staff/none
           tg_username: staff/none+pd
           tg_linked_at: staff/none

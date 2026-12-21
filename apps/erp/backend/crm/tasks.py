@@ -373,7 +373,7 @@ def send_quote_email(self, quote_id: int) -> dict:
     from notifications.emails import send_templated_email
 
     from .models import Quote
-    from .services.request_executor import reply_to_for, signature_of
+    from .services.request_executor import reply_to_for, signature_request
 
     quote = Quote.objects.select_related("deal__client", "deal__contact", "deal__company", "status").get(pk=quote_id)
 
@@ -473,8 +473,6 @@ def send_quote_email(self, quote_id: int) -> dict:
             "valid_until": quote.valid_until.strftime("%d.%m.%Y") if quote.valid_until else "—",
             "total_incl_vat": money(quote.total_incl_vat, presentation_ccy),
             "public_link": public_link,
-            # Подпись письма — исполнитель заявки (стандарт документов §9), не имя платформы
-            **signature_of(quote.deal, language),
             # D1e white-label: the seller's brand opens the email; platform stays in the footer.
             **email_brand(quote.seller_company),
         },
@@ -483,6 +481,8 @@ def send_quote_email(self, quote_id: int) -> dict:
         user=quote.deal.client if quote.deal.client else None,
         language=language,
         reply_to=reply_to_for(quote.deal),
+        # Подпись — исполнитель заявки (стандарт документов §9): ERP называет его, подпись строит CRM (SIG-1)
+        signature=signature_request(quote.deal),
         attachments=attachments,
         fail_silently=True,
         # W18A-P1: письмо уходит через почтовый сервис CRM; итог (отправлено / ошибка) вернётся событием и попадёт в
@@ -545,7 +545,7 @@ def send_document_email(self, document_id: int, to_email: str) -> dict:
 
     from .models import GeneratedDocument
     from .services.generated_documents import public_document_url
-    from .services.request_executor import reply_to_for, signature_of
+    from .services.request_executor import reply_to_for, signature_request
 
     document = GeneratedDocument.objects.select_related("company", "deal", "status").get(pk=document_id)
 
@@ -583,7 +583,6 @@ def send_document_email(self, document_id: int, to_email: str) -> dict:
             "company_name": document.company.name if document.company else "",
             "public_link": public_document_url(document) or "",
             "seller_name": document.company.name if document.company else "",
-            **signature_of(document.deal, language or "ru"),
             # D1e white-label: the issuing seller's brand opens the email.
             **email_brand(document.company),
         },
@@ -592,6 +591,7 @@ def send_document_email(self, document_id: int, to_email: str) -> dict:
         user=None,
         language=language,
         reply_to=reply_to_for(document.deal),
+        signature=signature_request(document.deal),
         attachments=attachments,
         fail_silently=True,
         ref=("document", document.pk),

@@ -386,6 +386,9 @@ class Reply(BaseModel):
     # Канал, который экран показал сотруднику (`reply_via` карточки). Канал при отправке другой
     # (клиент написал иначе, пока сотрудник набирал) — 409 `reply_channel_changed`, ничего не шлём.
     via: Literal["telegram", "cabinet", "email"] | None = None
+    # Подпись письма (SIG-1): набор строк по выбору сотрудника, перекрывает правило «кому какой
+    # набор» (`mail_signature.rules`); не передан — набор выбирает правило. Только для письма.
+    signature_set: Literal["company", "direct"] | None = None
 
     @model_validator(mode="after")
     def _has_content(self) -> "Reply":

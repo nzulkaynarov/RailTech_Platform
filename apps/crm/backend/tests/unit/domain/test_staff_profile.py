@@ -11,7 +11,6 @@ from app.domain.staff_profile import (
     avatar_key,
     checked_avatar,
     checked_deputy,
-    checked_signature,
     checked_timezone,
     local_today,
     normalize_phone,
@@ -97,15 +96,6 @@ def test_timezone(name: str, ok: bool) -> None:
     else:
         with pytest.raises(ProfileValueError):
             checked_timezone(name)
-
-
-def test_signature_trims_clears_and_limits() -> None:
-    assert checked_signature("  С уважением,\r\nАзиз ") == "С уважением,\nАзиз"
-    assert checked_signature("   ") is None
-    with pytest.raises(ProfileValueError):
-        checked_signature("x" * 1001)
-    with pytest.raises(ProfileValueError):
-        checked_signature("a\x00b")
 
 
 @pytest.mark.parametrize(
@@ -205,7 +195,7 @@ def test_profile_save_path_stores_e164() -> None:
     """The service `validate` (used by /me save) goes through the E.164 normaliser."""
     from app.services.staff_profile import StaffProfileService
 
-    phone, _, _ = StaffProfileService.validate(phone="90 123 45 67")
+    phone, _ = StaffProfileService.validate(phone="90 123 45 67")
     assert phone == "+998901234567"
 
 

@@ -1,5 +1,6 @@
 # flake8: noqa: F811  (fixtures `world`/`lookups` are imported from test_post_contract_emails)
-"""SIGN-POS: у каждого отправителя подпись письма идёт на языке получателя — должность по-узбекски для контакта `uz`."""
+"""SIGN-POS, SIG-1: язык подписи — язык получателя. ERP называет исполнителя и язык письма (`language`), должность на языке
+получателя печатает CRM из своего справочника; здесь проверено, что до CRM доходит и то и другое."""
 
 from unittest.mock import patch
 
@@ -36,8 +37,10 @@ def _uz_contact(world):
 def test_quote_letter_signature_is_in_the_recipient_language(world, settings, tmp_path):
     _uz_contact(world)
     person = _executor(world)
-    context = _send_quote(world, settings, tmp_path, person)
-    assert context["executor_position"] == "Sotuv menejeri"
+    call = _send_quote(world, settings, tmp_path, person)
+    assert call.kwargs["language"] == "uz"
+    assert call.kwargs["signature"] == {"kind": "document", "executor_id": 9100}
+    assert "executor_position" not in call.args[1]
 
 
 def test_document_letter_signature_is_in_the_recipient_language(world):
@@ -50,4 +53,6 @@ def test_document_letter_signature_is_in_the_recipient_language(world):
     invoice.save()
     with patch("notifications.emails.send_templated_email") as send:
         deliver_document_letter("invoice", invoice.pk, contact.email, "Контакт")
-    assert send.call_args.args[1]["executor_position"] == "Sotuv menejeri"
+    assert send.call_args.kwargs["language"] == "uz"
+    assert send.call_args.kwargs["signature"] == {"kind": "document", "executor_id": 9100}
+    assert "executor_position" not in send.call_args.args[1]

@@ -59,7 +59,8 @@ async def test_employee_edits_own_profile_fields(
     manager, password = await make_user(sessions, "dilshod@railtech.uz", ["manager"])
     headers = login(client, manager.email, password)
     me = client.get("/api/v1/me", headers=headers).json()
-    assert (me["phone"], me["timezone"], me["email_signature"]) == (None, "Asia/Tashkent", None)
+    assert (me["phone"], me["timezone"]) == (None, "Asia/Tashkent")
+    assert "email_signature" not in me  # SIG-1: CRM builds the signature, the profile has none
     assert me["avatar_version"] is None
     assert me["deputy_user_id"] is None
 
@@ -70,7 +71,6 @@ async def test_employee_edits_own_profile_fields(
             "full_name": "Дильшод Т.",
             "phone": "90 123 45 67",
             "timezone": "Asia/Samarkand",
-            "email_signature": "С уважением,\nДильшод",
         },
     )
     assert response.status_code == 200, response.text
@@ -78,21 +78,19 @@ async def test_employee_edits_own_profile_fields(
     assert body["full_name"] == "Дильшод Т."
     assert body["phone"] == "+998901234567"
     assert body["timezone"] == "Asia/Samarkand"
-    assert body["email_signature"] == "С уважением,\nДильшод"
 
-    # Пустая строка очищает телефон и подпись.
-    cleared = client.patch(
-        "/api/v1/me", headers=headers, json={"phone": "", "email_signature": " "}
-    ).json()
+    # Пустая строка очищает телефон.
+    cleared = client.patch("/api/v1/me", headers=headers, json={"phone": ""}).json()
     assert cleared["phone"] is None
-    assert cleared["email_signature"] is None
+    # Свободной подписи больше нет: поле запрещено (extra=forbid).
+    gone = client.patch("/api/v1/me", headers=headers, json={"email_signature": "x"})
+    assert gone.status_code == 422
 
     async with sessions() as session:
         entries = list(
             await session.scalars(select(AuditLog).where(AuditLog.action == "user.profile_update"))
         )
     assert entries
-    assert "Дильшод" not in str([(e.before, e.after) for e in entries])  # подпись в журнал не пишем
 
 
 @pytest.mark.parametrize(
@@ -101,7 +99,6 @@ async def test_employee_edits_own_profile_fields(
         ({"phone": "abc"}, "phone", "phone_invalid"),
         ({"phone": "1234567"}, "phone", "phone_invalid"),  # old «7–15 digits» rule let it through
         ({"timezone": "Mars/Base"}, "timezone", "timezone_unknown"),
-        ({"email_signature": "a\u0000b"}, "email_signature", "signature_invalid"),
     ],
 )
 async def test_invalid_values_are_422_with_field_and_reason(

@@ -2010,7 +2010,6 @@ schemas:
       "phone": {"description": "`+` и цифры без пробелов", "required": false, "type": "string"}
       "language": {"ref": "Language", "required": true}
       "timezone": {"ref": "Timezone", "required": true}
-      "email_signature": {"description": "Подпись для исходящих писем", "max_length": 1000, "required": false, "type": "string"}
       "show_test": {"description": "ТЕСТ-2. Показывать тестовые компании и их документы в работе; по умолчанию выключено", "required": false, "type": "boolean"}
       "avatar_url": {"description": "Адрес фото на BFF (`/staff/{id}/avatar?v=…`); нет — инициалы", "required": false, "type": "string"}
       "telegram": {"ref": "TelegramState", "required": true}
@@ -2024,7 +2023,6 @@ schemas:
       "phone": {"description": "Пустая строка очищает", "max_length": 40, "required": false, "type": "string"}
       "language": {"ref": "Language", "required": false}
       "timezone": {"ref": "Timezone", "required": false}
-      "email_signature": {"description": "Пустая строка очищает", "max_length": 1000, "required": false, "type": "string"}
       "show_test": {"description": "ТЕСТ-2. Показывать тестовые компании и их документы в работе; по умолчанию выключено", "required": false, "type": "boolean"}
   "PictureUpload":
     used_by: {"request": ["uploadContactPhoto", "uploadCounterpartyLogo"], "response": []}
@@ -6744,6 +6742,7 @@ schemas:
       "client_message_id": {"description": "Ключ повтора черновика — тот же при «Повторить»", "pattern": "^[A-Za-z0-9_-]{8,64}$", "required": true, "type": "string"}
       "cc": {"description": "CONV-1: копия ответа по почте — ровно тот список, что экран показал («Копия: …», `reply_cc` карточки без убранных адресов). Не передана или `[]` — без копии. Адрес не из писем лида с подтверждённым отправителем — 422 с полем `cc`. Мессенджер и кабинет копии не имеют", "items": {"type": "string"}, "nullable": true, "required": false, "type": "array"}
       "via": {"description": "CONV-1: канал ответа, который показал экран (`reply_via` карточки). При отправке канал другой — 409 `CONFLICT` `reply_channel_changed`, ничего не уходит: «Обновите переписку»", "enum": ["telegram", "cabinet", "email", null], "nullable": true, "required": false, "type": "string"}
+      "signature_set": {"description": "SIG-1: подпись письма по выбору сотрудника — `company` («Лицо компании»: общий ящик и телефон компании) или `direct` («Прямой контакт»: телефон и почта сотрудника, Кабинет клиента). Перекрывает правило «кому какой набор» (`mail_signature.rules` в настройках CRM); не передан — набор выбирает правило. Только для письма; мессенджер и кабинет подписи не имеют", "enum": ["company", "direct", null], "nullable": true, "required": false, "type": "string"}
   "SentMessage":
     used_by: {"request": [], "response": ["replyCrmLead"]}
     meta: {"additionalProperties": false, "type": "object"}

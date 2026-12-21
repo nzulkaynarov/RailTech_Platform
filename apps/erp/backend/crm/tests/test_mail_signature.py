@@ -1,24 +1,30 @@
 # flake8: noqa: F811  (fixtures `world`/`lookups` are imported from test_post_contract_emails)
-"""DOC-MAIL-STD: подпись письма с документом — исполнитель заявки (стандарт документов §9) и экранирование.
+"""DOC-MAIL-STD, SIG-1: подпись письма с документом — исполнитель заявки (стандарт документов §9).
 
-Исполнитель — `deal.manager`, иначе `assigned_to`; автор КП (`prepared_by`) и директор в подпись не попадают, пока
-исполнитель есть. После «Передать коллеге» подписывает новый исполнитель."""
+ERP подпись не собирает: письмо не несёт полей `executor_*`, ERP называет CRM только исполнителя (id сотрудника в CRM) и
+вид письма «документ»; подпись строит CRM («Прямой контакт», `apps/crm`). Исполнитель — `deal.manager`, иначе `assigned_to`;
+автор КП (`prepared_by`) и директор в подпись не попадают, пока исполнитель есть. После «Передать коллеге» — новый."""
 
 from unittest.mock import patch
 
 import pytest
 from django.core.files.base import ContentFile
 from django.utils import timezone
+from integration.models import CrmUserMapping
 
 from accounts.models import CustomUser
-from crm.services.request_executor import signature_of
+from crm.services.request_executor import signature_request
 from crm.tests.test_post_contract_emails import _invoice, lookups, world  # noqa: F401,F811  (fixtures)
+from notifications.emails import SIGNATURE_TEXT_CLOSE, SIGNATURE_TEXT_OPEN
 
 
-def _person(email, first, last="Тестов", position="Менеджер", phone="+998 90 111 11 11"):
-    return CustomUser.objects.create_user(
+def _person(email, first, last="Тестов", position="Менеджер", phone="+998 90 111 11 11", crm_id=None):
+    person = CustomUser.objects.create_user(
         email=email, username=email, password="x", first_name=first, last_name=last, position=position, phone=phone
     )
+    if crm_id is not None:
+        CrmUserMapping.objects.create(crm_user_id=crm_id, user=person)
+    return person
 
 
 def _contact(world):
@@ -30,25 +36,36 @@ def _contact(world):
     return contact
 
 
+def _executor_id(deal):
+    return signature_request(deal)["executor_id"]
+
+
 def test_signature_is_the_executor_never_the_author_or_a_deactivated_person(world):
     deal = world["deal"]
-    manager = _person("manager@own.example", "Мария")
-    assignee = _person("assignee@own.example", "Андрей")
-    author = _person("author@own.example", "Артём")
+    manager = _person("manager@own.example", "Мария", crm_id=501)
+    assignee = _person("assignee@own.example", "Андрей", crm_id=502)
+    author = _person("author@own.example", "Артём", crm_id=503)
     deal.manager, deal.assigned_to = manager, assignee
     deal.save(update_fields=["manager", "assigned_to"])
-    assert signature_of(deal)["executor_name"] == manager.get_full_name()
+    assert signature_request(deal) == {"kind": "document", "executor_id": 501}
     deal.manager = None
     deal.save(update_fields=["manager"])
-    assert signature_of(deal)["executor_name"] == assignee.get_full_name()
+    assert _executor_id(deal) == 502
     deal.assigned_to = None
     deal.save(update_fields=["assigned_to"])
-    assert signature_of(deal) == {"signed": True}  # автор (`prepared_by`) не подставляется
+    assert _executor_id(deal) is None  # автор (`prepared_by`) не подставляется: подпишет компания
     deal.assigned_to = author
     deal.save(update_fields=["assigned_to"])
     CustomUser.objects.filter(pk=author.pk).update(is_active=False)
     deal.refresh_from_db()
-    assert signature_of(deal) == {"signed": True}  # отключённый — не подписывает
+    assert _executor_id(deal) is None  # отключённый — не подписывает
+
+
+def test_an_executor_unknown_to_crm_is_signed_by_the_company(world):
+    deal = world["deal"]
+    deal.manager = _person("nomap@own.example", "Мария")  # нет сопоставления с CRM
+    deal.save(update_fields=["manager"])
+    assert signature_request(deal) == {"kind": "document", "executor_id": None}
 
 
 def _send_quote(world, settings, tmp_path, author, deal=None):
@@ -62,61 +79,63 @@ def _send_quote(world, settings, tmp_path, author, deal=None):
     with patch("notifications.emails.send_templated_email") as send, patch("crm.tasks._render_pdf_for"):
         result = send_quote_email(quote.id)
     assert send.called, f"письмо КП не ушло: {result}"
-    return send.call_args.args[1]
+    return send.call_args
 
 
-def test_quote_letter_is_signed_by_the_executor_and_after_a_handover_by_the_new_one(world, settings, tmp_path):
+def _no_signature_fields(context):
+    assert not [key for key in context if key.startswith("executor_")], "ERP подпись не собирает"
+
+
+def test_quote_letter_names_the_executor_to_crm_and_after_a_handover_the_new_one(world, settings, tmp_path):
     _contact(world)
-    author = _person("author@own.example", "Артём")
-    manager = _person("manager@own.example", "Мария")
-    colleague = _person("colleague@own.example", "Константин")
+    author = _person("author@own.example", "Артём", crm_id=700)
+    manager = _person("manager@own.example", "Мария", crm_id=701)
+    colleague = _person("colleague@own.example", "Константин", crm_id=702)
     world["deal"].manager = manager
     world["deal"].save(update_fields=["manager"])
-    context = _send_quote(world, settings, tmp_path, author)
-    assert context["executor_name"] == manager.get_full_name() and context["signed"] is True
-    assert context["executor_email"] == "manager@own.example"
+    call = _send_quote(world, settings, tmp_path, author)
+    _no_signature_fields(call.args[1])
+    assert call.kwargs["signature"] == {"kind": "document", "executor_id": 701}
     # «Передать коллеге» меняет `deal.manager`: следующее письмо подписывает он, не автор и не прежний исполнитель
     world["deal"].manager = colleague
     world["deal"].save(update_fields=["manager"])
-    context = _send_quote(world, settings, tmp_path, author)
-    assert context["executor_name"] == colleague.get_full_name()
+    call = _send_quote(world, settings, tmp_path, author)
+    assert call.kwargs["signature"] == {"kind": "document", "executor_id": 702}
 
 
-def test_document_letter_is_signed_by_the_executor_after_a_handover(world):
+def test_document_letter_names_the_executor_after_a_handover(world):
     from crm.services.document_letters import deliver_document_letter
 
     contact = _contact(world)
     invoice = _invoice(world, "ISSUED")
     invoice.due_date = timezone.localdate()
     invoice.save()
-    first = _person("first@own.example", "Мария")
-    colleague = _person("colleague@own.example", "Константин")
-    for person in (first, colleague):
+    first = _person("first@own.example", "Мария", crm_id=801)
+    colleague = _person("colleague@own.example", "Константин", crm_id=802)
+    for person, crm_id in ((first, 801), (colleague, 802)):
         world["deal"].manager = person
         world["deal"].save(update_fields=["manager"])
         with patch("notifications.emails.send_templated_email") as send:
             deliver_document_letter("invoice", invoice.pk, contact.email, "Контакт")
-        context = send.call_args.args[1]
-        assert context["executor_name"] == person.get_full_name() and context["signed"] is True
+        _no_signature_fields(send.call_args.args[1])
+        assert send.call_args.kwargs["signature"] == {"kind": "document", "executor_id": crm_id}
 
 
 @pytest.mark.django_db
-def test_executor_name_and_position_are_escaped_in_the_letter():
+def test_the_letter_carries_the_mark_of_the_signature_and_not_the_lines_of_it():
     from notifications.emails import _render_bodies
 
-    hostile = {
+    context = {
         "signed": True,
-        "executor_name": '<script>alert("x")</script>',
-        "executor_position": '"><img src=x onerror=alert(1)>',
-        "executor_phone": "<b>1</b>",
-        "executor_email": "a@b.example",
+        "signature_open": SIGNATURE_TEXT_OPEN,
+        "signature_close": SIGNATURE_TEXT_CLOSE,
         "seller_name": "Свой",
         "quote_number": "Q-1",
         "quote_version": 1,
         "total_incl_vat": "1",
         "valid_until": "—",
     }
-    _subject, text, html = _render_bodies("quote_sent", hostile)
-    assert "<script>" not in html and "&lt;script&gt;" in html
-    assert "<img" not in html and "<b>1</b>" not in html
-    assert '<script>alert("x")</script>' in text  # текстовая часть — как есть, не HTML
+    _subject, text, html = _render_bodies("quote_sent", context)
+    assert SIGNATURE_TEXT_OPEN in text and SIGNATURE_TEXT_CLOSE in text
+    assert "<!--rt-signature-->" in html and "<!--/rt-signature-->" in html
+    assert "Т:" not in text and "E:" not in text  # телефон и почту печатает CRM, не шаблон ERP
