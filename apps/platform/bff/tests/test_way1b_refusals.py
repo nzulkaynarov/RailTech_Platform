@@ -122,7 +122,7 @@ async def test_no_holder_blocker_carries_who_can_grant(
 
 
 async def test_contract_refusal_from_the_card_names_who_can(web: Web, erp: ProjectsFake) -> None:
-    """Договор по принятому КП: отказ по флагам карточки, «кто может» — `who_can.request_signing`."""
+    """Договор по принятому КП: отказ по флагам карточки: `who_can.request_signing`."""
     await _as(web, "MANAGER")
     erp.cards[DEAL] = card(
         contract=None,

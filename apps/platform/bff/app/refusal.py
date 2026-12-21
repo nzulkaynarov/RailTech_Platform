@@ -68,7 +68,7 @@ def not_for_holder() -> PlatformError:
 
 
 def who_can_of(rows: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
-    """Имя, должность и `assign` (может назначить право, но не держит его): ни почты, ни телефона, ни id."""
+    """Имя, должность, `assign` (может назначить право, не держит его); ни почты, ни телефона."""
     if rows is None:
         return None
     people: list[dict[str, Any]] = []
