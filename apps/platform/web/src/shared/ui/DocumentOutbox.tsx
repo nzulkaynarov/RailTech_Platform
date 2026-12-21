@@ -37,7 +37,7 @@ export function DocumentOutbox({
 }) {
   const { t } = useTranslation("ui");
   const query = useQuery({
-    queryKey: ["outbox-window", ...queryKey],
+    queryKey,
     queryFn: load,
     staleTime: 0,
     gcTime: 0,

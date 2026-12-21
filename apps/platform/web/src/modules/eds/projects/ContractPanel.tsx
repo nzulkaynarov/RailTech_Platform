@@ -17,6 +17,7 @@ import type {
 } from "../../../shared/api/generated/model";
 import {
   getEdsProjectContractSendWindow,
+  getGetEdsProjectContractSendWindowQueryKey,
   useActEdsProjectContract,
   useCreateEdsProjectContract,
 } from "../../../shared/api/generated/platform-bff";
@@ -464,7 +465,7 @@ function ContractBody({
       ) : null}
       {sending ? (
         <DocumentOutbox
-          queryKey={["contract", ref]}
+          queryKey={getGetEdsProjectContractSendWindowQueryKey(ref)}
           load={() => getEdsProjectContractSendWindow(ref)}
           title={(window) =>
             tui("outbox.title.contract", { number: window?.number ?? contract.number })

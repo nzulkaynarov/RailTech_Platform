@@ -1759,6 +1759,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/projects/{ref}/contract/send-window": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · Проект: окно «Отправка» договора
+     * @description ERP `GET /crm/contracts/{id}/send-window/`: кому (люди контрагента с адресом и каналами), как, от кого (исполнитель сделки), адрес для ответа, язык, PDF. `token` — подпись показанного: действие `send_to_client` без него — 422, с устаревшим — 409 `send_window_stale`. Раздел `eds.projects` — полный.
+     */
+    get: operations["getEdsProjectContractSendWindow"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/projects/{ref}/contract/scan": {
     parameters: {
       query?: never;
@@ -3025,9 +3045,49 @@ export interface paths {
     put?: never;
     /**
      * EDS · Выставить счёт (черновик → «Выставлен»)
-     * @description ERP `POST /crm/invoices/{id}/issue/` (право ERP `finance.invoice`): дата выставления — сегодня, срок оплаты отсчитывается от неё (если не задан вручную), реквизиты продавца фиксируются в счёте, ERP формирует PDF, клиент видит счёт в кабинете, получает сообщение бота и письмо (события `invoice.issued`). Ответ — карточка счёта после выставления. Счёт уже выставлен — 409 `already_issued`; у компании не заполнены расчётный счёт и МФО — 409 `bank_details_required`. Раздел `eds.payments` — полный.
+     * @description ERP `POST /crm/invoices/{id}/issue/` (право ERP `finance.invoice`): дата выставления — сегодня, срок оплаты отсчитывается от неё (если не задан вручную), реквизиты продавца фиксируются в счёте, ERP формирует PDF. Выставление — состояние документа: клиенту ничего не уходит (OUTBOX). С `send_token` окна «Отправка» (`GET /eds/payments/{id}/send-window`) счёт сразу и отправляется; токен проверяется до выставления: без совпадения — 409 `send_window_stale`. Ответ — карточка счёта. Счёт уже выставлен — 409 `already_issued`; у компании не заполнены расчётный счёт и МФО — 409 `bank_details_required`. Раздел `eds.payments` — полный.
      */
     post: operations["issuePayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/payments/{id}/send-window": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · Окно «Отправка» счёта: что уходит, кому, как, от кого, на каком языке
+     * @description ERP `GET /crm/invoices/{id}/send-window/`. Получателей и каналы выбирает тот же код ERP, которым счёт уходит на самом деле; `token` — подпись показанного, возвращается в запросе отправки. Работает и для черновика (окно перед «Выставить и отправить»). Раздел `eds.payments` — полный.
+     */
+    get: operations["getPaymentSendWindow"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/payments/{id}/send": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * EDS · Отправить выставленный счёт клиенту (только из подтверждённого окна «Отправка»)
+     * @description ERP `POST /crm/invoices/{id}/send/`: письмо со счётом (PDF) и личной ссылкой, ссылка в мессенджер, уведомление Кабинета. Без `send_token` — 409 `send_confirmation_required`, с устаревшим (получатели или каналы изменились) — 409 `send_window_stale`, черновик — 409 `send_not_available`. Раздел `eds.payments` — полный. Ответ — карточка счёта.
+     */
+    post: operations["sendPayment"];
     delete?: never;
     options?: never;
     head?: never;
@@ -14943,6 +15003,8 @@ export interface components {
       signer_crm_user_id?: number | null;
       /** @description Только `sign_ours`: подписант без учётной записи (ключ человека PTY-16) из того же списка */
       signer_person_id?: number | null;
+      /** @description Только `send_to_client`, обязательно: `token` окна «Отправка» (`GET /eds/projects/{ref}/contract/send-window`); договор клиенту уходит только после подтверждения окна (OUTBOX) */
+      send_token?: string | null;
     };
     OnBehalfNote: {
       channel: components["schemas"]["OnBehalfChannel"];
@@ -15594,7 +15656,7 @@ export interface components {
       /** @description Значение для показа (`17.6 % ≥ 15 %`); строка `margin` — только с группой `cost_margin`, иначе поле не передаётся */
       value?: string | null;
     };
-    /** @description Доступность каналов отправки по фактическим контактам клиента — ERP `channel_availability` (те же проверки, что у автоотправки ERP-11, D17G-2) и CRM «почта настроена»; адреса почты и телефоны наружу не отдаются */
+    /** @description Доступность каналов отправки по фактическим контактам клиента — ERP `channel_availability` (те же проверки, что у автоотправки ERP-11, D17G-2) и CRM «почта настроена»; телефоны наружу не отдаются, адрес получателя — только строкой «Кому» окна «Отправка» (как у счёта и договора) */
     QuoteChannels: {
       /** @description Кому уйдёт КП — контакт заявки или основной контакт клиента */
       contact_name: string | null;
@@ -15604,6 +15666,16 @@ export interface components {
       contact_id?: number | null;
       /** @description Контакт заявки удалён (в архиве): получателя нет, главный контакт его не заменяет; нет значения — как false */
       contact_archived?: boolean;
+      /** @description OUTBOX. Исполнитель заявки — от чьего имени уходит КП; нет — подпишет компания */
+      from_name?: string | null;
+      /** @description OUTBOX. Язык письма получателю: ru, uz, en */
+      language?: string | null;
+      /** @description OUTBOX. Адрес получателя письма — строка «Кому» окна «Отправка», как у счёта и договора */
+      contact_email?: string | null;
+      /** @description OUTBOX. «Ответ придёт»: почта исполнителя заявки; пусто — только входящий ящик компании */
+      reply_to?: string[];
+      /** @description OUTBOX. К адресу для ответа добавляется входящий ящик компании */
+      reply_to_company_mailbox?: boolean;
       /** @description Контакт подключён к боту и клиент известен CRM */
       telegram: boolean;
       /** @description Клиент уже входил в кабинет или ему доставлено приглашение — письмо ушло и не стоит в очереди */
@@ -16097,6 +16169,33 @@ export interface components {
       /** @description Адрес письма; пусто — только Кабинет или бот */
       address: string;
       channels: components["schemas"]["ClientChannel"][];
+    };
+    /** @description Окно «Отправка» счёта или договора (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит */
+    OutboxWindow: {
+      /** @enum {string} */
+      kind: "invoice" | "contract";
+      number?: string;
+      /** @description Тема письма — ровно та, что увидит получатель */
+      title: string;
+      recipients: components["schemas"]["ClientReceivesPerson"][];
+      channels: string[];
+      /** @description Получателей нет: отправлять некому */
+      reaches_nobody: boolean;
+      /** @description Исполнитель сделки; пусто — подпишет компания */
+      from_name: string;
+      /** @description Почта исполнителя сделки; нет — только ящик компании */
+      reply_to: string[];
+      /** @description Ответы получает ещё и входящий ящик компании */
+      reply_to_company_mailbox: boolean;
+      /** @description Язык письма: ru, uz, en */
+      language: string;
+      attachment_pdf: boolean;
+      /** @description Подпись показанного; возвращается в запросе отправки */
+      token: string;
+    };
+    OutboxSendIn: {
+      /** @description `token` окна «Отправка» */
+      send_token: string;
     };
     ClientReceives: {
       /** @description Вид сообщения в реестре автосообщений ERP */
@@ -27783,6 +27882,34 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
+  getEdsProjectContractSendWindow: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Окно отправки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OutboxWindow"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ProjectConflict"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
   scanEdsProjectContract: {
     parameters: {
       query?: never;
@@ -29977,7 +30104,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["OutboxSendIn"];
+      };
+    };
     responses: {
       /** @description Счёт выставлен */
       200: {
@@ -29992,6 +30123,71 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["PaymentConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getPaymentSendWindow: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Id счёта ERP (из строки `GET /eds/payments`) */
+        id: components["parameters"]["PaymentInvoiceId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Окно отправки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OutboxWindow"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["PaymentConflict"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  sendPayment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Id счёта ERP (из строки `GET /eds/payments`) */
+        id: components["parameters"]["PaymentInvoiceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OutboxSendIn"];
+      };
+    };
+    responses: {
+      /** @description Счёт отправлен */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["PaymentConflict"];
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

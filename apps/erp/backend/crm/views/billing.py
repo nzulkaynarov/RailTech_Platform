@@ -666,6 +666,7 @@ class InvoiceViewSet(
         "generate_from_contract": "finance.invoice",
         "cancel": "finance.invoice",
         "issue": "finance.invoice",
+        "send": "finance.invoice",
         "generate_act": "fulfillment.act",
         "record_payment": "finance.payment",
         "request_signing": "finance.invoice",

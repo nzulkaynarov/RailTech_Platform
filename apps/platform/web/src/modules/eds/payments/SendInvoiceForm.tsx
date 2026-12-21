@@ -8,6 +8,7 @@ import { ApiError } from "../../../shared/api/errors";
 import type { PaymentCard } from "../../../shared/api/generated/model";
 import {
   getGetPaymentQueryKey,
+  getGetPaymentSendWindowQueryKey,
   getPaymentSendWindow,
   sendPayment,
 } from "../../../shared/api/generated/platform-bff";
@@ -75,7 +76,7 @@ export function SendInvoiceForm({ card }: { card: PaymentCard }) {
       </div>
       {confirming ? (
         <DocumentOutbox
-          queryKey={["invoice", card.id]}
+          queryKey={getGetPaymentSendWindowQueryKey(card.id)}
           load={() => getPaymentSendWindow(card.id)}
           title={(window) => tui("outbox.title.invoice", { number: window?.number ?? card.number })}
           pdf={
