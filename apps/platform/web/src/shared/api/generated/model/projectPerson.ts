@@ -6,4 +6,9 @@
 export interface ProjectPerson {
   id: number;
   name: string;
+  /**
+   * WAY-1b: должность (в «кто может»); null — не указана
+   * @nullable
+   */
+  position?: string | null;
 }

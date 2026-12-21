@@ -25760,6 +25760,9 @@ components:
           type: integer
         name:
           type: string
+        position:
+          description: 'WAY-1b: должность (в «кто может»); null — не указана'
+          type: [string, 'null']
       required: [id, name]
       additionalProperties: false
     ProjectQuoteRef:
@@ -25804,6 +25807,11 @@ components:
           type: array
         issue_act:
           description: 'Кто выпускает акт'
+          items:
+            $ref: '#/components/schemas/ProjectPerson'
+          type: array
+        create_invoice:
+          description: 'WAY-1b: кто выставляет счёт вручную (право на счета)'
           items:
             $ref: '#/components/schemas/ProjectPerson'
           type: array
@@ -26078,6 +26086,11 @@ components:
         settings_link:
           description: 'Нужной роли нет ни у одного сотрудника: назначить её можно в настройках'
           type: boolean
+        who_can:
+          description: 'WAY-1b: кто может назначить роль (правило выдачи CRM: не выше своего уровня; имя и должность, без суперпользователей); только при no_visa_holder'
+          items:
+            $ref: '#/components/schemas/RefusalPerson'
+          type: [array, 'null']
       required: [code, message, missing, remark, settings_link]
       additionalProperties: false
     ProjectContract:

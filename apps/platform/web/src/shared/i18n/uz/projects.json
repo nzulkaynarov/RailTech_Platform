@@ -482,7 +482,8 @@
       "remark": "Izoh: {{text}}",
       "settings": "Xodimlar",
       "collecting": "Vizalar yiğilmoqda.",
-      "askAdmin": "Administratordan rolni tayinlaşni sörang: {{roles}}.",
+      "needRole": "Rol kerak: {{roles}}.",
+      "whoUnknown": "Rol «Sozlamalar · Xodimlar»da tayinlanadi.",
       "role": {
         "visa_finance": "moliya",
         "visa_legal": "huquq"

@@ -482,7 +482,8 @@
       "remark": "Remark: {{text}}",
       "settings": "Employees",
       "collecting": "Visas are being collected.",
-      "askAdmin": "Ask an administrator to assign the role: {{roles}}.",
+      "needRole": "The role is needed: {{roles}}.",
+      "whoUnknown": "The role is assigned in Settings · Employees.",
       "role": {
         "visa_finance": "finance",
         "visa_legal": "legal"

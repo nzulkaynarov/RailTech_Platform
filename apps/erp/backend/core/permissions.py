@@ -1,3 +1,4 @@
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 
@@ -307,9 +308,11 @@ class HasRolePermission(BasePermission):
     """DRF-разрешение по `required_permissions` вьюхи (мутации); чтение решает `enforce_read_gate`."""
 
     message = ROLE_NOT_PERMITTED
+    rule = None  # правило, которое отказало (WAY-OUT: по нему отказ называет, кто может)
 
     def has_permission(self, request, view):
         rule = required_permission_for(view, request)
+        self.rule = rule
         user = request.user
         if rule is None or not (user and user.is_authenticated):
             return True  # безопасный метод или аноним — решает IsAuthenticated (401), не роль
@@ -340,5 +343,9 @@ class RoleGatedViewMixin:
     def check_permissions(self, request):
         gate = HasRolePermission()
         if not gate.has_permission(request, self):
-            self.permission_denied(request, message=gate.message, code=gate.message)
+            try:
+                self.permission_denied(request, message=gate.message, code=gate.message)
+            except PermissionDenied as exc:
+                exc.refused_rule = gate.rule  # WAY-OUT: `core.exception_handler` добавит «кто может»
+                raise
         super().check_permissions(request)

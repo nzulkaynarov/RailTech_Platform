@@ -32,14 +32,8 @@ def zone_permission(zone: str) -> str:
     return _permission(zone)
 
 
-def holder_ids(perm: str, *, admins: bool = False) -> set[int]:
-    """Действующие сотрудники своей компании, чьи роли дают право `perm`; служебная запись (`is_service`, RESP-2) не в счёт.
-    Администратор платформы (`is_superuser`) проходит любые проверки и под служебными учётными записями ERP — тоже он: по умолчанию в список он не входит; `admins=True` —
-    «кто может действовать» (суперпользователи без членства добавляются)."""
-    company_id = own_company_id()
-    if not company_id:
-        return set()
-    rows = CompanyRole.objects.filter(
+def _role_rows(company_id: int):
+    return CompanyRole.objects.filter(
         company_id=company_id,
         members__company_id=company_id,
         members__is_active=True,
@@ -47,10 +41,34 @@ def holder_ids(perm: str, *, admins: bool = False) -> set[int]:
         members__user__is_superuser=False,
         members__user__is_service=False,  # RESP-2: служебная запись — не человек в «кто может», не исполнитель
     ).values_list("permissions", "members__user_id")
-    ids = {user_id for permissions, user_id in rows if perm in (permissions or [])}
+
+
+def holder_ids(perm: str, *, admins: bool = False) -> set[int]:
+    """Действующие сотрудники своей компании, чьи роли дают право `perm`; служебная запись (`is_service`, RESP-2) не в счёт.
+    Администратор платформы (`is_superuser`) проходит любые проверки и под служебными учётными записями ERP — тоже он: по умолчанию в список он не входит; `admins=True` —
+    «кто может действовать» (суперпользователи без членства добавляются)."""
+    company_id = own_company_id()
+    if not company_id:
+        return set()
+    ids = {user_id for permissions, user_id in _role_rows(company_id) if perm in (permissions or [])}
     if admins:
         ids |= set(CustomUser.objects.filter(is_active=True, is_superuser=True).values_list("pk", flat=True))
     return ids
+
+
+def _unlimited_ids() -> set[int]:
+    """Держатели всех прав ERP по ролям (роль «Руководитель»): как «администратор без наборов» в CRM, выдают любое право,
+    в том числе то, которого ERP не знает (права EDS: визы)."""
+    from accounts.constants import Permission
+
+    company_id = own_company_id()
+    if not company_id:
+        return set()
+    held: dict[int, set[str]] = {}
+    for permissions, user_id in _role_rows(company_id):
+        held.setdefault(user_id, set()).update(permissions or [])
+    everything = set(Permission.values)
+    return {uid for uid, perms in held.items() if everything <= perms}
 
 
 def holders_of(perm: str) -> list[CustomUser]:
@@ -196,18 +214,47 @@ def people(users: Iterable[CustomUser]) -> list[dict[str, Any]]:
 
 
 def _named_holders(perm: str) -> list[CustomUser]:
-    """Держатели права по ролям; если их нет — те, кто может это право выдать (`team.manage` по роли), чтобы экран не
-    говорил «вести некому», пока есть кому исправить. Суперпользователи (в том числе служебные записи) не называются."""
-    return holders_of(perm) or holders_of("team.manage")
+    """Кто может действие по праву `perm` — держатели права по ролям. Суперпользователи (в том числе служебные записи)
+    не называются; «кто выдаст», если держателей нет, — `grantors_of` (WAY-1b): правило выдачи, как в CRM."""
+    return holders_of(perm)
 
 
-def who_can_grant() -> list[dict[str, Any]]:
-    """Кто может выдать права сотрудникам («Настройки · Сотрудники»): имя и должность."""
-    return people(holders_of("team.manage"))
+def grantors_of(*perms: str) -> list[CustomUser]:
+    """Кто может выдать право `perm` — правило выдачи CRM (`/team/granters`, `can_grant_section`, ADR-0033 п. 6): право
+    «Управлять командой и ролями» (раздел `admin` на изменение) и само выдаваемое право — не выше своего уровня.
+    Держатель одного `team.manage` без выдаваемого права не назван, как «Администратор» без раздела в CRM. Права, которых ERP не знает
+    (права EDS, визы), выдаёт тот, кто держит все права ERP по ролям (CRM: «администратор без наборов»). Суперпользователи и
+    служебные записи не называются. Несколько прав — кто может выдать любое из них."""
+    from accounts.constants import Permission
+
+    managers = holder_ids("team.manage")
+    ids: set[int] = set()
+    for perm in perms:
+        ids |= (managers & holder_ids(perm)) if perm in Permission.values else (managers & _unlimited_ids())
+    if not perms:
+        ids = managers & _unlimited_ids()
+    if not ids:
+        return []
+    return list(CustomUser.objects.filter(pk__in=ids).order_by("first_name", "last_name", "email"))
+
+
+def who_can_grant(*perms: str) -> list[dict[str, Any]]:
+    """Кто может выдать право (имя и должность): отказ «некому поручить» называет их, а не держателей `admin`."""
+    return people(grantors_of(*perms))
 
 
 def who_can(perm: str) -> list[dict[str, Any]]:
     return people(_named_holders(perm))
+
+
+def who_can_any(rule: Any) -> list[dict[str, Any]]:
+    """Кто может действие по правилу вьюхи (`required_permissions`): одно право или несколько («любое из»)."""
+    perms = [rule] if isinstance(rule, str) else [p for p in (rule or ()) if isinstance(p, str)]
+    seen: dict[int, CustomUser] = {}
+    for perm in perms:
+        for user in _named_holders(perm):
+            seen.setdefault(user.pk, user)
+    return people(seen.values())
 
 
 def zone_states(task, user) -> list[dict[str, Any]]:

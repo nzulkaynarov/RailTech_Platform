@@ -44,6 +44,16 @@ class ProjectMoneySerializer(serializers.Serializer):
 class PersonSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
+    position = serializers.CharField(
+        allow_null=True, required=False, help_text="WAY-1b: должность (в «кто может»); `null` — не указана"
+    )
+
+
+class RefusalPersonSerializer(serializers.Serializer):
+    """WAY-1b: кто может — имя и должность, без почты, телефона и идентификатора."""
+
+    name = serializers.CharField()
+    position = serializers.CharField(allow_null=True, required=False)
 
 
 class QuoteRefSerializer(serializers.Serializer):
@@ -277,6 +287,11 @@ class ContractSendBlockerSerializer(serializers.Serializer):
     )
     settings_link = serializers.BooleanField(
         help_text="Нужной роли нет ни у одного сотрудника: назначить её можно в настройках (ссылка без тупика)"
+    )
+    who_can = RefusalPersonSerializer(
+        many=True,
+        required=False,
+        help_text="WAY-1b: кто может назначить роль (правило выдачи CRM, без суперпользователей); только при `no_visa_holder`",
     )
 
 
@@ -553,6 +568,9 @@ class ProjectWhoCanSerializer(serializers.Serializer):
     request_signing = PersonSerializer(many=True, help_text="Кто отправляет договор на визы (право `contract.manage`)")
     mark_signed = PersonSerializer(many=True, help_text="Кто отмечает договор подписанным (право `contract.sign`)")
     issue_act = PersonSerializer(many=True, help_text="Кто выпускает акт (право `fulfillment.act`)")
+    create_invoice = PersonSerializer(
+        many=True, help_text="WAY-1b: кто выставляет счёт вручную (право `finance.invoice`)"
+    )
     mark_delivery = PersonSerializer(
         many=True, help_text="SUPPLY-STUCK: кто ставит отметки «В пути» и «Доставлено» (право `fulfillment.manage`)"
     )

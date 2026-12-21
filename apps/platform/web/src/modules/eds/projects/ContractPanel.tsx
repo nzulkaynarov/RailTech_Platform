@@ -4,7 +4,6 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { canEdit, canSee } from "../../../app/access";
-import { WhoCan } from "../../../features/capabilities/WhoCan";
 import { useAuth } from "../../../app/auth/useAuth";
 import { settingByKey } from "../../admin/settingsRegistry";
 import type {
@@ -27,6 +26,7 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { MoneyText } from "../../../shared/ui/MoneyText";
 import { OnBehalfFields, OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { fileUrl, projectRef } from "./api";
+import { whoCanOf } from "../../../shared/api/actionError";
 import { useFailedText } from "./errors";
 import { FileLinks } from "./FileLinks";
 import { ReasonForm } from "./forms";
@@ -90,6 +90,7 @@ function visaRoles(t: TFunction<"projects">, blocker: ProjectContractSendBlocker
  */
 function SendBlocker({ blocker }: { blocker: ProjectContractSendBlocker }) {
   const { t } = useTranslation("projects");
+  const { t: tc } = useTranslation("capabilities");
   const { me } = useAuth();
   // CONTRACT-ROLE (F2): «Нажмите «На подпись»…» и «Отправьте … заново» — указание тому, у кого есть кнопка; без права «Проекты ·
   // Работать» кнопка закрыта, а причину и имена тех, кто отправляет, называет строка под ней (SigningButton).
@@ -117,7 +118,8 @@ function SendBlocker({ blocker }: { blocker: ProjectContractSendBlocker }) {
           </LinkButton>
         ) : (
           <p style={{ margin: 0 }}>
-            {t("contract.blocker.askAdmin", { roles })} <WhoCan resource="admin" />
+            {t("contract.blocker.needRole", { roles })}{" "}
+            {whoCanOf(tc, blocker.who_can) ?? t("contract.blocker.whoUnknown")}
           </p>
         )
       ) : null}

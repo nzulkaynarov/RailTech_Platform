@@ -1021,6 +1021,8 @@ function visasBlocker(
         missing: ["юрист"],
         missing_permissions: ["approvals.visa_legal"],
         settings_link: true,
+        // WAY-1b: кто может назначить роль — правило выдачи ERP (имя и должность)
+        who_can: [{ name: "Дарья Директорова", position: "Директор" }],
       };
     default:
       return null;

@@ -4374,7 +4374,14 @@ export const getListEdsProjectsResponseProjectMoneyMock = (
 export const getListEdsProjectsResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -4531,7 +4538,14 @@ export const getGetEdsProjectResponseProjectMoneyMock = (
 export const getGetEdsProjectResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -4552,6 +4566,10 @@ export const getGetEdsProjectResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -4811,6 +4829,10 @@ export const getGetEdsProjectResponseProjectContractRemarkMock = (
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -4821,12 +4843,20 @@ export const getGetEdsProjectResponseProjectContractRemarkMock = (
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -4874,6 +4904,16 @@ export const getGetEdsProjectResponseProjectContractSendBlockerMock = (
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -5182,23 +5222,50 @@ export const getGetEdsProjectResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -5206,6 +5273,10 @@ export const getGetEdsProjectResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -5415,7 +5486,14 @@ export const getCreateEdsProjectContractResponseProjectMoneyMock = (
 export const getCreateEdsProjectContractResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -5436,6 +5514,10 @@ export const getCreateEdsProjectContractResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -5695,6 +5777,10 @@ export const getCreateEdsProjectContractResponseProjectContractRemarkMock = (
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -5705,12 +5791,20 @@ export const getCreateEdsProjectContractResponseProjectContractRemarkMock = (
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -5758,6 +5852,16 @@ export const getCreateEdsProjectContractResponseProjectContractSendBlockerMock =
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -6078,23 +6182,50 @@ export const getCreateEdsProjectContractResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -6102,6 +6233,10 @@ export const getCreateEdsProjectContractResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -6338,7 +6473,14 @@ export const getActEdsProjectContractResponseProjectMoneyMock = (
 export const getActEdsProjectContractResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -6359,6 +6501,10 @@ export const getActEdsProjectContractResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -6618,6 +6764,10 @@ export const getActEdsProjectContractResponseProjectContractRemarkMock = (
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -6628,12 +6778,20 @@ export const getActEdsProjectContractResponseProjectContractRemarkMock = (
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -6681,6 +6839,16 @@ export const getActEdsProjectContractResponseProjectContractSendBlockerMock = (
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -7001,23 +7169,50 @@ export const getActEdsProjectContractResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -7025,6 +7220,10 @@ export const getActEdsProjectContractResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -7258,7 +7457,14 @@ export const getScanEdsProjectContractResponseProjectMoneyMock = (
 export const getScanEdsProjectContractResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -7279,6 +7485,10 @@ export const getScanEdsProjectContractResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -7538,6 +7748,10 @@ export const getScanEdsProjectContractResponseProjectContractRemarkMock = (
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -7548,12 +7762,20 @@ export const getScanEdsProjectContractResponseProjectContractRemarkMock = (
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -7601,6 +7823,16 @@ export const getScanEdsProjectContractResponseProjectContractSendBlockerMock = (
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -7921,23 +8153,50 @@ export const getScanEdsProjectContractResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -7945,6 +8204,10 @@ export const getScanEdsProjectContractResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -8194,7 +8457,14 @@ export const getRecordEdsProjectContractOriginalResponseProjectMoneyMock = (
 export const getRecordEdsProjectContractOriginalResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -8215,6 +8485,10 @@ export const getRecordEdsProjectContractOriginalResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -8474,6 +8748,10 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractRemarkMoc
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -8484,12 +8762,20 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractRemarkMoc
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -8537,6 +8823,16 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractSendBlock
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -8857,23 +9153,50 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -8881,6 +9204,10 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -9117,7 +9444,14 @@ export const getRecordEdsProjectContractRemarksResponseProjectMoneyMock = (
 export const getRecordEdsProjectContractRemarksResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -9138,6 +9472,10 @@ export const getRecordEdsProjectContractRemarksResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -9397,6 +9735,10 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractRemarkMock
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -9407,12 +9749,20 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractRemarkMock
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -9460,6 +9810,16 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractSendBlocke
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -9780,23 +10140,50 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -9804,6 +10191,10 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -10040,7 +10431,14 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectMoneyMock = (
 export const getUploadEdsProjectContractRemarksFileResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -10061,6 +10459,10 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectAwaitingMock =
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -10320,6 +10722,10 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractRemark
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -10330,12 +10736,20 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractRemark
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -10383,6 +10797,16 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractSendBl
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -10703,23 +11127,50 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -10727,6 +11178,10 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -10963,7 +11418,14 @@ export const getRequestEdsProjectSigningResponseProjectMoneyMock = (
 export const getRequestEdsProjectSigningResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -10984,6 +11446,10 @@ export const getRequestEdsProjectSigningResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -11243,6 +11709,10 @@ export const getRequestEdsProjectSigningResponseProjectContractRemarkMock = (
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -11253,12 +11723,20 @@ export const getRequestEdsProjectSigningResponseProjectContractRemarkMock = (
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -11306,6 +11784,16 @@ export const getRequestEdsProjectSigningResponseProjectContractSendBlockerMock =
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -11626,23 +12114,50 @@ export const getRequestEdsProjectSigningResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -11650,6 +12165,10 @@ export const getRequestEdsProjectSigningResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -11909,7 +12428,14 @@ export const getCreateEdsProjectInvoiceResponseProjectMoneyMock = (
 export const getCreateEdsProjectInvoiceResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -11930,6 +12456,10 @@ export const getCreateEdsProjectInvoiceResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -12189,6 +12719,10 @@ export const getCreateEdsProjectInvoiceResponseProjectContractRemarkMock = (
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -12199,12 +12733,20 @@ export const getCreateEdsProjectInvoiceResponseProjectContractRemarkMock = (
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -12252,6 +12794,16 @@ export const getCreateEdsProjectInvoiceResponseProjectContractSendBlockerMock = 
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -12572,23 +13124,50 @@ export const getCreateEdsProjectInvoiceResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -12596,6 +13175,10 @@ export const getCreateEdsProjectInvoiceResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -12832,7 +13415,14 @@ export const getCancelEdsProjectInvoiceResponseProjectMoneyMock = (
 export const getCancelEdsProjectInvoiceResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -12853,6 +13443,10 @@ export const getCancelEdsProjectInvoiceResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -13112,6 +13706,10 @@ export const getCancelEdsProjectInvoiceResponseProjectContractRemarkMock = (
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -13122,12 +13720,20 @@ export const getCancelEdsProjectInvoiceResponseProjectContractRemarkMock = (
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -13175,6 +13781,16 @@ export const getCancelEdsProjectInvoiceResponseProjectContractSendBlockerMock = 
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -13495,23 +14111,50 @@ export const getCancelEdsProjectInvoiceResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -13519,6 +14162,10 @@ export const getCancelEdsProjectInvoiceResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -13755,7 +14402,14 @@ export const getActEdsProjectActResponseProjectMoneyMock = (
 export const getActEdsProjectActResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -13776,6 +14430,10 @@ export const getActEdsProjectActResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -14035,6 +14693,10 @@ export const getActEdsProjectActResponseProjectContractRemarkMock = (
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -14045,12 +14707,20 @@ export const getActEdsProjectActResponseProjectContractRemarkMock = (
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -14098,6 +14768,16 @@ export const getActEdsProjectActResponseProjectContractSendBlockerMock = (
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -14409,23 +15089,50 @@ export const getActEdsProjectActResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -14433,6 +15140,10 @@ export const getActEdsProjectActResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -14654,7 +15365,14 @@ export const getScanEdsProjectActResponseProjectMoneyMock = (
 export const getScanEdsProjectActResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -14675,6 +15393,10 @@ export const getScanEdsProjectActResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -14934,6 +15656,10 @@ export const getScanEdsProjectActResponseProjectContractRemarkMock = (
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -14944,12 +15670,20 @@ export const getScanEdsProjectActResponseProjectContractRemarkMock = (
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -14997,6 +15731,16 @@ export const getScanEdsProjectActResponseProjectContractSendBlockerMock = (
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -15314,23 +16058,50 @@ export const getScanEdsProjectActResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -15338,6 +16109,10 @@ export const getScanEdsProjectActResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -15565,7 +16340,14 @@ export const getMarkEdsProjectDeliveryResponseProjectMoneyMock = (
 export const getMarkEdsProjectDeliveryResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -15586,6 +16368,10 @@ export const getMarkEdsProjectDeliveryResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -15845,6 +16631,10 @@ export const getMarkEdsProjectDeliveryResponseProjectContractRemarkMock = (
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -15855,12 +16645,20 @@ export const getMarkEdsProjectDeliveryResponseProjectContractRemarkMock = (
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -15908,6 +16706,16 @@ export const getMarkEdsProjectDeliveryResponseProjectContractSendBlockerMock = (
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -16228,23 +17036,50 @@ export const getMarkEdsProjectDeliveryResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -16252,6 +17087,10 @@ export const getMarkEdsProjectDeliveryResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -16485,7 +17324,14 @@ export const getRecordEdsProjectDeliveryClientResponseProjectMoneyMock = (
 export const getRecordEdsProjectDeliveryClientResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -16506,6 +17352,10 @@ export const getRecordEdsProjectDeliveryClientResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -16765,6 +17615,10 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractRemarkMock 
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -16775,12 +17629,20 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractRemarkMock 
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -16828,6 +17690,16 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractSendBlocker
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -17148,23 +18020,50 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -17172,6 +18071,10 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -17408,7 +18311,14 @@ export const getAcceptEdsProjectActResponseProjectMoneyMock = (
 export const getAcceptEdsProjectActResponseProjectPersonMock = (
   overrideResponse: Partial<ProjectPerson> = {},
 ): ProjectPerson => ({
-  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    position: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -17429,6 +18339,10 @@ export const getAcceptEdsProjectActResponseProjectAwaitingMock = (
     who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
   },
   ...overrideResponse,
@@ -17688,6 +18602,10 @@ export const getAcceptEdsProjectActResponseProjectContractRemarkMock = (
         user: {
           id: faker.number.int(),
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          position: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         agree: faker.datatype.boolean(),
         comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -17698,12 +18616,20 @@ export const getAcceptEdsProjectActResponseProjectContractRemarkMock = (
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     dispute: faker.datatype.boolean(),
@@ -17751,6 +18677,16 @@ export const getAcceptEdsProjectActResponseProjectContractSendBlockerMock = (
     ]),
     remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
     settings_link: faker.datatype.boolean(),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+      })),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -18071,23 +19007,50 @@ export const getAcceptEdsProjectActResponseMock = (
     ).map(() => ({
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
     })),
     mark_signed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
     issue_act: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
+    create_invoice: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      undefined,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),
@@ -18095,6 +19058,10 @@ export const getAcceptEdsProjectActResponseMock = (
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       })),
       undefined,
     ]),

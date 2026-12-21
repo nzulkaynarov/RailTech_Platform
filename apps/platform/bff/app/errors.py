@@ -237,6 +237,32 @@ def retry_after_seconds(response: httpx.Response) -> int:
         return _DEFAULT_RETRY_AFTER
 
 
+def backend_who_can(source: Source, response: httpx.Response) -> list[dict[str, str]] | None:
+    """WAY-OUT: «кто может» из тела отказа ERP (403, 409): имя и должность; нет — `None`."""
+    if source != "erp" or response.status_code not in (403, 409):
+        return None
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    raw = body.get("who_can") if isinstance(body, dict) else None
+    if not isinstance(raw, list):
+        return None
+    from app.refusal import who_can_of  # позже импорта: refusal сам берёт PlatformError отсюда
+
+    return who_can_of([p for p in raw if isinstance(p, dict)]) or []
+
+
+def backend_body_reason(response: httpx.Response) -> str | None:
+    """Подкод `reason` верхнего уровня тела отказа ERP (`visa_assignee_not_in_erp`)."""
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    reason = body.get("reason") if isinstance(body, dict) else None
+    return reason if isinstance(reason, str) and reason.isidentifier() else None
+
+
 def from_backend(source: Source, response: httpx.Response) -> PlatformError:
     """Ответ бэкенда 4xx -> ошибка BFF в формате `Error`; код и статус бэкенда — в `details`."""
     code = _BACKEND_CODES.get(response.status_code)
@@ -260,6 +286,9 @@ def from_backend(source: Source, response: httpx.Response) -> PlatformError:
     details: dict[str, Any] = {"backend_status": response.status_code}
     if (b_code := backend_code(response)) is not None:
         details["backend_code"] = b_code
+    who_can = backend_who_can(source, response)
+    if who_can is not None and (reason := backend_body_reason(response)) is not None:
+        details["reason"] = reason
     headers = None
     if code in ("TOO_MANY_REQUESTS", "ACCOUNT_LOCKED"):
         headers = {"Retry-After": str(retry_after_seconds(response))}
@@ -270,4 +299,5 @@ def from_backend(source: Source, response: httpx.Response) -> PlatformError:
         source=source,
         details=details,
         headers=headers,
+        who_can=who_can,
     )
