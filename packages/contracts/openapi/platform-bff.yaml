@@ -27639,7 +27639,8 @@ components:
       required: [contact_name, telegram, cabinet, email, reasons]
       description: >-
         Доступность каналов отправки по фактическим контактам клиента — ERP `channel_availability` (те же проверки, что у
-        автоотправки ERP-11, D17G-2) и CRM «почта настроена»; адреса почты и телефоны наружу не отдаются
+        автоотправки ERP-11, D17G-2) и CRM «почта настроена»; телефоны наружу не отдаются, адрес получателя — только строкой
+        «Кому» окна «Отправка» (как у счёта и договора)
       properties:
         contact_name: {type: [string, 'null'], description: Кому уйдёт КП — контакт заявки или основной контакт клиента}
         company_id: {type: [integer, 'null'], description: 'КОНТ-1. Компания клиента — адрес карточки, где добавить e-mail контакту'}
@@ -27647,6 +27648,12 @@ components:
         contact_archived: {type: boolean, description: 'Контакт заявки удалён (в архиве): получателя нет, главный контакт его не заменяет; нет значения — как false'}
         from_name: {type: [string, 'null'], description: 'OUTBOX. Исполнитель заявки — от чьего имени уходит КП; нет — подпишет компания'}
         language: {type: [string, 'null'], description: 'OUTBOX. Язык письма получателю: ru, uz, en'}
+        contact_email: {type: [string, 'null'], description: 'OUTBOX. Адрес получателя письма — строка «Кому» окна «Отправка», как у счёта и договора'}
+        reply_to:
+          type: array
+          items: {type: string}
+          description: 'OUTBOX. «Ответ придёт»: почта исполнителя заявки; пусто — только входящий ящик компании'
+        reply_to_company_mailbox: {type: boolean, description: 'OUTBOX. К адресу для ответа добавляется входящий ящик компании'}
         telegram: {type: boolean, description: Контакт подключён к боту и клиент известен CRM}
         cabinet: {type: boolean, description: Клиент уже входил в кабинет или ему доставлено приглашение — письмо ушло и не стоит в очереди}
         email: {type: boolean, description: У контакта есть e-mail и почта настроена}

@@ -6,7 +6,7 @@ import { Link } from "react-router";
 
 import type { QuoteApprovalCard, QuoteSendChannel } from "../../../shared/api/generated/model";
 import { partnerPath } from "../../crm/common/params";
-import { OutboxWindow } from "../../../shared/ui/Outbox";
+import { OutboxPeople, OutboxWindow, useReplyToText } from "../../../shared/ui/Outbox";
 import { RequestContactPicker } from "../../erp/calc/RequestContact";
 import { QuotePdfLink } from "./QuotePdfLink";
 
@@ -115,8 +115,9 @@ export function QuoteOutbox({
       ) : null}
     </>
   ) : (
-    (info.contact_name ?? "")
+    <OutboxPeople people={[{ name: info.contact_name ?? "", address: info.contact_email }]} />
   );
+  const replyTo = useReplyToText(info?.reply_to ?? [], info?.reply_to_company_mailbox ?? false);
   const language = info?.language ? tui(`outbox.languages.${info.language}`, info.language) : null;
   return (
     <OutboxWindow
@@ -128,6 +129,7 @@ export function QuoteOutbox({
       recipient={recipient}
       channel={names.join(", ")}
       from={info ? (info.from_name ?? tui("outbox.fromCompany")) : undefined}
+      replyTo={info ? replyTo : undefined}
       language={language}
       file={<QuotePdfLink quoteId={quote.id} number={quote.number} />}
       extraRows={

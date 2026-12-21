@@ -50,10 +50,10 @@ function outboxWindowOf(card: PaymentCard): OutboxWindow {
       {
         name: "Азамат Тестов",
         address: "azamat@client.example",
-        channels: ["email", "cabinet", "telegram"],
+        channels: ["email", "cabinet"],
       },
     ],
-    channels: ["email", "cabinet", "telegram"],
+    channels: ["email", "cabinet"],
     reaches_nobody: false,
     from_name: ACCOUNTANT_NAME,
     reply_to: ["manager@demo.example"],

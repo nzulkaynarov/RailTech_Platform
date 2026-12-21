@@ -21092,6 +21092,17 @@ export const getGetQuoteApprovalResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    contact_email: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    reply_to: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    reply_to_company_mailbox: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -21557,6 +21568,17 @@ export const getDecideQuoteApprovalResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    contact_email: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    reply_to: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    reply_to_company_mailbox: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -22028,6 +22050,17 @@ export const getSendQuoteByChannelResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    contact_email: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    reply_to: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    reply_to_company_mailbox: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -22496,6 +22529,17 @@ export const getRevokeQuoteClientLinkResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    contact_email: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    reply_to: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    reply_to_company_mailbox: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -22970,6 +23014,17 @@ export const getRecordQuoteClientDecisionResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    contact_email: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    reply_to: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    reply_to_company_mailbox: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -23447,6 +23502,17 @@ export const getHandOverQuoteToClientResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    contact_email: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    reply_to: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    reply_to_company_mailbox: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),

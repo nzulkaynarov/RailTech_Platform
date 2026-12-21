@@ -29,6 +29,30 @@ export interface OutboxRowsProps {
   extraRows?: OutboxRow[];
 }
 
+/** «Кому»: один и тот же вид у КП, счёта и договора — имя и адрес получателя. */
+export function OutboxPeople({
+  people,
+}: {
+  people: readonly { name: string; address?: string | null }[];
+}) {
+  return (
+    <ul className="pf-outbox-people">
+      {people.map((person) => (
+        <li key={`${person.name}:${person.address ?? ""}`}>
+          {person.name}
+          {person.address ? <span className="pf-hint"> · {person.address}</span> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** «Ответ придёт»: адрес менеджера сделки и входящий ящик компании — одна строка у всех документов. */
+export function useReplyToText(replyTo: readonly string[], companyMailbox: boolean): string {
+  const { t } = useTranslation("ui");
+  return [...replyTo, ...(companyMailbox ? [t("outbox.replyMailbox")] : [])].join(", ");
+}
+
 /**
  * Строки окна «Отправка» — одни для всего исходящего контрагенту (КП, счёт, договор, приглашение) и на шаге «Проверка» формы
  * заявки: «Кому» → «Как» → «От кого» → «Язык» → «Что уйдёт» → «Файл». Пустые необязательные строки не показываются.

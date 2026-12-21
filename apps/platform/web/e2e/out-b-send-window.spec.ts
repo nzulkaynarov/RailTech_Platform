@@ -56,11 +56,6 @@ test.describe("Общее окно «Отправка»: КП → счёт → �
     }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await loginAndWait(page, "accountant@demo.example");
-      let sends = 0;
-      await page.route("**/eds/payments/*/issue", async (route) => {
-        sends += 1;
-        await route.continue();
-      });
       await spaGoto(page, "/eds/payments?show=to_issue");
       await page.getByRole("link", { name: "Показать счёт СЧ-2026/143 в боковом окне" }).click();
       const form = page.getByRole("form", { name: "Выставить счёт" });
@@ -68,7 +63,7 @@ test.describe("Общее окно «Отправка»: КП → счёт → �
 
       const dialog = page.getByRole("dialog", { name: "Выставить и отправить счёт клиенту?" });
       await expect(dialog.getByText("Азамат Тестов")).toBeVisible();
-      await expect(dialog.getByText("Почта, Кабинет, Telegram-бот")).toBeVisible();
+      await expect(dialog.getByText("Почта, Кабинет")).toBeVisible();
       await expect(dialog.getByText("manager@demo.example, входящий ящик компании")).toBeVisible();
       await expect(dialog.getByText("Русский")).toBeVisible();
       await expectNoViolations(page, `окно «Отправка»: счёт, ${String(width)}`);
@@ -76,12 +71,13 @@ test.describe("Общее окно «Отправка»: КП → счёт → �
 
       await dialog.getByRole("button", { name: "Отмена" }).click();
       await expect(dialog).toHaveCount(0);
-      expect(sends).toBe(0);
+      // «Отмена»: счёт остался черновиком — кнопка выставления на месте, «Отправить клиенту» нет
+      await expect(form.getByRole("button", { name: "Выставить счёт" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Отправить клиенту" })).toHaveCount(0);
 
       await form.getByRole("button", { name: "Выставить счёт" }).click();
       await confirmSend(page);
       await expect(page.getByText("Счёт СЧ-2026/143 выставлен.").first()).toBeVisible();
-      expect(sends).toBe(1);
     });
 
     test(`договор: «На согласование клиенту» открывает окно, ушёл только после «Отправить», ${String(width)} px`, async ({

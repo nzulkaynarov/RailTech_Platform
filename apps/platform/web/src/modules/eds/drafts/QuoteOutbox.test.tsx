@@ -99,7 +99,15 @@ describe("Окно «Отправить клиенту?»", () => {
       within(dialog).getByText(/Отправить КП-2026\/115 \(версия \d+\) клиенту\?/),
     ).toBeInTheDocument();
     expect(within(dialog).getByText("Кому")).toBeInTheDocument();
-    expect(within(dialog).getByText("Каналы")).toBeInTheDocument();
+    expect(within(dialog).getByText("Как")).toBeInTheDocument();
+    // одни и те же строки у КП, счёта и договора: адрес получателя и «Ответ придёт»
+    expect(
+      within(dialog).getByText("aliya@demo-trade.example", { exact: false }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("Ответ придёт")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("manager@demo.example, входящий ящик компании"),
+    ).toBeInTheDocument();
     expect(
       within(dialog).getByText("Telegram-бот: чаты компании, Кабинет, Почта"),
     ).toBeInTheDocument();

@@ -506,6 +506,7 @@ def _build(
     messenger_letters: Iterable[str] = (),
     planned: Iterable[notice_sources.PlannedNotice] = (),
     attachment: bool = False,
+    bot_event_muted: bool = False,
 ) -> dict:
     """Строки получателей по тем каналам, которыми сообщение уходит на самом деле: письмо, ссылка в мессенджер
     (`send_link_telegram`), уведомление Кабинета, сообщение бота CRM по событию шины."""
@@ -526,7 +527,7 @@ def _build(
             rows.add(key, contact.name, contact.email or "", CHANNEL_CABINET)
             if plan.channel not in (NoticeChannel.SOURCE, NoticeChannel.CABINET):
                 rows.add(key, contact.name, contact.email or "", _channel_word(plan.channel))
-            if bot_event and mapped:
+            if bot_event and mapped and not bot_event_muted:
                 bot = _bot_channel(contact, bot_event)
                 if bot is not None and not _has(rows, _key(contact.email, contact.pk), CHANNEL_TELEGRAM):
                     rows.add(_key(contact.email, contact.pk), contact.name, contact.email or "", bot)
@@ -555,7 +556,9 @@ def _letter_people(deal) -> tuple[list[tuple[str, str]], list[str]]:
     return letters, [email for email, _ in letters if doc_links.letter_goes_to_messenger(deal, email)]
 
 
-def _document_message(kind: str, doc, code: str, planned: list, *, reminder: bool = False) -> dict:
+def _document_message(
+    kind: str, doc, code: str, planned: list, *, reminder: bool = False, bot_event_muted: bool = False
+) -> dict:
     """Счёт и акт: письмо с PDF получателям документов сделки (и та же ссылка в бот), уведомление кабинета и сообщение бота
     по событию шины — как у `email_document`, `send_link_telegram` и `notice_sources`."""
     from portal.services.doc_link_kinds import spec_of
@@ -568,14 +571,17 @@ def _document_message(kind: str, doc, code: str, planned: list, *, reminder: boo
         messenger_letters=messenger,
         planned=planned,
         attachment=True,
+        bot_event_muted=bot_event_muted,
     )
 
 
 def describe_issue_invoice(invoice) -> dict:
-    """«Выставить счёт»: письмо со счётом (PDF), ссылка в мессенджер, уведомление в Кабинете, сообщение бота."""
+    """Отправка счёта (окно «Отправка»): письмо со счётом (PDF), ссылка в мессенджер, уведомление в Кабинете. Бот по событию
+    шины при выставлении молчит (`events.publish_invoice_event`), поэтому канала бота здесь нет: окно называет только то,
+    что `invoice_lifecycle.send_invoice` отправит на самом деле — тем же вызовом уведомления."""
     with notice_sources.previewing() as sink:
-        notice_sources.invoice_issued(invoice)
-    return _document_message("invoice", invoice, "invoice_issued", sink)
+        notice_sources.invoice_issued(invoice, bot_reaches=False)
+    return _document_message("invoice", invoice, "invoice_issued", sink, bot_event_muted=True)
 
 
 def draft_act(deal):

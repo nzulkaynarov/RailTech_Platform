@@ -17,7 +17,7 @@ WINDOW = "/api/v1/crm/contracts/{id}/send-window/"
 
 
 def _letters(mock):
-    return [(call.args[0], call.args[3]) for call in mock.delay.call_args_list]
+    return [(call.args[0], call.args[2]) for call in mock.delay.call_args_list]
 
 
 # ── договор ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -122,8 +122,9 @@ def test_invoice_is_sent_only_with_the_confirmed_window(world, contacts, django_
         with django_capture_on_commit_callbacks(execute=True):
             sent, error = send_invoice(invoice, seller, window["token"])
     assert error is None and sent is not None
-    by_mail = [r for r in window["recipients"] if "email" in r["channels"]]
-    assert by_mail and [kind for kind, _ in _letters(letter)] == ["invoice"] * len(by_mail)
+    shown = {r["address"] for r in window["recipients"]}
+    sent_to = {address for _, address in _letters(letter)}
+    assert sent_to and sent_to <= shown and {kind for kind, _ in _letters(letter)} == {"invoice"}
 
 
 def test_a_draft_invoice_cannot_be_sent(world, contacts):
@@ -168,3 +169,16 @@ def test_reply_to_is_the_manager_and_nothing_for_a_manager_without_mail(world, c
     invoice.deal.refresh_from_db()
     window = outbox.window("invoice", invoice)
     assert window["reply_to"] == [] and window["reply_to_company_mailbox"] is True
+
+
+def test_invoice_window_names_no_channel_that_does_not_send(world, contacts):
+    """Бот по событию выставления молчит, а ссылка в мессенджер уходит только по своему правилу: окно не называет бота,
+    пока ни одно из двух его не шлёт."""
+    invoice = _invoice(world, "ISSUED")
+    with (
+        patch("portal.services.doc_links.letter_goes_to_messenger", return_value=False),
+        patch("portal.services.notices.crm_bot_reaches", return_value=True),
+    ):
+        window = outbox.window("invoice", invoice)
+    named = {channel for person in window["recipients"] for channel in person["channels"]}
+    assert named and "telegram" not in named and "telegram_if_connected" not in named

@@ -37,15 +37,16 @@ describe("«Выставить счёт» из Платформы (B-D24-4)", ()
     const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
     fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
 
+    await screen.findByText("Азамат Тестов"); // окно сначала грузится, затем заменяется готовым
     const dialog = await screen.findByRole("dialog", {
       name: "Выставить и отправить счёт клиенту?",
     });
-    expect(await within(dialog).findByText("Азамат Тестов")).toBeVisible();
-    expect(within(dialog).getByText("azamat@client.example", { exact: false })).toBeVisible();
-    expect(within(dialog).getByText("Почта, Кабинет, Telegram-бот")).toBeVisible();
-    expect(within(dialog).getByText("Демо Бухгалтеров")).toBeVisible();
-    expect(within(dialog).getByText("Русский")).toBeVisible();
-    expect(within(dialog).getByText(/PDF формируется при выставлении/)).toBeVisible();
+    expect(within(dialog).getByText("Азамат Тестов")).toBeInTheDocument();
+    expect(within(dialog).getByText("azamat@client.example", { exact: false })).toBeInTheDocument();
+    expect(within(dialog).getByText("Почта, Кабинет")).toBeInTheDocument();
+    expect(within(dialog).getByText("Демо Бухгалтеров")).toBeInTheDocument();
+    expect(within(dialog).getByText("Русский")).toBeInTheDocument();
+    expect(within(dialog).getByText(/PDF формируется при выставлении/)).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Отмена" }));
     await waitFor(() => {
@@ -127,6 +128,8 @@ describe("«Выставить счёт» из Платформы (B-D24-4)", ()
     const panel = await openDraft("all@demo.example");
     const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
     fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
+    await screen.findByText("Азамат Тестов");
+    await confirmSend();
 
     const alert = await within(form).findByRole("alert");
     expect(

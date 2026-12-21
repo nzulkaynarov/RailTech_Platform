@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { App, Button } from "antd";
+import { Button } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,6 +11,7 @@ import {
   getPaymentSendWindow,
   sendPayment,
 } from "../../../shared/api/generated/platform-bff";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { DocumentOutbox } from "../../../shared/ui/DocumentOutbox";
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { canSee } from "../../../app/access";
@@ -26,7 +27,7 @@ import { errorReason, useRefreshPayments } from "./api";
 export function SendInvoiceForm({ card }: { card: PaymentCard }) {
   const { t } = useTranslation("payments");
   const { t: tui } = useTranslation("ui");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const client = useQueryClient();
   const { me } = useAuth();
   const refresh = useRefreshPayments();
@@ -39,7 +40,7 @@ export function SendInvoiceForm({ card }: { card: PaymentCard }) {
       setFailure(null);
       client.setQueryData(getGetPaymentQueryKey(card.id), next);
       void refresh();
-      void message.success(t("send.done", { number: next.number }));
+      notify.success(t("send.done", { number: next.number }));
     },
     onError: (error) => {
       const reason = error instanceof ApiError ? errorReason(error) : null;

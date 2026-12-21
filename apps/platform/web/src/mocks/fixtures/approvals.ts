@@ -212,6 +212,9 @@ function channelsOf(
     contact_name: noRecipient || archived ? null : "Алия Демо",
     from_name: "Демо Менеджеров",
     language: "ru",
+    contact_email: noRecipient || archived ? null : "aliya@demo-trade.example",
+    reply_to: ["manager@demo.example"],
+    reply_to_company_mailbox: true,
     ...(archived ? { contact_archived: true } : {}),
     // КОНТ-1: компания и контакт, у которого нет e-mail (клиент «Ровно-Сервис» в демо-мире)
     company_id: 1003,

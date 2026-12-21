@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { OutboxWindow as OutboxWindowData } from "../api/generated/model";
 import { Dialog } from "./Dialog";
 import { ErrorNote } from "./FormParts";
-import { OutboxWindow } from "./Outbox";
+import { OutboxPeople, OutboxWindow, useReplyToText } from "./Outbox";
 
 /**
  * Окно «Отправка» для документа (счёт, договор): описание — решение сервера (`OutboxWindow`: люди контрагента с адресом и
@@ -43,13 +43,16 @@ export function DocumentOutbox({
     gcTime: 0,
   });
   const data = query.data;
+  const replyTo = useReplyToText(data?.reply_to ?? [], data?.reply_to_company_mailbox ?? false);
   if (!data) {
     return (
       <Dialog title={title(undefined)} onCancel={onCancel}>
         {query.isError ? (
           <ErrorNote message={t("outbox.loadFailed")} />
         ) : (
-          <Spin tip={t("outbox.loading")} />
+          <span role="status">
+            <Spin size="small" /> {t("outbox.loading")}
+          </span>
         )}
       </Dialog>
     );
@@ -69,25 +72,11 @@ export function DocumentOutbox({
       }}
       onCancel={onCancel}
       recipient={
-        data.reaches_nobody ? (
-          t("outbox.noRecipients")
-        ) : (
-          <ul className="pf-outbox-people">
-            {data.recipients.map((person) => (
-              <li key={`${person.name}:${person.address}`}>
-                {person.name}
-                {person.address ? <span className="pf-hint"> · {person.address}</span> : null}
-              </li>
-            ))}
-          </ul>
-        )
+        data.reaches_nobody ? t("outbox.noRecipients") : <OutboxPeople people={data.recipients} />
       }
       channel={channels}
       from={data.from_name || t("outbox.fromCompany")}
-      replyTo={[
-        ...data.reply_to,
-        ...(data.reply_to_company_mailbox ? [t("outbox.replyMailbox")] : []),
-      ].join(", ")}
+      replyTo={replyTo}
       language={t(`outbox.languages.${data.language}`, data.language)}
       file={pdf}
     />

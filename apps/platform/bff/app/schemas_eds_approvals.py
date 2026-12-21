@@ -164,6 +164,9 @@ class QuoteChannels(BaseModel):
     contact_archived: bool = False
     from_name: str | None = None  # OUTBOX: исполнитель заявки — от кого уходит КП
     language: str | None = None  # OUTBOX: язык письма получателю
+    contact_email: str | None = None  # OUTBOX: адрес получателя, строка «Кому» (как у счёта и договора)
+    reply_to: list[str] = []  # OUTBOX: «Ответ придёт» — почта исполнителя заявки
+    reply_to_company_mailbox: bool = False  # OUTBOX: к ней добавляется входящий ящик компании
     telegram: bool
     cabinet: bool
     email: bool

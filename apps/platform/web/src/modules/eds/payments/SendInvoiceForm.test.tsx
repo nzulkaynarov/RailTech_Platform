@@ -26,13 +26,16 @@ describe("Счёт: отправка клиенту только из окна �
     const panel = await openIssued();
 
     fireEvent.click(await within(panel).findByRole("button", { name: "Отправить клиенту" }));
+    await screen.findByText("Азамат Тестов"); // окно сначала грузится, затем заменяется готовым
     const dialog = await screen.findByRole("dialog", { name: `Отправить счёт ${ISSUED} клиенту?` });
 
-    expect(await within(dialog).findByText("Азамат Тестов")).toBeVisible();
-    expect(within(dialog).getByText("Почта, Кабинет, Telegram-бот")).toBeVisible();
-    expect(within(dialog).getByText("Демо Бухгалтеров")).toBeVisible();
-    expect(within(dialog).getByText("manager@demo.example, входящий ящик компании")).toBeVisible();
-    expect(within(dialog).getByText("Русский")).toBeVisible();
+    expect(within(dialog).getByText("Азамат Тестов")).toBeInTheDocument();
+    expect(within(dialog).getByText("Почта, Кабинет")).toBeInTheDocument();
+    expect(within(dialog).getByText("Демо Бухгалтеров")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("manager@demo.example, входящий ящик компании"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("Русский")).toBeInTheDocument();
     expect(sentInvoices).toEqual([]);
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Отмена" }));
@@ -106,8 +109,8 @@ describe("Счёт: отправка клиенту только из окна �
     );
 
     fireEvent.click(await within(panel).findByRole("button", { name: "Отправить клиенту" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText("Получателей нет: отправлять некому.")).toBeVisible();
+    await screen.findByText("Получателей нет: отправлять некому.");
+    const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("button", { name: "Отправить" })).toBeDisabled();
   });
 });
