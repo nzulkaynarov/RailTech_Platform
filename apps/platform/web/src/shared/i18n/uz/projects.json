@@ -478,11 +478,11 @@
       "visas_declined": "Şartnoma vizaga qabul qilinmadi. Uni qayta imzoga yuboring.",
       "visas_pending": "Vizalar kerak: {{roles}}",
       "visas_returned": "Vizalar qaytarildi: {{roles}}. Şartnomani töğrilab, qayta imzoga yuboring.",
-      "no_visa_holder": "Viza qöyadigan xodim yöq: {{roles}}. Rolni xodimga tayinlang.",
+      "no_visa_holder": "«{{roles}}» vizasini qöyadigan odam yöq.",
       "remark": "Izoh: {{text}}",
       "settings": "Xodimlar",
       "collecting": "Vizalar yiğilmoqda.",
-      "needRole": "Rol kerak: {{roles}}.",
+      "assignBy": "Tayinlay oladiganlar: {{names}}.",
       "whoUnknown": "Rol «Sozlamalar · Xodimlar»da tayinlanadi.",
       "role": {
         "visa_finance": "moliya",

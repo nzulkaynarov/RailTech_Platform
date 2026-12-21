@@ -450,7 +450,7 @@ describe("Проект: договор (строка документа)", () =>
     writeProject({ ...found, contract: { ...found.contract, visas: "no_holder" } });
     const { panel } = await openCard("all@demo.example", 111);
     const noHolder = await within(panel).findByTestId("contract-send-blocker");
-    expect(noHolder).toHaveTextContent("Некому поставить визу: право");
+    expect(noHolder).toHaveTextContent("Визу «Право» поставить некому.");
     expect(within(noHolder).getByRole("link", { name: "Сотрудники" })).toHaveAttribute(
       "href",
       "/admin/org",
@@ -463,11 +463,11 @@ describe("Проект: договор (строка документа)", () =>
     writeProject({ ...found, contract: { ...found.contract, visas: "no_holder" } });
     const { panel } = await openCard("accountant@demo.example", 111);
     const noHolder = await within(panel).findByTestId("contract-send-blocker");
-    expect(noHolder).toHaveTextContent("Некому поставить визу: право");
+    expect(noHolder).toHaveTextContent("Визу «Право» поставить некому.");
     expect(within(noHolder).queryByRole("link")).toBeNull();
     // WAY-1b #9: без «попросите администратора» — роль и кто может её назначить (имя и должность из ERP)
-    expect(noHolder).toHaveTextContent("Нужна роль: право.");
-    expect(noHolder).toHaveTextContent("Это могут: Дарья Директорова (Директор).");
+    expect(noHolder).toHaveTextContent("Назначить может: Дарья Директорова (Директор).");
+    expect(noHolder).not.toHaveTextContent("Назначьте роль");
     expect(noHolder).not.toHaveTextContent("администратор");
   });
 

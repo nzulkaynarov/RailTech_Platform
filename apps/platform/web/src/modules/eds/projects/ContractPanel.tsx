@@ -26,6 +26,7 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { MoneyText } from "../../../shared/ui/MoneyText";
 import { OnBehalfFields, OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { fileUrl, projectRef } from "./api";
+import { holderNames } from "../../../features/capabilities/holders";
 import { whoCanOf } from "../../../shared/api/actionError";
 import { useFailedText } from "./errors";
 import { FileLinks } from "./FileLinks";
@@ -73,6 +74,11 @@ const SIGNING_INSTRUCTION: ReadonlySet<string> = new Set([
   "visas_returned",
 ]);
 
+/** Название зоны с заглавной: в кавычках оно читается названием, а не словом. */
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** Роли виз словами на языке сотрудника: по коду права маршрута, слово сервера — запасное (право без перевода). */
 function visaRoles(t: TFunction<"projects">, blocker: ProjectContractSendBlocker): string {
   return blocker.missing
@@ -104,7 +110,7 @@ function SendBlocker({ blocker }: { blocker: ProjectContractSendBlocker }) {
   // Правила шаблона (ДОК-10) — свои слова; визы (Х-1) — по коду причины. Проверка на сервере одна.
   const text = blocker.code.startsWith("CONTRACT_")
     ? t(`contract.template.blocker.${blocker.code}`)
-    : t(`contract.blocker.${key}`, { roles });
+    : t(`contract.blocker.${key}`, { roles: key === "no_visa_holder" ? capitalize(roles) : roles });
   return (
     <div className="pf-hint" role="status" data-testid="contract-send-blocker">
       <p style={{ margin: 0 }}>{text}</p>
@@ -118,8 +124,9 @@ function SendBlocker({ blocker }: { blocker: ProjectContractSendBlocker }) {
           </LinkButton>
         ) : (
           <p style={{ margin: 0 }}>
-            {t("contract.blocker.needRole", { roles })}{" "}
-            {whoCanOf(tc, blocker.who_can) ?? t("contract.blocker.whoUnknown")}
+            {blocker.who_can && blocker.who_can.length > 0
+              ? t("contract.blocker.assignBy", { names: holderNames(tc, blocker.who_can, "all") })
+              : (whoCanOf(tc, blocker.who_can) ?? t("contract.blocker.whoUnknown"))}
           </p>
         )
       ) : null}

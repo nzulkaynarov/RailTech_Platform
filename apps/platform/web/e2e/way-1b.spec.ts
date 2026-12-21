@@ -63,9 +63,10 @@ test.describe("Тупики пути сделки называют, кто мо�
       await spaGoto(page, "/eds/projects");
       await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-111")}`);
       const blocker = page.getByTestId("contract-send-blocker");
-      await expect(blocker).toContainText("Нужна роль:");
-      await expect(blocker).toContainText(WHO);
+      await expect(blocker).toContainText("Визу «Право» поставить некому.");
+      await expect(blocker).toContainText(/Назначить может: .+\./);
       await expect(blocker).not.toContainText("администратор");
+      await blocker.scrollIntoViewIfNeeded();
       await expectNoViolations(page, `договор ${at}`);
       await shot(page, "contract");
     });
