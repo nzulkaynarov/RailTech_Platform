@@ -14,18 +14,26 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.domain.errors import ConflictError, Reason, ValidationFailedError
 from app.domain.inbound_mail import reply_subject, thread_references
 from app.domain.inbound_mail_flow import lead_reply_allowed, lead_reply_copy
+from app.domain.signature_sets import LetterFacts, SigSet
 from app.models.leads import Conversation, Lead, Message
 from app.repositories import crm as crm_repo
 from app.repositories import inbound_mail as mail_repo
 from app.repositories import lead_mail
-from app.services import bounces, message_log
+from app.services import bounces, company_letterhead, message_log
 from app.services.mail import LEAD_REPLY_TEMPLATE, MailService
-from app.services.mail_signature import Kind, sign_letter
+from app.services.mail_signature import Kind, lead_has_deal, sign_letter
 from app.services.mail_templates import RenderedEmail
 from app.services.settings import SettingsService
 
 EMAIL = "email"
 TEMPLATE = LEAD_REPLY_TEMPLATE
+#: The subject of the first letter to a lead, in the language of the lead (uz: Latin, the new
+#: alphabet). No `L-NNNN`: the number of the lead is an internal one, the client never sees it.
+_FIRST_SUBJECT = {
+    "ru": "Ответ на ваш запрос",
+    "uz": "Sörovingizga javob",
+    "en": "Reply to your request",
+}
 
 
 async def email_conversation(session: AsyncSession, lead_id: int) -> Conversation:
@@ -55,16 +63,25 @@ async def _has_earlier_reply(session: AsyncSession, conversation_id: int) -> boo
     return (await session.scalars(stmt.limit(1))).first() is not None
 
 
-async def _thread(session: AsyncSession, lead_id: int) -> tuple[str, dict[str, str] | None]:
+def first_subject(lang: str, brand: str) -> str:
+    """«Ответ на ваш запрос — <бренд>» in the language of the lead; no brand - without the tail."""
+    head = _FIRST_SUBJECT.get(lang, _FIRST_SUBJECT["ru"])
+    return f"{head} — {brand}" if brand else head
+
+
+async def _thread(
+    session: AsyncSession, lead_id: int, lang: str = "ru"
+) -> tuple[str, dict[str, str] | None]:
     """The reply goes into the client's latest VERIFIED letter: «Re: <its subject>» with
     `In-Reply-To` and `References` of that letter (a letter linked at ingest counts, not only the
     root a lead was made from). No verified letter: the root the lead was made from. A lead
-    without a letter: the lead number."""
+    without a letter: «Ответ на ваш запрос — <brand>» in the language of the lead."""
     latest = await lead_mail.latest_letter(session, lead_id, verified=True)
     if latest is None:  # no verified letter: the letter the lead was made from, if any
         latest = await mail_repo.letter_of_lead(session, lead_id)
     if latest is None:
-        return f"L-{lead_id:04d}", None
+        blank = company_letterhead.blank_for(await company_letterhead.current(session), lang)
+        return first_subject(lang, (blank.brand or blank.name).strip()), None
     return reply_subject(latest.subject), {
         "In-Reply-To": f"<{latest.message_id}>",
         "References": thread_references(latest.message_id, latest.references),
@@ -115,6 +132,7 @@ async def send_reply(
     html: str | None = None,
     settings: SettingsService | None = None,
     cc: Sequence[str] | None = None,
+    signature_set: SigSet | None = None,
 ) -> int:
     """Письмо клиенту и сообщение в переписке одной транзакцией: без почты (409
     `smtp_not_configured`) сообщения в переписке не остаётся. Возвращает id сообщения."""
@@ -132,10 +150,11 @@ async def send_reply(
             # Адрес мог стать недоставляемым после выбора канала: перепроверка под блокировкой лида.
             raise ConflictError("address is undeliverable", reason=Reason.EMAIL_UNDELIVERABLE)
         conversation = await email_conversation(session, lead_id)
-        subject, headers = await _thread(session, lead_id)
+        subject, headers = await _thread(session, lead_id, lead.language)
         copy = await _copy(session, mail, lead_id, lead.email or "", cc)
-        # New letter - full signature and footer; a reply inside a thread - the short ones. A reply
-        # into the client's own letter thread counts as a reply even if we never wrote there before.
+        # The footer: a new letter - the full one, a reply inside a thread - one line (a reply
+        # into the client's own letter thread counts even if we never wrote there). The signature
+        # set is the other axis: it comes from the facts of the letter (the person's wins).
         in_thread = headers is not None or await _has_earlier_reply(session, conversation.id)
         kind: Kind = "short" if in_thread else "full"
         meta: dict[str, Any] = {"mode": "manager", "channel": EMAIL, "delivery": "sent"}
@@ -157,11 +176,12 @@ async def send_reply(
                 session,
                 settings,
                 sent_by_user_id,
+                LetterFacts(is_lead=True, lead_has_deal=await lead_has_deal(session, lead)),
                 kind,
                 lead.language,
                 text,
                 html,
-                f"L-{lead_id:04d}",
+                manual=signature_set,
             )
         sent = await mail.send_rendered(
             TEMPLATE,

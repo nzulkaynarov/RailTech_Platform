@@ -44,19 +44,21 @@ def _raw(
     reply_to: str | None = None,
     references: str | None = None,
     attach: bool = False,
+    subject: str | None = None,
+    text: str | None = None,
 ) -> bytes:
     msg = EmailMessage()
     msg["From"] = f"Покупатель {n} <{sender}>"
     msg["To"] = to
     if cc:
         msg["Cc"] = cc
-    msg["Subject"] = f"Запрос {n}"
+    msg["Subject"] = subject or f"Запрос {n}"
     msg["Message-ID"] = f"<work-{n}@example.test>"
     if reply_to:
         msg["In-Reply-To"] = f"<{reply_to}>"
     if references:
         msg["References"] = references
-    msg.set_content(f"Нужны шпалы, партия {n}.")
+    msg.set_content(text or f"Нужны шпалы, партия {n}.")
     if attach:
         msg.add_attachment(
             b"%PDF-1.4 secret " + str(n).encode(),
@@ -80,6 +82,7 @@ class SentMail:
                 "subject": rendered.subject,
                 "body": rendered.body,
                 "html": rendered.html,
+                "lang": rendered.lang,
                 **kw,
             }
         )
@@ -400,10 +403,11 @@ async def test_reply_with_structured_body_sends_html_and_text_with_the_link(stan
     assert '<a href="https://example.test/offer"><strong>здесь</strong></a>' in sent["html"]
 
 
-async def test_reply_in_a_thread_gets_the_short_signature_and_one_line_footer(
+async def test_reply_in_a_thread_gets_the_company_face_and_one_line_footer(
     stand: Stand,
 ) -> None:
-    """MAIL-SIG-1: a reply in a thread - name, position, phone and one footer line from the base."""
+    """SIG-1: a reply in a thread to a sender the base does not know: the face of the company
+    (company phone and site, no mail of the person) and one footer line."""
     ivanov, _ = await _people(stand)
     async with stand.sessions() as session, session.begin():
         user = await session.get(User, ivanov.user_id)
@@ -432,11 +436,61 @@ async def test_reply_in_a_thread_gets_the_short_signature_and_one_line_footer(
     assert sent["body"].splitlines()[2:] == [
         "-- ",
         "ivanov",
-        "Менеджер · T: +998 90 111-22-33",
+        "Менеджер · ООО «Ромашка»",
+        "T: +998 71 200-00-00",
+        "W: co.test",
         "",
         "ООО «Ромашка» · co.test",
     ]
+    assert (
+        "+998 90 111-22-33" not in sent["body"]
+    )  # the phone of the person is for a direct contact
     assert "Конфиденциально" not in sent["body"]  # the full footer is for a new letter only
+
+
+async def test_reply_to_a_counterparty_from_the_base_is_a_direct_contact_in_the_letter_language(
+    stand: Stand,
+) -> None:
+    """SIG-1: the sender is a client of the base: the phone and the mail of the person, the cabinet,
+    and the language of the letter that is answered (not a hardcoded Russian)."""
+    from app.models.clients import Client
+
+    ivanov, _ = await _people(stand)
+    async with stand.sessions() as session, session.begin():
+        user = await session.get(User, ivanov.user_id)
+        assert user is not None
+        user.position, user.phone = "Manager", "+998 90 111-22-33"
+        await session.execute(delete(CompanyLetterhead))
+        session.add(
+            CompanyLetterhead(
+                erp_company_id=1,
+                event_at=datetime.now(UTC),
+                letterhead={
+                    "company_name": "Romashka LLC",
+                    "contacts": {"phone": "+998 71 200-00-00", "website": "https://co.test"},
+                },
+            )
+        )
+    (mail,) = await _ingest(
+        stand,
+        (1, _raw(1, subject="Quote for rails, please", text="Hello, please send the price.")),
+    )
+    async with stand.sessions() as session, session.begin():
+        client = Client(name="Rail Buyer")
+        session.add(client)
+        await session.flush()
+        row = await session.get(InboundMail, mail.id)
+        assert row is not None
+        row.client_id = client.id
+    sender = SentMail()
+
+    await _service(stand, sender).reply(MailAccess(ivanov, True), mail.id, "Done.")
+
+    (sent,) = sender.sent
+    assert "T: +998 90 111-22-33" in sent["body"]
+    assert f"E: {IVANOV}" in sent["body"]
+    assert "+998 71 200-00-00" not in sent["body"]
+    assert sent["lang"] == "en"
 
 
 async def test_reply_all_keeps_the_copy_except_the_mailbox_and_sender(stand: Stand) -> None:

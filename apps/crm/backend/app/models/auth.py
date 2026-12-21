@@ -127,7 +127,6 @@ class User(TimestampMixin, Base):
     # Профиль, который правит сам сотрудник (W15-H6, ADR-0015: владелец полей — CRM).
     phone: Mapped[str | None] = mapped_column(String(32))
     timezone: Mapped[str] = mapped_column(String(64), server_default=sql("'Asia/Tashkent'"))
-    email_signature: Mapped[str | None] = mapped_column(Text)
     # ТЕСТ-2: «Показывать тестовые» — тестовые компании и их документы видны сотруднику в работе
     # (по умолчанию скрыты, ТЕСТ-1); BFF читает флаг из снимка профиля и добавляет `test=all`.
     show_test: Mapped[bool] = mapped_column(Boolean, server_default=sql("false"))

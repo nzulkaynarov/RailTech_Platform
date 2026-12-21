@@ -20,17 +20,30 @@ from app.bus import runtime
 from app.bus.runtime import CrmBus, build_bus
 from app.config import Settings
 from app.domain.errors import ConflictError
+from app.domain.mail_signature import SIGNATURE_MARK_HTML, SIGNATURE_MARK_TEXT
 from app.integrations.mail_attachments import AttachmentError, AttachmentRef
 from app.integrations.smtp import MailAttachment, SmtpCheck, SmtpConnection, SmtpProbeError
+from app.models.auth import User
 from app.models.email import EmailLog
+from app.models.letterhead import CompanyLetterhead
 from app.security.secrets_store import SecretCipher, SecretsStore
 from app.services.mail import MailService, can_resend
 from app.services.mail_content import MailContent, MailLink, seal
 from app.services.mail_requests import MailRequestService
 from app.services.settings import SettingsService
 from tests.bus_events import envelope_for, signed_request
+from tests.integration.crm_helpers import make_user
 
 pytestmark = pytest.mark.integration
+
+
+def wrapped(text: str, html: str) -> tuple[str, str]:
+    """The fallback signature between the marks, as ERP renders it."""
+    return (
+        f"{SIGNATURE_MARK_TEXT[0]}{text}{SIGNATURE_MARK_TEXT[1]}",
+        f"{SIGNATURE_MARK_HTML[0]}{html}{SIGNATURE_MARK_HTML[1]}",
+    )
+
 
 PAIR_ERP = "mail-bus-test-pair-erp-crm-0001"  # фиктивные секреты пар
 PAIR_EDS = "mail-bus-test-pair-eds-crm-0001"
@@ -101,7 +114,9 @@ class Stand:
             fetcher=self.fetcher,
         )
         self.bus = build_bus(sessions, None, after_processed=self._after, enqueue=self._noop)
-        self.requests = MailRequestService(sessions, self.mail, self.bus.config.secrets)
+        self.requests = MailRequestService(
+            sessions, self.mail, self.bus.config.secrets, settings=SettingsService(sessions)
+        )
         from app.bus import handlers  # noqa: F401 — регистрирует обработчики
 
         runtime.install(cast(Any, FakeContainer(self.bus, self.requests)))
@@ -495,3 +510,91 @@ async def test_delayed_report_after_sent_makes_no_failed_event(stand: Stand) -> 
         await bounces.apply(session, delayed, "delay-1@mail.test")
 
     assert [t for t, _ in await stand.outbox()] == ["uz.railtech.crm.mail.sent.v1"]
+
+
+async def _letterhead_and_executor(sessions: async_sessionmaker[AsyncSession]) -> int:
+    account, _ = await make_user(sessions, "anna@demo.example", ["manager"])
+    async with sessions() as session, session.begin():
+        user = await session.get(User, account.id)
+        assert user is not None
+        user.position, user.phone = "Менеджер", "+998 90 111-22-33"
+        session.add(
+            CompanyLetterhead(
+                erp_company_id=1,
+                event_at=datetime.now(UTC),
+                letterhead={
+                    "company_name": "ООО «Ромашка»",
+                    "brand_name": "Ромашка",
+                    "contacts": {"phone": "+998 71 200-00-00", "email": "info@demo.example"},
+                },
+            )
+        )
+    return account.id
+
+
+def assert_no_invisible_marks(sent: dict[str, Any]) -> None:
+    """Nothing of the marks leaves CRM: no word joiner U+2060 and no invisible separator U+2063."""
+    for part in (sent["body"], sent["html"]):
+        assert "\u2060" not in part
+        assert "\u2063" not in part
+
+
+async def test_a_letter_with_a_document_gets_the_direct_contact_of_the_executor_from_crm(
+    stand: Stand, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """SIG-1: ERP names the executor and says «document»; CRM builds the signature from its data."""
+    executor = await _letterhead_and_executor(sessions)
+    fallback_text, fallback_html = wrapped("Ромашка", "<p>Ромашка</p>")
+    body = MailContent(f"КП во вложении.\n\n{fallback_text}", f"<p>КП</p>{fallback_html}", ())
+
+    await stand.request(
+        key="erp:email_log:90",
+        content=body,
+        signature={"kind": "document", "executor_id": executor},
+    )
+    (row,) = await stand.rows()
+    assert await stand.mail.deliver(row.id) is True
+
+    (sent,) = stand.transport.sent
+    assert not any(
+        mark in sent["body"] + sent["html"] for mark in (*SIGNATURE_MARK_TEXT, *SIGNATURE_MARK_HTML)
+    )
+    assert_no_invisible_marks(sent)
+    assert "anna\nМенеджер · Ромашка\nT: +998 90 111-22-33 · E: anna@demo.example" in sent["body"]
+    assert "anna@demo.example" in sent["html"]
+
+
+async def test_a_mark_without_a_signature_request_never_goes_out(stand: Stand) -> None:
+    """ERP left the marks but named no executor: the marks go, the fallback stays."""
+    fallback_text, fallback_html = wrapped("Ромашка", "<p>Ромашка</p>")
+    body = MailContent(f"КП.\n{fallback_text}", f"<p>КП</p>{fallback_html}", ())
+
+    await stand.request(key="erp:email_log:92", content=body)
+    (row,) = await stand.rows()
+    assert await stand.mail.deliver(row.id) is True
+
+    (sent,) = stand.transport.sent
+    assert "rt-signature" not in sent["body"] + sent["html"]
+    assert_no_invisible_marks(sent)
+    assert not any(mark in sent["body"] for mark in SIGNATURE_MARK_TEXT)
+    assert sent["body"].endswith("КП.\nРомашка") or "Ромашка" in sent["body"]
+    assert "Ромашка" in sent["html"]
+
+
+async def test_a_letter_with_a_document_and_no_executor_is_signed_by_the_company(
+    stand: Stand, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    await _letterhead_and_executor(sessions)
+    fallback_text, fallback_html = wrapped("Ромашка", "<p>Ромашка</p>")
+    body = MailContent(f"КП.\n{fallback_text}", f"<p>КП</p>{fallback_html}", ())
+
+    await stand.request(
+        key="erp:email_log:91", content=body, signature={"kind": "document", "executor_id": None}
+    )
+    (row,) = await stand.rows()
+    assert await stand.mail.deliver(row.id) is True
+
+    (sent,) = stand.transport.sent
+    assert "anna" not in sent["body"]
+    assert "Ромашка" in sent["body"]
+    assert "T: +998 71 200-00-00" in sent["body"]

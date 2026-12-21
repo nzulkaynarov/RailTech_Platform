@@ -712,6 +712,7 @@ async def reply(
         body=body.body.model_dump(exclude_none=True) if body.body else None,
         cc=body.cc,
         via=body.via,
+        signature_set=body.signature_set,
         # the reply that takes a free lead asks for the phone as «Взять» does (one rule)
         on_taken=lambda: _ask_phone_in_background(container, who, lead_id),
     )

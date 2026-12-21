@@ -398,13 +398,13 @@ SELECT
 def test_staff_profile_revision_is_reversible_and_has_one_head(
     alembic_config: Config, live_settings: Settings
 ) -> None:
-    """W15-H6: одиннадцать колонок профиля и две таблицы приходят и уходят; голова ревизий одна."""
+    """W15-H6: колонки профиля (без `email_signature`, SIG-1) и две таблицы; голова одна."""
     from alembic.script import ScriptDirectory
 
     assert len(ScriptDirectory.from_config(alembic_config).get_heads()) == 1
     command.upgrade(alembic_config, "head")
     with psycopg.connect(live_settings.libpq_dsn) as conn:
-        assert conn.execute(PROFILE_SQL).fetchone() == (11, 2)
+        assert conn.execute(PROFILE_SQL).fetchone() == (10, 2)
 
     command.downgrade(alembic_config, "0041_external_cause_alerts")
     with psycopg.connect(live_settings.libpq_dsn) as conn:
@@ -412,7 +412,28 @@ def test_staff_profile_revision_is_reversible_and_has_one_head(
 
     command.upgrade(alembic_config, "head")
     with psycopg.connect(live_settings.libpq_dsn) as conn:
-        assert conn.execute(PROFILE_SQL).fetchone() == (11, 2)
+        assert conn.execute(PROFILE_SQL).fetchone() == (10, 2)
+
+
+SIGNATURE_SQL = (
+    "SELECT count(*) FROM information_schema.columns "
+    "WHERE table_name = 'users' AND column_name = 'email_signature'"
+)
+
+
+def test_email_signature_column_is_dropped_and_comes_back_on_downgrade(
+    alembic_config: Config, live_settings: Settings
+) -> None:
+    """SIG-1: the free-text signature of a profile is gone; the downgrade restores the column."""
+    command.upgrade(alembic_config, "head")
+    with psycopg.connect(live_settings.libpq_dsn) as conn:
+        assert conn.execute(SIGNATURE_SQL).fetchone() == (0,)
+    command.downgrade(alembic_config, "-1")
+    with psycopg.connect(live_settings.libpq_dsn) as conn:
+        assert conn.execute(SIGNATURE_SQL).fetchone() == (1,)
+    command.upgrade(alembic_config, "head")
+    with psycopg.connect(live_settings.libpq_dsn) as conn:
+        assert conn.execute(SIGNATURE_SQL).fetchone() == (0,)
 
 
 INBOUND_BEFORE = "add9f58d0dab"

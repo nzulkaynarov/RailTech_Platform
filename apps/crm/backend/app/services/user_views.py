@@ -60,7 +60,6 @@ class UserView:
     # Профиль, который правит сам сотрудник (W15-H6).
     phone: str | None = None
     timezone: str = "Asia/Tashkent"
-    email_signature: str | None = None
     show_test: bool = False
     tg_username: str | None = None
     # Метка времени замены фото (секунды epoch): версия адреса картинки; None — фото нет.
@@ -167,7 +166,6 @@ def view_of(
         erp_provisioned=user.erp_provisioned_at is not None,
         phone=user.phone,
         timezone=user.timezone,
-        email_signature=user.email_signature,
         show_test=user.show_test,
         tg_username=user.tg_username,
         avatar_version=(
