@@ -251,8 +251,10 @@ def issue_invoice(invoice, user) -> Tuple[Optional[object], Optional[str]]:
 
 
 @transaction.atomic
-def send_invoice(invoice, user, token) -> Tuple[Optional[object], Optional[str]]:
-    """Отправить выставленный счёт контрагенту: только с подтверждением окна «Отправка» (`token`)."""
+def send_invoice(invoice, user, token, *, confirmed: bool = False) -> Tuple[Optional[object], Optional[str]]:
+    """Отправить выставленный счёт контрагенту: только с подтверждением окна «Отправка» (`token`).
+
+    `confirmed=True` — токен уже проверен тем же запросом до выставления (выставление само меняет версию счёта)."""
     from . import outbox
     from .deal_emails import email_invoice_issued
 
@@ -260,7 +262,7 @@ def send_invoice(invoice, user, token) -> Tuple[Optional[object], Optional[str]]
         return None, gate_err
     if invoice.status_code in {InvoiceStatusCode.DRAFT, InvoiceStatusCode.CANCELLED}:
         return None, outbox.NOT_SENDABLE
-    if refusal := outbox.confirmed("invoice", invoice, token):
+    if not confirmed and (refusal := outbox.confirmed("invoice", invoice, token)):
         return None, refusal
     from portal.services import notice_sources
 

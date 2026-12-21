@@ -6,7 +6,7 @@ DECISIONS 2026-12-15 п. 3).
 * `window(kind, doc)` — то, что окно показывает до нажатия: кому (люди контрагента с адресом и каналами), как, от кого
   (исполнитель сделки), адрес для ответа, язык, файл. Получателей и каналы выбирает тот же код, которым документ уходит
   на самом деле (`auto_messages.describe_*`), правила у экрана нет. Вместе с описанием окно выдаёт `token` — подпись
-  показанного (документ, получатели, каналы, язык).
+  показанного (версия документа, получатели, каналы, язык, исполнитель и адрес для ответа).
 * `confirmed(kind, doc, token)` — «нажато в окне»: запрос отправки без токена или с токеном, не совпавшим с тем, что
   сейчас ушло бы (получатели или каналы изменились после того, как окно открыли), отклоняется
   (`SEND_CONFIRMATION_REQUIRED`, `SEND_WINDOW_STALE`).
@@ -81,20 +81,29 @@ def sender_of(deal) -> dict:
     }
 
 
-def _signature(kind: str, deal, recipients: list[dict], description: dict) -> str:
+def _signature(kind: str, doc, recipients: list[dict], description: dict) -> str:
+    """Что подтверждает человек в окне: документ в его нынешней версии, кому, как, от кого, на каком языке."""
+    sender = sender_of(doc.deal)
+    updated = getattr(doc, "updated_at", None)
     payload = {
         "kind": kind,
+        "version": updated.isoformat() if updated else "",
         "recipients": sorted((p["address"], tuple(sorted(p["channels"]))) for p in recipients),
         "title": description.get("title", ""),
+        "language": _language(kind, doc, recipients),
+        "from_name": sender["from_name"],
+        "reply_to": sorted(sender["reply_to"] or []),
     }
     return json.dumps(payload, ensure_ascii=False, sort_keys=True)
 
 
+def _token(doc, recipients: list[dict], description: dict, kind: str) -> str:
+    return salted_hmac("outbox.send-window", f"{doc.pk}:{_signature(kind, doc, recipients, description)}").hexdigest()
+
+
 def token_for(kind: str, doc) -> str:
     description = _description(kind, doc)
-    return salted_hmac(
-        "outbox.send-window", f"{doc.pk}:{_signature(kind, doc.deal, description['recipients'], description)}"
-    ).hexdigest()
+    return _token(doc, description["recipients"], description, kind)
 
 
 def window(kind: str, doc) -> dict[str, Any]:
@@ -122,9 +131,7 @@ def window(kind: str, doc) -> dict[str, Any]:
         "reply_to_company_mailbox": True,
         "language": _language(kind, doc, recipients),
         "attachment_pdf": bool(description["attachment_pdf"]),
-        "token": salted_hmac(
-            "outbox.send-window", f"{doc.pk}:{_signature(kind, doc.deal, recipients, description)}"
-        ).hexdigest(),
+        "token": _token(doc, recipients, description, kind),
     }
 
 

@@ -784,7 +784,7 @@ class InvoiceViewSet(
                 return Response({"detail": refusal}, status=409)
         invoice, err = crm_services.issue_invoice(target, request.user)
         if not err and token is not None:
-            invoice, err = crm_services.send_invoice(invoice, request.user, token)
+            invoice, err = crm_services.send_invoice(invoice, request.user, token, confirmed=True)
         if err == "SELLER_BANK_DETAILS_REQUIRED":
             # Не общий отказ: клиент называет сотруднику, чего именно не хватает (ИНН, адрес, расчётный счёт).
             from crm.services.invoice_lifecycle import invoice_missing_requisites

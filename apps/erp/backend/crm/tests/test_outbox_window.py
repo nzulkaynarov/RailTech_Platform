@@ -180,3 +180,80 @@ def test_invoice_window_names_no_channel_that_does_not_send(world, contacts):
         window = outbox.window("invoice", invoice)
     named = {channel for person in window["recipients"] for channel in person["channels"]}
     assert named and "telegram" not in named and "telegram_if_connected" not in named
+
+
+# ── подпись окна привязана к тому, что показано ────────────────────────────────────────────────────────────────────
+
+
+def _addresses(invoice):
+    return {r["address"] for r in outbox.window("invoice", invoice)["recipients"]}
+
+
+def test_token_stale_when_the_recipient_changes(world, contacts):
+    from parties.models import Contact
+
+    invoice = _invoice(world, "ISSUED")
+    token = outbox.window("invoice", invoice)["token"]
+    before = _addresses(invoice)
+    Contact.objects.filter(email="plain@buyer-g3.example").update(email="other@buyer-g3.example")
+    invoice.deal.refresh_from_db()
+    assert _addresses(invoice) != before
+    assert outbox.confirmed("invoice", invoice, token) == outbox.WINDOW_STALE
+
+
+def test_token_of_one_invoice_does_not_send_another(world, contacts):
+    token = outbox.window("invoice", _invoice(world, "ISSUED"))["token"]
+    assert outbox.confirmed("invoice", _invoice(world, "ISSUED"), token) == outbox.WINDOW_STALE
+
+
+def test_token_of_invoice_kind_does_not_confirm_a_contract(world, contacts):
+    token = outbox.window("invoice", _invoice(world, "ISSUED"))["token"]
+    assert outbox.confirmed("contract", world["contract"], token) == outbox.WINDOW_STALE
+
+
+def test_token_stale_when_the_invoice_is_edited_after_the_window(world, contacts):
+    from datetime import date
+    from decimal import Decimal
+
+    invoice = _invoice(world, "DRAFT")
+    token = outbox.window("invoice", invoice)["token"]
+    invoice.due_date = date(2031, 1, 1)
+    invoice.total_incl_vat = Decimal("999")
+    invoice.save()
+    assert outbox.confirmed("invoice", invoice, token) == outbox.WINDOW_STALE
+
+
+def test_token_stale_when_the_contract_is_redrawn_after_the_window(world, contacts):
+    contract = world["contract"]
+    token = outbox.window("contract", contract)["token"]
+    contract.frozen_template_body = "redrawn after the approved deviation"
+    contract.save()
+    assert outbox.confirmed("contract", contract, token) == outbox.WINDOW_STALE
+
+
+def test_token_stale_when_the_sender_changes(world, contacts):
+    from accounts.models import CustomUser
+
+    invoice = _invoice(world, "ISSUED")
+    one = CustomUser.objects.create_user(email="one@own.example", username="one", password="x")
+    world["deal"].manager = one
+    world["deal"].save(update_fields=["manager"])
+    invoice.deal.refresh_from_db()
+    token = outbox.window("invoice", invoice)["token"]
+    two = CustomUser.objects.create_user(email="two@own.example", username="two", password="x")
+    world["deal"].manager = two
+    world["deal"].save(update_fields=["manager"])
+    invoice.deal.refresh_from_db()
+    assert outbox.window("invoice", invoice)["reply_to"] == ["two@own.example"]
+    assert outbox.confirmed("invoice", invoice, token) == outbox.WINDOW_STALE
+
+
+def test_token_stale_when_the_language_changes(world, contacts):
+    from parties.models import Contact
+
+    invoice = _invoice(world, "ISSUED")
+    shown = outbox.window("invoice", invoice)
+    Contact.objects.filter(email="plain@buyer-g3.example").update(language="uz" if shown["language"] != "uz" else "ru")
+    invoice.deal.refresh_from_db()
+    assert outbox.window("invoice", invoice)["language"] != shown["language"]
+    assert outbox.confirmed("invoice", invoice, shown["token"]) == outbox.WINDOW_STALE
