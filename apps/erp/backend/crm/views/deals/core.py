@@ -68,7 +68,7 @@ class DealViewSet(
         "update": "deal.manage",
         "partial_update": "deal.manage",
         "destroy": "deal.manage",
-        "claim": "deal.manage",  # порог для сотрудника; суперпользователя общий гейт пропускает — правило объекта в `claim_deal`
+        "claim": "deal.manage",  # порог; суперпользователя гейт пропускает — правило объекта в `claim`
         "release": "deal.manage",
         "change_stage": "deal.manage",
         "assign": "deal.assign",
