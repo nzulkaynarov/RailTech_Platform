@@ -598,7 +598,6 @@
  "L|platform|apps/platform/web/src/shared/i18n/ru/projects.json|projects:card.execution.lineStatus.delivered|ru|honesty|доставлено",
  "L|platform|apps/platform/web/src/shared/i18n/ru/projects.json|projects:card.execution.proof|ru|terms|доставки",
  "L|platform|apps/platform/web/src/shared/i18n/ru/projects.json|projects:card.fields.manager|ru|jobtitle|менеджер",
- "L|platform|apps/platform/web/src/shared/i18n/ru/projects.json|projects:contract.blocker.askAdmin|ru|jobtitle|администратора",
  "L|platform|apps/platform/web/src/shared/i18n/ru/projects.json|projects:errors.goods_not_shipped|ru|terms|доставки",
  "L|platform|apps/platform/web/src/shared/i18n/ru/projects.json|projects:errors.not_delivered|ru|honesty|доставлен",
  "L|platform|apps/platform/web/src/shared/i18n/ru/projects.json|projects:errors.not_delivered|ru|terms|доставки",

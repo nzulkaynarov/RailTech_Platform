@@ -6,4 +6,9 @@
 export interface RefusalPerson {
   name: string;
   position?: string;
+  /**
+   * WAY-1b: true — не держит право, а может его назначить (права не держит никто)
+   * @nullable
+   */
+  assign?: boolean | null;
 }

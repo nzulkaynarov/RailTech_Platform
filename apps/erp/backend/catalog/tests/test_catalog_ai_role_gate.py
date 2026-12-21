@@ -80,7 +80,7 @@ def test_enrich_for_owner_without_role_is_forbidden(settings, stub_apply_async):
     response = _enrich(client)
 
     assert response.status_code == 403
-    assert response.json() == {"detail": "ROLE_NOT_PERMITTED"}
+    assert response.json()["detail"] == "ROLE_NOT_PERMITTED"
     assert stub_apply_async == []
 
 
@@ -95,7 +95,7 @@ def test_enrich_without_catalog_manage_is_forbidden(settings, stub_apply_async):
     response = _enrich(client)
 
     assert response.status_code == 403
-    assert response.json() == {"detail": "ROLE_NOT_PERMITTED"}
+    assert response.json()["detail"] == "ROLE_NOT_PERMITTED"
     assert stub_apply_async == []  # nothing queued, no paid LLM call
 
 
@@ -110,7 +110,7 @@ def test_enrich_for_buyer_side_member_is_forbidden(settings, stub_apply_async):
     response = _enrich(client)
 
     assert response.status_code == 403
-    assert response.json() == {"detail": "ROLE_NOT_PERMITTED"}
+    assert response.json()["detail"] == "ROLE_NOT_PERMITTED"
     assert stub_apply_async == []
 
 

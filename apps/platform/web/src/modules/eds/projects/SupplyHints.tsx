@@ -12,8 +12,13 @@ import { settingByKey } from "../../admin/settingsRegistry";
 const SHOWN = 3;
 
 /** Имена в подсказке: первые три и «и ещё N» (как в строке «Ждём: …»). */
-function names(people: readonly { name: string }[], more: (n: number) => string): string {
-  const shown = people.slice(0, SHOWN).map((p) => p.name);
+function names(
+  people: readonly { name: string; position?: string | null | undefined }[],
+  more: (n: number) => string,
+): string {
+  const shown = people
+    .slice(0, SHOWN)
+    .map((p) => (p.position ? `${p.name} (${p.position})` : p.name));
   return people.length > SHOWN
     ? `${shown.join(", ")} ${more(people.length - SHOWN)}`
     : shown.join(", ");

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import type { CalcSheet } from "../../../shared/api/generated/model";
 import { useNewCalcQuoteVersion } from "../../../shared/api/generated/platform-bff";
-import { holderNames } from "../../../features/capabilities/holders";
+import { whoSentence } from "../../../features/capabilities/holders";
 import { calcRef, useApplySheet } from "./api";
 import { CloseRequestButton } from "./CloseRequest";
 
@@ -64,7 +64,7 @@ export function ClientRejection({ sheet }: { sheet: CalcSheet }) {
             </div>
           </div>
         ) : quote.who_can_revise?.length ? (
-          tc("denied.holders", { names: holderNames(t, quote.who_can_revise) })
+          whoSentence(tc, quote.who_can_revise)
         ) : (
           t("rejection.noRights")
         )

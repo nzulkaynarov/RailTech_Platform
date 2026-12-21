@@ -20,7 +20,9 @@ from app.errors import (
     backend_code,
     backend_missing_requisites,
     backend_unavailable,
+    backend_who_can,
 )
+from app.refusal import who_can_of
 from app.row_logos import attach_client_logos
 from app.schemas_eds_projects import (
     ActActionIn,
@@ -261,6 +263,7 @@ def project_error(response: httpx.Response) -> PlatformError:
             status_code=403,
             source="erp",
             details=details,
+            who_can=backend_who_can("erp", response),  # WAY-1b: имя и должность тех, кто может
         )
     if status == 404:
         return PlatformError(
@@ -287,6 +290,11 @@ def project_error(response: httpx.Response) -> PlatformError:
     if reason == "SIGNING_REGISTRY_UNAVAILABLE":
         return backend_unavailable("erp", "signing_registry")
     return backend_unavailable("erp", f"HTTP {status}")
+
+
+def _names(people: list[Any]) -> list[dict[str, Any]]:
+    """«Кто может» из карточки ERP: имя и должность, общий фильтр отказов (без почты)."""
+    return who_can_of([p.model_dump() for p in people]) or []
 
 
 class ErpProjects:
@@ -386,6 +394,7 @@ class ErpProjects:
                 status_code=403,
                 source="erp",
                 details={"reason": "contract_create_not_allowed"},
+                who_can=_names(card.who_can.request_signing),
             )
         await self._json(
             "POST",
@@ -597,6 +606,7 @@ class ErpProjects:
                 status_code=403,
                 source="erp",
                 details={"reason": "invoice_create_not_allowed"},
+                who_can=_names(card.who_can.create_invoice),
             )
         payload: dict[str, Any] = {
             "deal": card.deal_id,
@@ -627,6 +637,7 @@ class ErpProjects:
                 status_code=403,
                 source="erp",
                 details={"reason": "act_issue_not_allowed"},
+                who_can=_names(card.who_can.issue_act),
             )
         if card.act_blocker == "act_exists":
             raise PlatformError(

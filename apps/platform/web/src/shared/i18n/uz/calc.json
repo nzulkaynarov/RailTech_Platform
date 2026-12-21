@@ -127,7 +127,10 @@
     "zoneMore": "Yana {{count}} tasini körsatiş",
     "grantWho": "Huquqni berişi mumkin: {{names}}.",
     "zoneNobody": "{{zone}} böyiça qatorlar va vizani hozir heç kim qila olmaydi.",
-    "zoneName": { "goods": "tovarlar", "services": "xizmatlar" },
+    "zoneName": {
+      "goods": "tovarlar",
+      "services": "xizmatlar"
+    },
     "notStarted": {
       "title": "Hisob-kitob hali boşlanmagan",
       "textLines_one": "Arizada {{count}} ta qator bor. Uni hisob-kitobga ötkazing, keyin qatorlarni qöşing va katalog bilan soliştiring.",
@@ -148,7 +151,8 @@
     "requestFilesPending": "Ariza fayli yuklanmoqda…",
     "openQuote": "TT {{number}}ni oçiş",
     "openProject": "Loyihani oçiş",
-    "copy": "Namuna böyiça yaratiş"
+    "copy": "Namuna böyiça yaratiş",
+    "zoneAssign": "{{zone}} böyiça qatorlar va vizani hozir heç kim qilmaydi. Tayinlay oladiganlar: {{names}}."
   },
   "lines": {
     "title": "Hisob-kitob qatorlari",

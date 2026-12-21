@@ -203,7 +203,7 @@ async def test_card_passes_what_the_deal_waits_for_and_who_can(
 ) -> None:
     """КОНТРАКТ-РОЛИ: ERP называет шаг сделки и тех, кто его делает; BFF отдаёт их как есть."""
     await _as(web, "MANAGER")
-    people = [{"id": 7, "name": "Мадина Р."}]
+    people = [{"id": 7, "name": "Мадина Р.", "position": None}]
     erp.cards[DEAL] = card(
         contract=contract_card(status="client_agreed", signed_by_us=False, actions=[]),
         awaiting={"waits_for": "request_signing", "who": people},
@@ -212,8 +212,11 @@ async def test_card_passes_what_the_deal_waits_for_and_who_can(
     response = await web.client.get(f"{BASE}/{NUMBER}")
     check(response, "/eds/projects/{ref}", "get")
     body = response.json()
-    assert body["awaiting"] == {"waits_for": "request_signing", "who": people}
-    assert body["who_can"]["request_signing"] == people
+    shown = [
+        {**person, "assign": None} for person in people
+    ]  # `assign` — WAY-1b, у держателей права пуст
+    assert body["awaiting"] == {"waits_for": "request_signing", "who": shown}
+    assert body["who_can"]["request_signing"] == shown
     assert body["contract"]["signed_by_us"] is False
 
 
@@ -666,7 +669,7 @@ async def test_send_before_visas_is_refused_with_the_missing_visas_in_words(
     )
     card_response = await web.client.get(f"{BASE}/{NUMBER}")
     check(card_response, "/eds/projects/{ref}", "get")
-    assert card_response.json()["contract"]["send_blocker"] == blocker
+    assert card_response.json()["contract"]["send_blocker"] == {**blocker, "who_can": None}
 
     erp.answer(
         "POST",

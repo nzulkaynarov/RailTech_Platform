@@ -15,6 +15,8 @@ from typing import Optional
 
 from django.utils import timezone
 
+from . import zone_access
+
 VISAS_REQUIRED = "CONTRACT_VISAS_REQUIRED"
 
 #: Кодовые причины блокировки (`send_blocker.code`): по ним Платформа выбирает слова и ссылку.
@@ -41,8 +43,9 @@ def _blocker(
     remark: str = "",
     settings_link: bool = False,
     permissions=None,
+    who_can=None,
 ) -> dict:
-    return {
+    blocker = {
         "code": code,
         "message": message,
         "missing": list(missing or []),
@@ -50,6 +53,9 @@ def _blocker(
         "remark": remark,
         "settings_link": settings_link,
     }
+    if who_can is not None:
+        blocker["who_can"] = who_can  # WAY-OUT: кто может назначить роль — имя и должность, без контактов
+    return blocker
 
 
 def _current_request(contract):
@@ -144,6 +150,7 @@ def send_blocker(contract) -> Optional[dict]:
             no_holder,
             settings_link=True,
             permissions=_permissions(visas, "no_holder"),
+            who_can=zone_access.who_can_grant(*_permissions(visas, "no_holder")),
         )
     returned = _roles(visas, "returned")
     if returned:

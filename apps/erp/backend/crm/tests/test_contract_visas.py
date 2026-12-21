@@ -117,6 +117,24 @@ def test_no_holder_of_a_visa_permission_says_so_and_points_to_settings(pw):  # n
     assert "юрист" in _send(pw.accountant, contract).json()["reason"]
 
 
+def test_no_holder_blocker_names_who_can_assign_the_role(pw, grant):  # noqa: F811
+    """WAY-1b: «некому поставить визу» называет тех, кто может назначить роль: `team.manage` и все права ERP;
+    держатель одного `team.manage` не назван."""
+    grant(pw.director, "HEAD")  # «Руководитель»: все обычные права ERP, включая `team.manage`
+    pw.director.first_name, pw.director.last_name = "Дарья", "Директорова"
+    pw.director.save(update_fields=["first_name", "last_name"])
+    grant(pw.supply, "team.manage")
+    pw.supply.first_name, pw.supply.last_name = "Олег", "Снабженцев"
+    pw.supply.save(update_fields=["first_name", "last_name"])
+    contract = contract_in(pw, S.DRAFT)
+    collect_visas(contract, _visas("pending", "no_holder"), status="rejected", comment="Нет сотрудника с ролью «Юрист»")
+
+    blocker = contract_visas.send_blocker(contract)
+
+    assert blocker["code"] == contract_visas.NO_HOLDER
+    assert [p["name"] for p in blocker["who_can"]] == ["Дарья Директорова"]
+
+
 def test_refusal_before_visas_keeps_the_reason_of_eds(pw):  # noqa: F811
     contract = contract_in(pw, S.DRAFT)
     collect_visas(contract, [], status="rejected", comment="Нет сотрудника с полномочием подписать этот документ.")

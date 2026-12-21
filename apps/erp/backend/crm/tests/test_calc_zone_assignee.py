@@ -254,18 +254,19 @@ def test_superuser_acts_through_has_perm_but_is_not_assigned_or_called(world):  
     assert _api(admin).post(_url({"deal": task.deal}, "start/")).status_code in (200, 201)
 
 
-def test_who_can_names_those_who_can_give_the_right_when_no_role_holds_it(world):  # noqa: F811
-    """Нет держателей права по ролям: называем тех, кто может его выдать (`team.manage`), а не суперпользователей."""
+def test_who_can_names_only_holders_and_never_superusers_or_bare_admins(world):  # noqa: F811
+    """WAY-1b: «кто может» — держатели права по ролям; нет держателей — те, кто может его назначить (`team.manage`, `assign`),
+    а не пустой список; «кто выдаст» (`who_can_grant`) без самого права пуст (не выше своего уровня). Суперпользователь не
+    называется никогда."""
     admin = _staff(world["seller"], "admin@demo.test", [], 52)
     admin.is_superuser = True
     admin.save(update_fields=["is_superuser"])
     head = _staff(world["seller"], "head@demo.test", ["team.manage"], 53)
     assert [p["name"] for p in zone_access.who_can("quote.visa_goods")] == ["Supply"]
     CompanyMember.objects.get(user=world["supply"]).company_roles.update(permissions=["quote.build"])
-    assert [p["name"] for p in zone_access.who_can("quote.visa_goods")] == ["Head"]
-    assert head.pk and "Admin" not in {p["name"] for p in zone_access.who_can("quote.visa_goods")}
-    CompanyMember.objects.get(user=head).company_roles.update(permissions=[])
-    assert zone_access.who_can("quote.visa_goods") == []
+    assert zone_access.who_can("quote.visa_goods") == [{"name": "Head", "position": None, "assign": True}]
+    assert head.pk and zone_access.who_can_grant("quote.visa_goods") == []
+    assert "Admin" not in {p["name"] for p in zone_access.who_can_grant("quote.visa_goods")}
 
 
 def test_mine_mixed_case_goods_assigned_services_free(world):  # noqa: F811

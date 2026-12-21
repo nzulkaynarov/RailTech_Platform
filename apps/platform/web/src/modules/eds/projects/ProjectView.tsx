@@ -414,7 +414,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
     awaiting === null || !writer ? null : (
       <AwaitingLine
         what={t(`card.awaiting.step.${awaiting.waits_for}`)}
-        names={awaiting.who.map((p) => p.name)}
+        names={awaiting.who.map((p) => (p.position ? `${p.name} (${p.position})` : p.name))}
       />
     );
   const note: ReactNode =
