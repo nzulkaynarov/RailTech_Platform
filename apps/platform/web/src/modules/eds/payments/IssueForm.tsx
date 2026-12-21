@@ -75,7 +75,7 @@ export function IssueForm({
   const issue = useMutation({
     // `null` — «Только выставить»: отправлять некому, счёт выставляется без отправки (клиент его не видит)
     mutationFn: (token: string | null) =>
-      issuePayment(card.id, token === null ? {} : { send_token: token }),
+      issuePayment(card.id, token === null ? undefined : { send_token: token }),
     onSuccess: (next) => {
       setConfirming(false);
       setFailure(null);
