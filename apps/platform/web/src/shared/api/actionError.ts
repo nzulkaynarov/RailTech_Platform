@@ -30,7 +30,10 @@ export function whoCanSentence(t: TFunction, error: unknown): string | null {
 }
 
 /** «Это могут: …» из списка людей, который назвал сервер; пустой — «не может никто»; `null` — сервер не назвал. */
-export function whoCanOf(t: TFunction, people: readonly RefusalPerson[] | null | undefined): string | null {
+export function whoCanOf(
+  t: TFunction,
+  people: readonly RefusalPerson[] | null | undefined,
+): string | null {
   if (people === null || people === undefined) return null;
   if (people.length === 0) return t("capabilities:denied.nobodyHolds");
   return t("capabilities:denied.holders", { names: holderNames(t, people) });

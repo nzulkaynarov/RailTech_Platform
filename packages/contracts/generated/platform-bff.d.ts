@@ -14256,6 +14256,8 @@ export interface components {
     ProjectPerson: {
       id: number;
       name: string;
+      /** @description WAY-1b: должность (в «кто может»); null — не указана */
+      position?: string | null;
     };
     ProjectQuoteRef: {
       id: number;
@@ -14285,6 +14287,8 @@ export interface components {
       mark_signed: components["schemas"]["ProjectPerson"][];
       /** @description Кто выпускает акт */
       issue_act: components["schemas"]["ProjectPerson"][];
+      /** @description WAY-1b: кто выставляет счёт вручную (право на счета) */
+      create_invoice?: components["schemas"]["ProjectPerson"][];
       /** @description SUPPLY-STUCK: кто ставит отметки «Отправлено, в пути» и «Доставлено» (право `fulfillment.manage`); сервисные учётные записи и администраторы не названы */
       mark_delivery?: components["schemas"]["ProjectPerson"][];
       /** @description SUPPLY-STUCK: кто заказывает недостающее партнёру (право `supply.manage`) */
@@ -14449,6 +14453,8 @@ export interface components {
       remark: string;
       /** @description Нужной роли нет ни у одного сотрудника: назначить её можно в настройках */
       settings_link: boolean;
+      /** @description WAY-1b: кто может назначить роль (правило выдачи CRM: не выше своего уровня; имя и должность, без суперпользователей); только при no_visa_holder */
+      who_can?: components["schemas"]["RefusalPerson"][] | null;
     };
     ProjectContract: {
       id: number;

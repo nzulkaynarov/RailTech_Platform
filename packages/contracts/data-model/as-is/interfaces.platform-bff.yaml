@@ -2289,6 +2289,7 @@ schemas:
     properties:
       "id": {"required": true, "type": "integer"}
       "name": {"required": true, "type": "string"}
+      "position": {"description": "WAY-1b: должность (в «кто может»); null — не указана", "nullable": true, "required": false, "type": "string"}
   "ProjectQuoteRef":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "listEdsProjects", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -2310,6 +2311,7 @@ schemas:
       "request_signing": {"description": "Кто отправляет договор на визы", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
       "mark_signed": {"description": "Кто отмечает договор подписанным", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
       "issue_act": {"description": "Кто выпускает акт", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
+      "create_invoice": {"description": "WAY-1b: кто выставляет счёт вручную (право на счета)", "items": {"ref": "ProjectPerson"}, "required": false, "type": "array"}
       "mark_delivery": {"description": "SUPPLY-STUCK: кто ставит отметки «Отправлено, в пути» и «Доставлено» (право `fulfillment.manage`); сервисные учётные записи и администраторы не названы", "items": {"ref": "ProjectPerson"}, "required": false, "type": "array"}
       "supply": {"description": "SUPPLY-STUCK: кто заказывает недостающее партнёру (право `supply.manage`)", "items": {"ref": "ProjectPerson"}, "required": false, "type": "array"}
   "ProjectMissingItem":
@@ -2420,6 +2422,7 @@ schemas:
       "missing_permissions": {"description": "Те же визы кодами прав маршрута (approvals.visa_finance): Платформа переводит их на язык сотрудника", "items": {"type": "string"}, "required": false, "type": "array"}
       "remark": {"description": "Замечание визирующего или причина отказа EDS, как написаны; пусто — нет", "required": true, "type": "string"}
       "settings_link": {"description": "Нужной роли нет ни у одного сотрудника: назначить её можно в настройках", "required": true, "type": "boolean"}
+      "who_can": {"description": "WAY-1b: кто может назначить роль (правило выдачи CRM: не выше своего уровня; имя и должность, без суперпользователей); только при no_visa_holder", "items": {"ref": "RefusalPerson"}, "nullable": true, "required": false, "type": "array"}
   "ProjectContract":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
