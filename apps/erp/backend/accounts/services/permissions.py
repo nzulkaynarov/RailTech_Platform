@@ -78,11 +78,24 @@ def role_permissions(user: "CustomUser") -> frozenset:
 
 
 def holds_by_role(user: "CustomUser", perm) -> bool:
-    """Держит ли человек право `perm` (или одно из набора) по своей роли — суперпользователь без роли не держит (RESP-3)."""
+    """Держит ли человек право `perm` (или одно из набора) по своей роли — суперпользователь без роли не держит,
+    служебная запись не держит (RESP-3)."""
+    if getattr(user, "is_service", False):
+        return False  # служебная запись не распоряжается: её нет среди держателей (как в `holder_ids`)
     granted = role_permissions(user)
     if isinstance(perm, (tuple, list, set, frozenset)):
         return any(code in granted for code in perm)
     return perm in granted
+
+
+def member_holds_by_role(user: "CustomUser", company_id: int, perm: str) -> bool:
+    """`member_has_permission` для правил объекта (RESP-3): право `perm` по роли в своей компании `company_id`,
+    суперпользователь без роли не проходит."""
+    if not user or not user.is_authenticated or not company_id:
+        return False
+    from core.tenant import own_company_id
+
+    return company_id == own_company_id() and holds_by_role(user, perm)
 
 
 def staff_has_permission(user: "CustomUser", perm) -> bool:

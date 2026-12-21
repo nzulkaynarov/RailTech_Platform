@@ -421,3 +421,26 @@ async def test_a_service_account_is_not_offered_for_leads_handover(
     assert "Алия Каримова" not in names(client.get("/api/v1/team", headers=headers))
     async with sessions() as session:
         assert await team_service.works_leads(session, team["manager"]) is False
+
+
+async def test_the_owner_mark_opens_sections_and_grants_but_not_the_object_rules(
+    sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
+) -> None:
+    """RESP-3 (решение 2026-12-21): владелец без набора директора — в правилах объекта обычный."""
+    from app.services import team as team_service
+
+    owner = await staff(sessions, "owner-only@railtech.uz", "Владелец Без Набора", ["ADMIN"])
+    director = await staff(
+        sessions, "owner-dir@railtech.uz", "Владелец Директор", ["ADMIN", "DIRECTOR"]
+    )
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(User).where(User.id.in_([owner, director])).values(is_platform_owner=True)
+        )
+    override = ("crm.leads.override", "full")
+    async with sessions() as session:
+        # разделы и выдача: пометка владельца открывает всё
+        assert await team_service.holds(session, owner, *override) is True
+        # правила объекта: только наборы
+        assert await team_service.holds(session, owner, *override, by_role=True) is False
+        assert await team_service.holds(session, director, *override, by_role=True) is True

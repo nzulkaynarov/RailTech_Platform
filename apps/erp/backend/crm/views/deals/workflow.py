@@ -40,8 +40,17 @@ class DealWorkflowActionsMixin:
     @action(detail=True, methods=["post"], url_path="claim", permission_classes=[IsAuthenticated])
     def claim(self, request, pk=None):
         """ADR-0006 Move 2: a back-office staff member takes ownership of an unclaimed заявка."""
+        from accounts.services import holds_by_role
+        from crm.services import zone_access
         from crm.services.assignment import claim_deal
 
+        # RESP-3: правило объекта, а не общий гейт прав (там суперпользователь проходит всегда): берёт тот, кто
+        # держит `deal.manage` по роли; отказ называет тех, кто может.
+        if not holds_by_role(request.user, "deal.manage"):
+            return Response(
+                {"detail": "ROLE_NOT_PERMITTED", "who_can": zone_access.who_can("deal.manage")},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         deal, err = claim_deal(int(pk), request.user)
         return self._assignment_response(deal, err, request)
 

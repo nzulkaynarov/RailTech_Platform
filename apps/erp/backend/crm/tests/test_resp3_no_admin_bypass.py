@@ -7,8 +7,10 @@
 from __future__ import annotations
 
 import pytest
+from integration.models import CrmUserMapping
 
 from accounts.models import CompanyMember, CustomUser
+from accounts.services.permissions import holds_by_role, is_seller
 from crm.models import Deal
 from crm.services import assignment
 from crm.services import calculation as calc
@@ -119,3 +121,88 @@ def test_a_superuser_without_a_role_does_not_manage_the_queue(world):  # noqa: F
     assert assignment._may_manage_queue(root) is False
     holder = _staff(world["seller"], "queue@demo.test", ["deal.assign"])
     assert assignment._may_manage_queue(holder) is True
+
+
+# --- возврат ревьюера (RESP-3, часть 1): владелец-директор и суперпользователь-участник через провижининг ---
+
+ADMIN_ONLY = ["team.manage", "settings.edit"]  # набор ADMIN без DIRECTOR: настройки и выдача, заявок нет
+WITH_DIRECTOR = [*ADMIN_ONLY, "deal.manage", "quote.send", "quote.review"]
+
+
+def _provision(perms, *, role="backoffice", superuser=None, crm_user_id=9001, email="owner@demo.test"):
+    """Тот же путь, что у CRM: `POST /integration/v1/users` → `provision_crm_user` с участием в компании."""
+    from integration.services.provision import provision_crm_user
+
+    body = {
+        "crm_user_id": crm_user_id,
+        "email": email,
+        "name": "Владелец Платформы",
+        "role": role,
+        "permissions": perms,
+    }
+    if superuser is not None:
+        body["superuser"] = superuser
+    result, _ = provision_crm_user(body)
+    return CustomUser.objects.get(pk=result["erp_user_id"])
+
+
+def test_the_owner_keeps_the_rights_of_his_sets_and_is_a_superuser_only_for_settings(world):  # noqa: F811
+    _started(world)
+    owner = _provision(ADMIN_ONLY, superuser=True)
+    assert owner.is_superuser and CompanyMember.objects.filter(user=owner, is_active=True).exists()
+    # ADMIN без DIRECTOR: суперпользователь не даёт прав по чужой заявке, отказ называет тех, кто может
+    assert calc.may_act_on_request(world["deal"], owner) is False
+    assert calc.can_close_request(world["deal"], owner) is False
+    refused = _api(owner).post(_url(world, "remind/"))
+    assert refused.status_code == 403 and refused.json()["detail"] == "ROLE_NOT_PERMITTED"
+    assert refused.json()["who_can"]
+    # тот же человек с ADMIN+DIRECTOR (повторный провижининг): права директора сохранены
+    again = _provision(WITH_DIRECTOR, superuser=True)
+    assert again.pk == owner.pk and again.is_superuser
+    assert calc.may_act_on_request(world["deal"], again) is True
+    assert _api(again).post(_url(world, "remind/")).status_code == 200
+
+
+def test_a_superuser_member_without_the_role_is_refused_by_the_object_rules(world):  # noqa: F811
+    """Суперпользователь — участник компании без роли, заведённый провижинингом `role=admin` (старый CRM)."""
+    _started(world)
+    root = _provision([], role="admin", crm_user_id=9002, email="root-member@demo.test")
+    assert root.is_superuser and CompanyMember.objects.filter(user=root, is_active=True).exists()
+    assert is_seller(root) is True  # участник: отсекает не «не участник», а правило объекта
+    assert calc.may_act_on_request(world["deal"], root) is False
+    assert calc.can_close_request(world["deal"], root) is False
+    refused = _api(root).post(_url(world, "remind/"))
+    assert refused.status_code == 403 and refused.json()["who_can"]
+
+
+def test_the_owner_is_a_backoffice_member_with_a_sync_role_not_all_rights(world):  # noqa: F811
+    owner = _provision(ADMIN_ONLY, superuser=True, crm_user_id=9003, email="owner3@demo.test")
+    member = CompanyMember.objects.get(user=owner)
+    assert [set(r.permissions) for r in member.company_roles.filter(managed_by_crm=True)] == [set(ADMIN_ONLY)]
+    assert CrmUserMapping.objects.get(user=owner).provision_snapshot["superuser"] is True
+
+
+def test_claim_and_quote_sending_follow_the_object_rule_for_a_superuser(world):  # noqa: F811
+    root = _provision([], role="admin", crm_user_id=9004, email="root4@demo.test")
+    Deal.objects.filter(pk=world["deal"].pk).update(assigned_to=None)
+    response = _api(root).post(f"/api/v1/crm/deals/{world['deal'].pk}/claim/")
+    assert response.status_code == 403 and response.json()["detail"] == "ROLE_NOT_PERMITTED"
+    assert response.json()["who_can"]
+    assert Deal.objects.get(pk=world["deal"].pk).assigned_to_id is None
+    # КП чужой заявки: суперпользователь без роли не отправляет (то же правило объекта)
+    from types import SimpleNamespace
+
+    from crm.services.quotes.access import can_send_quote_to_client
+
+    quote = SimpleNamespace(seller_company_id=world["seller"].pk, prepared_by_id=None, deal=world["deal"])
+    assert can_send_quote_to_client(root, quote) is False
+    director = _staff(world["seller"], "dir-send@demo.test", ["quote.send", "quote.review"])
+    assert can_send_quote_to_client(director, quote) is True
+
+
+def test_a_service_account_does_not_hold_by_role(world):  # noqa: F811
+    svc = _staff(world["seller"], "svc-holder@demo.test", ["deal.manage"])
+    assert holds_by_role(svc, "deal.manage") is True
+    CustomUser.objects.filter(pk=svc.pk).update(is_service=True)
+    svc.refresh_from_db()
+    assert holds_by_role(svc, "deal.manage") is False

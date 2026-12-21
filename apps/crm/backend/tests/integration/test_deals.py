@@ -4,12 +4,13 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.v1.deals import deal_rows, filtered
 from app.domain.close_reasons import CloseReason
 from app.domain.errors import ConflictError
+from app.models.auth import User
 from app.models.deals import Deal
 from app.models.leads import Lead
 from app.schemas.deals import DealCreate, DealUpdate
@@ -146,12 +147,27 @@ async def test_won_deal_is_final_for_manager_but_not_for_the_override_holder(
     async with sessions() as session:
         report = await deals.summary(session, 30, datetime.now(UTC))
     assert (report.won_count, report.won_without_amount) == (1, 1)
-    with pytest.raises(ConflictError):
+    with pytest.raises(ConflictError) as manager_refusal:
         async with sessions() as session, session.begin():
             await deals.update(session, who, deal_id, DealUpdate(stage="open"), CFG)
-    with pytest.raises(ConflictError):  # базовая роль «админ» без возможности — не держатель
+    # отказ с выходом (WAY-OUT): называет держателя возможности, а не только «нельзя»
+    assert [p["id"] for p in manager_refusal.value.details["who_can"]] == [boss.id]
+    with pytest.raises(
+        ConflictError
+    ) as base_refusal:  # базовая роль «админ» без возможности — не держатель
         async with sessions() as session, session.begin():
             await deals.update(session, nobody, deal_id, DealUpdate(stage="open"), CFG)
+    assert [p["id"] for p in base_refusal.value.details["who_can"]] == [boss.id]
+    # владелец без набора директора — обычный человек: пометка прав не даёт (решение 2026-12-21)
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(User).where(User.id == base_admin.id).values(is_platform_owner=True)
+        )
+    with pytest.raises(ConflictError) as owner_refusal:
+        async with sessions() as session, session.begin():
+            await deals.update(session, nobody, deal_id, DealUpdate(stage="open"), CFG)
+    assert owner_refusal.value.details["reason"] == "deal_won_final"
+    assert [p["id"] for p in owner_refusal.value.details["who_can"]] == [boss.id]
     async with sessions() as session, session.begin():
         await deals.update(session, admin, deal_id, DealUpdate(stage="open"), CFG)
     [deal] = await all_deals(sessions)

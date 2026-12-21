@@ -3,7 +3,7 @@
 The seller of every deal is the own company (BUSINESS §3.3 — ERP is not a marketplace), so a deal
 has ONE owner: `Deal.assigned_to` (+ `assigned_at`, the time-to-first-touch SLA anchor). NULL =
 unclaimed, sitting in the team's shared queue; a staff member claims it, releases it back, or a
-team admin (`team.manage`) assigns it to a colleague. Each function returns the Deal (the viewset
+holder of `deal.assign` by role assigns it to a colleague. Each function returns the Deal (the viewset
 serializes it).
 
 Thin services (Rule 8); the viewset is a wrapper.
@@ -89,7 +89,7 @@ def _may_manage_queue(actor: CustomUser) -> bool:
 
 @transaction.atomic
 def release_deal(deal_id: int, actor: CustomUser) -> Tuple[Optional[Deal], Optional[str]]:
-    """Return the deal to the shared queue — the current owner, or an admin with team.manage."""
+    """Return the deal to the shared queue — the current owner, or a holder of `deal.assign` by role (no administrator bypass, RESP-3)."""
     from accounts.services import is_seller
 
     if not is_seller(actor):
@@ -118,7 +118,7 @@ def release_deal(deal_id: int, actor: CustomUser) -> Tuple[Optional[Deal], Optio
 
 @transaction.atomic
 def assign_deal(deal_id: int, actor: CustomUser, assignee_id: int) -> Tuple[Optional[Deal], Optional[str]]:
-    """A team admin (team.manage in the own company) assigns the deal to a colleague — an active
+    """A holder of `deal.assign` by role in the own company assigns the deal to a colleague — an active
     member of the own company; never to an outsider (a client account or a foreign company)."""
     from accounts.services import is_seller
 

@@ -28,7 +28,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from app.domain.erp_permissions import ERP_PERMISSIONS, GRANTING_PERMISSIONS, ErpAccess
+from app.domain.erp_permissions import ERP_PERMISSIONS, ErpAccess
 from app.domain.platform_roles_generated import (
     CRM_BACKEND,
     CRM_BASE_ROLE_BY_ACCESS,
@@ -479,16 +479,14 @@ def derive_access(grants: Iterable[RoleGrant]) -> DerivedAccess:
 
 
 def erp_access_for(grants: Iterable[RoleGrant], *, is_owner: bool = False) -> ErpAccess:
-    """Роль и права провижининга ERP: владелец платформы (пометка на человеке, ДОСТ-2; до среза
-    переноса — держатель системной роли `ADMIN`) — суперпользователь (до C2),
-    иначе `backoffice` с вычисленными `permissions` (`role_codes` пусты). Базовая роль CRM
-    `admin` у пользовательской роли с `admin: full` суперпользователя ERP не даёт (решение
-    архитектора по Q-R1c-1 п. 5, 2026-10-26)."""
+    """Роль и права провижининга ERP: `backoffice` с `permissions` из наборов человека (`role_codes`
+    пусты). Владелец платформы (пометка на человеке, ДОСТ-2) — тот же `backoffice` со своими правами
+    плюс `superuser` для настроек до C2 (RESP-3, решение архитектора 2026-12-21): права по заявке,
+    сделке, лиду и КП суперпользователь не даёт, их держит набор (например, DIRECTOR). Базовая роль
+    CRM `admin` у роли с `admin: full` суперпользователя ERP не даёт (Q-R1c-1 п.5)."""
     roles = list(grants)
     derived = derive_access(roles)
-    if is_owner:
-        return ErpAccess("admin", GRANTING_PERMISSIONS)
-    return ErpAccess("backoffice", derived.erp_permissions)
+    return ErpAccess("backoffice", derived.erp_permissions, superuser=is_owner)
 
 
 # --- последствия изменения (preview) -----------------------------------------------------------

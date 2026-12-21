@@ -41,6 +41,9 @@ class ProvisionPayload:
     # код справочника или `None` (текст без кода). `position is None` — поля не отправляются.
     position_code: str | None = None
     position: str | None = None
+    # RESP-3: суперпользователь ERP для настроек (владелец) при `role="backoffice"`; `None` — поле
+    # не отправляется, ERP выводит суперпользователя из `role == "admin"` (прежнее поведение).
+    superuser: bool | None = None
 
     def as_json(self) -> dict[str, Any]:
         body: dict[str, Any] = {
@@ -57,6 +60,8 @@ class ProvisionPayload:
             body["show_test"] = self.show_test
         if self.is_service is not None:
             body["is_service"] = self.is_service
+        if self.superuser is not None:
+            body["superuser"] = self.superuser
         if self.position is not None:
             body["position"] = self.position
             body["position_code"] = self.position_code
