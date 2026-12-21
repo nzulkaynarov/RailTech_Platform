@@ -2,6 +2,7 @@
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from sqlalchemy import delete, select, update
@@ -121,6 +122,11 @@ async def test_patch_stage_lost_without_a_reason_is_code_other(
     assert deal.lost_reason == ("Другое — комментарий" if reasons else "OTHER")
 
 
+def _ids(error: ConflictError) -> list[int]:
+    people: Any = error.details["who_can"]
+    return [p["id"] for p in people]
+
+
 async def test_won_deal_is_final_for_manager_but_not_for_the_override_holder(
     service: tuple[ConversationService, ReplayModel, list[str]],
     sessions: async_sessionmaker[AsyncSession],
@@ -151,13 +157,13 @@ async def test_won_deal_is_final_for_manager_but_not_for_the_override_holder(
         async with sessions() as session, session.begin():
             await deals.update(session, who, deal_id, DealUpdate(stage="open"), CFG)
     # отказ с выходом (WAY-OUT): называет держателя возможности, а не только «нельзя»
-    assert [p["id"] for p in manager_refusal.value.details["who_can"]] == [boss.id]
+    assert _ids(manager_refusal.value) == [boss.id]
     with pytest.raises(
         ConflictError
     ) as base_refusal:  # базовая роль «админ» без возможности — не держатель
         async with sessions() as session, session.begin():
             await deals.update(session, nobody, deal_id, DealUpdate(stage="open"), CFG)
-    assert [p["id"] for p in base_refusal.value.details["who_can"]] == [boss.id]
+    assert _ids(base_refusal.value) == [boss.id]
     # владелец без набора директора — обычный человек: пометка прав не даёт (решение 2026-12-21)
     async with sessions() as session, session.begin():
         await session.execute(
@@ -167,7 +173,7 @@ async def test_won_deal_is_final_for_manager_but_not_for_the_override_holder(
         async with sessions() as session, session.begin():
             await deals.update(session, nobody, deal_id, DealUpdate(stage="open"), CFG)
     assert owner_refusal.value.details["reason"] == "deal_won_final"
-    assert [p["id"] for p in owner_refusal.value.details["who_can"]] == [boss.id]
+    assert _ids(owner_refusal.value) == [boss.id]
     async with sessions() as session, session.begin():
         await deals.update(session, admin, deal_id, DealUpdate(stage="open"), CFG)
     [deal] = await all_deals(sessions)

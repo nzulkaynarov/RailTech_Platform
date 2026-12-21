@@ -437,10 +437,15 @@ async def test_the_owner_mark_opens_sections_and_grants_but_not_the_object_rules
         await session.execute(
             update(User).where(User.id.in_([owner, director])).values(is_platform_owner=True)
         )
-    override = ("crm.leads.override", "full")
     async with sessions() as session:
         # разделы и выдача: пометка владельца открывает всё
-        assert await team_service.holds(session, owner, *override) is True
+        assert await team_service.holds(session, owner, "crm.leads.override", "full") is True
         # правила объекта: только наборы
-        assert await team_service.holds(session, owner, *override, by_role=True) is False
-        assert await team_service.holds(session, director, *override, by_role=True) is True
+        assert (
+            await team_service.holds(session, owner, "crm.leads.override", "full", by_role=True)
+            is False
+        )
+        assert (
+            await team_service.holds(session, director, "crm.leads.override", "full", by_role=True)
+            is True
+        )

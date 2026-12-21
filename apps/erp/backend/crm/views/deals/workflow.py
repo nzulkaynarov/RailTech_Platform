@@ -27,7 +27,12 @@ class DealWorkflowActionsMixin:
                 if err in ("ADMIN_VIEWER_CANNOT_ACT", "MEMBER_REQUIRED_FOR_ACTION")
                 else status.HTTP_400_BAD_REQUEST
             )
-            return Response({"detail": err}, status=http_status)
+            body = {"detail": err}
+            if err == "ROLE_NOT_PERMITTED":  # RESP-3: отказ по правилу объекта называет тех, кто может
+                from crm.services import zone_access
+
+                http_status, body["who_can"] = status.HTTP_403_FORBIDDEN, zone_access.who_can("deal.manage")
+            return Response(body, status=http_status)
         # Re-fetch UNSCOPED (not via get_queryset): the service already authorized the mutation,
         # but get_queryset() is context-sensitive and excludes this deal for a delegated admin
         # (can_sell=False) or in BUYER context → would raise DoesNotExist → HTTP 500 after a
@@ -40,17 +45,8 @@ class DealWorkflowActionsMixin:
     @action(detail=True, methods=["post"], url_path="claim", permission_classes=[IsAuthenticated])
     def claim(self, request, pk=None):
         """ADR-0006 Move 2: a back-office staff member takes ownership of an unclaimed заявка."""
-        from accounts.services import holds_by_role
-        from crm.services import zone_access
         from crm.services.assignment import claim_deal
 
-        # RESP-3: правило объекта, а не общий гейт прав (там суперпользователь проходит всегда): берёт тот, кто
-        # держит `deal.manage` по роли; отказ называет тех, кто может.
-        if not holds_by_role(request.user, "deal.manage"):
-            return Response(
-                {"detail": "ROLE_NOT_PERMITTED", "who_can": zone_access.who_can("deal.manage")},
-                status=status.HTTP_403_FORBIDDEN,
-            )
         deal, err = claim_deal(int(pk), request.user)
         return self._assignment_response(deal, err, request)
 

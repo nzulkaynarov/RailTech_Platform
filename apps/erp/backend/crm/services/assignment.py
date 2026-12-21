@@ -65,6 +65,11 @@ def claim_deal(deal_id: int, actor: CustomUser) -> Tuple[Optional[Deal], Optiona
         return None, "DEAL_ALREADY_CLAIMED"  # a teammate owns it — release first (a service/inactive owner is no owner)
     if deal.assigned_to_id == actor.id:
         return deal, None  # already owned by this member — no-op (keep the assigned_at SLA anchor)
+    from accounts.services import holds_by_role
+
+    # RESP-3: the object rule, not the shared gate (it lets a superuser through): `deal.manage` by role only
+    if not holds_by_role(actor, "deal.manage"):
+        return None, "ROLE_NOT_PERMITTED"
     deal.assigned_to = actor
     deal.assigned_at = timezone.now()
     deal.save(update_fields=["assigned_to", "assigned_at"])

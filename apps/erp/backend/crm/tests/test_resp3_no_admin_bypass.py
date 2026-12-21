@@ -107,7 +107,7 @@ def test_a_leader_who_left_the_company_frees_the_request(world):  # noqa: F811
 
 
 def test_claim_takes_a_deal_whose_leader_cannot_act_and_refuses_a_live_one(world):  # noqa: F811
-    taker = _staff(world["seller"], "taker3@demo.test", SELLERS)
+    taker = _staff(world["seller"], "taker3@demo.test", [*SELLERS, "deal.manage"])
     Deal.objects.filter(pk=world["deal"].pk).update(assigned_to=world["engineer"])
     deal, error = assignment.claim_deal(world["deal"].pk, taker)
     assert deal is None and error == "DEAL_ALREADY_CLAIMED"
