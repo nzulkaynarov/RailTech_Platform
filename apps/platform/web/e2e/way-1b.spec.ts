@@ -59,7 +59,9 @@ test.describe("Тупики пути сделки называют, кто мо�
         }).then((r) => r.status),
       );
       expect(status).toBe(200);
-      await page.reload();
+      await page.waitForTimeout(5_500); // кеш карточки живёт `staleTime` клиента
+      await spaGoto(page, "/eds/projects");
+      await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-111")}`);
       const blocker = page.getByTestId("contract-send-blocker");
       await expect(blocker).toContainText("Нужна роль:");
       await expect(blocker).toContainText(WHO);
@@ -83,7 +85,7 @@ test.describe("Тупики пути сделки называют, кто мо�
     test(`поставка: отгрузку оформляет другой, названо кто, ${at} px`, async ({ page }) => {
       await page.setViewportSize(size);
       await loginAndWait(page, "accountant@demo.example");
-      await spaGoto(page, `/erp/stock?view=shipments&request=${encodeURIComponent("ЗВ-2026-104")}`);
+      await spaGoto(page, `/erp/stock?view=shipments&request=${encodeURIComponent("ПР-2026-099")}`);
       await expect(page.getByText(/Отгрузку оформляет/)).toBeVisible();
       await expect(page.getByTestId("who-can").first()).toContainText(WHO);
       await expectNoViolations(page, `поставка ${at}`);
